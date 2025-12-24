@@ -1,0 +1,151 @@
+-------------------------------------------------------------------------------
+--  Aclida_CLI_Parsing_Lexer_Tests - Unit Tests for Lexer
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Comprehensive test suite for the Aclida.CLI.Parsing.Lexer package.
+--
+--  @description
+--  This package provides unit tests covering all lexer functionality:
+--    - Simple positional arguments
+--    - Short options (-v, -f)
+--    - Long options (--verbose, --file)
+--    - Option values (--file=test.txt, --file test.txt)
+--    - Combined short options (-vf)
+--    - Flags vs options
+--    - Delimiter "--" handling
+--    - Stdio "-" marker
+--    - Edge cases: empty input, special characters, quoted strings
+
+with AUnit.Test_Fixtures;
+with AUnit.Test_Suites;
+
+package Aclida_CLI_Parsing_Lexer_Tests is
+
+   --  Test fixture for lexer tests
+   type Lexer_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Positional Arguments
+   ---------------------------------------------------------------------------
+
+   --  Test tokenizing a single positional argument
+   procedure Test_Single_Positional_Argument (T : in out Lexer_Test);
+
+   --  Test tokenizing multiple positional arguments
+   procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test);
+
+   --  Test positional arguments with special characters
+   procedure Test_Positional_With_Special_Chars (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Short Options
+   ---------------------------------------------------------------------------
+
+   --  Test single short option (-v)
+   procedure Test_Single_Short_Option (T : in out Lexer_Test);
+
+   --  Test multiple separate short options (-v -f)
+   procedure Test_Multiple_Short_Options (T : in out Lexer_Test);
+
+   --  Test combined short options (-vf)
+   procedure Test_Combined_Short_Options (T : in out Lexer_Test);
+
+   --  Test short option with attached value (-ovalue)
+   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test);
+
+   --  Test short option with equals value (-o=value)
+   procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Long Options
+   ---------------------------------------------------------------------------
+
+   --  Test single long option (--verbose)
+   procedure Test_Single_Long_Option (T : in out Lexer_Test);
+
+   --  Test long option with equals value (--file=test.txt)
+   procedure Test_Long_Option_With_Equals_Value (T : in out Lexer_Test);
+
+   --  Test long option with empty value (--file=)
+   procedure Test_Long_Option_With_Empty_Value (T : in out Lexer_Test);
+
+   --  Test multiple long options
+   procedure Test_Multiple_Long_Options (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Mixed Options and Arguments
+   ---------------------------------------------------------------------------
+
+   --  Test options mixed with positional arguments
+   procedure Test_Options_With_Positional_Args (T : in out Lexer_Test);
+
+   --  Test complex command line with various elements
+   procedure Test_Complex_Command_Line (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Delimiter and Stdio
+   ---------------------------------------------------------------------------
+
+   --  Test "--" delimiter forces remaining as positional
+   procedure Test_Delimiter_Forces_Positional (T : in out Lexer_Test);
+
+   --  Test "-" stdio marker
+   procedure Test_Stdio_Marker (T : in out Lexer_Test);
+
+   --  Test delimiter with options after it
+   procedure Test_Options_After_Delimiter (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Quoted Strings
+   ---------------------------------------------------------------------------
+
+   --  Test double-quoted argument
+   procedure Test_Double_Quoted_Argument (T : in out Lexer_Test);
+
+   --  Test single-quoted argument
+   procedure Test_Single_Quoted_Argument (T : in out Lexer_Test);
+
+   --  Test quoted argument with spaces
+   procedure Test_Quoted_With_Spaces (T : in out Lexer_Test);
+
+   --  Test escaped characters in quotes
+   procedure Test_Escaped_Characters (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Edge Cases
+   ---------------------------------------------------------------------------
+
+   --  Test empty input
+   procedure Test_Empty_Input (T : in out Lexer_Test);
+
+   --  Test whitespace only input
+   procedure Test_Whitespace_Only (T : in out Lexer_Test);
+
+   --  Test input with multiple spaces between arguments
+   procedure Test_Multiple_Spaces (T : in out Lexer_Test);
+
+   --  Test long option names with hyphens (--my-option)
+   procedure Test_Long_Option_With_Hyphens (T : in out Lexer_Test);
+
+   --  Test long option names with underscores (--my_option)
+   procedure Test_Long_Option_With_Underscores (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Token Vector API
+   ---------------------------------------------------------------------------
+
+   --  Test Tokenize_Args function with pre-split arguments
+   procedure Test_Tokenize_Args (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Suite
+   ---------------------------------------------------------------------------
+
+   --  Returns the test suite for lexer tests
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+
+end Aclida_CLI_Parsing_Lexer_Tests;

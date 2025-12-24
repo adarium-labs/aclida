@@ -1,0 +1,494 @@
+-------------------------------------------------------------------------------
+--  Aclida_CLI_Parsing_Lexer_Tests - Unit Tests for Lexer (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Tokens;
+with Aclida.Containers.String_Vectors;
+with Aclida.Standard_String_Operations;
+
+package body Aclida_CLI_Parsing_Lexer_Tests is
+
+   use AUnit.Assertions;
+   use Aclida.CLI.Parsing.Lexer;
+
+   package Tok renames Aclida.CLI.Parsing.Tokens;
+   use type Tok.Token_Kind;
+   package Ops renames Aclida.Standard_String_Operations;
+   package SV renames Aclida.Containers.String_Vectors;
+
+   ---------------------------------------------------------------------------
+   --  Helper Functions
+   ---------------------------------------------------------------------------
+
+   --  Assert token at index has expected kind and value
+   procedure Assert_Token
+     (Tokens        : Tok.Token_Vector;
+      Index         : Positive;
+      Expected_Kind : Tok.Token_Kind;
+      Expected_Value : String;
+      Message       : String := "")
+   is
+      T : Tok.Token;
+   begin
+      Assert (Index <= Natural (Tok.Length (Tokens)),
+              Message & ": Token index out of range");
+      T := Tok.Element (Tokens, Index);
+      Assert (T.Kind = Expected_Kind,
+              Message & ": Expected kind " & Tok.Token_Kind'Image (Expected_Kind)
+              & " but got " & Tok.Token_Kind'Image (T.Kind));
+      Assert (Tok.Get_Value (T) = Expected_Value,
+              Message & ": Expected value '" & Expected_Value
+              & "' but got '" & Tok.Get_Value (T) & "'");
+   end Assert_Token;
+
+   --  Assert token count (excluding End_Of_Input)
+   procedure Assert_Token_Count
+     (Tokens   : Tok.Token_Vector;
+      Expected : Natural;
+      Message  : String := "")
+   is
+      Actual : constant Natural := Natural (Tok.Length (Tokens));
+   begin
+      --  Expected + 1 for End_Of_Input
+      Assert (Actual = Expected + 1,
+              Message & ": Expected " & Natural'Image (Expected)
+              & " tokens but got " & Natural'Image (Actual - 1));
+   end Assert_Token_Count;
+
+   ---------------------------------------------------------------------------
+   --  Positional Argument Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Single_Positional_Argument (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("hello");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single positional");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "hello", "First token");
+      Assert_Token (Result.Tokens, 2, Tok.End_Of_Input, "", "End marker");
+   end Test_Single_Positional_Argument;
+
+   procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt file3.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three positional args");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "file1.txt", "First file");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "file2.txt", "Second file");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "file3.txt", "Third file");
+   end Test_Multiple_Positional_Arguments;
+
+   procedure Test_Positional_With_Special_Chars (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("file@name.txt path/to/file");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Two positional args");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "file@name.txt", "File with @");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "path/to/file", "Path with /");
+   end Test_Positional_With_Special_Chars;
+
+   ---------------------------------------------------------------------------
+   --  Short Option Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Single_Short_Option (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-v");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single short option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "Verbose option");
+   end Test_Single_Short_Option;
+
+   procedure Test_Multiple_Short_Options (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-v -f -o");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three short options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "First option");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "f", "Second option");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Third option");
+   end Test_Multiple_Short_Options;
+
+   procedure Test_Combined_Short_Options (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-vfo");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Combined expands to three");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "First combined");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "f", "Second combined");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Third combined");
+   end Test_Combined_Short_Options;
+
+   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-ooutput.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "o", "Option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "output.txt", "Attached value");
+   end Test_Short_Option_With_Attached_Value;
+
+   procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-o=output.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "o", "Option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "output.txt", "Equals value");
+   end Test_Short_Option_With_Equals_Value;
+
+   ---------------------------------------------------------------------------
+   --  Long Option Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Single_Long_Option (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--verbose");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single long option");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verbose", "Verbose option");
+   end Test_Single_Long_Option;
+
+   procedure Test_Long_Option_With_Equals_Value (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--file=test.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "file", "File option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "test.txt", "Value");
+   end Test_Long_Option_With_Equals_Value;
+
+   procedure Test_Long_Option_With_Empty_Value (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--file=");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and empty value");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "file", "File option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "", "Empty value");
+   end Test_Long_Option_With_Empty_Value;
+
+   procedure Test_Multiple_Long_Options (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--verbose --debug --quiet");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three long options");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verbose", "First");
+      Assert_Token (Result.Tokens, 2, Tok.Long_Option, "debug", "Second");
+      Assert_Token (Result.Tokens, 3, Tok.Long_Option, "quiet", "Third");
+   end Test_Multiple_Long_Options;
+
+   ---------------------------------------------------------------------------
+   --  Mixed Options and Arguments Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Options_With_Positional_Args (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--verbose input.txt -o output.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 4, "Mixed tokens");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verbose", "Verbose");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "input.txt", "Input file");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Output option");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "output.txt", "Output file");
+   end Test_Options_With_Positional_Args;
+
+   procedure Test_Complex_Command_Line (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result :=
+        Tokenize ("cmd --config=app.cfg -vf file1.txt file2.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      --  cmd, --config, app.cfg, -v, -f, file1.txt, file2.txt = 7 tokens
+      Assert_Token_Count (Result.Tokens, 7, "Complex command");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "cmd", "Command name");
+      Assert_Token (Result.Tokens, 2, Tok.Long_Option, "config", "Config option");
+      Assert_Token (Result.Tokens, 3, Tok.Option_Value, "app.cfg", "Config value");
+      Assert_Token (Result.Tokens, 4, Tok.Short_Option, "v", "Verbose");
+      Assert_Token (Result.Tokens, 5, Tok.Short_Option, "f", "Force");
+      Assert_Token (Result.Tokens, 6, Tok.Argument, "file1.txt", "First file");
+      Assert_Token (Result.Tokens, 7, Tok.Argument, "file2.txt", "Second file");
+   end Test_Complex_Command_Line;
+
+   ---------------------------------------------------------------------------
+   --  Delimiter and Stdio Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Delimiter_Forces_Positional (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--verbose -- --not-an-option -v");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 4, "Delimiter plus args");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verbose", "Before delimiter");
+      Assert_Token (Result.Tokens, 2, Tok.Delimiter, "--", "Delimiter");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "--not-an-option", "Forced positional");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "-v", "Forced positional short");
+   end Test_Delimiter_Forces_Positional;
+
+   procedure Test_Stdio_Marker (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("cat - output.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "With stdio marker");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "cat", "Command");
+      Assert_Token (Result.Tokens, 2, Tok.Stdio, "-", "Stdio marker");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "output.txt", "Output");
+   end Test_Stdio_Marker;
+
+   procedure Test_Options_After_Delimiter (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-- -a --bee -cee");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 4, "All positional after delimiter");
+      Assert_Token (Result.Tokens, 1, Tok.Delimiter, "--", "Delimiter");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "-a", "Positional");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "--bee", "Positional");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "-cee", "Positional");
+   end Test_Options_After_Delimiter;
+
+   ---------------------------------------------------------------------------
+   --  Quoted String Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Double_Quoted_Argument (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("""hello""");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single quoted arg");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "hello", "Quoted content");
+   end Test_Double_Quoted_Argument;
+
+   procedure Test_Single_Quoted_Argument (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("'hello'");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single quoted arg");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "hello", "Quoted content");
+   end Test_Single_Quoted_Argument;
+
+   procedure Test_Quoted_With_Spaces (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("""hello world""");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Quoted with spaces");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "hello world", "Preserved spaces");
+   end Test_Quoted_With_Spaces;
+
+   procedure Test_Escaped_Characters (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("""hello\nworld""");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "With escape");
+      --  \n should become actual newline
+      Assert (Tok.Get_Value (Tok.Element (Result.Tokens, 1)) = "hello" & ASCII.LF & "world",
+              "Newline escape should be converted");
+   end Test_Escaped_Characters;
+
+   ---------------------------------------------------------------------------
+   --  Edge Case Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Empty_Input (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("");
+   begin
+      Assert (Is_Success (Result), "Empty input should succeed");
+      Assert_Token_Count (Result.Tokens, 0, "No tokens except end marker");
+      Assert_Token (Result.Tokens, 1, Tok.End_Of_Input, "", "Only end marker");
+   end Test_Empty_Input;
+
+   procedure Test_Whitespace_Only (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("   ");
+   begin
+      Assert (Is_Success (Result), "Whitespace should succeed");
+      Assert_Token_Count (Result.Tokens, 0, "No tokens except end marker");
+   end Test_Whitespace_Only;
+
+   procedure Test_Multiple_Spaces (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("arg1    arg2     arg3");
+   begin
+      Assert (Is_Success (Result), "Multiple spaces should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three args despite spaces");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "arg1", "First");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "arg2", "Second");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "arg3", "Third");
+   end Test_Multiple_Spaces;
+
+   procedure Test_Long_Option_With_Hyphens (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--my-long-option");
+   begin
+      Assert (Is_Success (Result), "Hyphenated option should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "my-long-option", "Hyphenated");
+   end Test_Long_Option_With_Hyphens;
+
+   procedure Test_Long_Option_With_Underscores (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--my_long_option");
+   begin
+      Assert (Is_Success (Result), "Underscored option should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "my_long_option", "Underscored");
+   end Test_Long_Option_With_Underscores;
+
+   ---------------------------------------------------------------------------
+   --  Tokenize_Args Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Tokenize_Args (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Args   : SV.Vector := SV.Create (10);
+      Result : Tokenize_Result;
+   begin
+      SV.Append_String (Args, "--verbose");
+      SV.Append_String (Args, "-o");
+      SV.Append_String (Args, "output.txt");
+
+      Result := Tokenize_Args (Args);
+
+      Assert (Is_Success (Result), "Tokenize_Args should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three tokens from args");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, "verbose", "First arg");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "o", "Second arg");
+      Assert_Token (Result.Tokens, 3, Tok.Argument, "output.txt", "Third arg");
+   end Test_Tokenize_Args;
+
+   ---------------------------------------------------------------------------
+   --  Test Suite Setup
+   ---------------------------------------------------------------------------
+
+   package Caller is new AUnit.Test_Caller (Lexer_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        AUnit.Test_Suites.New_Suite;
+   begin
+      --  Positional argument tests
+      Result.Add_Test (Caller.Create
+        ("Test_Single_Positional_Argument",
+         Test_Single_Positional_Argument'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Multiple_Positional_Arguments",
+         Test_Multiple_Positional_Arguments'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Positional_With_Special_Chars",
+         Test_Positional_With_Special_Chars'Access));
+
+      --  Short option tests
+      Result.Add_Test (Caller.Create
+        ("Test_Single_Short_Option",
+         Test_Single_Short_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Multiple_Short_Options",
+         Test_Multiple_Short_Options'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Combined_Short_Options",
+         Test_Combined_Short_Options'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Short_Option_With_Attached_Value",
+         Test_Short_Option_With_Attached_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Short_Option_With_Equals_Value",
+         Test_Short_Option_With_Equals_Value'Access));
+
+      --  Long option tests
+      Result.Add_Test (Caller.Create
+        ("Test_Single_Long_Option",
+         Test_Single_Long_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Long_Option_With_Equals_Value",
+         Test_Long_Option_With_Equals_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Long_Option_With_Empty_Value",
+         Test_Long_Option_With_Empty_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Multiple_Long_Options",
+         Test_Multiple_Long_Options'Access));
+
+      --  Mixed tests
+      Result.Add_Test (Caller.Create
+        ("Test_Options_With_Positional_Args",
+         Test_Options_With_Positional_Args'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Complex_Command_Line",
+         Test_Complex_Command_Line'Access));
+
+      --  Delimiter and stdio tests
+      Result.Add_Test (Caller.Create
+        ("Test_Delimiter_Forces_Positional",
+         Test_Delimiter_Forces_Positional'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Stdio_Marker",
+         Test_Stdio_Marker'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Options_After_Delimiter",
+         Test_Options_After_Delimiter'Access));
+
+      --  Quoted string tests
+      Result.Add_Test (Caller.Create
+        ("Test_Double_Quoted_Argument",
+         Test_Double_Quoted_Argument'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Single_Quoted_Argument",
+         Test_Single_Quoted_Argument'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Quoted_With_Spaces",
+         Test_Quoted_With_Spaces'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Escaped_Characters",
+         Test_Escaped_Characters'Access));
+
+      --  Edge case tests
+      Result.Add_Test (Caller.Create
+        ("Test_Empty_Input",
+         Test_Empty_Input'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Whitespace_Only",
+         Test_Whitespace_Only'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Multiple_Spaces",
+         Test_Multiple_Spaces'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Long_Option_With_Hyphens",
+         Test_Long_Option_With_Hyphens'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Long_Option_With_Underscores",
+         Test_Long_Option_With_Underscores'Access));
+
+      --  Tokenize_Args tests
+      Result.Add_Test (Caller.Create
+        ("Test_Tokenize_Args",
+         Test_Tokenize_Args'Access));
+
+      return Result;
+   end Suite;
+
+end Aclida_CLI_Parsing_Lexer_Tests;

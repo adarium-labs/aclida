@@ -9,6 +9,7 @@ with AUnit.Run;
 with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
 with Aclida_Types_Constrained_Integers_Tests;
+with Aclida_CLI_Parsing_Lexer_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -19,6 +20,7 @@ procedure Aclida_Cli_Tests is
         AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
+      Result.Add_Test (Aclida_CLI_Parsing_Lexer_Tests.Suite);
       return Result;
    end All_Tests;
 
