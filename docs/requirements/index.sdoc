@@ -1,0 +1,61 @@
+[DOCUMENT]
+TITLE: Aclida Framework Requirements
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[TEXT]
+STATEMENT: >>>
+This document serves as the index for all Aclida framework requirements.
+The requirements are organized into the following sections:
+
+* **Vision**: Project vision, scope, and goals
+* **Functional Requirements**: What the framework must do
+* **Non-Functional Requirements**: Quality attributes and constraints
+<<<
+
+[[SECTION]]
+TITLE: Document Structure
+
+[TEXT]
+STATEMENT: >>>
+Requirements follow a hierarchical structure with unique identifiers:
+
+* **VIS-xxx**: Vision and scope requirements
+* **FUNC-xxx**: Functional requirements
+* **NFR-xxx**: Non-functional requirements
+
+Each requirement includes:
+
+* UID: Unique identifier
+* STATUS: Draft | Approved | In Progress | Implemented | Verified
+* PRIORITY: Must | Should | Could | Wont (MoSCoW)
+* GITHUB: Link to related GitHub issue/PR
+<<<
+
+[[/SECTION]]

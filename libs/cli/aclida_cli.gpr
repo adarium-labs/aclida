@@ -1,0 +1,39 @@
+with "sparklib.gpr";
+
+with "config/aclida_cli_config.gpr";
+
+project Aclida_CLI is
+
+   for Library_Name use "aclida_cli";
+   for Library_Version use "0.1.0";
+
+   for Source_Dirs use ("src", "../common");
+   for Object_Dir use "obj";
+   for Library_Dir use "lib";
+
+   type Build_Mode_Type is ("debug", "release");
+   Build_Mode : Build_Mode_Type := external ("ACLIDA_BUILD_MODE", "debug");
+
+   package Compiler is
+      case Build_Mode is
+         when "debug" =>
+            for Default_Switches ("Ada") use
+               ("-g",
+                "-gnatwa",      -- All warnings
+                "-gnatwe",      -- Warnings as errors
+                "-gnata",       -- Assertions enabled
+                "-gnatVa",      -- All validity checks
+                "-gnaty3abcdefhiklmnoprstux");  -- Style checks
+         when "release" =>
+            for Default_Switches ("Ada") use
+               ("-O2",
+                "-gnatn",       -- Inlining
+                "-gnatp");      -- Suppress checks
+      end case;
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es");  -- Symbolic traceback
+   end Binder;
+
+end Aclida_CLI;
