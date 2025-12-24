@@ -9,3 +9,7 @@ licenses = "MIT OR Apache-2.0"
 tags = ["cli", "framework", "spark"]
 
 project-files = ["aclida_common.gpr"]
+
+[[depends-on]]
+functional = "^4.0.0"
+gnatprove = "^15.1.0"
