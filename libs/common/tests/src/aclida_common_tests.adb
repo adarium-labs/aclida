@@ -10,6 +10,7 @@ with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
 with Aclida_Strings_Tests;
 with Aclida_Results_Tests;
+with Aclida_Containers_Tests;
 
 procedure Aclida_Common_Tests is
 
@@ -21,6 +22,7 @@ procedure Aclida_Common_Tests is
    begin
       Result.Add_Test (Aclida_Strings_Tests.Suite);
       Result.Add_Test (Aclida_Results_Tests.Suite);
+      Result.Add_Test (Aclida_Containers_Tests.Suite);
       return Result;
    end All_Tests;
 
