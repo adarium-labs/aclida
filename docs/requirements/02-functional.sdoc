@@ -49,7 +49,19 @@ STATUS: Draft
 PRIORITY: Should
 TITLE: Command Aliases
 STATEMENT: >>>
-The framework SHALL allow defining multiple aliases for a single command.
+The framework SHALL allow defining multiple aliases for a single command
+(e.g., ``ls`` as an alias for ``list``).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-008
+STATUS: Draft
+PRIORITY: Should
+TITLE: Subcommand Aliases
+STATEMENT: >>>
+The framework SHALL allow defining aliases for subcommands, enabling users
+to invoke the same subcommand using alternative names
+(e.g., ``app remove`` as alias for ``app delete``).
 <<<
 
 [REQUIREMENT]
@@ -100,6 +112,26 @@ TITLE: Hybrid Mode
 STATEMENT: >>>
 The framework SHALL support combining direct mode with sub-commands,
 allowing root-level arguments AND sub-commands in the same application.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-009
+STATUS: Draft
+PRIORITY: Must
+TITLE: Command Callbacks
+STATEMENT: >>>
+The framework SHALL support command callbacks (handlers) that execute
+when a command is invoked, receiving parsed arguments, options, and flags.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-010
+STATUS: Draft
+PRIORITY: Must
+TITLE: Version Flag
+STATEMENT: >>>
+The framework SHALL support a built-in ``--version`` (or ``-V``) flag
+that displays the application version information and exits.
 <<<
 
 [[/SECTION]]
@@ -158,6 +190,95 @@ The framework SHALL support:
 * Value options (key-value like ``--output=file.txt``)
 * Default values for options
 * Short and long forms for the same option (``-o``, ``--output``)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-009
+STATUS: Draft
+PRIORITY: Should
+TITLE: Option Aliases
+STATEMENT: >>>
+The framework SHALL allow defining multiple aliases for a single option,
+enabling the same option to be invoked with different names
+(e.g., ``--output``, ``--out``, ``-o`` all referring to the same option).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-010
+STATUS: Draft
+PRIORITY: Should
+TITLE: Negatable Flags
+STATEMENT: >>>
+The framework SHALL support negatable boolean flags with automatic
+generation of ``--no-<flag>`` counterparts
+(e.g., ``--color`` and ``--no-color``).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-011
+STATUS: Draft
+PRIORITY: Should
+TITLE: Multiple Values for Options
+STATEMENT: >>>
+The framework SHALL support options that accept multiple values through:
+
+* Repeated specification (``--file a.txt --file b.txt``)
+* Comma-separated values (``--file a.txt,b.txt``)
+
+The accumulation behavior SHALL be configurable.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-012
+STATUS: Draft
+PRIORITY: Should
+TITLE: Hidden Options
+STATEMENT: >>>
+The framework SHALL support marking options as hidden, excluding them
+from help output while remaining functional for advanced users or
+internal tooling.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-013
+STATUS: Draft
+PRIORITY: Should
+TITLE: Global and Persistent Flags
+STATEMENT: >>>
+The framework SHALL support global flags that:
+
+* Are defined at the root command level
+* Automatically propagate to all subcommands
+* Can be placed before or after the subcommand in the command line
+
+Example: ``app --verbose subcommand`` or ``app subcommand --verbose``
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-014
+STATUS: Draft
+PRIORITY: Could
+TITLE: Value Arity Specifications
+STATEMENT: >>>
+The framework SHALL support specifying the arity (number of values)
+for options and arguments:
+
+* Fixed arity: exactly N values required
+* Range arity: between M and N values
+* Optional arity: 0 or 1 value
+* Unbounded arity: 1 or more values
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-015
+STATUS: Draft
+PRIORITY: Could
+TITLE: Delimiter-Separated Values
+STATEMENT: >>>
+The framework SHALL support configurable delimiter characters for
+multi-value options (e.g., comma, colon, semicolon), allowing users
+to specify multiple values in a single option instance
+(``--ports 80:443:8080``).
 <<<
 
 [REQUIREMENT]
@@ -244,6 +365,32 @@ TITLE: Custom Validators
 STATEMENT: >>>
 The framework SHALL allow developers to attach custom validation logic
 (functions/access types) to arguments and options.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-006
+STATUS: Draft
+PRIORITY: Should
+TITLE: Value Validation
+STATEMENT: >>>
+The framework SHALL support built-in value validation including:
+
+* Choice validation: value must be one of predefined options
+* Range validation: numeric values within specified bounds
+* Pattern validation: string values matching specified patterns
+* Path validation: file/directory existence checks
+* Custom validation: user-defined validation functions
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-007
+STATUS: Draft
+PRIORITY: Should
+TITLE: Default Values
+STATEMENT: >>>
+The framework SHALL support static default values for options and arguments,
+applied when the user does not provide an explicit value.
+The default value SHALL be displayed in help output.
 <<<
 
 [REQUIREMENT]
