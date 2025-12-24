@@ -1,4 +1,5 @@
 with "functional";
+with "sparklib";
 
 project Aclida_Common is
 

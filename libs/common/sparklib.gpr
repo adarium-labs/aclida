@@ -1,0 +1,53 @@
+--  SPARKlib configuration for Aclida Common Library
+--
+--  This extends the SPARKlib from gnatprove to provide access to
+--  SPARK.Containers.Formal.Vectors and other SPARK-compatible containers.
+
+project SPARKlib extends "sparklib_internal" is
+
+   for Object_Dir use "obj/sparklib";
+
+   for Source_Dirs use SPARKlib_Internal'Source_Dirs;
+
+   --  Include only the container packages we need
+   for Excluded_Source_Files use SPARKlib_Internal'Excluded_Source_Files
+      & (
+      --  Exclude containers we don't use yet
+      "spark-containers-formal-doubly_linked_lists.adb",
+      "spark-containers-formal-doubly_linked_lists.ads",
+      "spark-containers-formal-hashed_maps.adb",
+      "spark-containers-formal-hashed_maps.ads",
+      "spark-containers-formal-hashed_sets.adb",
+      "spark-containers-formal-hashed_sets.ads",
+      "spark-containers-formal-holders.adb",
+      "spark-containers-formal-holders.ads",
+      "spark-containers-formal-ordered_maps.adb",
+      "spark-containers-formal-ordered_maps.ads",
+      "spark-containers-formal-ordered_sets.adb",
+      "spark-containers-formal-ordered_sets.ads",
+      "spark-containers-formal-unbounded_doubly_linked_lists.adb",
+      "spark-containers-formal-unbounded_doubly_linked_lists.ads",
+      "spark-containers-formal-unbounded_hashed_maps.adb",
+      "spark-containers-formal-unbounded_hashed_maps.ads",
+      "spark-containers-formal-unbounded_hashed_sets.adb",
+      "spark-containers-formal-unbounded_hashed_sets.ads",
+      "spark-containers-formal-unbounded_ordered_maps.adb",
+      "spark-containers-formal-unbounded_ordered_maps.ads",
+      "spark-containers-formal-unbounded_ordered_sets.adb",
+      "spark-containers-formal-unbounded_ordered_sets.ads",
+      --  Exclude pointer packages
+      "spark-pointers-abstract_maps.ads",
+      "spark-pointers-abstract_sets.adb",
+      "spark-pointers-abstract_sets.ads",
+      "spark-pointers.ads",
+      "spark-pointers-pointers_with_aliasing.adb",
+      "spark-pointers-pointers_with_aliasing.ads",
+      "spark-pointers-pointers_with_aliasing_separate_memory.adb",
+      "spark-pointers-pointers_with_aliasing_separate_memory.ads",
+      --  Exclude test packages
+      "spark-tests.ads",
+      "spark-tests-array_lemmas.adb",
+      "spark-tests-array_lemmas.ads"
+      );
+
+end SPARKlib;
