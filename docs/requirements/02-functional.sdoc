@@ -1,0 +1,404 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Command Structure
+
+[REQUIREMENT]
+UID: FUNC-CMD-001
+STATUS: Draft
+PRIORITY: Must
+TITLE: Hierarchical Command Model
+STATEMENT: >>>
+The framework SHALL support a hierarchical model of commands and sub-commands
+with unlimited nesting depth (e.g., ``app command subcommand subsubcommand``).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-002
+STATUS: Draft
+PRIORITY: Should
+TITLE: Command Aliases
+STATEMENT: >>>
+The framework SHALL allow defining multiple aliases for a single command.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-003
+STATUS: Draft
+PRIORITY: Should
+TITLE: Command Groups
+STATEMENT: >>>
+The framework SHALL allow organizing commands into logical groups for
+better display in help menus (e.g., "Management Commands", "Utility Commands").
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-004
+STATUS: Draft
+PRIORITY: Must
+TITLE: Lifecycle Hooks
+STATEMENT: >>>
+The framework SHALL support Pre-Run and Post-Run hooks for every command,
+allowing cross-cutting concerns like logging and authentication.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-005
+STATUS: Draft
+PRIORITY: Should
+TITLE: Middleware Support
+STATEMENT: >>>
+The framework SHALL support global middleware for cross-cutting concerns
+(logging, authentication, telemetry) that can intercept execution at any stage.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-006
+STATUS: Draft
+PRIORITY: Must
+TITLE: Direct Mode
+STATEMENT: >>>
+The framework SHALL support applications without explicit sub-commands (direct mode),
+allowing arguments, options, and flags to be processed at the root command level.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-007
+STATUS: Draft
+PRIORITY: Should
+TITLE: Hybrid Mode
+STATEMENT: >>>
+The framework SHALL support combining direct mode with sub-commands,
+allowing root-level arguments AND sub-commands in the same application.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Argument Parsing
+
+[REQUIREMENT]
+UID: FUNC-PARSE-001
+STATUS: Draft
+PRIORITY: Must
+TITLE: POSIX/GNU Syntax
+STATEMENT: >>>
+The framework SHALL support both POSIX (short flags ``-f``) and GNU
+(long flags ``--flag``) standards for options.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-002
+STATUS: Draft
+PRIORITY: Must
+TITLE: Positional Arguments
+STATEMENT: >>>
+The framework SHALL support positional arguments with:
+
+* Required and optional status
+* Type validation
+* Default values
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-003
+STATUS: Draft
+PRIORITY: Must
+TITLE: Variadic Arguments
+STATEMENT: >>>
+The framework SHALL support variadic arguments that accept multiple values with:
+
+* Exact count constraint (e.g., exactly 3)
+* Minimum count constraint (e.g., at least 1)
+* Maximum count constraint (e.g., at most 10)
+* Range constraint (e.g., between 2 and 5)
+
+Variadic positional arguments SHALL only be allowed as the last positional argument.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-004
+STATUS: Draft
+PRIORITY: Must
+TITLE: Option Handling
+STATEMENT: >>>
+The framework SHALL support:
+
+* Boolean flags (toggles like ``--verbose``)
+* Value options (key-value like ``--output=file.txt``)
+* Default values for options
+* Short and long forms for the same option (``-o``, ``--output``)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-005
+STATUS: Draft
+PRIORITY: Must
+TITLE: Conflict Resolution Strategy
+STATEMENT: >>>
+The framework SHALL use "local priority" by default for option conflict resolution,
+where sub-command options override parent/global options.
+
+This behavior SHALL be configurable via API to allow:
+
+* Local priority (default)
+* Global priority
+* Merge strategy
+* Strict error mode
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-006
+STATUS: Draft
+PRIORITY: Must
+TITLE: Ambiguity Resolution
+STATEMENT: >>>
+The framework SHALL prioritize sub-commands over positional arguments by default.
+The standard ``--`` delimiter SHALL be supported to force interpretation of
+subsequent tokens as arguments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-007
+STATUS: Draft
+PRIORITY: Must
+TITLE: Unknown Parameter Handling
+STATEMENT: >>>
+The framework SHALL adopt strict mode by default for unknown parameters,
+generating explicit errors. This SHALL be configurable to allow:
+
+* Strict mode (error on unknown - default)
+* Permissive mode (ignore unknown)
+* Collector mode (store unknown for later processing)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-008
+STATUS: Draft
+PRIORITY: Should
+TITLE: Option Value Access
+STATEMENT: >>>
+The framework SHALL provide API methods to access option values at different levels:
+
+* ``Get_Option``: Returns effective value per configured strategy
+* ``Get_Local_Option``: Returns value defined at current level only
+* ``Get_Parent_Option``: Returns value from immediate parent
+* ``Get_Root_Option``: Returns value from root command
+* ``Get_Option_Chain``: Returns all values in the inheritance chain
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Validation
+
+[REQUIREMENT]
+UID: FUNC-VAL-001
+STATUS: Draft
+PRIORITY: Must
+TITLE: Type-Based Validation
+STATEMENT: >>>
+The framework SHALL leverage Ada's type system for validation including:
+
+* Numeric ranges (Integer, Float with constraints, Fixed-point with constraints, etc.)
+* Enumerations
+* String with/without constraints (URL, email, regex, etc.)
+* Custom types with predicates
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-002
+STATUS: Draft
+PRIORITY: Should
+TITLE: Custom Validators
+STATEMENT: >>>
+The framework SHALL allow developers to attach custom validation logic
+(functions/access types) to arguments and options.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-003
+STATUS: Draft
+PRIORITY: Must
+TITLE: Relationship Validation
+STATEMENT: >>>
+The framework SHALL support validation of option relationships:
+
+* Mutually exclusive options (cannot be used together)
+* Dependent options (requires another option to be present)
+* Conditional requirements (required only if another option is present)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-004
+STATUS: Draft
+PRIORITY: Should
+TITLE: Typo Correction
+STATEMENT: >>>
+The framework SHALL use Levenshtein distance algorithm (distance of 2-3)
+to suggest corrections for misspelled commands or flags.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-005
+STATUS: Draft
+PRIORITY: Must
+TITLE: Error Messages
+STATEMENT: >>>
+The framework SHALL provide clear, precise error messages with:
+
+* Contextual information (which command, which argument)
+* Actionable suggestions
+* Custom message support
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Help Generation
+
+[REQUIREMENT]
+UID: FUNC-HELP-001
+STATUS: Draft
+PRIORITY: Must
+TITLE: Auto-Generated Help
+STATEMENT: >>>
+The framework SHALL automatically generate help text based on
+command structure and descriptions.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-002
+STATUS: Draft
+PRIORITY: Should
+TITLE: Multi-Format Export
+STATEMENT: >>>
+The framework SHALL support exporting help in multiple formats:
+
+* Standard terminal output (text)
+* Man pages (ROFF)
+* Markdown
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-003
+STATUS: Draft
+PRIORITY: Should
+TITLE: Usage Examples
+STATEMENT: >>>
+The framework SHALL allow defining usage examples that are
+rendered in the help output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-004
+STATUS: Draft
+PRIORITY: Could
+TITLE: Custom Templates
+STATEMENT: >>>
+Developers SHALL be able to override the default help text layout/template.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Shell Integration
+
+[REQUIREMENT]
+UID: FUNC-SHELL-001
+STATUS: Draft
+PRIORITY: Should
+TITLE: Completion Scripts
+STATEMENT: >>>
+The framework SHALL generate auto-completion scripts for major shells:
+
+* Bash
+* Zsh
+* Fish
+* PowerShell
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002
+STATUS: Draft
+PRIORITY: Should
+TITLE: Environment Variables
+STATEMENT: >>>
+The framework SHALL allow mapping options to environment variables
+(e.g., ``--token`` reads from ``APP_TOKEN``).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003
+STATUS: Draft
+PRIORITY: Could
+TITLE: Configuration Files
+STATEMENT: >>>
+The framework SHALL support reading default values from configuration files
+(JSON, YAML, TOML) with the precedence triad:
+
+1. Explicit flag (highest)
+2. Environment variable
+3. Configuration file
+4. Default value (lowest)
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Internationalization
+
+[REQUIREMENT]
+UID: FUNC-I18N-001
+STATUS: Draft
+PRIORITY: Could
+TITLE: Message Localization
+STATEMENT: >>>
+The framework SHALL support localization of:
+
+* Error messages
+* Help text
+* User prompts
+<<<
+
+[REQUIREMENT]
+UID: FUNC-I18N-002
+STATUS: Draft
+PRIORITY: Could
+TITLE: Locale Detection
+STATEMENT: >>>
+The framework SHALL automatically detect the system language
+or allow explicit configuration.
+<<<
+
+[[/SECTION]]

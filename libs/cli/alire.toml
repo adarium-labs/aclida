@@ -1,0 +1,14 @@
+name = "aclida_cli"
+version = "0.1.0-dev"
+description = "Modern CLI argument parsing framework for Ada"
+authors = ["Heziode"]
+maintainers = ["heziode <heziode@protonmail.com>"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/adarium/aclida"
+tags = ["cli", "command-line", "spark", "framework"]
+
+[[depends-on]]
+functional = "^4.0.0"
+gnatprove = "^15.1.0"
+distance = "~0.1.0"
+vaton = "~0.1.0"

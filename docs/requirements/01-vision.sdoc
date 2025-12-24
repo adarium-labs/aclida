@@ -1,0 +1,167 @@
+[DOCUMENT]
+TITLE: Vision and Scope
+UID: REQ-VISION
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Project Vision
+
+[REQUIREMENT]
+UID: VIS-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Framework Purpose
+STATEMENT: >>>
+Aclida SHALL be a modern CLI framework for Ada that combines:
+
+* The safety and performance of Clap-rs (Rust)
+* The hierarchical architecture of Cobra (Go)
+* The API ergonomics of Commander.js (Node.js)
+* The applicative/functional patterns of optparse-applicative (Haskell)
+<<<
+
+[REQUIREMENT]
+UID: VIS-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Target Audience
+STATEMENT: >>>
+Aclida SHALL target:
+
+* Ada developers in safety-critical domains (aerospace, defense, medical)
+* Teams seeking to standardize CLI interfaces
+* Open-source Ada project maintainers
+* Developers seeking robust and performant tools
+<<<
+
+[REQUIREMENT]
+UID: VIS-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Modular Architecture
+STATEMENT: >>>
+Aclida SHALL be designed as a mono-repo with separate libraries for:
+
+* cli: Core argument parsing and command structure
+* prompts: Interactive user input (future)
+* console: Terminal styling and output (future)
+* progress: Progress bars and spinners (future)
+
+Each library SHALL be usable independently or combined via the meta-package.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Design Principles
+
+[REQUIREMENT]
+UID: VIS-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: Ease of Use
+STATEMENT: >>>
+Aclida SHALL provide:
+
+* An intuitive API with complete documentation and examples
+* Pleasant development experience for both beginners and Ada experts
+* Smart conventions and defaults reducing boilerplate
+* Progressive approach: simple for simple cases, extensible for complex ones
+<<<
+
+[REQUIREMENT]
+UID: VIS-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Safety and Reliability
+STATEMENT: >>>
+Aclida SHALL leverage Ada's strong typing for validation and provide:
+
+* Exhaustive error handling with meaningful messages
+* Compile-time prevention of common errors
+* Design that makes invalid states impossible
+* SPARK-compatible subset for formal verification
+<<<
+
+[REQUIREMENT]
+UID: VIS-012
+STATUS: Approved
+PRIORITY: Must
+TITLE: Performance
+STATEMENT: >>>
+Aclida SHALL achieve:
+
+* Minimal memory footprint (<5MB for typical applications)
+* Fast startup time (<100ms for simple CLIs)
+* Optimization for embedded systems
+* Efficient parsing even for complex commands
+<<<
+
+[REQUIREMENT]
+UID: VIS-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: Extensibility
+STATEMENT: >>>
+Aclida SHALL provide:
+
+* Modular and pluggable architecture
+* Extension capability without source code modification
+* Stable API with semantic versioning
+* Hook mechanisms at different execution levels
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Competitive Analysis
+
+[TEXT]
+STATEMENT: >>>
+Key lessons from existing CLI frameworks:
+
++----------------------+----------+------------------------------------------+----------------------------------+
+| Framework            | Language | Strengths                                | Lessons for Aclida               |
++======================+==========+==========================================+==================================+
+| Clap-rs              | Rust     | Strong typing, derive macros, validation | Declarative definition pattern   |
++----------------------+----------+------------------------------------------+----------------------------------+
+| Cobra                | Go       | Hierarchical commands, persistent flags  | Command tree architecture        |
++----------------------+----------+------------------------------------------+----------------------------------+
+| Commander.js         | Node.js  | Fluent API, ease of learning             | API ergonomics                   |
++----------------------+----------+------------------------------------------+----------------------------------+
+| optparse-applicative | Haskell  | Pure parsers, applicative composition    | Functional patterns, testability |
++----------------------+----------+------------------------------------------+----------------------------------+
+| Click/Typer          | Python   | Decorators, type inference               | Developer experience             |
++----------------------+----------+------------------------------------------+----------------------------------+
+| System.CommandLine   | C#       | Pipeline architecture, middleware        | Extensibility patterns           |
++----------------------+----------+------------------------------------------+----------------------------------+
+<<<
+
+[[/SECTION]]

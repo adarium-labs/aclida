@@ -1,0 +1,17 @@
+[crate]
+name = "aclida"
+version = "0.1.0-dev"
+description = "Complete CLI framework for Ada - meta-package"
+authors = ["Aclida Contributors"]
+maintainers = ["maintainer@example.com"]
+licenses = "MIT OR Apache-2.0"
+website = "https://github.com/adarium/aclida"
+tags = ["cli", "command-line", "framework", "terminal"]
+
+# Meta-package depends on all Aclida libraries
+[[depends-on]]
+aclida_cli = "^0.1.0"
+# Future:
+# aclida_prompts = "^0.1.0"
+# aclida_console = "^0.1.0"
+# aclida_progress = "^0.1.0"

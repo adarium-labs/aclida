@@ -1,0 +1,269 @@
+[DOCUMENT]
+TITLE: Non-Functional Requirements
+UID: REQ-NFR
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Performance
+
+[REQUIREMENT]
+UID: NFR-PERF-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Startup Time
+STATEMENT: >>>
+The framework overhead SHALL allow for startup times <100ms
+for simple CLI applications.
+<<<
+
+[REQUIREMENT]
+UID: NFR-PERF-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Memory Footprint
+STATEMENT: >>>
+The core framework SHALL maintain a memory footprint <5MB
+for typical applications.
+<<<
+
+[REQUIREMENT]
+UID: NFR-PERF-003
+STATUS: Approved
+PRIORITY: Should
+TITLE: Parsing Speed
+STATEMENT: >>>
+The framework SHALL parse arguments at a rate of >100,000 args/sec.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Compatibility
+
+[REQUIREMENT]
+UID: NFR-COMPAT-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Compiler Independence
+STATEMENT: >>>
+The framework SHALL be compiler-independent and NOT use compiler-specific
+packages (e.g., no ``GNAT.*`` packages).
+<<<
+
+[REQUIREMENT]
+UID: NFR-COMPAT-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Ada Version
+STATEMENT: >>>
+The framework SHALL support Ada 2012 as the minimum version.
+<<<
+
+[REQUIREMENT]
+UID: NFR-COMPAT-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Operating Systems
+STATEMENT: >>>
+The framework SHALL function on all major operating systems:
+
+* Linux
+* macOS
+* Windows
+<<<
+
+[REQUIREMENT]
+UID: NFR-COMPAT-004
+STATUS: Approved
+PRIORITY: Should
+TITLE: Embedded Systems
+STATEMENT: >>>
+The framework SHALL be optimized for use in embedded systems
+with limited resources.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Dependencies
+
+[REQUIREMENT]
+UID: NFR-DEP-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Minimal Dependencies
+STATEMENT: >>>
+The framework SHALL minimize external dependencies,
+relying on Ada standard library where possible.
+<<<
+
+[REQUIREMENT]
+UID: NFR-DEP-002
+STATUS: Approved
+PRIORITY: Should
+TITLE: Pure Packages
+STATEMENT: >>>
+The framework SHALL use pure Ada packages (``pragma Pure``)
+when possible to maximize portability.
+<<<
+
+[REQUIREMENT]
+UID: NFR-DEP-003
+STATUS: Approved
+PRIORITY: Could
+TITLE: Optional Dependencies
+STATEMENT: >>>
+Support for platform-specific libraries (readline, ncurses)
+SHALL be optional and isolated.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Quality
+
+[REQUIREMENT]
+UID: NFR-QUAL-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Test Coverage
+STATEMENT: >>>
+The framework SHALL maintain test coverage >95%.
+<<<
+
+[REQUIREMENT]
+UID: NFR-QUAL-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: API Stability
+STATEMENT: >>>
+The framework SHALL follow semantic versioning with
+backwards compatibility between minor and patch versions.
+<<<
+
+[REQUIREMENT]
+UID: NFR-QUAL-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Security
+STATEMENT: >>>
+The framework SHALL target zero CVEs in the first year.
+<<<
+
+[REQUIREMENT]
+UID: NFR-QUAL-004
+STATUS: Approved
+PRIORITY: Should
+TITLE: Documentation
+STATEMENT: >>>
+The framework SHALL provide exhaustive API documentation
+with examples for all public interfaces.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: SPARK Compatibility
+
+[REQUIREMENT]
+UID: NFR-SPARK-001
+STATUS: Draft
+PRIORITY: Should
+TITLE: SPARK Subset
+STATEMENT: >>>
+Core parsing and validation logic SHALL be written in SPARK-compatible
+Ada to enable formal verification (target: SPARK Gold level).
+<<<
+
+[REQUIREMENT]
+UID: NFR-SPARK-002
+STATUS: Draft
+PRIORITY: Could
+TITLE: Proven Properties
+STATEMENT: >>>
+The following properties SHALL be formally proven:
+
+* Parser termination
+* No runtime errors (overflow, constraint violations)
+* Input validation correctness
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Architecture
+
+[REQUIREMENT]
+UID: NFR-ARCH-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Separation of Concerns
+STATEMENT: >>>
+The framework SHALL strictly separate:
+
+* Parsing logic
+* Validation logic
+* Command execution logic
+<<<
+
+[REQUIREMENT]
+UID: NFR-ARCH-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Immutability
+STATEMENT: >>>
+Parsed data structures SHALL be immutable during the execution phase
+to prevent side effects and ensure reliability.
+<<<
+
+[REQUIREMENT]
+UID: NFR-ARCH-003
+STATUS: Approved
+PRIORITY: Should
+TITLE: Dual Interface
+STATEMENT: >>>
+The framework SHALL offer two implementation approaches:
+
+* Functional/simple interface for quick scripts and small tools
+* Object-oriented interface for complex, large-scale applications
+<<<
+
+[REQUIREMENT]
+UID: NFR-ARCH-004
+STATUS: Approved
+PRIORITY: Should
+TITLE: Testability
+STATEMENT: >>>
+The framework SHALL support in-memory execution for testing,
+allowing passing a string array and capturing stdout/stderr
+in memory buffers without spawning a real process.
+<<<
+
+[[/SECTION]]
