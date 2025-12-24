@@ -1,6 +1,27 @@
 # Building Blocks View
 
-## Level 1: Framework Overview
+## Level 1: Repository Structure
+
+```
+aclida/
+├── libs/
+│   ├── cli/              # MVP focus - Core CLI parsing
+│   │   ├── src/
+│   │   └── alire.toml
+│   ├── prompts/          # Future - Interactive prompts
+│   ├── console/          # Future - Terminal styling
+│   └── progress/         # Future - Progress indicators
+├── common/               # Shared infrastructure
+│   ├── src/
+│   │   ├── aclida-strings.ads       # Generic string abstraction (ADR-0006)
+│   │   ├── aclida-results.ads       # Result types (ADR-0010)
+│   │   ├── aclida-containers.ads    # SPARK-compatible containers
+│   │   └── aclida-conversion.ads    # Type conversion utilities
+│   └── alire.toml
+└── docs/
+```
+
+## Level 2: Framework Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -10,30 +31,37 @@
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌────────┐ │
 │  │             │  │             │  │             │  │        │ │
 │  │    CLI      │  │   Prompts   │  │   Console   │  │Progress│ │
-│  │   (core)    │  │  (future)   │  │  (future)   │  │(future)│ │
+│  │   (MVP)     │  │  (future)   │  │  (future)   │  │(future)│ │
 │  │             │  │             │  │             │  │        │ │
 │  └─────────────┘  └─────────────┘  └─────────────┘  └────────┘ │
 │         │                │                │              │       │
 │         └────────────────┴────────────────┴──────────────┘       │
 │                                  │                               │
 │                                  ▼                               │
-│                    ┌─────────────────────────┐                  │
-│                    │    Common Utilities     │                  │
-│                    │   (shared by all libs)  │                  │
-│                    └─────────────────────────┘                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │                 Common Infrastructure                     │   │
+│  │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐ │   │
+│  │  │Aclida.Strings│ │Aclida.Results│ │Aclida.Containers │ │   │
+│  │  │  (ADR-0006)  │ │  (ADR-0010)  │ │                  │ │   │
+│  │  └──────────────┘ └──────────────┘ └──────────────────┘ │   │
+│  │  ┌──────────────────────────────────────────────────┐   │   │
+│  │  │              Aclida.Conversion                    │   │   │
+│  │  │  (Vaton integration - ADR-0008, ADR-0009)        │   │   │
+│  │  └──────────────────────────────────────────────────┘   │   │
+│  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-| Block | Responsibility | Status |
-|-------|---------------|--------|
-| CLI | Argument parsing, command structure, help generation | Phase 1 |
-| Prompts | Interactive user input, menus, selections | Future |
-| Console | ANSI colors, tables, styling | Future |
-| Progress | Progress bars, spinners | Future |
-| Common | Shared utilities, types | Phase 1 |
+| Block | Responsibility | Status | ADR Reference |
+|-------|---------------|--------|---------------|
+| CLI | Argument parsing, command structure, help generation | MVP | ADR-0002, ADR-0007 |
+| Prompts | Interactive user input, menus, selections | Future | - |
+| Console | ANSI colors, tables, styling | Future | - |
+| Progress | Progress bars, spinners | Future | - |
+| Common | Shared utilities, types, result handling | MVP | ADR-0006, ADR-0010 |
 
-## Level 2: CLI Library Structure
+## Level 3: CLI Library Structure
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -41,7 +69,7 @@
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │                      Public API                           │  │
+│  │                 Public API (Aclida.CLI.*)                 │  │
 │  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
 │  │  │ Command  │ │ Argument │ │  Option  │ │   Flag     │  │  │
 │  │  │ Builder  │ │ Builder  │ │ Builder  │ │  Builder   │  │  │
@@ -50,23 +78,93 @@
 │                              │                                   │
 │                              ▼                                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │                     Core Engine                           │  │
+│  │           Internal Implementation (Aclida.CLI.Internal.*) │  │
 │  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
-│  │  │  Parser  │ │Validator │ │ Executor │ │    Help    │  │  │
-│  │  │          │ │          │ │          │ │  Generator │  │  │
+│  │  │  Lexer   │ │  Parser  │ │Validator │ │    Help    │  │  │
+│  │  │(ADR-0007)│ │(ADR-0007)│ │          │ │  Generator │  │  │
 │  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                              │                                   │
 │                              ▼                                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │                    Data Types                             │  │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
-│  │  │ Command  │ │ Argument │ │  Parse   │ │   Error    │  │  │
-│  │  │   Tree   │ │  Values  │ │  Result  │ │   Types    │  │  │
-│  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │  │
+│  │              Type System (Aclida.CLI.Types.*)             │  │
+│  │  ┌──────────────┐ ┌───────────────┐ ┌─────────────────┐ │  │
+│  │  │ Constrained  │ │  Constrained  │ │   Constrained   │ │  │
+│  │  │   Integers   │ │    Floats     │ │  Enumerations   │ │  │
+│  │  │  (ADR-0009)  │ │   (ADR-0009)  │ │    (ADR-0009)   │ │  │
+│  │  └──────────────┘ └───────────────┘ └─────────────────┘ │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
+```
+
+## Layer Architecture
+
+The CLI library follows a layered architecture for clean separation of concerns:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ Layer 5: UX                                                      │
+│   Help generation, error formatting, typo suggestions           │
+│   SPARK Level: Silver (no runtime errors)                        │
+├─────────────────────────────────────────────────────────────────┤
+│ Layer 4: CLI Features                                            │
+│   Commands, subcommands, options, flags, arguments              │
+│   Requirements: FUNC-CMD-*, FUNC-PARSE-*                        │
+│   SPARK Level: Silver                                            │
+├─────────────────────────────────────────────────────────────────┤
+│ Layer 3: Type System                                             │
+│   Constrained types, validators, converters (ADR-0009)          │
+│   Requirements: FUNC-VAL-*                                       │
+│   SPARK Level: Gold (functional correctness)                     │
+├─────────────────────────────────────────────────────────────────┤
+│ Layer 2: Parsing                                                 │
+│   Lexer + Parser separation (ADR-0007)                          │
+│   Applicative pattern (ADR-0002)                                │
+│   SPARK Level: Gold (functional correctness)                     │
+├─────────────────────────────────────────────────────────────────┤
+│ Layer 1: Foundation                                              │
+│   Strings (ADR-0006), Results (ADR-0010), Containers            │
+│   Vaton integration (ADR-0008)                                  │
+│   SPARK Level: Gold (functional correctness)                     │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Layer Dependencies
+
+| Layer | Depends On | SPARK Target |
+|-------|------------|--------------|
+| UX | Features, Parsing | Silver |
+| CLI Features | Type System, Parsing | Silver |
+| Type System | Parsing, Foundation | Gold |
+| Parsing | Foundation | Gold |
+| Foundation | Ada Standard Library, External Deps | Gold |
+
+### Package Hierarchy
+
+```
+Aclida
+├── Aclida.Strings              # Generic string abstraction (ADR-0006)
+├── Aclida.Results              # Result types (ADR-0010)
+├── Aclida.Containers           # SPARK-compatible containers
+├── Aclida.Conversion           # Vaton-based conversion (ADR-0008)
+│
+└── Aclida.CLI                  # Main CLI package
+    ├── Aclida.CLI.Commands     # Command definition API
+    ├── Aclida.CLI.Options      # Option/flag definition API
+    ├── Aclida.CLI.Arguments    # Argument definition API
+    ├── Aclida.CLI.Help         # Help generation
+    ├── Aclida.CLI.Types        # Type system (ADR-0009)
+    │   ├── Aclida.CLI.Types.Integers
+    │   ├── Aclida.CLI.Types.Floats
+    │   ├── Aclida.CLI.Types.Enumerations
+    │   └── Aclida.CLI.Types.Modular
+    │
+    └── Aclida.CLI.Internal     # Implementation (not for public use)
+        ├── Aclida.CLI.Internal.Lexer     # Tokenization (ADR-0007)
+        ├── Aclida.CLI.Internal.Parser    # Parsing (ADR-0007)
+        ├── Aclida.CLI.Internal.Validator # Validation
+        └── Aclida.CLI.Internal.Executor  # Command execution
 ```
 
 ## Package Structure

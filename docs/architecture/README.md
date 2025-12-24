@@ -4,16 +4,17 @@ This directory contains architecture documentation for Aclida following arc42 (l
 
 ## Structure
 
-| Document | Description |
-|----------|-------------|
-| [01-context.md](01-context.md) | System context and scope |
-| [02-constraints.md](02-constraints.md) | Technical and organizational constraints |
-| [03-building-blocks.md](03-building-blocks.md) | Static structure (modules, packages) |
-| [04-runtime-view.md](04-runtime-view.md) | Runtime behavior and interactions |
+| Document | arc42 Section | Description |
+|----------|---------------|-------------|
+| [01-context.md](01-context.md) | Section 3 | System context, scope, and ecosystem position |
+| [02-constraints.md](02-constraints.md) | Section 2 | Technical and organizational constraints |
+| [03-building-blocks.md](03-building-blocks.md) | Section 5 | Static structure, modules, packages, layer architecture |
+| [04-runtime-view.md](04-runtime-view.md) | Section 6 | Runtime behavior, parsing flow, SPARK boundaries |
+| [05-deployment-view.md](05-deployment-view.md) | Section 7 | Alire packages, build system, CI/CD |
 
 ## About arc42
 
-[arc42](https://arc42.org/) is a template for architecture documentation. We use a "lite" version with 4 key sections instead of the full 12.
+[arc42](https://arc42.org/) is a template for architecture documentation. We use a "lite" version with 5 key sections instead of the full 12.
 
 ## Related Documentation
 

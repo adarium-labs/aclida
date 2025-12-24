@@ -42,6 +42,20 @@ Aclida is a CLI framework for Ada that enables developers to build command-line 
 | File System | Operating system file system | Provides config files, receives output files |
 | Application Developer | Developer building a CLI with Aclida | Uses Aclida API to define CLI structure |
 
+## Position in Ada CLI Ecosystem
+
+Aclida aims to fill the gap in the Ada ecosystem for a modern, SPARK-compatible CLI framework. While Ada has basic command-line argument support (`Ada.Command_Line`), it lacks a comprehensive solution comparable to:
+
+| Framework | Language | Key Inspiration |
+|-----------|----------|-----------------|
+| [Clap](https://crates.io/crates/clap) | Rust | Lexer separation (clap_lex), derive macros |
+| [Cobra](https://cobra.dev/) | Go | Command hierarchy, persistent flags |
+| [optparse-applicative](https://hackage.haskell.org/package/optparse-applicative) | Haskell | Applicative parser pattern, static analysis |
+| [Commander.js](https://github.com/tj/commander.js) | JavaScript | Fluent API, simple ergonomics |
+| [Picocli](https://picocli.info/) | Java | Annotation-based, type conversion |
+
+**Aclida's unique position**: The only SPARK-verified CLI framework with formal correctness proofs (SPARK Gold level per ADR-0003).
+
 ## Technical Context
 
 ```
@@ -53,7 +67,17 @@ Aclida is a CLI framework for Ada that enables developers to build command-line 
 │  │                    aclida (meta)                         │   │
 │  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────────┐   │   │
 │  │  │   cli   │ │ prompts │ │ console │ │  progress   │   │   │
+│  │  │  (MVP)  │ │ (future)│ │ (future)│ │  (future)   │   │   │
 │  │  └─────────┘ └─────────┘ └─────────┘ └─────────────┘   │   │
+│  └─────────────────────────────────────────────────────────┘   │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │                  External Dependencies                   │   │
+│  │  ┌──────────┐ ┌────────────────┐ ┌──────────────────┐  │   │
+│  │  │  Vaton   │ │ Functional Lib │ │  Distance Lib    │  │   │
+│  │  │(ADR-0008)│ │  (ADR-0010)    │ │ (typo suggest)   │  │   │
+│  │  └──────────┘ └────────────────┘ └──────────────────┘  │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                              │                                   │
 │                              ▼                                   │
@@ -66,6 +90,16 @@ Aclida is a CLI framework for Ada that enables developers to build command-line 
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+### External Dependencies
+
+| Dependency | Purpose | ADR Reference |
+|------------|---------|---------------|
+| **Vaton** | SPARK-proven ASCII-to-number conversion | ADR-0008 |
+| **Functional Library** | Result types for exception-free error handling | ADR-0010 |
+| **Distance Library** | Levenshtein distance for typo suggestions (FUNC-VAL-004) | - |
+
+All dependencies are selected for SPARK compatibility and formal verification support.
 
 ### Technical Interfaces
 
