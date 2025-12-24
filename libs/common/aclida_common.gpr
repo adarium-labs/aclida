@@ -1,5 +1,6 @@
 with "functional";
 with "sparklib";
+with "vaton";
 
 project Aclida_Common is
 

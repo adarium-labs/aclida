@@ -13,3 +13,6 @@ project-files = ["aclida_common.gpr"]
 [[depends-on]]
 functional = "^4.0.0"
 gnatprove = "^15.1.0"
+
+[[depends-on]]
+vaton = "~0.1.0"
