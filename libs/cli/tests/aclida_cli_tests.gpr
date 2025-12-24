@@ -8,7 +8,8 @@ project Aclida_Cli_Tests is
    for Main use ("aclida_cli_tests.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches;
+      for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches &
+         ("-gnatyM120");
    end Compiler;
 
    package Binder is
@@ -18,5 +19,10 @@ project Aclida_Cli_Tests is
    package Install is
       for Artifacts (".") use ("share");
    end Install;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 
 end Aclida_Cli_Tests;

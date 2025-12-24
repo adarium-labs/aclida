@@ -1,0 +1,31 @@
+project Aclida_Common is
+
+   for Source_Dirs use (".", "src");
+   for Object_Dir use "obj";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",        --  Ada 2022 standard
+         "-gnatwa",          --  All warnings
+         "-gnatw.X",         --  Warnings for No_Exception_Propagation
+         "-gnatyM120",       --  Line length limit
+         "-gnatQ",           --  Don't quit on errors
+         "-gnatVa",          --  Validity checks
+         "-gnata",           --  Assertions enabled
+         "-g");              --  Debug info
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2",
+         "--timeout=10",
+         "--warnings=continue");
+   end Prove;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+
+end Aclida_Common;

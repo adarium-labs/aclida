@@ -1,0 +1,11 @@
+name = "aclida_common"
+description = "Aclida Common Library - Shared infrastructure for Aclida framework"
+version = "0.1.0-dev"
+
+authors = ["Aclida Contributors"]
+maintainers = ["Heziode <heziode@protonmail.com>"]
+maintainers-logins = ["heziode"]
+licenses = "MIT OR Apache-2.0"
+tags = ["cli", "framework", "spark"]
+
+project-files = ["aclida_common.gpr"]
