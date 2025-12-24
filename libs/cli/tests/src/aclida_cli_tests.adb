@@ -1,4 +1,30 @@
+-------------------------------------------------------------------------------
+--  Aclida_Cli_Tests - Test Runner for Aclida CLI Library
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with AUnit.Run;
+with AUnit.Reporter.Text;
+with AUnit.Test_Suites;
+with Aclida_Types_Constrained_Integers_Tests;
+
 procedure Aclida_Cli_Tests is
+
+   function All_Tests return AUnit.Test_Suites.Access_Test_Suite;
+
+   function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
+      return Result;
+   end All_Tests;
+
+   procedure Run is new AUnit.Run.Test_Runner (All_Tests);
+   Reporter : AUnit.Reporter.Text.Text_Reporter;
+
 begin
-   null;
+   Run (Reporter);
 end Aclida_Cli_Tests;
