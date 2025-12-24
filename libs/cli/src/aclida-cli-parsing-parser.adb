@@ -1,0 +1,447 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Parsing.Parser - Command-Line Parser (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with Ada.Strings.Unbounded;
+with Aclida.CLI.Parsing.Lexer;
+
+package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
+
+   use Ada.Strings.Unbounded;
+   use type Tok.Token_Kind;
+
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+
+   ---------------------------------------------------------------------------
+   --  Option Definition Implementation
+   ---------------------------------------------------------------------------
+
+   function Def_Option
+     (Short          : Character;
+      Long           : String;
+      Requires_Value : Boolean := True;
+      Description    : String := "") return Option_Def
+   is
+   begin
+      return
+        (Short_Name     => Short,
+         Long_Name      => Ops.To_Unbounded_String (Long),
+         Requires_Value => Requires_Value,
+         Description    => Ops.To_Unbounded_String (Description));
+   end Def_Option;
+
+   function Def_Long_Option
+     (Long           : String;
+      Requires_Value : Boolean := True;
+      Description    : String := "") return Option_Def
+   is
+   begin
+      return
+        (Short_Name     => No_Short_Option,
+         Long_Name      => Ops.To_Unbounded_String (Long),
+         Requires_Value => Requires_Value,
+         Description    => Ops.To_Unbounded_String (Description));
+   end Def_Long_Option;
+
+   function Def_Short_Option
+     (Short          : Character;
+      Requires_Value : Boolean := True;
+      Description    : String := "") return Option_Def
+   is
+   begin
+      return
+        (Short_Name     => Short,
+         Long_Name      => Ops.Null_Unbounded_String,
+         Requires_Value => Requires_Value,
+         Description    => Ops.To_Unbounded_String (Description));
+   end Def_Short_Option;
+
+   function Def_Flag
+     (Short       : Character;
+      Long        : String;
+      Description : String := "") return Option_Def
+   is
+   begin
+      return
+        (Short_Name     => Short,
+         Long_Name      => Ops.To_Unbounded_String (Long),
+         Requires_Value => False,
+         Description    => Ops.To_Unbounded_String (Description));
+   end Def_Flag;
+
+   function Options_Equal (Left, Right : Option_Def) return Boolean is
+   begin
+      return Left.Short_Name = Right.Short_Name
+             and then Left.Long_Name = Right.Long_Name
+             and then Left.Requires_Value = Right.Requires_Value;
+   end Options_Equal;
+
+   ---------------------------------------------------------------------------
+   --  Internal Helper Functions
+   ---------------------------------------------------------------------------
+
+   function Next_Is_Value
+     (Tokens : Tok.Token_Vector;
+      Index  : Tok.Token_Index) return Boolean
+   is
+      Next_Idx : constant Tok.Token_Index := Index + 1;
+   begin
+      if Next_Idx > Tok.Last_Index (Tokens) then
+         return False;
+      end if;
+
+      declare
+         Next_Token : constant Tok.Token := Tok.Element (Tokens, Next_Idx);
+      begin
+         return Next_Token.Kind = Tok.Option_Value;
+      end;
+   end Next_Is_Value;
+
+   function Peek_Next
+     (Tokens : Tok.Token_Vector;
+      Index  : Tok.Token_Index) return Tok.Token
+   is
+      Next_Idx : constant Tok.Token_Index := Index + 1;
+   begin
+      if Next_Idx > Tok.Last_Index (Tokens) then
+         return Tok.Make_End_Of_Input;
+      end if;
+      return Tok.Element (Tokens, Next_Idx);
+   end Peek_Next;
+
+   function Matches_Option
+     (Token : Tok.Token;
+      Opt   : Option_Def) return Boolean
+   is
+      Token_Value : constant String := Tok.Get_Value (Token);
+   begin
+      case Token.Kind is
+         when Tok.Short_Option =>
+            return Token_Value'Length = 1
+                   and then Token_Value (Token_Value'First) = Opt.Short_Name;
+
+         when Tok.Long_Option =>
+            return Token_Value = Ops.To_String (Opt.Long_Name);
+
+         when others =>
+            return False;
+      end case;
+   end Matches_Option;
+
+   ---------------------------------------------------------------------------
+   --  Process_Token Implementation
+   ---------------------------------------------------------------------------
+
+   procedure Process_Token
+     (Token   : Tok.Token;
+      Context : in Out Parser_Context;
+      Tree    : in Out AST.Parse_Tree;
+      Tokens  : Tok.Token_Vector;
+      Success : out Boolean;
+      Error   : out Ops.Unbounded_String)
+   is
+      Token_Value : constant String := Tok.Get_Value (Token);
+   begin
+      Success := True;
+      Error := Ops.Null_Unbounded_String;
+
+      --  After delimiter, everything is positional
+      if Context.State = State_After_Delimiter then
+         case Token.Kind is
+            when Tok.Argument | Tok.Short_Option | Tok.Long_Option
+               | Tok.Option_Value =>
+               AST.Add_Argument (Tree, Token_Value);
+
+            when Tok.Stdio =>
+               AST.Add_Argument (Tree, "-");
+
+            when Tok.End_Of_Input =>
+               Context.State := State_Done;
+
+            when others =>
+               null;  --  Ignore delimiters after delimiter
+         end case;
+         return;
+      end if;
+
+      --  Normal parsing mode
+      case Token.Kind is
+         when Tok.Short_Option =>
+            --  Check if next token is a value
+            if Next_Is_Value (Tokens, Context.Current_Index) then
+               --  Option with value
+               declare
+                  Value_Token : constant Tok.Token :=
+                    Peek_Next (Tokens, Context.Current_Index);
+                  Opt : constant AST.Parsed_Option :=
+                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token),
+                                     Is_Long => False);
+               begin
+                  AST.Add_Option (Tree, Opt);
+                  --  Skip the value token (will be advanced in main loop)
+                  Context.Current_Index := Context.Current_Index + 1;
+               end;
+            else
+               --  Flag (no value)
+               AST.Add_Flag (Tree,
+                 AST.Make_Flag (Token_Value, Is_Long => False, Present => True));
+            end if;
+
+         when Tok.Long_Option =>
+            --  Check if next token is a value
+            if Next_Is_Value (Tokens, Context.Current_Index) then
+               --  Option with value
+               declare
+                  Value_Token : constant Tok.Token :=
+                    Peek_Next (Tokens, Context.Current_Index);
+                  Opt : constant AST.Parsed_Option :=
+                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token),
+                                     Is_Long => True);
+               begin
+                  AST.Add_Option (Tree, Opt);
+                  Context.Current_Index := Context.Current_Index + 1;
+               end;
+            else
+               --  Flag (no value)
+               AST.Add_Flag (Tree,
+                 AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+            end if;
+
+         when Tok.Option_Value =>
+            --  Standalone value (shouldn't happen in normal flow, treat as arg)
+            AST.Add_Argument (Tree, Token_Value);
+
+         when Tok.Argument =>
+            AST.Add_Argument (Tree, Token_Value);
+
+         when Tok.Delimiter =>
+            AST.Mark_Delimiter (Tree);
+            Context.State := State_After_Delimiter;
+
+         when Tok.Stdio =>
+            AST.Mark_Stdio (Tree);
+
+         when Tok.Flag =>
+            --  Explicit flag token
+            AST.Add_Flag (Tree,
+              AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+
+         when Tok.End_Of_Input =>
+            Context.State := State_Done;
+      end case;
+   end Process_Token;
+
+   ---------------------------------------------------------------------------
+   --  Parse Implementation
+   ---------------------------------------------------------------------------
+
+   function Parse (Tokens : Tok.Token_Vector) return Parse_Result is
+      Result  : Parse_Result;
+      Context : Parser_Context := Initial_Context;
+      Success : Boolean;
+      Error   : Ops.Unbounded_String;
+   begin
+      Result.Status := Parse_Success;
+      Result.Tree := AST.Empty_Tree;
+      Result.Error_Message := Ops.Null_Unbounded_String;
+      Result.Error_Position := 0;
+
+      --  Process all tokens
+      while Context.Current_Index <= Tok.Last_Index (Tokens)
+            and then Context.State /= State_Done
+            and then Context.State /= State_Error
+      loop
+         declare
+            Current_Token : constant Tok.Token :=
+              Tok.Element (Tokens, Context.Current_Index);
+         begin
+            Process_Token
+              (Token   => Current_Token,
+               Context => Context,
+               Tree    => Result.Tree,
+               Tokens  => Tokens,
+               Success => Success,
+               Error   => Error);
+
+            if not Success then
+               Result.Status := Parse_Error;
+               Result.Error_Message := Error;
+               Result.Error_Position := Natural (Context.Current_Index);
+               return Result;
+            end if;
+         end;
+
+         Context.Current_Index := Context.Current_Index + 1;
+
+         pragma Loop_Invariant (Context.Current_Index >= 1);
+      end loop;
+
+      return Result;
+   end Parse;
+
+   ---------------------------------------------------------------------------
+   --  Parse_String Implementation
+   ---------------------------------------------------------------------------
+
+   function Parse_String (Input : String) return Parse_Result is
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
+   begin
+      if not Lex.Is_Success (Lex_Result) then
+         return
+           (Status         => Parse_Error,
+            Tree           => AST.Empty_Tree,
+            Error_Message  => Lex_Result.Error_Message,
+            Error_Position => Lex_Result.Error_Position);
+      end if;
+
+      return Parse (Lex_Result.Tokens);
+   end Parse_String;
+
+   ---------------------------------------------------------------------------
+   --  Parse_With_Options Implementation
+   ---------------------------------------------------------------------------
+
+   function Parse_With_Options
+     (Tokens  : Tok.Token_Vector;
+      Options : Option_Vector) return Parse_Result
+   is
+      Result  : Parse_Result;
+      Context : Parser_Context := Initial_Context;
+      Success : Boolean;
+      Error   : Ops.Unbounded_String;
+
+      --  Check if token matches any defined option
+      function Is_Known_Option (Token : Tok.Token) return Boolean is
+      begin
+         for I in Option_Vectors.First_Index (Options) ..
+                  Option_Vectors.Last_Index (Options)
+         loop
+            if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Is_Known_Option;
+
+      --  Get option definition for token
+      function Get_Option_Def (Token : Tok.Token) return Option_Def is
+      begin
+         for I in Option_Vectors.First_Index (Options) ..
+                  Option_Vectors.Last_Index (Options)
+         loop
+            if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
+               return Option_Vectors.Element (Options, I);
+            end if;
+         end loop;
+         --  Return a dummy definition (shouldn't reach here with proper use)
+         return Def_Flag (ASCII.NUL, "", "");
+      end Get_Option_Def;
+
+   begin
+      Result.Status := Parse_Success;
+      Result.Tree := AST.Empty_Tree;
+      Result.Error_Message := Ops.Null_Unbounded_String;
+      Result.Error_Position := 0;
+
+      while Context.Current_Index <= Tok.Last_Index (Tokens)
+            and then Context.State /= State_Done
+            and then Context.State /= State_Error
+      loop
+         declare
+            Current_Token : constant Tok.Token :=
+              Tok.Element (Tokens, Context.Current_Index);
+            Token_Value   : constant String := Tok.Get_Value (Current_Token);
+         begin
+            --  After delimiter, everything is positional
+            if Context.State = State_After_Delimiter then
+               case Current_Token.Kind is
+                  when Tok.Argument | Tok.Short_Option | Tok.Long_Option
+                     | Tok.Option_Value =>
+                     AST.Add_Argument (Result.Tree, Token_Value);
+                  when Tok.Stdio =>
+                     AST.Add_Argument (Result.Tree, "-");
+                  when Tok.End_Of_Input =>
+                     Context.State := State_Done;
+                  when others =>
+                     null;
+               end case;
+
+            elsif Current_Token.Kind = Tok.Short_Option
+                  or else Current_Token.Kind = Tok.Long_Option
+            then
+               --  Check if this is a known option
+               if Is_Known_Option (Current_Token) then
+                  declare
+                     Opt_Def : constant Option_Def :=
+                       Get_Option_Def (Current_Token);
+                     Is_Long : constant Boolean :=
+                       Current_Token.Kind = Tok.Long_Option;
+                  begin
+                     if Opt_Def.Requires_Value then
+                        --  Option requires value - look for it
+                        if Next_Is_Value (Tokens, Context.Current_Index) then
+                           declare
+                              Value_Token : constant Tok.Token :=
+                                Peek_Next (Tokens, Context.Current_Index);
+                           begin
+                              AST.Add_Option (Result.Tree,
+                                AST.Make_Option (Token_Value,
+                                                 Tok.Get_Value (Value_Token),
+                                                 Is_Long));
+                              Context.Current_Index := Context.Current_Index + 1;
+                           end;
+                        else
+                           --  Missing required value
+                           Result.Status := Parse_Error;
+                           Result.Error_Message := Ops.To_Unbounded_String
+                             ("Option '" & Token_Value & "' requires a value");
+                           Result.Error_Position :=
+                             Natural (Context.Current_Index);
+                           return Result;
+                        end if;
+                     else
+                        --  Flag (no value required)
+                        AST.Add_Flag (Result.Tree,
+                          AST.Make_Flag (Token_Value, Is_Long, Present => True));
+                     end if;
+                  end;
+               else
+                  --  Unknown option - report error
+                  Result.Status := Parse_Error;
+                  Result.Error_Message := Ops.To_Unbounded_String
+                    ("Unknown option: " & Token_Value);
+                  Result.Error_Position := Natural (Context.Current_Index);
+                  return Result;
+               end if;
+
+            else
+               --  Process other tokens normally
+               Process_Token
+                 (Token   => Current_Token,
+                  Context => Context,
+                  Tree    => Result.Tree,
+                  Tokens  => Tokens,
+                  Success => Success,
+                  Error   => Error);
+
+               if not Success then
+                  Result.Status := Parse_Error;
+                  Result.Error_Message := Error;
+                  Result.Error_Position := Natural (Context.Current_Index);
+                  return Result;
+               end if;
+            end if;
+         end;
+
+         Context.Current_Index := Context.Current_Index + 1;
+
+         pragma Loop_Invariant (Context.Current_Index >= 1);
+      end loop;
+
+      return Result;
+   end Parse_With_Options;
+
+end Aclida.CLI.Parsing.Parser;
