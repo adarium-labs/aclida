@@ -1,0 +1,493 @@
+-------------------------------------------------------------------------------
+--  Aclida_CLI_Parsing_Parser_Tests - Unit Tests for Parser (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+
+with Aclida.CLI.Parsing.Tokens;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Parser;
+
+package body Aclida_CLI_Parsing_Parser_Tests is
+
+   use AUnit.Assertions;
+
+   package Tok renames Aclida.CLI.Parsing.Tokens;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package AST renames Aclida.CLI.Parsing.AST;
+   package Par renames Aclida.CLI.Parsing.Parser;
+
+   use type Tok.Token_Kind;
+   use type AST.AST_Node_Kind;
+   use type Par.Parse_Status;
+
+   ---------------------------------------------------------------------------
+   --  Helper Functions
+   ---------------------------------------------------------------------------
+
+   --  Tokenize and parse a string, assert success
+   function Parse_OK (Input : String) return Par.Parse_Result is
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+      declare
+         Parse_Result : constant Par.Parse_Result :=
+           Par.Parse (Lex_Result.Tokens);
+      begin
+         Assert (Par.Is_Success (Parse_Result),
+                 "Parser should succeed for: " & Input);
+         return Parse_Result;
+      end;
+   end Parse_OK;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Basic Parsing
+   ---------------------------------------------------------------------------
+
+   procedure Test_Single_Positional (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("file.txt");
+   begin
+      Assert (Result.Tree.Argument_Count = 1,
+              "Should have 1 positional argument");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "file.txt",
+              "Argument should be 'file.txt'");
+   end Test_Single_Positional;
+
+   procedure Test_Multiple_Positionals (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("input.txt output.txt");
+   begin
+      Assert (Result.Tree.Argument_Count = 2,
+              "Should have 2 positional arguments");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "input.txt",
+              "First argument should be 'input.txt'");
+      Assert (AST.Get_Argument (Result.Tree, 2) = "output.txt",
+              "Second argument should be 'output.txt'");
+   end Test_Multiple_Positionals;
+
+   procedure Test_Empty_Input (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("");
+   begin
+      Assert (Result.Tree.Argument_Count = 0,
+              "Should have 0 arguments");
+      Assert (Result.Tree.Option_Count = 0,
+              "Should have 0 options");
+      Assert (Result.Tree.Flag_Count = 0,
+              "Should have 0 flags");
+   end Test_Empty_Input;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Short Options
+   ---------------------------------------------------------------------------
+
+   procedure Test_Short_Flag (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("-v");
+   begin
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag");
+      Assert (AST.Has_Flag (Result.Tree, "v"),
+              "Should have flag 'v'");
+   end Test_Short_Flag;
+
+   procedure Test_Short_Option_With_Value (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("-ooutput.txt");
+   begin
+      Assert (Result.Tree.Option_Count = 1,
+              "Should have 1 option");
+      Assert (AST.Has_Option (Result.Tree, "o"),
+              "Should have option 'o'");
+      Assert (AST.Get_Option_Value (Result.Tree, "o") = "output.txt",
+              "Option value should be 'output.txt'");
+   end Test_Short_Option_With_Value;
+
+   procedure Test_Multiple_Short_Flags (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("-v -f -x");
+   begin
+      Assert (Result.Tree.Flag_Count = 3,
+              "Should have 3 flags");
+      Assert (AST.Has_Flag (Result.Tree, "v"),
+              "Should have flag 'v'");
+      Assert (AST.Has_Flag (Result.Tree, "f"),
+              "Should have flag 'f'");
+      Assert (AST.Has_Flag (Result.Tree, "x"),
+              "Should have flag 'x'");
+   end Test_Multiple_Short_Flags;
+
+   procedure Test_Combined_Short_Flags (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("-vfx");
+   begin
+      Assert (Result.Tree.Flag_Count = 3,
+              "Should have 3 flags (combined)");
+      Assert (AST.Has_Flag (Result.Tree, "v"),
+              "Should have flag 'v'");
+      Assert (AST.Has_Flag (Result.Tree, "f"),
+              "Should have flag 'f'");
+      Assert (AST.Has_Flag (Result.Tree, "x"),
+              "Should have flag 'x'");
+   end Test_Combined_Short_Flags;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Long Options
+   ---------------------------------------------------------------------------
+
+   procedure Test_Long_Flag (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose");
+   begin
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag");
+      Assert (AST.Has_Flag (Result.Tree, "verbose"),
+              "Should have flag 'verbose'");
+   end Test_Long_Flag;
+
+   procedure Test_Long_Option_With_Equals (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt");
+   begin
+      Assert (Result.Tree.Option_Count = 1,
+              "Should have 1 option");
+      Assert (AST.Has_Option (Result.Tree, "output"),
+              "Should have option 'output'");
+      Assert (AST.Get_Option_Value (Result.Tree, "output") = "file.txt",
+              "Option value should be 'file.txt'");
+   end Test_Long_Option_With_Equals;
+
+   procedure Test_Multiple_Long_Options (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("--input=in.txt --output=out.txt");
+   begin
+      Assert (Result.Tree.Option_Count = 2,
+              "Should have 2 options");
+      Assert (AST.Get_Option_Value (Result.Tree, "input") = "in.txt",
+              "Input value should be 'in.txt'");
+      Assert (AST.Get_Option_Value (Result.Tree, "output") = "out.txt",
+              "Output value should be 'out.txt'");
+   end Test_Multiple_Long_Options;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Mixed Parsing
+   ---------------------------------------------------------------------------
+
+   procedure Test_Mixed_Options_And_Args (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      --  Use attached value format (-ooutput.txt) since basic Parse
+      --  doesn't know which options require values (use Parse_With_Options
+      --  for space-separated values)
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("--verbose input.txt -ooutput.txt");
+   begin
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag");
+      Assert (Result.Tree.Option_Count = 1,
+              "Should have 1 option");
+      Assert (Result.Tree.Argument_Count = 1,
+              "Should have 1 positional argument");
+      Assert (AST.Has_Flag (Result.Tree, "verbose"),
+              "Should have verbose flag");
+      Assert (AST.Get_Option_Value (Result.Tree, "o") = "output.txt",
+              "Output option value should be 'output.txt'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "input.txt",
+              "First argument should be 'input.txt'");
+   end Test_Mixed_Options_And_Args;
+
+   procedure Test_Complex_Command (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("-v --config=app.conf input1.txt input2.txt -n3");
+   begin
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag (v)");
+      Assert (Result.Tree.Option_Count = 2,
+              "Should have 2 options (config, n)");
+      Assert (Result.Tree.Argument_Count = 2,
+              "Should have 2 positional arguments");
+   end Test_Complex_Command;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Delimiter and Stdio
+   ---------------------------------------------------------------------------
+
+   procedure Test_Delimiter_Forces_Positional (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("-- -v --verbose file.txt");
+   begin
+      Assert (Result.Tree.Has_Delimiter,
+              "Should have delimiter");
+      Assert (Result.Tree.Argument_Count = 3,
+              "Should have 3 positional arguments after delimiter");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "-v",
+              "First arg after delimiter should be '-v'");
+      Assert (AST.Get_Argument (Result.Tree, 2) = "--verbose",
+              "Second arg after delimiter should be '--verbose'");
+   end Test_Delimiter_Forces_Positional;
+
+   procedure Test_Stdio_Marker (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_OK ("- input.txt");
+   begin
+      Assert (Result.Tree.Has_Stdio,
+              "Should have stdio marker");
+      Assert (Result.Tree.Argument_Count = 1,
+              "Should have 1 positional argument");
+   end Test_Stdio_Marker;
+
+   procedure Test_Options_After_Delimiter (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("-v -- --help -h");
+   begin
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag (v before delimiter)");
+      Assert (Result.Tree.Argument_Count = 2,
+              "Should have 2 positional (--help, -h after delimiter)");
+   end Test_Options_After_Delimiter;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse_String Interface
+   ---------------------------------------------------------------------------
+
+   procedure Test_Parse_String_Simple (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Par.Parse_String ("hello world");
+   begin
+      Assert (Par.Is_Success (Result),
+              "Parse_String should succeed");
+      Assert (Result.Tree.Argument_Count = 2,
+              "Should have 2 arguments");
+   end Test_Parse_String_Simple;
+
+   procedure Test_Parse_String_Complex (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      --  Use attached value format for basic parsing
+      Result : constant Par.Parse_Result :=
+        Par.Parse_String ("--verbose -ooutput.txt input.txt");
+   begin
+      Assert (Par.Is_Success (Result),
+              "Parse_String should succeed");
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag");
+      Assert (Result.Tree.Option_Count = 1,
+              "Should have 1 option");
+      Assert (Result.Tree.Argument_Count = 1,
+              "Should have 1 argument");
+   end Test_Parse_String_Complex;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Option Definitions
+   ---------------------------------------------------------------------------
+
+   procedure Test_Valid_Options (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("-v --output=file.txt input.txt");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      --  Define valid options
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Flag ('v', "verbose", "Enable verbose output"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('o', "output", True, "Output file"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Parsing with valid options should succeed");
+         Assert (Result.Tree.Flag_Count = 1,
+                 "Should have 1 flag");
+         Assert (Result.Tree.Option_Count = 1,
+                 "Should have 1 option");
+      end;
+   end Test_Valid_Options;
+
+   procedure Test_Unknown_Option_Error (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--unknown-option");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      --  Define no options (so --unknown-option is invalid)
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Flag ('v', "verbose", "Enable verbose output"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "Parsing with unknown option should fail");
+      end;
+   end Test_Unknown_Option_Error;
+
+   procedure Test_Missing_Value_Error (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--output");  --  Missing value
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      --  Define option that requires value
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('o', "output", True, "Output file"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "Parsing with missing value should fail");
+      end;
+   end Test_Missing_Value_Error;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse Tree Queries
+   ---------------------------------------------------------------------------
+
+   procedure Test_Has_Option_Query (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("--output=file.txt --input=in.txt");
+   begin
+      Assert (AST.Has_Option (Result.Tree, "output"),
+              "Should have 'output' option");
+      Assert (AST.Has_Option (Result.Tree, "input"),
+              "Should have 'input' option");
+      Assert (not AST.Has_Option (Result.Tree, "config"),
+              "Should not have 'config' option");
+   end Test_Has_Option_Query;
+
+   procedure Test_Get_Option_Value_Query (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("--output=result.txt");
+   begin
+      Assert (AST.Get_Option_Value (Result.Tree, "output") = "result.txt",
+              "Option value should match");
+      Assert (AST.Get_Option_Value (Result.Tree, "nonexistent") = "",
+              "Non-existent option should return empty string");
+   end Test_Get_Option_Value_Query;
+
+   procedure Test_Has_Flag_Query (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("--verbose -d");
+   begin
+      Assert (AST.Has_Flag (Result.Tree, "verbose"),
+              "Should have 'verbose' flag");
+      Assert (AST.Has_Flag (Result.Tree, "d"),
+              "Should have 'd' flag");
+      Assert (not AST.Has_Flag (Result.Tree, "quiet"),
+              "Should not have 'quiet' flag");
+   end Test_Has_Flag_Query;
+
+   procedure Test_Get_Argument_Query (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("first.txt second.txt third.txt");
+   begin
+      Assert (AST.Get_Argument (Result.Tree, 1) = "first.txt",
+              "First argument should match");
+      Assert (AST.Get_Argument (Result.Tree, 2) = "second.txt",
+              "Second argument should match");
+      Assert (AST.Get_Argument (Result.Tree, 3) = "third.txt",
+              "Third argument should match");
+   end Test_Get_Argument_Query;
+
+   ---------------------------------------------------------------------------
+   --  Test Suite Setup
+   ---------------------------------------------------------------------------
+
+   package Caller is new AUnit.Test_Caller (Parser_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      S : constant AUnit.Test_Suites.Access_Test_Suite :=
+        AUnit.Test_Suites.New_Suite;
+   begin
+      --  Basic parsing tests
+      S.Add_Test (Caller.Create
+        ("Test_Single_Positional", Test_Single_Positional'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Positionals", Test_Multiple_Positionals'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Empty_Input", Test_Empty_Input'Access));
+
+      --  Short option tests
+      S.Add_Test (Caller.Create
+        ("Test_Short_Flag", Test_Short_Flag'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Short_Option_With_Value", Test_Short_Option_With_Value'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Short_Flags", Test_Multiple_Short_Flags'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Combined_Short_Flags", Test_Combined_Short_Flags'Access));
+
+      --  Long option tests
+      S.Add_Test (Caller.Create
+        ("Test_Long_Flag", Test_Long_Flag'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Long_Option_With_Equals", Test_Long_Option_With_Equals'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Long_Options", Test_Multiple_Long_Options'Access));
+
+      --  Mixed parsing tests
+      S.Add_Test (Caller.Create
+        ("Test_Mixed_Options_And_Args", Test_Mixed_Options_And_Args'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Complex_Command", Test_Complex_Command'Access));
+
+      --  Delimiter and stdio tests
+      S.Add_Test (Caller.Create
+        ("Test_Delimiter_Forces_Positional",
+         Test_Delimiter_Forces_Positional'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Stdio_Marker", Test_Stdio_Marker'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Options_After_Delimiter", Test_Options_After_Delimiter'Access));
+
+      --  Parse_String tests
+      S.Add_Test (Caller.Create
+        ("Test_Parse_String_Simple", Test_Parse_String_Simple'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Parse_String_Complex", Test_Parse_String_Complex'Access));
+
+      --  Option definition tests
+      S.Add_Test (Caller.Create
+        ("Test_Valid_Options", Test_Valid_Options'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Unknown_Option_Error", Test_Unknown_Option_Error'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Missing_Value_Error", Test_Missing_Value_Error'Access));
+
+      --  Parse tree query tests
+      S.Add_Test (Caller.Create
+        ("Test_Has_Option_Query", Test_Has_Option_Query'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Get_Option_Value_Query", Test_Get_Option_Value_Query'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Has_Flag_Query", Test_Has_Flag_Query'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Get_Argument_Query", Test_Get_Argument_Query'Access));
+
+      return S;
+   end Suite;
+
+end Aclida_CLI_Parsing_Parser_Tests;

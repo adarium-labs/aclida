@@ -1,0 +1,141 @@
+-------------------------------------------------------------------------------
+--  Aclida_CLI_Parsing_Parser_Tests - Unit Tests for Parser
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Comprehensive test suite for the Aclida.CLI.Parsing.Parser package.
+--
+--  @description
+--  This package provides unit tests covering all parser functionality:
+--    - Simple positional arguments
+--    - Short options with/without values
+--    - Long options with/without values
+--    - Flags (boolean options)
+--    - Delimiter handling
+--    - Stdio marker
+--    - Option definitions and validation
+--    - Error handling
+
+with AUnit.Test_Fixtures;
+with AUnit.Test_Suites;
+
+package Aclida_CLI_Parsing_Parser_Tests is
+
+   --  Test fixture for parser tests
+   type Parser_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Basic Parsing
+   ---------------------------------------------------------------------------
+
+   --  Test parsing single positional argument
+   procedure Test_Single_Positional (T : in out Parser_Test);
+
+   --  Test parsing multiple positional arguments
+   procedure Test_Multiple_Positionals (T : in out Parser_Test);
+
+   --  Test parsing empty input
+   procedure Test_Empty_Input (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Short Options
+   ---------------------------------------------------------------------------
+
+   --  Test parsing single short flag
+   procedure Test_Short_Flag (T : in out Parser_Test);
+
+   --  Test parsing short option with value
+   procedure Test_Short_Option_With_Value (T : in out Parser_Test);
+
+   --  Test parsing multiple short flags
+   procedure Test_Multiple_Short_Flags (T : in out Parser_Test);
+
+   --  Test parsing combined short flags
+   procedure Test_Combined_Short_Flags (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Long Options
+   ---------------------------------------------------------------------------
+
+   --  Test parsing single long flag
+   procedure Test_Long_Flag (T : in out Parser_Test);
+
+   --  Test parsing long option with equals value
+   procedure Test_Long_Option_With_Equals (T : in out Parser_Test);
+
+   --  Test parsing multiple long options
+   procedure Test_Multiple_Long_Options (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Mixed Parsing
+   ---------------------------------------------------------------------------
+
+   --  Test options mixed with positional arguments
+   procedure Test_Mixed_Options_And_Args (T : in out Parser_Test);
+
+   --  Test complex command line
+   procedure Test_Complex_Command (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Delimiter and Stdio
+   ---------------------------------------------------------------------------
+
+   --  Test delimiter forces positional
+   procedure Test_Delimiter_Forces_Positional (T : in out Parser_Test);
+
+   --  Test stdio marker
+   procedure Test_Stdio_Marker (T : in out Parser_Test);
+
+   --  Test options after delimiter become positional
+   procedure Test_Options_After_Delimiter (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse_String Interface
+   ---------------------------------------------------------------------------
+
+   --  Test Parse_String with simple input
+   procedure Test_Parse_String_Simple (T : in out Parser_Test);
+
+   --  Test Parse_String with complex input
+   procedure Test_Parse_String_Complex (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Option Definitions
+   ---------------------------------------------------------------------------
+
+   --  Test Parse_With_Options with valid options
+   procedure Test_Valid_Options (T : in out Parser_Test);
+
+   --  Test Parse_With_Options with unknown option
+   procedure Test_Unknown_Option_Error (T : in out Parser_Test);
+
+   --  Test Parse_With_Options with missing required value
+   procedure Test_Missing_Value_Error (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse Tree Queries
+   ---------------------------------------------------------------------------
+
+   --  Test Has_Option query
+   procedure Test_Has_Option_Query (T : in out Parser_Test);
+
+   --  Test Get_Option_Value query
+   procedure Test_Get_Option_Value_Query (T : in out Parser_Test);
+
+   --  Test Has_Flag query
+   procedure Test_Has_Flag_Query (T : in out Parser_Test);
+
+   --  Test Get_Argument query
+   procedure Test_Get_Argument_Query (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Suite
+   ---------------------------------------------------------------------------
+
+   --  Returns the test suite for parser tests
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+
+end Aclida_CLI_Parsing_Parser_Tests;
