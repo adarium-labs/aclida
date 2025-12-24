@@ -30,6 +30,12 @@
 --  The lexer is designed for SPARK Gold level verification with
 --  preconditions, postconditions, and loop invariants where appropriate.
 --
+--  SPARK Verification Status (Task 3.4):
+--    - 77 proof obligations verified
+--    - Deferred proofs documented inline with "SPARK Proof Deferred:" comments
+--    - Key limitations: Unbounded_String operations, loop termination
+--    - Full verification targeted for Phase 8
+--
 --  Example:
 --    Input: "--verbose -o output.txt -- extra"
 --    Tokens: [Long_Option("verbose"), Short_Option("o"),

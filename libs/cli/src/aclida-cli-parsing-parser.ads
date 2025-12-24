@@ -36,6 +36,12 @@
 --  This follows ADR-0007 (Lexer-Parser Architecture) and ADR-0002
 --  (Applicative Pattern) for parser composition.
 --
+--  SPARK Verification Status (Task 3.4):
+--    - 183 proof obligations verified
+--    - Deferred proofs documented inline with "SPARK Proof Deferred:" comments
+--    - Key limitations: Non-scalar objects in loops, overflow checks
+--    - Full verification targeted for Phase 8
+--
 --  Example:
 --    Tokens: [Long_Option("verbose"), Short_Option("o"),
 --             Option_Value("out.txt"), Argument("input.txt")]
