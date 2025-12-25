@@ -17,6 +17,7 @@ with Aclida_CLI_Parsing_Lexer_Tests;
 with Aclida_CLI_Parsing_Parser_Tests;
 with Aclida_Validation_Tests;
 with Aclida_Validation_Relationships_Tests;
+with Aclida_Suggestions_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -35,6 +36,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_CLI_Parsing_Parser_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Relationships_Tests.Suite);
+      Result.Add_Test (Aclida_Suggestions_Tests.Suite);
       return Result;
    end All_Tests;
 
