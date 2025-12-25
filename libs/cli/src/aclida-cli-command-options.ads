@@ -1,0 +1,546 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Command.Options - Extended Option and Flag Support
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Extended option system with aliases, special flags, global propagation,
+--  multiple values, and hidden options.
+--
+--  @description
+--  This package extends the basic option definitions with:
+--
+--  **Option Aliases**:
+--    - Primary short (-v) and long (--verbose) names
+--    - Additional aliases for both forms
+--    - Alias resolution during option lookup
+--
+--  **Flag Types**:
+--    - Standard flags (boolean on/off)
+--    - Negatable flags (--flag/--no-flag pattern)
+--    - Version flag (--version, -V) - auto-display version
+--    - Help flag (--help, -h) - trigger help output
+--
+--  **Global Flags**:
+--    - Flags propagated to all subcommands
+--    - Hierarchical option access (current, parent, root, chain)
+--
+--  **Hidden Options**:
+--    - Options not shown in help but still functional
+--    - Useful for deprecated or internal options
+--
+--  **Multiple Values**:
+--    - Repeated options: --file f1.txt --file f2.txt
+--    - Integration with arity system for validation
+--
+--  Requirements Coverage:
+--    - FUNC-CMD-002: Command and option aliases
+--    - FUNC-CMD-010: Version flag
+--    - FUNC-PARSE-003: Multiple values
+--    - FUNC-PARSE-008: Global flags and option access
+--
+--  Example:
+--    Verbose_Opt : Extended_Option := Make_Option
+--      (Short => 'v', Long => "verbose",
+--       Kind  => Flag_Standard,
+--       Desc  => "Enable verbose output");
+--    Add_Alias (Verbose_Opt, "debug");  -- --debug also works
+
+with Ada.Containers;
+with SPARK.Containers.Formal.Vectors;
+with Aclida.Standard_String_Operations;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Arity;
+
+package Aclida.CLI.Command.Options with SPARK_Mode is
+
+   use type Ada.Containers.Count_Type;
+
+   package Ops renames Aclida.Standard_String_Operations;
+   package Par renames Aclida.CLI.Parsing.Parser;
+
+   ---------------------------------------------------------------------------
+   --  Constants
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of aliases per option (in addition to primary short/long)
+   Max_Option_Aliases : constant := 4;
+
+   --  Maximum number of extended options per command
+   Max_Extended_Options : constant := 64;
+
+   --  Maximum number of stored values per option (for repeated options)
+   Max_Stored_Values : constant := 64;
+
+   --  No short option marker
+   No_Short : constant Character := ASCII.NUL;
+
+   ---------------------------------------------------------------------------
+   --  Flag Kind Enumeration
+   ---------------------------------------------------------------------------
+
+   type Flag_Kind is
+     (Flag_Standard,    --  Standard boolean flag (--flag sets to True)
+      Flag_Negatable,   --  Negatable flag (--flag/--no-flag pattern)
+      Flag_Version,     --  Built-in version flag (--version, -V)
+      Flag_Help,        --  Built-in help flag (--help, -h)
+      Option_Single,    --  Option accepting single value
+      Option_Multiple); --  Option accepting multiple values (repeatable)
+
+   ---------------------------------------------------------------------------
+   --  Option Visibility
+   ---------------------------------------------------------------------------
+
+   type Option_Visibility is
+     (Visible,    --  Shown in help output
+      Hidden,     --  Not shown in help but still functional
+      Deprecated, --  Shown with deprecation warning
+      Internal);  --  Hidden and for internal use only
+
+   ---------------------------------------------------------------------------
+   --  Option Scope
+   ---------------------------------------------------------------------------
+
+   type Option_Scope is
+     (Scope_Local,   --  Only applies to defining command
+      Scope_Global); --  Propagates to all subcommands
+
+   ---------------------------------------------------------------------------
+   --  Alias Vector for Options
+   ---------------------------------------------------------------------------
+
+   --  Bounded vector of option aliases (long-form strings)
+   package Option_Alias_Vectors is new SPARK.Containers.Formal.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Ops.Unbounded_String,
+      "="          => Strings_Equal);
+
+   subtype Option_Alias_Vector is Option_Alias_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Value Storage Vector
+   ---------------------------------------------------------------------------
+
+   --  Bounded vector of stored values (for repeated options)
+   package Value_Vectors is new SPARK.Containers.Formal.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Ops.Unbounded_String,
+      "="          => Strings_Equal);
+
+   subtype Value_Vector is Value_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Extended Option Definition
+   ---------------------------------------------------------------------------
+
+   --  Extended option definition with all features
+   type Extended_Option is record
+      --  Primary identifiers
+      Short_Name    : Character;            --  Primary short option (NUL if none)
+      Long_Name     : Ops.Unbounded_String; --  Primary long option name
+
+      --  Additional aliases
+      Short_Aliases : Alias_Vector (Max_Option_Aliases);  --  Alt short forms
+      Long_Aliases  : Option_Alias_Vector (Max_Option_Aliases); --  Alt long forms
+
+      --  Option type and behavior
+      Kind          : Flag_Kind;            --  What kind of option this is
+      Visibility    : Option_Visibility;    --  How to display in help
+      Scope         : Option_Scope;         --  Local or global
+
+      --  Value handling
+      Value_Arity   : Arity.Arity;          --  How many values accepted
+      Default_Value : Ops.Unbounded_String; --  Default if not provided
+
+      --  Metadata
+      Description   : Ops.Unbounded_String; --  Help text
+      Deprecated_Msg : Ops.Unbounded_String; --  Deprecation message if applicable
+
+      --  Runtime state (for parsed values)
+      Is_Present    : Boolean;              --  Was option provided?
+      Is_Negated    : Boolean;              --  For negatable: was --no-X used?
+      Values        : Value_Vector (Max_Stored_Values); --  Stored values
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Extended Option Constructors
+   ---------------------------------------------------------------------------
+
+   --  Create a standard flag option
+   function Make_Flag
+     (Short       : Character;
+      Long        : String;
+      Description : String := "";
+      Scope       : Option_Scope := Scope_Local;
+      Visibility  : Option_Visibility := Visible) return Extended_Option
+   with
+     Post => Make_Flag'Result.Kind = Flag_Standard
+             and then Make_Flag'Result.Short_Name = Short
+             and then Make_Flag'Result.Scope = Scope;
+
+   --  Create a negatable flag option (--flag/--no-flag)
+   function Make_Negatable_Flag
+     (Short       : Character;
+      Long        : String;
+      Description : String := "";
+      Default     : Boolean := False;
+      Scope       : Option_Scope := Scope_Local;
+      Visibility  : Option_Visibility := Visible) return Extended_Option
+   with
+     Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable
+             and then Make_Negatable_Flag'Result.Short_Name = Short;
+
+   --  Create the built-in version flag
+   function Make_Version_Flag
+     (Short       : Character := 'V';
+      Long        : String := "version";
+      Description : String := "Display version information") return Extended_Option
+   with
+     Post => Make_Version_Flag'Result.Kind = Flag_Version;
+
+   --  Create the built-in help flag
+   function Make_Help_Flag
+     (Short       : Character := 'h';
+      Long        : String := "help";
+      Description : String := "Display help information") return Extended_Option
+   with
+     Post => Make_Help_Flag'Result.Kind = Flag_Help;
+
+   --  Create a single-value option
+   function Make_Option
+     (Short       : Character;
+      Long        : String;
+      Description : String := "";
+      Default     : String := "";
+      Scope       : Option_Scope := Scope_Local;
+      Visibility  : Option_Visibility := Visible) return Extended_Option
+   with
+     Post => Make_Option'Result.Kind = Option_Single
+             and then Make_Option'Result.Short_Name = Short;
+
+   --  Create a long-only option (no short form)
+   function Make_Long_Option
+     (Long        : String;
+      Description : String := "";
+      Default     : String := "";
+      Scope       : Option_Scope := Scope_Local;
+      Visibility  : Option_Visibility := Visible) return Extended_Option
+   with
+     Post => Make_Long_Option'Result.Kind = Option_Single
+             and then Make_Long_Option'Result.Short_Name = No_Short;
+
+   --  Create a multi-value option (repeatable: --opt a --opt b)
+   function Make_Multi_Option
+     (Short       : Character;
+      Long        : String;
+      Description : String := "";
+      Value_Arity : Arity.Arity := Arity.One_Plus;
+      Scope       : Option_Scope := Scope_Local;
+      Visibility  : Option_Visibility := Visible) return Extended_Option
+   with
+     Post => Make_Multi_Option'Result.Kind = Option_Multiple
+             and then Make_Multi_Option'Result.Short_Name = Short;
+
+   ---------------------------------------------------------------------------
+   --  Option Property Accessors
+   ---------------------------------------------------------------------------
+
+   --  Get primary short name
+   function Get_Short (Opt : Extended_Option) return Character
+   is (Opt.Short_Name);
+
+   --  Get primary long name
+   function Get_Long (Opt : Extended_Option) return String
+   is (Ops.To_String (Opt.Long_Name));
+
+   --  Check if option has short form
+   function Has_Short (Opt : Extended_Option) return Boolean
+   is (Opt.Short_Name /= No_Short);
+
+   --  Check if option has long form
+   function Has_Long (Opt : Extended_Option) return Boolean
+   is (Ops.Length (Opt.Long_Name) > 0);
+
+   --  Get option kind
+   function Get_Kind (Opt : Extended_Option) return Flag_Kind
+   is (Opt.Kind);
+
+   --  Check if option is a flag (no value required)
+   function Is_Flag (Opt : Extended_Option) return Boolean
+   is (Opt.Kind in Flag_Standard | Flag_Negatable | Flag_Version | Flag_Help);
+
+   --  Check if option is negatable
+   function Is_Negatable (Opt : Extended_Option) return Boolean
+   is (Opt.Kind = Flag_Negatable);
+
+   --  Check if option is global
+   function Is_Global (Opt : Extended_Option) return Boolean
+   is (Opt.Scope = Scope_Global);
+
+   --  Check if option is hidden
+   function Is_Hidden (Opt : Extended_Option) return Boolean
+   is (Opt.Visibility in Hidden | Internal);
+
+   --  Check if option is deprecated
+   function Is_Deprecated (Opt : Extended_Option) return Boolean
+   is (Opt.Visibility = Deprecated);
+
+   --  Check if option accepts multiple values
+   function Accepts_Multiple (Opt : Extended_Option) return Boolean
+   is (Opt.Kind = Option_Multiple);
+
+   --  Get description
+   function Get_Description (Opt : Extended_Option) return String
+   is (Ops.To_String (Opt.Description));
+
+   --  Get default value
+   function Get_Default (Opt : Extended_Option) return String
+   is (Ops.To_String (Opt.Default_Value));
+
+   ---------------------------------------------------------------------------
+   --  Option Modification
+   ---------------------------------------------------------------------------
+
+   --  Add a long-form alias
+   procedure Add_Long_Alias
+     (Opt   : in out Extended_Option;
+      Alias : String)
+   with
+     Pre => Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases)) <
+            Max_Option_Aliases;
+
+   --  Add a short-form alias
+   procedure Add_Short_Alias
+     (Opt   : in out Extended_Option;
+      Alias : Character)
+   with
+     Pre => Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
+
+   --  Set option as deprecated with message
+   procedure Set_Deprecated
+     (Opt     : in out Extended_Option;
+      Message : String);
+
+   --  Set option visibility
+   procedure Set_Visibility
+     (Opt        : in out Extended_Option;
+      Visibility : Option_Visibility);
+
+   --  Set option scope
+   procedure Set_Scope
+     (Opt   : in out Extended_Option;
+      Scope : Option_Scope);
+
+   ---------------------------------------------------------------------------
+   --  Option Name Matching
+   ---------------------------------------------------------------------------
+
+   --  Check if short option matches (primary or alias)
+   function Matches_Short (Opt : Extended_Option; Name : Character) return Boolean;
+
+   --  Check if long option matches (primary or alias, case-insensitive)
+   function Matches_Long (Opt : Extended_Option; Name : String) return Boolean;
+
+   --  Check if long option matches negated form (--no-X)
+   function Matches_Negated (Opt : Extended_Option; Name : String) return Boolean;
+
+   --  Check if any form matches (short, long, or alias)
+   function Matches_Any
+     (Opt  : Extended_Option;
+      Name : String) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Option Value State
+   ---------------------------------------------------------------------------
+
+   --  Check if option was provided on command line
+   function Was_Provided (Opt : Extended_Option) return Boolean
+   is (Opt.Is_Present);
+
+   --  Check if negatable flag was negated (--no-X form used)
+   function Was_Negated (Opt : Extended_Option) return Boolean
+   is (Opt.Is_Negated);
+
+   --  Get flag value (True if present, or negatable state)
+   function Get_Flag_Value (Opt : Extended_Option) return Boolean
+   with Pre => Is_Flag (Opt);
+
+   --  Get single option value (first value or default)
+   function Get_Value (Opt : Extended_Option) return String
+   with Pre => not Is_Flag (Opt);
+
+   --  Get number of stored values
+   function Value_Count (Opt : Extended_Option) return Natural
+   is (Natural (Value_Vectors.Length (Opt.Values)));
+
+   --  Get value by index (1-based)
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String
+   with Pre => Index <= Value_Count (Opt);
+
+   ---------------------------------------------------------------------------
+   --  Option Value Modification (for parser integration)
+   ---------------------------------------------------------------------------
+
+   --  Mark option as present
+   procedure Set_Present
+     (Opt : in out Extended_Option);
+
+   --  Mark negatable option as negated
+   procedure Set_Negated
+     (Opt : in out Extended_Option)
+   with Pre => Is_Negatable (Opt);
+
+   --  Add a value to the option
+   procedure Add_Value
+     (Opt   : in out Extended_Option;
+      Value : String)
+   with Pre => not Is_Flag (Opt)
+               and then Value_Count (Opt) < Max_Stored_Values;
+
+   --  Clear all stored values and state
+   procedure Clear_State
+     (Opt : in out Extended_Option);
+
+   ---------------------------------------------------------------------------
+   --  Extended Option Vector Type
+   ---------------------------------------------------------------------------
+
+   --  Equality for extended options (by long name)
+   function Extended_Options_Equal
+     (Left, Right : Extended_Option) return Boolean;
+
+   --  Bounded vector of extended options
+   package Extended_Option_Vectors is new SPARK.Containers.Formal.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Extended_Option,
+      "="          => Extended_Options_Equal);
+
+   subtype Extended_Option_Vector is Extended_Option_Vectors.Vector;
+
+   --  Get number of options in vector
+   function Option_Count (Opts : Extended_Option_Vector) return Natural
+   is (Natural (Extended_Option_Vectors.Length (Opts)));
+
+   ---------------------------------------------------------------------------
+   --  Option Collection Operations
+   ---------------------------------------------------------------------------
+
+   --  Find option by short name in collection
+   function Find_By_Short
+     (Opts : Extended_Option_Vector;
+      Name : Character) return Natural;
+   --  Returns 0 if not found, otherwise 1-based index
+
+   --  Find option by long name in collection
+   function Find_By_Long
+     (Opts : Extended_Option_Vector;
+      Name : String) return Natural;
+   --  Returns 0 if not found, otherwise 1-based index
+
+   --  Find option by any name in collection
+   function Find_By_Name
+     (Opts : Extended_Option_Vector;
+      Name : String) return Natural;
+   --  Returns 0 if not found, otherwise 1-based index
+
+   --  Get all global options from collection
+   function Get_Global_Options
+     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+
+   --  Get all visible options (for help display)
+   function Get_Visible_Options
+     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+
+   ---------------------------------------------------------------------------
+   --  Hierarchical Option Access
+   --  (Used with Command_Registry from parent package)
+   ---------------------------------------------------------------------------
+
+   --  Option lookup result
+   type Option_Lookup_Result is record
+      Found     : Boolean;
+      Option    : Extended_Option;
+      Source_Id : Command_Id_Extended;  --  Command where option was found
+   end record;
+
+   --  No option found sentinel
+   No_Option_Found : constant Option_Lookup_Result;
+
+   --  Check if lookup found an option
+   function Has_Option (Result : Option_Lookup_Result) return Boolean
+   is (Result.Found);
+
+   ---------------------------------------------------------------------------
+   --  Option Access Functions
+   --  These search through the command hierarchy for options
+   ---------------------------------------------------------------------------
+
+   --  Get option searching current command and all parents (global propagation)
+   --  Searches from leaf to root, returns first match
+   function Get_Option
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : String;
+      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+
+   --  Get option from current command only (no parent search)
+   function Get_Local_Option
+     (Options : Extended_Option_Vector;
+      Name    : String) return Option_Lookup_Result;
+
+   --  Get option from parent command only
+   function Get_Parent_Option
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : String;
+      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+
+   --  Get option from root command only
+   function Get_Root_Option
+     (Registry : Command_Registry;
+      Name     : String;
+      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+
+   --  Get all values for an option from root to current command
+   --  Useful for options that accumulate values through hierarchy
+   function Get_Option_Chain
+     (Registry : Command_Registry;
+      Cmd_Id   : Command_Id;
+      Name     : String;
+      Options  : Extended_Option_Vector) return Value_Vector;
+
+   ---------------------------------------------------------------------------
+   --  Conversion to Basic Option_Def (for parser compatibility)
+   ---------------------------------------------------------------------------
+
+   --  Convert Extended_Option to basic Option_Def
+   function To_Basic_Option (Opt : Extended_Option) return Par.Option_Def;
+
+   --  Convert Extended_Option_Vector to basic Option_Vector
+   function To_Basic_Options
+     (Opts : Extended_Option_Vector) return Par.Option_Vector;
+
+private
+
+   No_Option_Found : constant Option_Lookup_Result :=
+     (Found     => False,
+      Option    => (Short_Name     => No_Short,
+                    Long_Name      => Ops.Null_Unbounded_String,
+                    Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+                    Long_Aliases   => Option_Alias_Vectors.Empty_Vector
+                                        (Max_Option_Aliases),
+                    Kind           => Flag_Standard,
+                    Visibility     => Hidden,
+                    Scope          => Scope_Local,
+                    Value_Arity    => Arity.Optional,
+                    Default_Value  => Ops.Null_Unbounded_String,
+                    Description    => Ops.Null_Unbounded_String,
+                    Deprecated_Msg => Ops.Null_Unbounded_String,
+                    Is_Present     => False,
+                    Is_Negated     => False,
+                    Values         => Value_Vectors.Empty_Vector (Max_Stored_Values)),
+      Source_Id => No_Command);
+
+end Aclida.CLI.Command.Options;

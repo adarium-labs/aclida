@@ -1,0 +1,472 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Command - Hierarchical Command Structure (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with Ada.Characters.Handling;
+
+package body Aclida.CLI.Command with SPARK_Mode is
+
+   use type Ops.Unbounded_String;
+
+   ---------------------------------------------------------------------------
+   --  Helper Functions
+   ---------------------------------------------------------------------------
+
+   --  Case-insensitive string comparison
+   function Equal_Case_Insensitive (Left, Right : String) return Boolean is
+   begin
+      if Left'Length /= Right'Length then
+         return False;
+      end if;
+
+      for I in Left'Range loop
+         if Ada.Characters.Handling.To_Lower (Left (I)) /=
+            Ada.Characters.Handling.To_Lower (Right (Left'First + I - Left'First))
+         then
+            return False;
+         end if;
+      end loop;
+
+      return True;
+   end Equal_Case_Insensitive;
+
+   ---------------------------------------------------------------------------
+   --  Command Creation
+   ---------------------------------------------------------------------------
+
+   function Make_Command
+     (Name        : String;
+      Description : String := "") return Command
+   is
+   begin
+      return
+        (Name        => Ops.To_Unbounded_String (Name),
+         Description => Ops.To_Unbounded_String (Description),
+         Aliases     => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Parent_Id   => No_Command,
+         Subcommands => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
+         Options     => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Is_Root     => False);
+   end Make_Command;
+
+   function Make_Root_Command
+     (Name        : String;
+      Description : String := "") return Command
+   is
+      Cmd : Command := Make_Command (Name, Description);
+   begin
+      Cmd.Is_Root := True;
+      return Cmd;
+   end Make_Root_Command;
+
+   ---------------------------------------------------------------------------
+   --  Command Property Accessors
+   ---------------------------------------------------------------------------
+
+   function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id is
+   begin
+      return Subcommand_Vectors.Element (Cmd.Subcommands, Index);
+   end Get_Subcommand_Id;
+
+   function Get_Alias (Cmd : Command; Index : Positive) return String is
+   begin
+      return Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, Index));
+   end Get_Alias;
+
+   ---------------------------------------------------------------------------
+   --  Command Modification
+   ---------------------------------------------------------------------------
+
+   procedure Add_Alias
+     (Cmd   : in out Command;
+      Alias : String)
+   is
+   begin
+      Alias_Vectors.Append (Cmd.Aliases, Ops.To_Unbounded_String (Alias));
+   end Add_Alias;
+
+   procedure Add_Option
+     (Cmd : in out Command;
+      Opt : Par.Option_Def)
+   is
+   begin
+      Par.Option_Vectors.Append (Cmd.Options, Opt);
+   end Add_Option;
+
+   procedure Set_Parent
+     (Cmd       : in out Command;
+      Parent_Id : Command_Id_Extended)
+   is
+   begin
+      Cmd.Parent_Id := Parent_Id;
+   end Set_Parent;
+
+   ---------------------------------------------------------------------------
+   --  Command Name Matching
+   ---------------------------------------------------------------------------
+
+   function Matches_Name (Cmd : Command; Name : String) return Boolean is
+   begin
+      --  Check primary name (case-insensitive)
+      if Equal_Case_Insensitive (Ops.To_String (Cmd.Name), Name) then
+         return True;
+      end if;
+
+      --  Check aliases
+      for I in 1 .. Natural (Alias_Vectors.Length (Cmd.Aliases)) loop
+         if Equal_Case_Insensitive
+              (Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, I)), Name)
+         then
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Matches_Name;
+
+   ---------------------------------------------------------------------------
+   --  Command Equality
+   ---------------------------------------------------------------------------
+
+   function Commands_Equal (Left, Right : Command) return Boolean is
+   begin
+      return Left.Name = Right.Name;
+   end Commands_Equal;
+
+   ---------------------------------------------------------------------------
+   --  Command Registry
+   ---------------------------------------------------------------------------
+
+   function Create_Registry return Command_Registry is
+   begin
+      return
+        (Commands => Command_Vectors.Empty_Vector (Max_Commands),
+         Root_Id  => No_Command);
+   end Create_Registry;
+
+   function Get_Command
+     (Registry : Command_Registry;
+      Id       : Command_Id) return Command
+   is
+   begin
+      return Command_Vectors.Element (Registry.Commands, Id);
+   end Get_Command;
+
+   ---------------------------------------------------------------------------
+   --  Registry Modification
+   ---------------------------------------------------------------------------
+
+   procedure Add_Command
+     (Registry : in out Command_Registry;
+      Cmd      : Command;
+      Id       : out Command_Id)
+   is
+      New_Index : constant Positive :=
+        Natural (Command_Vectors.Length (Registry.Commands)) + 1;
+   begin
+      Command_Vectors.Append (Registry.Commands, Cmd);
+      Id := New_Index;
+
+      --  If this is a root command and we don't have one, set it
+      if Cmd.Is_Root and then Registry.Root_Id = No_Command then
+         Registry.Root_Id := Command_Id_Extended (New_Index);
+      end if;
+   end Add_Command;
+
+   procedure Add_Subcommand
+     (Registry  : in out Command_Registry;
+      Parent_Id : Command_Id;
+      Cmd       : in out Command;
+      Child_Id  : out Command_Id)
+   is
+      Parent : Command := Get_Command (Registry, Parent_Id);
+   begin
+      --  Set parent reference in child
+      Cmd.Parent_Id := Command_Id_Extended (Parent_Id);
+
+      --  Add child to registry
+      Add_Command (Registry, Cmd, Child_Id);
+
+      --  Link child to parent
+      Link_Subcommand (Parent, Child_Id);
+
+      --  Update parent in registry
+      Update_Command (Registry, Parent_Id, Parent);
+   end Add_Subcommand;
+
+   procedure Update_Command
+     (Registry : in out Command_Registry;
+      Id       : Command_Id;
+      Cmd      : Command)
+   is
+   begin
+      Command_Vectors.Replace_Element (Registry.Commands, Id, Cmd);
+   end Update_Command;
+
+   procedure Link_Subcommand
+     (Parent   : in out Command;
+      Child_Id : Command_Id)
+   is
+   begin
+      Subcommand_Vectors.Append (Parent.Subcommands, Child_Id);
+   end Link_Subcommand;
+
+   ---------------------------------------------------------------------------
+   --  Command Navigation
+   ---------------------------------------------------------------------------
+
+   function Find_Subcommand
+     (Registry  : Command_Registry;
+      Parent_Id : Command_Id;
+      Name      : String) return Command_Id_Extended
+   is
+      Parent : constant Command := Get_Command (Registry, Parent_Id);
+      Sub_Id : Command_Id;
+      Sub    : Command;
+   begin
+      for I in 1 .. Subcommand_Count (Parent) loop
+         Sub_Id := Get_Subcommand_Id (Parent, I);
+         Sub := Get_Command (Registry, Sub_Id);
+
+         if Matches_Name (Sub, Name) then
+            return Command_Id_Extended (Sub_Id);
+         end if;
+      end loop;
+
+      return No_Command;
+   end Find_Subcommand;
+
+   function Get_Parent_Command
+     (Registry : Command_Registry;
+      Id       : Command_Id) return Command_Id_Extended
+   is
+      Cmd : constant Command := Get_Command (Registry, Id);
+   begin
+      return Cmd.Parent_Id;
+   end Get_Parent_Command;
+
+   function Has_Circular_Dependency
+     (Registry     : Command_Registry;
+      Parent_Id    : Command_Id;
+      New_Child_Id : Command_Id) return Boolean
+   is
+      Current : Command_Id_Extended := Command_Id_Extended (Parent_Id);
+      Depth   : Natural := 0;
+   begin
+      --  Walk up the parent chain to check if New_Child_Id is an ancestor
+      while Current /= No_Command and then Depth < Max_Path_Depth loop
+         if Current = Command_Id_Extended (New_Child_Id) then
+            return True;  --  Circular dependency detected
+         end if;
+
+         Current := Get_Parent_Command (Registry, Command_Id (Current));
+         Depth := Depth + 1;
+      end loop;
+
+      return False;
+   end Has_Circular_Dependency;
+
+   ---------------------------------------------------------------------------
+   --  Command Path
+   ---------------------------------------------------------------------------
+
+   function Path_Element
+     (Path  : Command_Path;
+      Index : Positive) return Command_Id
+   is
+   begin
+      return Path_Vectors.Element (Path, Index);
+   end Path_Element;
+
+   function Path_Leaf (Path : Command_Path) return Command_Id is
+   begin
+      return Path_Vectors.Element
+        (Path, Natural (Path_Vectors.Length (Path)));
+   end Path_Leaf;
+
+   ---------------------------------------------------------------------------
+   --  Resolution Result Construction
+   ---------------------------------------------------------------------------
+
+   function Resolution_Success_Result
+     (Path           : Command_Path;
+      Remaining_Args : Natural) return Resolution_Result
+   is
+   begin
+      return
+        (Status         => Resolution_Success,
+         Path           => Path,
+         Remaining_Args => Remaining_Args,
+         Error_Name     => Ops.Null_Unbounded_String,
+         Error_Position => 0);
+   end Resolution_Success_Result;
+
+   function Resolution_Error_Result
+     (Status   : Resolution_Status;
+      Name     : String := "";
+      Position : Natural := 0) return Resolution_Result
+   is
+   begin
+      return
+        (Status         => Status,
+         Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
+         Remaining_Args => 0,
+         Error_Name     => Ops.To_Unbounded_String (Name),
+         Error_Position => Position);
+   end Resolution_Error_Result;
+
+   ---------------------------------------------------------------------------
+   --  Command Resolution
+   ---------------------------------------------------------------------------
+
+   function Resolve_Command
+     (Registry      : Command_Registry;
+      Tree          : AST.Parse_Tree;
+      Implicit_Root : Boolean := True) return Resolution_Result
+   is
+      Path       : Command_Path (Max_Path_Depth);
+      Current_Id : Command_Id_Extended := Registry.Root_Id;
+      Arg_Index  : Positive := 1;
+      Arg_Name   : String (1 .. 256);
+      Arg_Len    : Natural;
+      Found_Id   : Command_Id_Extended;
+   begin
+      --  Check for root command
+      if Registry.Root_Id = No_Command then
+         return Resolution_Error_Result (Resolution_No_Root);
+      end if;
+
+      --  Add root to path
+      Path_Vectors.Append (Path, Command_Id (Registry.Root_Id));
+
+      --  No arguments means just the root command
+      if Tree.Argument_Count = 0 then
+         return Resolution_Success_Result (Path, 1);
+      end if;
+
+      --  If not implicit root, first argument must match root name
+      if not Implicit_Root then
+         declare
+            First_Arg : constant String := AST.Get_Argument (Tree, 1);
+            Root_Cmd  : constant Command :=
+              Get_Command (Registry, Command_Id (Registry.Root_Id));
+         begin
+            if not Matches_Name (Root_Cmd, First_Arg) then
+               return Resolution_Error_Result
+                 (Resolution_Unknown_Cmd, First_Arg, 1);
+            end if;
+            Arg_Index := 2;  --  Start from second argument
+         end;
+      end if;
+
+      --  Resolve each argument as a subcommand
+      while Arg_Index <= Tree.Argument_Count
+            and then Path_Vectors.Length (Path) < Max_Path_Depth
+      loop
+         --  Get argument value
+         declare
+            Arg : constant String := AST.Get_Argument (Tree, Arg_Index);
+         begin
+            --  Check length to avoid constraint error
+            if Arg'Length > 256 then
+               Arg_Len := 256;
+            else
+               Arg_Len := Arg'Length;
+            end if;
+            Arg_Name (1 .. Arg_Len) := Arg (Arg'First .. Arg'First + Arg_Len - 1);
+
+            --  Try to find matching subcommand
+            Found_Id := Find_Subcommand
+              (Registry, Command_Id (Current_Id), Arg_Name (1 .. Arg_Len));
+
+            if Found_Id = No_Command then
+               --  No matching subcommand - this argument is not a command
+               --  In strict mode, this is the remaining args start point
+               return Resolution_Success_Result (Path, Arg_Index);
+            end if;
+
+            --  Found subcommand - add to path and continue
+            Path_Vectors.Append (Path, Command_Id (Found_Id));
+            Current_Id := Found_Id;
+            Arg_Index := Arg_Index + 1;
+         end;
+      end loop;
+
+      --  All arguments processed or max depth reached
+      return Resolution_Success_Result (Path, Arg_Index);
+   end Resolve_Command;
+
+   function Resolve_Arguments
+     (Registry      : Command_Registry;
+      Arguments     : Alias_Vector;
+      Implicit_Root : Boolean := True) return Resolution_Result
+   is
+      Path       : Command_Path (Max_Path_Depth);
+      Current_Id : Command_Id_Extended := Registry.Root_Id;
+      Found_Id   : Command_Id_Extended;
+   begin
+      --  Check for root command
+      if Registry.Root_Id = No_Command then
+         return Resolution_Error_Result (Resolution_No_Root);
+      end if;
+
+      --  Add root to path
+      Path_Vectors.Append (Path, Command_Id (Registry.Root_Id));
+
+      --  No arguments means just the root command
+      if Alias_Vectors.Is_Empty (Arguments) then
+         return Resolution_Success_Result (Path, 1);
+      end if;
+
+      --  Starting index for resolution
+      declare
+         Start_Index : Positive := 1;
+      begin
+         --  If not implicit root, first argument must match root name
+         if not Implicit_Root then
+            declare
+               First_Arg : constant String :=
+                 Ops.To_String (Alias_Vectors.Element (Arguments, 1));
+               Root_Cmd  : constant Command :=
+                 Get_Command (Registry, Command_Id (Registry.Root_Id));
+            begin
+               if not Matches_Name (Root_Cmd, First_Arg) then
+                  return Resolution_Error_Result
+                    (Resolution_Unknown_Cmd, First_Arg, 1);
+               end if;
+               Start_Index := 2;
+            end;
+         end if;
+
+         --  Resolve each argument as a subcommand
+         for I in Start_Index .. Natural (Alias_Vectors.Length (Arguments)) loop
+            exit when Path_Vectors.Length (Path) >= Max_Path_Depth;
+
+            declare
+               Arg : constant String :=
+                 Ops.To_String (Alias_Vectors.Element (Arguments, I));
+            begin
+               --  Try to find matching subcommand
+               Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg);
+
+               if Found_Id = No_Command then
+                  --  No matching subcommand
+                  return Resolution_Success_Result (Path, I);
+               end if;
+
+               --  Found subcommand - add to path and continue
+               Path_Vectors.Append (Path, Command_Id (Found_Id));
+               Current_Id := Found_Id;
+            end;
+         end loop;
+
+         --  All arguments processed
+         return Resolution_Success_Result
+           (Path, Natural (Alias_Vectors.Length (Arguments)) + 1);
+      end;
+   end Resolve_Arguments;
+
+end Aclida.CLI.Command;
