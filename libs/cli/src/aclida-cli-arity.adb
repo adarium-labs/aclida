@@ -1,0 +1,436 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Arity - Value Arity and Delimiter Support (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+package body Aclida.CLI.Arity is
+
+   ---------------------------------------------------------------------------
+   --  Helper Functions
+   ---------------------------------------------------------------------------
+
+   function Natural_Image (N : Natural) return String is
+      Img : constant String := Natural'Image (N);
+   begin
+      --  Remove leading space from 'Image
+      if Img'Length > 0 and then Img (Img'First) = ' ' then
+         return Img (Img'First + 1 .. Img'Last);
+      else
+         return Img;
+      end if;
+   end Natural_Image;
+
+   function Make_Error (Message : String) return Arity_Result is
+   begin
+      return (Is_Valid      => False,
+              Error_Message => To_Unbounded_String (Message));
+   end Make_Error;
+
+   ---------------------------------------------------------------------------
+   --  Arity Constructors
+   ---------------------------------------------------------------------------
+
+   function Exactly (N : Positive) return Arity is
+   begin
+      return (Kind => Exactly_N, Exact_Count => N);
+   end Exactly;
+
+   function At_Least (N : Positive) return Arity is
+   begin
+      return (Kind => At_Least_N, Min_Count => N);
+   end At_Least;
+
+   function At_Most (N : Natural) return Arity is
+   begin
+      return (Kind => At_Most_N, Max_Count => N);
+   end At_Most;
+
+   function In_Range (Min : Natural; Max : Positive) return Arity is
+   begin
+      return (Kind => Range_N_M, Range_Min => Min, Range_Max => Max);
+   end In_Range;
+
+   function Optional return Arity is
+   begin
+      return (Kind => Zero_Or_One);
+   end Optional;
+
+   function Required return Arity is
+   begin
+      return Exactly (1);
+   end Required;
+
+   function Any_Count return Arity is
+   begin
+      return (Kind => Zero_Or_More);
+   end Any_Count;
+
+   function One_Plus return Arity is
+   begin
+      return (Kind => One_Or_More);
+   end One_Plus;
+
+   ---------------------------------------------------------------------------
+   --  Arity Validation Functions
+   ---------------------------------------------------------------------------
+
+   function Satisfies_Arity
+     (Spec        : Arity;
+      Value_Count : Natural) return Boolean
+   is
+   begin
+      case Spec.Kind is
+         when Exactly_N =>
+            return Value_Count = Spec.Exact_Count;
+
+         when At_Least_N =>
+            return Value_Count >= Spec.Min_Count;
+
+         when At_Most_N =>
+            return Value_Count <= Spec.Max_Count;
+
+         when Range_N_M =>
+            return Value_Count >= Spec.Range_Min
+                   and then Value_Count <= Spec.Range_Max;
+
+         when Zero_Or_One =>
+            return Value_Count <= 1;
+
+         when Zero_Or_More =>
+            return True;
+
+         when One_Or_More =>
+            return Value_Count >= 1;
+      end case;
+   end Satisfies_Arity;
+
+   function Validate_Arity
+     (Spec        : Arity;
+      Value_Count : Natural) return Arity_Result
+   is
+   begin
+      if Satisfies_Arity (Spec, Value_Count) then
+         return Valid_Arity;
+      end if;
+
+      --  Generate appropriate error message
+      case Spec.Kind is
+         when Exactly_N =>
+            if Spec.Exact_Count = 1 then
+               return Make_Error
+                 ("expected exactly 1 value, got " & Natural_Image (Value_Count));
+            else
+               return Make_Error
+                 ("expected exactly " & Natural_Image (Spec.Exact_Count) &
+                  " values, got " & Natural_Image (Value_Count));
+            end if;
+
+         when At_Least_N =>
+            if Spec.Min_Count = 1 then
+               return Make_Error ("requires at least 1 value");
+            else
+               return Make_Error
+                 ("requires at least " & Natural_Image (Spec.Min_Count) &
+                  " values, got " & Natural_Image (Value_Count));
+            end if;
+
+         when At_Most_N =>
+            if Spec.Max_Count = 0 then
+               return Make_Error
+                 ("accepts no values, got " & Natural_Image (Value_Count));
+            elsif Spec.Max_Count = 1 then
+               return Make_Error
+                 ("accepts at most 1 value, got " & Natural_Image (Value_Count));
+            else
+               return Make_Error
+                 ("accepts at most " & Natural_Image (Spec.Max_Count) &
+                  " values, got " & Natural_Image (Value_Count));
+            end if;
+
+         when Range_N_M =>
+            return Make_Error
+              ("expected " & Natural_Image (Spec.Range_Min) & " to " &
+               Natural_Image (Spec.Range_Max) & " values, got " &
+               Natural_Image (Value_Count));
+
+         when Zero_Or_One =>
+            return Make_Error
+              ("accepts at most 1 value, got " & Natural_Image (Value_Count));
+
+         when Zero_Or_More =>
+            --  This case never triggers (always valid)
+            return Valid_Arity;
+
+         when One_Or_More =>
+            return Make_Error ("requires at least 1 value");
+      end case;
+   end Validate_Arity;
+
+   function Minimum_Required (Spec : Arity) return Natural is
+   begin
+      case Spec.Kind is
+         when Exactly_N =>
+            return Spec.Exact_Count;
+         when At_Least_N =>
+            return Spec.Min_Count;
+         when At_Most_N =>
+            return 0;
+         when Range_N_M =>
+            return Spec.Range_Min;
+         when Zero_Or_One =>
+            return 0;
+         when Zero_Or_More =>
+            return 0;
+         when One_Or_More =>
+            return 1;
+      end case;
+   end Minimum_Required;
+
+   function Maximum_Allowed (Spec : Arity) return Natural is
+   begin
+      case Spec.Kind is
+         when Exactly_N =>
+            return Spec.Exact_Count;
+         when At_Least_N =>
+            return Natural'Last;
+         when At_Most_N =>
+            return Spec.Max_Count;
+         when Range_N_M =>
+            return Spec.Range_Max;
+         when Zero_Or_One =>
+            return 1;
+         when Zero_Or_More =>
+            return Natural'Last;
+         when One_Or_More =>
+            return Natural'Last;
+      end case;
+   end Maximum_Allowed;
+
+   function Describe_Arity (Spec : Arity) return String is
+   begin
+      case Spec.Kind is
+         when Exactly_N =>
+            if Spec.Exact_Count = 1 then
+               return "exactly 1";
+            else
+               return "exactly " & Natural_Image (Spec.Exact_Count);
+            end if;
+
+         when At_Least_N =>
+            if Spec.Min_Count = 1 then
+               return "at least 1";
+            else
+               return "at least " & Natural_Image (Spec.Min_Count);
+            end if;
+
+         when At_Most_N =>
+            if Spec.Max_Count = 0 then
+               return "none";
+            elsif Spec.Max_Count = 1 then
+               return "at most 1";
+            else
+               return "at most " & Natural_Image (Spec.Max_Count);
+            end if;
+
+         when Range_N_M =>
+            return Natural_Image (Spec.Range_Min) & " to " &
+                   Natural_Image (Spec.Range_Max);
+
+         when Zero_Or_One =>
+            return "0 or 1";
+
+         when Zero_Or_More =>
+            return "any number";
+
+         when One_Or_More =>
+            return "1 or more";
+      end case;
+   end Describe_Arity;
+
+   ---------------------------------------------------------------------------
+   --  Integration with Validation Framework
+   ---------------------------------------------------------------------------
+
+   function To_Validation_Result
+     (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result
+   is
+      use Aclida.CLI.Validation;
+   begin
+      if Result.Is_Valid then
+         return Validation_Success;
+      else
+         return Validation_Failure (To_String (Result.Error_Message));
+      end if;
+   end To_Validation_Result;
+
+   procedure Add_Arity_Result
+     (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result;
+      Result    : Arity_Result)
+   is
+      use Aclida.CLI.Validation;
+   begin
+      if not Result.Is_Valid then
+         Add_Error (Aggregate, To_String (Result.Error_Message));
+      end if;
+   end Add_Arity_Result;
+
+   ---------------------------------------------------------------------------
+   --  Delimiter Functions
+   ---------------------------------------------------------------------------
+
+   function Custom_Delimiter (Char : Character) return Delimiter_Spec is
+   begin
+      return (Kind => Custom, Char => Char);
+   end Custom_Delimiter;
+
+   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character is
+   begin
+      case Spec.Kind is
+         when No_Delimiter =>
+            return ASCII.NUL;
+         when Comma =>
+            return ',';
+         when Colon =>
+            return ':';
+         when Semicolon =>
+            return ';';
+         when Pipe =>
+            return '|';
+         when Custom =>
+            return Spec.Char;
+      end case;
+   end Get_Delimiter_Char;
+
+   ---------------------------------------------------------------------------
+   --  Delimiter Parsing Implementation
+   ---------------------------------------------------------------------------
+
+   function Split_By_Char
+     (Input     : String;
+      Delimiter : Character) return Value_List
+   is
+      Result : Value_List;
+      Start  : Positive := Input'First;
+      Pos    : Natural;
+   begin
+      --  Handle empty input
+      if Input'Length = 0 then
+         return Empty_Value_List;
+      end if;
+
+      --  Scan for delimiter occurrences
+      Pos := Input'First;
+      while Pos <= Input'Last loop
+         if Input (Pos) = Delimiter then
+            --  Found delimiter, add segment before it
+            if Pos > Start then
+               Append (Result, Input (Start .. Pos - 1));
+            else
+               --  Empty segment (consecutive delimiters or leading delimiter)
+               Append (Result, "");
+            end if;
+            Start := Pos + 1;
+         end if;
+         Pos := Pos + 1;
+      end loop;
+
+      --  Add final segment
+      if Start <= Input'Last then
+         Append (Result, Input (Start .. Input'Last));
+      elsif Start = Input'Last + 1 and then
+            Input (Input'Last) = Delimiter
+      then
+         --  Trailing delimiter produces empty segment
+         Append (Result, "");
+      end if;
+
+      return Result;
+   end Split_By_Char;
+
+   function Split_By_Delimiter
+     (Input : String;
+      Spec  : Delimiter_Spec) return Value_List
+   is
+      Result : Value_List;
+   begin
+      if Spec.Kind = No_Delimiter then
+         --  No splitting, return input as single value
+         if Input'Length > 0 then
+            Append (Result, Input);
+         end if;
+         return Result;
+      end if;
+
+      return Split_By_Char (Input, Get_Delimiter_Char (Spec));
+   end Split_By_Delimiter;
+
+   function Split_By_Delimiter
+     (Input : Unbounded_String;
+      Spec  : Delimiter_Spec) return Value_List
+   is
+   begin
+      return Split_By_Delimiter (To_String (Input), Spec);
+   end Split_By_Delimiter;
+
+   ---------------------------------------------------------------------------
+   --  Value List Operations
+   ---------------------------------------------------------------------------
+
+   function Value_Count (List : Value_List) return Natural is
+   begin
+      return List.Count;
+   end Value_Count;
+
+   function Is_Empty (List : Value_List) return Boolean is
+   begin
+      return List.Count = 0;
+   end Is_Empty;
+
+   function Get_Value (List : Value_List; Index : Positive) return Unbounded_String is
+   begin
+      return List.Values (Index);
+   end Get_Value;
+
+   procedure Append
+     (List  : in out Value_List;
+      Value : Unbounded_String)
+   is
+   begin
+      List.Count := List.Count + 1;
+      List.Values (List.Count) := Value;
+   end Append;
+
+   procedure Append
+     (List  : in out Value_List;
+      Value : String)
+   is
+   begin
+      Append (List, To_Unbounded_String (Value));
+   end Append;
+
+   function Validate_Value_List
+     (List : Value_List;
+      Spec : Arity) return Arity_Result
+   is
+   begin
+      return Validate_Arity (Spec, List.Count);
+   end Validate_Value_List;
+
+   ---------------------------------------------------------------------------
+   --  Combined Parsing and Validation
+   ---------------------------------------------------------------------------
+
+   function Parse_And_Validate
+     (Input      : String;
+      Delim      : Delimiter_Spec;
+      Arity_Spec : Arity;
+      Values     : out Value_List) return Arity_Result
+   is
+   begin
+      Values := Split_By_Delimiter (Input, Delim);
+      return Validate_Value_List (Values, Arity_Spec);
+   end Parse_And_Validate;
+
+end Aclida.CLI.Arity;
