@@ -1,0 +1,18 @@
+with "aclida_cli.gpr";
+
+project Package_Manager_App is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("package_manager_app.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnatwa",    --  All warnings
+         "-gnatyy",    --  Default style checks
+         "-gnatQ",     --  Don't quit on errors
+         "-gnat2022"); --  Ada 2022 mode
+   end Compiler;
+
+end Package_Manager_App;

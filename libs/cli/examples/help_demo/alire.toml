@@ -1,0 +1,23 @@
+# Help Demo Example - Help System Customization
+#
+# Demonstrates:
+#   - Multiple help output formats (terminal, markdown, man page)
+#   - Custom examples in help output
+#   - See also references to related commands
+#
+# Usage:
+#   alr build && ./bin/help_demo --help
+#   alr build && ./bin/help_demo --help --format markdown
+#   alr build && ./bin/help_demo --help --format man
+
+name = "help_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates help system customization"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }

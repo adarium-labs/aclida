@@ -1,0 +1,24 @@
+# Options Demo Example - Value Options with Types
+#
+# Demonstrates:
+#   - Options with string values (--name value)
+#   - Options with integer values (--port 8080)
+#   - Options with default values
+#   - Required vs optional options
+#   - Short and long option forms
+#
+# Usage:
+#   alr build && ./bin/options_demo --name Alice --port 8080
+#   alr build && ./bin/options_demo -n Bob -p 3000 --format json
+
+name = "options_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates value options with type parsing"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }
