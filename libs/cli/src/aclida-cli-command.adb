@@ -49,7 +49,8 @@ package body Aclida.CLI.Command with SPARK_Mode is
          Parent_Id   => No_Command,
          Subcommands => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options     => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
-         Is_Root     => False);
+         Is_Root     => False,
+         Mode        => Mode_Normal);
    end Make_Command;
 
    function Make_Root_Command
@@ -61,6 +62,26 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Cmd.Is_Root := True;
       return Cmd;
    end Make_Root_Command;
+
+   function Make_Direct_Command
+     (Name        : String;
+      Description : String := "") return Command
+   is
+      Cmd : Command := Make_Command (Name, Description);
+   begin
+      Cmd.Mode := Mode_Direct;
+      return Cmd;
+   end Make_Direct_Command;
+
+   function Make_Hybrid_Command
+     (Name        : String;
+      Description : String := "") return Command
+   is
+      Cmd : Command := Make_Command (Name, Description);
+   begin
+      Cmd.Mode := Mode_Hybrid;
+      return Cmd;
+   end Make_Hybrid_Command;
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -103,6 +124,24 @@ package body Aclida.CLI.Command with SPARK_Mode is
    begin
       Cmd.Parent_Id := Parent_Id;
    end Set_Parent;
+
+   procedure Set_Mode
+     (Cmd  : in out Command;
+      Mode : Command_Mode)
+   is
+   begin
+      Cmd.Mode := Mode;
+   end Set_Mode;
+
+   procedure Set_Direct_Mode (Cmd : in out Command) is
+   begin
+      Cmd.Mode := Mode_Direct;
+   end Set_Direct_Mode;
+
+   procedure Set_Hybrid_Mode (Cmd : in out Command) is
+   begin
+      Cmd.Mode := Mode_Hybrid;
+   end Set_Hybrid_Mode;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
@@ -333,6 +372,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Arg_Name   : String (1 .. 256);
       Arg_Len    : Natural;
       Found_Id   : Command_Id_Extended;
+      Current_Cmd : Command;
    begin
       --  Check for root command
       if Registry.Root_Id = No_Command then
@@ -362,7 +402,14 @@ package body Aclida.CLI.Command with SPARK_Mode is
          end;
       end if;
 
-      --  Resolve each argument as a subcommand
+      --  Check if current command is in direct mode (FUNC-CMD-006)
+      --  Direct mode: skip all subcommand resolution, treat args as positional
+      Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
+      if Current_Cmd.Mode = Mode_Direct then
+         return Resolution_Success_Result (Path, Arg_Index);
+      end if;
+
+      --  Resolve each argument as a subcommand (Normal and Hybrid modes)
       while Arg_Index <= Tree.Argument_Count
             and then Path_Vectors.Length (Path) < Max_Path_Depth
       loop
@@ -384,7 +431,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
 
             if Found_Id = No_Command then
                --  No matching subcommand - this argument is not a command
-               --  In strict mode, this is the remaining args start point
+               --  For both Normal and Hybrid modes, treat as positional arg
                return Resolution_Success_Result (Path, Arg_Index);
             end if;
 
@@ -392,6 +439,13 @@ package body Aclida.CLI.Command with SPARK_Mode is
             Path_Vectors.Append (Path, Command_Id (Found_Id));
             Current_Id := Found_Id;
             Arg_Index := Arg_Index + 1;
+
+            --  Check if new current command is in direct mode
+            Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
+            if Current_Cmd.Mode = Mode_Direct then
+               --  Direct mode command reached - stop resolution
+               return Resolution_Success_Result (Path, Arg_Index);
+            end if;
          end;
       end loop;
 
@@ -404,9 +458,10 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Arguments     : Alias_Vector;
       Implicit_Root : Boolean := True) return Resolution_Result
    is
-      Path       : Command_Path (Max_Path_Depth);
-      Current_Id : Command_Id_Extended := Registry.Root_Id;
-      Found_Id   : Command_Id_Extended;
+      Path        : Command_Path (Max_Path_Depth);
+      Current_Id  : Command_Id_Extended := Registry.Root_Id;
+      Found_Id    : Command_Id_Extended;
+      Current_Cmd : Command;
    begin
       --  Check for root command
       if Registry.Root_Id = No_Command then
@@ -441,7 +496,13 @@ package body Aclida.CLI.Command with SPARK_Mode is
             end;
          end if;
 
-         --  Resolve each argument as a subcommand
+         --  Check if current command is in direct mode (FUNC-CMD-006)
+         Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
+         if Current_Cmd.Mode = Mode_Direct then
+            return Resolution_Success_Result (Path, Start_Index);
+         end if;
+
+         --  Resolve each argument as a subcommand (Normal and Hybrid modes)
          for I in Start_Index .. Natural (Alias_Vectors.Length (Arguments)) loop
             exit when Path_Vectors.Length (Path) >= Max_Path_Depth;
 
@@ -453,13 +514,19 @@ package body Aclida.CLI.Command with SPARK_Mode is
                Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg);
 
                if Found_Id = No_Command then
-                  --  No matching subcommand
+                  --  No matching subcommand - treat as positional arg
                   return Resolution_Success_Result (Path, I);
                end if;
 
                --  Found subcommand - add to path and continue
                Path_Vectors.Append (Path, Command_Id (Found_Id));
                Current_Id := Found_Id;
+
+               --  Check if new current command is in direct mode
+               Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
+               if Current_Cmd.Mode = Mode_Direct then
+                  return Resolution_Success_Result (Path, I + 1);
+               end if;
             end;
          end loop;
 
