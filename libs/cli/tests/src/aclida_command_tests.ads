@@ -142,6 +142,64 @@ package Aclida_Command_Tests is
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007)
+   ---------------------------------------------------------------------------
+
+   --  Test default command mode is Normal
+   procedure Test_Default_Mode_Is_Normal (T : in out Command_Test);
+
+   --  Test creating direct mode command
+   procedure Test_Make_Direct_Command (T : in out Command_Test);
+
+   --  Test creating hybrid mode command
+   procedure Test_Make_Hybrid_Command (T : in out Command_Test);
+
+   --  Test setting mode on existing command
+   procedure Test_Set_Mode (T : in out Command_Test);
+
+   --  Test Set_Direct_Mode convenience procedure
+   procedure Test_Set_Direct_Mode (T : in out Command_Test);
+
+   --  Test Set_Hybrid_Mode convenience procedure
+   procedure Test_Set_Hybrid_Mode (T : in out Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006)
+   ---------------------------------------------------------------------------
+
+   --  Test direct mode skips subcommand resolution
+   procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test);
+
+   --  Test direct mode with subcommands defined (still skipped)
+   procedure Test_Direct_Mode_Ignores_Subcommands (T : in out Command_Test);
+
+   --  Test direct mode in nested command
+   procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007)
+   ---------------------------------------------------------------------------
+
+   --  Test hybrid mode matches subcommand first
+   procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test);
+
+   --  Test hybrid mode treats unmatched as positional arg
+   procedure Test_Hybrid_Mode_Positional_Fallback (T : in out Command_Test);
+
+   --  Test hybrid mode with mixed subcommand and args
+   procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Conflict Resolution (FUNC-PARSE-006)
+   ---------------------------------------------------------------------------
+
+   --  Test subcommand wins over positional argument
+   procedure Test_Subcommand_Priority (T : in out Command_Test);
+
+   --  Test ambiguous name resolved as subcommand
+   procedure Test_Ambiguous_Name_As_Subcommand (T : in out Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 

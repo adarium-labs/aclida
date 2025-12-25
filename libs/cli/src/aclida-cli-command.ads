@@ -31,6 +31,8 @@
 --    - FUNC-CMD-002: Command aliases
 --    - FUNC-CMD-008: Subcommand aliases
 --    - FUNC-CMD-006: Direct mode (root command without subcommands)
+--    - FUNC-CMD-007: Hybrid mode (root with arguments AND subcommands)
+--    - FUNC-PARSE-006: Ambiguity resolution (subcommand vs argument)
 --
 --  Example:
 --    Registry : Command_Registry := Create_Registry;
@@ -69,6 +71,30 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Maximum command path depth (for resolution)
    Max_Path_Depth : constant := 16;
+
+   ---------------------------------------------------------------------------
+   --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007)
+   ---------------------------------------------------------------------------
+
+   --  Command execution mode determines how arguments are resolved.
+   --
+   --  Mode_Normal (default):
+   --    Standard hierarchical mode. First positional arguments are matched
+   --    against subcommands. When no subcommand matches, remaining args
+   --    become positional arguments.
+   --
+   --  Mode_Direct (FUNC-CMD-006):
+   --    Direct execution mode. No subcommand resolution is performed.
+   --    All positional arguments are treated as command arguments.
+   --    Use for simple commands like: cat file.txt, echo hello
+   --
+   --  Mode_Hybrid (FUNC-CMD-007):
+   --    Hybrid mode with priority-based resolution.
+   --    Subcommands are checked first, but if no match is found,
+   --    the argument is treated as a positional argument.
+   --    Supports both: git status (subcommand) and git ./path (argument)
+   --
+   type Command_Mode is (Mode_Normal, Mode_Direct, Mode_Hybrid);
 
    ---------------------------------------------------------------------------
    --  Command Identifier Types
@@ -135,28 +161,49 @@ package Aclida.CLI.Command with SPARK_Mode is
 
       --  Command state
       Is_Root     : Boolean;  --  True if this is a root/application command
+      Mode        : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid)
    end record;
 
    ---------------------------------------------------------------------------
    --  Command Creation
    ---------------------------------------------------------------------------
 
-   --  Create a command with name and description
+   --  Create a command with name and description (Normal mode)
    function Make_Command
      (Name        : String;
       Description : String := "") return Command
    with
      Post => Get_Name (Make_Command'Result) = Name
              and then Get_Parent (Make_Command'Result) = No_Command
-             and then not Is_Root_Command (Make_Command'Result);
+             and then not Is_Root_Command (Make_Command'Result)
+             and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
-   --  Create a root command (application entry point)
+   --  Create a root command (application entry point, Normal mode)
    function Make_Root_Command
      (Name        : String;
       Description : String := "") return Command
    with
      Post => Get_Name (Make_Root_Command'Result) = Name
-             and then Is_Root_Command (Make_Root_Command'Result);
+             and then Is_Root_Command (Make_Root_Command'Result)
+             and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
+
+   --  Create a direct mode command (FUNC-CMD-006)
+   --  No subcommand resolution, all positional args go to handler.
+   function Make_Direct_Command
+     (Name        : String;
+      Description : String := "") return Command
+   with
+     Post => Get_Name (Make_Direct_Command'Result) = Name
+             and then Is_Direct_Mode (Make_Direct_Command'Result);
+
+   --  Create a hybrid mode command (FUNC-CMD-007)
+   --  Supports both subcommands and positional arguments.
+   function Make_Hybrid_Command
+     (Name        : String;
+      Description : String := "") return Command
+   with
+     Post => Get_Name (Make_Hybrid_Command'Result) = Name
+             and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -177,6 +224,18 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  Check if command is a root command
    function Is_Root_Command (Cmd : Command) return Boolean
    is (Cmd.Is_Root);
+
+   --  Get command execution mode
+   function Get_Mode (Cmd : Command) return Command_Mode
+   is (Cmd.Mode);
+
+   --  Check if command is in direct mode
+   function Is_Direct_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Direct);
+
+   --  Check if command is in hybrid mode
+   function Is_Hybrid_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Hybrid);
 
    --  Check if command has subcommands
    function Has_Subcommands (Cmd : Command) return Boolean
@@ -223,6 +282,21 @@ package Aclida.CLI.Command with SPARK_Mode is
    procedure Set_Parent
      (Cmd       : in out Command;
       Parent_Id : Command_Id_Extended);
+
+   --  Set command mode
+   procedure Set_Mode
+     (Cmd  : in out Command;
+      Mode : Command_Mode);
+
+   --  Set direct mode (convenience)
+   procedure Set_Direct_Mode (Cmd : in out Command)
+   with
+     Post => Is_Direct_Mode (Cmd);
+
+   --  Set hybrid mode (convenience)
+   procedure Set_Hybrid_Mode (Cmd : in out Command)
+   with
+     Post => Is_Hybrid_Mode (Cmd);
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

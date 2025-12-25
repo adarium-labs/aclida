@@ -25,6 +25,7 @@ package body Aclida_Command_Tests is
 
    use type Cmd.Command_Id_Extended;
    use type Cmd.Resolution_Status;
+   use type Cmd.Command_Mode;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -603,6 +604,354 @@ package body Aclida_Command_Tests is
    end Test_Circular_Dependency_Detection;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Default_Mode_Is_Normal (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : constant Cmd.Command := Cmd.Make_Command ("test", "Test");
+      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+   begin
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal,
+              "Default mode should be Normal");
+      Assert (Cmd.Get_Mode (Root) = Cmd.Mode_Normal,
+              "Root default mode should be Normal");
+      Assert (not Cmd.Is_Direct_Mode (C), "Should not be direct mode");
+      Assert (not Cmd.Is_Hybrid_Mode (C), "Should not be hybrid mode");
+   end Test_Default_Mode_Is_Normal;
+
+   procedure Test_Make_Direct_Command (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
+   begin
+      Assert (Cmd.Get_Name (C) = "cat", "Name should be 'cat'");
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Direct, "Mode should be Direct");
+      Assert (Cmd.Is_Direct_Mode (C), "Is_Direct_Mode should be true");
+      Assert (not Cmd.Is_Hybrid_Mode (C), "Is_Hybrid_Mode should be false");
+   end Test_Make_Direct_Command;
+
+   procedure Test_Make_Hybrid_Command (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+   begin
+      Assert (Cmd.Get_Name (C) = "git", "Name should be 'git'");
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Hybrid, "Mode should be Hybrid");
+      Assert (not Cmd.Is_Direct_Mode (C), "Is_Direct_Mode should be false");
+      Assert (Cmd.Is_Hybrid_Mode (C), "Is_Hybrid_Mode should be true");
+   end Test_Make_Hybrid_Command;
+
+   procedure Test_Set_Mode (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+   begin
+      --  Default is Normal
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal, "Initial mode should be Normal");
+
+      --  Set to Direct
+      Cmd.Set_Mode (C, Cmd.Mode_Direct);
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Direct, "Mode should be Direct");
+
+      --  Set to Hybrid
+      Cmd.Set_Mode (C, Cmd.Mode_Hybrid);
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Hybrid, "Mode should be Hybrid");
+
+      --  Set back to Normal
+      Cmd.Set_Mode (C, Cmd.Mode_Normal);
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal, "Mode should be Normal");
+   end Test_Set_Mode;
+
+   procedure Test_Set_Direct_Mode (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+   begin
+      Cmd.Set_Direct_Mode (C);
+      Assert (Cmd.Is_Direct_Mode (C), "Should be in direct mode");
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Direct, "Mode should be Direct");
+   end Test_Set_Direct_Mode;
+
+   procedure Test_Set_Hybrid_Mode (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+   begin
+      Cmd.Set_Hybrid_Mode (C);
+      Assert (Cmd.Is_Hybrid_Mode (C), "Should be in hybrid mode");
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Hybrid, "Mode should be Hybrid");
+   end Test_Set_Hybrid_Mode;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
+      Root_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create a direct mode root command
+      declare
+         Root_With_Root : Cmd.Command := Root;
+      begin
+         Root_With_Root.Is_Root := True;
+         Cmd.Add_Command (R, Root_With_Root, Root_Id);
+      end;
+
+      --  Add arguments that look like they could be subcommands
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file1.txt"));
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file2.txt"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      --  Resolution should succeed with path = [root] only
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 1,
+              "Path should only have root (no subcommand resolution)");
+      Assert (Result.Remaining_Args = 1,
+              "All args should be remaining (starting from 1)");
+   end Test_Direct_Mode_Skips_Resolution;
+
+   procedure Test_Direct_Mode_Ignores_Subcommands (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create a direct mode root command WITH subcommands defined
+      declare
+         Root : Cmd.Command := Cmd.Make_Direct_Command ("app", "App");
+         Sub : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
+      begin
+         Root.Is_Root := True;
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
+      end;
+
+      --  Try to resolve "serve" - should NOT be matched as subcommand
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      --  Even though "serve" exists as subcommand, direct mode ignores it
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 1,
+              "Path should only have root (subcommand ignored in direct mode)");
+      Assert (Result.Remaining_Args = 1,
+              "Remaining should point to 'serve' as positional arg");
+   end Test_Direct_Mode_Ignores_Subcommands;
+
+   procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create: app (normal) -> compile (direct) -> (ignored subcommands)
+      declare
+         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+         Compile : Cmd.Command := Cmd.Make_Direct_Command ("compile", "Compile");
+         Output : Cmd.Command := Cmd.Make_Command ("output", "Output dir");
+      begin
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Compile, Sub1_Id);
+         Cmd.Add_Subcommand (R, Sub1_Id, Output, Sub2_Id);
+      end;
+
+      --  "compile output main.adb" - "output" should be arg, not subcommand
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("compile"));
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("output"));
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("main.adb"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      --  Resolution should stop at compile (direct mode)
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 2,
+              "Path should have root + compile");
+      Assert (Result.Remaining_Args = 2,
+              "Remaining should point to 'output' (not matched as subcommand)");
+   end Test_Direct_Mode_In_Nested_Command;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create a hybrid mode root with subcommands
+      declare
+         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+      begin
+         Root.Is_Root := True;
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Status, Sub_Id);
+      end;
+
+      --  "status" should be matched as subcommand
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("status"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 2,
+              "Path should have root + status");
+
+      --  Verify leaf is status
+      declare
+         Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
+         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+      begin
+         Assert (Cmd.Get_Name (Leaf) = "status", "Leaf should be 'status'");
+      end;
+   end Test_Hybrid_Mode_Matches_Subcommand;
+
+   procedure Test_Hybrid_Mode_Positional_Fallback (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create a hybrid mode root with subcommands
+      declare
+         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+      begin
+         Root.Is_Root := True;
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Status, Sub_Id);
+      end;
+
+      --  "./file.txt" should NOT match any subcommand, treated as arg
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("./file.txt"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 1,
+              "Path should only have root (no match)");
+      Assert (Result.Remaining_Args = 1,
+              "Remaining should point to './file.txt'");
+   end Test_Hybrid_Mode_Positional_Fallback;
+
+   procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create: git (hybrid) -> add (normal) -> (no subcommands)
+      declare
+         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Add : Cmd.Command := Cmd.Make_Command ("add", "Add files");
+         Interactive : Cmd.Command := Cmd.Make_Command ("interactive", "Interactive");
+      begin
+         Root.Is_Root := True;
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Add, Sub1_Id);
+         Cmd.Add_Subcommand (R, Sub1_Id, Interactive, Sub2_Id);
+      end;
+
+      --  "add file.txt" - add is subcommand, file.txt is arg
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("add"));
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 2,
+              "Path should have root + add");
+      Assert (Result.Remaining_Args = 2,
+              "Remaining should point to 'file.txt'");
+   end Test_Hybrid_Mode_Mixed_Resolution;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Conflict Resolution (FUNC-PARSE-006)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Subcommand_Priority (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub_Id : Cmd.Command_Id;
+      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create root with subcommand named "file"
+      declare
+         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+         FileCmd : Cmd.Command := Cmd.Make_Command ("file", "File operations");
+      begin
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, FileCmd, Sub_Id);
+      end;
+
+      --  "file" should be resolved as subcommand (priority over positional)
+      Cmd.Alias_Vectors.Append
+        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file"));
+
+      Result := Cmd.Resolve_Arguments (R, Args);
+
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 2,
+              "Path should have root + file command");
+
+      --  Verify it's the command, not treated as positional
+      declare
+         Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
+         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+      begin
+         Assert (Cmd.Get_Name (Leaf) = "file", "Should resolve to 'file' command");
+      end;
+   end Test_Subcommand_Priority;
+
+   procedure Test_Ambiguous_Name_As_Subcommand (T : in out Command_Test) is
+      pragma Unreferenced (T);
+      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Sub_Id : Cmd.Command_Id;
+      Tree : AST.Parse_Tree;
+      Result : Cmd.Resolution_Result;
+   begin
+      --  Create root with subcommand that looks like a file path
+      declare
+         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+         Src : Cmd.Command := Cmd.Make_Command ("src", "Source operations");
+      begin
+         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Add_Subcommand (R, Root_Id, Src, Sub_Id);
+      end;
+
+      --  "src main.adb" - "src" matches subcommand, "main.adb" is arg
+      Tree := Parse_String ("src main.adb");
+      Result := Cmd.Resolve_Command (R, Tree);
+
+      Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Result.Path) = 2,
+              "Path should have root + src");
+      Assert (Result.Remaining_Args = 2,
+              "Remaining should point to 'main.adb'");
+   end Test_Ambiguous_Name_As_Subcommand;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -681,6 +1030,49 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create
         ("Test_Circular_Dependency_Detection",
          Test_Circular_Dependency_Detection'Access));
+
+      --  Command mode tests
+      S.Add_Test (Caller.Create
+        ("Test_Default_Mode_Is_Normal", Test_Default_Mode_Is_Normal'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Make_Direct_Command", Test_Make_Direct_Command'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Make_Hybrid_Command", Test_Make_Hybrid_Command'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Set_Mode", Test_Set_Mode'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Set_Direct_Mode", Test_Set_Direct_Mode'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Set_Hybrid_Mode", Test_Set_Hybrid_Mode'Access));
+
+      --  Direct mode resolution tests
+      S.Add_Test (Caller.Create
+        ("Test_Direct_Mode_Skips_Resolution",
+         Test_Direct_Mode_Skips_Resolution'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Direct_Mode_Ignores_Subcommands",
+         Test_Direct_Mode_Ignores_Subcommands'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Direct_Mode_In_Nested_Command",
+         Test_Direct_Mode_In_Nested_Command'Access));
+
+      --  Hybrid mode resolution tests
+      S.Add_Test (Caller.Create
+        ("Test_Hybrid_Mode_Matches_Subcommand",
+         Test_Hybrid_Mode_Matches_Subcommand'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Hybrid_Mode_Positional_Fallback",
+         Test_Hybrid_Mode_Positional_Fallback'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Hybrid_Mode_Mixed_Resolution",
+         Test_Hybrid_Mode_Mixed_Resolution'Access));
+
+      --  Conflict resolution tests
+      S.Add_Test (Caller.Create
+        ("Test_Subcommand_Priority", Test_Subcommand_Priority'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Ambiguous_Name_As_Subcommand",
+         Test_Ambiguous_Name_As_Subcommand'Access));
 
       return S;
    end Suite;
