@@ -1,0 +1,349 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Context - Execution Context for Command Handlers
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Execution context providing parsed command information to handlers.
+--
+--  @description
+--  This package provides the Context type that is passed to command handlers
+--  during execution. The context contains:
+--
+--    - Reference to the resolved command
+--    - Parsed positional arguments (as string values)
+--    - Parsed option values
+--    - Flag states
+--    - Execution metadata
+--
+--  Handlers access values using result-based accessors that avoid exceptions:
+--    - Get_Argument(Name) returns Result with value or error
+--    - Get_Option(Name) returns Result with value or error
+--    - Get_Flag(Name) returns Boolean (False if not found)
+--
+--  Requirements Coverage:
+--    - FUNC-CMD-004: Pre/post-run hooks (context for handlers)
+--    - FUNC-CMD-005: Middleware (context threading)
+--    - FUNC-CMD-009: Command callbacks (handler context)
+
+with Ada.Containers;
+with SPARK.Containers.Formal.Vectors;
+with Aclida.Standard_String_Operations;
+with Aclida.CLI.Command;
+with Aclida.CLI.Command.Options;
+
+package Aclida.CLI.Context with SPARK_Mode is
+
+   use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Command.Command_Id_Extended;
+
+   package Ops renames Aclida.Standard_String_Operations;
+   package Cmd renames Aclida.CLI.Command;
+   package Opt renames Aclida.CLI.Command.Options;
+
+   ---------------------------------------------------------------------------
+   --  Constants
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of positional arguments
+   Max_Arguments : constant := 64;
+
+   --  Maximum number of parsed options
+   Max_Options : constant := 64;
+
+   --  Maximum metadata entries
+   Max_Metadata : constant := 16;
+
+   ---------------------------------------------------------------------------
+   --  Argument Entry Type
+   ---------------------------------------------------------------------------
+
+   --  Named argument with its parsed value
+   type Argument_Entry is record
+      Name  : Ops.Unbounded_String;  --  Argument name (for named args)
+      Value : Ops.Unbounded_String;  --  Parsed string value
+      Index : Positive;              --  Position index (1-based)
+   end record;
+
+   function Arguments_Equal (Left, Right : Argument_Entry) return Boolean
+   is (Ops."=" (Left.Name, Right.Name));
+
+   package Argument_Vectors is new SPARK.Containers.Formal.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Argument_Entry,
+      "="          => Arguments_Equal);
+
+   subtype Argument_Vector is Argument_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Metadata Entry Type
+   ---------------------------------------------------------------------------
+
+   --  Key-value metadata for execution
+   type Metadata_Entry is record
+      Key   : Ops.Unbounded_String;
+      Value : Ops.Unbounded_String;
+   end record;
+
+   function Metadata_Equal (Left, Right : Metadata_Entry) return Boolean
+   is (Ops."=" (Left.Key, Right.Key));
+
+   package Metadata_Vectors is new SPARK.Containers.Formal.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Metadata_Entry,
+      "="          => Metadata_Equal);
+
+   subtype Metadata_Vector is Metadata_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Execution State
+   ---------------------------------------------------------------------------
+
+   --  Execution phase tracking
+   type Execution_Phase is
+     (Phase_Not_Started,   --  Context created, execution not begun
+      Phase_Pre_Hooks,     --  Running pre-execution hooks
+      Phase_Middleware,    --  Running middleware chain
+      Phase_Handler,       --  Running command handler
+      Phase_Post_Hooks,    --  Running post-execution hooks
+      Phase_Completed,     --  Execution completed successfully
+      Phase_Error);        --  Execution terminated with error
+
+   --  Execution state record
+   type Execution_State is record
+      Phase       : Execution_Phase;
+      Error_Msg   : Ops.Unbounded_String;  --  Error message if Phase = Phase_Error
+      Exit_Code   : Integer;               --  Requested exit code (0 = success)
+      Should_Exit : Boolean;               --  True if execution should terminate
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Execution Context Type
+   ---------------------------------------------------------------------------
+
+   --  Full execution context passed to handlers
+   type Execution_Context is record
+      --  Command reference
+      Command_Id   : Cmd.Command_Id_Extended;  --  Resolved command
+      Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full path
+
+      --  Parsed values
+      Arguments    : Argument_Vector (Max_Arguments);  --  Positional args
+      Options      : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+
+      --  Execution state
+      State        : Execution_State;
+
+      --  Metadata
+      Metadata     : Metadata_Vector (Max_Metadata);
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Context Creation
+   ---------------------------------------------------------------------------
+
+   --  Create an empty execution context
+   function Create_Context return Execution_Context
+   with
+     Post => Get_Command_Id (Create_Context'Result) = Cmd.No_Command
+             and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+
+   --  Create context with command reference
+   function Create_Context
+     (Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path) return Execution_Context
+   with
+     Pre  => Cmd.Path_Length (Path) > 0,
+     Post => Get_Command_Id (Create_Context'Result) =
+             Cmd.Command_Id_Extended (Command_Id)
+             and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+
+   ---------------------------------------------------------------------------
+   --  Context State Accessors
+   ---------------------------------------------------------------------------
+
+   --  Get the resolved command ID
+   function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended
+   is (Ctx.Command_Id);
+
+   --  Check if context has a command
+   function Has_Command (Ctx : Execution_Context) return Boolean
+   is (Ctx.Command_Id /= Cmd.No_Command);
+
+   --  Get current execution phase
+   function Get_Phase (Ctx : Execution_Context) return Execution_Phase
+   is (Ctx.State.Phase);
+
+   --  Check if execution should exit
+   function Should_Exit (Ctx : Execution_Context) return Boolean
+   is (Ctx.State.Should_Exit);
+
+   --  Get exit code
+   function Get_Exit_Code (Ctx : Execution_Context) return Integer
+   is (Ctx.State.Exit_Code);
+
+   --  Get error message
+   function Get_Error_Message (Ctx : Execution_Context) return String
+   is (Ops.To_String (Ctx.State.Error_Msg));
+
+   --  Check if execution had error
+   function Has_Error (Ctx : Execution_Context) return Boolean
+   is (Ctx.State.Phase = Phase_Error);
+
+   ---------------------------------------------------------------------------
+   --  Argument Access
+   ---------------------------------------------------------------------------
+
+   --  Argument lookup result
+   type Argument_Result is record
+      Found : Boolean;
+      Value : Ops.Unbounded_String;
+   end record;
+
+   No_Argument : constant Argument_Result :=
+     (Found => False, Value => Ops.Null_Unbounded_String);
+
+   --  Check if lookup found an argument
+   function Has_Value (Result : Argument_Result) return Boolean
+   is (Result.Found);
+
+   --  Get argument value as string
+   function Get_Value (Result : Argument_Result) return String
+   with Pre => Has_Value (Result);
+
+   --  Get number of arguments
+   function Argument_Count (Ctx : Execution_Context) return Natural
+   is (Natural (Argument_Vectors.Length (Ctx.Arguments)));
+
+   --  Get argument by name
+   function Get_Argument
+     (Ctx  : Execution_Context;
+      Name : String) return Argument_Result;
+
+   --  Get argument by position (1-based)
+   function Get_Argument
+     (Ctx   : Execution_Context;
+      Index : Positive) return Argument_Result
+   with
+     Pre => Index <= Argument_Count (Ctx);
+
+   --  Get argument value or default
+   function Get_Argument_Or
+     (Ctx     : Execution_Context;
+      Name    : String;
+      Default : String) return String;
+
+   ---------------------------------------------------------------------------
+   --  Option Access
+   ---------------------------------------------------------------------------
+
+   --  Option lookup result
+   type Option_Result is record
+      Found : Boolean;
+      Value : Ops.Unbounded_String;
+   end record;
+
+   No_Option : constant Option_Result :=
+     (Found => False, Value => Ops.Null_Unbounded_String);
+
+   --  Check if lookup found an option
+   function Has_Value (Result : Option_Result) return Boolean
+   is (Result.Found);
+
+   --  Get option value as string
+   function Get_Value (Result : Option_Result) return String
+   with Pre => Has_Value (Result);
+
+   --  Get number of options
+   function Option_Count (Ctx : Execution_Context) return Natural
+   is (Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)));
+
+   --  Get option by name (short or long)
+   function Get_Option
+     (Ctx  : Execution_Context;
+      Name : String) return Option_Result;
+
+   --  Get option value or default
+   function Get_Option_Or
+     (Ctx     : Execution_Context;
+      Name    : String;
+      Default : String) return String;
+
+   --  Get all values for multi-value option
+   function Get_Option_Values
+     (Ctx  : Execution_Context;
+      Name : String) return Opt.Value_Vector;
+
+   ---------------------------------------------------------------------------
+   --  Flag Access
+   ---------------------------------------------------------------------------
+
+   --  Get flag state (False if not found)
+   function Get_Flag
+     (Ctx  : Execution_Context;
+      Name : String) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Metadata Access
+   ---------------------------------------------------------------------------
+
+   --  Get metadata by key
+   function Get_Metadata
+     (Ctx : Execution_Context;
+      Key : String) return String;
+
+   --  Check if metadata key exists
+   function Has_Metadata
+     (Ctx : Execution_Context;
+      Key : String) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Context Modification
+   ---------------------------------------------------------------------------
+
+   --  Add a positional argument
+   procedure Add_Argument
+     (Ctx   : in out Execution_Context;
+      Name  : String;
+      Value : String;
+      Index : Positive)
+   with
+     Pre  => Argument_Count (Ctx) < Max_Arguments,
+     Post => Argument_Count (Ctx) = Argument_Count (Ctx)'Old + 1;
+
+   --  Add an option (copies from Extended_Option)
+   procedure Add_Option
+     (Ctx : in out Execution_Context;
+      Opt : Aclida.CLI.Command.Options.Extended_Option)
+   with
+     Pre  => Option_Count (Ctx) < Max_Options,
+     Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
+
+   --  Set metadata value
+   procedure Set_Metadata
+     (Ctx   : in out Execution_Context;
+      Key   : String;
+      Value : String);
+
+   --  Set execution phase
+   procedure Set_Phase
+     (Ctx   : in out Execution_Context;
+      Phase : Execution_Phase);
+
+   --  Set error state
+   procedure Set_Error
+     (Ctx     : in out Execution_Context;
+      Message : String);
+
+   --  Request exit with code
+   procedure Request_Exit
+     (Ctx       : in out Execution_Context;
+      Exit_Code : Integer := 0);
+
+   --  Clear error state
+   procedure Clear_Error
+     (Ctx : in out Execution_Context);
+
+end Aclida.CLI.Context;
