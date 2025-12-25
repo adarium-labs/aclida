@@ -1,0 +1,22 @@
+# Hello World Example - Simple Argument Parsing
+#
+# Demonstrates:
+#   - Direct mode command (no subcommands)
+#   - Positional argument parsing
+#   - Basic help generation
+#
+# Usage:
+#   alr build && ./bin/hello_world Alice
+#   alr build && ./bin/hello_world --help
+
+name = "hello_world"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Simple 'Hello World' example demonstrating direct mode argument parsing"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }

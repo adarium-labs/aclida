@@ -1,0 +1,24 @@
+# Package Manager App Example - Production-Like CLI Structure
+#
+# Demonstrates:
+#   - Package manager CLI patterns (install, remove, search)
+#   - Global vs local options
+#   - Required and optional arguments
+#   - Multiple output formats
+#
+# Usage:
+#   alr build && ./bin/pkg install aunit
+#   alr build && ./bin/pkg search json --limit 5
+#   alr build && ./bin/pkg list --installed
+
+name = "package_manager_app"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Production-like package manager CLI"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }

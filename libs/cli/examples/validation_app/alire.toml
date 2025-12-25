@@ -1,0 +1,23 @@
+# Validation App Example - Option Validation with Error Messages
+#
+# Demonstrates:
+#   - Required option validation
+#   - Value type validation (integer, enum)
+#   - Custom error message formatting
+#   - Validation error suggestions
+#
+# Usage:
+#   alr build && ./bin/validation_app --email user@example.com --age 25
+#   alr build && ./bin/validation_app --email invalid --age -5
+
+name = "validation_app"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates option validation with error messages"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }

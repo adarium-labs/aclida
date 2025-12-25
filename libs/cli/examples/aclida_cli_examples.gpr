@@ -1,22 +1,13 @@
-with "config/aclida_cli_examples_config.gpr";
-project Aclida_Cli_Examples is
+aggregate project Aclida_Cli_Examples is
 
-   for Source_Dirs use ("src/", "config/");
-   for Object_Dir use "obj/" & Aclida_Cli_Examples_Config.Build_Profile;
-   for Create_Missing_Dirs use "True";
-   for Exec_Dir use "bin";
-   for Main use ("aclida_cli_examples.adb");
-
-   package Compiler is
-      for Default_Switches ("Ada") use Aclida_Cli_Examples_Config.Ada_Compiler_Switches;
-   end Compiler;
-
-   package Binder is
-      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
-   end Binder;
-
-   package Install is
-      for Artifacts (".") use ("share");
-   end Install;
+   for Project_Files use 
+   ("hello_world/hello_world.gpr",
+      "flags_demo/flags_demo.gpr",
+      "options_demo/options_demo.gpr",
+      "subcommands_app/subcommands_app.gpr",
+      "validation_app/validation_app.gpr",
+      "help_demo/help_demo.gpr",
+      "git_like_app/git_like_app.gpr",
+      "package_manager_app/package_manager_app.gpr");
 
 end Aclida_Cli_Examples;

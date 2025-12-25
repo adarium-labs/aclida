@@ -1,0 +1,24 @@
+# Subcommands App Example - Hierarchical Command Structure
+#
+# Demonstrates:
+#   - Normal mode with subcommand resolution
+#   - Hierarchical parent-child command relationships
+#   - Multiple subcommands under one root
+#   - Subcommand-specific options
+#
+# Usage:
+#   alr build && ./bin/subcommands_app config get key_name
+#   alr build && ./bin/subcommands_app config set key_name value
+#   alr build && ./bin/subcommands_app config list --all
+
+name = "subcommands_app"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates hierarchical subcommand structure"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }

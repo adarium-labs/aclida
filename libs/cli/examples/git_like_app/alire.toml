@@ -1,0 +1,25 @@
+# Git-Like App Example - Production-Like CLI Structure
+#
+# Demonstrates:
+#   - Complex hierarchical command structure (multiple levels)
+#   - Multiple subcommands with shared and unique options
+#   - Real-world CLI patterns (commit, branch, remote, stash)
+#   - Comprehensive help system integration
+#
+# Usage:
+#   alr build && ./bin/git_like_app status
+#   alr build && ./bin/git_like_app commit -m "message"
+#   alr build && ./bin/git_like_app branch -a
+#   alr build && ./bin/git_like_app remote add origin url
+
+name = "git_like_app"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Production-like git CLI demonstrating complex command hierarchies"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }
