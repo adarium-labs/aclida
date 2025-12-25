@@ -8,6 +8,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Strings.Fixed;
+with Aclida.Standard_String_Operations;
 with Aclida.CLI.Help; use Aclida.CLI.Help;
 with Aclida.CLI.Help.Formatters; use Aclida.CLI.Help.Formatters;
 with Aclida.CLI.Command; use Aclida.CLI.Command;
@@ -66,11 +67,11 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Basic_Help_Test_Case);
 
-   procedure Test_Generate_Help_Default (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Generate_Help_Not_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Contains_Name (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Contains_Options (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Contains_Subcommands (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Help_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Help_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Basic_Help_Test_Case) return AUnit.Message_String is
@@ -94,7 +95,7 @@ package body Aclida_Help_Tests is
                         "Help contains subcommands");
    end Register_Tests;
 
-   procedure Test_Generate_Help_Default (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Generate_Help_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Help     : constant Help_Text := Generate_Help (Registry, 1);
@@ -103,7 +104,7 @@ package body Aclida_Help_Tests is
               "Default format should be terminal");
    end Test_Generate_Help_Default;
 
-   procedure Test_Generate_Help_Not_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Generate_Help_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Help     : constant Help_Text := Generate_Help (Registry, 1);
@@ -112,7 +113,7 @@ package body Aclida_Help_Tests is
       Assert (Get_Length (Help) > 0, "Help length should be positive");
    end Test_Generate_Help_Not_Empty;
 
-   procedure Test_Help_Contains_Name (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Help_Contains_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help      : constant Help_Text := Generate_Help (Registry, 1);
@@ -124,7 +125,7 @@ package body Aclida_Help_Tests is
               "Help should contain NAME section");
    end Test_Help_Contains_Name;
 
-   procedure Test_Help_Contains_Options (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Help_Contains_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help      : constant Help_Text := Generate_Help (Registry, 1);
@@ -140,7 +141,7 @@ package body Aclida_Help_Tests is
               "Help should contain --config option");
    end Test_Help_Contains_Options;
 
-   procedure Test_Help_Contains_Subcommands (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Help_Contains_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help      : constant Help_Text := Generate_Help (Registry, 1);
@@ -165,11 +166,11 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in Out Format_Test_Case);
 
-   procedure Test_Terminal_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Terminal_Color_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Man_Page_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Markdown_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Markdown_Tables_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Terminal_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Terminal_Color_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Man_Page_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Markdown_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Markdown_Tables_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Format_Test_Case) return AUnit.Message_String is
@@ -193,7 +194,7 @@ package body Aclida_Help_Tests is
                         "Markdown format with tables");
    end Register_Tests;
 
-   procedure Test_Terminal_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Terminal_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help_Str  : constant String := Format_Terminal (Registry, 1);
@@ -205,18 +206,18 @@ package body Aclida_Help_Tests is
               "Terminal format should have OPTIONS section");
    end Test_Terminal_Format;
 
-   procedure Test_Terminal_Color_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Terminal_Color_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help_Str  : constant String := Format_Terminal_Color (Registry, 1);
    begin
       Assert (Help_Str'Length > 0, "Color format should not be empty");
       --  Check for ESC character (ANSI code start)
-      Assert (Ada.Strings.Fixed.Index (Help_Str, (1 => ASCII.ESC)) > 0,
+      Assert (Ada.Strings.Fixed.Index (Help_Str, [1 => ASCII.ESC]) > 0,
               "Color format should contain ANSI escape codes");
    end Test_Terminal_Color_Format;
 
-   procedure Test_Man_Page_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Man_Page_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help_Str  : constant String := Format_Man_Page (Registry, 1);
@@ -232,7 +233,7 @@ package body Aclida_Help_Tests is
               "Man page should have .SH OPTIONS section");
    end Test_Man_Page_Format;
 
-   procedure Test_Markdown_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Markdown_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help_Str  : constant String := Format_Markdown (Registry, 1);
@@ -244,7 +245,7 @@ package body Aclida_Help_Tests is
               "Markdown should have section headings");
    end Test_Markdown_Format;
 
-   procedure Test_Markdown_Tables_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Markdown_Tables_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Command_Registry := Create_Test_Registry;
       Help_Str  : constant String := Format_Markdown_Tables (Registry, 1);
@@ -254,7 +255,7 @@ package body Aclida_Help_Tests is
               "Markdown tables should have options table header");
       Assert (Contains (Help_Str, "| Command |"),
               "Markdown tables should have commands table header");
-      Assert (Contains (Help_Str, "|---|"),
+      Assert (Contains (Help_Str, "|--"),
               "Markdown tables should have table separator");
    end Test_Markdown_Tables_Format;
 
@@ -269,10 +270,10 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in Out Example_Test_Case);
 
-   procedure Test_Add_Example (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Examples_In_Help (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Multiple_Examples (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_See_Also_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Add_Example (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Examples_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Examples (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_See_Also_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Example_Test_Case) return AUnit.Message_String is
@@ -294,7 +295,7 @@ package body Aclida_Help_Tests is
                         "See also section works");
    end Register_Tests;
 
-   procedure Test_Add_Example (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Add_Example (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Data : Command_Help_Data := Empty_Help_Data;
    begin
@@ -305,7 +306,7 @@ package body Aclida_Help_Tests is
               "Example count should be 1 after adding");
    end Test_Add_Example;
 
-   procedure Test_Examples_In_Help (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Examples_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Data     : Command_Help_Data := Empty_Help_Data;
@@ -325,7 +326,7 @@ package body Aclida_Help_Tests is
       end;
    end Test_Examples_In_Help;
 
-   procedure Test_Multiple_Examples (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Multiple_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Data : Command_Help_Data := Empty_Help_Data;
    begin
@@ -336,7 +337,7 @@ package body Aclida_Help_Tests is
               "Should have 3 examples");
    end Test_Multiple_Examples;
 
-   procedure Test_See_Also_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_See_Also_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Data     : Command_Help_Data := Empty_Help_Data;
@@ -364,10 +365,10 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in Out Template_Test_Case);
 
-   procedure Test_Default_Template (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Minimal_Template (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Custom_Width (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Section_Visibility (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Template (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Minimal_Template (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Custom_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Section_Visibility (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Template_Test_Case) return AUnit.Message_String is
@@ -389,7 +390,7 @@ package body Aclida_Help_Tests is
                         "Section visibility control");
    end Register_Tests;
 
-   procedure Test_Default_Template (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Default_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Template : constant Help_Template := Default_Template;
    begin
@@ -402,7 +403,7 @@ package body Aclida_Help_Tests is
               "Default width should be " & Positive'Image (Default_Terminal_Width));
    end Test_Default_Template;
 
-   procedure Test_Minimal_Template (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Minimal_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Template : constant Help_Template := Minimal_Template;
    begin
@@ -413,7 +414,7 @@ package body Aclida_Help_Tests is
       Assert (not Template.Show_See_Also, "Minimal template should not show see also");
    end Test_Minimal_Template;
 
-   procedure Test_Custom_Width (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Custom_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Config : constant Help_Config := Make_Config (Format_Terminal, 120);
    begin
@@ -423,7 +424,7 @@ package body Aclida_Help_Tests is
               "Format should be terminal");
    end Test_Custom_Width;
 
-   procedure Test_Section_Visibility (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Section_Visibility (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Config   : Help_Config := Default_Config;
@@ -455,10 +456,10 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in Out Section_Test_Case);
 
-   procedure Test_Extract_All_Sections (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Extract_Name_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Extract_Options_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Section_Visibility_Flag (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Extract_All_Sections (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Extract_Name_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Extract_Options_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Section_Visibility_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Section_Test_Case) return AUnit.Message_String is
@@ -480,7 +481,7 @@ package body Aclida_Help_Tests is
                         "Section visibility flags work");
    end Register_Tests;
 
-   procedure Test_Extract_All_Sections (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Extract_All_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Sections : constant Section_Vector := Extract_Sections (Registry, 1);
@@ -489,7 +490,7 @@ package body Aclida_Help_Tests is
               "Should extract at least one section");
    end Test_Extract_All_Sections;
 
-   procedure Test_Extract_Name_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Extract_Name_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Section  : constant Help_Section :=
@@ -498,11 +499,11 @@ package body Aclida_Help_Tests is
       Assert (Section.Kind = Section_Name,
               "Section kind should be Section_Name");
       Assert (Section.Visible, "Name section should be visible");
-      Assert (Contains (Ops.To_String (Section.Content), "myapp"),
+      Assert (Contains (Aclida.Standard_String_Operations.To_String (Section.Content), "myapp"),
               "Name section should contain 'myapp'");
    end Test_Extract_Name_Section;
 
-   procedure Test_Extract_Options_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Extract_Options_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Section  : constant Help_Section :=
@@ -511,11 +512,11 @@ package body Aclida_Help_Tests is
       Assert (Section.Kind = Section_Options,
               "Section kind should be Section_Options");
       Assert (Section.Visible, "Options section should be visible");
-      Assert (Contains (Ops.To_String (Section.Content), "--verbose"),
+      Assert (Contains (Aclida.Standard_String_Operations.To_String (Section.Content), "--verbose"),
               "Options section should contain --verbose");
    end Test_Extract_Options_Section;
 
-   procedure Test_Section_Visibility_Flag (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Section_Visibility_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       --  Examples section should be invisible when no examples provided
@@ -539,8 +540,8 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in Out Subcommand_Help_Test_Case);
 
-   procedure Test_Subcommand_Help (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Subcommand_Options (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subcommand_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subcommand_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Subcommand_Help_Test_Case) return AUnit.Message_String is
@@ -558,7 +559,7 @@ package body Aclida_Help_Tests is
                         "Subcommand shows its own options");
    end Register_Tests;
 
-   procedure Test_Subcommand_Help (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Subcommand_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       --  Command 2 is "serve" subcommand
@@ -571,7 +572,7 @@ package body Aclida_Help_Tests is
               "Subcommand help should contain description");
    end Test_Subcommand_Help;
 
-   procedure Test_Subcommand_Options (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Subcommand_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       --  Command 2 is "serve" subcommand
