@@ -1,0 +1,604 @@
+-------------------------------------------------------------------------------
+--  Aclida_Help_Tests - Tests for Help Generation System
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with Ada.Strings.Fixed;
+with Aclida.CLI.Help; use Aclida.CLI.Help;
+with Aclida.CLI.Help.Formatters; use Aclida.CLI.Help.Formatters;
+with Aclida.CLI.Command; use Aclida.CLI.Command;
+with Aclida.CLI.Parsing.Parser;
+
+package body Aclida_Help_Tests is
+
+   use AUnit.Test_Cases.Registration;
+
+   package Par renames Aclida.CLI.Parsing.Parser;
+
+   --  Helper: Check if substring exists in text
+   function Contains (Text : String; Substring : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (Text, Substring) > 0;
+   end Contains;
+
+   ---------------------------------------------------------------------------
+   --  Test Fixtures: Sample Command Registry
+   ---------------------------------------------------------------------------
+
+   function Create_Test_Registry return Command_Registry is
+      Registry : Command_Registry := Create_Registry;
+      Root_Id  : Command_Id;
+      Sub1_Id  : Command_Id;
+      Sub2_Id  : Command_Id;
+      Root_Cmd : Command := Make_Root_Command ("myapp", "My test application");
+      Sub1     : Command := Make_Command ("serve", "Start the server");
+      Sub2     : Command := Make_Command ("config", "Configure settings");
+   begin
+      --  Add options to root
+      Add_Option (Root_Cmd, Par.Def_Flag ('v', "verbose", "Enable verbose output"));
+      Add_Option (Root_Cmd, Par.Def_Flag ('h', "help", "Show help"));
+      Add_Option (Root_Cmd, Par.Def_Option ('c', "config", True, "Configuration file"));
+
+      --  Add options to subcommands
+      Add_Option (Sub1, Par.Def_Option ('p', "port", True, "Port number"));
+      Add_Option (Sub1, Par.Def_Flag ('d', "daemon", "Run as daemon"));
+
+      --  Build registry
+      Add_Command (Registry, Root_Cmd, Root_Id);
+      Add_Subcommand (Registry, Root_Id, Sub1, Sub1_Id);
+      Add_Subcommand (Registry, Root_Id, Sub2, Sub2_Id);
+
+      return Registry;
+   end Create_Test_Registry;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Basic Help Generation
+   ---------------------------------------------------------------------------
+   type Basic_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Basic_Help_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Basic_Help_Test_Case);
+
+   procedure Test_Generate_Help_Default (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Help_Not_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Name (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Options (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Contains_Subcommands (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Basic_Help_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Basic Help Generation Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Basic_Help_Test_Case) is
+   begin
+      Register_Routine (T, Test_Generate_Help_Default'Access,
+                        "Generate help with default config");
+      Register_Routine (T, Test_Generate_Help_Not_Empty'Access,
+                        "Generated help is not empty");
+      Register_Routine (T, Test_Help_Contains_Name'Access,
+                        "Help contains command name");
+      Register_Routine (T, Test_Help_Contains_Options'Access,
+                        "Help contains options");
+      Register_Routine (T, Test_Help_Contains_Subcommands'Access,
+                        "Help contains subcommands");
+   end Register_Tests;
+
+   procedure Test_Generate_Help_Default (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Help     : constant Help_Text := Generate_Help (Registry, 1);
+   begin
+      Assert (Get_Format (Help) = Format_Terminal,
+              "Default format should be terminal");
+   end Test_Generate_Help_Default;
+
+   procedure Test_Generate_Help_Not_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Help     : constant Help_Text := Generate_Help (Registry, 1);
+   begin
+      Assert (not Is_Empty (Help), "Generated help should not be empty");
+      Assert (Get_Length (Help) > 0, "Help length should be positive");
+   end Test_Generate_Help_Not_Empty;
+
+   procedure Test_Help_Contains_Name (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help      : constant Help_Text := Generate_Help (Registry, 1);
+      Help_Str  : constant String := To_String (Help);
+   begin
+      Assert (Contains (Help_Str, "myapp"),
+              "Help should contain command name 'myapp'");
+      Assert (Contains (Help_Str, "NAME"),
+              "Help should contain NAME section");
+   end Test_Help_Contains_Name;
+
+   procedure Test_Help_Contains_Options (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help      : constant Help_Text := Generate_Help (Registry, 1);
+      Help_Str  : constant String := To_String (Help);
+   begin
+      Assert (Contains (Help_Str, "OPTIONS"),
+              "Help should contain OPTIONS section");
+      Assert (Contains (Help_Str, "--verbose"),
+              "Help should contain --verbose option");
+      Assert (Contains (Help_Str, "-v"),
+              "Help should contain -v option");
+      Assert (Contains (Help_Str, "--config"),
+              "Help should contain --config option");
+   end Test_Help_Contains_Options;
+
+   procedure Test_Help_Contains_Subcommands (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help      : constant Help_Text := Generate_Help (Registry, 1);
+      Help_Str  : constant String := To_String (Help);
+   begin
+      Assert (Contains (Help_Str, "COMMANDS"),
+              "Help should contain COMMANDS section");
+      Assert (Contains (Help_Str, "serve"),
+              "Help should contain 'serve' subcommand");
+      Assert (Contains (Help_Str, "config"),
+              "Help should contain 'config' subcommand");
+   end Test_Help_Contains_Subcommands;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Multi-Format Export
+   ---------------------------------------------------------------------------
+   type Format_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Format_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in Out Format_Test_Case);
+
+   procedure Test_Terminal_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Terminal_Color_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Man_Page_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Markdown_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Markdown_Tables_Format (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Format_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Multi-Format Export Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Format_Test_Case) is
+   begin
+      Register_Routine (T, Test_Terminal_Format'Access,
+                        "Terminal format generation");
+      Register_Routine (T, Test_Terminal_Color_Format'Access,
+                        "Terminal color format with ANSI codes");
+      Register_Routine (T, Test_Man_Page_Format'Access,
+                        "Man page ROFF format");
+      Register_Routine (T, Test_Markdown_Format'Access,
+                        "Markdown format");
+      Register_Routine (T, Test_Markdown_Tables_Format'Access,
+                        "Markdown format with tables");
+   end Register_Tests;
+
+   procedure Test_Terminal_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help_Str  : constant String := Format_Terminal (Registry, 1);
+   begin
+      Assert (Help_Str'Length > 0, "Terminal format should not be empty");
+      Assert (Contains (Help_Str, "NAME"),
+              "Terminal format should have NAME section");
+      Assert (Contains (Help_Str, "OPTIONS"),
+              "Terminal format should have OPTIONS section");
+   end Test_Terminal_Format;
+
+   procedure Test_Terminal_Color_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help_Str  : constant String := Format_Terminal_Color (Registry, 1);
+   begin
+      Assert (Help_Str'Length > 0, "Color format should not be empty");
+      --  Check for ESC character (ANSI code start)
+      Assert (Ada.Strings.Fixed.Index (Help_Str, (1 => ASCII.ESC)) > 0,
+              "Color format should contain ANSI escape codes");
+   end Test_Terminal_Color_Format;
+
+   procedure Test_Man_Page_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help_Str  : constant String := Format_Man_Page (Registry, 1);
+   begin
+      Assert (Help_Str'Length > 0, "Man page format should not be empty");
+      Assert (Contains (Help_Str, ".TH"),
+              "Man page should have .TH header");
+      Assert (Contains (Help_Str, ".SH NAME"),
+              "Man page should have .SH NAME section");
+      Assert (Contains (Help_Str, ".SH SYNOPSIS"),
+              "Man page should have .SH SYNOPSIS section");
+      Assert (Contains (Help_Str, ".SH OPTIONS"),
+              "Man page should have .SH OPTIONS section");
+   end Test_Man_Page_Format;
+
+   procedure Test_Markdown_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help_Str  : constant String := Format_Markdown (Registry, 1);
+   begin
+      Assert (Help_Str'Length > 0, "Markdown format should not be empty");
+      Assert (Contains (Help_Str, "# myapp"),
+              "Markdown should have heading with command name");
+      Assert (Contains (Help_Str, "## "),
+              "Markdown should have section headings");
+   end Test_Markdown_Format;
+
+   procedure Test_Markdown_Tables_Format (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry  : constant Command_Registry := Create_Test_Registry;
+      Help_Str  : constant String := Format_Markdown_Tables (Registry, 1);
+   begin
+      Assert (Help_Str'Length > 0, "Markdown tables format should not be empty");
+      Assert (Contains (Help_Str, "| Option |"),
+              "Markdown tables should have options table header");
+      Assert (Contains (Help_Str, "| Command |"),
+              "Markdown tables should have commands table header");
+      Assert (Contains (Help_Str, "|---|"),
+              "Markdown tables should have table separator");
+   end Test_Markdown_Tables_Format;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Usage Examples
+   ---------------------------------------------------------------------------
+   type Example_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Example_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in Out Example_Test_Case);
+
+   procedure Test_Add_Example (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Examples_In_Help (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Examples (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_See_Also_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Example_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Usage Examples Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Example_Test_Case) is
+   begin
+      Register_Routine (T, Test_Add_Example'Access,
+                        "Add example to help data");
+      Register_Routine (T, Test_Examples_In_Help'Access,
+                        "Examples appear in help output");
+      Register_Routine (T, Test_Multiple_Examples'Access,
+                        "Multiple examples supported");
+      Register_Routine (T, Test_See_Also_Section'Access,
+                        "See also section works");
+   end Register_Tests;
+
+   procedure Test_Add_Example (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Data : Command_Help_Data := Empty_Help_Data;
+   begin
+      Assert (Example_Count (Data.Examples) = 0,
+              "Initial example count should be 0");
+      Add_Example (Data, "Start server on port 8080", "myapp serve --port 8080");
+      Assert (Example_Count (Data.Examples) = 1,
+              "Example count should be 1 after adding");
+   end Test_Add_Example;
+
+   procedure Test_Examples_In_Help (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Data     : Command_Help_Data := Empty_Help_Data;
+      Help_Str : String (1 .. 4096);
+      Last     : Natural;
+   begin
+      Add_Example (Data, "Start server on port 8080", "myapp serve --port 8080");
+      declare
+         Help : constant String := Format_Terminal (Registry, 1, 80, Data);
+      begin
+         Last := Natural'Min (Help'Length, Help_Str'Length);
+         Help_Str (1 .. Last) := Help (Help'First .. Help'First + Last - 1);
+         Assert (Contains (Help_Str (1 .. Last), "EXAMPLES"),
+                 "Help should contain EXAMPLES section");
+         Assert (Contains (Help_Str (1 .. Last), "myapp serve --port 8080"),
+                 "Help should contain example command");
+      end;
+   end Test_Examples_In_Help;
+
+   procedure Test_Multiple_Examples (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Data : Command_Help_Data := Empty_Help_Data;
+   begin
+      Add_Example (Data, "Example 1", "cmd1");
+      Add_Example (Data, "Example 2", "cmd2");
+      Add_Example (Data, "Example 3", "cmd3");
+      Assert (Example_Count (Data.Examples) = 3,
+              "Should have 3 examples");
+   end Test_Multiple_Examples;
+
+   procedure Test_See_Also_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Data     : Command_Help_Data := Empty_Help_Data;
+   begin
+      Add_See_Also (Data, "other-command");
+      Add_See_Also (Data, "related-tool");
+      declare
+         Help : constant String := Format_Terminal (Registry, 1, 80, Data);
+      begin
+         Assert (Contains (Help, "SEE ALSO"),
+                 "Help should contain SEE ALSO section");
+         Assert (Contains (Help, "other-command"),
+                 "Help should contain see also reference");
+      end;
+   end Test_See_Also_Section;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Template Customization
+   ---------------------------------------------------------------------------
+   type Template_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Template_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in Out Template_Test_Case);
+
+   procedure Test_Default_Template (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Minimal_Template (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Custom_Width (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Section_Visibility (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Template_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Template Customization Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Template_Test_Case) is
+   begin
+      Register_Routine (T, Test_Default_Template'Access,
+                        "Default template has all sections");
+      Register_Routine (T, Test_Minimal_Template'Access,
+                        "Minimal template has fewer sections");
+      Register_Routine (T, Test_Custom_Width'Access,
+                        "Custom terminal width");
+      Register_Routine (T, Test_Section_Visibility'Access,
+                        "Section visibility control");
+   end Register_Tests;
+
+   procedure Test_Default_Template (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Template : constant Help_Template := Default_Template;
+   begin
+      Assert (Template.Show_Name, "Default template should show name");
+      Assert (Template.Show_Usage, "Default template should show usage");
+      Assert (Template.Show_Options, "Default template should show options");
+      Assert (Template.Show_Subcommands, "Default template should show subcommands");
+      Assert (Template.Show_Examples, "Default template should show examples");
+      Assert (Template.Terminal_Width = Default_Terminal_Width,
+              "Default width should be " & Positive'Image (Default_Terminal_Width));
+   end Test_Default_Template;
+
+   procedure Test_Minimal_Template (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Template : constant Help_Template := Minimal_Template;
+   begin
+      Assert (Template.Show_Name, "Minimal template should show name");
+      Assert (Template.Show_Usage, "Minimal template should show usage");
+      Assert (Template.Show_Options, "Minimal template should show options");
+      Assert (not Template.Show_Examples, "Minimal template should not show examples");
+      Assert (not Template.Show_See_Also, "Minimal template should not show see also");
+   end Test_Minimal_Template;
+
+   procedure Test_Custom_Width (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Config : constant Help_Config := Make_Config (Format_Terminal, 120);
+   begin
+      Assert (Config.Template.Terminal_Width = 120,
+              "Custom width should be 120");
+      Assert (Config.Format = Format_Terminal,
+              "Format should be terminal");
+   end Test_Custom_Width;
+
+   procedure Test_Section_Visibility (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Config   : Help_Config := Default_Config;
+   begin
+      --  Disable examples section
+      Config.Template.Show_Examples := False;
+      Config.Template.Show_See_Also := False;
+
+      declare
+         Help     : constant Help_Text := Generate_Help (Registry, 1, Config);
+         Help_Str : constant String := To_String (Help);
+      begin
+         --  Should still have basic sections
+         Assert (Contains (Help_Str, "NAME"),
+                 "Help should contain NAME");
+         Assert (Contains (Help_Str, "OPTIONS"),
+                 "Help should contain OPTIONS");
+      end;
+   end Test_Section_Visibility;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Section Extraction
+   ---------------------------------------------------------------------------
+   type Section_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Section_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in Out Section_Test_Case);
+
+   procedure Test_Extract_All_Sections (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Extract_Name_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Extract_Options_Section (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Section_Visibility_Flag (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Section_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Section Extraction Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Section_Test_Case) is
+   begin
+      Register_Routine (T, Test_Extract_All_Sections'Access,
+                        "Extract all sections from command");
+      Register_Routine (T, Test_Extract_Name_Section'Access,
+                        "Extract name section");
+      Register_Routine (T, Test_Extract_Options_Section'Access,
+                        "Extract options section");
+      Register_Routine (T, Test_Section_Visibility_Flag'Access,
+                        "Section visibility flags work");
+   end Register_Tests;
+
+   procedure Test_Extract_All_Sections (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Sections : constant Section_Vector := Extract_Sections (Registry, 1);
+   begin
+      Assert (Section_Count (Sections) > 0,
+              "Should extract at least one section");
+   end Test_Extract_All_Sections;
+
+   procedure Test_Extract_Name_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Section  : constant Help_Section :=
+        Extract_Section (Registry, 1, Section_Name);
+   begin
+      Assert (Section.Kind = Section_Name,
+              "Section kind should be Section_Name");
+      Assert (Section.Visible, "Name section should be visible");
+      Assert (Contains (Ops.To_String (Section.Content), "myapp"),
+              "Name section should contain 'myapp'");
+   end Test_Extract_Name_Section;
+
+   procedure Test_Extract_Options_Section (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      Section  : constant Help_Section :=
+        Extract_Section (Registry, 1, Section_Options);
+   begin
+      Assert (Section.Kind = Section_Options,
+              "Section kind should be Section_Options");
+      Assert (Section.Visible, "Options section should be visible");
+      Assert (Contains (Ops.To_String (Section.Content), "--verbose"),
+              "Options section should contain --verbose");
+   end Test_Extract_Options_Section;
+
+   procedure Test_Section_Visibility_Flag (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      --  Examples section should be invisible when no examples provided
+      Section  : constant Help_Section :=
+        Extract_Section (Registry, 1, Section_Examples);
+   begin
+      Assert (Section.Kind = Section_Examples,
+              "Section kind should be Section_Examples");
+      Assert (not Section.Visible,
+              "Examples section should be invisible when no examples");
+   end Test_Section_Visibility_Flag;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Subcommand Help
+   ---------------------------------------------------------------------------
+   type Subcommand_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Subcommand_Help_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in Out Subcommand_Help_Test_Case);
+
+   procedure Test_Subcommand_Help (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subcommand_Options (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Subcommand_Help_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Subcommand Help Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Subcommand_Help_Test_Case) is
+   begin
+      Register_Routine (T, Test_Subcommand_Help'Access,
+                        "Generate help for subcommand");
+      Register_Routine (T, Test_Subcommand_Options'Access,
+                        "Subcommand shows its own options");
+   end Register_Tests;
+
+   procedure Test_Subcommand_Help (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      --  Command 2 is "serve" subcommand
+      Help     : constant Help_Text := Generate_Help (Registry, 2);
+      Help_Str : constant String := To_String (Help);
+   begin
+      Assert (Contains (Help_Str, "serve"),
+              "Subcommand help should contain 'serve'");
+      Assert (Contains (Help_Str, "Start the server"),
+              "Subcommand help should contain description");
+   end Test_Subcommand_Help;
+
+   procedure Test_Subcommand_Options (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Command_Registry := Create_Test_Registry;
+      --  Command 2 is "serve" subcommand
+      Help     : constant Help_Text := Generate_Help (Registry, 2);
+      Help_Str : constant String := To_String (Help);
+   begin
+      Assert (Contains (Help_Str, "--port"),
+              "Subcommand help should contain --port option");
+      Assert (Contains (Help_Str, "--daemon"),
+              "Subcommand help should contain --daemon option");
+   end Test_Subcommand_Options;
+
+   ---------------------------------------------------------------------------
+   --  Suite Construction
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (new Basic_Help_Test_Case);
+      Result.Add_Test (new Format_Test_Case);
+      Result.Add_Test (new Example_Test_Case);
+      Result.Add_Test (new Template_Test_Case);
+      Result.Add_Test (new Section_Test_Case);
+      Result.Add_Test (new Subcommand_Help_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Help_Tests;
