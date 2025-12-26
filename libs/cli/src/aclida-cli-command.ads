@@ -100,11 +100,11 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  Command Identifier Types
    ---------------------------------------------------------------------------
 
-   --  Unique identifier for a command in the registry
-   subtype Command_Id is Positive range 1 .. Max_Commands;
-
    --  Extended index including "no command" sentinel
-   type Command_Id_Extended is new Natural range 0 .. Max_Commands;
+   subtype Command_Id_Extended is Natural range 0 .. Max_Commands;
+
+   --  Unique identifier for a command in the registry
+   subtype Command_Id is Command_Id_Extended range 1 .. Max_Commands;
 
    --  Sentinel for "no command"
    No_Command : constant Command_Id_Extended := 0;
