@@ -8,15 +8,35 @@ project Aclida_CLI is
    for Library_Version use "0.1.0";
 
    for Source_Dirs use ("src", "../common/src");
-   for Object_Dir use "obj";
    for Library_Dir use "lib";
 
    type Build_Mode_Type is ("debug", "release");
    Build_Mode : Build_Mode_Type := external ("ACLIDA_BUILD_MODE", "debug");
 
+   --  Coverage mode: "disabled" (default) or "enabled"
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   --  Object directory varies based on coverage mode
+   case Coverage_Mode is
+      when "disabled" =>
+         for Object_Dir use "obj";
+      when "enabled" =>
+         for Object_Dir use "obj/coverage";
+   end case;
+
+   --  Coverage compiler flags for gcov
+   Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
+
    package Compiler is
-      for Default_Switches ("Ada") use Aclida_Cli_Config.Ada_Compiler_Switches &
-        ("-gnatyM120", "-gnat2022");
+      case Coverage_Mode is
+         when "disabled" =>
+            for Default_Switches ("Ada") use Aclida_Cli_Config.Ada_Compiler_Switches &
+              ("-gnatyM120", "-gnat2022");
+         when "enabled" =>
+            for Default_Switches ("Ada") use Aclida_Cli_Config.Ada_Compiler_Switches &
+              ("-gnatyM120", "-gnat2022") & Coverage_Switches;
+      end case;
    end Compiler;
 
    package Binder is
