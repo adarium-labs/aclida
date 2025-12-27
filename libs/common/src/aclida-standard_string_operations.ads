@@ -21,11 +21,17 @@
 --  code points. For full Unicode support, use the VSS or UXStrings
 --  instantiation.
 
+with Ada.Containers;
 with Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded.Hash;
 
 package Aclida.Standard_String_Operations is
 
    subtype Unbounded_String is Ada.Strings.Unbounded.Unbounded_String;
+
+   ---------------------------------------------------------------------------
+   --  Core Operations (required by Aclida.Strings signature)
+   ---------------------------------------------------------------------------
 
    --  Empty string constant
    Null_Unbounded_String : constant Unbounded_String :=
@@ -63,6 +69,18 @@ package Aclida.Standard_String_Operations is
       Right : Unbounded_String) return Unbounded_String
      renames Ada.Strings.Unbounded."&";
 
+   --  Concatenation of Unbounded_String and Latin-1 String
+   function Concat_String_Latin_1
+     (Left  : Unbounded_String;
+      Right : String) return Unbounded_String
+     renames Ada.Strings.Unbounded."&";
+
+   --  Concatenation of Latin-1 String and Unbounded_String
+   function Concat_Latin_1_String
+     (Left  : String;
+      Right : Unbounded_String) return Unbounded_String
+     renames Ada.Strings.Unbounded."&";
+
    --  Comparison operators
    function "="
      (Left, Right : Unbounded_String) return Boolean
@@ -84,11 +102,63 @@ package Aclida.Standard_String_Operations is
      (Left, Right : Unbounded_String) return Boolean
      renames Ada.Strings.Unbounded.">=";
 
-   --  Conversion helpers
+   ---------------------------------------------------------------------------
+   --  Conversion Operations
+   ---------------------------------------------------------------------------
+
+   --  Convert from String to Unbounded_String
    function To_Unbounded_String (Source : String) return Unbounded_String
      renames Ada.Strings.Unbounded.To_Unbounded_String;
 
+   --  Convert from Unbounded_String to String
    function To_String (Source : Unbounded_String) return String
      renames Ada.Strings.Unbounded.To_String;
+
+   ---------------------------------------------------------------------------
+   --  Extended Operations (used by Aclida.String_Types)
+   ---------------------------------------------------------------------------
+
+   --  Hash function for use with hashed containers
+   function Hash (Key : Unbounded_String) return Ada.Containers.Hash_Type
+     renames Ada.Strings.Unbounded.Hash;
+
+   --  Slice extraction
+   function Slice
+     (Source : Unbounded_String;
+      Low    : Positive;
+      High   : Natural) return Unbounded_String
+     renames Ada.Strings.Unbounded.Unbounded_Slice;
+
+   --  Index/search operations (returns 0 if not found)
+   function Index
+     (Source  : Unbounded_String;
+      Pattern : Unbounded_String) return Natural;
+
+   function Index_Latin_1
+     (Source  : Unbounded_String;
+      Pattern : String) return Natural;
+
+   --  Case conversion
+   function To_Lower (Source : Unbounded_String) return Unbounded_String;
+   function To_Upper (Source : Unbounded_String) return Unbounded_String;
+
+   --  Prefix/suffix checking
+   function Starts_With
+     (Source : Unbounded_String;
+      Prefix : Unbounded_String) return Boolean;
+
+   function Starts_With_Latin_1
+     (Source : Unbounded_String;
+      Prefix : String) return Boolean;
+
+   function Ends_With
+     (Source : Unbounded_String;
+      Suffix : Unbounded_String) return Boolean;
+
+   --  Trim whitespace from both ends
+   function Trim (Source : Unbounded_String) return Unbounded_String;
+
+   --  Create a single-character string
+   function From_Character (C : Character) return Unbounded_String;
 
 end Aclida.Standard_String_Operations;

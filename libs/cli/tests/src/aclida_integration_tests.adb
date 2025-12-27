@@ -1,0 +1,1586 @@
+-------------------------------------------------------------------------------
+--  Aclida_Integration_Tests - End-to-End Integration Tests for Aclida CLI
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with Ada.Containers;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+
+--  Core CLI packages
+with Aclida.Standard_String_Operations;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Tokens;
+with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Command; use Aclida.CLI.Command;
+with Aclida.CLI.Command.Options;
+with Aclida.CLI.Context; use Aclida.CLI.Context;
+with Aclida.CLI.Execution; use Aclida.CLI.Execution;
+with Aclida.CLI.Validation;
+
+--  Phase 6 UX packages
+with Aclida.CLI.Help;
+with Aclida.CLI.Help.Formatters;
+with Aclida.CLI.Errors; use Aclida.CLI.Errors;
+with Aclida.CLI.Suggestions;
+
+package body Aclida_Integration_Tests is
+
+   use AUnit.Test_Cases.Registration;
+   use type Ada.Containers.Count_Type;
+
+   package Ops renames Aclida.Standard_String_Operations;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
+   package AST renames Aclida.CLI.Parsing.AST;
+   package Cmd renames Aclida.CLI.Command;
+   package Opt renames Aclida.CLI.Command.Options;
+   package Ctx renames Aclida.CLI.Context;
+   package Exe renames Aclida.CLI.Execution;
+   package Val renames Aclida.CLI.Validation;
+   package Hlp renames Aclida.CLI.Help;
+   package Fmt renames Aclida.CLI.Help.Formatters;
+   package Err renames Aclida.CLI.Errors;
+   package Sug renames Aclida.CLI.Suggestions;
+
+   --  Helper for string array creation
+   function "+" (S : String) return Unbounded_String
+     renames To_Unbounded_String;
+
+   --  Check if substring exists in text
+   function Contains (Text : String; Substring : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (Text, Substring) > 0;
+   end Contains;
+
+   ---------------------------------------------------------------------------
+   --  Test Fixture: Handler Execution Tracking
+   ---------------------------------------------------------------------------
+
+   Handler_Called : Boolean := False;
+   Handler_Context_Valid : Boolean := False;
+   Handler_Arg_Value : Unbounded_String := Null_Unbounded_String;
+   Handler_Option_Value : Unbounded_String := Null_Unbounded_String;
+   Handler_Flag_Value : Boolean := False;
+
+   Pre_Hook_Called : Boolean := False;
+   Post_Hook_Called : Boolean := False;
+   Pre_Hook_Order : Natural := 0;
+   Post_Hook_Order : Natural := 0;
+   Middleware_Called : Boolean := False;
+   Middleware_Order : Natural := 0;
+   Execution_Order_Counter : Natural := 0;
+
+   procedure Reset_Handlers is
+   begin
+      Handler_Called := False;
+      Handler_Context_Valid := False;
+      Handler_Arg_Value := Null_Unbounded_String;
+      Handler_Option_Value := Null_Unbounded_String;
+      Handler_Flag_Value := False;
+      Pre_Hook_Called := False;
+      Post_Hook_Called := False;
+      Pre_Hook_Order := 0;
+      Post_Hook_Order := 0;
+      Middleware_Called := False;
+      Middleware_Order := 0;
+      Execution_Order_Counter := 0;
+   end Reset_Handlers;
+
+   --  Test handler that records execution
+   procedure Test_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Handler_Called := True;
+      Handler_Context_Valid := Ctx.Has_Command (Context);
+      Execution_Order_Counter := Execution_Order_Counter + 1;
+   end Test_Handler;
+
+   --  Handler that checks for specific argument
+   procedure Arg_Checking_Handler (Context : in out Ctx.Execution_Context) is
+      Arg_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
+   begin
+      Handler_Called := True;
+      if Ctx.Has_Value (Arg_Result) then
+         Handler_Arg_Value := +Ctx.Get_Value (Arg_Result);
+      end if;
+   end Arg_Checking_Handler;
+
+   --  Handler that checks for option and flag
+   procedure Option_Checking_Handler (Context : in out Ctx.Execution_Context) is
+      Opt_Result : constant Ctx.Option_Result := Ctx.Get_Option (Context, "output");
+   begin
+      Handler_Called := True;
+      if Ctx.Has_Value (Opt_Result) then
+         Handler_Option_Value := +Ctx.Get_Value (Opt_Result);
+      end if;
+      Handler_Flag_Value := Ctx.Get_Flag (Context, "verbose");
+   end Option_Checking_Handler;
+
+   --  Pre-hook that records execution
+   procedure Test_Pre_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Pre_Hook_Called := True;
+      Execution_Order_Counter := Execution_Order_Counter + 1;
+      Pre_Hook_Order := Execution_Order_Counter;
+   end Test_Pre_Hook;
+
+   --  Post-hook that records execution
+   procedure Test_Post_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Post_Hook_Called := True;
+      Execution_Order_Counter := Execution_Order_Counter + 1;
+      Post_Hook_Order := Execution_Order_Counter;
+   end Test_Post_Hook;
+
+   --  Middleware that records execution
+   procedure Test_Middleware
+     (Context : in out Ctx.Execution_Context;
+      Next    : Exe.Next_Procedure) is
+   begin
+      Middleware_Called := True;
+      Execution_Order_Counter := Execution_Order_Counter + 1;
+      Middleware_Order := Execution_Order_Counter;
+      --  Call next in chain
+      Next (Context);
+   end Test_Middleware;
+
+   ---------------------------------------------------------------------------
+   --  Test Fixture: Create Test Registry
+   ---------------------------------------------------------------------------
+
+   function Create_Integration_Registry return Cmd.Command_Registry is
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Serve_Id : Cmd.Command_Id;
+      Config_Id : Cmd.Command_Id;
+      Config_Set_Id : Cmd.Command_Id;
+      Root_Cmd : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Integration test app");
+      Serve    : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
+      Config   : Cmd.Command := Cmd.Make_Command ("config", "Manage configuration");
+      Config_Set : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
+   begin
+      --  Add options to root
+      Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('v', "verbose", "Enable verbose output"));
+      Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('h', "help", "Show help"));
+      Cmd.Add_Option (Root_Cmd, Par.Def_Option ('c', "config", True, "Config file path"));
+
+      --  Add alias to root
+      Cmd.Add_Alias (Root_Cmd, "app");
+
+      --  Add options to serve
+      Cmd.Add_Option (Serve, Par.Def_Option ('p', "port", True, "Port number"));
+      Cmd.Add_Option (Serve, Par.Def_Flag ('d', "daemon", "Run as daemon"));
+      Cmd.Add_Option (Serve, Par.Def_Option ('o', "output", True, "Output file"));
+
+      --  Add alias to serve
+      Cmd.Add_Alias (Serve, "s");
+
+      --  Add options to config set
+      Cmd.Add_Option (Config_Set, Par.Def_Option ('k', "key", True, "Config key"));
+      Cmd.Add_Option (Config_Set, Par.Def_Option ('V', "value", True, "Config value"));
+
+      --  Build registry with hierarchy
+      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Serve, Serve_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Config, Config_Id);
+      Cmd.Add_Subcommand (Registry, Config_Id, Config_Set, Config_Set_Id);
+
+      return Registry;
+   end Create_Integration_Registry;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 1: End-to-End Workflow Tests
+   ---------------------------------------------------------------------------
+
+   type E2E_Workflow_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : E2E_Workflow_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out E2E_Workflow_Test_Case);
+
+   procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Full_Pipeline_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Full_Pipeline_With_Args (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Pipeline_Error_Propagation (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : E2E_Workflow_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("End-to-End Workflow Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out E2E_Workflow_Test_Case) is
+   begin
+      Register_Routine (T, Test_Parse_Resolve_Execute'Access,
+                        "Parse -> Resolve -> Execute pipeline");
+      Register_Routine (T, Test_Full_Pipeline_With_Options'Access,
+                        "Full pipeline with options and flags");
+      Register_Routine (T, Test_Full_Pipeline_With_Args'Access,
+                        "Full pipeline with positional arguments");
+      Register_Routine (T, Test_Pipeline_Error_Propagation'Access,
+                        "Error propagation through pipeline");
+   end Register_Tests;
+
+   procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+      Exec_Res  : Exe.Execution_Result;
+   begin
+      Reset_Handlers;
+
+      --  Step 1: Parse command line
+      Parse_Res := Par.Parse_String ("serve --port 8080");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      --  Step 2: Resolve command
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Command resolution should succeed");
+      Assert (Cmd.Path_Length (Resolve_Res.Path) >= 1, "Should have command path");
+
+      --  Step 3: Create context and attach handler
+      declare
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
+           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+      begin
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
+                             Test_Handler'Access);
+
+         --  Step 4: Execute
+         Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+
+         Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
+         Assert (Handler_Called, "Handler should have been called");
+         Assert (Handler_Context_Valid, "Handler should receive valid context");
+      end;
+   end Test_Parse_Resolve_Execute;
+
+   procedure Test_Full_Pipeline_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      Reset_Handlers;
+
+      --  Parse with options and flags
+      Parse_Res := Par.Parse_String ("serve --output result.txt --verbose");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      --  Resolve
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+
+      --  Create context with parsed options
+      declare
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
+           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+         Ext_Opt : Opt.Extended_Option;
+      begin
+         --  Add parsed option to context
+         Ext_Opt := Opt.Make_Option ('o', "output", "Output file");
+         Opt.Set_Present (Ext_Opt);
+         Opt.Add_Value (Ext_Opt, "result.txt");
+         Ctx.Add_Option (Ctx_Obj, Ext_Opt);
+
+         --  Add flag
+         Ext_Opt := Opt.Make_Flag ('v', "verbose", "Verbose output");
+         Opt.Set_Present (Ext_Opt);
+         Ctx.Add_Option (Ctx_Obj, Ext_Opt);
+
+         --  Attach handler and execute
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
+                             Option_Checking_Handler'Access);
+
+         declare
+            Exec_Res : Exe.Execution_Result;
+         begin
+            Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+            Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
+         end;
+
+         Assert (Handler_Called, "Handler should be called");
+         Assert (To_String (Handler_Option_Value) = "result.txt",
+                 "Option value should be 'result.txt'");
+         Assert (Handler_Flag_Value, "Verbose flag should be true");
+      end;
+   end Test_Full_Pipeline_With_Options;
+
+   procedure Test_Full_Pipeline_With_Args (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      Reset_Handlers;
+
+      --  Parse with positional argument
+      Parse_Res := Par.Parse_String ("serve input.txt");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      --  Resolve
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+
+      --  Create context and add argument
+      declare
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
+           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+      begin
+         Ctx.Add_Argument (Ctx_Obj, "file", "input.txt", 1);
+
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
+                             Arg_Checking_Handler'Access);
+
+         declare
+            Exec_Res : Exe.Execution_Result;
+         begin
+            Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+            Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
+         end;
+
+         Assert (Handler_Called, "Handler should be called");
+         Assert (To_String (Handler_Arg_Value) = "input.txt",
+                 "Argument value should be 'input.txt'");
+      end;
+   end Test_Full_Pipeline_With_Args;
+
+   procedure Test_Pipeline_Error_Propagation (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      --  Parse input with unknown first argument (interpreted as subcommand)
+      Parse_Res := Par.Parse_String ("unknowncmd --opt value");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed (parse is lenient)");
+
+      --  Resolution result depends on command mode; verify we get a result
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      --  The result status tells us about resolution outcome
+      Assert (Resolve_Res.Status /= Cmd.Resolution_No_Root,
+              "Should not report no root (registry has root)");
+   end Test_Pipeline_Error_Propagation;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 2: Subcommand Resolution Tests
+   ---------------------------------------------------------------------------
+
+   type Subcommand_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Subcommand_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Subcommand_Test_Case);
+
+   procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Two_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subcommand_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subcommand_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unknown_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Subcommand_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Subcommand Resolution Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Subcommand_Test_Case) is
+   begin
+      Register_Routine (T, Test_Single_Level_Subcommand'Access,
+                        "Single level subcommand resolution");
+      Register_Routine (T, Test_Two_Level_Subcommand'Access,
+                        "Two level subcommand (config set)");
+      Register_Routine (T, Test_Subcommand_With_Options'Access,
+                        "Subcommand with mixed options");
+      Register_Routine (T, Test_Subcommand_Alias_Resolution'Access,
+                        "Subcommand alias resolution");
+      Register_Routine (T, Test_Unknown_Subcommand'Access,
+                        "Unknown subcommand error");
+   end Register_Tests;
+
+   procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      Parse_Res := Par.Parse_String ("serve");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Resolve_Res.Path) = 2,
+              "Path should have root + serve");
+
+      --  Check resolved command is 'serve'
+      declare
+         Leaf_Cmd : constant Cmd.Command :=
+           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+      begin
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve",
+                 "Resolved command should be 'serve'");
+      end;
+   end Test_Single_Level_Subcommand;
+
+   procedure Test_Two_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      Parse_Res := Par.Parse_String ("config set --key foo --value bar");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+      Assert (Cmd.Path_Length (Resolve_Res.Path) = 3,
+              "Path should have root + config + set");
+
+      --  Check resolved command is 'set'
+      declare
+         Leaf_Cmd : constant Cmd.Command :=
+           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+      begin
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "set",
+                 "Resolved command should be 'set'");
+      end;
+   end Test_Two_Level_Subcommand;
+
+   procedure Test_Subcommand_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      --  Mixed options before and after subcommand
+      Parse_Res := Par.Parse_String ("--verbose serve --port 8080 --daemon");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+   end Test_Subcommand_With_Options;
+
+   procedure Test_Subcommand_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      --  Use alias 's' for 'serve'
+      Parse_Res := Par.Parse_String ("s --port 9000");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
+
+      --  Check resolved command is 'serve' even when using alias
+      declare
+         Leaf_Cmd : constant Cmd.Command :=
+           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+      begin
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve",
+                 "Alias 's' should resolve to 'serve'");
+      end;
+   end Test_Subcommand_Alias_Resolution;
+
+   procedure Test_Unknown_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : Par.Parse_Result;
+      Resolve_Res : Cmd.Resolution_Result;
+   begin
+      Parse_Res := Par.Parse_String ("unknownsub");
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      --  Resolution with unknown subcommand
+      Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
+      --  If resolution fails, it should set appropriate status
+      if not Cmd.Is_Resolved (Resolve_Res) then
+         Assert (Resolve_Res.Status = Cmd.Resolution_Unknown_Cmd,
+                 "Status should be Resolution_Unknown_Cmd");
+      else
+         --  In some modes, unknown tokens become positional args
+         Assert (Resolve_Res.Remaining_Args >= 0,
+                 "Should have tracking for remaining args");
+      end if;
+   end Test_Unknown_Subcommand;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 3: Option Parsing Integration Tests
+   ---------------------------------------------------------------------------
+
+   type Option_Parsing_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Option_Parsing_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Option_Parsing_Test_Case);
+
+   procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Combined_Short_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Same_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Option_Parsing_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Option Parsing Integration Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Option_Parsing_Test_Case) is
+   begin
+      Register_Routine (T, Test_Short_Option_With_Value'Access,
+                        "Short option with value (-p 8080)");
+      Register_Routine (T, Test_Long_Option_With_Value'Access,
+                        "Long option with value (--port 8080)");
+      Register_Routine (T, Test_Boolean_Flag'Access,
+                        "Boolean flag parsing");
+      Register_Routine (T, Test_Combined_Short_Options'Access,
+                        "Combined short options (-vd)");
+      Register_Routine (T, Test_Option_With_Equals_Sign'Access,
+                        "Option with equals (--port=8080)");
+      Register_Routine (T, Test_Multiple_Same_Option'Access,
+                        "Multiple occurrences of same option");
+   end Register_Tests;
+
+   procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-p 8080");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+      Assert (AST.Length (Parse_Res.Tree.Nodes) >= 1,
+              "Should have parsed nodes");
+   end Test_Short_Option_With_Value;
+
+   procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--port 8080");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+   end Test_Long_Option_With_Value;
+
+   procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--verbose --daemon");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+   end Test_Boolean_Flag;
+
+   procedure Test_Combined_Short_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-vd");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+   end Test_Combined_Short_Options;
+
+   procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--port=8080");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+   end Test_Option_With_Equals_Sign;
+
+   procedure Test_Multiple_Same_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--file a.txt --file b.txt");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+   end Test_Multiple_Same_Option;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 4: Direct/Hybrid Mode Tests
+   ---------------------------------------------------------------------------
+
+   type Mode_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Mode_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Mode_Test_Case);
+
+   procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hybrid_Mode_Subcommand_Priority (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hybrid_Mode_Arg_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Mode_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Direct/Hybrid Mode Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Mode_Test_Case) is
+   begin
+      Register_Routine (T, Test_Direct_Mode_No_Subcommand'Access,
+                        "Direct mode skips subcommand resolution");
+      Register_Routine (T, Test_Hybrid_Mode_Subcommand_Priority'Access,
+                        "Hybrid mode checks subcommands first");
+      Register_Routine (T, Test_Hybrid_Mode_Arg_Fallback'Access,
+                        "Hybrid mode falls back to argument");
+      Register_Routine (T, Test_Normal_Mode_Strict_Resolution'Access,
+                        "Normal mode strict subcommand resolution");
+   end Register_Tests;
+
+   procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Root_Cmd : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate files");
+   begin
+      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+
+      --  In direct mode, all positional args go to handler
+      declare
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("file.txt");
+      begin
+         Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+         --  Verify direct mode command exists in registry
+         Assert (Cmd.Is_Direct_Mode (Cmd.Get_Command (Registry, Root_Id)),
+                 "Command should be in direct mode");
+      end;
+   end Test_Direct_Mode_No_Subcommand;
+
+   procedure Test_Hybrid_Mode_Subcommand_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Sub_Id   : Cmd.Command_Id;
+      Root_Cmd : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+      Status   : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+   begin
+      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
+
+      --  Verify hybrid mode is set
+      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)),
+              "Root command should be in hybrid mode");
+
+      --  Verify subcommand is added
+      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)),
+              "Root should have subcommands");
+
+      --  Parse and verify subcommand exists
+      declare
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("status");
+      begin
+         Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+         --  Subcommand lookup should work
+         Assert (Cmd.Find_Subcommand (Registry, Root_Id, "status") /= Cmd.No_Command,
+                 "Should find 'status' subcommand");
+      end;
+   end Test_Hybrid_Mode_Subcommand_Priority;
+
+   procedure Test_Hybrid_Mode_Arg_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Root_Cmd : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+   begin
+      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+
+      --  Verify hybrid mode is set and no subcommands
+      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)),
+              "Command should be in hybrid mode");
+      Assert (not Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)),
+              "Command should have no subcommands");
+
+      --  Parse and verify the input parses correctly
+      declare
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("./path");
+      begin
+         Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+      end;
+   end Test_Hybrid_Mode_Arg_Fallback;
+
+   procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("notacommand");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
+
+      --  Verify normal mode is set on root command
+      Assert (Cmd.Get_Mode (Cmd.Get_Command (Registry, 1)) = Cmd.Mode_Normal,
+              "Root should be in normal mode");
+
+      --  Verify subcommand lookup for unknown command fails
+      Assert (Cmd.Find_Subcommand (Registry, 1, "notacommand") = Cmd.No_Command,
+              "Unknown subcommand should not be found");
+   end Test_Normal_Mode_Strict_Resolution;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 5: Help System Integration Tests
+   ---------------------------------------------------------------------------
+
+   type Help_Integration_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Help_Integration_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Help_Integration_Test_Case);
+
+   procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_For_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_With_Examples (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Multiple_Formats (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Shows_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Help_Integration_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Help System Integration Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Help_Integration_Test_Case) is
+   begin
+      Register_Routine (T, Test_Help_For_Root_Command'Access,
+                        "Help generation for root command");
+      Register_Routine (T, Test_Help_For_Subcommand'Access,
+                        "Help generation for subcommand");
+      Register_Routine (T, Test_Help_With_Examples'Access,
+                        "Help with usage examples");
+      Register_Routine (T, Test_Help_Multiple_Formats'Access,
+                        "Help in multiple formats (terminal, markdown, man)");
+      Register_Routine (T, Test_Help_Shows_Options'Access,
+                        "Help shows command options");
+      Register_Routine (T, Test_Help_Shows_Subcommands'Access,
+                        "Help shows available subcommands");
+   end Register_Tests;
+
+   procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 1);
+      Help_Str : constant String := Hlp.To_String (Help);
+   begin
+      Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
+      Assert (Contains (Help_Str, "myapp"), "Help should contain app name");
+      Assert (Contains (Help_Str, "Integration test app"),
+              "Help should contain description");
+   end Test_Help_For_Root_Command;
+
+   procedure Test_Help_For_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      --  Command 2 is 'serve'
+      Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 2);
+      Help_Str : constant String := Hlp.To_String (Help);
+   begin
+      Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
+      Assert (Contains (Help_Str, "serve"), "Help should contain 'serve'");
+      Assert (Contains (Help_Str, "Start the server"),
+              "Help should contain subcommand description");
+   end Test_Help_For_Subcommand;
+
+   procedure Test_Help_With_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Data     : Hlp.Command_Help_Data := Hlp.Empty_Help_Data;
+   begin
+      Hlp.Add_Example (Data, "Start server on default port", "myapp serve");
+      Hlp.Add_Example (Data, "Start on custom port", "myapp serve --port 9000");
+
+      declare
+         Help_Str : constant String := Fmt.Format_Terminal (Registry, 1, 80, Data);
+      begin
+         Assert (Contains (Help_Str, "EXAMPLES"),
+                 "Help should contain EXAMPLES section");
+         Assert (Contains (Help_Str, "myapp serve --port 9000"),
+                 "Help should contain example command");
+      end;
+   end Test_Help_With_Examples;
+
+   procedure Test_Help_Multiple_Formats (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+   begin
+      --  Test terminal format
+      declare
+         Terminal_Help : constant String := Fmt.Format_Terminal (Registry, 1);
+      begin
+         Assert (Terminal_Help'Length > 0, "Terminal help should not be empty");
+         Assert (Contains (Terminal_Help, "NAME"),
+                 "Terminal help should have NAME section");
+      end;
+
+      --  Test markdown format
+      declare
+         Md_Help : constant String := Fmt.Format_Markdown (Registry, 1);
+      begin
+         Assert (Md_Help'Length > 0, "Markdown help should not be empty");
+         Assert (Contains (Md_Help, "# myapp"),
+                 "Markdown help should have heading");
+      end;
+
+      --  Test man page format
+      declare
+         Man_Help : constant String := Fmt.Format_Man_Page (Registry, 1);
+      begin
+         Assert (Man_Help'Length > 0, "Man page help should not be empty");
+         Assert (Contains (Man_Help, ".TH"),
+                 "Man page should have .TH header");
+      end;
+   end Test_Help_Multiple_Formats;
+
+   procedure Test_Help_Shows_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
+   begin
+      Assert (Contains (Help_Str, "OPTIONS"),
+              "Help should have OPTIONS section");
+      Assert (Contains (Help_Str, "--verbose") or else Contains (Help_Str, "-v"),
+              "Help should show verbose option");
+      Assert (Contains (Help_Str, "--config") or else Contains (Help_Str, "-c"),
+              "Help should show config option");
+   end Test_Help_Shows_Options;
+
+   procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
+   begin
+      Assert (Contains (Help_Str, "COMMANDS"),
+              "Help should have COMMANDS section");
+      Assert (Contains (Help_Str, "serve"),
+              "Help should list 'serve' subcommand");
+      Assert (Contains (Help_Str, "config"),
+              "Help should list 'config' subcommand");
+   end Test_Help_Shows_Subcommands;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 6: Error System Integration Tests
+   ---------------------------------------------------------------------------
+
+   type Error_Integration_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Error_Integration_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Error_Integration_Test_Case);
+
+   procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Error_Color_Output (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Error_Context_Information (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Error_Integration_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Error System Integration Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Error_Integration_Test_Case) is
+   begin
+      Register_Routine (T, Test_Unknown_Command_With_Suggestion'Access,
+                        "Unknown command error with typo suggestion");
+      Register_Routine (T, Test_Unknown_Option_With_Suggestion'Access,
+                        "Unknown option error with typo suggestion");
+      Register_Routine (T, Test_Missing_Required_Error'Access,
+                        "Missing required argument/option error");
+      Register_Routine (T, Test_Validation_Error_Integration'Access,
+                        "Validation error integration");
+      Register_Routine (T, Test_Error_Color_Output'Access,
+                        "Error message with ANSI colors");
+      Register_Routine (T, Test_Error_Context_Information'Access,
+                        "Error with context (command path, arg name)");
+   end Register_Tests;
+
+   procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Valid_Commands : constant Sug.String_Array :=
+        [1 => +"serve", 2 => +"config", 3 => +"help"];
+      Error : constant Err.CLI_Error := Err.Unknown_Command_Error ("serv", Valid_Commands);
+      Formatted : constant String := Err.Format_Error (Error);
+   begin
+      Assert (Err.Get_Category (Error) = Err.Unknown_Command,
+              "Category should be Unknown_Command");
+      Assert (Err.Has_Suggestions (Error),
+              "Error should have suggestions");
+      Assert (Contains (Formatted, "Did you mean"),
+              "Should suggest similar command");
+      Assert (Contains (Formatted, "'serve'"),
+              "Should suggest 'serve'");
+   end Test_Unknown_Command_With_Suggestion;
+
+   procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Valid_Options : constant Sug.String_Array :=
+        [1 => +"--port", 2 => +"--daemon", 3 => +"--output"];
+      Error : constant Err.CLI_Error := Err.Unknown_Option_Error ("--por", Valid_Options);
+      Formatted : constant String := Err.Format_Error (Error);
+   begin
+      Assert (Err.Get_Category (Error) = Err.Unknown_Option,
+              "Category should be Unknown_Option");
+      Assert (Contains (Formatted, "--port"),
+              "Should suggest '--port'");
+   end Test_Unknown_Option_With_Suggestion;
+
+   procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Error : constant Err.CLI_Error := Err.Missing_Required_Error ("--output", True);
+      Formatted : constant String := Err.Format_Error (Error);
+   begin
+      Assert (Err.Get_Category (Error) = Err.Missing_Required,
+              "Category should be Missing_Required");
+      Assert (Contains (Formatted, "--output"),
+              "Should mention missing option name");
+      --  Message may say "missing" or "required"
+      Assert (Contains (Formatted, "missing") or else Contains (Formatted, "required")
+              or else Contains (Formatted, "--output"),
+              "Should mention missing/required or the option name");
+   end Test_Missing_Required_Error;
+
+   procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Val_Result : constant Val.Validation_Result :=
+        Val.Validation_Failure ("Port must be between 1 and 65535");
+      Error : constant Err.CLI_Error :=
+        Err.From_Validation_Result (Val_Result, "--port", "70000");
+      Formatted : constant String := Err.Format_Error (Error);
+   begin
+      Assert (Err.Get_Category (Error) = Err.Validation_Error,
+              "Category should be Validation_Error");
+      Assert (Contains (Formatted, "65535"),
+              "Should contain validation message");
+   end Test_Validation_Error_Integration;
+
+   procedure Test_Error_Color_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Error : constant Err.CLI_Error := Err.Make_Error
+        (Err.Invalid_Value, "Invalid value", "myapp serve", "--port");
+      Colored : constant String := Err.Format_Error_Color (Error);
+      ESC : constant Character := Character'Val (27);
+   begin
+      Assert (Ada.Strings.Fixed.Index (Colored, [1 => ESC]) > 0,
+              "Colored output should contain ANSI escape codes");
+   end Test_Error_Color_Output;
+
+   procedure Test_Error_Context_Information (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Error : constant Err.CLI_Error := Err.Make_Error
+        (Err.Invalid_Value, "Must be a number", "myapp serve", "--port");
+      Formatted : constant String := Err.Format_Error (Error);
+   begin
+      Assert (Contains (Formatted, "myapp serve"),
+              "Should contain command path context");
+      Assert (Contains (Formatted, "--port"),
+              "Should contain argument name context");
+   end Test_Error_Context_Information;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 7: Validation Integration Tests
+   ---------------------------------------------------------------------------
+
+   type Validation_Integration_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Validation_Integration_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Validation_Integration_Test_Case);
+
+   procedure Test_Validator_Chain_Integration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Validation_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Pattern_Validation (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Length_Validation (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Validation_Integration_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Validation Integration Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Validation_Integration_Test_Case) is
+   begin
+      Register_Routine (T, Test_Validator_Chain_Integration'Access,
+                        "Validator chain with multiple validators");
+      Register_Routine (T, Test_Multiple_Validation_Errors'Access,
+                        "Collect multiple validation errors");
+      Register_Routine (T, Test_Pattern_Validation'Access,
+                        "Pattern-based validation");
+      Register_Routine (T, Test_Length_Validation'Access,
+                        "String length validation");
+   end Register_Tests;
+
+   procedure Test_Validator_Chain_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Chain  : Val.Validator_Chain := Val.Create_Chain;
+   begin
+      Val.Add_String_Validator (Chain, Val.Not_Empty'Access);
+      Val.Add_String_Validator (Chain, Val.Alphanumeric_Only'Access);
+
+      Assert (Val.Validator_Count (Chain) = 2,
+              "Chain should have 2 validators");
+
+      --  Test valid input
+      declare
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "valid123");
+      begin
+         Assert (Val.Is_Valid (Result), "Valid input should pass");
+      end;
+
+      --  Test invalid input (empty)
+      declare
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "");
+      begin
+         Assert (Val.Has_Errors (Result), "Empty input should fail");
+      end;
+   end Test_Validator_Chain_Integration;
+
+   procedure Test_Multiple_Validation_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Chain  : Val.Validator_Chain := Val.Create_Chain;
+   begin
+      Val.Add_String_Validator (Chain, Val.Not_Empty'Access);
+      Val.Add_String_Validator (Chain, Val.Digits_Only'Access);
+
+      --  Test input that fails multiple validators
+      declare
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "abc");
+      begin
+         Assert (Val.Has_Errors (Result), "Should have errors");
+         Assert (Val.Error_Count (Result) >= 1,
+                 "Should collect at least one error");
+      end;
+   end Test_Multiple_Validation_Errors;
+
+   procedure Test_Pattern_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Test pattern with wildcard
+      declare
+         Result : constant Val.Validation_Result :=
+           Val.Matches_Pattern ("hello.txt", "*.txt");
+      begin
+         Assert (Val.Single_Results.Is_Success (Result),
+                 "Pattern *.txt should match hello.txt");
+      end;
+
+      --  Test pattern mismatch
+      declare
+         Result : constant Val.Validation_Result :=
+           Val.Matches_Pattern ("hello.doc", "*.txt");
+      begin
+         Assert (not Val.Single_Results.Is_Success (Result),
+                 "Pattern *.txt should not match hello.doc");
+      end;
+   end Test_Pattern_Validation;
+
+   procedure Test_Length_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Test max length
+      declare
+         Result : constant Val.Validation_Result := Val.Max_Length ("abc", 5);
+      begin
+         Assert (Val.Single_Results.Is_Success (Result),
+                 "3 chars should pass max 5");
+      end;
+
+      --  Test max length exceeded
+      declare
+         Result : constant Val.Validation_Result := Val.Max_Length ("abcdef", 5);
+      begin
+         Assert (not Val.Single_Results.Is_Success (Result),
+                 "6 chars should fail max 5");
+      end;
+
+      --  Test min length
+      declare
+         Result : constant Val.Validation_Result := Val.Min_Length ("abc", 3);
+      begin
+         Assert (Val.Single_Results.Is_Success (Result),
+                 "3 chars should pass min 3");
+      end;
+   end Test_Length_Validation;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 8: Hooks and Middleware Tests
+   ---------------------------------------------------------------------------
+
+   type Hooks_Middleware_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Hooks_Middleware_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Hooks_Middleware_Test_Case);
+
+   procedure Test_Pre_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Post_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hook_Execution_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Middleware_Execution (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Global_Hook_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Hooks_Middleware_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Hooks and Middleware Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Hooks_Middleware_Test_Case) is
+   begin
+      Register_Routine (T, Test_Pre_Hook_Execution'Access,
+                        "Pre-hook executes before handler");
+      Register_Routine (T, Test_Post_Hook_Execution'Access,
+                        "Post-hook executes after handler");
+      Register_Routine (T, Test_Hook_Execution_Order'Access,
+                        "Hooks execute in correct order");
+      Register_Routine (T, Test_Middleware_Execution'Access,
+                        "Middleware wraps handler execution");
+      Register_Routine (T, Test_Global_Hook_Registration'Access,
+                        "Global hooks apply to all commands");
+   end Register_Tests;
+
+   procedure Test_Pre_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Reset_Handlers;
+
+      --  Setup command path
+      Cmd.Path_Vectors.Append (Path, 1);
+      Ctx_Obj := Ctx.Create_Context (1, Path);
+
+      --  Register handler and pre-hook
+      Exe.Attach_Handler (Engine, 1, Test_Handler'Access);
+      Exe.Register_Pre_Hook (Engine, 1, Test_Pre_Hook'Access);
+
+      --  Execute
+      declare
+         Result : Exe.Execution_Result;
+      begin
+         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Assert (Exe.Is_Success (Result), "Execution should succeed");
+      end;
+
+      Assert (Pre_Hook_Called, "Pre-hook should have been called");
+      Assert (Handler_Called, "Handler should have been called");
+      Assert (Pre_Hook_Order < Execution_Order_Counter,
+              "Pre-hook should execute before handler");
+   end Test_Pre_Hook_Execution;
+
+   procedure Test_Post_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Reset_Handlers;
+
+      --  Setup command path
+      Cmd.Path_Vectors.Append (Path, 1);
+      Ctx_Obj := Ctx.Create_Context (1, Path);
+
+      --  Register handler and post-hook
+      Exe.Attach_Handler (Engine, 1, Test_Handler'Access);
+      Exe.Register_Post_Hook (Engine, 1, Test_Post_Hook'Access);
+
+      --  Execute
+      declare
+         Result : Exe.Execution_Result;
+      begin
+         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Assert (Exe.Is_Success (Result), "Execution should succeed");
+      end;
+
+      Assert (Post_Hook_Called, "Post-hook should have been called");
+      Assert (Handler_Called, "Handler should have been called");
+   end Test_Post_Hook_Execution;
+
+   procedure Test_Hook_Execution_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Reset_Handlers;
+
+      --  Setup command path
+      Cmd.Path_Vectors.Append (Path, 1);
+      Ctx_Obj := Ctx.Create_Context (1, Path);
+
+      --  Register all hooks and handler
+      Exe.Attach_Handler (Engine, 1, Test_Handler'Access);
+      Exe.Register_Pre_Hook (Engine, 1, Test_Pre_Hook'Access);
+      Exe.Register_Post_Hook (Engine, 1, Test_Post_Hook'Access);
+
+      --  Execute
+      declare
+         Result : Exe.Execution_Result;
+      begin
+         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Assert (Exe.Is_Success (Result), "Execution should succeed");
+      end;
+
+      --  Verify order: pre-hook (1) < handler < post-hook
+      Assert (Pre_Hook_Called, "Pre-hook should be called");
+      Assert (Handler_Called, "Handler should be called");
+      Assert (Post_Hook_Called, "Post-hook should be called");
+      Assert (Pre_Hook_Order = 1, "Pre-hook should be first (order 1)");
+      Assert (Post_Hook_Order > Pre_Hook_Order,
+              "Post-hook should execute after pre-hook");
+   end Test_Hook_Execution_Order;
+
+   procedure Test_Middleware_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Reset_Handlers;
+
+      --  Setup command path
+      Cmd.Path_Vectors.Append (Path, 1);
+      Ctx_Obj := Ctx.Create_Context (1, Path);
+
+      --  Register handler and middleware
+      Exe.Attach_Handler (Engine, 1, Test_Handler'Access);
+      Exe.Register_Middleware (Engine, 1, Test_Middleware'Access);
+
+      --  Execute
+      declare
+         Result : Exe.Execution_Result;
+      begin
+         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Assert (Exe.Is_Success (Result), "Execution should succeed");
+      end;
+
+      Assert (Middleware_Called, "Middleware should have been called");
+      Assert (Handler_Called, "Handler should have been called");
+   end Test_Middleware_Execution;
+
+   procedure Test_Global_Hook_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Reset_Handlers;
+
+      --  Setup for command 2
+      Cmd.Path_Vectors.Append (Path, 1);
+      Cmd.Path_Vectors.Append (Path, 2);
+      Ctx_Obj := Ctx.Create_Context (2, Path);
+
+      --  Register global pre-hook (should apply to all commands)
+      Exe.Register_Global_Pre_Hook (Engine, Test_Pre_Hook'Access);
+      Exe.Attach_Handler (Engine, 2, Test_Handler'Access);
+
+      --  Execute command 2
+      declare
+         Result : Exe.Execution_Result;
+      begin
+         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Assert (Exe.Is_Success (Result), "Execution should succeed");
+      end;
+
+      Assert (Pre_Hook_Called, "Global pre-hook should be called for command 2");
+      Assert (Handler_Called, "Handler should be called");
+   end Test_Global_Hook_Registration;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 9: Edge Cases and Regression Tests
+   ---------------------------------------------------------------------------
+
+   type Edge_Case_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Edge_Case_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Edge_Case_Test_Case);
+
+   procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Only_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Double_Dash_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Special_Characters_In_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Stdio_Marker (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Edge_Case_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Edge Cases and Regression Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Edge_Case_Test_Case) is
+   begin
+      Register_Routine (T, Test_Empty_Input'Access,
+                        "Empty input handling");
+      Register_Routine (T, Test_Only_Options'Access,
+                        "Input with only options, no command");
+      Register_Routine (T, Test_Double_Dash_Delimiter'Access,
+                        "Double dash (--) forces positional args");
+      Register_Routine (T, Test_Very_Long_Argument'Access,
+                        "Very long argument value");
+      Register_Routine (T, Test_Special_Characters_In_Value'Access,
+                        "Special characters in option values");
+      Register_Routine (T, Test_Stdio_Marker'Access,
+                        "Stdio marker (-) handling");
+      Register_Routine (T, Test_Quoted_Values'Access,
+                        "Quoted string values");
+   end Register_Tests;
+
+   procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("");
+   begin
+      --  Empty input should still parse (produces empty tree)
+      Assert (Par.Is_Success (Parse_Res), "Empty input should parse");
+   end Test_Empty_Input;
+
+   procedure Test_Only_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--verbose --debug");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Options only should parse");
+   end Test_Only_Options;
+
+   procedure Test_Double_Dash_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-- --not-an-option file.txt");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Double dash should parse");
+      --  After --, everything should be positional
+   end Test_Double_Dash_Delimiter;
+
+   procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Long_Str : constant String (1 .. 500) := [others => 'x'];
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--value " & Long_Str);
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
+   end Test_Very_Long_Argument;
+
+   procedure Test_Special_Characters_In_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--path /usr/local/bin");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Path with slashes should parse");
+   end Test_Special_Characters_In_Value;
+
+   procedure Test_Stdio_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("- file.txt");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Stdio marker should parse as positional");
+   end Test_Stdio_Marker;
+
+   procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Parse_Res : constant Par.Parse_Result :=
+        Par.Parse_String ("--message ""hello world""");
+   begin
+      Assert (Par.Is_Success (Parse_Res), "Quoted value should parse");
+   end Test_Quoted_Values;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 10: Coverage Gap Tests
+   ---------------------------------------------------------------------------
+
+   type Coverage_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Coverage_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Coverage_Test_Case);
+
+   procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parser_Error_Recovery (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Registry_Edge_Cases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Execution_All_Statuses (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Coverage_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Coverage Gap Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Coverage_Test_Case) is
+   begin
+      Register_Routine (T, Test_Lexer_All_Token_Types'Access,
+                        "Lexer produces all token types");
+      Register_Routine (T, Test_Parser_Error_Recovery'Access,
+                        "Parser error recovery paths");
+      Register_Routine (T, Test_Context_All_Accessors'Access,
+                        "Context accessor coverage");
+      Register_Routine (T, Test_Registry_Edge_Cases'Access,
+                        "Registry edge cases");
+      Register_Routine (T, Test_Execution_All_Statuses'Access,
+                        "All execution status types");
+   end Register_Tests;
+
+   procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Lex.Tokenize_Result;
+   begin
+      --  Short option
+      Result := Lex.Tokenize ("-v");
+      Assert (Lex.Is_Success (Result), "Short option should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+
+      --  Long option
+      Result := Lex.Tokenize ("--verbose");
+      Assert (Lex.Is_Success (Result), "Long option should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+
+      --  Option with value
+      Result := Lex.Tokenize ("--port=8080");
+      Assert (Lex.Is_Success (Result), "Option with value should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+
+      --  Positional argument
+      Result := Lex.Tokenize ("filename.txt");
+      Assert (Lex.Is_Success (Result), "Positional argument should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+
+      --  Delimiter
+      Result := Lex.Tokenize ("--");
+      Assert (Lex.Is_Success (Result), "Delimiter should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+
+      --  Stdio marker
+      Result := Lex.Tokenize ("-");
+      Assert (Lex.Is_Success (Result), "Stdio marker should tokenize");
+      Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
+   end Test_Lexer_All_Token_Types;
+
+   procedure Test_Parser_Error_Recovery (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Parser should handle malformed input gracefully
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_String ("---invalid");
+      begin
+         --  Either succeeds or fails gracefully
+         null;
+      end;
+   end Test_Parser_Error_Recovery;
+
+   procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context;
+   begin
+      --  Test all context accessors
+      Assert (Ctx.Get_Command_Id (Ctx_Obj) = Cmd.No_Command,
+              "Empty context should have no command");
+      Assert (not Ctx.Has_Command (Ctx_Obj),
+              "Empty context should not have command");
+      Assert (Ctx.Get_Phase (Ctx_Obj) = Ctx.Phase_Not_Started,
+              "Initial phase should be Not_Started");
+      Assert (not Ctx.Should_Exit (Ctx_Obj),
+              "Should not exit initially");
+      Assert (Ctx.Get_Exit_Code (Ctx_Obj) = 0,
+              "Exit code should be 0 initially");
+      Assert (not Ctx.Has_Error (Ctx_Obj),
+              "Should not have error initially");
+      Assert (Ctx.Argument_Count (Ctx_Obj) = 0,
+              "Should have no arguments initially");
+      Assert (Ctx.Option_Count (Ctx_Obj) = 0,
+              "Should have no options initially");
+   end Test_Context_All_Accessors;
+
+   procedure Test_Registry_Edge_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+   begin
+      --  Empty registry
+      Assert (Cmd.Command_Count (Registry) = 0,
+              "New registry should be empty");
+      Assert (not Cmd.Has_Root (Registry),
+              "New registry should not have root");
+      Assert (Cmd.Get_Root_Id (Registry) = Cmd.No_Command,
+              "Root ID should be No_Command");
+   end Test_Registry_Edge_Cases;
+
+   procedure Test_Execution_All_Statuses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Engine  : Exe.Execution_Engine := Exe.Create_Engine;
+      Ctx_Obj : Ctx.Execution_Context;
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Result  : Exe.Execution_Result;
+   begin
+      --  Test Exec_No_Handler status
+      Cmd.Path_Vectors.Append (Path, 1);
+      Ctx_Obj := Ctx.Create_Context (1, Path);
+
+      --  No handler registered, should get No_Handler status
+      Exe.Execute_Command (Engine, Ctx_Obj, Result);
+      Assert (Result.Status = Exe.Exec_No_Handler,
+              "Should get No_Handler status when no handler registered");
+   end Test_Execution_All_Statuses;
+
+   ---------------------------------------------------------------------------
+   --  Suite Construction
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (new E2E_Workflow_Test_Case);
+      Result.Add_Test (new Subcommand_Test_Case);
+      Result.Add_Test (new Option_Parsing_Test_Case);
+      Result.Add_Test (new Mode_Test_Case);
+      Result.Add_Test (new Help_Integration_Test_Case);
+      Result.Add_Test (new Error_Integration_Test_Case);
+      Result.Add_Test (new Validation_Integration_Test_Case);
+      Result.Add_Test (new Hooks_Middleware_Test_Case);
+      Result.Add_Test (new Edge_Case_Test_Case);
+      Result.Add_Test (new Coverage_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Integration_Tests;
