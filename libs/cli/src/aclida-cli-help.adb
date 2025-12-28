@@ -333,6 +333,19 @@ package body Aclida.CLI.Help with SPARK_Mode is
          Append (Result, " [ARGS...]");
       end if;
 
+      --  Add variadic separator hint when command accepts values
+      if Cmd.Par.Option_Length (C.Options) > 0
+         or else Cmd.Is_Direct_Mode (C)
+         or else Cmd.Is_Hybrid_Mode (C)
+      then
+         Append (Result, String'(1 => LF));
+         Append (Result, String'(1 => LF));
+         Append (Result, "  Use ++ to terminate variadic values for arguments ");
+         Append (Result, "or options.");
+         Append (Result, String'(1 => LF));
+         Append (Result, "  Example: command --files a.txt b.txt ++ --output out.txt");
+      end if;
+
       return To_String (Result);
    end Build_Usage;
 

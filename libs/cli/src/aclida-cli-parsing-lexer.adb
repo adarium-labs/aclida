@@ -364,6 +364,10 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          Tok.Append (Result_Tokens, Tok.Make_Delimiter);
          Context.State := State_After_Delimiter;
 
+      elsif Is_Variadic_Sep_String (Arg) then
+         --  "++" variadic separator (terminates variadic argument values)
+         Tok.Append (Result_Tokens, Tok.Make_Variadic_Sep);
+
       elsif Is_Stdio_String (Arg) then
          --  Single "-" for stdin/stdout
          Tok.Append (Result_Tokens, Tok.Make_Stdio);

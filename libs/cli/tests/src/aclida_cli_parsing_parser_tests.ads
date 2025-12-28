@@ -93,6 +93,22 @@ package Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Options_After_Delimiter (T : in out Parser_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Variadic Separator
+   ---------------------------------------------------------------------------
+
+   --  Test variadic separator is recorded in parse tree
+   procedure Test_Variadic_Separator_In_Tree (T : in out Parser_Test);
+
+   --  Test Has_Variadic_Sep flag is set
+   procedure Test_Has_Variadic_Sep_Flag (T : in out Parser_Test);
+
+   --  Test multiple variadic separators are all recorded
+   procedure Test_Multiple_Variadic_Separators (T : in out Parser_Test);
+
+   --  Test variadic separator with options after
+   procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Parse_String Interface
    ---------------------------------------------------------------------------
 

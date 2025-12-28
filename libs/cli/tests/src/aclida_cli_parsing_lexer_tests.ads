@@ -100,6 +100,28 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Options_After_Delimiter (T : in out Lexer_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Variadic Separator
+   ---------------------------------------------------------------------------
+
+   --  Test "++" variadic separator basic recognition
+   procedure Test_Variadic_Separator_Simple (T : in out Lexer_Test);
+
+   --  Test "++" with surrounding positional arguments
+   procedure Test_Variadic_Separator_With_Args (T : in out Lexer_Test);
+
+   --  Test "++" followed by options (normal parsing continues)
+   procedure Test_Variadic_Separator_With_Options (T : in out Lexer_Test);
+
+   --  Test multiple "++" in same command line
+   procedure Test_Variadic_Separator_Multiple (T : in out Lexer_Test);
+
+   --  Test "++" at end of input
+   procedure Test_Variadic_Separator_At_End (T : in out Lexer_Test);
+
+   --  Test "++" does not affect parsing after it (unlike --)
+   procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Quoted Strings
    ---------------------------------------------------------------------------
 

@@ -231,6 +231,11 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
          when Tok.End_Of_Input =>
             Context.State := State_Done;
+
+         when Tok.Variadic_Sep =>
+            --  The "++" separator marks end of variadic argument values
+            --  Record it in AST for higher-level variadic handling
+            AST.Mark_Variadic_Sep (Tree);
       end case;
    end Process_Token;
 

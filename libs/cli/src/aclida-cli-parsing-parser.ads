@@ -19,13 +19,15 @@
 --    2. For options (short/long), look ahead for Option_Value token
 --    3. Track positional arguments with 1-based indexing
 --    4. Handle delimiter (--) to force remaining as positional
---    5. Build AST nodes for each parsed element
+--    5. Handle variadic separator (++) to mark end of variadic values
+--    6. Build AST nodes for each parsed element
 --
 --  Parser Features:
 --    - Option-value association (automatic lookahead)
 --    - Combined short option expansion (already done by lexer)
 --    - Positional argument tracking
 --    - Delimiter handling (-- forces positional)
+--    - Variadic separator handling (++ terminates variadic collection)
 --    - Stdio marker recognition (-)
 --
 --  Error Handling:
