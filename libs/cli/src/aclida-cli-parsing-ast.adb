@@ -96,7 +96,7 @@ package body Aclida.CLI.Parsing.AST with SPARK_Mode is
             return Left.Arg_Data.Position = Right.Arg_Data.Position
                    and then Left.Arg_Data.Value = Right.Arg_Data.Value;
 
-         when Node_Stdio | Node_Delimiter =>
+         when Node_Stdio | Node_Delimiter | Node_Variadic_Sep =>
             return True;  --  Same kind is sufficient
       end case;
    end Nodes_Equal;
@@ -108,12 +108,13 @@ package body Aclida.CLI.Parsing.AST with SPARK_Mode is
    function Empty_Tree return Parse_Tree is
    begin
       return
-        (Nodes          => AST_Vectors.Empty_Vector (Max_Nodes),
-         Argument_Count => 0,
-         Option_Count   => 0,
-         Flag_Count     => 0,
-         Has_Delimiter  => False,
-         Has_Stdio      => False);
+        (Nodes           => AST_Vectors.Empty_Vector (Max_Nodes),
+         Argument_Count  => 0,
+         Option_Count    => 0,
+         Flag_Count      => 0,
+         Has_Delimiter   => False,
+         Has_Variadic_Sep => False,
+         Has_Stdio       => False);
    end Empty_Tree;
 
    procedure Add_Option
@@ -159,6 +160,14 @@ package body Aclida.CLI.Parsing.AST with SPARK_Mode is
          Tree.Has_Delimiter := True;
       end if;
    end Mark_Delimiter;
+
+   procedure Mark_Variadic_Sep (Tree : in Out Parse_Tree) is
+   begin
+      --  Unlike delimiter, variadic sep can appear multiple times
+      --  (for multiple variadic arguments), so always append
+      Append (Tree.Nodes, Make_Variadic_Sep_Node);
+      Tree.Has_Variadic_Sep := True;
+   end Mark_Variadic_Sep;
 
    ---------------------------------------------------------------------------
    --  Parse Tree Query Operations

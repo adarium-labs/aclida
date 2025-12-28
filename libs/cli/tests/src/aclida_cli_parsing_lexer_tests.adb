@@ -268,6 +268,88 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Options_After_Delimiter;
 
    ---------------------------------------------------------------------------
+   --  Variadic Separator Tests
+   ---------------------------------------------------------------------------
+
+   procedure Test_Variadic_Separator_Simple (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("++");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single variadic separator");
+      Assert_Token (Result.Tokens, 1, Tok.Variadic_Sep, "++", "Variadic separator");
+   end Test_Variadic_Separator_Simple;
+
+   procedure Test_Variadic_Separator_With_Args (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++ file3.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 4, "Args with variadic separator");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "file1.txt", "First file");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "file2.txt", "Second file");
+      Assert_Token (Result.Tokens, 3, Tok.Variadic_Sep, "++", "Variadic separator");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "file3.txt", "Third file");
+   end Test_Variadic_Separator_With_Args;
+
+   procedure Test_Variadic_Separator_With_Options (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result :=
+        Tokenize ("file1.txt file2.txt ++ --output result.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 5, "Args, separator, then options");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "file1.txt", "First file");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "file2.txt", "Second file");
+      Assert_Token (Result.Tokens, 3, Tok.Variadic_Sep, "++", "Variadic separator");
+      Assert_Token (Result.Tokens, 4, Tok.Long_Option, "output", "Output option");
+      Assert_Token (Result.Tokens, 5, Tok.Argument, "result.txt", "Output value");
+   end Test_Variadic_Separator_With_Options;
+
+   procedure Test_Variadic_Separator_Multiple (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result :=
+        Tokenize ("a b ++ c d ++ e f");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 8, "Multiple variadic separators");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "a", "First arg");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "b", "Second arg");
+      Assert_Token (Result.Tokens, 3, Tok.Variadic_Sep, "++", "First separator");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "c", "Third arg");
+      Assert_Token (Result.Tokens, 5, Tok.Argument, "d", "Fourth arg");
+      Assert_Token (Result.Tokens, 6, Tok.Variadic_Sep, "++", "Second separator");
+      Assert_Token (Result.Tokens, 7, Tok.Argument, "e", "Fifth arg");
+      Assert_Token (Result.Tokens, 8, Tok.Argument, "f", "Sixth arg");
+   end Test_Variadic_Separator_Multiple;
+
+   procedure Test_Variadic_Separator_At_End (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Args ending with separator");
+      Assert_Token (Result.Tokens, 1, Tok.Argument, "file1.txt", "First file");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, "file2.txt", "Second file");
+      Assert_Token (Result.Tokens, 3, Tok.Variadic_Sep, "++", "Variadic separator at end");
+   end Test_Variadic_Separator_At_End;
+
+   procedure Test_Variadic_Separator_Does_Not_Force_Positional
+     (T : in out Lexer_Test)
+   is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("++ --verbose -o output.txt");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      --  Unlike --, ++ does NOT force following tokens as positional
+      Assert_Token_Count (Result.Tokens, 4, "Separator then normal options");
+      Assert_Token (Result.Tokens, 1, Tok.Variadic_Sep, "++", "Variadic separator");
+      Assert_Token (Result.Tokens, 2, Tok.Long_Option, "verbose", "Still parsed as option");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Still parsed as option");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, "output.txt", "Option value");
+   end Test_Variadic_Separator_Does_Not_Force_Positional;
+
+   ---------------------------------------------------------------------------
    --  Quoted String Tests
    ---------------------------------------------------------------------------
 
@@ -451,6 +533,26 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create
         ("Test_Options_After_Delimiter",
          Test_Options_After_Delimiter'Access));
+
+      --  Variadic separator tests
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_Simple",
+         Test_Variadic_Separator_Simple'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_With_Args",
+         Test_Variadic_Separator_With_Args'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_With_Options",
+         Test_Variadic_Separator_With_Options'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_Multiple",
+         Test_Variadic_Separator_Multiple'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_At_End",
+         Test_Variadic_Separator_At_End'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_Does_Not_Force_Positional",
+         Test_Variadic_Separator_Does_Not_Force_Positional'Access));
 
       --  Quoted string tests
       Result.Add_Test (Caller.Create

@@ -52,11 +52,12 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
 
    --  Classification of AST nodes.
    type AST_Node_Kind is
-     (Node_Option,     --  Option with value (short or long)
-      Node_Flag,       --  Boolean flag (present/absent)
-      Node_Argument,   --  Positional argument
-      Node_Stdio,      --  Stdin/stdout marker (-)
-      Node_Delimiter); --  Delimiter marker (--)
+     (Node_Option,       --  Option with value (short or long)
+      Node_Flag,         --  Boolean flag (present/absent)
+      Node_Argument,     --  Positional argument
+      Node_Stdio,        --  Stdin/stdout marker (-)
+      Node_Delimiter,    --  Delimiter marker (--)
+      Node_Variadic_Sep);--  Variadic separator marker (++)
 
    ---------------------------------------------------------------------------
    --  Parsed Option Type
@@ -152,6 +153,8 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
             null;  --  No additional data needed
          when Node_Delimiter =>
             null;  --  No additional data needed
+         when Node_Variadic_Sep =>
+            null;  --  No additional data needed
       end case;
    end record;
 
@@ -177,6 +180,10 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    --  Create delimiter marker node
    function Make_Delimiter_Node return AST_Node
    is ((Kind => Node_Delimiter));
+
+   --  Create variadic separator marker node
+   function Make_Variadic_Sep_Node return AST_Node
+   is ((Kind => Node_Variadic_Sep));
 
    ---------------------------------------------------------------------------
    --  AST Node Vector
@@ -233,6 +240,7 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
       Option_Count    : Natural;                  --  Number of options
       Flag_Count      : Natural;                  --  Number of flags
       Has_Delimiter   : Boolean;                  --  True if -- was present
+      Has_Variadic_Sep: Boolean;                  --  True if ++ was present
       Has_Stdio       : Boolean;                  --  True if - was present
    end record;
 
@@ -277,6 +285,12 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    with
      Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
      Post => Tree.Has_Delimiter;
+
+   --  Mark variadic separator presence
+   procedure Mark_Variadic_Sep (Tree : in Out Parse_Tree)
+   with
+     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
+     Post => Tree.Has_Variadic_Sep;
 
    ---------------------------------------------------------------------------
    --  Parse Tree Query Operations

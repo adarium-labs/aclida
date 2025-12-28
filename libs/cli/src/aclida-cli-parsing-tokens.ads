@@ -20,6 +20,7 @@
 --    - Option_Value: Value attached to an option (e.g., "value" in "--opt=value")
 --    - Flag: Boolean flag (option without value requirement)
 --    - Delimiter: The "--" separator forcing remaining args as positional
+--    - Variadic_Sep: The "++" separator terminating variadic argument values
 --    - Stdio: Single dash "-" indicating stdin/stdout
 --    - End_Of_Input: Sentinel marking end of token sequence
 --
@@ -29,6 +30,10 @@
 --  Example token sequence for "--verbose -o output.txt -- extra":
 --    [Long_Option("verbose"), Short_Option("o"), Option_Value("output.txt"),
 --     Delimiter("--"), Argument("extra")]
+--
+--  Example with variadic separator for "files a b c ++ --output result.txt":
+--    [Argument("files"), Argument("a"), Argument("b"), Argument("c"),
+--     Variadic_Sep("++"), Long_Option("output"), Option_Value("result.txt")]
 
 with Ada.Strings.Unbounded;
 with SPARK.Containers.Formal.Vectors;
@@ -51,6 +56,7 @@ package Aclida.CLI.Parsing.Tokens with SPARK_Mode is
       Option_Value,   --  Value for an option: "file.txt" in "--output=file.txt"
       Flag,           --  Boolean flag (set if present, typically long form)
       Delimiter,      --  The "--" separator (all following are positional)
+      Variadic_Sep,   --  The "++" separator (terminates variadic argument values)
       Stdio,          --  Single "-" indicating stdin/stdout
       End_Of_Input);  --  Sentinel token marking sequence end
 
@@ -118,6 +124,11 @@ package Aclida.CLI.Parsing.Tokens with SPARK_Mode is
    is ((Kind => Delimiter, Value => Ops.To_Unbounded_String ("--")))
    with Post => Make_Delimiter'Result.Kind = Delimiter;
 
+   --  Create the Variadic_Sep token ("++")
+   function Make_Variadic_Sep return Token
+   is ((Kind => Variadic_Sep, Value => Ops.To_Unbounded_String ("++")))
+   with Post => Make_Variadic_Sep'Result.Kind = Variadic_Sep;
+
    --  Create the Stdio token ("-")
    function Make_Stdio return Token
    is ((Kind => Stdio, Value => Ops.To_Unbounded_String ("-")))
@@ -143,6 +154,10 @@ package Aclida.CLI.Parsing.Tokens with SPARK_Mode is
    --  Check if a token is the delimiter "--"
    function Is_Delimiter (T : Token) return Boolean
    is (T.Kind = Delimiter);
+
+   --  Check if a token is the variadic separator "++"
+   function Is_Variadic_Sep (T : Token) return Boolean
+   is (T.Kind = Variadic_Sep);
 
    --  Check if a token marks end of input
    function Is_End (T : Token) return Boolean

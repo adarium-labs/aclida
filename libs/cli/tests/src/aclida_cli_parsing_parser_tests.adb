@@ -256,6 +256,63 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Options_After_Delimiter;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Variadic Separator
+   ---------------------------------------------------------------------------
+
+   procedure Test_Variadic_Separator_In_Tree (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("file1.txt file2.txt ++ file3.txt");
+   begin
+      Assert (Result.Tree.Argument_Count = 3,
+              "Should have 3 positional arguments");
+      Assert (Result.Tree.Has_Variadic_Sep,
+              "Should have variadic separator marker");
+   end Test_Variadic_Separator_In_Tree;
+
+   procedure Test_Has_Variadic_Sep_Flag (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result_With    : constant Par.Parse_Result := Parse_OK ("a ++ b");
+      Result_Without : constant Par.Parse_Result := Parse_OK ("a b");
+   begin
+      Assert (Result_With.Tree.Has_Variadic_Sep,
+              "Should have variadic separator when ++ present");
+      Assert (not Result_Without.Tree.Has_Variadic_Sep,
+              "Should not have variadic separator when ++ absent");
+   end Test_Has_Variadic_Sep_Flag;
+
+   procedure Test_Multiple_Variadic_Separators (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("a b ++ c d ++ e f");
+   begin
+      Assert (Result.Tree.Argument_Count = 6,
+              "Should have 6 positional arguments");
+      Assert (Result.Tree.Has_Variadic_Sep,
+              "Should have variadic separator marker");
+      --  The flag just indicates presence, multiple ++ are recorded as nodes
+   end Test_Multiple_Variadic_Separators;
+
+   procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result :=
+        Parse_OK ("file1.txt file2.txt ++ --output=result.txt -v");
+   begin
+      Assert (Result.Tree.Argument_Count = 2,
+              "Should have 2 positional arguments");
+      Assert (Result.Tree.Has_Variadic_Sep,
+              "Should have variadic separator");
+      Assert (Result.Tree.Flag_Count = 1,
+              "Should have 1 flag (v)");
+      Assert (Result.Tree.Option_Count = 1,
+              "Should have 1 option (output)");
+      Assert (AST.Has_Flag (Result.Tree, "v"),
+              "Should have verbose flag");
+      Assert (AST.Get_Option_Value (Result.Tree, "output") = "result.txt",
+              "Output option value should be 'result.txt'");
+   end Test_Variadic_Sep_Then_Options;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Parse_String Interface
    ---------------------------------------------------------------------------
 
@@ -462,6 +519,16 @@ package body Aclida_CLI_Parsing_Parser_Tests is
         ("Test_Stdio_Marker", Test_Stdio_Marker'Access));
       S.Add_Test (Caller.Create
         ("Test_Options_After_Delimiter", Test_Options_After_Delimiter'Access));
+
+      --  Variadic separator tests
+      S.Add_Test (Caller.Create
+        ("Test_Variadic_Separator_In_Tree", Test_Variadic_Separator_In_Tree'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Has_Variadic_Sep_Flag", Test_Has_Variadic_Sep_Flag'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Variadic_Separators", Test_Multiple_Variadic_Separators'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Variadic_Sep_Then_Options", Test_Variadic_Sep_Then_Options'Access));
 
       --  Parse_String tests
       S.Add_Test (Caller.Create

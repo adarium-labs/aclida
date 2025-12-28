@@ -21,6 +21,7 @@
 --    - Long options: --verbose, --file, --output
 --    - Long option with value: --output=file.txt or --output file.txt
 --    - Delimiter: -- (forces all following arguments as positional)
+--    - Variadic separator: ++ (terminates variadic argument value collection)
 --    - Stdio marker: - (single dash indicating stdin/stdout)
 --    - Positional arguments: any text not matching option patterns
 --    - Quoted arguments: "hello world", 'single quoted'
@@ -41,6 +42,12 @@
 --    Tokens: [Long_Option("verbose"), Short_Option("o"),
 --             Option_Value("output.txt"), Delimiter("--"),
 --             Argument("extra"), End_Of_Input]
+--
+--  Example with variadic separator:
+--    Input: "files a b c ++ --output result.txt"
+--    Tokens: [Argument("files"), Argument("a"), Argument("b"), Argument("c"),
+--             Variadic_Sep("++"), Long_Option("output"),
+--             Option_Value("result.txt"), End_Of_Input]
 --
 --  See ADR-0007 for lexer/parser architecture rationale.
 
@@ -169,6 +176,12 @@ package Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    is (S'Length = 2
        and then S (S'First) = '-'
        and then S (S'First + 1) = '-');
+
+   --  Check if a string is the variadic separator "++"
+   function Is_Variadic_Sep_String (S : String) return Boolean
+   is (S'Length = 2
+       and then S (S'First) = '+'
+       and then S (S'First + 1) = '+');
 
    --  Check if a string is the stdio marker "-"
    function Is_Stdio_String (S : String) return Boolean
