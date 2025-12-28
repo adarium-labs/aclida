@@ -1,0 +1,299 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Commands.Root_Command - Application Entry Point Command
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Defines the root command type for CLI applications with built-in features.
+--
+--  @description
+--  This package provides the Root_Command type that serves as the main entry
+--  point for CLI applications. It extends the base command functionality with:
+--
+--    - Automatic --help/-h flag for displaying help text
+--    - Automatic --version/-V flag for displaying version information
+--    - Version and author metadata support
+--    - Extensible metadata key-value storage
+--    - Run function as unified entry point
+--
+--  The Root_Command type wraps a Command_Registry and Execution_Engine,
+--  providing a simplified API for building CLI applications.
+--
+--  Built-in flags use No_Negation => True and Hide_Default_Value => True
+--  to ensure clean help text without --no-help or (default: False) displays.
+--
+--  Example:
+--    Root : Root_Command_Access := New_Root_Command
+--      (Name        => To_String_Type ("myapp"),
+--       Description => To_String_Type ("My application"));
+--    Set_Version (Root, To_String_Type ("1.0.0"));
+--    Add_Subcommand (Root, Cmd);
+--    Exit_Code := Run (Root);
+--
+--  External Effects: Reads Ada.Command_Line, writes to stdout/stderr
+--  Thread Safety: Not thread-safe (single main entry point expected)
+
+with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Formal.Ordered_Maps;
+with Aclida.String_Types; use Aclida.String_Types;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Execution;
+with Ada.Command_Line;
+
+package Aclida.CLI.Commands.Root_Command is
+
+   ---------------------------------------------------------------------------
+   --  Forward Declarations and Access Types
+   ---------------------------------------------------------------------------
+
+   type Root_Command is tagged private;
+   type Root_Command_Access is access all Root_Command'Class;
+
+   ---------------------------------------------------------------------------
+   --  Exit Code Type
+   ---------------------------------------------------------------------------
+
+   --  Exit code returned by Run function
+   subtype Exit_Code is Ada.Command_Line.Exit_Status;
+
+   --  Standard exit codes
+   Exit_Success       : constant Exit_Code := Ada.Command_Line.Success;
+   Exit_Failure       : constant Exit_Code := Ada.Command_Line.Failure;
+   Exit_Usage_Error   : constant Exit_Code := 2;
+   Exit_Internal      : constant Exit_Code := 3;
+
+   ---------------------------------------------------------------------------
+   --  Root Command Creation
+   ---------------------------------------------------------------------------
+
+   --  Create a new root command with automatic built-in flags.
+   --
+   --  Automatically adds:
+   --    - --help / -h flag: Display help and exit
+   --    - --version / -V flag: Display version and exit
+   --
+   --  Both flags use No_Negation => True and Hide_Default_Value => True.
+   --
+   --  @param Name Primary command name (application name)
+   --  @param Description Brief description for help text
+   --  @return Access to newly created root command
+   function New_Root_Command
+     (Name        : String_Type;
+      Description : String_Type := Empty_String) return Root_Command_Access;
+
+   ---------------------------------------------------------------------------
+   --  Command Property Accessors
+   ---------------------------------------------------------------------------
+
+   --  Get the root command name
+   function Get_Name (Root : Root_Command_Access) return String_Type;
+
+   --  Get the root command description
+   function Get_Description (Root : Root_Command_Access) return String_Type;
+
+   --  Get the command ID in the registry
+   function Get_Command_Id
+     (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
+
+   --  Get read-only access to the command registry
+   function Get_Registry
+     (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
+
+   --  Get read-only access to the execution engine
+   function Get_Engine
+     (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
+
+   ---------------------------------------------------------------------------
+   --  Built-in Flag Accessors
+   ---------------------------------------------------------------------------
+
+   --  Get the built-in help flag
+   function Get_Help_Flag
+     (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
+
+   --  Get the built-in version flag
+   function Get_Version_Flag
+     (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
+
+   ---------------------------------------------------------------------------
+   --  Subcommand Management
+   ---------------------------------------------------------------------------
+
+   --  Add a subcommand to the root command.
+   --  The subcommand will automatically receive a help flag.
+   procedure Add_Subcommand
+     (Root : Root_Command_Access;
+      Cmd  : in out Aclida.CLI.Command.Command);
+
+   --  Find a subcommand by name (returns No_Command if not found)
+   function Find_Subcommand
+     (Root : Root_Command_Access;
+      Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
+
+   --  Get number of subcommands
+   function Subcommand_Count (Root : Root_Command_Access) return Natural;
+
+   ---------------------------------------------------------------------------
+   --  Handler Registration
+   ---------------------------------------------------------------------------
+
+   --  Attach a handler to the root command itself
+   procedure Set_Handler
+     (Root    : Root_Command_Access;
+      Handler : Aclida.CLI.Execution.Handler_Procedure);
+
+   --  Attach a handler to a subcommand by ID
+   procedure Set_Handler
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Handler    : Aclida.CLI.Execution.Handler_Procedure);
+
+   ---------------------------------------------------------------------------
+   --  Version Metadata
+   ---------------------------------------------------------------------------
+
+   --  Set the application version string
+   procedure Set_Version
+     (Root    : Root_Command_Access;
+      Version : String_Type);
+
+   --  Get the application version string
+   function Get_Version (Root : Root_Command_Access) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Author Metadata
+   ---------------------------------------------------------------------------
+
+   --  Set the full list of authors (replaces any existing authors)
+   procedure Set_Authors
+     (Root    : Root_Command_Access;
+      Authors : Aclida.CLI.Arguments.String_Type_Array);
+
+   --  Add a single author to the list
+   procedure Add_Author
+     (Root   : Root_Command_Access;
+      Author : String_Type);
+
+   --  Get all authors as an array
+   function Get_Authors
+     (Root : Root_Command_Access) return Aclida.CLI.Arguments.String_Type_Array;
+
+   ---------------------------------------------------------------------------
+   --  Extensible Metadata (Key-Value Store)
+   ---------------------------------------------------------------------------
+
+   --  Set a custom metadata value by key
+   procedure Set_Metadata
+     (Root  : Root_Command_Access;
+      Key   : String_Type;
+      Value : String_Type);
+
+   --  Get a metadata value by key (returns Empty_String if not found)
+   function Get_Metadata
+     (Root : Root_Command_Access;
+      Key  : String_Type) return String_Type;
+
+   --  Check if a metadata key exists
+   function Has_Metadata
+     (Root : Root_Command_Access;
+      Key  : String_Type) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Main Entry Point
+   ---------------------------------------------------------------------------
+
+   --  Run the CLI application with command-line arguments.
+   --
+   --  This is the main entry point that handles everything:
+   --    1. Reads arguments from Ada.Command_Line
+   --    2. Checks for --version early exit before full parsing
+   --    3. Adds help flags recursively to all subcommands
+   --    4. Tokenizes and parses command-line input
+   --    5. Resolves command path
+   --    6. Dispatches to appropriate handler
+   --    7. Handles exceptions with formatted error messages
+   --
+   --  @param Root_Cmd The root command for the application
+   --  @return Exit code (0 for success, non-zero for errors)
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+
+   ---------------------------------------------------------------------------
+   --  Help Generation
+   ---------------------------------------------------------------------------
+
+   --  Generate help text for the root command with version/authors metadata.
+   --  The output includes version and authors at the top of the help text.
+   --
+   --  @param Root_Cmd The root command
+   --  @return Formatted help text string
+   function Generate_Help (Root_Cmd : Root_Command_Access) return String;
+
+   --  Generate help text for a specific command in the hierarchy.
+   --  Includes version/authors metadata when the command is the root.
+   --
+   --  @param Root_Cmd The root command (provides registry and metadata)
+   --  @param Command_Id The command to generate help for
+   --  @return Formatted help text string
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id) return String;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  String Vector for Authors
+   ---------------------------------------------------------------------------
+
+   package String_Type_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type   => Positive,
+      Element_Type => String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Metadata Map
+   ---------------------------------------------------------------------------
+
+   Default_Metadata_Capacity : constant := 50;
+
+   package Metadata_Maps is new SPARK.Containers.Formal.Ordered_Maps
+     (Key_Type     => String_Type,
+      Element_Type => String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Root Command Type - Private Part
+   ---------------------------------------------------------------------------
+
+   type Root_Command is tagged record
+      --  Command infrastructure
+      Registry     : Aclida.CLI.Command.Command_Registry;
+      Engine       : Aclida.CLI.Execution.Execution_Engine;
+      Root_Id      : Aclida.CLI.Command.Command_Id;
+
+      --  Built-in flags (stored for later access)
+      Help_Flag    : Aclida.CLI.Arguments.Flag_Access;
+      Version_Flag : Aclida.CLI.Arguments.Flag_Access;
+
+      --  Metadata
+      Version      : String_Type := Empty_String;
+      Authors      : String_Type_Vectors.Vector;
+      Metadata_Map : Metadata_Maps.Map (Default_Metadata_Capacity);
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Internal Helpers
+   ---------------------------------------------------------------------------
+
+   --  Create the built-in help flag with proper settings
+   function Create_Help_Flag return Aclida.CLI.Arguments.Flag_Access;
+
+   --  Create the built-in version flag with proper settings
+   function Create_Version_Flag return Aclida.CLI.Arguments.Flag_Access;
+
+   --  Recursively add help flag to all subcommands in the command tree
+   procedure Add_Builtin_Help_Arg_Recursive
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id);
+
+end Aclida.CLI.Commands.Root_Command;
