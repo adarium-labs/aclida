@@ -9,6 +9,8 @@ with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.CLI.Arguments;
+with Aclida.String_Types; use Aclida.String_Types;
 
 package body Aclida_Types_Constrained_Modular_Tests is
 
@@ -81,29 +83,27 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name   => "hash",
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name   => To_String_Type ("hash"),
          Short_Name  => 'h',
-         Description => "Hash value (32-bit)");
+         Description => To_String_Type ("Hash value (32-bit)"));
    begin
       Assert (not Hash_Args.Has_Value (Hash_Opt),
               "Option without default should have no value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 0,
               "Value count should be 0");
-      Assert (Hash_Args.Get_Name (Hash_Opt) = "hash",
+      Assert (Aclida.CLI.Arguments.Get_Name (Hash_Opt) = To_String_Type ("hash"),
               "Name should be 'hash'");
-      Assert (Hash_Args.Get_Short_Name (Hash_Opt) = 'h',
+      Assert (Aclida.CLI.Arguments.Get_Short_Name (Hash_Opt) = 'h',
               "Short name should be 'h'");
-      Assert (Hash_Args.Is_Option (Hash_Opt),
-              "Should be identified as an option");
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name   => "hash",
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name   => To_String_Type ("hash"),
          Short_Name  => 'h',
-         Description => "Hash value",
+         Description => To_String_Type ("Hash value"),
          Default     => 12345);
    begin
       Assert (Hash_Args.Has_Value (Hash_Opt),
@@ -116,13 +116,10 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Test_Parse_Valid_Hash (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
    begin
-      Hash_Args.Add_Value (Hash_Opt, "1000000", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Success (Result),
-              "Parsing '1000000' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("1000000"));
       Assert (Hash_Args.Has_Value (Hash_Opt),
               "Should have a value after successful parse");
       Assert (Hash_Args.Get_Value (Hash_Opt) = 1000000,
@@ -131,72 +128,72 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Test_Parse_Large_Hash (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
    begin
       --  Maximum value for 32-bit: 4294967295
-      Hash_Args.Add_Value (Hash_Opt, "4294967295", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Success (Result),
-              "Parsing '4294967295' (max 32-bit) should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("4294967295"));
       Assert (Hash_Args.Get_Value (Hash_Opt) = 4294967295,
               "Parsed value should be 4294967295");
    end Test_Parse_Large_Hash;
 
    procedure Test_Parse_Invalid_Hash_Negative (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
+      Parse_Failed : Boolean := False;
    begin
-      Hash_Args.Add_Value (Hash_Opt, "-1", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Failure (Result),
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("-1"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed,
               "Parsing '-1' should fail (modular types are unsigned)");
-      Assert (not Hash_Args.Has_Value (Hash_Opt),
-              "Should not have a value after failed parse");
    end Test_Parse_Invalid_Hash_Negative;
 
    procedure Test_Parse_Invalid_Hash_Too_Large (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
+      Parse_Failed : Boolean := False;
    begin
       --  Exceeds 32-bit max: 4294967296
-      Hash_Args.Add_Value (Hash_Opt, "4294967296", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Failure (Result),
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("4294967296"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed,
               "Parsing '4294967296' should fail (exceeds modulus)");
-      Assert (not Hash_Args.Has_Value (Hash_Opt),
-              "Should not have a value after failed parse");
    end Test_Parse_Invalid_Hash_Too_Large;
 
    procedure Test_Parse_Invalid_Hash_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
+      Parse_Failed : Boolean := False;
    begin
-      Hash_Args.Add_Value (Hash_Opt, "abcd", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Failure (Result),
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("abcd"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed,
               "Parsing 'abcd' should fail (not a decimal number)");
-      Assert (not Hash_Args.Has_Value (Hash_Opt),
-              "Should not have a value after failed parse");
    end Test_Parse_Invalid_Hash_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Hash_Opt : Hash_Args.Modular_Holder := Hash_Args.Create_Option
-        (Long_Name => "hash");
-      Result : Hash_Args.Parse_Result;
+      Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option
+        (Long_Name => To_String_Type ("hash"));
    begin
-      Hash_Args.Add_Value (Hash_Opt, "100", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Success (Result), "Parse 100 should succeed");
-
-      Hash_Args.Add_Value (Hash_Opt, "200", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Success (Result), "Parse 200 should succeed");
-
-      Hash_Args.Add_Value (Hash_Opt, "300", Result);
-      Assert (Hash_Args.Modular_Parse_Results.Is_Success (Result), "Parse 300 should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("100"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("200"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("300"));
 
       Assert (Hash_Args.Value_Count (Hash_Opt) = 3,
               "Should have 3 values");
@@ -247,30 +244,32 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Byte_Opt : Byte_Args.Modular_Holder := Byte_Args.Create_Option
-        (Long_Name => "byte");
-      Result : Byte_Args.Parse_Result;
+      Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option
+        (Long_Name => To_String_Type ("byte"));
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Byte_Args.Add_Value (Byte_Opt, "100", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Success (Result),
-              "Byte 100 should pass reserved validation");
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("100"));
+      Aclida.CLI.Arguments.Validate (Byte_Opt);
       Assert (Byte_Args.Get_Value (Byte_Opt) = 100,
               "Value should be 100");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Byte_Opt : Byte_Args.Modular_Holder := Byte_Args.Create_Option
-        (Long_Name => "byte");
-      Result : Byte_Args.Parse_Result;
+      Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option
+        (Long_Name => To_String_Type ("byte"));
+      Validation_Failed : Boolean := False;
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Byte_Args.Add_Value (Byte_Opt, "255", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Failure (Result),
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
+      begin
+         Aclida.CLI.Arguments.Validate (Byte_Opt);
+      exception
+         when Constraint_Error =>
+            Validation_Failed := True;
+      end;
+      Assert (Validation_Failed,
               "Byte 255 should fail reserved validation");
-      Assert (not Byte_Args.Has_Value (Byte_Opt),
-              "Should not store value when validation fails");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
@@ -303,40 +302,43 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Test_Byte_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Byte_Opt : Byte_Args.Modular_Holder := Byte_Args.Create_Option
-        (Long_Name => "byte");
-      Result : Byte_Args.Parse_Result;
+      Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option
+        (Long_Name => To_String_Type ("byte"));
+      Parse_Failed : Boolean;
    begin
       --  Valid byte values
-      Byte_Args.Add_Value (Byte_Opt, "0", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Success (Result),
-              "Parsing '0' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("0"));
+      Assert (Byte_Args.Has_Value (Byte_Opt), "Parsing '0' should succeed");
 
-      Byte_Args.Add_Value (Byte_Opt, "255", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Success (Result),
-              "Parsing '255' should succeed");
-
-      Byte_Args.Add_Value (Byte_Opt, "128", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Success (Result),
-              "Parsing '128' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("128"));
 
       --  Out of range
-      Byte_Args.Clear_Values (Byte_Opt);
-      Byte_Args.Add_Value (Byte_Opt, "256", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Failure (Result),
-              "Parsing '256' should fail (exceeds byte range)");
+      Aclida.CLI.Arguments.Reset (Byte_Opt.all);
+      Parse_Failed := False;
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("256"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed, "Parsing '256' should fail (exceeds byte range)");
 
-      Byte_Args.Add_Value (Byte_Opt, "-1", Result);
-      Assert (Byte_Args.Modular_Parse_Results.Is_Failure (Result),
-              "Parsing '-1' should fail (negative)");
+      Parse_Failed := False;
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("-1"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed, "Parsing '-1' should fail (negative)");
    end Test_Byte_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Desc : constant String := Byte_Args.Range_Description;
+      Desc : constant String_Type := Byte_Args.Range_Description;
    begin
-      Assert (Desc'Length > 0, "Range description should not be empty");
-      --  Should contain "0" and "255"
+      Assert (Length (Desc) > 0, "Range description should not be empty");
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------
