@@ -1,0 +1,152 @@
+-------------------------------------------------------------------------------
+--  Aclida_Root_Command_Tests - Unit Tests for Root_Command
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Comprehensive test suite for the Aclida.CLI.Commands.Root_Command package.
+--
+--  @description
+--  This package provides unit tests covering Root_Command functionality:
+--    - Root command creation with automatic flags
+--    - Version metadata and flag output
+--    - Author metadata
+--    - Extensible metadata (key-value store)
+--    - Help generation with version/authors at top
+--    - Automatic flag addition to subcommands
+--    - Error handling
+
+with AUnit.Test_Fixtures;
+with AUnit.Test_Suites;
+
+package Aclida_Root_Command_Tests is
+
+   --  Test fixture for root command tests
+   type Root_Command_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Root Command Creation
+   ---------------------------------------------------------------------------
+
+   --  Test creating a new root command
+   procedure Test_New_Root_Command (T : in out Root_Command_Test);
+
+   --  Test that built-in help flag is created
+   procedure Test_Builtin_Help_Flag (T : in out Root_Command_Test);
+
+   --  Test that built-in version flag is created
+   procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test);
+
+   --  Test root command name and description accessors
+   procedure Test_Root_Command_Accessors (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Version Metadata
+   ---------------------------------------------------------------------------
+
+   --  Test setting and getting version
+   procedure Test_Set_Get_Version (T : in out Root_Command_Test);
+
+   --  Test version output in help text
+   procedure Test_Version_In_Help (T : in out Root_Command_Test);
+
+   --  Test version with empty string
+   procedure Test_Empty_Version (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Author Metadata
+   ---------------------------------------------------------------------------
+
+   --  Test adding single author
+   procedure Test_Add_Author (T : in out Root_Command_Test);
+
+   --  Test setting authors array
+   procedure Test_Set_Authors (T : in out Root_Command_Test);
+
+   --  Test getting authors
+   procedure Test_Get_Authors (T : in out Root_Command_Test);
+
+   --  Test authors in help text
+   procedure Test_Authors_In_Help (T : in out Root_Command_Test);
+
+   --  Test multiple authors display
+   procedure Test_Multiple_Authors (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Extensible Metadata
+   ---------------------------------------------------------------------------
+
+   --  Test setting metadata
+   procedure Test_Set_Metadata (T : in out Root_Command_Test);
+
+   --  Test getting metadata
+   procedure Test_Get_Metadata (T : in out Root_Command_Test);
+
+   --  Test has_metadata check
+   procedure Test_Has_Metadata (T : in out Root_Command_Test);
+
+   --  Test getting non-existent metadata
+   procedure Test_Get_Missing_Metadata (T : in out Root_Command_Test);
+
+   --  Test overwriting metadata
+   procedure Test_Overwrite_Metadata (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Help Generation
+   ---------------------------------------------------------------------------
+
+   --  Test basic help generation
+   procedure Test_Generate_Help_Basic (T : in out Root_Command_Test);
+
+   --  Test help includes usage line
+   procedure Test_Help_Usage_Line (T : in out Root_Command_Test);
+
+   --  Test help includes options section
+   procedure Test_Help_Options_Section (T : in out Root_Command_Test);
+
+   --  Test help for subcommand
+   procedure Test_Help_For_Subcommand (T : in out Root_Command_Test);
+
+   --  Test help shows subcommands list
+   procedure Test_Help_Subcommands_List (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Subcommand Management
+   ---------------------------------------------------------------------------
+
+   --  Test adding subcommand
+   procedure Test_Add_Subcommand (T : in out Root_Command_Test);
+
+   --  Test finding subcommand by name
+   procedure Test_Find_Subcommand (T : in out Root_Command_Test);
+
+   --  Test subcommand count
+   procedure Test_Subcommand_Count (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Handler Registration
+   ---------------------------------------------------------------------------
+
+   --  Test setting handler on root command
+   procedure Test_Set_Root_Handler (T : in out Root_Command_Test);
+
+   --  Test setting handler on subcommand
+   procedure Test_Set_Subcommand_Handler (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Exit Codes
+   ---------------------------------------------------------------------------
+
+   --  Test exit code constants
+   procedure Test_Exit_Code_Constants (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Suite
+   ---------------------------------------------------------------------------
+
+   --  Returns the test suite for root command tests
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+
+end Aclida_Root_Command_Tests;

@@ -25,6 +25,7 @@ with Aclida_Execution_Tests;
 with Aclida_Help_Tests;
 with Aclida_Error_Tests;
 with Aclida_Integration_Tests;
+with Aclida_Root_Command_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -51,6 +52,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Help_Tests.Suite);
       Result.Add_Test (Aclida_Error_Tests.Suite);
       Result.Add_Test (Aclida_Integration_Tests.Suite);
+      Result.Add_Test (Aclida_Root_Command_Tests.Suite);
       return Result;
    end All_Tests;
 

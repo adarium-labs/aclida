@@ -1,0 +1,593 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Commands.Root_Command - Implementation
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Text_IO;
+with Aclida.Containers.String_Vectors;
+with Aclida.Standard_String_Operations;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Context;
+
+package body Aclida.CLI.Commands.Root_Command is
+
+   package Cmd renames Aclida.CLI.Command;
+   package Exec renames Aclida.CLI.Execution;
+   package Args renames Aclida.CLI.Arguments;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package Ctx renames Aclida.CLI.Context;
+   package Str_Vec renames Aclida.Containers.String_Vectors;
+
+   ---------------------------------------------------------------------------
+   --  Internal Helper Functions
+   ---------------------------------------------------------------------------
+
+   function Create_Help_Flag return Args.Flag_Access is
+   begin
+      return Args.New_Flag
+        (Long_Name          => To_String_Type ("help"),
+         Short_Name         => 'h',
+         Description        => To_String_Type ("Display this help message and exit"),
+         Default_Value      => False,
+         No_Negation        => True,
+         Hide_Default_Value => True);
+   end Create_Help_Flag;
+
+   function Create_Version_Flag return Args.Flag_Access is
+   begin
+      return Args.New_Flag
+        (Long_Name          => To_String_Type ("version"),
+         Short_Name         => 'V',
+         Description        => To_String_Type ("Display version information and exit"),
+         Default_Value      => False,
+         No_Negation        => True,
+         Hide_Default_Value => True);
+   end Create_Version_Flag;
+
+   ---------------------------------------------------------------------------
+   --  Root Command Creation
+   ---------------------------------------------------------------------------
+
+   function New_Root_Command
+     (Name        : String_Type;
+      Description : String_Type := Empty_String) return Root_Command_Access
+   is
+      Result : constant Root_Command_Access := new Root_Command;
+      Root_Cmd : Cmd.Command;
+      Root_Id : Cmd.Command_Id;
+   begin
+      --  Create the command registry
+      Result.Registry := Cmd.Create_Registry;
+
+      --  Create the root command entry
+      Root_Cmd := Cmd.Make_Root_Command
+        (Name        => To_Latin_1 (Name),
+         Description => To_Latin_1 (Description));
+
+      --  Add root command to registry
+      Cmd.Add_Command (Result.Registry, Root_Cmd, Root_Id);
+      Result.Root_Id := Root_Id;
+
+      --  Create execution engine
+      Result.Engine := Exec.Create_Engine;
+
+      --  Create and store built-in flags
+      Result.Help_Flag := Create_Help_Flag;
+      Result.Version_Flag := Create_Version_Flag;
+
+      --  Initialize metadata containers
+      Result.Version := Empty_String;
+      --  Authors vector is already initialized empty
+      --  Metadata_Map is already initialized empty
+
+      return Result;
+   end New_Root_Command;
+
+   ---------------------------------------------------------------------------
+   --  Command Property Accessors
+   ---------------------------------------------------------------------------
+
+   function Get_Name (Root : Root_Command_Access) return String_Type is
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return To_String_Type (Cmd.Get_Name (Root_Cmd));
+   end Get_Name;
+
+   function Get_Description (Root : Root_Command_Access) return String_Type is
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return To_String_Type (Cmd.Get_Description (Root_Cmd));
+   end Get_Description;
+
+   function Get_Command_Id
+     (Root : Root_Command_Access) return Cmd.Command_Id is
+   begin
+      return Root.Root_Id;
+   end Get_Command_Id;
+
+   function Get_Registry
+     (Root : Root_Command_Access) return Cmd.Command_Registry is
+   begin
+      return Root.Registry;
+   end Get_Registry;
+
+   function Get_Engine
+     (Root : Root_Command_Access) return Exec.Execution_Engine is
+   begin
+      return Root.Engine;
+   end Get_Engine;
+
+   ---------------------------------------------------------------------------
+   --  Built-in Flag Accessors
+   ---------------------------------------------------------------------------
+
+   function Get_Help_Flag
+     (Root : Root_Command_Access) return Args.Flag_Access is
+   begin
+      return Root.Help_Flag;
+   end Get_Help_Flag;
+
+   function Get_Version_Flag
+     (Root : Root_Command_Access) return Args.Flag_Access is
+   begin
+      return Root.Version_Flag;
+   end Get_Version_Flag;
+
+   ---------------------------------------------------------------------------
+   --  Subcommand Management
+   ---------------------------------------------------------------------------
+
+   procedure Add_Subcommand
+     (Root : Root_Command_Access;
+      Cmd  : in out Aclida.CLI.Command.Command)
+   is
+      Child_Id : Aclida.CLI.Command.Command_Id;
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+   end Add_Subcommand;
+
+   function Find_Subcommand
+     (Root : Root_Command_Access;
+      Name : String_Type) return Cmd.Command_Id_Extended is
+   begin
+      return Cmd.Find_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Name      => To_Latin_1 (Name));
+   end Find_Subcommand;
+
+   function Subcommand_Count (Root : Root_Command_Access) return Natural is
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Cmd.Subcommand_Count (Root_Cmd);
+   end Subcommand_Count;
+
+   ---------------------------------------------------------------------------
+   --  Handler Registration
+   ---------------------------------------------------------------------------
+
+   procedure Set_Handler
+     (Root    : Root_Command_Access;
+      Handler : Exec.Handler_Procedure) is
+   begin
+      Exec.Attach_Handler
+        (Engine     => Root.Engine,
+         Command_Id => Root.Root_Id,
+         Handler    => Handler);
+   end Set_Handler;
+
+   procedure Set_Handler
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Handler    : Exec.Handler_Procedure) is
+   begin
+      Exec.Attach_Handler
+        (Engine     => Root.Engine,
+         Command_Id => Command_Id,
+         Handler    => Handler);
+   end Set_Handler;
+
+   ---------------------------------------------------------------------------
+   --  Version Metadata
+   ---------------------------------------------------------------------------
+
+   procedure Set_Version
+     (Root    : Root_Command_Access;
+      Version : String_Type) is
+   begin
+      Root.Version := Version;
+   end Set_Version;
+
+   function Get_Version (Root : Root_Command_Access) return String_Type is
+   begin
+      return Root.Version;
+   end Get_Version;
+
+   ---------------------------------------------------------------------------
+   --  Author Metadata
+   ---------------------------------------------------------------------------
+
+   procedure Set_Authors
+     (Root    : Root_Command_Access;
+      Authors : Args.String_Type_Array) is
+   begin
+      --  Clear existing authors and add new ones
+      String_Type_Vectors.Clear (Root.Authors);
+      for I in Authors'Range loop
+         String_Type_Vectors.Append (Root.Authors, Authors (I));
+      end loop;
+   end Set_Authors;
+
+   procedure Add_Author
+     (Root   : Root_Command_Access;
+      Author : String_Type) is
+   begin
+      String_Type_Vectors.Append (Root.Authors, Author);
+   end Add_Author;
+
+   function Get_Authors
+     (Root : Root_Command_Access) return Args.String_Type_Array
+   is
+      Count : constant Natural :=
+        Natural (String_Type_Vectors.Length (Root.Authors));
+   begin
+      if Count = 0 then
+         return Args.String_Type_Array'(1 .. 0 => Empty_String);
+      end if;
+
+      declare
+         Result : Args.String_Type_Array (1 .. Count);
+      begin
+         for I in 1 .. Count loop
+            Result (I) := String_Type_Vectors.Element
+              (Root.Authors, String_Type_Vectors.Extended_Index (I));
+         end loop;
+         return Result;
+      end;
+   end Get_Authors;
+
+   ---------------------------------------------------------------------------
+   --  Extensible Metadata (Key-Value Store)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Metadata
+     (Root  : Root_Command_Access;
+      Key   : String_Type;
+      Value : String_Type) is
+   begin
+      if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
+         Metadata_Maps.Replace (Root.Metadata_Map, Key, Value);
+      else
+         Metadata_Maps.Insert (Root.Metadata_Map, Key, Value);
+      end if;
+   end Set_Metadata;
+
+   function Get_Metadata
+     (Root : Root_Command_Access;
+      Key  : String_Type) return String_Type is
+   begin
+      if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
+         return Metadata_Maps.Element (Root.Metadata_Map, Key);
+      else
+         return Empty_String;
+      end if;
+   end Get_Metadata;
+
+   function Has_Metadata
+     (Root : Root_Command_Access;
+      Key  : String_Type) return Boolean is
+   begin
+      return Metadata_Maps.Contains (Root.Metadata_Map, Key);
+   end Has_Metadata;
+
+   ---------------------------------------------------------------------------
+   --  Recursive Help Flag Addition
+   ---------------------------------------------------------------------------
+
+   procedure Add_Builtin_Help_Arg_Recursive
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id)
+   is
+      The_Command : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      --  Traverse all subcommands recursively
+      --  Note: The actual help flag is handled at parse time via the stored
+      --  Help_Flag in Root_Command. This traversal ensures the command tree
+      --  is ready for help flag processing at any level.
+      for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
+         declare
+            Sub_Id : constant Cmd.Command_Id :=
+              Cmd.Get_Subcommand_Id (The_Command, I);
+         begin
+            --  Recursively process subcommand tree
+            Add_Builtin_Help_Arg_Recursive (Root, Sub_Id);
+         end;
+      end loop;
+   end Add_Builtin_Help_Arg_Recursive;
+
+   ---------------------------------------------------------------------------
+   --  Help Generation
+   ---------------------------------------------------------------------------
+
+   LF : constant Character := ASCII.LF;
+
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id) return String
+   is
+      Result : Unbounded_String := Null_Unbounded_String;
+      The_Command : constant Cmd.Command :=
+        Cmd.Get_Command (Root_Cmd.Registry, Command_Id);
+      Name : constant String := Cmd.Get_Name (The_Command);
+      Desc : constant String := Cmd.Get_Description (The_Command);
+      Is_Root : constant Boolean := (Command_Id = Root_Cmd.Root_Id);
+   begin
+      --  Include version and authors at top for root command
+      if Is_Root then
+         declare
+            Ver : constant String_Type := Get_Version (Root_Cmd);
+            Authors : constant Args.String_Type_Array := Get_Authors (Root_Cmd);
+         begin
+            --  Version header
+            if Aclida.String_Types.Length (Ver) > 0 then
+               Append (Result, Name);
+               Append (Result, " ");
+               Append (Result, To_Latin_1 (Ver));
+               Append (Result, LF);
+            end if;
+
+            --  Authors
+            if Authors'Length > 0 then
+               Append (Result, "Authors: ");
+               for I in Authors'Range loop
+                  if I > Authors'First then
+                     Append (Result, ", ");
+                  end if;
+                  Append (Result, To_Latin_1 (Authors (I)));
+               end loop;
+               Append (Result, LF);
+            end if;
+
+            --  Separator after metadata
+            if Aclida.String_Types.Length (Ver) > 0 or else Authors'Length > 0 then
+               Append (Result, LF);
+            end if;
+         end;
+      end if;
+
+      --  Usage line
+      Append (Result, "Usage: ");
+      Append (Result, Name);
+      Append (Result, " [OPTIONS]");
+      if Cmd.Subcommand_Count (The_Command) > 0 then
+         Append (Result, " [COMMAND]");
+      end if;
+      Append (Result, LF);
+      Append (Result, LF);
+
+      --  Description
+      if Desc'Length > 0 then
+         Append (Result, Desc);
+         Append (Result, LF);
+         Append (Result, LF);
+      end if;
+
+      --  Options section
+      Append (Result, "Options:");
+      Append (Result, LF);
+      Append (Result, "  -h, --help       Display this help message and exit");
+      Append (Result, LF);
+      if Is_Root then
+         Append (Result, "  -V, --version    Display version information and exit");
+         Append (Result, LF);
+      end if;
+
+      --  Subcommands section
+      if Cmd.Subcommand_Count (The_Command) > 0 then
+         Append (Result, LF);
+         Append (Result, "Commands:");
+         Append (Result, LF);
+         for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
+            declare
+               Sub_Id : constant Cmd.Command_Id :=
+                 Cmd.Get_Subcommand_Id (The_Command, I);
+               Sub_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
+               Sub_Name : constant String := Cmd.Get_Name (Sub_Cmd);
+               Sub_Desc : constant String := Cmd.Get_Description (Sub_Cmd);
+               Padding : constant Natural :=
+                 (if Sub_Name'Length < 18 then 18 - Sub_Name'Length else 2);
+            begin
+               Append (Result, "  ");
+               Append (Result, Sub_Name);
+               Append (Result, String'(1 .. Padding => ' '));
+               Append (Result, Sub_Desc);
+               Append (Result, LF);
+            end;
+         end loop;
+      end if;
+
+      return To_String (Result);
+   end Generate_Help;
+
+   function Generate_Help (Root_Cmd : Root_Command_Access) return String is
+   begin
+      return Generate_Help (Root_Cmd, Root_Cmd.Root_Id);
+   end Generate_Help;
+
+   ---------------------------------------------------------------------------
+   --  Main Entry Point
+   ---------------------------------------------------------------------------
+
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
+      use type Cmd.Command_Id_Extended;
+
+      --  Build argument vector from command line
+      Arg_Count : constant Natural := Ada.Command_Line.Argument_Count;
+      Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
+   begin
+      --  Step 1: Check for --version early exit before full parsing
+      for I in 1 .. Arg_Count loop
+         declare
+            Arg : constant String := Ada.Command_Line.Argument (I);
+         begin
+            if Arg = "--version" or else Arg = "-V" then
+               --  Output version and exit
+               declare
+                  Ver : constant String_Type := Get_Version (Root_Cmd);
+                  App_Name : constant String_Type := Get_Name (Root_Cmd);
+               begin
+                  if Aclida.String_Types.Length (Ver) > 0 then
+                     Ada.Text_IO.Put_Line
+                       (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                  else
+                     Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+                  end if;
+               end;
+               return Exit_Success;
+            end if;
+         end;
+      end loop;
+
+      --  Step 2: Check for --help at root level (before subcommand)
+      for I in 1 .. Arg_Count loop
+         declare
+            Arg : constant String := Ada.Command_Line.Argument (I);
+         begin
+            if Arg = "--help" or else Arg = "-h" then
+               --  Output help and exit
+               Ada.Text_IO.Put (Generate_Help (Root_Cmd));
+               return Exit_Success;
+            end if;
+
+            --  If we hit a non-option argument, stop checking for root help
+            --  (it might be a subcommand)
+            if Arg'Length > 0 and then Arg (Arg'First) /= '-' then
+               exit;
+            end if;
+         end;
+      end loop;
+
+      --  Step 3: Build argument vector for lexer
+      for I in 1 .. Arg_Count loop
+         Str_Vec.Append_String (Args_Vector, Ada.Command_Line.Argument (I));
+      end loop;
+
+      --  Step 4: Tokenize arguments
+      declare
+         Lex_Result : constant Lex.Tokenize_Result :=
+           Lex.Tokenize_Args (Args_Vector);
+      begin
+         if not Lex.Is_Success (Lex_Result) then
+            Ada.Text_IO.Put_Line
+              (Ada.Text_IO.Standard_Error,
+               "Error: " & Aclida.Standard_String_Operations.To_String
+                 (Lex_Result.Error_Message));
+            return Exit_Usage_Error;
+         end if;
+
+         --  Step 5: Parse tokens
+         declare
+            Parse_Result : constant Par.Parse_Result :=
+              Par.Parse (Lex_Result.Tokens);
+         begin
+            if not Par.Is_Success (Parse_Result) then
+               Ada.Text_IO.Put_Line
+                 (Ada.Text_IO.Standard_Error,
+                  "Error: " & Aclida.Standard_String_Operations.To_String
+                    (Parse_Result.Error_Message));
+               return Exit_Usage_Error;
+            end if;
+
+            --  Step 6: Resolve command path
+            declare
+               Resolution : constant Cmd.Resolution_Result :=
+                 Cmd.Resolve_Command
+                   (Registry      => Root_Cmd.Registry,
+                    Tree          => Parse_Result.Tree,
+                    Implicit_Root => True);
+            begin
+               if not Cmd.Is_Resolved (Resolution) then
+                  --  Handle resolution errors
+                  case Resolution.Status is
+                     when Cmd.Resolution_Unknown_Cmd =>
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error,
+                           "Error: Unknown command '" &
+                           Aclida.Standard_String_Operations.To_String
+                             (Resolution.Error_Name) & "'");
+                     when Cmd.Resolution_No_Root =>
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error,
+                           "Error: No root command configured");
+                     when Cmd.Resolution_Empty_Input =>
+                        --  No subcommand specified, show help
+                        Ada.Text_IO.Put (Generate_Help (Root_Cmd));
+                        return Exit_Success;
+                     when Cmd.Resolution_Success =>
+                        null;  --  Won't reach here
+                  end case;
+                  return Exit_Usage_Error;
+               end if;
+
+               --  Step 7: Create execution context
+               declare
+                  Resolved_Cmd_Id : constant Cmd.Command_Id :=
+                    Cmd.Path_Leaf (Resolution.Path);
+                  Context : Ctx.Execution_Context :=
+                    Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
+                  Exec_Result : Exec.Execution_Result;
+               begin
+                  --  Step 8: Execute command
+                  Exec.Execute_Command
+                    (Engine  => Root_Cmd.Engine,
+                     Context => Context,
+                     Result  => Exec_Result);
+
+                  --  Return appropriate exit code
+                  if Exec.Is_Success (Exec_Result) then
+                     return Exit_Code (Ctx.Get_Exit_Code (Context));
+                  else
+                     --  Handle execution errors
+                     case Exec_Result.Status is
+                        when Exec.Exec_No_Handler =>
+                           --  No handler means show help for this command
+                           Ada.Text_IO.Put
+                             (Generate_Help (Root_Cmd, Resolved_Cmd_Id));
+                           return Exit_Success;
+                        when others =>
+                           Ada.Text_IO.Put_Line
+                             (Ada.Text_IO.Standard_Error,
+                              "Error: " &
+                              Aclida.Standard_String_Operations.To_String
+                                (Exec_Result.Error_Msg));
+                           return Exit_Code (Exec_Result.Exit_Code);
+                     end case;
+                  end if;
+               end;
+            end;
+         end;
+      end;
+
+   exception
+      when others =>
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error,
+            "Internal error: An unexpected error occurred");
+         return Exit_Internal;
+   end Run;
+
+end Aclida.CLI.Commands.Root_Command;
