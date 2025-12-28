@@ -44,6 +44,8 @@
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.Standard_String_Operations;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 
@@ -52,6 +54,8 @@ package Aclida.CLI.Help with SPARK_Mode is
    use type Ada.Containers.Count_Type;
 
    package Ops renames Aclida.Standard_String_Operations;
+   package Args renames Aclida.CLI.Arguments;
+   package Ari renames Aclida.CLI.Arity;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
 
@@ -347,6 +351,33 @@ package Aclida.CLI.Help with SPARK_Mode is
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Section
    with
      Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+
+   ---------------------------------------------------------------------------
+   --  Polymorphic Argument Formatting (FUNC-HELP-005)
+   ---------------------------------------------------------------------------
+
+   --  Returns human-readable arity description.
+   --  Examples: "(optional)", "(required)", "(required, 1 or more values)"
+   function Get_Arity_Description
+     (Arity : Ari.Arity) return String;
+
+   --  Format a polymorphic argument for help display.
+   --  Includes: name, description, allowed values, default, arity, deprecation.
+   function Format_Argument
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Default_Option_Width) return String;
+
+   --  Format an option or flag for help display.
+   --  Handles negatable flags as --[no-]flag format.
+   function Format_Option_Or_Flag
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Default_Option_Width) return String;
+
+   --  Format a flag for help display.
+   --  Handles negatable flags as --[no-]flag format.
+   function Format_Flag
+     (Flag_Arg  : Args.Flag_Access;
+      Opt_Width : Natural := Default_Option_Width) return String;
 
 private
 
