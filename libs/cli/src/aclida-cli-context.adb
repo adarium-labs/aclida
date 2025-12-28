@@ -42,6 +42,7 @@ package body Aclida.CLI.Context with SPARK_Mode is
    begin
       return
         (Command_Id   => Cmd.No_Command,
+         Command_Name => Ops.Null_Unbounded_String,
          Command_Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
          Arguments    => Argument_Vectors.Empty_Vector (Max_Arguments),
          Options      => Opt.Extended_Option_Vectors.Empty_Vector
@@ -356,6 +357,22 @@ package body Aclida.CLI.Context with SPARK_Mode is
       Ctx.State.Should_Exit := True;
       Ctx.State.Exit_Code := Exit_Code;
    end Request_Exit;
+
+   procedure Set_Exit_Code
+     (Ctx       : in out Execution_Context;
+      Exit_Code : Integer)
+   is
+   begin
+      Ctx.State.Exit_Code := Exit_Code;
+   end Set_Exit_Code;
+
+   procedure Set_Command_Name
+     (Ctx  : in out Execution_Context;
+      Name : String)
+   is
+   begin
+      Ctx.Command_Name := Ops.To_Unbounded_String (Name);
+   end Set_Command_Name;
 
    procedure Clear_Error
      (Ctx : in out Execution_Context)

@@ -261,6 +261,46 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Get_Exit_Code (Context) = 42, "Exit code should be 42");
    end Test_Context_State_Accessors;
 
+   procedure Test_Context_Command_Name (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      --  Initially empty
+      Assert (Ctx.Get_Command_Name (Context) = "",
+              "Initial command name should be empty");
+
+      --  Test set/get command name
+      Ctx.Set_Command_Name (Context, "test-command");
+      Assert (Ctx.Get_Command_Name (Context) = "test-command",
+              "Command name should be 'test-command'");
+
+      --  Test update
+      Ctx.Set_Command_Name (Context, "new-command");
+      Assert (Ctx.Get_Command_Name (Context) = "new-command",
+              "Command name should be updated to 'new-command'");
+   end Test_Context_Command_Name;
+
+   procedure Test_Set_Exit_Code (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      --  Initially zero
+      Assert (Ctx.Get_Exit_Code (Context) = 0,
+              "Initial exit code should be 0");
+
+      --  Test set exit code without requesting exit
+      Ctx.Set_Exit_Code (Context, 5);
+      Assert (Ctx.Get_Exit_Code (Context) = 5,
+              "Exit code should be 5");
+      Assert (not Ctx.Should_Exit (Context),
+              "Set_Exit_Code should not set Should_Exit");
+
+      --  Test negative exit code
+      Ctx.Set_Exit_Code (Context, -1);
+      Assert (Ctx.Get_Exit_Code (Context) = -1,
+              "Exit code should allow negative values");
+   end Test_Set_Exit_Code;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Argument Access
    ---------------------------------------------------------------------------
@@ -962,6 +1002,10 @@ package body Aclida_Execution_Tests is
         ("Test_Create_Context_With_Command", Test_Create_Context_With_Command'Access));
       S.Add_Test (Caller.Create
         ("Test_Context_State_Accessors", Test_Context_State_Accessors'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Context_Command_Name", Test_Context_Command_Name'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Set_Exit_Code", Test_Set_Exit_Code'Access));
 
       --  Argument access tests
       S.Add_Test (Caller.Create

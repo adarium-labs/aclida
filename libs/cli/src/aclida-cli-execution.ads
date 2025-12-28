@@ -69,7 +69,24 @@ package Aclida.CLI.Execution with SPARK_Mode is
    --  Command handler procedure type.
    --  Handlers receive the execution context and may modify it to set
    --  error state, request exit, or update metadata.
+   --
+   --  Signature: access procedure (Context : in out Execution_Context)
+   --
+   --  Example usage:
+   --    procedure My_Handler (Context : in out Ctx.Execution_Context) is
+   --    begin
+   --       --  Access parsed arguments
+   --       if Ctx.Get_Flag (Context, "verbose") then
+   --          Put_Line ("Verbose mode enabled");
+   --       end if;
+   --    end My_Handler;
+   --
+   --    Set_Handler (Root, My_Handler'Access);
    type Handler_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+
+   --  Command_Handler is the preferred public name for handler procedures.
+   --  Use this type when registering handlers with Set_Handler.
+   subtype Command_Handler is Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Hook Types
