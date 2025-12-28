@@ -10,23 +10,30 @@
 --
 --  @description
 --  This package provides the common infrastructure for scalar types with
---  constraints (ranges, bounds). Child packages implement specific type
---  categories:
+--  constraints (ranges, bounds). Child packages include:
 --
---  - Integers: Types defined with `type T is range Lo .. Hi`
---  - Floats: Types defined with `type T is digits D` (Phase 4)
---  - Fixed: Types defined with `type T is delta D` (Phase 4)
---  - Modular: Types defined with `type T is mod M` (Phase 4)
+--    - Integers: Types defined with `type T is range Lo .. Hi`
+--    - Floats: Types defined with `type T is digits D`
+--    - Fixed_Point: Types defined with `type T is delta D`
+--    - Modular: Types defined with `type T is mod M`
+--    - Enumerations: Enumeration types
 --
 --  All constrained types share:
---  - Automatic range validation based on type constraints
---  - Custom validator support via access-to-function pattern
---  - Value storage using SPARK-compatible bounded vectors
+--  - Polymorphic Argument_Access return type for uniform handling
+--  - Automatic constraint validation based on type bounds
+--  - Custom validator support via argument-level validators
 --  - Parsing results using Aclida.Results pattern
+--  - Integration with automatic help generation
 
-package Aclida.CLI.Types.Constrained with SPARK_Mode is
+with Aclida.CLI.Arguments;
 
-   --  This package is a namespace for constrained type children.
-   --  See child packages for type-specific implementations.
+package Aclida.CLI.Types.Constrained is
+
+   ---------------------------------------------------------------------------
+   --  Re-exports from Arguments for convenience
+   ---------------------------------------------------------------------------
+
+   subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
+   subtype Flag_Access is Aclida.CLI.Arguments.Flag_Access;
 
 end Aclida.CLI.Types.Constrained;

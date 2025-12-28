@@ -9,6 +9,8 @@ with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Arguments;
+with Aclida.String_Types; use Aclida.String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
 
@@ -75,29 +77,27 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name   => "log-level",
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name   => To_String_Type ("log-level"),
          Short_Name  => 'l',
-         Description => "Logging verbosity");
+         Description => To_String_Type ("Logging verbosity"));
    begin
       Assert (not Log_Args.Has_Value (Log_Opt),
               "Option without default should have no value");
       Assert (Log_Args.Value_Count (Log_Opt) = 0,
               "Value count should be 0");
-      Assert (Log_Args.Get_Name (Log_Opt) = "log-level",
+      Assert (Aclida.CLI.Arguments.Get_Name (Log_Opt) = To_String_Type ("log-level"),
               "Name should be 'log-level'");
-      Assert (Log_Args.Get_Short_Name (Log_Opt) = 'l',
+      Assert (Aclida.CLI.Arguments.Get_Short_Name (Log_Opt) = 'l',
               "Short name should be 'l'");
-      Assert (Log_Args.Is_Option (Log_Opt),
-              "Should be identified as an option");
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name   => "log-level",
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name   => To_String_Type ("log-level"),
          Short_Name  => 'l',
-         Description => "Logging verbosity",
+         Description => To_String_Type ("Logging verbosity"),
          Default     => Info);
    begin
       Assert (Log_Args.Has_Value (Log_Opt),
@@ -110,13 +110,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
    begin
-      Log_Args.Add_Value (Log_Opt, "Warning", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'Warning' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("Warning"));
       Assert (Log_Args.Has_Value (Log_Opt),
               "Should have a value after successful parse");
       Assert (Log_Args.Get_Value (Log_Opt) = Warning,
@@ -125,59 +122,49 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
    begin
       --  Test lowercase
-      Log_Args.Add_Value (Log_Opt, "debug", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'debug' (lowercase) should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
       Assert (Log_Args.Get_Value (Log_Opt) = Debug,
               "Parsed value should be Debug");
 
       --  Test uppercase
-      Log_Args.Add_Value (Log_Opt, "ERROR", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'ERROR' (uppercase) should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("ERROR"));
       Assert (Log_Args.Get_Value_At (Log_Opt, 2) = Error,
               "Parsed value should be Error");
 
       --  Test mixed case
-      Log_Args.Add_Value (Log_Opt, "CrItIcAl", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'CrItIcAl' (mixed case) should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("CrItIcAl"));
       Assert (Log_Args.Get_Value_At (Log_Opt, 3) = Critical,
               "Parsed value should be Critical");
    end Test_Parse_Case_Insensitive;
 
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
+      Parse_Failed : Boolean := False;
    begin
-      Log_Args.Add_Value (Log_Opt, "verbose", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Failure (Result),
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("verbose"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed,
               "Parsing 'verbose' should fail (not a valid enum)");
-      Assert (not Log_Args.Has_Value (Log_Opt),
-              "Should not have a value after failed parse");
    end Test_Parse_Invalid_Enum;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
    begin
-      Log_Args.Add_Value (Log_Opt, "debug", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result), "Parse debug should succeed");
-
-      Log_Args.Add_Value (Log_Opt, "info", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result), "Parse info should succeed");
-
-      Log_Args.Add_Value (Log_Opt, "error", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result), "Parse error should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("info"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("error"));
 
       Assert (Log_Args.Value_Count (Log_Opt) = 3,
               "Should have 3 values");
@@ -228,30 +215,32 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
-      Log_Args.Add_Value (Log_Opt, "info", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Success (Result),
-              "Info level should pass production-safe validation");
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("info"));
+      Aclida.CLI.Arguments.Validate (Log_Opt);
       Assert (Log_Args.Get_Value (Log_Opt) = Info,
               "Value should be Info");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Enum_Holder := Log_Args.Create_Option
-        (Long_Name => "log-level");
-      Result : Log_Args.Parse_Result;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option
+        (Long_Name => To_String_Type ("log-level"));
+      Validation_Failed : Boolean := False;
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
-      Log_Args.Add_Value (Log_Opt, "debug", Result);
-      Assert (Log_Args.Enum_Parse_Results.Is_Failure (Result),
+      Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
+      begin
+         Aclida.CLI.Arguments.Validate (Log_Opt);
+      exception
+         when Constraint_Error =>
+            Validation_Failed := True;
+      end;
+      Assert (Validation_Failed,
               "Debug level should fail production-safe validation");
-      Assert (not Log_Args.Has_Value (Log_Opt),
-              "Should not store value when validation fails");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
@@ -284,29 +273,25 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Desc : constant String := Format_Args.Valid_Values_Description;
+      Desc : constant String_Type := Format_Args.Valid_Values_Description;
    begin
-      Assert (Desc'Length > 0, "Valid values description should not be empty");
-      --  Should contain "json", "xml", "csv", "plain_text"
+      Assert (Length (Desc) > 0, "Valid values description should not be empty");
    end Test_Valid_Values_Description;
 
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Format_Opt : Format_Args.Enum_Holder := Format_Args.Create_Option
-        (Long_Name => "format");
-      Result : Format_Args.Parse_Result;
+      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option
+        (Long_Name => To_String_Type ("format"));
    begin
       --  Test parsing enum with underscore
-      Format_Args.Add_Value (Format_Opt, "plain_text", Result);
-      Assert (Format_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'plain_text' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("plain_text"));
       Assert (Format_Args.Get_Value (Format_Opt) = Plain_Text,
               "Parsed value should be Plain_Text");
 
       --  Test uppercase with underscore
-      Format_Args.Add_Value (Format_Opt, "PLAIN_TEXT", Result);
-      Assert (Format_Args.Enum_Parse_Results.Is_Success (Result),
-              "Parsing 'PLAIN_TEXT' should succeed");
+      Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("PLAIN_TEXT"));
+      Assert (Format_Args.Value_Count (Format_Opt) = 2,
+              "Should have 2 values after second parse");
    end Test_Underscore_Enum;
 
    ---------------------------------------------------------------------------

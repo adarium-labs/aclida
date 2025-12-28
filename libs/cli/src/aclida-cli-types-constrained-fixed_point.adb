@@ -1,289 +1,505 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Types.Constrained.Fixed_Point - Fixed-Point Type Arguments (Body)
+--  Aclida.CLI.Types.Constrained.Fixed_Point - Implementation
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
+with Ada.Containers;
 with Aclida.Conversion;
+with Aclida.Errors;
 
-package body Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode is
+package body Aclida.CLI.Types.Constrained.Fixed_Point is
+
+   use type Ada.Containers.Count_Type;
 
    --  Instantiate Vaton's generic fixed-point converter for our type
    package Fixed_Conv is new Aclida.Conversion.Fixed_Point_Conversion
      (Fixed_Type => T);
 
-   --  Internal: Apply all validators (Type_Validator + instance validators)
+   ---------------------------------------------------------------------------
+   --  Internal: Apply all validators
+   ---------------------------------------------------------------------------
+
    function Apply_Validators
-     (Holder : Fixed_Holder;
-      Value  : T) return Validation_Result
+     (Arg   : access Fixed_Argument'Class;
+      Value : T) return Validation_Result
    is
-      Result : Validation_Result;
    begin
       --  First apply the type-level validator if set
-      if Holder.Type_Validator /= null then
-         Result := Holder.Type_Validator (Value);
-         if Validation_Results.Is_Failure (Result) then
-            return Result;
-         end if;
-      end if;
-
-      --  Then apply instance validators in order
-      for I in 1 .. Holder.Validator_Count loop
-         if Holder.Validators (I) /= null then
-            Result := Holder.Validators (I) (Value);
+      if Arg.Type_Validator /= null then
+         declare
+            Result : constant Validation_Result := Arg.Type_Validator (Value);
+         begin
             if Validation_Results.Is_Failure (Result) then
                return Result;
             end if;
-         end if;
+         end;
+      end if;
+
+      --  Then apply instance validators in order
+      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
+         declare
+            Validator : constant Validator_Function :=
+              Validator_Vectors.Element (Arg.Validators, I);
+            Result : constant Validation_Result := Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
       end loop;
 
       return Validation_Success;
    end Apply_Validators;
+
+   function Apply_Validators_Option
+     (Arg   : access Fixed_Option'Class;
+      Value : T) return Validation_Result
+   is
+   begin
+      if Arg.Type_Validator /= null then
+         declare
+            Result : constant Validation_Result := Arg.Type_Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end if;
+
+      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
+         declare
+            Validator : constant Validator_Function :=
+              Validator_Vectors.Element (Arg.Validators, I);
+            Result : constant Validation_Result := Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end loop;
+
+      return Validation_Success;
+   end Apply_Validators_Option;
 
    ---------------------------------------------------------------------------
    --  Argument/Option Creation
    ---------------------------------------------------------------------------
 
    function Create_Argument
-     (Name        : String;
-      Description : String := "";
-      Required    : Boolean := True) return Fixed_Holder
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
    is
-      Holder : Fixed_Holder (Value_Capacity => Default_Value_Capacity);
-      Name_Len : constant Natural := Natural'Min (Name'Length, Max_Name_Length);
-      Desc_Len : constant Natural := Natural'Min (Description'Length, Max_Description_Length);
+      Result : constant Fixed_Argument_Access := new Fixed_Argument;
    begin
-      Holder.Name (1 .. Name_Len) := Name (Name'First .. Name'First + Name_Len - 1);
-      Holder.Name_Length := Name_Len;
-      Holder.Description (1 .. Desc_Len) := Description (Description'First .. Description'First + Desc_Len - 1);
-      Holder.Description_Len := Desc_Len;
-      Holder.Is_Opt := False;
-      Holder.Required := Required;
-      return Holder;
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      return Argument_Access (Result);
    end Create_Argument;
 
    function Create_Argument
-     (Name        : String;
-      Description : String := "";
-      Required    : Boolean := True;
-      Default     : T) return Fixed_Holder
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Required_Single_Arity;
+      Default     : T) return Argument_Access
    is
-      Holder : Fixed_Holder := Create_Argument (Name, Description, Required);
+      Result : constant Fixed_Argument_Access := new Fixed_Argument;
    begin
-      Value_Vectors.Append (Holder.Values, Default);
-      return Holder;
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Value_Vectors.Append (Result.Default_Values, Default);
+      return Argument_Access (Result);
    end Create_Argument;
 
    function Create_Option
-     (Long_Name   : String;
+     (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
-      Description : String := "";
-      Required    : Boolean := False) return Fixed_Holder
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
    is
-      Holder : Fixed_Holder (Value_Capacity => Default_Value_Capacity);
-      Name_Len : constant Natural := Natural'Min (Long_Name'Length, Max_Name_Length);
-      Desc_Len : constant Natural := Natural'Min (Description'Length, Max_Description_Length);
+      Result : constant Fixed_Option_Access := new Fixed_Option;
    begin
-      Holder.Name (1 .. Name_Len) := Long_Name (Long_Name'First .. Long_Name'First + Name_Len - 1);
-      Holder.Name_Length := Name_Len;
-      Holder.Description (1 .. Desc_Len) := Description (Description'First .. Description'First + Desc_Len - 1);
-      Holder.Description_Len := Desc_Len;
-      Holder.Short_Name := Short_Name;
-      Holder.Is_Opt := True;
-      Holder.Required := Required;
-      return Holder;
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      return Argument_Access (Result);
    end Create_Option;
 
    function Create_Option
-     (Long_Name   : String;
+     (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
-      Description : String := "";
-      Required    : Boolean := False;
-      Default     : T) return Fixed_Holder
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Optional_Single_Arity;
+      Default     : T) return Argument_Access
    is
-      Holder : Fixed_Holder := Create_Option (Long_Name, Short_Name, Description, Required);
+      Result : constant Fixed_Option_Access := new Fixed_Option;
    begin
-      Value_Vectors.Append (Holder.Values, Default);
-      return Holder;
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Value_Vectors.Append (Result.Default_Values, Default);
+      return Argument_Access (Result);
    end Create_Option;
 
    ---------------------------------------------------------------------------
-   --  Value Access
+   --  Typed Value Access
    ---------------------------------------------------------------------------
 
-   function Has_Value (Holder : Fixed_Holder) return Boolean is
+   function Has_Value (Arg : Argument_Access) return Boolean is
    begin
-      return not Value_Vectors.Is_Empty (Holder.Values);
+      if Arg.all in Fixed_Argument'Class then
+         declare
+            Fix_Arg : Fixed_Argument'Class renames
+              Fixed_Argument'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (Fix_Arg.Typed_Values) > 0
+              or else Value_Vectors.Length (Fix_Arg.Default_Values) > 0;
+         end;
+      elsif Arg.all in Fixed_Option'Class then
+         declare
+            Fix_Opt : Fixed_Option'Class renames
+              Fixed_Option'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (Fix_Opt.Typed_Values) > 0
+              or else Value_Vectors.Length (Fix_Opt.Default_Values) > 0;
+         end;
+      else
+         return False;
+      end if;
    end Has_Value;
 
-   function Value_Count (Holder : Fixed_Holder) return Natural is
+   function Value_Count (Arg : Argument_Access) return Natural is
    begin
-      return Natural (Value_Vectors.Length (Holder.Values));
+      if Arg.all in Fixed_Argument'Class then
+         declare
+            Fix_Arg : Fixed_Argument'Class renames
+              Fixed_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (Fix_Arg.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (Fix_Arg.Default_Values));
+            end if;
+         end;
+      elsif Arg.all in Fixed_Option'Class then
+         declare
+            Fix_Opt : Fixed_Option'Class renames
+              Fixed_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (Fix_Opt.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (Fix_Opt.Default_Values));
+            end if;
+         end;
+      else
+         return 0;
+      end if;
    end Value_Count;
 
-   function Get_Value (Holder : Fixed_Holder) return T is
+   function Get_Value (Arg : Argument_Access) return T is
    begin
-      return Value_Vectors.Element (Holder.Values, 1);
+      if Arg.all in Fixed_Argument'Class then
+         declare
+            Fix_Arg : Fixed_Argument'Class renames
+              Fixed_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (Fix_Arg.Typed_Values);
+            else
+               return Value_Vectors.First_Element (Fix_Arg.Default_Values);
+            end if;
+         end;
+      elsif Arg.all in Fixed_Option'Class then
+         declare
+            Fix_Opt : Fixed_Option'Class renames
+              Fixed_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (Fix_Opt.Typed_Values);
+            else
+               return Value_Vectors.First_Element (Fix_Opt.Default_Values);
+            end if;
+         end;
+      else
+         raise Constraint_Error with "Not a fixed-point argument";
+      end if;
    end Get_Value;
 
-   function Get_Values (Holder : Fixed_Holder) return Value_Vector is
+   function Get_Values (Arg : Argument_Access) return Value_Vector is
    begin
-      return Holder.Values;
+      if Arg.all in Fixed_Argument'Class then
+         declare
+            Fix_Arg : Fixed_Argument'Class renames
+              Fixed_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
+               return Fix_Arg.Typed_Values;
+            else
+               return Fix_Arg.Default_Values;
+            end if;
+         end;
+      elsif Arg.all in Fixed_Option'Class then
+         declare
+            Fix_Opt : Fixed_Option'Class renames
+              Fixed_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
+               return Fix_Opt.Typed_Values;
+            else
+               return Fix_Opt.Default_Values;
+            end if;
+         end;
+      else
+         return Value_Vectors.Empty_Vector;
+      end if;
    end Get_Values;
 
-   function Get_Value_At (Holder : Fixed_Holder; Index : Positive) return T is
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return T is
+      Values : constant Value_Vector := Get_Values (Arg);
    begin
-      return Value_Vectors.Element (Holder.Values, Index);
+      return Value_Vectors.Element (Values, Index);
    end Get_Value_At;
 
    ---------------------------------------------------------------------------
-   --  Validation and Parsing
-   ---------------------------------------------------------------------------
-
-   function Parse (Holder : Fixed_Holder; Input : String) return Parse_Result is
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result :=
-        Fixed_Conv.To_Fixed (Input);
-   begin
-      --  Check if conversion succeeded
-      if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         return Fixed_Parse_Results.Failure
-           ("Invalid fixed-point value: '" & Input & "'. " &
-            Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
-      end if;
-
-      --  Value is already range-checked by Fixed_Point_Conversion
-      declare
-         Parsed_Value : constant T := Fixed_Conv.Fixed_Results.Get_Value (Conv_Result);
-         Val_Result : constant Validation_Result := Apply_Validators (Holder, Parsed_Value);
-      begin
-         if Validation_Results.Is_Failure (Val_Result) then
-            return Fixed_Parse_Results.Failure
-              (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Val_Result)));
-         end if;
-
-         return Fixed_Parse_Results.Success (Parsed_Value);
-      end;
-   end Parse;
-
-   function Validate (Holder : Fixed_Holder; Value : T) return Validation_Result is
-   begin
-      return Apply_Validators (Holder, Value);
-   end Validate;
-
-   ---------------------------------------------------------------------------
-   --  Value Manipulation
-   ---------------------------------------------------------------------------
-
-   procedure Add_Value
-     (Holder : in out Fixed_Holder;
-      Input  : String;
-      Result : out Parse_Result)
-   is
-      Parse_Res : constant Parse_Result := Parse (Holder, Input);
-   begin
-      Result := Parse_Res;
-      if Fixed_Parse_Results.Is_Success (Parse_Res) then
-         Value_Vectors.Append (Holder.Values, Fixed_Parse_Results.Get_Value (Parse_Res));
-      end if;
-   end Add_Value;
-
-   procedure Add_Value
-     (Holder : in out Fixed_Holder;
-      Value  : T;
-      Result : out Validation_Result)
-   is
-      Val_Res : constant Validation_Result := Apply_Validators (Holder, Value);
-   begin
-      Result := Val_Res;
-      if Validation_Results.Is_Success (Val_Res) then
-         Value_Vectors.Append (Holder.Values, Value);
-      end if;
-   end Add_Value;
-
-   procedure Clear_Values (Holder : in out Fixed_Holder) is
-   begin
-      Value_Vectors.Clear (Holder.Values);
-   end Clear_Values;
-
-   ---------------------------------------------------------------------------
-   --  Custom Validator Registration
+   --  Validator Registration
    ---------------------------------------------------------------------------
 
    procedure Add_Validator
-     (Holder    : in out Fixed_Holder;
+     (Arg       : Argument_Access;
       Validator : not null Validator_Function)
    is
    begin
-      if Holder.Validator_Count < Max_Validators then
-         Holder.Validator_Count := Holder.Validator_Count + 1;
-         Holder.Validators (Holder.Validator_Count) := Validator;
+      if Arg.all in Fixed_Argument'Class then
+         Validator_Vectors.Append
+           (Fixed_Argument'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in Fixed_Option'Class then
+         Validator_Vectors.Append
+           (Fixed_Option'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 
    procedure Set_Type_Validator
-     (Holder    : in out Fixed_Holder;
+     (Arg       : Argument_Access;
       Validator : Type_Validator_Access)
    is
    begin
-      Holder.Type_Validator := Validator;
+      if Arg.all in Fixed_Argument'Class then
+         Fixed_Argument'Class (Arg.all).Type_Validator := Validator;
+      elsif Arg.all in Fixed_Option'Class then
+         Fixed_Option'Class (Arg.all).Type_Validator := Validator;
+      end if;
    end Set_Type_Validator;
-
-   ---------------------------------------------------------------------------
-   --  Metadata Access
-   ---------------------------------------------------------------------------
-
-   function Get_Name (Holder : Fixed_Holder) return String is
-   begin
-      return Holder.Name (1 .. Holder.Name_Length);
-   end Get_Name;
-
-   function Get_Description (Holder : Fixed_Holder) return String is
-   begin
-      return Holder.Description (1 .. Holder.Description_Len);
-   end Get_Description;
-
-   function Is_Required (Holder : Fixed_Holder) return Boolean is
-   begin
-      return Holder.Required;
-   end Is_Required;
-
-   function Get_Short_Name (Holder : Fixed_Holder) return Character is
-   begin
-      return Holder.Short_Name;
-   end Get_Short_Name;
-
-   function Is_Option (Holder : Fixed_Holder) return Boolean is
-   begin
-      return Holder.Is_Opt;
-   end Is_Option;
 
    ---------------------------------------------------------------------------
    --  Range Information
    ---------------------------------------------------------------------------
 
-   function Range_Description return String is
+   function Range_Description return String_Type is
       First_Img : constant String := T'First'Image;
       Last_Img  : constant String := T'Last'Image;
+      First_Start : Natural := First_Img'First;
+      Last_Start  : Natural := Last_Img'First;
    begin
-      --  Trim leading space from 'Image for positive numbers
+      --  Skip leading space from 'Image for positive numbers
       if First_Img (First_Img'First) = ' ' then
-         if Last_Img (Last_Img'First) = ' ' then
-            return First_Img (First_Img'First + 1 .. First_Img'Last) &
-                   " .. " &
-                   Last_Img (Last_Img'First + 1 .. Last_Img'Last);
-         else
-            return First_Img (First_Img'First + 1 .. First_Img'Last) &
-                   " .. " & Last_Img;
-         end if;
-      else
-         if Last_Img (Last_Img'First) = ' ' then
-            return First_Img & " .. " &
-                   Last_Img (Last_Img'First + 1 .. Last_Img'Last);
-         else
-            return First_Img & " .. " & Last_Img;
-         end if;
+         First_Start := First_Img'First + 1;
       end if;
+      if Last_Img (Last_Img'First) = ' ' then
+         Last_Start := Last_Img'First + 1;
+      end if;
+
+      return To_String_Type
+        (First_Img (First_Start .. First_Img'Last) &
+         " .. " &
+         Last_Img (Last_Start .. Last_Img'Last));
    end Range_Description;
+
+   ---------------------------------------------------------------------------
+   --  Fixed_Argument Overrides
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Is_Set (Arg : access Fixed_Argument) return Boolean is
+   begin
+      return Value_Vectors.Length (Arg.Typed_Values) > 0;
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String
+     (Arg   : in out Fixed_Argument;
+      Value : String_Type)
+   is
+      Input : constant String := To_Latin_1 (Value);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result :=
+        Fixed_Conv.To_Fixed (Input);
+   begin
+      --  Call parent to store string value
+      Aclida.CLI.Arguments.Add_Value_From_String
+        (Aclida.CLI.Arguments.Argument (Arg), Value);
+
+      --  Check if conversion succeeded
+      if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
+         raise Constraint_Error with
+           "Invalid fixed-point value: '" & Input & "'. " &
+           Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result));
+      end if;
+
+      --  Store typed value
+      Value_Vectors.Append (Arg.Typed_Values,
+        Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out Fixed_Argument) is
+   begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Argument (Arg));
+      Value_Vectors.Clear (Arg.Typed_Values);
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access Fixed_Argument) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result := Apply_Validators (Arg, Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               raise Constraint_Error with
+                 "Validation failed: " &
+                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+            end if;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description
+     (Arg : Fixed_Argument) return String_Type
+   is
+      pragma Unreferenced (Arg);
+   begin
+      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String
+     (Arg : access Fixed_Argument) return String_Type
+   is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         declare
+            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
+            Img : constant String := T'Image (Val);
+         begin
+            if Img (Img'First) = ' ' then
+               return To_String_Type (Img (Img'First + 1 .. Img'Last));
+            else
+               return To_String_Type (Img);
+            end if;
+         end;
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
+
+   ---------------------------------------------------------------------------
+   --  Fixed_Option Overrides
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Is_Set (Arg : access Fixed_Option) return Boolean is
+   begin
+      return Value_Vectors.Length (Arg.Typed_Values) > 0;
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String
+     (Arg   : in out Fixed_Option;
+      Value : String_Type)
+   is
+      Input : constant String := To_Latin_1 (Value);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result :=
+        Fixed_Conv.To_Fixed (Input);
+   begin
+      --  Call parent to store string value
+      Aclida.CLI.Arguments.Add_Value_From_String
+        (Aclida.CLI.Arguments.Option (Arg), Value);
+
+      if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
+         raise Constraint_Error with
+           "Invalid fixed-point value: '" & Input & "'. " &
+           Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result));
+      end if;
+
+      Value_Vectors.Append (Arg.Typed_Values,
+        Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out Fixed_Option) is
+   begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Option (Arg));
+      Value_Vectors.Clear (Arg.Typed_Values);
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access Fixed_Option) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result :=
+              Apply_Validators_Option (Arg, Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               raise Constraint_Error with
+                 "Validation failed: " &
+                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+            end if;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description
+     (Arg : Fixed_Option) return String_Type
+   is
+      pragma Unreferenced (Arg);
+   begin
+      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String
+     (Arg : access Fixed_Option) return String_Type
+   is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         declare
+            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
+            Img : constant String := T'Image (Val);
+         begin
+            if Img (Img'First) = ' ' then
+               return To_String_Type (Img (Img'First + 1 .. Img'Last));
+            else
+               return To_String_Type (Img);
+            end if;
+         end;
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;

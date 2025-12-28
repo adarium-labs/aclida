@@ -12,13 +12,12 @@
 --  @description
 --  This package provides a boilerplate-free API for creating floating-point
 --  arguments/options with automatic constraint validation. Given a user-
---  defined floating-point type (e.g., `type Temperature is digits 6 range
---  -273.15 .. 1_000_000.0`), this package:
+--  defined floating-point type, this package:
 --
 --  - Validates parsed values against the type's range constraints
 --  - Supports optional type-level and instance-level custom validators
---  - Stores multiple values using SPARK-compatible bounded vectors
---  - Returns results using the Aclida.Results pattern (no exceptions)
+--  - Stores multiple values using SPARK-compatible unbounded vectors
+--  - Returns Argument_Access for polymorphic command registration
 --
 --  Usage Example:
 --  --------------
@@ -27,58 +26,46 @@
 --     package Temp_Args is new Aclida.CLI.Types.Constrained.Floats
 --       (T => Temperature);
 --
---     Temp_Option : Temp_Args.Float_Holder := Temp_Args.Create_Option
---       (Long_Name   => "temperature",
+--     Temp_Option : Argument_Access := Temp_Args.Create_Option
+--       (Long_Name   => To_String_Type ("temperature"),
 --        Short_Name  => 't',
---        Description => "Temperature in Kelvin",
+--        Description => To_String_Type ("Temperature in Kelvin"),
 --        Default     => 293.15);
 --
---  Validation Flow:
---  ----------------
---  1. Parse string to Long_Float using Vaton (via Aclida.Conversion)
---  2. Check against T'Range constraints
---  3. Apply Type_Validator if provided in generic instantiation
---  4. Apply instance validators in registration order
---  5. Return Success with value or Failure with error message
---
 --  @see Aclida.CLI.Types for architecture overview
---  @see Aclida.Results for Result type pattern
---  @see Aclida.Conversion for Vaton integration
+--  @see Aclida.CLI.Arguments for polymorphic argument types
 
-with SPARK.Containers.Formal.Vectors;
+with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.String_Types; use Aclida.String_Types;
 
 generic
    --  The bounded floating-point type provided by the user.
    --  Range constraints are automatically used for validation.
    type T is digits <>;
-package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode is
+package Aclida.CLI.Types.Constrained.Floats is
 
    ---------------------------------------------------------------------------
-   --  Type-Level Validator
+   --  Re-exports for convenience
    ---------------------------------------------------------------------------
 
-   --  Optional type-level validator applied to all values of this type.
-   --  Set to null if no package-wide validation is needed.
-   --  This validator runs after range validation but before instance validators.
-   type Type_Validator_Access is access function (Value : T) return Validation_Result;
+   subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Value Vector Type
    ---------------------------------------------------------------------------
 
-   --  Internal vector package for storing multiple values
-   package Value_Vectors is new SPARK.Containers.Formal.Vectors
+   package Value_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type   => Positive,
       Element_Type => T);
 
    subtype Value_Vector is Value_Vectors.Vector;
-   subtype Capacity_Range is Value_Vectors.Capacity_Range;
 
    ---------------------------------------------------------------------------
    --  Parse Result Type
    ---------------------------------------------------------------------------
 
-   --  Parsing result type for this specific floating-point type
    package Float_Parse_Results is new Parse_Results (Value_Type => T);
    subtype Parse_Result is Float_Parse_Results.Result;
 
@@ -86,200 +73,183 @@ package Aclida.CLI.Types.Constrained.Floats with SPARK_Mode is
    --  Validator Types
    ---------------------------------------------------------------------------
 
-   --  Custom validator function type for instance-level validation.
-   --  Validators receive the value and can perform arbitrary checks.
+   --  Type-level validator applied to all values of this type.
+   type Type_Validator_Access is access function (Value : T) return Validation_Result;
+
+   --  Instance-level validator function type.
    type Validator_Function is access function (Value : T) return Validation_Result;
 
-   --  Internal array type for validator storage
-   type Validator_Array is array (Positive range <>) of Validator_Function;
-
    ---------------------------------------------------------------------------
-   --  Float Holder Type
+   --  Float Argument Type (extends Argument)
    ---------------------------------------------------------------------------
 
-   --  Holds floating-point argument state including values and validators.
-   --  This is the main type users interact with after creating arguments/options.
-   type Float_Holder (Value_Capacity : Capacity_Range) is private;
+   type Float_Argument is new Aclida.CLI.Arguments.Argument with private;
+   type Float_Argument_Access is access all Float_Argument'Class;
 
    ---------------------------------------------------------------------------
-   --  Argument/Option Creation
+   --  Float Option Type (extends Option)
+   ---------------------------------------------------------------------------
+
+   type Float_Option is new Aclida.CLI.Arguments.Option with private;
+   type Float_Option_Access is access all Float_Option'Class;
+
+   ---------------------------------------------------------------------------
+   --  Argument/Option Creation (returning polymorphic Argument_Access)
    ---------------------------------------------------------------------------
 
    --  Creates a floating-point argument (positional) with no default value.
    function Create_Argument
-     (Name        : String;
-      Description : String := "";
-      Required    : Boolean := True) return Float_Holder
-   with Post => not Has_Value (Create_Argument'Result);
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access;
 
    --  Creates a floating-point argument with a single default value.
    function Create_Argument
-     (Name        : String;
-      Description : String := "";
-      Required    : Boolean := True;
-      Default     : T) return Float_Holder
-   with Post => Has_Value (Create_Argument'Result);
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Required_Single_Arity;
+      Default     : T) return Argument_Access;
 
    --  Creates a floating-point option (named) with no default value.
    function Create_Option
-     (Long_Name   : String;
+     (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
-      Description : String := "";
-      Required    : Boolean := False) return Float_Holder
-   with Post => not Has_Value (Create_Option'Result);
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access;
 
    --  Creates a floating-point option with a single default value.
    function Create_Option
-     (Long_Name   : String;
+     (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
-      Description : String := "";
-      Required    : Boolean := False;
-      Default     : T) return Float_Holder
-   with Post => Has_Value (Create_Option'Result);
+      Description : String_Type := Empty_String;
+      Arity_In    : Aclida.CLI.Arity.Arity :=
+        Aclida.CLI.Arguments.Optional_Single_Arity;
+      Default     : T) return Argument_Access;
 
    ---------------------------------------------------------------------------
-   --  Value Access
+   --  Typed Value Access (for Argument_Access holding our types)
    ---------------------------------------------------------------------------
 
-   --  Returns True if the holder has at least one value.
-   function Has_Value (Holder : Float_Holder) return Boolean;
+   --  Returns True if the argument has at least one typed value.
+   function Has_Value (Arg : Argument_Access) return Boolean;
 
-   --  Returns the number of values stored.
-   function Value_Count (Holder : Float_Holder) return Natural;
+   --  Returns the number of typed values stored.
+   function Value_Count (Arg : Argument_Access) return Natural;
 
-   --  Gets the first (or only) value.
-   --  Precondition: Has_Value(Holder) must be True.
-   function Get_Value (Holder : Float_Holder) return T
-   with Pre => Has_Value (Holder);
+   --  Gets the first (or only) typed value.
+   function Get_Value (Arg : Argument_Access) return T
+   with Pre => Has_Value (Arg);
 
-   --  Gets all values as a vector.
-   function Get_Values (Holder : Float_Holder) return Value_Vector;
+   --  Gets all typed values as a vector.
+   function Get_Values (Arg : Argument_Access) return Value_Vector;
 
-   --  Gets a specific value by index (1-based).
-   --  Precondition: Index must be in range 1 .. Value_Count(Holder).
-   function Get_Value_At (Holder : Float_Holder; Index : Positive) return T
-   with Pre => Index <= Value_Count (Holder);
+   --  Gets a specific typed value by index (1-based).
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return T
+   with Pre => Index <= Value_Count (Arg);
 
    ---------------------------------------------------------------------------
-   --  Validation and Parsing
+   --  Validator Registration
    ---------------------------------------------------------------------------
 
-   --  Parses a string and validates it, returning a result.
-   --  This applies range validation, Type_Validator, and all instance validators.
-   function Parse (Holder : Float_Holder; Input : String) return Parse_Result;
-
-   --  Validates an already-parsed value.
-   --  Applies Type_Validator and all instance validators (not range check).
-   function Validate (Holder : Float_Holder; Value : T) return Validation_Result;
-
-   --  Validates a value against range constraints only.
-   --  Used internally but exposed for flexibility.
-   function In_Range (Value : T) return Boolean is (Value in T'First .. T'Last)
-   with Inline;
-
-   ---------------------------------------------------------------------------
-   --  Value Manipulation
-   ---------------------------------------------------------------------------
-
-   --  Parses, validates, and adds a value from string input.
-   --  Returns the result of parsing/validation.
-   procedure Add_Value
-     (Holder : in out Float_Holder;
-      Input  : String;
-      Result : out Parse_Result);
-
-   --  Adds a pre-validated value directly.
-   --  Applies instance validators but skips parsing.
-   procedure Add_Value
-     (Holder : in out Float_Holder;
-      Value  : T;
-      Result : out Validation_Result);
-
-   --  Clears all stored values.
-   procedure Clear_Values (Holder : in out Float_Holder);
-
-   ---------------------------------------------------------------------------
-   --  Custom Validator Registration
-   ---------------------------------------------------------------------------
-
-   --  Adds a custom validator to this holder.
-   --  Validators are applied in registration order during Parse/Validate.
-   --  Maximum of Max_Validators can be registered.
+   --  Adds a custom validator to this argument.
    procedure Add_Validator
-     (Holder    : in out Float_Holder;
+     (Arg       : Argument_Access;
       Validator : not null Validator_Function);
 
-   --  Sets the type-level validator for this holder.
-   --  The type validator runs before instance validators.
-   --  Setting to null disables type-level validation.
+   --  Sets the type-level validator.
    procedure Set_Type_Validator
-     (Holder    : in out Float_Holder;
+     (Arg       : Argument_Access;
       Validator : Type_Validator_Access);
-
-   ---------------------------------------------------------------------------
-   --  Metadata Access
-   ---------------------------------------------------------------------------
-
-   --  Returns the argument/option name.
-   function Get_Name (Holder : Float_Holder) return String;
-
-   --  Returns the description.
-   function Get_Description (Holder : Float_Holder) return String;
-
-   --  Returns True if this is a required argument/option.
-   function Is_Required (Holder : Float_Holder) return Boolean;
-
-   --  Returns the short name for options (NUL if none or if argument).
-   function Get_Short_Name (Holder : Float_Holder) return Character;
-
-   --  Returns True if this is an option (has long name with -- prefix).
-   function Is_Option (Holder : Float_Holder) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Range Information
    ---------------------------------------------------------------------------
 
    --  Returns the minimum valid value for this type.
-   function Min_Value return T is (T'First)
-   with Inline;
+   function Min_Value return T is (T'First) with Inline;
 
    --  Returns the maximum valid value for this type.
-   function Max_Value return T is (T'Last)
-   with Inline;
+   function Max_Value return T is (T'Last) with Inline;
 
-   --  Returns a human-readable range description (e.g., "-273.15..1000000.0").
-   function Range_Description return String;
+   --  Returns a human-readable range description.
+   function Range_Description return String_Type;
 
 private
 
-   --  Maximum length for names and descriptions
-   Max_Name_Length : constant := 64;
-   Max_Description_Length : constant := 256;
+   --  Maximum number of instance validators
+   Max_Validators : constant := 8;
 
-   subtype Name_String is String (1 .. Max_Name_Length);
-   subtype Description_String is String (1 .. Max_Description_Length);
+   package Validator_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type   => Positive,
+      Element_Type => Validator_Function);
 
-   type Validator_Array_Type is array (1 .. Max_Validators) of Validator_Function;
+   ---------------------------------------------------------------------------
+   --  Float_Argument Private Part
+   ---------------------------------------------------------------------------
 
-   type Float_Holder (Value_Capacity : Capacity_Range) is record
-      --  Metadata
-      Name             : Name_String := (others => ' ');
-      Name_Length      : Natural := 0;
-      Description      : Description_String := (others => ' ');
-      Description_Len  : Natural := 0;
-      Short_Name       : Character := Character'Val (0);
-      Is_Opt           : Boolean := False;
-      Required         : Boolean := True;
-
-      --  Values storage
-      Values           : Value_Vector (Capacity => Value_Capacity);
-
-      --  Type-level validator (set during package elaboration or creation)
-      Type_Validator   : Type_Validator_Access := null;
-
-      --  Instance validators
-      Validators       : Validator_Array_Type := (others => null);
-      Validator_Count  : Natural := 0;
+   type Float_Argument is new Aclida.CLI.Arguments.Argument with record
+      Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Type_Validator : Type_Validator_Access := null;
    end record;
+
+   overriding
+   function Is_Set (Arg : access Float_Argument) return Boolean;
+
+   overriding
+   procedure Add_Value_From_String
+     (Arg   : in out Float_Argument;
+      Value : String_Type);
+
+   overriding
+   procedure Reset (Arg : in out Float_Argument);
+
+   overriding
+   procedure Validate (Arg : access Float_Argument);
+
+   overriding
+   function Get_Allowed_Values_Description
+     (Arg : Float_Argument) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String
+     (Arg : access Float_Argument) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Float_Option Private Part
+   ---------------------------------------------------------------------------
+
+   type Float_Option is new Aclida.CLI.Arguments.Option with record
+      Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Type_Validator : Type_Validator_Access := null;
+   end record;
+
+   overriding
+   function Is_Set (Arg : access Float_Option) return Boolean;
+
+   overriding
+   procedure Add_Value_From_String
+     (Arg   : in out Float_Option;
+      Value : String_Type);
+
+   overriding
+   procedure Reset (Arg : in out Float_Option);
+
+   overriding
+   procedure Validate (Arg : access Float_Option);
+
+   overriding
+   function Get_Allowed_Values_Description
+     (Arg : Float_Option) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String
+     (Arg : access Float_Option) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Floats;
