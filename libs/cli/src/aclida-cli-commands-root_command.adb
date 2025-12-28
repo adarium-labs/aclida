@@ -11,16 +11,24 @@ with Aclida.Containers.String_Vectors;
 with Aclida.Standard_String_Operations;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
+with Aclida.CLI.Command.Options;
 
 package body Aclida.CLI.Commands.Root_Command is
 
    package Cmd renames Aclida.CLI.Command;
    package Exec renames Aclida.CLI.Execution;
    package Args renames Aclida.CLI.Arguments;
+
+   use type Exec.Command_Handler;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package AST renames Aclida.CLI.Parsing.AST;
    package Ctx renames Aclida.CLI.Context;
+   package Opt renames Aclida.CLI.Command.Options;
+
+   use type AST.AST_Node_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
 
    ---------------------------------------------------------------------------
@@ -55,7 +63,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function New_Root_Command
      (Name        : String_Type;
-      Description : String_Type := Empty_String) return Root_Command_Access
+      Description : String_Type := Empty_String;
+      Handler     : Exec.Command_Handler := null) return Root_Command_Access
    is
       Result : constant Root_Command_Access := new Root_Command;
       Root_Cmd : Cmd.Command;
@@ -75,6 +84,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Create execution engine
       Result.Engine := Exec.Create_Engine;
+
+      --  Register handler if provided
+      if Handler /= null then
+         Exec.Attach_Handler (Result.Engine, Root_Id, Handler);
+      end if;
 
       --  Create and store built-in flags
       Result.Help_Flag := Create_Help_Flag;
@@ -155,6 +169,44 @@ package body Aclida.CLI.Commands.Root_Command is
          Parent_Id => Root.Root_Id,
          Cmd       => Cmd,
          Child_Id  => Child_Id);
+   end Add_Subcommand;
+
+   procedure Add_Subcommand
+     (Root    : Root_Command_Access;
+      Cmd     : in out Aclida.CLI.Command.Command;
+      Handler : Exec.Command_Handler)
+   is
+      Child_Id : Aclida.CLI.Command.Command_Id;
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler for this subcommand
+      if Handler /= null then
+         Exec.Attach_Handler (Root.Engine, Child_Id, Handler);
+      end if;
+   end Add_Subcommand;
+
+   procedure Add_Subcommand
+     (Root     : Root_Command_Access;
+      Cmd      : in out Aclida.CLI.Command.Command;
+      Child_Id : out Aclida.CLI.Command.Command_Id;
+      Handler  : Exec.Command_Handler := null)
+   is
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler if provided
+      if Handler /= null then
+         Exec.Attach_Handler (Root.Engine, Child_Id, Handler);
+      end if;
    end Add_Subcommand;
 
    function Find_Subcommand
@@ -547,11 +599,87 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Resolved_Cmd_Id : constant Cmd.Command_Id :=
                     Cmd.Path_Leaf (Resolution.Path);
+                  Resolved_Cmd : constant Cmd.Command :=
+                    Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
+                  Resolved_Name : constant String := Cmd.Get_Name (Resolved_Cmd);
                   Context : Ctx.Execution_Context :=
                     Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                   Exec_Result : Exec.Execution_Result;
+                  Help_Requested : Boolean := False;
+                  Handler_Arg_Index : Positive := 1;
                begin
-                  --  Step 8: Execute command
+                  --  Set command name in context
+                  Ctx.Set_Command_Name (Context, Resolved_Name);
+
+                  --  Step 7.3: Populate positional arguments from parse tree
+                  --  Remaining_Args is the index of the first non-command arg
+                  --  in the parse tree. We add these to the context for handlers.
+                  if Resolution.Remaining_Args > 0 and then
+                     Resolution.Remaining_Args <= Parse_Result.Tree.Argument_Count
+                  then
+                     for I in Resolution.Remaining_Args ..
+                              Parse_Result.Tree.Argument_Count
+                     loop
+                        Ctx.Add_Argument
+                          (Ctx   => Context,
+                           Name  => "",  --  Positional args have no name
+                           Value => AST.Get_Argument (Parse_Result.Tree, I),
+                           Index => Handler_Arg_Index);
+                        Handler_Arg_Index := Handler_Arg_Index + 1;
+                     end loop;
+                  end if;
+
+                  --  Step 7.4: Populate flags from parse tree
+                  --  Iterate through AST nodes and add any flags to the context
+                  for I in AST.First_Index (Parse_Result.Tree.Nodes) ..
+                           AST.Last_Index (Parse_Result.Tree.Nodes)
+                  loop
+                     declare
+                        Node : constant AST.AST_Node :=
+                          AST.Element (Parse_Result.Tree.Nodes, I);
+                     begin
+                        if Node.Kind = AST.Node_Flag and then
+                           Node.Flag_Data.Present
+                        then
+                           declare
+                              Flag_Name : constant String :=
+                                AST.Get_Name (Node.Flag_Data);
+                              Ext_Opt : Opt.Extended_Option :=
+                                Opt.Make_Flag
+                                  (Short       => ASCII.NUL,
+                                   Long        => Flag_Name,
+                                   Description => "");
+                           begin
+                              Opt.Set_Present (Ext_Opt);
+                              Ctx.Add_Option (Context, Ext_Opt);
+                           end;
+                        end if;
+                     end;
+                  end loop;
+
+                  --  Step 7.5: Check if --help flag is set for this command
+                  --  (Skip this check if we're at root - already handled above)
+                  if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
+                     for I in 1 .. Arg_Count loop
+                        declare
+                           Arg : constant String := Ada.Command_Line.Argument (I);
+                        begin
+                           if Arg = "--help" or else Arg = "-h" then
+                              Help_Requested := True;
+                              exit;
+                           end if;
+                        end;
+                     end loop;
+
+                     if Help_Requested then
+                        --  Print help for the resolved subcommand and exit
+                        Ada.Text_IO.Put
+                          (Generate_Help (Root_Cmd, Resolved_Cmd_Id));
+                        return Exit_Success;
+                     end if;
+                  end if;
+
+                  --  Step 8: Execute command (handler dispatch)
                   Exec.Execute_Command
                     (Engine  => Root_Cmd.Engine,
                      Context => Context,

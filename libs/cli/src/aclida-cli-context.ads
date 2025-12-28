@@ -126,7 +126,8 @@ package Aclida.CLI.Context with SPARK_Mode is
    --  Full execution context passed to handlers
    type Execution_Context is record
       --  Command reference
-      Command_Id   : Cmd.Command_Id_Extended;  --  Resolved command
+      Command_Id   : Cmd.Command_Id_Extended;  --  Resolved command ID
+      Command_Name : Ops.Unbounded_String;     --  Resolved command name
       Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full path
 
       --  Parsed values
@@ -167,6 +168,10 @@ package Aclida.CLI.Context with SPARK_Mode is
    --  Get the resolved command ID
    function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended
    is (Ctx.Command_Id);
+
+   --  Get the resolved command name
+   function Get_Command_Name (Ctx : Execution_Context) return String
+   is (Ops.To_String (Ctx.Command_Name));
 
    --  Check if context has a command
    function Has_Command (Ctx : Execution_Context) return Boolean
@@ -337,10 +342,21 @@ package Aclida.CLI.Context with SPARK_Mode is
      (Ctx     : in out Execution_Context;
       Message : String);
 
-   --  Request exit with code
+   --  Request exit with code (sets Should_Exit = True)
    procedure Request_Exit
      (Ctx       : in out Execution_Context;
       Exit_Code : Integer := 0);
+
+   --  Set exit code without requesting exit.
+   --  Use this when handler completes but wants non-zero exit code.
+   procedure Set_Exit_Code
+     (Ctx       : in out Execution_Context;
+      Exit_Code : Integer);
+
+   --  Set the command name (for context population)
+   procedure Set_Command_Name
+     (Ctx  : in out Execution_Context;
+      Name : String);
 
    --  Clear error state
    procedure Clear_Error

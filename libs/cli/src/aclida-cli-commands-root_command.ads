@@ -79,10 +79,13 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Name Primary command name (application name)
    --  @param Description Brief description for help text
+   --  @param Handler Optional handler procedure invoked when command executes
    --  @return Access to newly created root command
    function New_Root_Command
      (Name        : String_Type;
-      Description : String_Type := Empty_String) return Root_Command_Access;
+      Description : String_Type := Empty_String;
+      Handler     : Aclida.CLI.Execution.Command_Handler := null)
+      return Root_Command_Access;
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -127,6 +130,30 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Subcommand
      (Root : Root_Command_Access;
       Cmd  : in out Aclida.CLI.Command.Command);
+
+   --  Add a subcommand with an optional handler.
+   --  This is the preferred way to add subcommands with handlers in one call.
+   --
+   --  @param Root The root command to add the subcommand to
+   --  @param Cmd The subcommand to add (modified to set parent)
+   --  @param Handler Optional handler procedure for this subcommand
+   procedure Add_Subcommand
+     (Root    : Root_Command_Access;
+      Cmd     : in out Aclida.CLI.Command.Command;
+      Handler : Aclida.CLI.Execution.Command_Handler);
+
+   --  Add a subcommand and return its Command_Id for advanced use.
+   --  Use this when you need to register hooks or middleware for the subcommand.
+   --
+   --  @param Root The root command to add the subcommand to
+   --  @param Cmd The subcommand to add (modified to set parent)
+   --  @param Child_Id Output: The assigned Command_Id for this subcommand
+   --  @param Handler Optional handler procedure for this subcommand
+   procedure Add_Subcommand
+     (Root     : Root_Command_Access;
+      Cmd      : in out Aclida.CLI.Command.Command;
+      Child_Id : out Aclida.CLI.Command.Command_Id;
+      Handler  : Aclida.CLI.Execution.Command_Handler := null);
 
    --  Find a subcommand by name (returns No_Command if not found)
    function Find_Subcommand
