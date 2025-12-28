@@ -7,10 +7,13 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
+with Aclida.String_Types;
 
 package body Aclida.CLI.Help with SPARK_Mode is
 
    use Ada.Strings.Unbounded;
+
+   package ST renames Aclida.String_Types;
    use type Cmd.Command_Id_Extended;
 
    LF : constant Character := Ada.Characters.Latin_1.LF;
@@ -256,6 +259,319 @@ package body Aclida.CLI.Help with SPARK_Mode is
       Result (1 .. Len) := Text (Text'First .. Text'First + Len - 1);
       return Result;
    end Pad_Right;
+
+   ---------------------------------------------------------------------------
+   --  Polymorphic Argument Formatting
+   ---------------------------------------------------------------------------
+
+   function Get_Arity_Description (Arity : Ari.Arity) return String is
+   begin
+      case Arity.Kind is
+         when Ari.Zero_Or_One =>
+            return "(optional)";
+
+         when Ari.Zero_Or_More =>
+            return "(optional, multiple values)";
+
+         when Ari.One_Or_More =>
+            return "(required, 1 or more values)";
+
+         when Ari.Exactly_N =>
+            if Arity.Exact_Count = 1 then
+               return "(required)";
+            else
+               return "(required, exactly" & Natural'Image (Arity.Exact_Count)
+                      & " values)";
+            end if;
+
+         when Ari.At_Least_N =>
+            if Arity.Min_Count = 1 then
+               return "(required, 1 or more values)";
+            else
+               return "(required, at least" & Natural'Image (Arity.Min_Count)
+                      & " values)";
+            end if;
+
+         when Ari.At_Most_N =>
+            if Arity.Max_Count = 0 then
+               return "";  --  Flag, no arity display needed
+            elsif Arity.Max_Count = 1 then
+               return "(optional)";
+            else
+               return "(optional, up to" & Natural'Image (Arity.Max_Count)
+                      & " values)";
+            end if;
+
+         when Ari.Range_N_M =>
+            if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
+               return "(optional)";
+            elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
+               return "(required)";
+            else
+               return "(required," & Natural'Image (Arity.Range_Min)
+                      & " to" & Natural'Image (Arity.Range_Max) & " values)";
+            end if;
+      end case;
+   end Get_Arity_Description;
+
+   function Format_Argument
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Default_Option_Width) return String
+   is
+      Result : Unbounded_String := Null_Unbounded_String;
+      Name   : constant String := ST.To_Latin_1 (Args.Get_Name (Arg));
+      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
+      Allowed : constant String :=
+        ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String :=
+        ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Arity  : constant Ari.Arity := Args.Get_Arity (Arg);
+      Arity_Desc : constant String := Get_Arity_Description (Arity);
+   begin
+      --  Build name column
+      Append (Result, "  <");
+      Append (Result, Name);
+      Append (Result, ">");
+
+      --  Pad and add description
+      declare
+         Name_Text : constant String := To_String (Result);
+      begin
+         if Name_Text'Length < Opt_Width then
+            Result := To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
+         else
+            Append (Result, String'(1 => LF));
+            Append (Result, String'(1 .. Opt_Width => ' '));
+         end if;
+      end;
+
+      --  Add description
+      Append (Result, Desc);
+
+      --  Add arity description
+      if Arity_Desc'Length > 0 then
+         Append (Result, " ");
+         Append (Result, Arity_Desc);
+      end if;
+
+      --  Add deprecation marker
+      if Args.Is_Deprecated (Arg) then
+         Append (Result, " (DEPRECATED)");
+         declare
+            Depr_Msg : constant String :=
+              ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+         begin
+            if Depr_Msg'Length > 0 then
+               Append (Result, String'(1 => LF));
+               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, Depr_Msg);
+            end if;
+         end;
+      end if;
+
+      --  Add allowed values on separate line when present
+      if Allowed'Length > 0 then
+         Append (Result, String'(1 => LF));
+         Append (Result, String'(1 .. Opt_Width => ' '));
+         Append (Result, "Allowed values: ");
+         Append (Result, Allowed);
+      end if;
+
+      --  Add default value
+      if Default_Val'Length > 0 then
+         Append (Result, " [default: ");
+         Append (Result, Default_Val);
+         Append (Result, "]");
+      end if;
+
+      Append (Result, String'(1 => LF));
+      return To_String (Result);
+   end Format_Argument;
+
+   function Format_Option_Or_Flag
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Default_Option_Width) return String
+   is
+      Result : Unbounded_String := Null_Unbounded_String;
+      Short  : constant Character := Args.Get_Short_Name (Arg);
+      Long   : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Arg));
+      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
+      Is_Flg : constant Boolean := Args.Is_Flag (Arg);
+      Allowed : constant String :=
+        ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String :=
+        ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Arity  : constant Ari.Arity := Args.Get_Arity (Arg);
+      Arity_Desc : constant String := Get_Arity_Description (Arity);
+
+      --  Check negation suppression for flags
+      No_Negation : constant Boolean :=
+        (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
+      Hide_Default : constant Boolean :=
+        (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
+   begin
+      --  Build option string: -s, --long or --[no-]long for negatable flags
+      Append (Result, "  ");
+      if Short /= Character'Val (0) then
+         Append (Result, "-");
+         Append (Result, String'(1 => Short));
+         if Long'Length > 0 then
+            Append (Result, ", ");
+         end if;
+      else
+         Append (Result, "    ");
+      end if;
+
+      if Long'Length > 0 then
+         if Is_Flg and then not No_Negation then
+            --  Negatable flag: --[no-]verbose
+            Append (Result, "--[no-]");
+         else
+            Append (Result, "--");
+         end if;
+         Append (Result, Long);
+      end if;
+
+      --  Add value placeholder if not a flag
+      if not Is_Flg then
+         if Allowed'Length > 0 then
+            Append (Result, " <");
+            Append (Result, Allowed);
+            Append (Result, ">");
+         else
+            Append (Result, " <VALUE>");
+         end if;
+      end if;
+
+      --  Pad and add description
+      declare
+         Opt_Text : constant String := To_String (Result);
+      begin
+         if Opt_Text'Length < Opt_Width then
+            Result := To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
+         else
+            Append (Result, String'(1 => LF));
+            Append (Result, String'(1 .. Opt_Width => ' '));
+         end if;
+      end;
+
+      --  Add description
+      Append (Result, Desc);
+
+      --  Add arity description (not for flags)
+      if not Is_Flg and then Arity_Desc'Length > 0 then
+         Append (Result, " ");
+         Append (Result, Arity_Desc);
+      end if;
+
+      --  Add deprecation marker
+      if Args.Is_Deprecated (Arg) then
+         Append (Result, " (DEPRECATED)");
+         declare
+            Depr_Msg : constant String :=
+              ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+         begin
+            if Depr_Msg'Length > 0 then
+               Append (Result, String'(1 => LF));
+               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, Depr_Msg);
+            end if;
+         end;
+      end if;
+
+      --  Add default value (unless hidden for flags)
+      if Default_Val'Length > 0 and then not Hide_Default then
+         Append (Result, " [default: ");
+         Append (Result, Default_Val);
+         Append (Result, "]");
+      end if;
+
+      Append (Result, String'(1 => LF));
+      return To_String (Result);
+   end Format_Option_Or_Flag;
+
+   function Format_Flag
+     (Flag_Arg  : Args.Flag_Access;
+      Opt_Width : Natural := Default_Option_Width) return String
+   is
+      Result : Unbounded_String := Null_Unbounded_String;
+      Short  : constant Character := Args.Get_Short_Name (Flag_Arg);
+      Long   : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
+      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description
+        (Args.Argument_Access (Flag_Arg)));
+      Default_Val : constant Boolean := Args.Get_Default_Value (Flag_Arg);
+
+      --  Check display control fields
+      No_Negation : constant Boolean :=
+        Args.Has_Negation_Suppressed (Flag_Arg);
+      Hide_Default : constant Boolean :=
+        Args.Has_Default_Value_Hidden (Flag_Arg);
+   begin
+      --  Build flag string: -s, --long or --[no-]long for negatable flags
+      Append (Result, "  ");
+      if Short /= Character'Val (0) then
+         Append (Result, "-");
+         Append (Result, String'(1 => Short));
+         if Long'Length > 0 then
+            Append (Result, ", ");
+         end if;
+      else
+         Append (Result, "    ");
+      end if;
+
+      if Long'Length > 0 then
+         if not No_Negation then
+            --  Negatable flag: --[no-]verbose
+            Append (Result, "--[no-]");
+         else
+            Append (Result, "--");
+         end if;
+         Append (Result, Long);
+      end if;
+
+      --  Pad and add description
+      declare
+         Opt_Text : constant String := To_String (Result);
+      begin
+         if Opt_Text'Length < Opt_Width then
+            Result := To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
+         else
+            Append (Result, String'(1 => LF));
+            Append (Result, String'(1 .. Opt_Width => ' '));
+         end if;
+      end;
+
+      --  Add description
+      Append (Result, Desc);
+
+      --  Add deprecation marker
+      if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
+         Append (Result, " (DEPRECATED)");
+         declare
+            Depr_Msg : constant String :=
+              ST.To_Latin_1 (Args.Get_Deprecation_Message
+                (Args.Argument_Access (Flag_Arg)));
+         begin
+            if Depr_Msg'Length > 0 then
+               Append (Result, String'(1 => LF));
+               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, Depr_Msg);
+            end if;
+         end;
+      end if;
+
+      --  Add default value (unless hidden)
+      if not Hide_Default then
+         if Default_Val then
+            Append (Result, " [default: enabled]");
+         else
+            Append (Result, " [default: disabled]");
+         end if;
+      end if;
+
+      Append (Result, String'(1 => LF));
+      return To_String (Result);
+   end Format_Flag;
 
    ---------------------------------------------------------------------------
    --  Section Extraction

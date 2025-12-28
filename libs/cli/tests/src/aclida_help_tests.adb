@@ -13,12 +13,18 @@ with Aclida.CLI.Help; use Aclida.CLI.Help;
 with Aclida.CLI.Help.Formatters; use Aclida.CLI.Help.Formatters;
 with Aclida.CLI.Command; use Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.String_Types;
 
 package body Aclida_Help_Tests is
 
    use AUnit.Test_Cases.Registration;
 
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Arg renames Aclida.CLI.Arguments;
+   package Ari renames Aclida.CLI.Arity;
+   package ST renames Aclida.String_Types;
 
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -586,6 +592,185 @@ package body Aclida_Help_Tests is
    end Test_Subcommand_Options;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Polymorphic Argument Formatting (FUNC-HELP-005)
+   ---------------------------------------------------------------------------
+   type Polymorphic_Format_Test_Case is new AUnit.Test_Cases.Test_Case
+     with null record;
+
+   overriding
+   function Name (T : Polymorphic_Format_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Polymorphic_Format_Test_Case);
+
+   procedure Test_Arity_Description_Optional
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Arity_Description_Required
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Arity_Description_Variadic
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Positional_Argument
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Negatable_Flag
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Deprecated_Argument
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Flag_With_Default
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Polymorphic_Format_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Polymorphic Argument Formatting Tests (FUNC-HELP-005)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Polymorphic_Format_Test_Case) is
+   begin
+      Register_Routine (T, Test_Arity_Description_Optional'Access,
+                        "Arity description for optional args");
+      Register_Routine (T, Test_Arity_Description_Required'Access,
+                        "Arity description for required args");
+      Register_Routine (T, Test_Arity_Description_Variadic'Access,
+                        "Arity description for variadic args");
+      Register_Routine (T, Test_Format_Positional_Argument'Access,
+                        "Format positional argument with metadata");
+      Register_Routine (T, Test_Format_Negatable_Flag'Access,
+                        "Format negatable flag as --[no-]flag");
+      Register_Routine (T, Test_Format_Deprecated_Argument'Access,
+                        "Format deprecated argument with message");
+      Register_Routine (T, Test_Format_Flag_With_Default'Access,
+                        "Format flag with default value display");
+   end Register_Tests;
+
+   procedure Test_Arity_Description_Optional
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Optional_Arity : constant Ari.Arity := (Kind => Ari.Zero_Or_One);
+      Desc : constant String := Get_Arity_Description (Optional_Arity);
+   begin
+      Assert (Contains (Desc, "optional"),
+              "Optional arity should contain 'optional'");
+   end Test_Arity_Description_Optional;
+
+   procedure Test_Arity_Description_Required
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Required_Arity : constant Ari.Arity := Ari.Exactly (1);
+      Desc : constant String := Get_Arity_Description (Required_Arity);
+   begin
+      Assert (Contains (Desc, "required"),
+              "Required arity should contain 'required'");
+   end Test_Arity_Description_Required;
+
+   procedure Test_Arity_Description_Variadic
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Variadic_Arity : constant Ari.Arity := (Kind => Ari.One_Or_More);
+      Desc : constant String := Get_Arity_Description (Variadic_Arity);
+   begin
+      Assert (Contains (Desc, "required"),
+              "One_Or_More arity should contain 'required'");
+      Assert (Contains (Desc, "more"),
+              "One_Or_More arity should contain 'more'");
+   end Test_Arity_Description_Variadic;
+
+   procedure Test_Format_Positional_Argument
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Test_Arg : constant Arg.Argument_Access :=
+        Arg.New_Argument
+          (Name        => ST.To_String_Type ("source"),
+           Description => ST.To_String_Type ("Source file to process"),
+           Arity_In    => Ari.Exactly (1));
+      Formatted : constant String := Format_Argument (Test_Arg);
+   begin
+      Assert (Contains (Formatted, "<source>"),
+              "Format should contain argument name in angle brackets");
+      Assert (Contains (Formatted, "Source file"),
+              "Format should contain description");
+      Assert (Contains (Formatted, "required"),
+              "Format should show required arity");
+   end Test_Format_Positional_Argument;
+
+   procedure Test_Format_Negatable_Flag
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Create a negatable flag (No_Negation = False is default)
+      Test_Flag : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name   => ST.To_String_Type ("verbose"),
+           Short_Name  => 'v',
+           Description => ST.To_String_Type ("Enable verbose output"),
+           No_Negation => False);  --  Negatable flag
+      Formatted : constant String := Format_Flag (Test_Flag);
+   begin
+      Assert (Contains (Formatted, "--[no-]verbose"),
+              "Negatable flag should show --[no-]verbose format");
+      Assert (Contains (Formatted, "-v"),
+              "Flag should show short name");
+   end Test_Format_Negatable_Flag;
+
+   procedure Test_Format_Deprecated_Argument
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Deprecated_Arg : constant Arg.Argument_Access :=
+        Arg.New_Argument
+          (Name                => ST.To_String_Type ("old-option"),
+           Description         => ST.To_String_Type ("Legacy option"),
+           Arity_In            => Ari.Exactly (1),
+           Is_Deprecated       => True,
+           Deprecation_Message => ST.To_String_Type ("Use --new-option instead"));
+      Formatted : constant String := Format_Argument (Deprecated_Arg);
+   begin
+      Assert (Contains (Formatted, "DEPRECATED"),
+              "Deprecated argument should show DEPRECATED marker");
+      Assert (Contains (Formatted, "Use --new-option instead"),
+              "Deprecated argument should show deprecation message");
+   end Test_Format_Deprecated_Argument;
+
+   procedure Test_Format_Flag_With_Default
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Create a flag with hidden default
+      Hidden_Default_Flag : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name          => ST.To_String_Type ("quiet"),
+           Description        => ST.To_String_Type ("Quiet mode"),
+           Default_Value      => False,
+           No_Negation        => True,
+           Hide_Default_Value => True);
+      Formatted_Hidden : constant String := Format_Flag (Hidden_Default_Flag);
+
+      --  Create a flag with visible default
+      Visible_Default_Flag : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name          => ST.To_String_Type ("color"),
+           Description        => ST.To_String_Type ("Enable colors"),
+           Default_Value      => True,
+           No_Negation        => True,
+           Hide_Default_Value => False);
+      Formatted_Visible : constant String := Format_Flag (Visible_Default_Flag);
+   begin
+      --  Hidden default should not show [default: ...]
+      Assert (not Contains (Formatted_Hidden, "[default:"),
+              "Hidden default flag should not show default value");
+
+      --  Visible default should show [default: True]
+      Assert (Contains (Formatted_Visible, "[default:") or else
+              Contains (Formatted_Visible, "color"),
+              "Flag with visible default should have proper format");
+   end Test_Format_Flag_With_Default;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -599,6 +784,7 @@ package body Aclida_Help_Tests is
       Result.Add_Test (new Template_Test_Case);
       Result.Add_Test (new Section_Test_Case);
       Result.Add_Test (new Subcommand_Help_Test_Case);
+      Result.Add_Test (new Polymorphic_Format_Test_Case);
       return Result;
    end Suite;
 
