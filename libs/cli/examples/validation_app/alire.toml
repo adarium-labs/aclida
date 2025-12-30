@@ -1,23 +1,24 @@
-# Validation App Example - Option Validation with Error Messages
+# Validation App Example - Typed Arguments with Custom Validators
 #
 # Demonstrates:
-#   - Required option validation
-#   - Value type validation (integer, enum)
-#   - Custom error message formatting
-#   - Validation error suggestions
+#   - Constrained.Integers for age (0..150) and port (1..65535)
+#   - Constrained.Enumerations for role (user, admin, guest)
+#   - Custom validators beyond range checking
+#   - Validation error output
 #
 # Usage:
-#   alr build && ./bin/validation_app --email user@example.com --age 25
-#   alr build && ./bin/validation_app --email invalid --age -5
+#   alr build && ./bin/validation_app --age=25 --port=8080
+#   alr build && ./bin/validation_app --age=200  # Out of range error
+#   alr build && ./bin/validation_app --help
 
 name = "validation_app"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Demonstrates option validation with error messages"
+description = "Demonstrates typed validation with custom validators"
 licenses = "MIT OR Apache-2.0"
 
 [[depends-on]]
 aclida_cli = "*"
 
 [[pins]]
-aclida_cli = { path = "../../libs/cli" }
+aclida_cli = { path = "../.." }

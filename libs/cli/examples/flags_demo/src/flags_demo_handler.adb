@@ -1,0 +1,63 @@
+-------------------------------------------------------------------------------
+--  Flags Demo Handler - Command Handler Implementation
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+with Ada.Text_IO;
+
+package body Flags_Demo_Handler is
+
+   package IO renames Ada.Text_IO;
+
+   procedure Handle_Flags (Context : in Out Ctx.Execution_Context) is
+      --  Access flags from the execution context
+      Verbose_Set : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+      Debug_Set   : constant Boolean := Ctx.Get_Flag (Context, "debug");
+      Force_Set   : constant Boolean := Ctx.Get_Flag (Context, "force");
+      Quiet_Set   : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+   begin
+      IO.Put_Line ("=== Flags Demo Output ===");
+      IO.New_Line;
+
+      --  Show verbose flag state (negatable: --verbose or --no-verbose)
+      IO.Put ("Verbose mode: ");
+      if Verbose_Set then
+         IO.Put_Line ("ENABLED");
+      else
+         IO.Put_Line ("disabled");
+      end if;
+
+      --  Show debug flag state (negatable: --debug or --no-debug)
+      IO.Put ("Debug mode:   ");
+      if Debug_Set then
+         IO.Put_Line ("ENABLED");
+      else
+         IO.Put_Line ("disabled");
+      end if;
+
+      --  Show force flag state (non-negatable: only --force)
+      IO.Put ("Force mode:   ");
+      if Force_Set then
+         IO.Put_Line ("ENABLED");
+      else
+         IO.Put_Line ("disabled");
+      end if;
+
+      --  Show quiet flag state (hidden default)
+      IO.Put ("Quiet mode:   ");
+      if Quiet_Set then
+         IO.Put_Line ("ENABLED");
+      else
+         IO.Put_Line ("disabled");
+      end if;
+
+      IO.New_Line;
+      IO.Put_Line ("Try: flags_demo --verbose --debug");
+      IO.Put_Line ("Try: flags_demo --no-verbose --force");
+      IO.Put_Line ("Try: flags_demo --help (to see flag definitions)");
+
+   end Handle_Flags;
+
+end Flags_Demo_Handler;

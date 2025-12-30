@@ -122,6 +122,28 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    ---------------------------------------------------------------------------
+   --  Flag and Option Management
+   ---------------------------------------------------------------------------
+
+   --  Add a custom flag to the root command.
+   --  The flag will appear in help output and be accessible via Get_Flag.
+   --
+   --  @param Root The root command
+   --  @param Flag The flag to add (from Arguments.New_Flag)
+   procedure Add_Flag
+     (Root : Root_Command_Access;
+      Flag : Aclida.CLI.Arguments.Flag_Access);
+
+   --  Add a custom option to the root command.
+   --  The option will appear in help output and be accessible via Get_Option.
+   --
+   --  @param Root The root command
+   --  @param Opt The option to add (from Arguments.New_Option or typed options)
+   procedure Add_Option
+     (Root : Root_Command_Access;
+      Opt  : Aclida.CLI.Arguments.Argument_Access);
+
+   ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------
 
@@ -289,6 +311,20 @@ private
       Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
+   --  Custom Argument Storage
+   ---------------------------------------------------------------------------
+
+   Max_Custom_Args : constant := 64;
+
+   type Argument_Access_Array is
+     array (Positive range <>) of Aclida.CLI.Arguments.Argument_Access;
+
+   type Custom_Args_Record is record
+      Args  : Argument_Access_Array (1 .. Max_Custom_Args);
+      Count : Natural := 0;
+   end record;
+
+   ---------------------------------------------------------------------------
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
 
@@ -301,6 +337,9 @@ private
       --  Built-in flags (stored for later access)
       Help_Flag    : Aclida.CLI.Arguments.Flag_Access;
       Version_Flag : Aclida.CLI.Arguments.Flag_Access;
+
+      --  Custom flags and options
+      Custom_Args  : Custom_Args_Record;
 
       --  Metadata
       Version      : String_Type := Empty_String;

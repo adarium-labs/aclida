@@ -1,0 +1,136 @@
+# Aclida CLI Examples
+
+This directory contains example applications demonstrating the Aclida CLI framework.
+
+## Examples Overview
+
+### 1. hello_world
+**Basic CLI application with Root_Command pattern**
+
+- Demonstrates: `Root_Command`, `Run()`, basic handler
+- Features: Automatic `--help` and `--version` flags
+
+```bash
+cd hello_world && alr build && ./bin/hello_world
+```
+
+### 2. flags_demo
+**Boolean flags with negation support**
+
+- Demonstrates: `Add_Flag`, negatable flags (`--[no-]verbose`)
+- Features: Custom flags registered on Root_Command
+
+```bash
+cd flags_demo && alr build && ./bin/flags_demo --verbose --debug
+```
+
+### 3. options_demo
+**Typed options with values**
+
+- Demonstrates: `Add_Option`, `Get_Option_Or`, typed values
+- Features: Port numbers, output formats, option validation
+
+```bash
+cd options_demo && alr build && ./bin/options_demo --port=8080 --format=json
+```
+
+### 4. subcommands_app
+**Handler-based command dispatch**
+
+- Demonstrates: `Add_Subcommand`, handler procedures, `Execution_Context`
+- Features: Config management (get/set/list) with automatic dispatch
+
+```bash
+cd subcommands_app && alr build && ./bin/subcommands_app get database.host
+```
+
+### 5. validation_app
+**Typed validation with custom validators**
+
+- Demonstrates: `Constrained.Integers`, `Constrained.Enumerations`, `Validation_Result`
+- Features: Age range (0..150), port range (1..65535), role enum validation
+
+```bash
+cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080
+```
+
+### 6. help_demo
+**Help system with automatic generation**
+
+- Demonstrates: Auto-generated help, custom options display
+- Features: Multiple output formats, custom help data
+
+```bash
+cd help_demo && alr build && ./bin/help_demo --help
+```
+
+### 7. git_like_app
+**Complex hierarchical command structure**
+
+- Demonstrates: Multi-level commands, positional arguments, global flags
+- Features: Git-like CLI (status, commit, branch, remote, stash)
+
+```bash
+cd git_like_app && alr build && ./bin/git_like_app status
+./bin/git_like_app commit --message="Initial commit"
+./bin/git_like_app remote add origin https://github.com/user/repo.git
+```
+
+### 8. package_manager_app
+**Production-like package manager CLI**
+
+- Demonstrates: Global options, subcommand-specific options, JSON output
+- Features: Package manager (install, remove, search, list, info, update)
+
+```bash
+cd package_manager_app && alr build && ./bin/pkg install aunit
+./bin/pkg search json --limit=5
+./bin/pkg list --installed
+```
+
+## API Patterns Demonstrated
+
+### Root_Command Pattern
+```ada
+App : constant Root.Root_Command_Access := Root.New_Root_Command
+  (Name        => To_String_Type ("myapp"),
+   Description => To_String_Type ("My application"),
+   Handler     => My_Handler'Access);
+
+Root.Set_Version (App, To_String_Type ("1.0.0"));
+Root.Add_Author (App, To_String_Type ("Author"));
+Root.Add_Flag (App, Args.New_Flag (...));
+Root.Add_Subcommand (App, My_Cmd, My_Handler'Access);
+Exit_Status := Root.Run (App);
+```
+
+### Handler Pattern
+```ada
+procedure Handle_Command (Context : in out Ctx.Execution_Context) is
+   Flag_Value : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+   Opt_Value  : constant String := Ctx.Get_Option_Or (Context, "port", "8080");
+   Arg_Count  : constant Natural := Ctx.Argument_Count (Context);
+begin
+   --  Handler implementation
+end Handle_Command;
+```
+
+### Subcommand Options (Old API)
+```ada
+Cmd.Add_Option (My_Cmd, Par.Def_Flag ('v', "verbose", "Description"));
+Cmd.Add_Option (My_Cmd, Par.Def_Option ('p', "port", True, "Description"));
+```
+
+## Building Examples
+
+Each example can be built independently:
+
+```bash
+cd <example_name>
+alr build
+./bin/<executable_name>
+```
+
+## License
+
+MIT OR Apache-2.0
