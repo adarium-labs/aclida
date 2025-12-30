@@ -1,13 +1,16 @@
-# Hello World Example - Simple Argument Parsing
+# Hello World Example - Minimal API Usage
 #
-# Demonstrates:
-#   - Direct mode command (no subcommands)
-#   - Positional argument parsing
-#   - Basic help generation
+# Demonstrates the minimal API pattern:
+#   - Root_Command with automatic --help/-h and --version/-V
+#   - Single handler for direct command execution
+#   - Positional argument with default via Argument_Count check
+#   - Run() as the unified entry point (no manual parsing)
 #
 # Usage:
-#   alr build && ./bin/hello_world Alice
-#   alr build && ./bin/hello_world --help
+#   alr build && ./bin/hello_world Alice      # "Hello, Alice!"
+#   alr build && ./bin/hello_world            # "Hello, World!" (default)
+#   alr build && ./bin/hello_world --help     # Shows help (automatic)
+#   alr build && ./bin/hello_world --version  # Shows version (automatic)
 
 name = "hello_world"
 version = "0.1.0-dev"
@@ -19,4 +22,4 @@ licenses = "MIT OR Apache-2.0"
 aclida_cli = "*"
 
 [[pins]]
-aclida_cli = { path = "../../libs/cli" }
+aclida_cli = { path = "../.." }

@@ -1,0 +1,23 @@
+-------------------------------------------------------------------------------
+--  Options Demo Handler - Command Handler for Options Demo Example
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+--
+--  This package provides the handler for the options_demo example,
+--  demonstrating typed option access in command handlers.
+--
+-------------------------------------------------------------------------------
+
+with Aclida.CLI.Context;
+
+package Options_Demo_Handler is
+
+   package Ctx renames Aclida.CLI.Context;
+
+   --  Handler for the root command
+   --  Displays the values of typed options (integer port, enum format)
+   procedure Handle_Options (Context : in Out Ctx.Execution_Context);
+
+end Options_Demo_Handler;

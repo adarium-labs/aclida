@@ -1,15 +1,17 @@
-# Subcommands App Example - Hierarchical Command Structure
+# Subcommands App Example - Handler-Based Command Dispatch
 #
-# Demonstrates:
-#   - Normal mode with subcommand resolution
-#   - Hierarchical parent-child command relationships
-#   - Multiple subcommands under one root
-#   - Subcommand-specific options
+# Demonstrates the HANDLER PATTERN for command dispatch:
+#   - Root_Command with automatic --help/-h and --version/-V
+#   - Add_Subcommand with handler registration
+#   - Get_Argument for positional args in handlers
+#   - Get_Flag for command-specific flags
+#   - Command-specific options (--all on list)
 #
 # Usage:
-#   alr build && ./bin/subcommands_app config get key_name
-#   alr build && ./bin/subcommands_app config set key_name value
-#   alr build && ./bin/subcommands_app config list --all
+#   alr build && ./bin/subcommands_app get database.host
+#   alr build && ./bin/subcommands_app set database.port 5432
+#   alr build && ./bin/subcommands_app list --all
+#   alr build && ./bin/subcommands_app --help
 
 name = "subcommands_app"
 version = "0.1.0-dev"

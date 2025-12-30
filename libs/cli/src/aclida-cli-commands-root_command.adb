@@ -155,6 +155,31 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Version_Flag;
 
    ---------------------------------------------------------------------------
+   --  Flag and Option Management
+   ---------------------------------------------------------------------------
+
+   procedure Add_Flag
+     (Root : Root_Command_Access;
+      Flag : Args.Flag_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           Args.Argument_Access (Flag);
+      end if;
+   end Add_Flag;
+
+   procedure Add_Option
+     (Root : Root_Command_Access;
+      Opt  : Args.Argument_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) := Opt;
+      end if;
+   end Add_Option;
+
+   ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------
 
@@ -445,6 +470,54 @@ package body Aclida.CLI.Commands.Root_Command is
       if Is_Root then
          Append (Result, "  -V, --version    Display version information and exit");
          Append (Result, LF);
+
+         --  Custom flags and options
+         for I in 1 .. Root_Cmd.Custom_Args.Count loop
+            declare
+               Arg : constant Args.Argument_Access :=
+                 Root_Cmd.Custom_Args.Args (I);
+               Long_Name : constant String :=
+                 To_Latin_1 (Args.Get_Name (Arg));
+               Short_Name : constant Character :=
+                 Args.Get_Short_Name (Arg);
+               Desc_Text : constant String :=
+                 To_Latin_1 (Args.Get_Description (Arg));
+               Name_Part : Unbounded_String := Null_Unbounded_String;
+            begin
+               --  Build the name display (e.g., "-v, --verbose" or "--verbose")
+               if Short_Name /= Character'Val (0) then
+                  Append (Name_Part, "-");
+                  Append (Name_Part, Short_Name);
+                  Append (Name_Part, ", ");
+               else
+                  Append (Name_Part, "    ");
+               end if;
+
+               --  Check for negatable flag
+               if Args.Is_Flag (Arg) and then
+                  not Args.Has_Negation_Suppressed (Arg)
+               then
+                  Append (Name_Part, "--[no-]");
+                  Append (Name_Part, Long_Name);
+               else
+                  Append (Name_Part, "--");
+                  Append (Name_Part, Long_Name);
+               end if;
+
+               --  Format output with padding
+               declare
+                  Name_Str : constant String := To_String (Name_Part);
+                  Padding : constant Natural :=
+                    (if Name_Str'Length < 16 then 16 - Name_Str'Length else 2);
+               begin
+                  Append (Result, "  ");
+                  Append (Result, Name_Str);
+                  Append (Result, String'(1 .. Padding => ' '));
+                  Append (Result, Desc_Text);
+                  Append (Result, LF);
+               end;
+            end;
+         end loop;
       end if;
 
       --  Subcommands section
@@ -629,8 +702,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      end loop;
                   end if;
 
-                  --  Step 7.4: Populate flags from parse tree
-                  --  Iterate through AST nodes and add any flags to the context
+                  --  Step 7.4: Populate flags and options from parse tree
+                  --  Iterate through AST nodes and add any flags/options to context
                   for I in AST.First_Index (Parse_Result.Tree.Nodes) ..
                            AST.Last_Index (Parse_Result.Tree.Nodes)
                   loop
@@ -651,6 +724,22 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Description => "");
                            begin
                               Opt.Set_Present (Ext_Opt);
+                              Ctx.Add_Option (Context, Ext_Opt);
+                           end;
+                        elsif Node.Kind = AST.Node_Option then
+                           --  Handle options with values
+                           declare
+                              Opt_Name : constant String :=
+                                AST.Get_Name (Node.Option_Data);
+                              Opt_Value : constant String :=
+                                AST.Get_Value (Node.Option_Data);
+                              Ext_Opt : Opt.Extended_Option :=
+                                Opt.Make_Long_Option
+                                  (Long        => Opt_Name,
+                                   Description => "");
+                           begin
+                              Opt.Set_Present (Ext_Opt);
+                              Opt.Add_Value (Ext_Opt, Opt_Value);
                               Ctx.Add_Option (Context, Ext_Opt);
                            end;
                         end if;

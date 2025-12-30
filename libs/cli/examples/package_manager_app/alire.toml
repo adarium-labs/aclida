@@ -21,4 +21,4 @@ licenses = "MIT OR Apache-2.0"
 aclida_cli = "*"
 
 [[pins]]
-aclida_cli = { path = "../../libs/cli" }
+aclida_cli = { path = "../.." }

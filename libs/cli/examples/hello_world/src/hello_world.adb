@@ -1,88 +1,77 @@
 -------------------------------------------------------------------------------
---  Hello World Example - Simple Argument Parsing with Aclida CLI
+--  Hello World Example - Minimal API Usage with Aclida CLI
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 --
---  This example demonstrates:
---    - Direct mode command (no subcommands, all args go to handler)
---    - Positional argument parsing
---    - Basic command creation and registry setup
---    - Simple handler implementation
---    - Help flag integration
+--  This example demonstrates the MINIMAL API pattern:
+--    - Root_Command with automatic --help/-h and --version/-V flags
+--    - Single handler for direct command execution
+--    - Positional argument with default value via Get_Argument_Or
+--    - Run() as the unified entry point (no manual parsing)
 --
 --  Usage:
 --    hello_world Alice           -> "Hello, Alice!"
---    hello_world --help          -> Shows help message
+--    hello_world --help          -> Shows help message (automatic)
+--    hello_world --version       -> Shows version (automatic)
 --    hello_world                 -> "Hello, World!" (default)
+--
+--  Key API Features Demonstrated:
+--    - New_Root_Command with handler
+--    - Set_Version for metadata
+--    - Run() handles parsing, help, version, and dispatch
 --
 -------------------------------------------------------------------------------
 
-with Ada.Text_IO;
 with Ada.Command_Line;
 
-with Aclida.CLI.Command;
-with Aclida.CLI.Context;
-with Aclida.CLI.Execution;
-with Aclida.CLI.Parsing.Parser;
-with Aclida.CLI.Help;
+with Aclida.String_Types;
+with Aclida.CLI.Commands.Root_Command;
+with Hello_World_Handler;
 
 procedure Hello_World is
 
-   package IO renames Ada.Text_IO;
-   package Cmd renames Aclida.CLI.Command;
-   package Ctx renames Aclida.CLI.Context;
-   package Exe renames Aclida.CLI.Execution;
-   package Par renames Aclida.CLI.Parsing.Parser;
-   package Hlp renames Aclida.CLI.Help;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Handler renames Hello_World_Handler;
 
-   Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-   Root_Id  : Cmd.Command_Id;
+   use Aclida.String_Types;
 
-   --  Create the root command in direct mode
-   Root_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("hello_world", "A simple greeting program");
+   ---------------------------------------------------------------------------
+   --  Create Root Command with Handler
+   ---------------------------------------------------------------------------
+
+   --  New_Root_Command provides:
+   --    - Automatic --help / -h flag
+   --    - Automatic --version / -V flag
+   --    - Handler dispatch via Run()
+   App : constant Root.Root_Command_Access := Root.New_Root_Command
+     (Name        => To_String_Type ("hello_world"),
+      Description => To_String_Type ("A simple greeting program"),
+      Handler     => Handler.Handle_Greet'Access);
+
+   Exit_Status : Root.Exit_Code;
 
 begin
-   --  Add help flag to the command
-   Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('h', "help", "Show this help message"));
-
-   --  Add the command to the registry
-   Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+   ---------------------------------------------------------------------------
+   --  Set Application Metadata
+   ---------------------------------------------------------------------------
+   Root.Set_Version (App, To_String_Type ("1.0.0"));
+   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    ---------------------------------------------------------------------------
-   --  Process Command Line Arguments
+   --  Run Application
+   --
+   --  Run() handles everything:
+   --    1. Parse command-line arguments
+   --    2. Handle --help (display help, exit)
+   --    3. Handle --version (display version, exit)
+   --    4. Populate execution context with arguments
+   --    5. Dispatch to handler
+   --    6. Return exit code
    ---------------------------------------------------------------------------
-
-   --  Check for --help flag first
-   if Ada.Command_Line.Argument_Count >= 1 then
-      declare
-         First_Arg : constant String := Ada.Command_Line.Argument (1);
-      begin
-         if First_Arg = "--help" or else First_Arg = "-h" then
-            --  Display help text using the Help system
-            declare
-               Help_Data : Hlp.Command_Help_Data := Hlp.Empty_Help_Data;
-            begin
-               --  Add usage examples to the help output
-               Hlp.Add_Example (Help_Data, "Greet Alice", "hello_world Alice");
-               Hlp.Add_Example (Help_Data, "Default greeting", "hello_world");
-
-               IO.Put_Line (Hlp.To_String (Hlp.Generate_Help
-                 (Registry, Root_Id, Hlp.Format_Terminal, Help_Data)));
-            end;
-            return;
-         end if;
-      end;
-   end if;
-
-   --  Simple direct execution without engine
-   --  (demonstrates basic argument access pattern)
-   if Ada.Command_Line.Argument_Count >= 1 then
-      IO.Put_Line ("Hello, " & Ada.Command_Line.Argument (1) & "!");
-   else
-      IO.Put_Line ("Hello, World!");
-   end if;
+   Exit_Status := Root.Run (App);
+   Ada.Command_Line.Set_Exit_Status
+     (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Hello_World;

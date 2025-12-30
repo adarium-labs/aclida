@@ -1,23 +1,25 @@
-# Flags Demo Example - Boolean and Negatable Flags
+# Flags Demo Example - Flag Types and Patterns
 #
 # Demonstrates:
-#   - Boolean flags (--verbose, -v)
-#   - Negatable flags (--color/--no-color)
-#   - Flag value access in handlers
-#   - Short and long flag forms
+#   - Negatable flags: --[no-]verbose, --[no-]debug (default behavior)
+#   - Non-negatable flags: --force (No_Negation => True)
+#   - Hidden default flags: --quiet (Hide_Default_Value => True)
+#   - Add_Flag to register flags on Root_Command
+#   - Get_Flag to access flag values in handler
 #
 # Usage:
-#   alr build && ./bin/flags_demo --verbose
-#   alr build && ./bin/flags_demo -v --debug --no-color
+#   alr build && ./bin/flags_demo --verbose --debug
+#   alr build && ./bin/flags_demo --no-verbose --force
+#   alr build && ./bin/flags_demo --help
 
 name = "flags_demo"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Demonstrates boolean and negatable flag parsing"
+description = "Demonstrates flag types and patterns with the new API"
 licenses = "MIT OR Apache-2.0"
 
 [[depends-on]]
 aclida_cli = "*"
 
 [[pins]]
-aclida_cli = { path = "../../libs/cli" }
+aclida_cli = { path = "../.." }

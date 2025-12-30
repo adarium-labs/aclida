@@ -30,13 +30,14 @@ with Ada.Command_Line;
 with Aclida.String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Parsing.Parser;
 with Subcommands_App_Handlers;
 
 procedure Subcommands_App is
 
-   package ST renames Aclida.String_Types;
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
+   package Par renames Aclida.CLI.Parsing.Parser;
    package Handlers renames Subcommands_App_Handlers;
 
    use Aclida.String_Types;
@@ -63,6 +64,13 @@ procedure Subcommands_App is
    Exit_Status : Root.Exit_Code;
 
 begin
+   ---------------------------------------------------------------------------
+   --  Add Command-Specific Options
+   ---------------------------------------------------------------------------
+   --  Add --all flag to list command
+   Cmd.Add_Option
+     (List_Cmd, Par.Def_Flag ('a', "all", "Show all values"));
+
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
