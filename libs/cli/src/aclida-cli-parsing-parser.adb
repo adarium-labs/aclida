@@ -389,6 +389,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
                   begin
                      if Opt_Def.Requires_Value then
                         --  Option requires value - look for it
+                        --  First check for --opt=value syntax (Option_Value token)
                         if Next_Is_Value (Tokens, Context.Current_Index) then
                            declare
                               Value_Token : constant Tok.Token :=
@@ -401,13 +402,30 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         else
-                           --  Missing required value
-                           Result.Status := Parse_Error;
-                           Result.Error_Message := Ops.To_Unbounded_String
-                             ("Option '" & Token_Value & "' requires a value");
-                           Result.Error_Position :=
-                             Natural (Context.Current_Index);
-                           return Result;
+                           --  Check for space-separated value (--opt value syntax)
+                           --  Next token must be Argument (not another option,
+                           --  delimiter, variadic separator, or end of input)
+                           declare
+                              Next_Tok : constant Tok.Token :=
+                                Peek_Next (Tokens, Context.Current_Index);
+                           begin
+                              if Next_Tok.Kind = Tok.Argument then
+                                 --  Consume argument as option value
+                                 AST.Add_Option (Result.Tree,
+                                   AST.Make_Option (Token_Value,
+                                                    Tok.Get_Value (Next_Tok),
+                                                    Is_Long));
+                                 Context.Current_Index := Context.Current_Index + 1;
+                              else
+                                 --  Missing required value
+                                 Result.Status := Parse_Error;
+                                 Result.Error_Message := Ops.To_Unbounded_String
+                                   ("Option '" & Token_Value & "' requires a value");
+                                 Result.Error_Position :=
+                                   Natural (Context.Current_Index);
+                                 return Result;
+                              end if;
+                           end;
                         end if;
                      else
                         --  Flag (no value required)
