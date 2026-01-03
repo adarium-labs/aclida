@@ -416,6 +416,236 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Missing_Value_Error;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Space-Separated Option Values (--opt value syntax)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Space_Separated_Long_Option (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port 3000");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Space-separated --port 3000 should succeed");
+         Assert (Result.Tree.Option_Count = 1,
+                 "Should have 1 option");
+         Assert (AST.Has_Option (Result.Tree, "port"),
+                 "Should have 'port' option");
+         Assert (AST.Get_Option_Value (Result.Tree, "port") = "3000",
+                 "Port value should be '3000'");
+      end;
+   end Test_Space_Separated_Long_Option;
+
+   procedure Test_Space_Separated_Short_Option (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("-o output.txt");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('o', "output", True, "Output file"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Space-separated -o output.txt should succeed");
+         Assert (Result.Tree.Option_Count = 1,
+                 "Should have 1 option");
+         Assert (AST.Get_Option_Value (Result.Tree, "o") = "output.txt",
+                 "Output value should be 'output.txt'");
+      end;
+   end Test_Space_Separated_Short_Option;
+
+   procedure Test_Space_Separated_Multiple_Options (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port 3000 --host localhost");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('h', "host", True, "Host name"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Multiple space-separated options should succeed");
+         Assert (Result.Tree.Option_Count = 2,
+                 "Should have 2 options");
+         Assert (AST.Get_Option_Value (Result.Tree, "port") = "3000",
+                 "Port value should be '3000'");
+         Assert (AST.Get_Option_Value (Result.Tree, "host") = "localhost",
+                 "Host value should be 'localhost'");
+      end;
+   end Test_Space_Separated_Multiple_Options;
+
+   procedure Test_Mixed_Equals_And_Space_Syntax (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port 3000 --name=test -v");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('n', "name", True, "Name"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Flag ('v', "verbose", "Verbose output"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Mixed equals and space syntax should succeed");
+         Assert (Result.Tree.Option_Count = 2,
+                 "Should have 2 options");
+         Assert (Result.Tree.Flag_Count = 1,
+                 "Should have 1 flag");
+         Assert (AST.Get_Option_Value (Result.Tree, "port") = "3000",
+                 "Port value should be '3000' (space syntax)");
+         Assert (AST.Get_Option_Value (Result.Tree, "name") = "test",
+                 "Name value should be 'test' (equals syntax)");
+         Assert (AST.Has_Flag (Result.Tree, "v"),
+                 "Should have verbose flag");
+      end;
+   end Test_Mixed_Equals_And_Space_Syntax;
+
+   procedure Test_Space_Sep_Option_Followed_By_Option (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port --verbose");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Flag ('v', "verbose", "Verbose output"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "--port followed by --verbose should fail (missing value)");
+      end;
+   end Test_Space_Sep_Option_Followed_By_Option;
+
+   procedure Test_Space_Sep_Option_At_End (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--verbose --port");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Flag ('v', "verbose", "Verbose output"));
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "--port at end of input should fail (missing value)");
+      end;
+   end Test_Space_Sep_Option_At_End;
+
+   procedure Test_Space_Sep_Option_Before_Delimiter (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port -- 3000");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "--port before -- delimiter should fail (missing value)");
+      end;
+   end Test_Space_Sep_Option_Before_Delimiter;
+
+   procedure Test_Space_Sep_Option_Before_Variadic_Sep (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--port ++ 3000");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('p', "port", True, "Port number"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result),
+                 "--port before ++ separator should fail (missing value)");
+      end;
+   end Test_Space_Sep_Option_Before_Variadic_Sep;
+
+   procedure Test_Space_Sep_With_Positional_Args (T : in Out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex.Tokenize ("--output result.txt input1.txt input2.txt");
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+      Par.Option_Vectors.Append (Options,
+        Par.Def_Option ('o', "output", True, "Output file"));
+
+      declare
+         Result : constant Par.Parse_Result :=
+           Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result),
+                 "Space-separated option with positional args should succeed");
+         Assert (Result.Tree.Option_Count = 1,
+                 "Should have 1 option");
+         Assert (AST.Get_Option_Value (Result.Tree, "output") = "result.txt",
+                 "Output value should be 'result.txt'");
+         Assert (Result.Tree.Argument_Count = 2,
+                 "Should have 2 positional arguments");
+         Assert (AST.Get_Argument (Result.Tree, 1) = "input1.txt",
+                 "First arg should be 'input1.txt'");
+         Assert (AST.Get_Argument (Result.Tree, 2) = "input2.txt",
+                 "Second arg should be 'input2.txt'");
+      end;
+   end Test_Space_Sep_With_Positional_Args;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Parse Tree Queries
    ---------------------------------------------------------------------------
 
@@ -543,6 +773,35 @@ package body Aclida_CLI_Parsing_Parser_Tests is
         ("Test_Unknown_Option_Error", Test_Unknown_Option_Error'Access));
       S.Add_Test (Caller.Create
         ("Test_Missing_Value_Error", Test_Missing_Value_Error'Access));
+
+      --  Space-separated option value tests (--opt value syntax)
+      S.Add_Test (Caller.Create
+        ("Test_Space_Separated_Long_Option",
+         Test_Space_Separated_Long_Option'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Separated_Short_Option",
+         Test_Space_Separated_Short_Option'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Separated_Multiple_Options",
+         Test_Space_Separated_Multiple_Options'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Mixed_Equals_And_Space_Syntax",
+         Test_Mixed_Equals_And_Space_Syntax'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Sep_Option_Followed_By_Option",
+         Test_Space_Sep_Option_Followed_By_Option'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Sep_Option_At_End",
+         Test_Space_Sep_Option_At_End'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Sep_Option_Before_Delimiter",
+         Test_Space_Sep_Option_Before_Delimiter'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Sep_Option_Before_Variadic_Sep",
+         Test_Space_Sep_Option_Before_Variadic_Sep'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Space_Sep_With_Positional_Args",
+         Test_Space_Sep_With_Positional_Args'Access));
 
       --  Parse tree query tests
       S.Add_Test (Caller.Create
