@@ -234,6 +234,50 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Subcommand;
 
+   ---------------------------------------------------------------------------
+   --  Nested Subcommand Management
+   ---------------------------------------------------------------------------
+
+   procedure Add_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Cmd       : in out Aclida.CLI.Command.Command;
+      Handler   : Exec.Command_Handler := null)
+   is
+      Child_Id : Aclida.CLI.Command.Command_Id;
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Parent_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler if provided
+      if Handler /= null then
+         Exec.Attach_Handler (Root.Engine, Child_Id, Handler);
+      end if;
+   end Add_Subcommand;
+
+   procedure Add_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Cmd       : in out Aclida.CLI.Command.Command;
+      Child_Id  : out Aclida.CLI.Command.Command_Id;
+      Handler   : Exec.Command_Handler := null)
+   is
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Parent_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler if provided
+      if Handler /= null then
+         Exec.Attach_Handler (Root.Engine, Child_Id, Handler);
+      end if;
+   end Add_Subcommand;
+
    function Find_Subcommand
      (Root : Root_Command_Access;
       Name : String_Type) return Cmd.Command_Id_Extended is
@@ -244,11 +288,32 @@ package body Aclida.CLI.Commands.Root_Command is
          Name      => To_Latin_1 (Name));
    end Find_Subcommand;
 
+   function Find_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Name      : String_Type) return Cmd.Command_Id_Extended is
+   begin
+      return Cmd.Find_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Parent_Id,
+         Name      => To_Latin_1 (Name));
+   end Find_Subcommand;
+
    function Subcommand_Count (Root : Root_Command_Access) return Natural is
       Root_Cmd : constant Cmd.Command :=
         Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       return Cmd.Subcommand_Count (Root_Cmd);
+   end Subcommand_Count;
+
+   function Subcommand_Count
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id) return Natural
+   is
+      The_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      return Cmd.Subcommand_Count (The_Cmd);
    end Subcommand_Count;
 
    ---------------------------------------------------------------------------
@@ -396,14 +461,52 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Builtin_Help_Arg_Recursive;
 
    ---------------------------------------------------------------------------
+   --  Command Path Utilities
+   ---------------------------------------------------------------------------
+
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access;
+      Path     : Cmd.Command_Path) return String
+   is
+      Result : Unbounded_String := Null_Unbounded_String;
+      Path_Len : constant Natural := Cmd.Path_Length (Path);
+   begin
+      for I in 1 .. Path_Len loop
+         declare
+            Cmd_Id : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
+            The_Cmd : constant Cmd.Command :=
+              Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
+         begin
+            if I > 1 then
+               Append (Result, " ");
+            end if;
+            Append (Result, Cmd.Get_Name (The_Cmd));
+         end;
+      end loop;
+
+      return To_String (Result);
+   end Get_Path_String;
+
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access;
+      Context  : Ctx.Execution_Context) return String
+   is
+   begin
+      return Get_Path_String (Root_Cmd, Ctx.Get_Command_Path (Context));
+   end Get_Path_String;
+
+   ---------------------------------------------------------------------------
    --  Help Generation
    ---------------------------------------------------------------------------
 
    LF : constant Character := ASCII.LF;
 
-   function Generate_Help
+   --  Internal implementation with optional path
+   function Generate_Help_Internal
      (Root_Cmd   : Root_Command_Access;
-      Command_Id : Cmd.Command_Id) return String
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Use_Path   : Boolean) return String
    is
       Result : Unbounded_String := Null_Unbounded_String;
       The_Command : constant Cmd.Command :=
@@ -445,9 +548,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end if;
 
-      --  Usage line
+      --  Usage line - show full path if provided, otherwise just command name
       Append (Result, "Usage: ");
-      Append (Result, Name);
+      if Use_Path and then Cmd.Path_Length (Path) > 0 then
+         Append (Result, Get_Path_String (Root_Cmd, Path));
+      else
+         Append (Result, Name);
+      end if;
       Append (Result, " [OPTIONS]");
       if Cmd.Subcommand_Count (The_Command) > 0 then
          Append (Result, " [COMMAND]");
@@ -465,10 +572,10 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Options section
       Append (Result, "Options:");
       Append (Result, LF);
-      Append (Result, "  -h, --help       Display this help message and exit");
+      Append (Result, "  -h, --help              Display this help message and exit");
       Append (Result, LF);
       if Is_Root then
-         Append (Result, "  -V, --version    Display version information and exit");
+         Append (Result, "  -V, --version           Display version information and exit");
          Append (Result, LF);
 
          --  Custom flags and options
@@ -504,11 +611,16 @@ package body Aclida.CLI.Commands.Root_Command is
                   Append (Name_Part, Long_Name);
                end if;
 
-               --  Format output with padding
+               --  Add value placeholder for options (non-flags)
+               if not Args.Is_Flag (Arg) then
+                  Append (Name_Part, " <VALUE>");
+               end if;
+
+               --  Format output with padding (24 chars to match Help system)
                declare
                   Name_Str : constant String := To_String (Name_Part);
                   Padding : constant Natural :=
-                    (if Name_Str'Length < 16 then 16 - Name_Str'Length else 2);
+                    (if Name_Str'Length < 24 then 24 - Name_Str'Length else 2);
                begin
                   Append (Result, "  ");
                   Append (Result, Name_Str);
@@ -546,11 +658,34 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       return To_String (Result);
-   end Generate_Help;
+   end Generate_Help_Internal;
+
+   --  Public wrappers
 
    function Generate_Help (Root_Cmd : Root_Command_Access) return String is
    begin
-      return Generate_Help (Root_Cmd, Root_Cmd.Root_Id);
+      return Generate_Help_Internal
+        (Root_Cmd, Root_Cmd.Root_Id,
+         Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth), False);
+   end Generate_Help;
+
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id) return String
+   is
+   begin
+      return Generate_Help_Internal
+        (Root_Cmd, Command_Id,
+         Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth), False);
+   end Generate_Help;
+
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path) return String
+   is
+   begin
+      return Generate_Help_Internal (Root_Cmd, Command_Id, Path, True);
    end Generate_Help;
 
    ---------------------------------------------------------------------------
@@ -824,9 +959,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      end loop;
 
                      if Help_Requested then
-                        --  Print help for the resolved subcommand and exit
+                        --  Print help for the resolved subcommand with full path
                         Ada.Text_IO.Put
-                          (Generate_Help (Root_Cmd, Resolved_Cmd_Id));
+                          (Generate_Help (Root_Cmd, Resolved_Cmd_Id,
+                                          Resolution.Path));
                         return Exit_Success;
                      end if;
                   end if;
@@ -846,7 +982,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Exec.Exec_No_Handler =>
                            --  No handler means show help for this command
                            Ada.Text_IO.Put
-                             (Generate_Help (Root_Cmd, Resolved_Cmd_Id));
+                             (Generate_Help (Root_Cmd, Resolved_Cmd_Id,
+                                             Resolution.Path));
                            return Exit_Success;
                         when others =>
                            Ada.Text_IO.Put_Line
