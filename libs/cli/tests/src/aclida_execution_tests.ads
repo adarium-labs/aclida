@@ -64,6 +64,18 @@ package Aclida_Execution_Tests is
    --  Test flag access
    procedure Test_Flag_Access (T : in out Execution_Test);
 
+   --  Test short flag lookup resolves to long name
+   procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test);
+
+   --  Test short flag lookup by single character
+   procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test);
+
+   --  Test flag with only long name (no short)
+   procedure Test_Flag_Long_Name_Only (T : in out Execution_Test);
+
+   --  Test multiple flags with short/long name combinations
+   procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test);
+
    --  Test option not found
    procedure Test_Option_Not_Found (T : in out Execution_Test);
 
