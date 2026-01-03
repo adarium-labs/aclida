@@ -411,6 +411,100 @@ package body Aclida_Execution_Tests is
               "Nonexistent flag should be false");
    end Test_Flag_Access;
 
+   procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Flag    : Opt.Extended_Option;
+   begin
+      --  Create a flag with both short 'd' and long "debug" names
+      Flag := Opt.Make_Flag ('d', "debug", "Enable debug mode");
+      Opt.Set_Present (Flag);
+      Ctx.Add_Option (Context, Flag);
+
+      --  Lookup by long name should work
+      Assert (Ctx.Get_Flag (Context, "debug") = True,
+              "Flag lookup by long name 'debug' should return true");
+   end Test_Short_Flag_Lookup_By_Long_Name;
+
+   procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Flag    : Opt.Extended_Option;
+   begin
+      --  Create a flag with both short 'd' and long "debug" names
+      Flag := Opt.Make_Flag ('d', "debug", "Enable debug mode");
+      Opt.Set_Present (Flag);
+      Ctx.Add_Option (Context, Flag);
+
+      --  Lookup by single character short name should work
+      Assert (Ctx.Get_Flag (Context, "d") = True,
+              "Flag lookup by short name 'd' should return true");
+   end Test_Short_Flag_Lookup_By_Char;
+
+   procedure Test_Flag_Long_Name_Only (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Flag    : Opt.Extended_Option;
+   begin
+      --  Create a flag with only a long name (no short name)
+      Flag := Opt.Make_Flag (Opt.No_Short, "config-file", "Configuration file");
+      Opt.Set_Present (Flag);
+      Ctx.Add_Option (Context, Flag);
+
+      --  Lookup by long name should work
+      Assert (Ctx.Get_Flag (Context, "config-file") = True,
+              "Flag with only long name should be found");
+
+      --  Lookup by non-existent short name should not work
+      Assert (Ctx.Get_Flag (Context, "c") = False,
+              "Non-existent short name should return false");
+   end Test_Flag_Long_Name_Only;
+
+   procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context      : Ctx.Execution_Context := Create_Test_Context;
+      Debug_Flag   : Opt.Extended_Option;
+      Verbose_Flag : Opt.Extended_Option;
+      Force_Flag   : Opt.Extended_Option;
+      Quiet_Flag   : Opt.Extended_Option;
+   begin
+      --  Create multiple flags with different short/long combinations
+      Debug_Flag := Opt.Make_Flag ('d', "debug", "Debug mode");
+      Verbose_Flag := Opt.Make_Flag ('v', "verbose", "Verbose mode");
+      Force_Flag := Opt.Make_Flag ('f', "force", "Force operation");
+      Quiet_Flag := Opt.Make_Flag ('q', "quiet", "Quiet mode");
+
+      --  Set some flags as present
+      Opt.Set_Present (Debug_Flag);
+      Opt.Set_Present (Verbose_Flag);
+      --  Force and Quiet are NOT set
+
+      Ctx.Add_Option (Context, Debug_Flag);
+      Ctx.Add_Option (Context, Verbose_Flag);
+      Ctx.Add_Option (Context, Force_Flag);
+      Ctx.Add_Option (Context, Quiet_Flag);
+
+      --  Test lookups by long name
+      Assert (Ctx.Get_Flag (Context, "debug") = True,
+              "Debug flag by long name should be true");
+      Assert (Ctx.Get_Flag (Context, "verbose") = True,
+              "Verbose flag by long name should be true");
+      Assert (Ctx.Get_Flag (Context, "force") = False,
+              "Force flag by long name should be false (not set)");
+      Assert (Ctx.Get_Flag (Context, "quiet") = False,
+              "Quiet flag by long name should be false (not set)");
+
+      --  Test lookups by short name
+      Assert (Ctx.Get_Flag (Context, "d") = True,
+              "Debug flag by short name 'd' should be true");
+      Assert (Ctx.Get_Flag (Context, "v") = True,
+              "Verbose flag by short name 'v' should be true");
+      Assert (Ctx.Get_Flag (Context, "f") = False,
+              "Force flag by short name 'f' should be false");
+      Assert (Ctx.Get_Flag (Context, "q") = False,
+              "Quiet flag by short name 'q' should be false");
+   end Test_Multiple_Flags_Short_Long;
+
    procedure Test_Option_Not_Found (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1022,6 +1116,17 @@ package body Aclida_Execution_Tests is
         ("Test_Option_Access", Test_Option_Access'Access));
       S.Add_Test (Caller.Create
         ("Test_Flag_Access", Test_Flag_Access'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Short_Flag_Lookup_By_Long_Name",
+         Test_Short_Flag_Lookup_By_Long_Name'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Short_Flag_Lookup_By_Char",
+         Test_Short_Flag_Lookup_By_Char'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Flag_Long_Name_Only", Test_Flag_Long_Name_Only'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Flags_Short_Long",
+         Test_Multiple_Flags_Short_Long'Access));
       S.Add_Test (Caller.Create
         ("Test_Option_Not_Found", Test_Option_Not_Found'Access));
       S.Add_Test (Caller.Create

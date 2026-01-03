@@ -715,16 +715,79 @@ package body Aclida.CLI.Commands.Root_Command is
                            Node.Flag_Data.Present
                         then
                            declare
-                              Flag_Name : constant String :=
+                              AST_Flag_Name : constant String :=
                                 AST.Get_Name (Node.Flag_Data);
-                              Ext_Opt : Opt.Extended_Option :=
-                                Opt.Make_Flag
-                                  (Short       => ASCII.NUL,
-                                   Long        => Flag_Name,
-                                   Description => "");
+                              Is_Long_Flag : constant Boolean :=
+                                Node.Flag_Data.Is_Long;
+                              Resolved_Long  : Unbounded_String :=
+                                To_Unbounded_String (AST_Flag_Name);
+                              Resolved_Short : Character := ASCII.NUL;
                            begin
-                              Opt.Set_Present (Ext_Opt);
-                              Ctx.Add_Option (Context, Ext_Opt);
+                              --  For short flags, look up the registered
+                              --  custom flag to find the corresponding
+                              --  long name
+                              if not Is_Long_Flag and then
+                                 AST_Flag_Name'Length = 1
+                              then
+                                 declare
+                                    Short_Char : constant Character :=
+                                      AST_Flag_Name (AST_Flag_Name'First);
+                                 begin
+                                    --  Search custom flags for matching
+                                    --  short name
+                                    for J in 1 .. Root_Cmd.Custom_Args.Count
+                                    loop
+                                       declare
+                                          Reg_Arg : constant
+                                            Args.Argument_Access :=
+                                              Root_Cmd.Custom_Args.Args (J);
+                                       begin
+                                          if Args.Is_Flag (Reg_Arg) and then
+                                             Args.Get_Short_Name (Reg_Arg) =
+                                               Short_Char
+                                          then
+                                             --  Found matching registered flag
+                                             Resolved_Long :=
+                                               To_Unbounded_String
+                                                 (To_Latin_1
+                                                    (Args.Get_Name (Reg_Arg)));
+                                             Resolved_Short := Short_Char;
+                                             exit;
+                                          end if;
+                                       end;
+                                    end loop;
+                                 end;
+                              else
+                                 --  For long flags, try to find short name
+                                 --  from registration
+                                 for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                                    declare
+                                       Reg_Arg : constant Args.Argument_Access
+                                         := Root_Cmd.Custom_Args.Args (J);
+                                    begin
+                                       if Args.Is_Flag (Reg_Arg) and then
+                                          To_Latin_1 (Args.Get_Name (Reg_Arg))
+                                            = AST_Flag_Name
+                                       then
+                                          Resolved_Short :=
+                                            Args.Get_Short_Name (Reg_Arg);
+                                          exit;
+                                       end if;
+                                    end;
+                                 end loop;
+                              end if;
+
+                              --  Create Extended_Option with resolved names
+                              declare
+                                 Ext_Opt : Opt.Extended_Option :=
+                                   Opt.Make_Flag
+                                     (Short       => Resolved_Short,
+                                      Long        => To_String (Resolved_Long),
+                                      Description => "");
+                              begin
+                                 Opt.Set_Present (Ext_Opt);
+                                 Ctx.Add_Option (Context, Ext_Opt);
+                              end;
                            end;
                         elsif Node.Kind = AST.Node_Option then
                            --  Handle options with values
