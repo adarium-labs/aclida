@@ -1,30 +1,38 @@
 -------------------------------------------------------------------------------
---  Git-Like App Example - Production-Like CLI Structure
+--  Git-Like App Example - Nested Subcommand Demonstration
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 --
---  This example demonstrates:
---    - Complex hierarchical command structure
---    - Multiple subcommands with unique options
---    - Real-world CLI patterns inspired by git
---    - Root_Command with Add_Subcommand and Handler pattern
+--  This example demonstrates nested subcommands using the Add_Subcommand API:
 --
 --  Command Structure:
 --    mygit
 --      status              - Show working tree status
 --      commit              - Record changes to repository
 --      branch              - List, create, or delete branches
---      remote [action]     - Manage remotes (add/remove/list)
---      stash [action]      - Stash changes (push/pop/list)
+--      remote              - Manage remotes (parent command)
+--        add               - Add a new remote
+--        remove            - Remove a remote
+--        list              - List all remotes
+--      stash               - Stash changes (parent command)
+--        push              - Push changes to stash
+--        pop               - Pop changes from stash
+--        list              - List all stashes
 --
---  Usage:
+--  Usage Examples:
 --    mygit status
 --    mygit commit -m "Initial commit"
 --    mygit branch -a
+--    mygit remote                      # lists remotes (no subcommand)
 --    mygit remote add origin https://github.com/user/repo.git
+--    mygit remote remove origin
+--    mygit remote list -v
 --    mygit stash push -m "WIP"
+--    mygit stash pop
+--    mygit remote --help               # shows remote's subcommands
+--    mygit remote add --help           # shows add's usage
 --
 -------------------------------------------------------------------------------
 
@@ -57,7 +65,7 @@ procedure Git_Like_App is
       Handler     => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
-   --  Subcommands
+   --  Top-Level Subcommands
    ---------------------------------------------------------------------------
 
    Status_Cmd : Cmd.Command := Cmd.Make_Direct_Command
@@ -69,11 +77,45 @@ procedure Git_Like_App is
    Branch_Cmd : Cmd.Command := Cmd.Make_Direct_Command
      ("branch", "List, create, or delete branches");
 
-   Remote_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+   --  Remote and Stash use Mode_Normal to enable nested subcommands
+   Remote_Cmd : Cmd.Command := Cmd.Make_Command
      ("remote", "Manage set of tracked repositories");
 
-   Stash_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+   Stash_Cmd : Cmd.Command := Cmd.Make_Command
      ("stash", "Stash changes in a dirty working directory");
+
+   ---------------------------------------------------------------------------
+   --  Nested Subcommands for Remote
+   ---------------------------------------------------------------------------
+
+   Remote_Add_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("add", "Add a remote named <name> for the repository at <url>");
+
+   Remote_Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("remove", "Remove the remote named <name>");
+
+   Remote_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("list", "Show all configured remotes");
+
+   ---------------------------------------------------------------------------
+   --  Nested Subcommands for Stash
+   ---------------------------------------------------------------------------
+
+   Stash_Push_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("push", "Save local modifications to a new stash entry");
+
+   Stash_Pop_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("pop", "Remove and apply a single stashed state");
+
+   Stash_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("list", "List all stash entries");
+
+   ---------------------------------------------------------------------------
+   --  Command IDs for nested registration
+   ---------------------------------------------------------------------------
+
+   Remote_Id : Cmd.Command_Id;
+   Stash_Id  : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
@@ -124,20 +166,47 @@ begin
    Root.Add_Subcommand (App, Branch_Cmd, Handler.Handle_Branch'Access);
 
    ---------------------------------------------------------------------------
-   --  Configure Remote Command (actions parsed as positional args)
+   --  Configure Remote Command with Nested Subcommands
    ---------------------------------------------------------------------------
    Cmd.Add_Option (Remote_Cmd, Par.Def_Flag
      ('v', "verbose", "Show remote URL after name"));
-   Root.Add_Subcommand (App, Remote_Cmd, Handler.Handle_Remote'Access);
+
+   --  Add remote to root and get its ID for nesting
+   Root.Add_Subcommand (App, Remote_Cmd, Remote_Id,
+                        Handler.Handle_Remote'Access);
+
+   --  Add nested subcommands to remote
+   Root.Add_Subcommand (App, Remote_Id, Remote_Add_Cmd,
+                        Handler.Handle_Remote_Add'Access);
+   Root.Add_Subcommand (App, Remote_Id, Remote_Remove_Cmd,
+                        Handler.Handle_Remote_Remove'Access);
+
+   Cmd.Add_Option (Remote_List_Cmd, Par.Def_Flag
+     ('v', "verbose", "Show remote URLs"));
+   Root.Add_Subcommand (App, Remote_Id, Remote_List_Cmd,
+                        Handler.Handle_Remote_List'Access);
 
    ---------------------------------------------------------------------------
-   --  Configure Stash Command (actions parsed as positional args)
+   --  Configure Stash Command with Nested Subcommands
    ---------------------------------------------------------------------------
-   Cmd.Add_Option (Stash_Cmd, Par.Def_Option
+
+   --  Add stash to root and get its ID for nesting
+   Root.Add_Subcommand (App, Stash_Cmd, Stash_Id,
+                        Handler.Handle_Stash'Access);
+
+   --  Add nested subcommands to stash
+   Cmd.Add_Option (Stash_Push_Cmd, Par.Def_Option
      ('m', "message", True, "Stash message"));
-   Cmd.Add_Option (Stash_Cmd, Par.Def_Flag
+   Cmd.Add_Option (Stash_Push_Cmd, Par.Def_Flag
      ('k', "keep-index", "Keep changes in the index"));
-   Root.Add_Subcommand (App, Stash_Cmd, Handler.Handle_Stash'Access);
+   Root.Add_Subcommand (App, Stash_Id, Stash_Push_Cmd,
+                        Handler.Handle_Stash_Push'Access);
+
+   Root.Add_Subcommand (App, Stash_Id, Stash_Pop_Cmd,
+                        Handler.Handle_Stash_Pop'Access);
+
+   Root.Add_Subcommand (App, Stash_Id, Stash_List_Cmd,
+                        Handler.Handle_Stash_List'Access);
 
    ---------------------------------------------------------------------------
    --  Run Application

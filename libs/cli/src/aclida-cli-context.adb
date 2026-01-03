@@ -66,6 +66,18 @@ package body Aclida.CLI.Context with SPARK_Mode is
    end Create_Context;
 
    ---------------------------------------------------------------------------
+   --  Command Path Access
+   ---------------------------------------------------------------------------
+
+   function Get_Path_Command_Id
+     (Ctx   : Execution_Context;
+      Index : Positive) return Cmd.Command_Id
+   is
+   begin
+      return Cmd.Path_Element (Ctx.Command_Path, Index);
+   end Get_Path_Command_Id;
+
+   ---------------------------------------------------------------------------
    --  Argument Access
    ---------------------------------------------------------------------------
 

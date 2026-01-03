@@ -126,6 +126,31 @@ package Aclida_Root_Command_Tests is
    procedure Test_Subcommand_Count (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Nested Subcommand Management
+   ---------------------------------------------------------------------------
+
+   --  Test adding nested subcommand (2 levels: root -> parent -> child)
+   procedure Test_Add_Nested_Subcommand (T : in out Root_Command_Test);
+
+   --  Test 3-level nesting (root -> L1 -> L2 -> L3)
+   procedure Test_Three_Level_Nesting (T : in out Root_Command_Test);
+
+   --  Test finding subcommand within a parent
+   procedure Test_Find_Nested_Subcommand (T : in out Root_Command_Test);
+
+   --  Test subcommand count for specific parent
+   procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test);
+
+   --  Test Get_Path_String function
+   procedure Test_Get_Path_String (T : in out Root_Command_Test);
+
+   --  Test help for nested command shows full path in usage
+   procedure Test_Help_Nested_Command_Path (T : in out Root_Command_Test);
+
+   --  Test mixed: parent with both handler AND nested subcommands
+   procedure Test_Mixed_Parent_With_Handler (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Handler Registration
    ---------------------------------------------------------------------------
 

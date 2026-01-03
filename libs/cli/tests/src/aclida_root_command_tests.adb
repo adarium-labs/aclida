@@ -471,6 +471,199 @@ package body Aclida_Root_Command_Tests is
    end Test_Subcommand_Count;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Nested Subcommand Management
+   ---------------------------------------------------------------------------
+
+   procedure Test_Add_Nested_Subcommand (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("app"),
+         Description => ST.Empty_String);
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      Remote_Id : Cmd.Command_Id;
+   begin
+      --  Add 'remote' to root and get its ID
+      Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
+
+      --  Add 'add' as nested subcommand of 'remote'
+      Root.Add_Subcommand (R, Remote_Id, Add_Cmd);
+
+      --  Verify nested structure
+      Assert (Root.Subcommand_Count (R) = 1, "Root should have 1 subcommand");
+      Assert (Root.Subcommand_Count (R, Remote_Id) = 1,
+              "Remote should have 1 nested subcommand");
+   end Test_Add_Nested_Subcommand;
+
+   procedure Test_Three_Level_Nesting (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("kubectl"),
+         Description => ST.Empty_String);
+      Config_Cmd : Cmd.Command := Cmd.Make_Command ("config", "Config");
+      View_Cmd : Cmd.Command := Cmd.Make_Command ("view", "View config");
+      Raw_Cmd : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
+      Config_Id, View_Id : Cmd.Command_Id;
+   begin
+      --  Build 3-level hierarchy: kubectl -> config -> view -> raw
+      Root.Add_Subcommand (R, Config_Cmd, Config_Id);
+      Root.Add_Subcommand (R, Config_Id, View_Cmd, View_Id);
+      Root.Add_Subcommand (R, View_Id, Raw_Cmd);
+
+      --  Verify structure at each level
+      Assert (Root.Subcommand_Count (R) = 1, "Root should have 1 subcommand");
+      Assert (Root.Subcommand_Count (R, Config_Id) = 1,
+              "Config should have 1 subcommand");
+      Assert (Root.Subcommand_Count (R, View_Id) = 1,
+              "View should have 1 subcommand");
+   end Test_Three_Level_Nesting;
+
+   procedure Test_Find_Nested_Subcommand (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("git"),
+         Description => ST.Empty_String);
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add");
+      Remove_Cmd : Cmd.Command := Cmd.Make_Command ("remove", "Remove");
+      Remote_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
+      Root.Add_Subcommand (R, Remote_Id, Add_Cmd);
+      Root.Add_Subcommand (R, Remote_Id, Remove_Cmd);
+
+      --  Find nested subcommands
+      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("add")) /=
+              Cmd.No_Command, "Should find 'add' under remote");
+      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("remove")) /=
+              Cmd.No_Command, "Should find 'remove' under remote");
+      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("unknown")) =
+              Cmd.No_Command, "Should not find 'unknown' under remote");
+
+      --  Verify these are NOT found under root
+      Assert (Root.Find_Subcommand (R, ST.To_String_Type ("add")) =
+              Cmd.No_Command, "Should not find 'add' under root");
+   end Test_Find_Nested_Subcommand;
+
+   procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("app"),
+         Description => ST.Empty_String);
+      Parent_Cmd : Cmd.Command := Cmd.Make_Command ("parent", "Parent");
+      Child1 : Cmd.Command := Cmd.Make_Command ("child1", "Child 1");
+      Child2 : Cmd.Command := Cmd.Make_Command ("child2", "Child 2");
+      Child3 : Cmd.Command := Cmd.Make_Command ("child3", "Child 3");
+      Parent_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Parent_Cmd, Parent_Id);
+
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 0,
+              "Parent should start with 0 children");
+
+      Root.Add_Subcommand (R, Parent_Id, Child1);
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 1,
+              "Should have 1 child");
+
+      Root.Add_Subcommand (R, Parent_Id, Child2);
+      Root.Add_Subcommand (R, Parent_Id, Child3);
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 3,
+              "Should have 3 children");
+   end Test_Nested_Subcommand_Count;
+
+   procedure Test_Get_Path_String (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("mygit"),
+         Description => ST.Empty_String);
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add");
+      Remote_Id, Add_Id : Cmd.Command_Id;
+      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
+      Root.Add_Subcommand (R, Remote_Id, Add_Cmd, Add_Id);
+
+      --  Build a path: mygit -> remote -> add
+      Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
+      Cmd.Path_Vectors.Append (Path, Remote_Id);
+      Cmd.Path_Vectors.Append (Path, Add_Id);
+
+      --  Test Get_Path_String
+      declare
+         Path_Str : constant String := Root.Get_Path_String (R, Path);
+      begin
+         Assert (Path_Str = "mygit remote add",
+                 "Path string should be 'mygit remote add', got: " & Path_Str);
+      end;
+   end Test_Get_Path_String;
+
+   procedure Test_Help_Nested_Command_Path (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("mygit"),
+         Description => ST.Empty_String);
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      Remote_Id, Add_Id : Cmd.Command_Id;
+      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
+      Root.Add_Subcommand (R, Remote_Id, Add_Cmd, Add_Id);
+
+      --  Build path for help generation
+      Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
+      Cmd.Path_Vectors.Append (Path, Remote_Id);
+      Cmd.Path_Vectors.Append (Path, Add_Id);
+
+      --  Generate help with full path
+      declare
+         Help_Text : constant String := Root.Generate_Help (R, Add_Id, Path);
+      begin
+         Assert (Contains (Help_Text, "Usage: mygit remote add"),
+                 "Help should show full path in usage line");
+         Assert (Contains (Help_Text, "Add remote"),
+                 "Help should include command description");
+      end;
+   end Test_Help_Nested_Command_Path;
+
+   procedure Test_Mixed_Parent_With_Handler (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("mygit"),
+         Description => ST.Empty_String);
+      --  'remote' has both a handler (for when called alone) AND subcommands
+      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
+      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      List_Cmd : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
+      Remote_Id : Cmd.Command_Id;
+   begin
+      --  Add remote with its own handler
+      Root.Add_Subcommand (R, Remote_Cmd, Remote_Id, Sample_Handler'Access);
+
+      --  Add nested subcommands
+      Root.Add_Subcommand (R, Remote_Id, Add_Cmd, Sample_Handler'Access);
+      Root.Add_Subcommand (R, Remote_Id, List_Cmd, Sample_Handler'Access);
+
+      --  Verify structure
+      Assert (Root.Subcommand_Count (R) = 1, "Root has 1 subcommand");
+      Assert (Root.Subcommand_Count (R, Remote_Id) = 2,
+              "Remote has 2 nested subcommands");
+
+      --  Help for 'remote' should show its nested commands
+      declare
+         Help_Text : constant String := Root.Generate_Help (R, Remote_Id);
+      begin
+         Assert (Contains (Help_Text, "Commands:"),
+                 "Remote help should list nested commands");
+         Assert (Contains (Help_Text, "add"),
+                 "Remote help should include 'add'");
+         Assert (Contains (Help_Text, "list"),
+                 "Remote help should include 'list'");
+      end;
+   end Test_Mixed_Parent_With_Handler;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Handler Registration
    ---------------------------------------------------------------------------
 
@@ -587,6 +780,22 @@ package body Aclida_Root_Command_Tests is
         ("Test_Find_Subcommand", Test_Find_Subcommand'Access));
       S.Add_Test (Caller.Create
         ("Test_Subcommand_Count", Test_Subcommand_Count'Access));
+
+      --  Nested subcommand tests
+      S.Add_Test (Caller.Create
+        ("Test_Add_Nested_Subcommand", Test_Add_Nested_Subcommand'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Three_Level_Nesting", Test_Three_Level_Nesting'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Find_Nested_Subcommand", Test_Find_Nested_Subcommand'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Nested_Subcommand_Count", Test_Nested_Subcommand_Count'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Get_Path_String", Test_Get_Path_String'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Help_Nested_Command_Path", Test_Help_Nested_Command_Path'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Mixed_Parent_With_Handler", Test_Mixed_Parent_With_Handler'Access));
 
       --  Handler registration tests
       S.Add_Test (Caller.Create

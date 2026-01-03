@@ -177,6 +177,22 @@ package Aclida.CLI.Context with SPARK_Mode is
    function Has_Command (Ctx : Execution_Context) return Boolean
    is (Ctx.Command_Id /= Cmd.No_Command);
 
+   --  Get the full command path (e.g., [root, remote, add])
+   function Get_Command_Path (Ctx : Execution_Context) return Cmd.Command_Path
+   is (Ctx.Command_Path);
+
+   --  Get command path depth (1 = root only, 2 = root + subcommand, etc.)
+   function Get_Path_Depth (Ctx : Execution_Context) return Natural
+   is (Cmd.Path_Length (Ctx.Command_Path));
+
+   --  Get command ID at specific path index (1-based)
+   --  Index 1 = root, Index 2 = first subcommand, etc.
+   function Get_Path_Command_Id
+     (Ctx   : Execution_Context;
+      Index : Positive) return Cmd.Command_Id
+   with
+     Pre => Index <= Get_Path_Depth (Ctx);
+
    --  Get current execution phase
    function Get_Phase (Ctx : Execution_Context) return Execution_Phase
    is (Ctx.State.Phase);
