@@ -40,6 +40,7 @@ with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.String_Types; use Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Ada.Command_Line;
 
@@ -177,13 +178,69 @@ package Aclida.CLI.Commands.Root_Command is
       Child_Id : out Aclida.CLI.Command.Command_Id;
       Handler  : Aclida.CLI.Execution.Command_Handler := null);
 
-   --  Find a subcommand by name (returns No_Command if not found)
+   ---------------------------------------------------------------------------
+   --  Nested Subcommand Management
+   ---------------------------------------------------------------------------
+
+   --  Add a subcommand to a specific parent command (enables nesting).
+   --  Use this to create multi-level command hierarchies like:
+   --    app remote add    (add is a subcommand of remote)
+   --    app stash push    (push is a subcommand of stash)
+   --
+   --  @param Root The root command (provides registry and engine access)
+   --  @param Parent_Id The parent command to add the subcommand to
+   --  @param Cmd The subcommand to add (modified to set parent)
+   --  @param Handler Optional handler procedure for this subcommand
+   procedure Add_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Aclida.CLI.Command.Command_Id;
+      Cmd       : in out Aclida.CLI.Command.Command;
+      Handler   : Aclida.CLI.Execution.Command_Handler := null);
+
+   --  Add a subcommand to a specific parent and return its Command_Id.
+   --  Use this when building deep hierarchies where you need the child's ID
+   --  to add further nested subcommands.
+   --
+   --  Example:
+   --    Add_Subcommand (App, Remote_Cmd, Remote_Id);  -- remote under root
+   --    Add_Subcommand (App, Remote_Id, Add_Cmd);     -- add under remote
+   --
+   --  @param Root The root command (provides registry and engine access)
+   --  @param Parent_Id The parent command to add the subcommand to
+   --  @param Cmd The subcommand to add (modified to set parent)
+   --  @param Child_Id Output: The assigned Command_Id for this subcommand
+   --  @param Handler Optional handler procedure for this subcommand
+   procedure Add_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Aclida.CLI.Command.Command_Id;
+      Cmd       : in out Aclida.CLI.Command.Command;
+      Child_Id  : out Aclida.CLI.Command.Command_Id;
+      Handler   : Aclida.CLI.Execution.Command_Handler := null);
+
+   --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
      (Root : Root_Command_Access;
       Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
 
-   --  Get number of subcommands
+   --  Find a subcommand of a specific parent command by name.
+   --  This enables navigation in nested subcommand hierarchies.
+   --
+   --  @param Root The root command (provides registry access)
+   --  @param Parent_Id The parent command to search within
+   --  @param Name The subcommand name to find
+   --  @return Command_Id of the subcommand, or No_Command if not found
+   function Find_Subcommand
+     (Root      : Root_Command_Access;
+      Parent_Id : Aclida.CLI.Command.Command_Id;
+      Name      : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
+
+   --  Get number of subcommands of root
    function Subcommand_Count (Root : Root_Command_Access) return Natural;
+
+   --  Get number of subcommands of a specific command
+   function Subcommand_Count
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
 
    ---------------------------------------------------------------------------
    --  Handler Registration
@@ -270,6 +327,32 @@ package Aclida.CLI.Commands.Root_Command is
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
 
    ---------------------------------------------------------------------------
+   --  Command Path Utilities
+   ---------------------------------------------------------------------------
+
+   --  Get the full command path as a space-separated string.
+   --  Useful for help text and error messages.
+   --
+   --  Example: For path [root, remote, add], returns "myapp remote add"
+   --
+   --  @param Root_Cmd The root command (provides registry for name lookup)
+   --  @param Path The command path to convert
+   --  @return Space-separated command names
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access;
+      Path     : Aclida.CLI.Command.Command_Path) return String;
+
+   --  Get the full command path from a context as a string.
+   --  Convenience wrapper around Get_Path_String.
+   --
+   --  @param Root_Cmd The root command
+   --  @param Context The execution context containing the path
+   --  @return Space-separated command names
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access;
+      Context  : Aclida.CLI.Context.Execution_Context) return String;
+
+   ---------------------------------------------------------------------------
    --  Help Generation
    ---------------------------------------------------------------------------
 
@@ -282,6 +365,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Generate help text for a specific command in the hierarchy.
    --  Includes version/authors metadata when the command is the root.
+   --  Usage line shows only the command name (use path overload for full path).
    --
    --  @param Root_Cmd The root command (provides registry and metadata)
    --  @param Command_Id The command to generate help for
@@ -289,6 +373,19 @@ package Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id) return String;
+
+   --  Generate help text with full command path in usage line.
+   --  Use this for nested subcommands to show "Usage: myapp remote add [OPTIONS]"
+   --  instead of just "Usage: add [OPTIONS]".
+   --
+   --  @param Root_Cmd The root command (provides registry and metadata)
+   --  @param Command_Id The command to generate help for
+   --  @param Path The full command path for the usage line
+   --  @return Formatted help text string
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Path       : Aclida.CLI.Command.Command_Path) return String;
 
 private
 
