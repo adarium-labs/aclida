@@ -21,8 +21,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    --  Custom Range Types for Testing
    ---------------------------------------------------------------------------
 
-   --  Port number: 0 to 65535
-   type Port_Number is range 0 .. 65535;
+   --  Port number: 0 to 65_535
+   type Port_Number is range 0 .. 65_535;
 
    --  Percentage: 0 to 100
    type Percentage is range 0 .. 100;
