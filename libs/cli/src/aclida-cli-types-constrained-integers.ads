@@ -12,7 +12,7 @@
 --  @description
 --  This package provides a boilerplate-free API for creating integer
 --  arguments/options with automatic constraint validation. Given a user-
---  defined integer subtype (e.g., `type Port is range 0 .. 65535`), this
+--  defined integer subtype (e.g., `type Port is range 0 .. 65_535`), this
 --  package:
 --
 --  - Validates parsed values against the type's range constraints
@@ -22,7 +22,7 @@
 --
 --  Usage Example:
 --  --------------
---     type Port_Number is range 0 .. 65535;
+--     type Port_Number is range 0 .. 65_535;
 --
 --     package Port_Args is new Aclida.CLI.Types.Constrained.Integers
 --       (T => Port_Number);
@@ -180,7 +180,7 @@ package Aclida.CLI.Types.Constrained.Integers is
    --  Returns the maximum valid value for this type.
    function Max_Value return T is (T'Last) with Inline;
 
-   --  Returns a human-readable range description (e.g., "0 .. 65535").
+   --  Returns a human-readable range description (e.g., "0 .. 65_535").
    function Range_Description return String_Type;
 
 private

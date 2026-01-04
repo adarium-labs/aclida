@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates TYPED VALIDATION with the new API:
---    - Constrained.Integers for age (0..150) and port (1..65535)
+--    - Constrained.Integers for age (0..150) and port (1..65_535)
 --    - Constrained.Enumerations for role (user, admin, guest)
 --    - Custom validators beyond range checking
 --    - Validation error output with suggestions
@@ -65,7 +65,7 @@ begin
    --
    --  These options demonstrate different validation patterns:
    --    - Age_Option: Integer 0..150, with custom adult validator
-   --    - Port_Option: Integer 1..65535, with custom privileged port check
+   --    - Port_Option: Integer 1..65_535, with custom privileged port check
    --    - Role_Option: Enum user|admin|guest with default
    ---------------------------------------------------------------------------
    Root.Add_Option (App, Types.Age_Option);

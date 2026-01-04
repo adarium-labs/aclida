@@ -971,14 +971,14 @@ package body Aclida_Integration_Tests is
    procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result :=
-        Val.Validation_Failure ("Port must be between 1 and 65535");
+        Val.Validation_Failure ("Port must be between 1 and 65_535");
       Error : constant Err.CLI_Error :=
         Err.From_Validation_Result (Val_Result, "--port", "70000");
       Formatted : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Validation_Error,
               "Category should be Validation_Error");
-      Assert (Contains (Formatted, "65535"),
+      Assert (Contains (Formatted, "65_535"),
               "Should contain validation message");
    end Test_Validation_Error_Integration;
 

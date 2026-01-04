@@ -29,7 +29,7 @@ package Validation_App_Types is
    type Age_Type is range 0 .. 150;
 
    --  Port must be in valid range (demonstrates another integer type)
-   type Port_Number is range 1 .. 65535;
+   type Port_Number is range 1 .. 65_535;
 
    --  User roles (validated automatically, shown in help)
    type User_Role is (User, Admin, Guest);
@@ -78,7 +78,7 @@ package Validation_App_Types is
      Port_Options.Create_Option
        (Long_Name   => To_String_Type ("port"),
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port (1-65535)"),
+        Description => To_String_Type ("Server port (1-65_535)"),
         Default     => 8080);
 
    --  Role option with enum validation (shows allowed values in help)

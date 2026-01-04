@@ -79,12 +79,12 @@ package body Validation_App_Handler is
       end if;
 
       -------------------------------------------------------------------------
-      --  Validate Port (range 1..65535, custom non-privileged check)
+      --  Validate Port (range 1..65_535, custom non-privileged check)
       -------------------------------------------------------------------------
       begin
          Port_Value := Types.Port_Number'Value (Port_Str);
          IO.Put_Line ("Port: " & Types.Port_Number'Image (Port_Value) &
-                      " (valid, range 1..65535)");
+                      " (valid, range 1..65_535)");
 
          --  Apply custom validator for non-privileged ports
          declare
@@ -100,7 +100,7 @@ package body Validation_App_Handler is
       exception
          when Constraint_Error =>
             IO.Put_Line ("ERROR: --port '" & Port_Str &
-                         "' is invalid (must be 1..65535)");
+                         "' is invalid (must be 1..65_535)");
             Has_Errors := True;
       end;
 

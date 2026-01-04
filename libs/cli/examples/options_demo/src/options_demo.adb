@@ -6,14 +6,14 @@
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates TYPED OPTIONS with the new API:
---    - Integer option with range validation (port: 0..65535)
+--    - Integer option with range validation (port: 0..65_535)
 --    - Enum option showing allowed values in help (format: text|json|xml)
 --    - Automatic type conversion and validation
 --    - Default values for typed options
 --
 --  Usage:
 --    options_demo                     -> Uses defaults (port=8080, format=text)
---    options_demo --port=3000         -> Set port (validated against 0..65535)
+--    options_demo --port=3000         -> Set port (validated against 0..65_535)
 --    options_demo --format=json       -> Set format (validated against enum)
 --    options_demo --port=9000 --format=xml -> Multiple options
 --    options_demo --help              -> Shows type info in help
@@ -65,7 +65,7 @@ begin
    --  Register Typed Options
    --
    --  The typed options are defined in Options_Demo_Types:
-   --    - Port_Option: Integer option with range 0..65535, default 8080
+   --    - Port_Option: Integer option with range 0..65_535, default 8080
    --    - Format_Option: Enum option with values text|json|xml, default text
    ---------------------------------------------------------------------------
    Root.Add_Option (App, Types.Port_Option);

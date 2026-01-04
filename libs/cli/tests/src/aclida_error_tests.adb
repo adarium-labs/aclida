@@ -529,13 +529,13 @@ package body Aclida_Error_Tests is
       Template : constant String := "Argument {name}: expected {expected}, got {got}";
       Subs : constant Substitution_Array :=
         [Make_Sub ("{name}", "port"),
-         Make_Sub ("{expected}", "1-65535"),
+         Make_Sub ("{expected}", "1-65_535"),
          Make_Sub ("{got}", "70000")];
       Result : constant String := Format_With_Template (Template, Subs);
    begin
       Assert (Contains (Result, "port"),
               "Should contain name substitution");
-      Assert (Contains (Result, "1-65535"),
+      Assert (Contains (Result, "1-65_535"),
               "Should contain expected substitution");
       Assert (Contains (Result, "70000"),
               "Should contain got substitution");

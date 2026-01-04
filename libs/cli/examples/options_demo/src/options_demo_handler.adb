@@ -36,17 +36,17 @@ package body Options_Demo_Handler is
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
-
+      
       --  Parse port with range validation
       begin
          Port_Value := Types.Port_Number'Value (Port_Str);
          IO.Put_Line ("Port (-p, --port):");
          IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
-         IO.Put_Line ("  Range: 0 .. 65535 (validated automatically)");
+         IO.Put_Line ("  Range: 0 .. 65_535 (validated automatically)");
       exception
          when Constraint_Error =>
             IO.Put_Line ("Port (-p, --port):");
-            IO.Put_Line ("  ERROR: '" & Port_Str & "' is not valid (must be 0..65535)");
+            IO.Put_Line ("  ERROR: '" & Port_Str & "' is not valid (must be 0..65_535)");
             Ctx.Set_Exit_Code (Context, 1);
             return;
       end;

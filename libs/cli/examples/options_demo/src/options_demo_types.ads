@@ -23,8 +23,8 @@ package Options_Demo_Types is
    --  Custom Types with Constraints
    ---------------------------------------------------------------------------
 
-   --  Port number: 0-65535 with automatic range validation
-   type Port_Number is range 0 .. 65535;
+   --  Port number: 0-65_535 with automatic range validation
+   type Port_Number is range 0 .. 65_535;
 
    --  Output format: enumeration with automatic allowed values in help
    type Output_Format is (Text, Json, Xml);
@@ -46,7 +46,7 @@ package Options_Demo_Types is
    ---------------------------------------------------------------------------
 
    --  Typed integer option with range validation
-   --  Help will show: "Port number (0 .. 65535)"
+   --  Help will show: "Port number (0 .. 65_535)"
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
        (Long_Name   => To_String_Type ("port"),
