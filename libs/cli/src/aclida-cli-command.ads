@@ -148,9 +148,10 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  Commands can have subcommands (referenced by ID) forming a hierarchy.
    type Command is record
       --  Command identity
-      Name        : Ops.Unbounded_String;  --  Primary command name
-      Description : Ops.Unbounded_String;  --  Help description
-      Aliases     : Alias_Vector (Max_Aliases);  --  Alternative names
+      Name             : Ops.Unbounded_String;  --  Primary command name
+      Description      : Ops.Unbounded_String;  --  Short description (for listings)
+      Long_Description : Ops.Unbounded_String;  --  Extended description (for own help)
+      Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
 
       --  Hierarchy references (IDs into registry)
       Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
@@ -213,9 +214,17 @@ package Aclida.CLI.Command with SPARK_Mode is
    function Get_Name (Cmd : Command) return String
    is (Ops.To_String (Cmd.Name));
 
-   --  Get command description as string
+   --  Get command short description as string
    function Get_Description (Cmd : Command) return String
    is (Ops.To_String (Cmd.Description));
+
+   --  Get command long description as string (empty if not set)
+   function Get_Long_Description (Cmd : Command) return String
+   is (Ops.To_String (Cmd.Long_Description));
+
+   --  Check if command has a long description set
+   function Has_Long_Description (Cmd : Command) return Boolean
+   is (Ops.Length (Cmd.Long_Description) > 0);
 
    --  Get parent command ID (No_Command if root)
    function Get_Parent (Cmd : Command) return Command_Id_Extended
@@ -297,6 +306,15 @@ package Aclida.CLI.Command with SPARK_Mode is
    procedure Set_Hybrid_Mode (Cmd : in out Command)
    with
      Post => Is_Hybrid_Mode (Cmd);
+
+   --  Set long description for detailed help output.
+   --  The long description is shown when the command's own help is displayed.
+   --  Multi-line descriptions are supported and line breaks are preserved.
+   procedure Set_Long_Description
+     (Cmd              : in out Command;
+      Long_Description : String)
+   with
+     Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

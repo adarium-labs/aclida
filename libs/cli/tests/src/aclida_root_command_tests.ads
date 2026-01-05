@@ -94,6 +94,22 @@ package Aclida_Root_Command_Tests is
    procedure Test_Overwrite_Metadata (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Long Description
+   ---------------------------------------------------------------------------
+
+   --  Test setting and getting long description on root command
+   procedure Test_Set_Get_Long_Description (T : in out Root_Command_Test);
+
+   --  Test long description appears in help output
+   procedure Test_Long_Description_In_Help (T : in out Root_Command_Test);
+
+   --  Test fallback to short description when no long description is set
+   procedure Test_Long_Description_Fallback (T : in out Root_Command_Test);
+
+   --  Test subcommands still show short description in listing
+   procedure Test_Subcommand_Shows_Short_Desc (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Help Generation
    ---------------------------------------------------------------------------
 

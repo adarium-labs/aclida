@@ -43,14 +43,15 @@ package body Aclida.CLI.Command with SPARK_Mode is
    is
    begin
       return
-        (Name        => Ops.To_Unbounded_String (Name),
-         Description => Ops.To_Unbounded_String (Description),
-         Aliases     => Alias_Vectors.Empty_Vector (Max_Aliases),
-         Parent_Id   => No_Command,
-         Subcommands => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
-         Options     => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
-         Is_Root     => False,
-         Mode        => Mode_Normal);
+        (Name             => Ops.To_Unbounded_String (Name),
+         Description      => Ops.To_Unbounded_String (Description),
+         Long_Description => Ops.Null_Unbounded_String,
+         Aliases          => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Parent_Id        => No_Command,
+         Subcommands      => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
+         Options          => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Is_Root          => False,
+         Mode             => Mode_Normal);
    end Make_Command;
 
    function Make_Root_Command
@@ -142,6 +143,14 @@ package body Aclida.CLI.Command with SPARK_Mode is
    begin
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
+
+   procedure Set_Long_Description
+     (Cmd              : in out Command;
+      Long_Description : String)
+   is
+   begin
+      Cmd.Long_Description := Ops.To_Unbounded_String (Long_Description);
+   end Set_Long_Description;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

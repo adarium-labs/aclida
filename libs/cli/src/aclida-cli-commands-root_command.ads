@@ -95,8 +95,18 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get the root command name
    function Get_Name (Root : Root_Command_Access) return String_Type;
 
-   --  Get the root command description
+   --  Get the root command short description
    function Get_Description (Root : Root_Command_Access) return String_Type;
+
+   --  Get the root command long description (empty if not set)
+   function Get_Long_Description (Root : Root_Command_Access) return String_Type;
+
+   --  Set the root command long description for detailed help output.
+   --  The long description is shown when the root command's own help is displayed.
+   --  Multi-line descriptions are supported and line breaks are preserved.
+   procedure Set_Long_Description
+     (Root             : Root_Command_Access;
+      Long_Description : String_Type);
 
    --  Get the command ID in the registry
    function Get_Command_Id
