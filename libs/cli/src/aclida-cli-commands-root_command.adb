@@ -783,21 +783,50 @@ package body Aclida.CLI.Commands.Root_Command is
             return Exit_Usage_Error;
          end if;
 
-         --  Step 5: Parse tokens
+         --  Step 5: Parse tokens with option definitions
+         --  Build option definitions from registered custom arguments so the
+         --  parser knows which options require values (for space-separated syntax)
          declare
-            Parse_Result : constant Par.Parse_Result :=
-              Par.Parse (Lex_Result.Tokens);
+            Options_Defs : Par.Option_Vector (Par.Max_Options);
          begin
-            if not Par.Is_Success (Parse_Result) then
-               Ada.Text_IO.Put_Line
-                 (Ada.Text_IO.Standard_Error,
-                  "Error: " & Aclida.Standard_String_Operations.To_String
-                    (Parse_Result.Error_Message));
-               return Exit_Usage_Error;
-            end if;
+            --  Add definitions for all custom arguments
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
+               declare
+                  Reg_Arg : constant Args.Argument_Access :=
+                    Root_Cmd.Custom_Args.Args (I);
+                  Long_Name : constant String :=
+                    To_Latin_1 (Args.Get_Name (Reg_Arg));
+                  Short_Name : constant Character :=
+                    Args.Get_Short_Name (Reg_Arg);
+               begin
+                  if Args.Is_Flag (Reg_Arg) then
+                     --  Flags don't require values
+                     Par.Option_Vectors.Append
+                       (Options_Defs,
+                        Par.Def_Flag (Short_Name, Long_Name, ""));
+                  else
+                     --  Options require values
+                     Par.Option_Vectors.Append
+                       (Options_Defs,
+                        Par.Def_Option (Short_Name, Long_Name, True, ""));
+                  end if;
+               end;
+            end loop;
 
-            --  Step 6: Resolve command path
             declare
+               Parse_Result : constant Par.Parse_Result :=
+                 Par.Parse_With_Options (Lex_Result.Tokens, Options_Defs);
+            begin
+               if not Par.Is_Success (Parse_Result) then
+                  Ada.Text_IO.Put_Line
+                    (Ada.Text_IO.Standard_Error,
+                     "Error: " & Aclida.Standard_String_Operations.To_String
+                       (Parse_Result.Error_Message));
+                  return Exit_Usage_Error;
+               end if;
+
+               --  Step 6: Resolve command path
+               declare
                Resolution : constant Cmd.Resolution_Result :=
                  Cmd.Resolve_Command
                    (Registry      => Root_Cmd.Registry,
@@ -955,14 +984,72 @@ package body Aclida.CLI.Commands.Root_Command is
                                 AST.Get_Name (Node.Option_Data);
                               Opt_Value : constant String :=
                                 AST.Get_Value (Node.Option_Data);
-                              Ext_Opt : Opt.Extended_Option :=
-                                Opt.Make_Long_Option
-                                  (Long        => Opt_Name,
-                                   Description => "");
+                              Is_Long_Opt : constant Boolean :=
+                                Node.Option_Data.Is_Long;
+                              Resolved_Long  : Unbounded_String :=
+                                To_Unbounded_String (Opt_Name);
+                              Resolved_Short : Character := ASCII.NUL;
                            begin
-                              Opt.Set_Present (Ext_Opt);
-                              Opt.Add_Value (Ext_Opt, Opt_Value);
-                              Ctx.Add_Option (Context, Ext_Opt);
+                              --  Resolve short option names to long names
+                              if not Is_Long_Opt and then Opt_Name'Length = 1
+                              then
+                                 declare
+                                    Short_Char : constant Character :=
+                                      Opt_Name (Opt_Name'First);
+                                 begin
+                                    --  Search custom args for matching short
+                                    for J in 1 .. Root_Cmd.Custom_Args.Count
+                                    loop
+                                       declare
+                                          Reg_Arg : constant
+                                            Args.Argument_Access :=
+                                              Root_Cmd.Custom_Args.Args (J);
+                                       begin
+                                          if not Args.Is_Flag (Reg_Arg)
+                                             and then
+                                             Args.Get_Short_Name (Reg_Arg) =
+                                               Short_Char
+                                          then
+                                             Resolved_Long :=
+                                               To_Unbounded_String
+                                                 (To_Latin_1
+                                                    (Args.Get_Name (Reg_Arg)));
+                                             Resolved_Short := Short_Char;
+                                             exit;
+                                          end if;
+                                       end;
+                                    end loop;
+                                 end;
+                              else
+                                 --  For long options, find short name
+                                 for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                                    declare
+                                       Reg_Arg : constant Args.Argument_Access
+                                         := Root_Cmd.Custom_Args.Args (J);
+                                    begin
+                                       if not Args.Is_Flag (Reg_Arg) and then
+                                          To_Latin_1 (Args.Get_Name (Reg_Arg))
+                                            = Opt_Name
+                                       then
+                                          Resolved_Short :=
+                                            Args.Get_Short_Name (Reg_Arg);
+                                          exit;
+                                       end if;
+                                    end;
+                                 end loop;
+                              end if;
+
+                              declare
+                                 Ext_Opt : Opt.Extended_Option :=
+                                   Opt.Make_Option
+                                     (Short       => Resolved_Short,
+                                      Long        => To_String (Resolved_Long),
+                                      Description => "");
+                              begin
+                                 Opt.Set_Present (Ext_Opt);
+                                 Opt.Add_Value (Ext_Opt, Opt_Value);
+                                 Ctx.Add_Option (Context, Ext_Opt);
+                              end;
                            end;
                         end if;
                      end;
@@ -1020,6 +1107,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   end if;
                end;
             end;
+         end;
          end;
       end;
 
