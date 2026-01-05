@@ -306,6 +306,85 @@ package body Aclida_Root_Command_Tests is
    end Test_Overwrite_Metadata;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Long Description
+   ---------------------------------------------------------------------------
+
+   procedure Test_Set_Get_Long_Description (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("app"),
+         Description => ST.To_String_Type ("Short description"));
+   begin
+      --  Initially empty
+      Assert (ST.Length (Root.Get_Long_Description (R)) = 0,
+              "Long description should start empty");
+
+      --  Set long description
+      Root.Set_Long_Description (R, ST.To_String_Type ("Extended description"));
+      Assert (ST.To_Latin_1 (Root.Get_Long_Description (R)) =
+              "Extended description",
+              "Long description should be set correctly");
+   end Test_Set_Get_Long_Description;
+
+   procedure Test_Long_Description_In_Help (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Short desc"));
+   begin
+      Root.Set_Long_Description (R, ST.To_String_Type
+        ("This is a detailed long description." & ASCII.LF &
+         "It spans multiple lines."));
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "This is a detailed long description."),
+                 "Help should include long description");
+         Assert (Contains (Help_Text, "It spans multiple lines."),
+                 "Help should preserve multi-line long description");
+         Assert (not Contains (Help_Text, "Short desc"),
+                 "Help should NOT include short description when long is set");
+      end;
+   end Test_Long_Description_In_Help;
+
+   procedure Test_Long_Description_Fallback (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Fallback short description"));
+   begin
+      --  Do NOT set long description - it should fall back to short
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Fallback short description"),
+                 "Help should fall back to short description");
+      end;
+   end Test_Long_Description_Fallback;
+
+   procedure Test_Subcommand_Shows_Short_Desc (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("app"),
+         Description => ST.Empty_String);
+      Sub : Cmd.Command := Cmd.Make_Command ("subcmd", "Short sub desc");
+   begin
+      --  Set long description on subcommand
+      Cmd.Set_Long_Description (Sub, "Long subcommand description");
+      Root.Add_Subcommand (R, Sub);
+
+      --  Root help should show SHORT description for subcommand
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Short sub desc"),
+                 "Subcommand listing should show short description");
+         Assert (not Contains (Help_Text, "Long subcommand description"),
+                 "Subcommand listing should NOT show long description");
+      end;
+   end Test_Subcommand_Shows_Short_Desc;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Help Generation
    ---------------------------------------------------------------------------
 
@@ -760,6 +839,17 @@ package body Aclida_Root_Command_Tests is
         ("Test_Get_Missing_Metadata", Test_Get_Missing_Metadata'Access));
       S.Add_Test (Caller.Create
         ("Test_Overwrite_Metadata", Test_Overwrite_Metadata'Access));
+
+      --  Long description tests
+      S.Add_Test (Caller.Create
+        ("Test_Set_Get_Long_Description", Test_Set_Get_Long_Description'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Long_Description_In_Help", Test_Long_Description_In_Help'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Long_Description_Fallback", Test_Long_Description_Fallback'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Subcommand_Shows_Short_Desc",
+         Test_Subcommand_Shows_Short_Desc'Access));
 
       --  Help generation tests
       S.Add_Test (Caller.Create

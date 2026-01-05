@@ -120,6 +120,25 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String_Type (Cmd.Get_Description (Root_Cmd));
    end Get_Description;
 
+   function Get_Long_Description
+     (Root : Root_Command_Access) return String_Type
+   is
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return To_String_Type (Cmd.Get_Long_Description (Root_Cmd));
+   end Get_Long_Description;
+
+   procedure Set_Long_Description
+     (Root             : Root_Command_Access;
+      Long_Description : String_Type)
+   is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Set_Long_Description (Root_Cmd, To_Latin_1 (Long_Description));
+      Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+   end Set_Long_Description;
+
    function Get_Command_Id
      (Root : Root_Command_Access) return Cmd.Command_Id is
    begin
@@ -513,6 +532,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Cmd.Get_Command (Root_Cmd.Registry, Command_Id);
       Name : constant String := Cmd.Get_Name (The_Command);
       Desc : constant String := Cmd.Get_Description (The_Command);
+      Long_Desc : constant String := Cmd.Get_Long_Description (The_Command);
       Is_Root : constant Boolean := (Command_Id = Root_Cmd.Root_Id);
    begin
       --  Include version and authors at top for root command
@@ -562,8 +582,12 @@ package body Aclida.CLI.Commands.Root_Command is
       Append (Result, LF);
       Append (Result, LF);
 
-      --  Description
-      if Desc'Length > 0 then
+      --  Description - use long description if available, fall back to short
+      if Long_Desc'Length > 0 then
+         Append (Result, Long_Desc);
+         Append (Result, LF);
+         Append (Result, LF);
+      elsif Desc'Length > 0 then
          Append (Result, Desc);
          Append (Result, LF);
          Append (Result, LF);
