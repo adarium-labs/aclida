@@ -10,23 +10,29 @@ with AUnit.Test_Caller;
 
 with Ada.Strings.Unbounded;
 
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.Standard_String_Operations;
+with Aclida.String_Types;
 
 package body Aclida_Execution_Tests is
 
    use AUnit.Assertions;
    use Ada.Strings.Unbounded;
 
+   package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
    package Ops renames Aclida.Standard_String_Operations;
+   package Str renames Aclida.String_Types;
 
+   use type Args.Argument_Access;
    use type Cmd.Command_Id_Extended;
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
@@ -554,10 +560,111 @@ package body Aclida_Execution_Tests is
    end Test_Multi_Value_Option;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Typed Argument Access
+   ---------------------------------------------------------------------------
+
+   --  Typed integer package for tests
+   type Test_Port is range 0 .. 65_535;
+   package Test_Port_Options is new Aclida.CLI.Types.Constrained.Integers
+     (T => Test_Port);
+
+   procedure Test_Typed_Arg_Access (T : in out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+
+      --  Create a typed option
+      Port_Opt : constant Args.Argument_Access :=
+        Test_Port_Options.Create_Option
+          (Long_Name   => Str.To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => Str.To_String_Type ("Port number"),
+           Default     => 8080);
+
+      Retrieved : Args.Argument_Access;
+   begin
+      --  Add typed argument reference to context
+      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+
+      --  Retrieve it
+      Retrieved := Ctx.Get_Argument_Ref (Context, "port");
+
+      Assert (Retrieved /= null, "Should retrieve typed arg reference");
+      Assert (Retrieved = Port_Opt, "Should be the same reference");
+
+      --  Verify we can get the typed value (default)
+      Assert (Test_Port_Options.Has_Value (Retrieved),
+              "Should have value (default)");
+      Assert (Test_Port_Options.Get_Value (Retrieved) = 8080,
+              "Default value should be 8080");
+   end Test_Typed_Arg_Access;
+
+   procedure Test_Typed_Arg_Default_Value (T : in Out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+
+      --  Create a typed option with default
+      Port_Opt : constant Args.Argument_Access :=
+        Test_Port_Options.Create_Option
+          (Long_Name   => Str.To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => Str.To_String_Type ("Port number"),
+           Default     => 3000);
+
+      Port_Value : Test_Port;
+   begin
+      --  Add to context (simulating what Run() does for unparsed options)
+      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+
+      --  Get value through typed accessor - should return default
+      Port_Value := Test_Port_Options.Get_Value
+        (Ctx.Get_Argument_Ref (Context, "port"));
+
+      Assert (Port_Value = 3000, "Should get default value 3000");
+   end Test_Typed_Arg_Default_Value;
+
+   procedure Test_Has_Typed_Arg (T : in Out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+
+      Port_Opt : constant Args.Argument_Access :=
+        Test_Port_Options.Create_Option
+          (Long_Name   => Str.To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => Str.To_String_Type ("Port number"),
+           Default     => 8080);
+   begin
+      --  Initially should not have it
+      Assert (not Ctx.Has_Typed_Arg (Context, "port"),
+              "Should not have 'port' initially");
+
+      --  Add it
+      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+
+      --  Now should have it
+      Assert (Ctx.Has_Typed_Arg (Context, "port"),
+              "Should have 'port' after adding");
+
+      --  Case-insensitive lookup
+      Assert (Ctx.Has_Typed_Arg (Context, "PORT"),
+              "Should find 'PORT' (case-insensitive)");
+   end Test_Has_Typed_Arg;
+
+   procedure Test_Typed_Arg_Not_Found (T : in Out Execution_Test) is
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Retrieved : Args.Argument_Access;
+   begin
+      --  Try to get non-existent typed arg
+      Retrieved := Ctx.Get_Argument_Ref (Context, "nonexistent");
+
+      Assert (Retrieved = null, "Should return null for non-existent arg");
+   end Test_Typed_Arg_Not_Found;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Metadata
    ---------------------------------------------------------------------------
 
-   procedure Test_Metadata_Access (T : in out Execution_Test) is
+   procedure Test_Metadata_Access (T : in Out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -1133,6 +1240,16 @@ package body Aclida_Execution_Tests is
         ("Test_Option_With_Default", Test_Option_With_Default'Access));
       S.Add_Test (Caller.Create
         ("Test_Multi_Value_Option", Test_Multi_Value_Option'Access));
+
+      --  Typed argument access tests
+      S.Add_Test (Caller.Create
+        ("Test_Typed_Arg_Access", Test_Typed_Arg_Access'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Typed_Arg_Default_Value", Test_Typed_Arg_Default_Value'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Has_Typed_Arg", Test_Has_Typed_Arg'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Typed_Arg_Not_Found", Test_Typed_Arg_Not_Found'Access));
 
       --  Metadata tests
       S.Add_Test (Caller.Create

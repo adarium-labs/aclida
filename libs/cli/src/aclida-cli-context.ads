@@ -33,6 +33,7 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.Standard_String_Operations;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Arguments;
 
 package Aclida.CLI.Context with SPARK_Mode is
 
@@ -42,6 +43,7 @@ package Aclida.CLI.Context with SPARK_Mode is
    package Ops renames Aclida.Standard_String_Operations;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
+   package Args renames Aclida.CLI.Arguments;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -55,6 +57,9 @@ package Aclida.CLI.Context with SPARK_Mode is
 
    --  Maximum metadata entries
    Max_Metadata : constant := 16;
+
+   --  Maximum number of typed argument references
+   Max_Typed_Args : constant := 64;
 
    ---------------------------------------------------------------------------
    --  Argument Entry Type
@@ -120,6 +125,25 @@ package Aclida.CLI.Context with SPARK_Mode is
    end record;
 
    ---------------------------------------------------------------------------
+   --  Typed Argument Reference Storage
+   ---------------------------------------------------------------------------
+   --  Storage for polymorphic Argument_Access references, allowing handlers
+   --  to retrieve typed arguments directly. SPARK_Mode is disabled for these
+   --  declarations since they involve class-wide access types.
+
+   type Typed_Arg_Entry is record
+      Name : Ops.Unbounded_String;         --  Argument/option name for lookup
+      Ref  : Args.Argument_Access := null; --  Reference to typed argument
+   end record;
+
+   type Typed_Arg_Array is array (1 .. Max_Typed_Args) of Typed_Arg_Entry;
+
+   type Typed_Args_Storage is record
+      Count : Natural := 0;
+      Refs  : Typed_Arg_Array;
+   end record;
+
+   ---------------------------------------------------------------------------
    --  Execution Context Type
    ---------------------------------------------------------------------------
 
@@ -133,6 +157,9 @@ package Aclida.CLI.Context with SPARK_Mode is
       --  Parsed values
       Arguments    : Argument_Vector (Max_Arguments);  --  Positional args
       Options      : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+
+      --  Typed argument references (for type-safe handler access)
+      Typed_Args   : Typed_Args_Storage;
 
       --  Execution state
       State        : Execution_State;
@@ -307,6 +334,24 @@ package Aclida.CLI.Context with SPARK_Mode is
       Name : String) return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Typed Argument Access
+   ---------------------------------------------------------------------------
+   --  Access to polymorphic Argument_Access for type-safe value retrieval.
+   --  Handlers use the appropriate typed package's Get_Value function.
+
+   --  Get typed argument reference by name (returns null if not found)
+   function Get_Argument_Ref
+     (Ctx  : Execution_Context;
+      Name : String) return Args.Argument_Access
+   with SPARK_Mode => Off;
+
+   --  Check if a typed argument reference exists
+   function Has_Typed_Arg
+     (Ctx  : Execution_Context;
+      Name : String) return Boolean
+   with SPARK_Mode => Off;
+
+   ---------------------------------------------------------------------------
    --  Metadata Access
    ---------------------------------------------------------------------------
 
@@ -336,11 +381,19 @@ package Aclida.CLI.Context with SPARK_Mode is
 
    --  Add an option (copies from Extended_Option)
    procedure Add_Option
-     (Ctx : in out Execution_Context;
+     (Ctx : in Out Execution_Context;
       Opt : Aclida.CLI.Command.Options.Extended_Option)
    with
      Pre  => Option_Count (Ctx) < Max_Options,
      Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
+
+   --  Add a typed argument reference for type-safe handler access.
+   --  The Argument_Access must remain valid for the lifetime of the context.
+   procedure Add_Typed_Arg_Ref
+     (Ctx  : in out Execution_Context;
+      Name : String;
+      Ref  : Args.Argument_Access)
+   with SPARK_Mode => Off;
 
    --  Set metadata value
    procedure Set_Metadata
