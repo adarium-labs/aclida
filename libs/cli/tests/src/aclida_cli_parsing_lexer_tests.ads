@@ -161,7 +161,32 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  Test Tokenize_Args function with pre-split arguments
-   procedure Test_Tokenize_Args (T : in out Lexer_Test);
+   procedure Test_Tokenize_Args (T : in Out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - POSIX Option-Aware Tokenization (Guideline 5)
+   ---------------------------------------------------------------------------
+
+   --  Test option with numeric attached value (-p1234)
+   procedure Test_Option_Aware_Numeric_Value (T : in Out Lexer_Test);
+
+   --  Test option with all-letter attached value (-ftext)
+   procedure Test_Option_Aware_Letter_Value (T : in Out Lexer_Test);
+
+   --  Test flag followed by option with value (-vp1234)
+   procedure Test_Option_Aware_Flag_Then_Option (T : in Out Lexer_Test);
+
+   --  Test multiple flags followed by option with value (-abcp1234)
+   procedure Test_Option_Aware_Multi_Flag_Then_Option (T : in Out Lexer_Test);
+
+   --  Test combined flags only (-abc with all flags)
+   procedure Test_Option_Aware_All_Flags (T : in Out Lexer_Test);
+
+   --  Test option missing required value (-p alone)
+   procedure Test_Option_Aware_Missing_Value (T : in Out Lexer_Test);
+
+   --  Test fallback to heuristic when no option defs provided
+   procedure Test_Option_Aware_No_Defs_Fallback (T : in Out Lexer_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite
