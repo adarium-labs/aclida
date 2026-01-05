@@ -4,6 +4,14 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
+--
+--  This handler demonstrates TYPE-SAFE value access:
+--    - Uses Ctx.Get_Argument_Ref to retrieve typed argument references
+--    - Uses typed package Get_Value for direct type-safe access
+--    - NO manual Integer'Value or string conversion needed
+--    - Type conversion errors are caught during parsing, not here
+--
+-------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 with Options_Demo_Types;
@@ -13,47 +21,24 @@ package body Options_Demo_Handler is
    package IO renames Ada.Text_IO;
    package Types renames Options_Demo_Types;
 
-   --  Helper to convert string to Output_Format (case-insensitive)
-   function To_Format (S : String) return Types.Output_Format is
-   begin
-      if S = "json" or else S = "Json" or else S = "JSON" then
-         return Types.Json;
-      elsif S = "xml" or else S = "Xml" or else S = "XML" then
-         return Types.Xml;
-      else
-         return Types.Text;
-      end if;
-   end To_Format;
-
-   procedure Handle_Options (Context : in Out Ctx.Execution_Context) is
-      --  Get option values from context (as strings)
-      Port_Str   : constant String := Ctx.Get_Option_Or (Context, "port", "8080");
-      Format_Str : constant String := Ctx.Get_Option_Or (Context, "format", "text");
-
-      --  Convert to typed values (with automatic validation via Ada type system)
-      Port_Value   : Types.Port_Number;
-      Format_Value : Types.Output_Format;
+   procedure Handle_Options (Context : in out Ctx.Execution_Context) is
+      --  Get typed values directly - no manual string conversion needed!
+      --  Type conversion happened during parsing via Add_Value_From_String.
+      Port_Value   : constant Types.Port_Number :=
+        Types.Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "port"));
+      Format_Value : constant Types.Output_Format :=
+        Types.Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "format"));
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
-      
-      --  Parse port with range validation
-      begin
-         Port_Value := Types.Port_Number'Value (Port_Str);
-         IO.Put_Line ("Port (-p, --port):");
-         IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
-         IO.Put_Line ("  Range: 0 .. 65_535 (validated automatically)");
-      exception
-         when Constraint_Error =>
-            IO.Put_Line ("Port (-p, --port):");
-            IO.Put_Line ("  ERROR: '" & Port_Str & "' is not valid (must be 0..65_535)");
-            Ctx.Set_Exit_Code (Context, 1);
-            return;
-      end;
+
+      --  Port value is already validated and typed
+      IO.Put_Line ("Port (-p, --port):");
+      IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
+      IO.Put_Line ("  Range: 0 .. 65_535 (validated during parsing)");
       IO.New_Line;
 
-      --  Parse format with enum validation
-      Format_Value := To_Format (Format_Str);
+      --  Format value is already validated and typed
       IO.Put_Line ("Format (-f, --format):");
       IO.Put_Line ("  Value: " & Types.Output_Format'Image (Format_Value));
       IO.Put_Line ("  Allowed: text, json, xml");
@@ -71,7 +56,7 @@ package body Options_Demo_Handler is
 
       IO.New_Line;
       IO.Put_Line ("Try: options_demo --port=3000 --format=json");
-      IO.Put_Line ("Try: options_demo --port=99999 (shows validation error)");
+      IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");
 
    end Handle_Options;

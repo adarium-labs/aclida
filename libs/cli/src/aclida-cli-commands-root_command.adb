@@ -22,6 +22,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Args renames Aclida.CLI.Arguments;
 
    use type Exec.Command_Handler;
+   use type Args.Argument_Access;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -770,52 +771,68 @@ package body Aclida.CLI.Commands.Root_Command is
          Str_Vec.Append_String (Args_Vector, Ada.Command_Line.Argument (I));
       end loop;
 
-      --  Step 4: Tokenize arguments
+      --  Step 4: Build option definitions for POSIX-compliant tokenization
+      --  Build option definitions from registered custom arguments so the
+      --  lexer can correctly tokenize combined short options with values
+      --  (e.g., -vp1234 as flag v + option p with value "1234")
       declare
-         Lex_Result : constant Lex.Tokenize_Result :=
-           Lex.Tokenize_Args (Args_Vector);
+         --  Lexer option definitions for tokenization
+         Lexer_Defs : Lex.Lexer_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count);
+         Lexer_Def_Count : Natural := 0;
+
+         --  Parser option definitions for semantic analysis
+         Parser_Defs : Par.Option_Vector (Par.Max_Options);
       begin
-         if not Lex.Is_Success (Lex_Result) then
-            Ada.Text_IO.Put_Line
-              (Ada.Text_IO.Standard_Error,
-               "Error: " & Aclida.Standard_String_Operations.To_String
-                 (Lex_Result.Error_Message));
-            return Exit_Usage_Error;
-         end if;
+         --  Build both lexer and parser option definitions
+         for I in 1 .. Root_Cmd.Custom_Args.Count loop
+            declare
+               Reg_Arg : constant Args.Argument_Access :=
+                 Root_Cmd.Custom_Args.Args (I);
+               Long_Name : constant String :=
+                 To_Latin_1 (Args.Get_Name (Reg_Arg));
+               Short_Name : constant Character :=
+                 Args.Get_Short_Name (Reg_Arg);
+               Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
+            begin
+               --  Add lexer definition (only for options with short names)
+               if Short_Name /= ASCII.NUL then
+                  Lexer_Def_Count := Lexer_Def_Count + 1;
+                  Lexer_Defs (Lexer_Def_Count) :=
+                    (Short_Name     => Short_Name,
+                     Requires_Value => Requires_Val);
+               end if;
 
-         --  Step 5: Parse tokens with option definitions
-         --  Build option definitions from registered custom arguments so the
-         --  parser knows which options require values (for space-separated syntax)
+               --  Add parser definition
+               if Args.Is_Flag (Reg_Arg) then
+                  Par.Option_Vectors.Append
+                    (Parser_Defs,
+                     Par.Def_Flag (Short_Name, Long_Name, ""));
+               else
+                  Par.Option_Vectors.Append
+                    (Parser_Defs,
+                     Par.Def_Option (Short_Name, Long_Name, True, ""));
+               end if;
+            end;
+         end loop;
+
+         --  Step 5: Tokenize with option-aware lexer (POSIX Guideline 5)
          declare
-            Options_Defs : Par.Option_Vector (Par.Max_Options);
+            Lex_Result : constant Lex.Tokenize_Result :=
+              Lex.Tokenize_Args_With_Options
+                (Args_Vector, Lexer_Defs (1 .. Lexer_Def_Count));
          begin
-            --  Add definitions for all custom arguments
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Reg_Arg : constant Args.Argument_Access :=
-                    Root_Cmd.Custom_Args.Args (I);
-                  Long_Name : constant String :=
-                    To_Latin_1 (Args.Get_Name (Reg_Arg));
-                  Short_Name : constant Character :=
-                    Args.Get_Short_Name (Reg_Arg);
-               begin
-                  if Args.Is_Flag (Reg_Arg) then
-                     --  Flags don't require values
-                     Par.Option_Vectors.Append
-                       (Options_Defs,
-                        Par.Def_Flag (Short_Name, Long_Name, ""));
-                  else
-                     --  Options require values
-                     Par.Option_Vectors.Append
-                       (Options_Defs,
-                        Par.Def_Option (Short_Name, Long_Name, True, ""));
-                  end if;
-               end;
-            end loop;
+            if not Lex.Is_Success (Lex_Result) then
+               Ada.Text_IO.Put_Line
+                 (Ada.Text_IO.Standard_Error,
+                  "Error: " & Aclida.Standard_String_Operations.To_String
+                    (Lex_Result.Error_Message));
+               return Exit_Usage_Error;
+            end if;
 
+            --  Step 6: Parse tokens with option definitions
             declare
                Parse_Result : constant Par.Parse_Result :=
-                 Par.Parse_With_Options (Lex_Result.Tokens, Options_Defs);
+                 Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs);
             begin
                if not Par.Is_Success (Parse_Result) then
                   Ada.Text_IO.Put_Line
@@ -989,6 +1006,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Resolved_Long  : Unbounded_String :=
                                 To_Unbounded_String (Opt_Name);
                               Resolved_Short : Character := ASCII.NUL;
+                              Matched_Arg : Args.Argument_Access := null;
                            begin
                               --  Resolve short option names to long names
                               if not Is_Long_Opt and then Opt_Name'Length = 1
@@ -1015,6 +1033,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                  (To_Latin_1
                                                     (Args.Get_Name (Reg_Arg)));
                                              Resolved_Short := Short_Char;
+                                             Matched_Arg := Reg_Arg;
                                              exit;
                                           end if;
                                        end;
@@ -1033,10 +1052,23 @@ package body Aclida.CLI.Commands.Root_Command is
                                        then
                                           Resolved_Short :=
                                             Args.Get_Short_Name (Reg_Arg);
+                                          Matched_Arg := Reg_Arg;
                                           exit;
                                        end if;
                                     end;
                                  end loop;
+                              end if;
+
+                              --  Invoke type conversion on the registered
+                              --  typed argument (if found) and store reference
+                              if Matched_Arg /= null then
+                                 Args.Add_Value_From_String
+                                   (Matched_Arg.all,
+                                    To_String_Type (Opt_Value));
+                                 --  Store typed argument reference in context
+                                 Ctx.Add_Typed_Arg_Ref
+                                   (Context, To_String (Resolved_Long),
+                                    Matched_Arg);
                               end if;
 
                               declare
@@ -1051,6 +1083,22 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Ctx.Add_Option (Context, Ext_Opt);
                               end;
                            end;
+                        end if;
+                     end;
+                  end loop;
+
+                  --  Step 7.4.1: Ensure all registered typed args have references
+                  --  in context (for default value access when option not provided)
+                  for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                     declare
+                        Reg_Arg : constant Args.Argument_Access :=
+                          Root_Cmd.Custom_Args.Args (J);
+                        Arg_Name : constant String :=
+                          To_Latin_1 (Args.Get_Name (Reg_Arg));
+                     begin
+                        --  Only add if not already present (wasn't parsed)
+                        if not Ctx.Has_Typed_Arg (Context, Arg_Name) then
+                           Ctx.Add_Typed_Arg_Ref (Context, Arg_Name, Reg_Arg);
                         end if;
                      end;
                   end loop;

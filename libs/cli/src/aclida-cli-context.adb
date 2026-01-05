@@ -10,6 +10,7 @@ with Ada.Characters.Handling;
 package body Aclida.CLI.Context with SPARK_Mode is
 
    use type Ops.Unbounded_String;
+   use type Args.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -47,6 +48,7 @@ package body Aclida.CLI.Context with SPARK_Mode is
          Arguments    => Argument_Vectors.Empty_Vector (Max_Arguments),
          Options      => Opt.Extended_Option_Vectors.Empty_Vector
                            (Opt.Max_Extended_Options),
+         Typed_Args   => (Count => 0, Refs => [others => <>]),
          State        => (Phase       => Phase_Not_Started,
                           Error_Msg   => Ops.Null_Unbounded_String,
                           Exit_Code   => 0,
@@ -243,6 +245,44 @@ package body Aclida.CLI.Context with SPARK_Mode is
    end Get_Flag;
 
    ---------------------------------------------------------------------------
+   --  Typed Argument Access
+   ---------------------------------------------------------------------------
+
+   function Get_Argument_Ref
+     (Ctx  : Execution_Context;
+      Name : String) return Args.Argument_Access
+   with SPARK_Mode => Off
+   is
+   begin
+      for I in 1 .. Ctx.Typed_Args.Count loop
+         if Equal_Case_Insensitive
+              (Ops.To_String (Ctx.Typed_Args.Refs (I).Name), Name)
+         then
+            return Ctx.Typed_Args.Refs (I).Ref;
+         end if;
+      end loop;
+
+      return null;
+   end Get_Argument_Ref;
+
+   function Has_Typed_Arg
+     (Ctx  : Execution_Context;
+      Name : String) return Boolean
+   with SPARK_Mode => Off
+   is
+   begin
+      for I in 1 .. Ctx.Typed_Args.Count loop
+         if Equal_Case_Insensitive
+              (Ops.To_String (Ctx.Typed_Args.Refs (I).Name), Name)
+         then
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Has_Typed_Arg;
+
+   ---------------------------------------------------------------------------
    --  Metadata Access
    ---------------------------------------------------------------------------
 
@@ -310,6 +350,21 @@ package body Aclida.CLI.Context with SPARK_Mode is
       Aclida.CLI.Command.Options.Extended_Option_Vectors.Append
         (Ctx.Options, Opt);
    end Add_Option;
+
+   procedure Add_Typed_Arg_Ref
+     (Ctx  : in out Execution_Context;
+      Name : String;
+      Ref  : Args.Argument_Access)
+   with SPARK_Mode => Off
+   is
+   begin
+      if Ctx.Typed_Args.Count < Max_Typed_Args and then Ref /= null then
+         Ctx.Typed_Args.Count := Ctx.Typed_Args.Count + 1;
+         Ctx.Typed_Args.Refs (Ctx.Typed_Args.Count) :=
+           (Name => Ops.To_Unbounded_String (Name),
+            Ref  => Ref);
+      end if;
+   end Add_Typed_Arg_Ref;
 
    procedure Set_Metadata
      (Ctx   : in out Execution_Context;

@@ -296,6 +296,105 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    end Process_Short_Options;
 
    ---------------------------------------------------------------------------
+   --  Process_Short_Options_With_Defs Implementation (POSIX Guideline 5)
+   ---------------------------------------------------------------------------
+
+   procedure Process_Short_Options_With_Defs
+     (Arg            : String;
+      Context        : in Out Lexer_Context;
+      Result_Tokens  : in Out Tok.Token_Vector;
+      Option_Defs    : Lexer_Option_Def_Array)
+   is
+      pragma Unreferenced (Context);
+
+      --  Check if a character is a known option that requires a value
+      function Requires_Value (C : Character) return Boolean is
+      begin
+         for I in Option_Defs'Range loop
+            if Option_Defs (I).Short_Name = C then
+               return Option_Defs (I).Requires_Value;
+            end if;
+         end loop;
+         --  Unknown option - default to not requiring value (treat as flag)
+         return False;
+      end Requires_Value;
+
+      --  Check if a character is a known short option
+      function Is_Known_Option (C : Character) return Boolean is
+      begin
+         for I in Option_Defs'Range loop
+            if Option_Defs (I).Short_Name = C then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Is_Known_Option;
+
+      --  Start after the '-'
+      Opt_Start : constant Positive := Arg'First + 1;
+      Pos       : Positive := Opt_Start;
+      Opt_Char  : Character;
+   begin
+      --  If no option definitions provided, fall back to heuristic behavior
+      if Option_Defs'Length = 0 then
+         Process_Short_Options (Arg, Context, Result_Tokens);
+         return;
+      end if;
+
+      --  Process each character in the short option cluster
+      while Pos <= Arg'Last loop
+         Opt_Char := Arg (Pos);
+
+         --  First character must be a valid option letter
+         if not (Is_Option_Char (Opt_Char)
+                 and then Opt_Char not in '0' .. '9')
+         then
+            --  Invalid option character - rest is a value
+            if Pos > Opt_Start then
+               --  Some options were processed, rest is attached value
+               Tok.Append (Result_Tokens,
+                 Tok.Make_Option_Value (Arg (Pos .. Arg'Last)));
+            else
+               --  No valid option char at start, treat entire arg as value
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
+            end if;
+            return;
+         end if;
+
+         --  Check for = separator (explicit value)
+         if Opt_Char = '=' then
+            --  Rest after = is the value
+            if Pos < Arg'Last then
+               Tok.Append (Result_Tokens,
+                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
+            else
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (""));
+            end if;
+            return;
+         end if;
+
+         --  Emit this option
+         Tok.Append (Result_Tokens, Tok.Make_Short_Option (Opt_Char));
+
+         --  Check if this option requires a value
+         if Requires_Value (Opt_Char) then
+            --  Everything after this option is its value
+            if Pos < Arg'Last then
+               Tok.Append (Result_Tokens,
+                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
+            end if;
+            --  Done processing this argument
+            return;
+         end if;
+
+         --  Option is a flag (no value), continue to next character
+         Pos := Pos + 1;
+      end loop;
+
+      --  All characters processed as flags - nothing more to do
+   end Process_Short_Options_With_Defs;
+
+   ---------------------------------------------------------------------------
    --  Split_Value Implementation
    ---------------------------------------------------------------------------
 
@@ -498,5 +597,69 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
       return Result;
    end Tokenize_Args;
+
+   ---------------------------------------------------------------------------
+   --  Tokenize_Args_With_Options Implementation (POSIX Guideline 5)
+   ---------------------------------------------------------------------------
+
+   function Tokenize_Args_With_Options
+     (Args        : Aclida.Containers.String_Vectors.Vector;
+      Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+   is
+      use Aclida.Containers.String_Vectors;
+      Result  : Tokenize_Result;
+      Context : Lexer_Context := Initial_Context;
+   begin
+      Result.Status := Status_Success;
+      Result.Tokens := Tok.Create (Tok.Max_Tokens);
+      Result.Error_Message := Ops.Null_Unbounded_String;
+      Result.Error_Position := 0;
+
+      --  If no option definitions, fall back to regular tokenization
+      if Option_Defs'Length = 0 then
+         return Tokenize_Args (Args);
+      end if;
+
+      --  Process each argument with option-aware tokenization
+      for I in First_Index (Args) .. Last_Index (Args) loop
+         declare
+            Arg_Str : constant String := Get_String (Args, I);
+         begin
+            if Arg_Str'Length > 0 then
+               --  After delimiter, everything is positional
+               if Context.State = State_After_Delimiter then
+                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg_Str));
+
+               elsif Is_Delimiter_String (Arg_Str) then
+                  Tok.Append (Result.Tokens, Tok.Make_Delimiter);
+                  Context.State := State_After_Delimiter;
+
+               elsif Is_Variadic_Sep_String (Arg_Str) then
+                  Tok.Append (Result.Tokens, Tok.Make_Variadic_Sep);
+
+               elsif Is_Stdio_String (Arg_Str) then
+                  Tok.Append (Result.Tokens, Tok.Make_Stdio);
+
+               elsif Is_Long_Option_String (Arg_Str) then
+                  Process_Long_Option (Arg_Str, Context, Result.Tokens);
+
+               elsif Is_Short_Option_String (Arg_Str) then
+                  --  Use option-aware short option processing
+                  Process_Short_Options_With_Defs
+                    (Arg_Str, Context, Result.Tokens, Option_Defs);
+
+               else
+                  --  Positional argument
+                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg_Str));
+               end if;
+            end if;
+         end;
+      end loop;
+
+      --  Add end marker
+      Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
+
+      return Result;
+   end Tokenize_Args_With_Options;
 
 end Aclida.CLI.Parsing.Lexer;

@@ -197,6 +197,45 @@ package Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    is (C = ' ' or else C = ASCII.HT or else C = ASCII.LF or else C = ASCII.CR);
 
    ---------------------------------------------------------------------------
+   --  Option-Aware Tokenization Support (POSIX Guideline 5)
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of option definitions for option-aware tokenization
+   Max_Option_Defs : constant := 100;
+
+   --  Option definition for lexer tokenization decisions.
+   --  Used to distinguish between combined flags (-abc) and options with
+   --  attached values (-ovalue) per POSIX Utility Syntax Guidelines.
+   type Lexer_Option_Def is record
+      Short_Name     : Character;  --  Short option character (NUL if none)
+      Requires_Value : Boolean;    --  True if option expects a value
+   end record;
+
+   --  Array of option definitions for tokenization
+   type Lexer_Option_Def_Array is
+     array (Positive range <>) of Lexer_Option_Def;
+
+   --  Empty option definitions array
+   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) :=
+     (others => (ASCII.NUL, False));
+
+   --  Tokenize from a vector of argument strings with option definitions.
+   --  This enables correct POSIX-compliant tokenization of patterns like:
+   --    -ftext  (option f with value "text" when f requires value)
+   --    -vp1234 (flag v + option p with value "1234")
+   --    -abcovalue (flags a,b,c + option o with value)
+   --
+   --  @param Args Vector of individual argument strings
+   --  @param Option_Defs Array of option definitions for short options
+   --  @return Tokenize_Result containing tokens on success, or error info
+   function Tokenize_Args_With_Options
+     (Args        : Aclida.Containers.String_Vectors.Vector;
+      Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+   with
+     Post => (if Is_Success (Tokenize_Args_With_Options'Result)
+              then Tok.Length (Tokenize_Args_With_Options'Result.Tokens) >= 1);
+
+   ---------------------------------------------------------------------------
    --  Value Delimiter Support
    ---------------------------------------------------------------------------
 
@@ -254,6 +293,20 @@ private
      (Arg            : String;
       Context        : in out Lexer_Context;
       Result_Tokens  : in out Tok.Token_Vector)
+   with
+     Pre  => Arg'Length >= 2
+             and then Arg (Arg'First) = '-'
+             and then Arg (Arg'First + 1) /= '-'
+             and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50;
+
+   --  Process short option(s) with option definitions for POSIX compliance.
+   --  Uses option definitions to correctly tokenize patterns like -vp1234
+   --  (flag v + option p with value "1234") per POSIX Guideline 5.
+   procedure Process_Short_Options_With_Defs
+     (Arg            : String;
+      Context        : in Out Lexer_Context;
+      Result_Tokens  : in Out Tok.Token_Vector;
+      Option_Defs    : Lexer_Option_Def_Array)
    with
      Pre  => Arg'Length >= 2
              and then Arg (Arg'First) = '-'
