@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
+with Ada.Exceptions;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Aclida.Containers.String_Vectors;
@@ -14,6 +15,7 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Validation;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -31,6 +33,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    use type AST.AST_Node_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
+   package Val renames Aclida.CLI.Validation;
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
@@ -885,6 +888,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   Exec_Result : Exec.Execution_Result;
                   Help_Requested : Boolean := False;
                   Handler_Arg_Index : Positive := 1;
+                  --  Aggregate for collecting parse/validation errors
+                  Validation_Errors : Val.Aggregate_Result :=
+                    Val.Create_Aggregate;
                begin
                   --  Set command name in context
                   Ctx.Set_Command_Name (Context, Resolved_Name);
@@ -1062,13 +1068,23 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Invoke type conversion on the registered
                               --  typed argument (if found) and store reference
                               if Matched_Arg /= null then
-                                 Args.Add_Value_From_String
-                                   (Matched_Arg.all,
-                                    To_String_Type (Opt_Value));
-                                 --  Store typed argument reference in context
-                                 Ctx.Add_Typed_Arg_Ref
-                                   (Context, To_String (Resolved_Long),
-                                    Matched_Arg);
+                                 begin
+                                    Args.Add_Value_From_String
+                                      (Matched_Arg.all,
+                                       To_String_Type (Opt_Value));
+                                    --  Store typed argument reference in context
+                                    Ctx.Add_Typed_Arg_Ref
+                                      (Context, To_String (Resolved_Long),
+                                       Matched_Arg);
+                                 exception
+                                    when E : Constraint_Error =>
+                                       --  Collect type conversion error
+                                       Val.Add_Error
+                                         (Validation_Errors,
+                                          "--" & To_String (Resolved_Long) &
+                                          ": " &
+                                          Ada.Exceptions.Exception_Message (E));
+                                 end;
                               end if;
 
                               declare
@@ -1124,6 +1140,40 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Resolution.Path));
                         return Exit_Success;
                      end if;
+                  end if;
+
+                  --  Step 7.6: Validate all registered typed arguments
+                  --  Also runs custom validators registered via Add_Validator
+                  for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                     declare
+                        Reg_Arg : constant Args.Argument_Access :=
+                          Root_Cmd.Custom_Args.Args (J);
+                        Arg_Name : constant String :=
+                          To_Latin_1 (Args.Get_Name (Reg_Arg));
+                     begin
+                        --  Call Validate and catch any validation errors
+                        begin
+                           Args.Validate (Reg_Arg);
+                        exception
+                           when E : Constraint_Error =>
+                              --  Collect validation error with argument name
+                              Val.Add_Error
+                                (Validation_Errors,
+                                 "--" & Arg_Name & ": " &
+                                 Ada.Exceptions.Exception_Message (E));
+                        end;
+                     end;
+                  end loop;
+
+                  --  Block handler execution if validation failed
+                  if Val.Has_Errors (Validation_Errors) then
+                     Ada.Text_IO.Put_Line
+                       (Ada.Text_IO.Standard_Error,
+                        "Validation failed:");
+                     Ada.Text_IO.Put_Line
+                       (Ada.Text_IO.Standard_Error,
+                        Val.Get_All_Errors (Validation_Errors));
+                     return Exit_Usage_Error;
                   end if;
 
                   --  Step 8: Execute command (handler dispatch)

@@ -9,6 +9,16 @@ package body Validation_App_Types is
 
    package Types renames Aclida.CLI.Types;
 
+   ---------------------------------------------------------------------------
+   --  Register Validators
+   ---------------------------------------------------------------------------
+
+   procedure Register_Validators is
+   begin
+      Age_Options.Add_Validator (Age_Option, Validate_Adult_Age'Access);
+      Port_Options.Add_Validator (Port_Option, Validate_Non_Privileged_Port'Access);
+   end Register_Validators;
+
    function Validate_Adult_Age
      (Value : Age_Type)
       return Types.Validation_Result

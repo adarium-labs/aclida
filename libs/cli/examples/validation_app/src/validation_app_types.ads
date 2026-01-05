@@ -67,19 +67,27 @@ package Validation_App_Types is
    ---------------------------------------------------------------------------
 
    --  Age option with automatic 0..150 range validation
+   --  Note: Custom validator (Validate_Adult_Age) is registered in body
    Age_Option : Aclida.CLI.Arguments.Argument_Access :=
      Age_Options.Create_Option
        (Long_Name   => To_String_Type ("age"),
         Short_Name  => 'a',
-        Description => To_String_Type ("User age (0-150, required)"));
+        Description => To_String_Type ("User age (0-150, must be 18+)"));
 
-   --  Port option with range validation and custom validator
+   --  Port option with range validation and custom validator for privileged ports
+   --  Note: Custom validator (Validate_Non_Privileged_Port) is registered in body
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
        (Long_Name   => To_String_Type ("port"),
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port (1-65_535)"),
+        Description => To_String_Type ("Server port (1-65_535, non-privileged)"),
         Default     => 8080);
+
+   ---------------------------------------------------------------------------
+   --  Register Custom Validators (call at elaboration)
+   ---------------------------------------------------------------------------
+
+   procedure Register_Validators;
 
    --  Role option with enum validation (shows allowed values in help)
    Role_Option : Aclida.CLI.Arguments.Argument_Access :=
