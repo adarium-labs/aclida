@@ -464,6 +464,154 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Tokenize_Args;
 
    ---------------------------------------------------------------------------
+   --  POSIX Option-Aware Tokenization Tests (Guideline 5)
+   ---------------------------------------------------------------------------
+
+   --  Test option with numeric attached value (-p1234)
+   procedure Test_Option_Aware_Numeric_Value (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define 'p' as option requiring value
+      Defs   : constant Lexer_Option_Def_Array :=
+        (1 => (Short_Name => 'p', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-p1234");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "p", "Option p");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "1234", "Attached value");
+   end Test_Option_Aware_Numeric_Value;
+
+   --  Test option with all-letter attached value (-ftext)
+   procedure Test_Option_Aware_Letter_Value (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define 'f' as option requiring value
+      Defs   : constant Lexer_Option_Def_Array :=
+        (1 => (Short_Name => 'f', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-ftext");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "f", "Option f");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "text", "Attached value");
+   end Test_Option_Aware_Letter_Value;
+
+   --  Test flag followed by option with value (-vp1234)
+   procedure Test_Option_Aware_Flag_Then_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define 'v' as flag, 'p' as option requiring value
+      Defs   : constant Lexer_Option_Def_Array :=
+        ((Short_Name => 'v', Requires_Value => False),
+         (Short_Name => 'p', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-vp1234");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Flag, option, and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "Flag v");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "p", "Option p");
+      Assert_Token (Result.Tokens, 3, Tok.Option_Value, "1234", "Value for p");
+   end Test_Option_Aware_Flag_Then_Option;
+
+   --  Test multiple flags followed by option with value (-abcp1234)
+   procedure Test_Option_Aware_Multi_Flag_Then_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define a,b,c as flags, p as option requiring value
+      Defs   : constant Lexer_Option_Def_Array :=
+        ((Short_Name => 'a', Requires_Value => False),
+         (Short_Name => 'b', Requires_Value => False),
+         (Short_Name => 'c', Requires_Value => False),
+         (Short_Name => 'p', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-abcp1234");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 5, "Three flags, option, and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Flag a");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "b", "Flag b");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "c", "Flag c");
+      Assert_Token (Result.Tokens, 4, Tok.Short_Option, "p", "Option p");
+      Assert_Token (Result.Tokens, 5, Tok.Option_Value, "1234", "Value for p");
+   end Test_Option_Aware_Multi_Flag_Then_Option;
+
+   --  Test combined flags only (-abc with all flags)
+   procedure Test_Option_Aware_All_Flags (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define a,b,c all as flags (no value required)
+      Defs   : constant Lexer_Option_Def_Array :=
+        ((Short_Name => 'a', Requires_Value => False),
+         (Short_Name => 'b', Requires_Value => False),
+         (Short_Name => 'c', Requires_Value => False));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-abc");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 3, "Three flags");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Flag a");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "b", "Flag b");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "c", "Flag c");
+   end Test_Option_Aware_All_Flags;
+
+   --  Test option that requires value but given alone (-p)
+   procedure Test_Option_Aware_Missing_Value (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      --  Define 'p' as option requiring value
+      Defs   : constant Lexer_Option_Def_Array :=
+        (1 => (Short_Name => 'p', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-p");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      --  Lexer succeeds - parser will catch missing value
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Just the option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "p", "Option p");
+   end Test_Option_Aware_Missing_Value;
+
+   --  Test fallback to heuristic when no option defs provided
+   procedure Test_Option_Aware_No_Defs_Fallback (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args   : Vector := Create (10);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-abc");
+      --  No option definitions - falls back to heuristic
+      Result := Tokenize_Args_With_Options (Args, No_Option_Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      --  Heuristic: all letters = combined flags
+      Assert_Token_Count (Result.Tokens, 3, "Three flags (heuristic)");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Flag a");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "b", "Flag b");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "c", "Flag c");
+   end Test_Option_Aware_No_Defs_Fallback;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -589,6 +737,29 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create
         ("Test_Tokenize_Args",
          Test_Tokenize_Args'Access));
+
+      --  POSIX Option-Aware Tokenization tests (Guideline 5)
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_Numeric_Value",
+         Test_Option_Aware_Numeric_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_Letter_Value",
+         Test_Option_Aware_Letter_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_Flag_Then_Option",
+         Test_Option_Aware_Flag_Then_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_Multi_Flag_Then_Option",
+         Test_Option_Aware_Multi_Flag_Then_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_All_Flags",
+         Test_Option_Aware_All_Flags'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_Missing_Value",
+         Test_Option_Aware_Missing_Value'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Option_Aware_No_Defs_Fallback",
+         Test_Option_Aware_No_Defs_Fallback'Access));
 
       return Result;
    end Suite;

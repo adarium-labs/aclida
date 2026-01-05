@@ -19,6 +19,12 @@
 --    options_demo --help              -> Shows type info in help
 --    options_demo --port=99999        -> Error: value out of range
 --
+--  POSIX Short Option Syntax (per Utility Conventions):
+--    options_demo -p1234              -> Attached value (no space)
+--    options_demo -fjson              -> Attached value (letters)
+--    options_demo -p 5678             -> Space-separated value
+--    options_demo -p3000 -fxml        -> Multiple options with attached values
+--
 --  Key API Features Demonstrated:
 --    - Constrained.Integers generic for type-safe integer options
 --    - Constrained.Enumerations generic for type-safe enum options
