@@ -60,6 +60,51 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    end All_Short_Option_Chars;
 
    ---------------------------------------------------------------------------
+   --  Looks_Like_Negative_Number Implementation
+   ---------------------------------------------------------------------------
+
+   --  Check if a string looks like a negative number (e.g., -2.5, -123.456).
+   --  Pattern: - followed by digits, then '.', then more digits.
+   --  This helps distinguish negative decimals from short options like -2.
+   function Looks_Like_Negative_Number (S : String) return Boolean is
+      Pos : Positive;
+      Found_Dot : Boolean := False;
+      Has_Digits_Before_Dot : Boolean := False;
+      Has_Digits_After_Dot : Boolean := False;
+   begin
+      --  Must start with '-' and have at least 4 chars for -X.Y
+      if S'Length < 4 or else S (S'First) /= '-' then
+         return False;
+      end if;
+
+      --  Second char must be a digit
+      if S (S'First + 1) not in '0' .. '9' then
+         return False;
+      end if;
+
+      --  Scan for pattern: digits, dot, digits
+      Pos := S'First + 1;
+      while Pos <= S'Last loop
+         if S (Pos) in '0' .. '9' then
+            if Found_Dot then
+               Has_Digits_After_Dot := True;
+            else
+               Has_Digits_Before_Dot := True;
+            end if;
+         elsif S (Pos) = '.' and then not Found_Dot then
+            Found_Dot := True;
+         else
+            --  Invalid character for a number
+            return False;
+         end if;
+         Pos := Pos + 1;
+      end loop;
+
+      --  Must have digits before and after the dot
+      return Found_Dot and then Has_Digits_Before_Dot and then Has_Digits_After_Dot;
+   end Looks_Like_Negative_Number;
+
+   ---------------------------------------------------------------------------
    --  Skip_Whitespace Implementation
    ---------------------------------------------------------------------------
 
@@ -486,6 +531,10 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          --  Long option: --name or --name=value
          Process_Long_Option (Arg, Context, Result_Tokens);
 
+      elsif Looks_Like_Negative_Number (Arg) then
+         --  Negative decimal like -2.5 - treat as argument, not short option
+         Tok.Append (Result_Tokens, Tok.Make_Argument (Arg));
+
       elsif Is_Short_Option_String (Arg) then
          --  Short option(s): -v or -vf or -ovalue
          Process_Short_Options (Arg, Context, Result_Tokens);
@@ -653,6 +702,10 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
                elsif Is_Long_Option_String (Arg_Str) then
                   Process_Long_Option (Arg_Str, Context, Result.Tokens);
+
+               elsif Looks_Like_Negative_Number (Arg_Str) then
+                  --  Negative decimal like -2.5 - treat as argument
+                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg_Str));
 
                elsif Is_Short_Option_String (Arg_Str) then
                   --  Use option-aware short option processing
