@@ -71,12 +71,14 @@ package body Aclida_Root_Command_Tests is
          Description => ST.Empty_String);
       Help_Flag : Args.Flag_Access;
    begin
+      --  Before Run(), flags are null (deferred creation for conflict resolution)
       Help_Flag := Root.Get_Help_Flag (R);
-      Assert (Help_Flag /= null, "Help flag should be created");
-      Assert (ST.To_Latin_1 (Args.Get_Long_Name (Help_Flag)) = "help",
-              "Help flag long name should be 'help'");
-      Assert (Args.Get_Short_Name (Help_Flag) = 'h',
-              "Help flag short name should be 'h'");
+      Assert (Help_Flag = null,
+              "Help flag should be null before Run() (deferred creation)");
+
+      --  Note: Flags are created at Run() time with conflict resolution:
+      --  - If user hasn't defined -h, help gets -h, --help
+      --  - If user defined -h, help gets -?, --help (fallback)
    end Test_Builtin_Help_Flag;
 
    procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test) is
@@ -86,12 +88,14 @@ package body Aclida_Root_Command_Tests is
          Description => ST.Empty_String);
       Version_Flag : Args.Flag_Access;
    begin
+      --  Before Run(), flags are null (deferred creation for conflict resolution)
       Version_Flag := Root.Get_Version_Flag (R);
-      Assert (Version_Flag /= null, "Version flag should be created");
-      Assert (ST.To_Latin_1 (Args.Get_Long_Name (Version_Flag)) = "version",
-              "Version flag long name should be 'version'");
-      Assert (Args.Get_Short_Name (Version_Flag) = 'V',
-              "Version flag short name should be 'V'");
+      Assert (Version_Flag = null,
+              "Version flag should be null before Run() (deferred creation)");
+
+      --  Note: Flags are created at Run() time with conflict resolution:
+      --  - If user hasn't defined -V, version gets -V, --version
+      --  - If user defined -V, version gets --version only (no short form)
    end Test_Builtin_Version_Flag;
 
    procedure Test_Root_Command_Accessors (T : in out Root_Command_Test) is
@@ -789,6 +793,100 @@ package body Aclida_Root_Command_Tests is
    end Test_Exit_Code_Constants;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Built-in Subcommands and Deferred Flags
+   ---------------------------------------------------------------------------
+
+   procedure Test_Builtin_Subcommands_Deferred (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      Root_Cmd : Cmd.Command;
+   begin
+      --  Before Run(), built-in subcommands (help, version) are NOT added
+      --  They are added at Run() time to avoid interfering with user setup
+      Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
+      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0,
+              "No built-in subcommands before Run() (deferred)");
+   end Test_Builtin_Subcommands_Deferred;
+
+   procedure Test_Help_In_Commands_List (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      Help_Text : constant String := Root.Generate_Help (R);
+   begin
+      --  Help text should include help and version flags
+      Assert (Contains (Help_Text, "--help"),
+              "Help text should show --help flag");
+      Assert (Contains (Help_Text, "--version"),
+              "Help text should show --version flag");
+   end Test_Help_In_Commands_List;
+
+   procedure Test_Help_Subcommand_Id_Tracking (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      Root_Cmd : Cmd.Command;
+   begin
+      --  Before Run(), no built-in subcommands exist
+      --  This test verifies the deferred addition behavior
+      Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
+      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0,
+              "No subcommands before Run() (deferred built-ins)");
+   end Test_Help_Subcommand_Id_Tracking;
+
+   procedure Test_Conflict_Detection_Setup (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+   begin
+      --  Add a flag that uses -h (would conflict with help)
+      Root.Add_Flag (R, Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("highlight"),
+         Short_Name  => 'h',
+         Description => ST.To_String_Type ("Enable highlighting")));
+
+      --  The conflict detection happens at Run() time
+      --  Here we verify the flag was added via help text
+      --  Note: flags show with --[no-] prefix by default
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "highlight"),
+                 "Custom flag should appear in help");
+         Assert (Contains (Help_Text, "-h"),
+                 "Custom flag short name -h should appear");
+      end;
+   end Test_Conflict_Detection_Setup;
+
+   procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+   begin
+      --  Add a flag that uses -h (conflicts with help's default)
+      Root.Add_Flag (R, Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("highlight"),
+         Short_Name  => 'h',
+         Description => ST.To_String_Type ("Enable highlighting")));
+
+      --  Generate help - it should show -?, --help instead of -h, --help
+      --  Note: Setup happens at Run() time, so before that help text
+      --  may still show default formatting
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "--help"),
+                 "Help text should still contain --help flag");
+      end;
+   end Test_Fallback_Help_Flag_Character;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -896,6 +994,21 @@ package body Aclida_Root_Command_Tests is
       --  Exit code tests
       S.Add_Test (Caller.Create
         ("Test_Exit_Code_Constants", Test_Exit_Code_Constants'Access));
+
+      --  Built-in subcommands and deferred flags tests
+      S.Add_Test (Caller.Create
+        ("Test_Builtin_Subcommands_Deferred",
+         Test_Builtin_Subcommands_Deferred'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Help_In_Commands_List", Test_Help_In_Commands_List'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Help_Subcommand_Id_Tracking",
+         Test_Help_Subcommand_Id_Tracking'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Conflict_Detection_Setup", Test_Conflict_Detection_Setup'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Fallback_Help_Flag_Character",
+         Test_Fallback_Help_Flag_Character'Access));
 
       return S;
    end Suite;

@@ -61,6 +61,75 @@ package body Aclida.CLI.Commands.Root_Command is
          Hide_Default_Value => True);
    end Create_Version_Flag;
 
+   function Create_Help_Flag_Fallback return Args.Flag_Access is
+   begin
+      --  Use -? as fallback when -h is already taken by user
+      return Args.New_Flag
+        (Long_Name          => To_String_Type ("help"),
+         Short_Name         => '?',
+         Description        => To_String_Type ("Display this help message and exit"),
+         Default_Value      => False,
+         No_Negation        => True,
+         Hide_Default_Value => True);
+   end Create_Help_Flag_Fallback;
+
+   function Create_Version_Flag_Long_Only return Args.Flag_Access is
+   begin
+      --  Version flag without short form when -V is already taken by user
+      return Args.New_Flag
+        (Long_Name          => To_String_Type ("version"),
+         Description        => To_String_Type ("Display version information and exit"),
+         Default_Value      => False,
+         No_Negation        => True,
+         Hide_Default_Value => True);
+   end Create_Version_Flag_Long_Only;
+
+   ---------------------------------------------------------------------------
+   --  Module-Level State for Built-in Handlers
+   ---------------------------------------------------------------------------
+
+   --  Current root command being executed (set during Run, used by handlers)
+   Current_Root : Root_Command_Access := null;
+
+   ---------------------------------------------------------------------------
+   --  Conflict Detection Helpers
+   ---------------------------------------------------------------------------
+
+   --  Check if a short name is already used by a custom argument
+   function Has_Short_Name_Conflict
+     (Root       : Root_Command_Access;
+      Short_Name : Character) return Boolean
+   is
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         if Args.Get_Short_Name (Root.Custom_Args.Args (I)) = Short_Name then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Short_Name_Conflict;
+
+   --  Setup built-in flags with conflict resolution
+   --  Called at Run() time after user has registered their flags
+   procedure Setup_Builtin_Flags (Root : Root_Command_Access) is
+   begin
+      --  Check for -h conflict and create appropriate help flag
+      if Has_Short_Name_Conflict (Root, 'h') then
+         --  Use -? as fallback for help
+         Root.Help_Flag := Create_Help_Flag_Fallback;
+      else
+         Root.Help_Flag := Create_Help_Flag;
+      end if;
+
+      --  Check for -V conflict and create appropriate version flag
+      if Has_Short_Name_Conflict (Root, 'V') then
+         --  Use long-only version flag (no short form)
+         Root.Version_Flag := Create_Version_Flag_Long_Only;
+      else
+         Root.Version_Flag := Create_Version_Flag;
+      end if;
+   end Setup_Builtin_Flags;
+
    ---------------------------------------------------------------------------
    --  Root Command Creation
    ---------------------------------------------------------------------------
@@ -94,14 +163,18 @@ package body Aclida.CLI.Commands.Root_Command is
          Exec.Attach_Handler (Result.Engine, Root_Id, Handler);
       end if;
 
-      --  Create and store built-in flags
-      Result.Help_Flag := Create_Help_Flag;
-      Result.Version_Flag := Create_Version_Flag;
+      --  Built-in flags will be created at Run() time with conflict resolution
+      --  (see Setup_Builtin_Flags procedure)
+      Result.Help_Flag := null;
+      Result.Version_Flag := null;
 
       --  Initialize metadata containers
       Result.Version := Empty_String;
       --  Authors vector is already initialized empty
       --  Metadata_Map is already initialized empty
+
+      --  Built-in subcommands (help and version) are added at Run() time
+      --  to ensure they don't interfere with user's subcommand setup
 
       return Result;
    end New_Root_Command;
@@ -465,23 +538,185 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Cmd.Command_Id)
    is
-      The_Command : constant Cmd.Command :=
+      use type Args.Flag_Access;
+
+      The_Command : Cmd.Command :=
         Cmd.Get_Command (Root.Registry, Command_Id);
+
+      --  Get the conflict-resolved help short name
+      Help_Short : constant Character :=
+        (if Root.Help_Flag /= null
+         then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag))
+         else 'h');
    begin
-      --  Traverse all subcommands recursively
-      --  Note: The actual help flag is handled at parse time via the stored
-      --  Help_Flag in Root_Command. This traversal ensures the command tree
-      --  is ready for help flag processing at any level.
+      --  Add help flag option definition to this command's options
+      --  This ensures the parser recognizes the help flag for this command
+      --  The actual help handling is done centrally in Run() after resolution
+      Cmd.Add_Option
+        (The_Command,
+         Par.Def_Flag (Help_Short, "help", "Display this help message and exit"));
+
+      --  Update the command in registry with the added option
+      Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
+
+      --  Recursively process all subcommands
       for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
          declare
             Sub_Id : constant Cmd.Command_Id :=
               Cmd.Get_Subcommand_Id (The_Command, I);
          begin
-            --  Recursively process subcommand tree
             Add_Builtin_Help_Arg_Recursive (Root, Sub_Id);
          end;
       end loop;
    end Add_Builtin_Help_Arg_Recursive;
+
+   ---------------------------------------------------------------------------
+   --  Built-in Handlers
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Help
+     (Context : in out Ctx.Execution_Context)
+   is
+      use type Cmd.Command_Id_Extended;
+
+      --  Get the number of positional arguments (command path components)
+      Arg_Count : constant Natural := Ctx.Argument_Count (Context);
+   begin
+      if Current_Root = null then
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+
+      if Arg_Count = 0 then
+         --  No arguments: show root help
+         Ada.Text_IO.Put (Generate_Help (Current_Root));
+      else
+         --  Resolve command path from positional arguments
+         declare
+            Current_Id : Cmd.Command_Id := Current_Root.Root_Id;
+            Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+            Found : Boolean := True;
+         begin
+            --  Start path with root
+            Cmd.Path_Vectors.Append (Path, Current_Id);
+
+            --  Walk through arguments to resolve command path
+            for I in 1 .. Arg_Count loop
+               declare
+                  Arg_Result : constant Ctx.Argument_Result :=
+                    Ctx.Get_Argument (Context, I);
+                  Arg_Value : constant String :=
+                    (if Ctx.Has_Value (Arg_Result)
+                     then Ctx.Get_Value (Arg_Result) else "");
+                  Sub_Id : Cmd.Command_Id_Extended;
+               begin
+                  if Arg_Value'Length > 0 then
+                     --  Look for subcommand with this name
+                     Sub_Id := Cmd.Find_Subcommand
+                       (Current_Root.Registry, Current_Id, Arg_Value);
+
+                     if Sub_Id = Cmd.No_Command then
+                        --  Unknown command
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error,
+                           "Error: Unknown command '" & Arg_Value & "'");
+                        Ctx.Set_Exit_Code (Context, 1);
+                        Found := False;
+                        exit;
+                     else
+                        Current_Id := Sub_Id;
+                        Cmd.Path_Vectors.Append (Path, Current_Id);
+                     end if;
+                  end if;
+               end;
+            end loop;
+
+            if Found then
+               --  Generate help for the resolved command with full path
+               Ada.Text_IO.Put
+                 (Generate_Help (Current_Root, Current_Id, Path));
+            end if;
+         end;
+      end if;
+   end Handle_Help;
+
+   procedure Handle_Version
+     (Context : in out Ctx.Execution_Context)
+   is
+      pragma Unreferenced (Context);
+   begin
+      if Current_Root = null then
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         return;
+      end if;
+
+      declare
+         Ver : constant String_Type := Get_Version (Current_Root);
+         App_Name : constant String_Type := Get_Name (Current_Root);
+      begin
+         if Aclida.String_Types.Length (Ver) > 0 then
+            Ada.Text_IO.Put_Line
+              (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+         else
+            Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+         end if;
+      end;
+   end Handle_Version;
+
+   ---------------------------------------------------------------------------
+   --  Built-in Subcommand Creation
+   ---------------------------------------------------------------------------
+
+   procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access) is
+      Help_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+        ("help", "Display help for a command");
+      Child_Id : Cmd.Command_Id;
+   begin
+      --  Set long description for the help command
+      Cmd.Set_Long_Description
+        (Help_Cmd,
+         "Display help information for any command." & ASCII.LF &
+         "Usage: <app> help [COMMAND...]" & ASCII.LF & ASCII.LF &
+         "Examples:" & ASCII.LF &
+         "  <app> help          Show root help" & ASCII.LF &
+         "  <app> help remote   Show help for 'remote' command" & ASCII.LF &
+         "  <app> help remote add   Show help for 'remote add' command");
+
+      --  Add the help subcommand to root
+      Cmd.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Help_Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler
+      Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Help'Access);
+
+      --  Store the ID for future reference
+      Help_Subcommand_Id := Child_Id;
+   end Add_Builtin_Help_Subcommand;
+
+   procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access) is
+      Version_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+        ("version", "Display version information");
+      Child_Id : Cmd.Command_Id;
+   begin
+      --  Add the version subcommand to root
+      Cmd.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Version_Cmd,
+         Child_Id  => Child_Id);
+
+      --  Register handler
+      Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Version'Access);
+
+      --  Store the ID for future reference
+      Version_Subcommand_Id := Child_Id;
+   end Add_Builtin_Version_Subcommand;
 
    ---------------------------------------------------------------------------
    --  Command Path Utilities
@@ -531,6 +766,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean) return String
    is
+      use type Args.Flag_Access;
+
       Result : Unbounded_String := Null_Unbounded_String;
       The_Command : constant Cmd.Command :=
         Cmd.Get_Command (Root_Cmd.Registry, Command_Id);
@@ -600,11 +837,41 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Options section
       Append (Result, "Options:");
       Append (Result, LF);
-      Append (Result, "  -h, --help              Display this help message and exit");
-      Append (Result, LF);
-      if Is_Root then
-         Append (Result, "  -V, --version           Display version information and exit");
+
+      --  Help flag - use actual short name (may be -h or -?)
+      declare
+         Help_Short : constant Character :=
+           (if Root_Cmd.Help_Flag /= null
+            then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
+            else 'h');
+      begin
+         if Help_Short /= ASCII.NUL then
+            Append (Result, "  -");
+            Append (Result, Help_Short);
+            Append (Result, ", --help              Display this help message and exit");
+         else
+            Append (Result, "      --help              Display this help message and exit");
+         end if;
          Append (Result, LF);
+      end;
+
+      if Is_Root then
+         --  Version flag - use actual short name (may be -V or none)
+         declare
+            Version_Short : constant Character :=
+              (if Root_Cmd.Version_Flag /= null
+               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
+               else 'V');
+         begin
+            if Version_Short /= ASCII.NUL then
+               Append (Result, "  -");
+               Append (Result, Version_Short);
+               Append (Result, ", --version           Display version information and exit");
+            else
+               Append (Result, "      --version           Display version information and exit");
+            end if;
+            Append (Result, LF);
+         end;
 
          --  Custom flags and options
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -722,17 +989,56 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
       use type Cmd.Command_Id_Extended;
+      use type Args.Flag_Access;
 
       --  Build argument vector from command line
       Arg_Count : constant Natural := Ada.Command_Line.Argument_Count;
       Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
+
+      --  Helper to check if argument matches a short option
+      function Matches_Short (Arg : String; Short : Character) return Boolean is
+      begin
+         return Short /= ASCII.NUL
+                and then Arg'Length = 2
+                and then Arg (Arg'First) = '-'
+                and then Arg (Arg'First + 1) = Short;
+      end Matches_Short;
+
+      --  Short names for help/version (set after Setup_Builtin_Flags)
+      Help_Short    : Character;
+      Version_Short : Character;
    begin
+      --  Set current root for built-in handlers
+      Current_Root := Root_Cmd;
+
+      --  Step 0: Setup built-in flags with conflict resolution
+      --  This must happen BEFORE early-exit checks so we know which
+      --  short names to check for (-h or -? for help, -V or none for version)
+      Setup_Builtin_Flags (Root_Cmd);
+
+      --  Step 0.1: Add built-in subcommands (help and version)
+      --  These are added at Run() time so they don't interfere with user setup
+      Add_Builtin_Help_Subcommand (Root_Cmd);
+      Add_Builtin_Version_Subcommand (Root_Cmd);
+
+      --  Step 0.2: Add help flag definitions to all commands in the tree
+      --  Uses the conflict-resolved short name from Setup_Builtin_Flags
+      Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
+
+      --  Get the actual short names from the created flags
+      Help_Short := (if Root_Cmd.Help_Flag /= null
+                     then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
+                     else 'h');
+      Version_Short := (if Root_Cmd.Version_Flag /= null
+                        then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
+                        else 'V');
+
       --  Step 1: Check for --version early exit before full parsing
       for I in 1 .. Arg_Count loop
          declare
             Arg : constant String := Ada.Command_Line.Argument (I);
          begin
-            if Arg = "--version" or else Arg = "-V" then
+            if Arg = "--version" or else Matches_Short (Arg, Version_Short) then
                --  Output version and exit
                declare
                   Ver : constant String_Type := Get_Version (Root_Cmd);
@@ -755,7 +1061,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant String := Ada.Command_Line.Argument (I);
          begin
-            if Arg = "--help" or else Arg = "-h" then
+            if Arg = "--help" or else Matches_Short (Arg, Help_Short) then
                --  Output help and exit
                Ada.Text_IO.Put (Generate_Help (Root_Cmd));
                return Exit_Success;
@@ -780,13 +1086,35 @@ package body Aclida.CLI.Commands.Root_Command is
       --  (e.g., -vp1234 as flag v + option p with value "1234")
       declare
          --  Lexer option definitions for tokenization
-         Lexer_Defs : Lex.Lexer_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count);
+         --  +2 for built-in help and version flags
+         Lexer_Defs : Lex.Lexer_Option_Def_Array
+           (1 .. Root_Cmd.Custom_Args.Count + 2);
          Lexer_Def_Count : Natural := 0;
 
          --  Parser option definitions for semantic analysis
          Parser_Defs : Par.Option_Vector (Par.Max_Options);
       begin
-         --  Build both lexer and parser option definitions
+         --  Add built-in help flag to parser/lexer definitions
+         --  Uses conflict-resolved short name (Help_Short)
+         if Help_Short /= ASCII.NUL then
+            Lexer_Def_Count := Lexer_Def_Count + 1;
+            Lexer_Defs (Lexer_Def_Count) :=
+              (Short_Name => Help_Short, Requires_Value => False);
+         end if;
+         Par.Option_Vectors.Append
+           (Parser_Defs, Par.Def_Flag (Help_Short, "help", ""));
+
+         --  Add built-in version flag to parser/lexer definitions
+         --  Uses conflict-resolved short name (Version_Short)
+         if Version_Short /= ASCII.NUL then
+            Lexer_Def_Count := Lexer_Def_Count + 1;
+            Lexer_Defs (Lexer_Def_Count) :=
+              (Short_Name => Version_Short, Requires_Value => False);
+         end if;
+         Par.Option_Vectors.Append
+           (Parser_Defs, Par.Def_Flag (Version_Short, "version", ""));
+
+         --  Build both lexer and parser option definitions from custom args
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
             declare
                Reg_Arg : constant Args.Argument_Access :=
@@ -1126,7 +1454,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Arg : constant String := Ada.Command_Line.Argument (I);
                         begin
-                           if Arg = "--help" or else Arg = "-h" then
+                           if Arg = "--help"
+                              or else Matches_Short (Arg, Help_Short)
+                           then
                               Help_Requested := True;
                               exit;
                            end if;

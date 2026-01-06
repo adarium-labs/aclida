@@ -461,12 +461,50 @@ private
    --  Create the built-in help flag with proper settings
    function Create_Help_Flag return Aclida.CLI.Arguments.Flag_Access;
 
+   --  Create the built-in help flag using -? as fallback (when -h is taken)
+   function Create_Help_Flag_Fallback return Aclida.CLI.Arguments.Flag_Access;
+
    --  Create the built-in version flag with proper settings
    function Create_Version_Flag return Aclida.CLI.Arguments.Flag_Access;
+
+   --  Create the built-in version flag without short form (when -V is taken)
+   function Create_Version_Flag_Long_Only return Aclida.CLI.Arguments.Flag_Access;
 
    --  Recursively add help flag to all subcommands in the command tree
    procedure Add_Builtin_Help_Arg_Recursive
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id);
+
+   ---------------------------------------------------------------------------
+   --  Built-in Subcommand IDs
+   ---------------------------------------------------------------------------
+
+   --  ID of the built-in help subcommand (0 if not yet added)
+   Help_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
+
+   --  ID of the built-in version subcommand (0 if not yet added)
+   Version_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
+
+   ---------------------------------------------------------------------------
+   --  Built-in Handlers
+   ---------------------------------------------------------------------------
+
+   --  Handler for the built-in 'help' subcommand
+   --  Takes optional positional arguments: command path (e.g., "remote add")
+   --  If no argument: shows root help
+   --  If argument: resolves command path and shows its help
+   procedure Handle_Help
+     (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   --  Handler for the built-in 'version' subcommand
+   --  Prints version information and exits
+   procedure Handle_Version
+     (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   --  Add built-in help subcommand to root
+   procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access);
+
+   --  Add built-in version subcommand to root
+   procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access);
 
 end Aclida.CLI.Commands.Root_Command;
