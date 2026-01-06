@@ -612,6 +612,210 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_No_Defs_Fallback;
 
    ---------------------------------------------------------------------------
+   --  POSIX Special Character Short Option Tests
+   ---------------------------------------------------------------------------
+
+   --  Test -? as valid short option (critical for help fallback)
+   procedure Test_Question_Mark_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-?");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -?");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Question mark option");
+   end Test_Question_Mark_Option;
+
+   --  Test -? combined with other flags
+   procedure Test_Question_Mark_Combined (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-v?");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -v?");
+      Assert_Token_Count (Result.Tokens, 2, "Two combined options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "First option");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "?", "Question mark option");
+   end Test_Question_Mark_Combined;
+
+   --  Test -? with option definitions (help flag)
+   procedure Test_Question_Mark_With_Defs (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args : Vector := Create (10);
+      --  Define '?' as a flag (help)
+      Defs : constant Lexer_Option_Def_Array :=
+        (1 => (Short_Name => '?', Requires_Value => False));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-?");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 1, "Single flag");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Help flag");
+   end Test_Question_Mark_With_Defs;
+
+   --  Test -@ (at sign - file list convention)
+   procedure Test_At_Sign_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-@");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -@");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "@", "At sign option");
+   end Test_At_Sign_Option;
+
+   --  Test -+ (plus - increment mode convention)
+   procedure Test_Plus_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-+");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -+");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "+", "Plus option");
+   end Test_Plus_Option;
+
+   --  Test -# (hash - numbered output convention)
+   procedure Test_Hash_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-#");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -#");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "#", "Hash option");
+   end Test_Hash_Option;
+
+   --  Test -! (exclamation - negate/invert convention)
+   procedure Test_Exclamation_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-!");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -!");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "!", "Exclamation option");
+   end Test_Exclamation_Option;
+
+   --  Test -= (equals sign - valid POSIX option char)
+   procedure Test_Equals_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-=");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -=");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "=", "Equals option");
+   end Test_Equals_Option;
+
+   --  Test combined special chars (-?@+)
+   procedure Test_Combined_Special_Chars (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-?@+");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -?@+");
+      Assert_Token_Count (Result.Tokens, 3, "Three combined special options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "?", "Question mark");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "@", "At sign");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "+", "Plus");
+   end Test_Combined_Special_Chars;
+
+   --  Test special char with attached value
+   procedure Test_Special_Char_With_Value (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Args : Vector := Create (10);
+      --  Define '@' as option requiring value (file list)
+      Defs : constant Lexer_Option_Def_Array :=
+        (1 => (Short_Name => '@', Requires_Value => True));
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, "-@files.txt");
+      Result := Tokenize_Args_With_Options (Args, Defs);
+
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Option and value");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "@", "At sign option");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "files.txt", "File list");
+   end Test_Special_Char_With_Value;
+
+   ---------------------------------------------------------------------------
+   --  Regression Tests - Alphanumeric Options Still Work
+   ---------------------------------------------------------------------------
+
+   --  Verify -a (lowercase letter) still works
+   procedure Test_Regression_Lowercase_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-a");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -a");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "a", "Lowercase a");
+   end Test_Regression_Lowercase_Option;
+
+   --  Verify -Z (uppercase letter) still works
+   procedure Test_Regression_Uppercase_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-Z");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -Z");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "Z", "Uppercase Z");
+   end Test_Regression_Uppercase_Option;
+
+   --  Verify -9 (digit) still works per POSIX
+   procedure Test_Regression_Digit_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-9");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -9");
+      Assert_Token_Count (Result.Tokens, 1, "Single option");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "9", "Digit 9");
+   end Test_Regression_Digit_Option;
+
+   --  Verify mixed alphanumeric and special (-v?h) works
+   procedure Test_Regression_Mixed_Options (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-v?h");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for -v?h");
+      Assert_Token_Count (Result.Tokens, 3, "Three combined options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "Verbose");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "?", "Help");
+      Assert_Token (Result.Tokens, 3, Tok.Short_Option, "h", "Also help");
+   end Test_Regression_Mixed_Options;
+
+   ---------------------------------------------------------------------------
+   --  Prohibited Characters Tests
+   ---------------------------------------------------------------------------
+
+   --  Test that -- is NOT a short option (it's delimiter)
+   procedure Test_Double_Dash_Not_Short_Option (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("--");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed for --");
+      Assert_Token_Count (Result.Tokens, 1, "Single delimiter token");
+      Assert_Token (Result.Tokens, 1, Tok.Delimiter, "--", "Delimiter not option");
+   end Test_Double_Dash_Not_Short_Option;
+
+   --  Test -; (semicolon - prohibited per POSIX)
+   procedure Test_Semicolon_Not_Valid (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-;");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      --  -; should be treated as option value, not short option
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-;", "Not a valid option");
+   end Test_Semicolon_Not_Valid;
+
+   --  Test -: (colon - prohibited per POSIX)
+   procedure Test_Colon_Not_Valid (T : in Out Lexer_Test) is
+      pragma Unreferenced (T);
+      Result : constant Tokenize_Result := Tokenize ("-:");
+   begin
+      Assert (Is_Success (Result), "Tokenization should succeed");
+      --  -: should be treated as option value, not short option
+      Assert_Token (Result.Tokens, 1, Tok.Option_Value, "-:", "Not a valid option");
+   end Test_Colon_Not_Valid;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -760,6 +964,63 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create
         ("Test_Option_Aware_No_Defs_Fallback",
          Test_Option_Aware_No_Defs_Fallback'Access));
+
+      --  POSIX Special Character Short Option tests
+      Result.Add_Test (Caller.Create
+        ("Test_Question_Mark_Option",
+         Test_Question_Mark_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Question_Mark_Combined",
+         Test_Question_Mark_Combined'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Question_Mark_With_Defs",
+         Test_Question_Mark_With_Defs'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_At_Sign_Option",
+         Test_At_Sign_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Plus_Option",
+         Test_Plus_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Hash_Option",
+         Test_Hash_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Exclamation_Option",
+         Test_Exclamation_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Equals_Option",
+         Test_Equals_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Combined_Special_Chars",
+         Test_Combined_Special_Chars'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Special_Char_With_Value",
+         Test_Special_Char_With_Value'Access));
+
+      --  Regression tests for alphanumeric options
+      Result.Add_Test (Caller.Create
+        ("Test_Regression_Lowercase_Option",
+         Test_Regression_Lowercase_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Regression_Uppercase_Option",
+         Test_Regression_Uppercase_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Regression_Digit_Option",
+         Test_Regression_Digit_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Regression_Mixed_Options",
+         Test_Regression_Mixed_Options'Access));
+
+      --  Prohibited character tests
+      Result.Add_Test (Caller.Create
+        ("Test_Double_Dash_Not_Short_Option",
+         Test_Double_Dash_Not_Short_Option'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Semicolon_Not_Valid",
+         Test_Semicolon_Not_Valid'Access));
+      Result.Add_Test (Caller.Create
+        ("Test_Colon_Not_Valid",
+         Test_Colon_Not_Valid'Access));
 
       return Result;
    end Suite;

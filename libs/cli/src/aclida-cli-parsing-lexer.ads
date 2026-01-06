@@ -187,10 +187,20 @@ package Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    function Is_Stdio_String (S : String) return Boolean
    is (S'Length = 1 and then S (S'First) = '-');
 
-   --  Check if a character is a valid option name character
+   --  Check if a character is a valid option name character (for long options)
    function Is_Option_Char (C : Character) return Boolean
    is (C in 'a' .. 'z' or else C in 'A' .. 'Z'
        or else C in '0' .. '9' or else C = '-' or else C = '_');
+
+   --  Check if a character is a valid short option character per POSIX.
+   --  Per POSIX Utility Syntax Guidelines, short options accept any visible
+   --  ASCII character (33-126) EXCEPT:
+   --    - '-' (ASCII 45) — conflicts with long option prefix --
+   --    - ':' (ASCII 58) — used in option string syntax for argument requirements
+   --    - ';' (ASCII 59) — shell command separator
+   --  This enables common special options like -?, -@, -+, -#, -!
+   function Is_Valid_Short_Option_Char (C : Character) return Boolean
+   is (C in '!' .. '~' and then C /= '-' and then C /= ':' and then C /= ';');
 
    --  Check if a character is whitespace
    function Is_Whitespace (C : Character) return Boolean
