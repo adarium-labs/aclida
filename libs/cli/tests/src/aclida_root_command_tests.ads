@@ -184,6 +184,25 @@ package Aclida_Root_Command_Tests is
    procedure Test_Exit_Code_Constants (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Built-in Subcommands and Deferred Flags
+   ---------------------------------------------------------------------------
+
+   --  Test that built-in subcommands are NOT added until Run() time
+   procedure Test_Builtin_Subcommands_Deferred (T : in out Root_Command_Test);
+
+   --  Test that help text includes help/version flags
+   procedure Test_Help_In_Commands_List (T : in out Root_Command_Test);
+
+   --  Test that built-in subcommand IDs are 0 before Run()
+   procedure Test_Help_Subcommand_Id_Tracking (T : in out Root_Command_Test);
+
+   --  Test that custom flag with -h can be added (conflict detected at Run)
+   procedure Test_Conflict_Detection_Setup (T : in out Root_Command_Test);
+
+   --  Test that help flag documentation shows -? fallback scenario
+   procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
