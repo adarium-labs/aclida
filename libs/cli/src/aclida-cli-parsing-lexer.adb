@@ -35,16 +35,29 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
       return 0;
    end Find_Char;
 
-   --  Check if all characters in a string are valid option letters (not digits)
-   function All_Option_Letters (S : String) return Boolean is
+   --  Check if a character looks like a short option flag (for heuristic).
+   --  More restrictive than Is_Valid_Short_Option_Char - this is used to
+   --  distinguish combined flags (-abc) from attached values (-ofile.txt).
+   --  Accepts: letters, underscore, and common POSIX special option chars.
+   --  Rejects: digits (indicate values) and filename chars (., /, \, etc.)
+   function Is_Flag_Like_Char (C : Character) return Boolean
+   is (C in 'a' .. 'z' or else C in 'A' .. 'Z' or else C = '_'
+       or else C = '?' or else C = '@' or else C = '+'
+       or else C = '#' or else C = '!');
+
+   --  Check if all characters in a string look like combined option flags.
+   --  Uses restrictive character set for heuristic purposes - allows letters
+   --  and common POSIX special option chars, but excludes digits and chars
+   --  that typically appear in filenames/values (., /, etc.).
+   function All_Short_Option_Chars (S : String) return Boolean is
    begin
       for I in S'Range loop
-         if not Is_Option_Char (S (I)) or else S (I) in '0' .. '9' then
+         if not Is_Flag_Like_Char (S (I)) then
             return False;
          end if;
       end loop;
       return True;
-   end All_Option_Letters;
+   end All_Short_Option_Chars;
 
    ---------------------------------------------------------------------------
    --  Skip_Whitespace Implementation
@@ -248,9 +261,8 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
       Opt_Start : constant Positive := Arg'First + 1;
       First_Opt : constant Character := Arg (Opt_Start);
    begin
-      --  First character must be a valid option letter
-      if not (Is_Option_Char (First_Opt) and then First_Opt not in '0' .. '9')
-      then
+      --  First character must be a valid POSIX short option character
+      if not Is_Valid_Short_Option_Char (First_Opt) then
          --  Invalid option character, treat entire arg as value
          Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
          return;
@@ -261,7 +273,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
       --  Check if there are more characters
       if Opt_Start >= Arg'Last then
-         return;  --  Just a single option like "-v"
+         return;  --  Just a single option like "-v" or "-?"
       end if;
 
       --  Get the remainder after the first option
@@ -281,10 +293,11 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
             return;
          end if;
 
-         --  If ALL remaining chars are valid option letters, treat as combined
-         --  Otherwise, treat remainder as a value for the first option
-         if All_Option_Letters (Remainder) then
-            --  Combined options like -vfo
+         --  If ALL remaining chars are valid short option chars (excluding
+         --  digits), treat as combined options. Otherwise, treat remainder
+         --  as an attached value for the first option.
+         if All_Short_Option_Chars (Remainder) then
+            --  Combined options like -vfo or -?@+
             for I in Remainder'Range loop
                Tok.Append (Result_Tokens, Tok.Make_Short_Option (Remainder (I)));
             end loop;
@@ -345,10 +358,20 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
       while Pos <= Arg'Last loop
          Opt_Char := Arg (Pos);
 
-         --  First character must be a valid option letter
-         if not (Is_Option_Char (Opt_Char)
-                 and then Opt_Char not in '0' .. '9')
-         then
+         --  Check for = separator (explicit value) before option validation
+         if Opt_Char = '=' then
+            --  Rest after = is the value
+            if Pos < Arg'Last then
+               Tok.Append (Result_Tokens,
+                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
+            else
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (""));
+            end if;
+            return;
+         end if;
+
+         --  Character must be a valid POSIX short option character
+         if not Is_Valid_Short_Option_Char (Opt_Char) then
             --  Invalid option character - rest is a value
             if Pos > Opt_Start then
                --  Some options were processed, rest is attached value
@@ -357,18 +380,6 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
             else
                --  No valid option char at start, treat entire arg as value
                Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
-            end if;
-            return;
-         end if;
-
-         --  Check for = separator (explicit value)
-         if Opt_Char = '=' then
-            --  Rest after = is the value
-            if Pos < Arg'Last then
-               Tok.Append (Result_Tokens,
-                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
-            else
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (""));
             end if;
             return;
          end if;
