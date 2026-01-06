@@ -49,6 +49,32 @@
 --             Variadic_Sep("++"), Long_Option("output"),
 --             Option_Value("result.txt"), End_Of_Input]
 --
+--  Tokenization Modes:
+--
+--  1. Heuristic Mode (Tokenize):
+--     Uses pattern matching to distinguish combined flags from attached values.
+--     Best for simple cases; may be ambiguous for numeric options.
+--     Example: -vfo is split as flags -v -f -o
+--     Example: -o123 is split as option -o with value "123"
+--
+--  2. Option-Aware Mode (Tokenize_Args_With_Options):
+--     Uses option definitions for precise POSIX Guideline 5 compliance.
+--     Required for unambiguous handling of numeric options.
+--     Example: -12 with -1,-2 as flags → flags -1 -2
+--     Example: -12 with -1 requiring value → option -1 with value "2"
+--
+--  Numeric Options and Negative Numbers:
+--
+--  Per POSIX, numeric characters (0-9) are valid short option names.
+--  However, this creates ambiguity:
+--    - "-12" could be flags -1 -2 or option -1 with value "2"
+--    - "-2.5" could be option -2 with value ".5" or negative decimal
+--
+--  Resolution:
+--    - Negative decimals (-X.Y pattern) are always treated as arguments
+--    - Numeric option ambiguity requires option definitions to resolve
+--    - Use Tokenize_Args_With_Options for numeric option support
+--
 --  See ADR-0007 for lexer/parser architecture rationale.
 
 with Ada.Containers;
@@ -187,6 +213,11 @@ package Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    function Is_Stdio_String (S : String) return Boolean
    is (S'Length = 1 and then S (S'First) = '-');
 
+   --  Check if a string looks like a negative number (e.g., -2.5, -123.456).
+   --  These should be treated as arguments, not short options.
+   --  Pattern: -DIGIT[DIGIT...].DIGIT[DIGIT...]
+   function Looks_Like_Negative_Number (S : String) return Boolean;
+
    --  Check if a character is a valid option name character (for long options)
    function Is_Option_Char (C : Character) return Boolean
    is (C in 'a' .. 'z' or else C in 'A' .. 'Z'
@@ -230,10 +261,19 @@ package Aclida.CLI.Parsing.Lexer with SPARK_Mode is
      (others => (ASCII.NUL, False));
 
    --  Tokenize from a vector of argument strings with option definitions.
-   --  This enables correct POSIX-compliant tokenization of patterns like:
+   --  This enables correct POSIX Guideline 5 compliant tokenization of patterns:
    --    -ftext  (option f with value "text" when f requires value)
    --    -vp1234 (flag v + option p with value "1234")
    --    -abcovalue (flags a,b,c + option o with value)
+   --
+   --  Numeric Option Support:
+   --  This function is REQUIRED for unambiguous handling of numeric options.
+   --  Without option definitions, patterns like -12 are ambiguous:
+   --    - With -1,-2 as flags: produces Short_Option("1") + Short_Option("2")
+   --    - With -1 requiring value: produces Short_Option("1") + Option_Value("2")
+   --
+   --  Note: Negative decimals (e.g., -2.5) are always treated as positional
+   --  arguments regardless of option definitions.
    --
    --  @param Args Vector of individual argument strings
    --  @param Option_Defs Array of option definitions for short options
