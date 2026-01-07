@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with Ada.Characters.Handling;
-with Distance.Textual.Levenshtein;
+with Distance.Textual.Damerau_Levenshtein;
 
 package body Aclida.CLI.Suggestions is
 
    --  Instantiate Levenshtein distance for standard strings
-   function String_Levenshtein is new Distance.Textual.Levenshtein
+   function String_Levenshtein is new Distance.Textual.Damerau_Levenshtein
      (Index_Type   => Positive,
       Element_Type => Character,
       Text_Type    => String,
