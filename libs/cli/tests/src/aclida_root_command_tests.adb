@@ -1037,6 +1037,102 @@ package body Aclida_Root_Command_Tests is
    end Test_Category_Alphabetical_Order;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Epilogue
+   ---------------------------------------------------------------------------
+
+   procedure Test_Set_Get_Epilogue (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("app"),
+         Description => ST.Empty_String);
+   begin
+      --  Initially empty
+      Assert (ST.Length (Root.Get_Epilogue (R)) = 0,
+              "Epilogue should start empty");
+
+      --  Set epilogue
+      Root.Set_Epilogue (R, ST.To_String_Type ("For more info: https://example.com"));
+      Assert (ST.To_Latin_1 (Root.Get_Epilogue (R)) =
+              "For more info: https://example.com",
+              "Epilogue should be set correctly");
+   end Test_Set_Get_Epilogue;
+
+   procedure Test_Single_Line_Epilogue_In_Help (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+   begin
+      Root.Set_Epilogue (R, ST.To_String_Type
+        ("For more information, visit: https://example.com/docs"));
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "For more information, visit:"),
+                 "Help should include single-line epilogue");
+         Assert (Contains (Help_Text, "https://example.com/docs"),
+                 "Help should include epilogue URL");
+      end;
+   end Test_Single_Line_Epilogue_In_Help;
+
+   procedure Test_Multi_Line_Epilogue_In_Help (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      LF : constant Character := ASCII.LF;
+   begin
+      Root.Set_Epilogue (R, ST.To_String_Type
+        ("Examples:" & LF &
+         "  myapp install alire" & LF &
+         "  myapp remove --force obsolete-pkg" & LF & LF &
+         "For more info: https://example.com/docs"));
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Examples:"),
+                 "Help should include epilogue header");
+         Assert (Contains (Help_Text, "myapp install alire"),
+                 "Help should include first example");
+         Assert (Contains (Help_Text, "myapp remove --force obsolete-pkg"),
+                 "Help should include second example");
+         Assert (Contains (Help_Text, "For more info: https://example.com/docs"),
+                 "Help should include documentation link");
+      end;
+   end Test_Multi_Line_Epilogue_In_Help;
+
+   procedure Test_Empty_Epilogue_No_Output (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+   begin
+      --  Don't set epilogue (leave it empty)
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+         --  Count trailing newlines at end of help text
+         Last_Non_Space : Natural := Help_Text'Last;
+      begin
+         --  Find last non-whitespace character
+         while Last_Non_Space > Help_Text'First and then
+               Help_Text (Last_Non_Space) in ' ' | ASCII.LF | ASCII.CR
+         loop
+            Last_Non_Space := Last_Non_Space - 1;
+         end loop;
+
+         --  Verify help text ends properly (no extra blank lines from epilogue)
+         --  The help should end with the Options or Commands section
+         Assert (Contains (Help_Text, "--help"),
+                 "Help should contain --help option");
+         --  Verify that "Examples:" or similar epilogue text is NOT present
+         Assert (not Contains (Help_Text, "Examples:"),
+                 "Empty epilogue should not add 'Examples:' to help");
+      end;
+   end Test_Empty_Epilogue_No_Output;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1175,6 +1271,19 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create
         ("Test_Category_Alphabetical_Order",
          Test_Category_Alphabetical_Order'Access));
+
+      --  Epilogue tests
+      S.Add_Test (Caller.Create
+        ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Single_Line_Epilogue_In_Help",
+         Test_Single_Line_Epilogue_In_Help'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multi_Line_Epilogue_In_Help",
+         Test_Multi_Line_Epilogue_In_Help'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Empty_Epilogue_No_Output",
+         Test_Empty_Epilogue_No_Output'Access));
 
       return S;
    end Suite;

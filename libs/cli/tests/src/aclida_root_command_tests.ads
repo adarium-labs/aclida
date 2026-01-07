@@ -222,6 +222,22 @@ package Aclida_Root_Command_Tests is
    procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Epilogue
+   ---------------------------------------------------------------------------
+
+   --  Test setting and getting epilogue
+   procedure Test_Set_Get_Epilogue (T : in out Root_Command_Test);
+
+   --  Test single-line epilogue appears in help
+   procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test);
+
+   --  Test multi-line epilogue preserves formatting
+   procedure Test_Multi_Line_Epilogue_In_Help (T : in out Root_Command_Test);
+
+   --  Test empty epilogue adds nothing to help output
+   procedure Test_Empty_Epilogue_No_Output (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 

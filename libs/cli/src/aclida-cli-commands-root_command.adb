@@ -557,6 +557,22 @@ package body Aclida.CLI.Commands.Root_Command is
    end Has_Metadata;
 
    ---------------------------------------------------------------------------
+   --  Epilogue (Bottom-of-Help Text)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Epilogue
+     (Root     : Root_Command_Access;
+      Epilogue : String_Type) is
+   begin
+      Root.Epilogue := Epilogue;
+   end Set_Epilogue;
+
+   function Get_Epilogue (Root : Root_Command_Access) return String_Type is
+   begin
+      return Root.Epilogue;
+   end Get_Epilogue;
+
+   ---------------------------------------------------------------------------
    --  Recursive Help Flag Addition
    ---------------------------------------------------------------------------
 
@@ -1143,6 +1159,20 @@ package body Aclida.CLI.Commands.Root_Command is
                      end if;
                   end;
                end loop;
+            end if;
+         end;
+      end if;
+
+      --  Epilogue section (displayed at the very bottom)
+      --  Only show for root command; preserve formatting as-is
+      if Is_Root then
+         declare
+            Epi : constant String := To_Latin_1 (Root_Cmd.Epilogue);
+         begin
+            if Epi'Length > 0 then
+               Append (Result, LF);
+               Append (Result, Epi);
+               Append (Result, LF);
             end if;
          end;
       end if;

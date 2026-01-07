@@ -344,6 +344,35 @@ package Aclida.CLI.Commands.Root_Command is
       Key  : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Epilogue (Bottom-of-Help Text)
+   ---------------------------------------------------------------------------
+
+   --  Set the epilogue text displayed at the bottom of help output.
+   --  The epilogue appears after all other sections (options, commands).
+   --  Multi-line text is supported; line breaks are preserved as-is.
+   --  Common uses: examples, documentation links, copyright, contact info.
+   --
+   --  Example:
+   --    Set_Epilogue (Root, To_String_Type
+   --      ("Examples:" & LF &
+   --       "  myapp install alire" & LF &
+   --       "  myapp remove --force pkg" & LF & LF &
+   --       "For more info: https://example.com/docs"));
+   --
+   --  @param Root The root command
+   --  @param Epilogue The epilogue text (empty string to disable)
+   procedure Set_Epilogue
+     (Root     : Root_Command_Access;
+      Epilogue : String_Type);
+
+   --  Get the epilogue text for help output.
+   --  Returns empty string if no epilogue is set.
+   --
+   --  @param Root The root command
+   --  @return The epilogue text, or empty string if not set
+   function Get_Epilogue (Root : Root_Command_Access) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
 
@@ -478,6 +507,9 @@ private
       Version      : String_Type := Empty_String;
       Authors      : String_Type_Vectors.Vector;
       Metadata_Map : Metadata_Maps.Map (Default_Metadata_Capacity);
+
+      --  Epilogue text displayed at bottom of help output
+      Epilogue     : String_Type := Empty_String;
    end record;
 
    ---------------------------------------------------------------------------
