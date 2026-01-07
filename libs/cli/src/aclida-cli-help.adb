@@ -348,33 +348,26 @@ package body Aclida.CLI.Help with SPARK_Mode is
       --  Add description
       Append (Result, Desc);
 
-      --  Add arity description
-      if Arity_Desc'Length > 0 then
-         Append (Result, " ");
-         Append (Result, Arity_Desc);
-      end if;
-
-      --  Add deprecation marker
+      --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
-         Append (Result, " (DEPRECATED)");
          declare
             Depr_Msg : constant String :=
               ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, String'(1 => LF));
-               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, " (DEPRECATED: ");
                Append (Result, Depr_Msg);
+               Append (Result, ")");
+            else
+               Append (Result, " (DEPRECATED)");
             end if;
          end;
       end if;
 
-      --  Add allowed values on separate line when present
-      if Allowed'Length > 0 then
-         Append (Result, String'(1 => LF));
-         Append (Result, String'(1 .. Opt_Width => ' '));
-         Append (Result, "Allowed values: ");
-         Append (Result, Allowed);
+      --  Add arity description
+      if Arity_Desc'Length > 0 then
+         Append (Result, " ");
+         Append (Result, Arity_Desc);
       end if;
 
       --  Add default value
@@ -385,6 +378,15 @@ package body Aclida.CLI.Help with SPARK_Mode is
       end if;
 
       Append (Result, String'(1 => LF));
+
+      --  Add allowed values on separate line when present
+      if Allowed'Length > 0 then
+         Append (Result, String'(1 .. Opt_Width => ' '));
+         Append (Result, "Allowed: ");
+         Append (Result, Allowed);
+         Append (Result, String'(1 => LF));
+      end if;
+
       return To_String (Result);
    end Format_Argument;
 
@@ -434,13 +436,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
       --  Add value placeholder if not a flag
       if not Is_Flg then
-         if Allowed'Length > 0 then
-            Append (Result, " <");
-            Append (Result, Allowed);
-            Append (Result, ">");
-         else
-            Append (Result, " <VALUE>");
-         end if;
+         Append (Result, " <VALUE>");
       end if;
 
       --  Pad and add description
@@ -458,25 +454,26 @@ package body Aclida.CLI.Help with SPARK_Mode is
       --  Add description
       Append (Result, Desc);
 
-      --  Add arity description (not for flags)
-      if not Is_Flg and then Arity_Desc'Length > 0 then
-         Append (Result, " ");
-         Append (Result, Arity_Desc);
-      end if;
-
-      --  Add deprecation marker
+      --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
-         Append (Result, " (DEPRECATED)");
          declare
             Depr_Msg : constant String :=
               ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, String'(1 => LF));
-               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, " (DEPRECATED: ");
                Append (Result, Depr_Msg);
+               Append (Result, ")");
+            else
+               Append (Result, " (DEPRECATED)");
             end if;
          end;
+      end if;
+
+      --  Add arity description (not for flags)
+      if not Is_Flg and then Arity_Desc'Length > 0 then
+         Append (Result, " ");
+         Append (Result, Arity_Desc);
       end if;
 
       --  Add default value (unless hidden for flags)
@@ -487,6 +484,15 @@ package body Aclida.CLI.Help with SPARK_Mode is
       end if;
 
       Append (Result, String'(1 => LF));
+
+      --  Add allowed values on separate line (for options only)
+      if Allowed'Length > 0 then
+         Append (Result, String'(1 .. Opt_Width => ' '));
+         Append (Result, "Allowed: ");
+         Append (Result, Allowed);
+         Append (Result, String'(1 => LF));
+      end if;
+
       return To_String (Result);
    end Format_Option_Or_Flag;
 
@@ -544,18 +550,19 @@ package body Aclida.CLI.Help with SPARK_Mode is
       --  Add description
       Append (Result, Desc);
 
-      --  Add deprecation marker
+      --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
-         Append (Result, " (DEPRECATED)");
          declare
             Depr_Msg : constant String :=
               ST.To_Latin_1 (Args.Get_Deprecation_Message
                 (Args.Argument_Access (Flag_Arg)));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, String'(1 => LF));
-               Append (Result, String'(1 .. Opt_Width => ' '));
+               Append (Result, " (DEPRECATED: ");
                Append (Result, Depr_Msg);
+               Append (Result, ")");
+            else
+               Append (Result, " (DEPRECATED)");
             end if;
          end;
       end if;
@@ -743,6 +750,9 @@ package body Aclida.CLI.Help with SPARK_Mode is
             Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
             Name    : constant String := Cmd.Get_Name (Sub_Cmd);
             Desc    : constant String := Cmd.Get_Description (Sub_Cmd);
+            Is_Depr : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
+            Depr_Msg : constant String :=
+              (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
          begin
             Append (Result, "  ");
             if Name'Length + 2 < Col_W then
@@ -753,6 +763,18 @@ package body Aclida.CLI.Help with SPARK_Mode is
                Append (Result, String'(1 .. Col_W => ' '));
             end if;
             Append (Result, Desc);
+
+            --  Add deprecation marker for commands
+            if Is_Depr then
+               if Depr_Msg'Length > 0 then
+                  Append (Result, " (DEPRECATED: ");
+                  Append (Result, Depr_Msg);
+                  Append (Result, ")");
+               else
+                  Append (Result, " (DEPRECATED)");
+               end if;
+            end if;
+
             Append (Result, String'(1 => LF));
          end;
       end loop;

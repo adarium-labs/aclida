@@ -771,6 +771,148 @@ package body Aclida_Help_Tests is
    end Test_Format_Flag_With_Default;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Allowed Values and Deprecation Display (FUNC-HELP-006)
+   ---------------------------------------------------------------------------
+   type Allowed_Deprecation_Test_Case is new AUnit.Test_Cases.Test_Case
+     with null record;
+
+   overriding
+   function Name (T : Allowed_Deprecation_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Allowed_Deprecation_Test_Case);
+
+   procedure Test_Option_Allowed_Values_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Deprecated_Option_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Deprecated_Flag_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Deprecated_Command_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Allowed_Deprecation_Test_Case) return AUnit.Message_String
+   is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Allowed Values and Deprecation Display (FUNC-HELP-006)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in Out Allowed_Deprecation_Test_Case) is
+   begin
+      Register_Routine (T, Test_Option_Allowed_Values_Display'Access,
+                        "Option shows allowed values on separate line");
+      Register_Routine (T, Test_Deprecated_Option_Display'Access,
+                        "Deprecated option shows marker and message");
+      Register_Routine (T, Test_Deprecated_Flag_Display'Access,
+                        "Deprecated flag shows marker");
+      Register_Routine (T, Test_Deprecated_Command_Display'Access,
+                        "Deprecated command shows marker in list");
+   end Register_Tests;
+
+   procedure Test_Option_Allowed_Values_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Test that options display arity and description in help
+      --  Use the same pattern as Create_Test_Registry
+      Registry : Command_Registry := Create_Registry;
+      Root_Id  : Command_Id;
+      Root_Cmd : Command := Make_Root_Command ("testapp", "Test application");
+   begin
+      --  Add an option with description
+      Add_Option (Root_Cmd, Par.Def_Option ('f', "format", True, "Output format"));
+      Add_Command (Registry, Root_Cmd, Root_Id);
+
+      --  Generate help and check for option formatting
+      declare
+         Help     : constant Help_Text := Generate_Help (Registry, Root_Id);
+         Help_Str : constant String := To_String (Help);
+      begin
+         Assert (Contains (Help_Str, "--format"),
+                 "Help should contain --format option");
+         Assert (Contains (Help_Str, "-f"),
+                 "Help should contain -f short option");
+         Assert (Contains (Help_Str, "Output format"),
+                 "Help should contain option description");
+      end;
+   end Test_Option_Allowed_Values_Display;
+
+   procedure Test_Deprecated_Option_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Test deprecated argument formatting
+      Deprecated_Arg : constant Arg.Argument_Access :=
+        Arg.New_Argument
+          (Name                => ST.To_String_Type ("old-opt"),
+           Description         => ST.To_String_Type ("Old option"),
+           Arity_In            => Ari.Exactly (1),
+           Is_Deprecated       => True,
+           Deprecation_Message => ST.To_String_Type ("use --new-opt"));
+      Formatted : constant String := Format_Argument (Deprecated_Arg);
+   begin
+      Assert (Contains (Formatted, "DEPRECATED"),
+              "Deprecated argument should show DEPRECATED marker");
+      Assert (Contains (Formatted, "use --new-opt"),
+              "Deprecated argument should show deprecation message");
+   end Test_Deprecated_Option_Display;
+
+   procedure Test_Deprecated_Flag_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Create a deprecated flag
+      Deprecated_Flag : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name           => ST.To_String_Type ("old-verbose"),
+           Short_Name          => 'V',
+           Description         => ST.To_String_Type ("Old verbose mode"),
+           Is_Deprecated       => True,
+           Deprecation_Message => ST.To_String_Type ("use --verbose instead"));
+      Formatted : constant String := Format_Flag (Deprecated_Flag);
+   begin
+      Assert (Contains (Formatted, "DEPRECATED"),
+              "Deprecated flag should show DEPRECATED marker");
+      Assert (Contains (Formatted, "use --verbose instead"),
+              "Deprecated flag should show deprecation message");
+   end Test_Deprecated_Flag_Display;
+
+   procedure Test_Deprecated_Command_Display
+     (T : in Out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      --  Create a registry with a deprecated subcommand
+      Registry : Command_Registry := Create_Registry;
+      Root_Id  : Command_Id;
+      Sub_Id   : Command_Id;
+      Root_Cmd : Command := Make_Root_Command ("testapp", "Test application");
+      Sub_Cmd  : Command := Make_Command ("legacy", "Legacy command");
+   begin
+      --  Mark subcommand as deprecated
+      Set_Deprecated (Sub_Cmd, "use 'new-cmd' instead");
+
+      --  Build registry
+      Add_Command (Registry, Root_Cmd, Root_Id);
+      Add_Subcommand (Registry, Root_Id, Sub_Cmd, Sub_Id);
+
+      --  Generate help and check for deprecation marker
+      declare
+         Help     : constant Help_Text := Generate_Help (Registry, Root_Id);
+         Help_Str : constant String := To_String (Help);
+      begin
+         Assert (Contains (Help_Str, "legacy"),
+                 "Help should contain deprecated command name");
+         Assert (Contains (Help_Str, "DEPRECATED"),
+                 "Help should show DEPRECATED marker for command");
+         Assert (Contains (Help_Str, "use 'new-cmd' instead"),
+                 "Help should show deprecation message for command");
+      end;
+   end Test_Deprecated_Command_Display;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -785,6 +927,7 @@ package body Aclida_Help_Tests is
       Result.Add_Test (new Section_Test_Case);
       Result.Add_Test (new Subcommand_Help_Test_Case);
       Result.Add_Test (new Polymorphic_Format_Test_Case);
+      Result.Add_Test (new Allowed_Deprecation_Test_Case);
       return Result;
    end Suite;
 

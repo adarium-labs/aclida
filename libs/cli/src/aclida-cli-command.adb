@@ -51,7 +51,9 @@ package body Aclida.CLI.Command with SPARK_Mode is
          Subcommands      => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options          => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Is_Root          => False,
-         Mode             => Mode_Normal);
+         Mode             => Mode_Normal,
+         Deprecated       => False,
+         Deprecated_Msg   => Ops.Null_Unbounded_String);
    end Make_Command;
 
    function Make_Root_Command
@@ -151,6 +153,15 @@ package body Aclida.CLI.Command with SPARK_Mode is
    begin
       Cmd.Long_Description := Ops.To_Unbounded_String (Long_Description);
    end Set_Long_Description;
+
+   procedure Set_Deprecated
+     (Cmd     : in out Command;
+      Message : String := "")
+   is
+   begin
+      Cmd.Deprecated := True;
+      Cmd.Deprecated_Msg := Ops.To_Unbounded_String (Message);
+   end Set_Deprecated;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

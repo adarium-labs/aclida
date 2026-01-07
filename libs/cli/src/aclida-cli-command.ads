@@ -163,6 +163,10 @@ package Aclida.CLI.Command with SPARK_Mode is
       --  Command state
       Is_Root     : Boolean;  --  True if this is a root/application command
       Mode        : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid)
+
+      --  Deprecation state
+      Deprecated     : Boolean;  --  True if this command is deprecated
+      Deprecated_Msg : Ops.Unbounded_String;  --  Message explaining deprecation
    end record;
 
    ---------------------------------------------------------------------------
@@ -246,6 +250,14 @@ package Aclida.CLI.Command with SPARK_Mode is
    function Is_Hybrid_Mode (Cmd : Command) return Boolean
    is (Cmd.Mode = Mode_Hybrid);
 
+   --  Check if command is deprecated
+   function Is_Deprecated (Cmd : Command) return Boolean
+   is (Cmd.Deprecated);
+
+   --  Get deprecation message (empty if not deprecated or no message)
+   function Get_Deprecation_Message (Cmd : Command) return String
+   is (Ops.To_String (Cmd.Deprecated_Msg));
+
    --  Check if command has subcommands
    function Has_Subcommands (Cmd : Command) return Boolean
    is (Subcommand_Vectors.Length (Cmd.Subcommands) > 0);
@@ -311,10 +323,18 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  The long description is shown when the command's own help is displayed.
    --  Multi-line descriptions are supported and line breaks are preserved.
    procedure Set_Long_Description
-     (Cmd              : in out Command;
+     (Cmd              : in Out Command;
       Long_Description : String)
    with
      Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
+
+   --  Mark command as deprecated with optional message.
+   --  Deprecated commands are shown with a (DEPRECATED) marker in help.
+   procedure Set_Deprecated
+     (Cmd     : in Out Command;
+      Message : String := "")
+   with
+     Post => Is_Deprecated (Cmd);
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

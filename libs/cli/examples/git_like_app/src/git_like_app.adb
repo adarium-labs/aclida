@@ -84,6 +84,10 @@ procedure Git_Like_App is
    Stash_Cmd : Cmd.Command := Cmd.Make_Command
      ("stash", "Stash changes in a dirty working directory");
 
+   --  Deprecated command example (like git checkout -> git switch)
+   Checkout_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+     ("checkout", "Switch branches");
+
    ---------------------------------------------------------------------------
    --  Nested Subcommands for Remote
    ---------------------------------------------------------------------------
@@ -173,6 +177,13 @@ begin
    Cmd.Add_Option (Branch_Cmd, Par.Def_Flag
      ('r', "remote", "List remote-tracking branches"));
    Root.Add_Subcommand (App, Branch_Cmd, Handler.Handle_Branch'Access);
+
+   ---------------------------------------------------------------------------
+   --  Configure Deprecated Checkout Command
+   --  (Demonstrates deprecation display in help - like git checkout -> switch)
+   ---------------------------------------------------------------------------
+   Cmd.Set_Deprecated (Checkout_Cmd, "use 'branch' or 'switch' instead");
+   Root.Add_Subcommand (App, Checkout_Cmd, Handler.Handle_Branch'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Remote Command with Nested Subcommands
