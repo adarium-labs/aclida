@@ -11,6 +11,7 @@
 --    - Subcommand-specific options
 --    - Root_Command with Handler pattern
 --    - Command categories for organized help output
+--    - Option categories for organized help output
 --
 --  Command Structure:
 --    pkg
@@ -118,21 +119,24 @@ begin
       "For more information, visit: https://example.com/pkg/docs"));
 
    ---------------------------------------------------------------------------
-   --  Add Global Flags to Root
+   --  Add Global Flags to Root (with Categories)
    ---------------------------------------------------------------------------
    Root.Add_Flag (App, Args.New_Flag
      (Long_Name   => To_String_Type ("verbose"),
       Short_Name  => 'v',
-      Description => To_String_Type ("Increase output verbosity")));
+      Description => To_String_Type ("Increase output verbosity"),
+      Category    => To_String_Type ("Output Options:")));
 
    Root.Add_Flag (App, Args.New_Flag
      (Long_Name   => To_String_Type ("quiet"),
       Short_Name  => 'q',
-      Description => To_String_Type ("Suppress non-essential output")));
+      Description => To_String_Type ("Suppress non-essential output"),
+      Category    => To_String_Type ("Output Options:")));
 
    Root.Add_Flag (App, Args.New_Flag
      (Long_Name   => To_String_Type ("json"),
-      Description => To_String_Type ("Output in JSON format")));
+      Description => To_String_Type ("Output in JSON format"),
+      Category    => To_String_Type ("Format Options:")));
 
    ---------------------------------------------------------------------------
    --  Configure Install Command
