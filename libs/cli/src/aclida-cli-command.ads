@@ -152,6 +152,7 @@ package Aclida.CLI.Command with SPARK_Mode is
       Description      : Ops.Unbounded_String;  --  Short description (for listings)
       Long_Description : Ops.Unbounded_String;  --  Extended description (for own help)
       Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
+      Category         : Ops.Unbounded_String;  --  Category for help grouping (empty = uncategorized)
 
       --  Hierarchy references (IDs into registry)
       Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
@@ -258,6 +259,14 @@ package Aclida.CLI.Command with SPARK_Mode is
    function Get_Deprecation_Message (Cmd : Command) return String
    is (Ops.To_String (Cmd.Deprecated_Msg));
 
+   --  Get command category (empty string = uncategorized)
+   function Get_Category (Cmd : Command) return String
+   is (Ops.To_String (Cmd.Category));
+
+   --  Check if command has a category set
+   function Has_Category (Cmd : Command) return Boolean
+   is (Ops.Length (Cmd.Category) > 0);
+
    --  Check if command has subcommands
    function Has_Subcommands (Cmd : Command) return Boolean
    is (Subcommand_Vectors.Length (Cmd.Subcommands) > 0);
@@ -335,6 +344,15 @@ package Aclida.CLI.Command with SPARK_Mode is
       Message : String := "")
    with
      Post => Is_Deprecated (Cmd);
+
+   --  Set category for help output grouping.
+   --  Commands with the same category are grouped together in help output.
+   --  Empty string means uncategorized (appears under "Commands:" header).
+   procedure Set_Category
+     (Cmd      : in Out Command;
+      Category : String)
+   with
+     Post => (if Category'Length > 0 then Has_Category (Cmd));
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

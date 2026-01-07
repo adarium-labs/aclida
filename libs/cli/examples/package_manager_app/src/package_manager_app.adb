@@ -10,15 +10,18 @@
 --    - Global options (--verbose, --quiet, --json)
 --    - Subcommand-specific options
 --    - Root_Command with Handler pattern
+--    - Command categories for organized help output
 --
 --  Command Structure:
 --    pkg
---      install <package>   - Install a package
---      remove <package>    - Remove a package
---      search <query>      - Search for packages
---      list                - List packages
---      info <package>      - Show package information
---      update              - Update package index
+--      Package Commands:
+--        install <package>   - Install a package
+--        remove <package>    - Remove a package
+--        update              - Update package index
+--      Discovery Commands:
+--        search <query>      - Search for packages
+--        list                - List packages
+--        info <package>      - Show package information
 --
 --  Usage:
 --    pkg install aunit
@@ -79,6 +82,10 @@ procedure Package_Manager_App is
    Update_Cmd : Cmd.Command := Cmd.Make_Direct_Command
      ("update", "Update the package index");
 
+   --  Command IDs for setting categories
+   Install_Id, Remove_Id, Update_Id : Cmd.Command_Id;
+   Search_Id, List_Id, Info_Id : Cmd.Command_Id;
+
    Exit_Status : Root.Exit_Code;
 
 begin
@@ -127,12 +134,14 @@ begin
      ("version", True, "Specific version to install"));
    Cmd.Add_Option (Install_Cmd, Par.Def_Long_Option
      ("dev", False, "Install as dev dependency"));
-   Root.Add_Subcommand (App, Install_Cmd, Handler.Handle_Install'Access);
+   Root.Add_Subcommand (App, Install_Cmd, Install_Id,
+                        Handler.Handle_Install'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Remove Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Remove_Cmd, Handler.Handle_Remove'Access);
+   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id,
+                        Handler.Handle_Remove'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Search Command
@@ -142,7 +151,8 @@ begin
      "Use --limit to control the number of results returned.");
    Cmd.Add_Option (Search_Cmd, Par.Def_Option
      ('l', "limit", True, "Maximum results to show (default: 10)"));
-   Root.Add_Subcommand (App, Search_Cmd, Handler.Handle_Search'Access);
+   Root.Add_Subcommand (App, Search_Cmd, Search_Id,
+                        Handler.Handle_Search'Access);
 
    ---------------------------------------------------------------------------
    --  Configure List Command
@@ -151,17 +161,33 @@ begin
      ('i', "installed", "Show only installed packages"));
    Cmd.Add_Option (List_Cmd, Par.Def_Flag
      ('a', "available", "Show all available packages"));
-   Root.Add_Subcommand (App, List_Cmd, Handler.Handle_List'Access);
+   Root.Add_Subcommand (App, List_Cmd, List_Id,
+                        Handler.Handle_List'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Info Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Info_Cmd, Handler.Handle_Info'Access);
+   Root.Add_Subcommand (App, Info_Cmd, Info_Id,
+                        Handler.Handle_Info'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Update Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Update_Cmd, Handler.Handle_Update'Access);
+   Root.Add_Subcommand (App, Update_Cmd, Update_Id,
+                        Handler.Handle_Update'Access);
+
+   ---------------------------------------------------------------------------
+   --  Set Command Categories
+   ---------------------------------------------------------------------------
+   --  Package Commands: operations that modify installed packages
+   Root.Set_Category (App, Install_Id, To_String_Type ("Package Commands:"));
+   Root.Set_Category (App, Remove_Id, To_String_Type ("Package Commands:"));
+   Root.Set_Category (App, Update_Id, To_String_Type ("Package Commands:"));
+
+   --  Discovery Commands: operations that query package information
+   Root.Set_Category (App, Search_Id, To_String_Type ("Discovery Commands:"));
+   Root.Set_Category (App, List_Id, To_String_Type ("Discovery Commands:"));
+   Root.Set_Category (App, Info_Id, To_String_Type ("Discovery Commands:"));
 
    ---------------------------------------------------------------------------
    --  Run Application

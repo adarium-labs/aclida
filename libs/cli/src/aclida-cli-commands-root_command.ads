@@ -268,6 +268,32 @@ package Aclida.CLI.Commands.Root_Command is
       Handler    : Aclida.CLI.Execution.Handler_Procedure);
 
    ---------------------------------------------------------------------------
+   --  Command Category Management
+   ---------------------------------------------------------------------------
+
+   --  Set category for a command by ID.
+   --  Commands with the same category are grouped together in help output.
+   --  Use empty string to make a command uncategorized (default).
+   --
+   --  @param Root The root command (provides registry access)
+   --  @param Command_Id The command to set category for
+   --  @param Category The category name (e.g., "Package Commands:")
+   procedure Set_Category
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Category   : String_Type);
+
+   --  Get category for a command by ID.
+   --  Returns empty string if command has no category set.
+   --
+   --  @param Root The root command (provides registry access)
+   --  @param Command_Id The command to get category for
+   --  @return The category name, or empty string if uncategorized
+   function Get_Category
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Version Metadata
    ---------------------------------------------------------------------------
 

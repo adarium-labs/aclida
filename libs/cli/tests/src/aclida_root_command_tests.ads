@@ -203,6 +203,25 @@ package Aclida_Root_Command_Tests is
    procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Command Categories
+   ---------------------------------------------------------------------------
+
+   --  Test setting and getting category on a command
+   procedure Test_Set_Get_Category (T : in out Root_Command_Test);
+
+   --  Test multiple categories displayed correctly in help
+   procedure Test_Multiple_Categories_In_Help (T : in out Root_Command_Test);
+
+   --  Test mixed categorized and uncategorized commands
+   procedure Test_Mixed_Categorized_Uncategorized (T : in out Root_Command_Test);
+
+   --  Test uncategorized commands appear under "Commands:" header
+   procedure Test_Uncategorized_Commands_Header (T : in Out Root_Command_Test);
+
+   --  Test category ordering is alphabetical
+   procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 

@@ -439,6 +439,31 @@ package body Aclida.CLI.Commands.Root_Command is
    end Set_Handler;
 
    ---------------------------------------------------------------------------
+   --  Command Category Management
+   ---------------------------------------------------------------------------
+
+   procedure Set_Category
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Category   : String_Type)
+   is
+      Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      Cmd.Set_Category (Command, To_String (Category));
+      Cmd.Update_Command (Root.Registry, Command_Id, Command);
+   end Set_Category;
+
+   function Get_Category
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id) return String_Type
+   is
+      Command : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      return To_String_Type (Cmd.Get_Category (Command));
+   end Get_Category;
+
+   ---------------------------------------------------------------------------
    --  Version Metadata
    ---------------------------------------------------------------------------
 
@@ -979,15 +1004,11 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
       end if;
 
-      --  Subcommands section
+      --  Subcommands section with category grouping
       if Cmd.Subcommand_Count (The_Command) > 0 then
-         Append (Result, LF);
-         Append (Result, "Commands:");
-         Append (Result, LF);
-         for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
-            declare
-               Sub_Id : constant Cmd.Command_Id :=
-                 Cmd.Get_Subcommand_Id (The_Command, I);
+         declare
+            --  Helper procedure to append a single command entry
+            procedure Append_Command_Entry (Sub_Id : Cmd.Command_Id) is
                Sub_Cmd : constant Cmd.Command :=
                  Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
                Sub_Name : constant String := Cmd.Get_Name (Sub_Cmd);
@@ -1017,8 +1038,113 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
 
                Append (Result, LF);
-            end;
-         end loop;
+            end Append_Command_Entry;
+
+            --  Maximum categories we can track
+            Max_Categories : constant := 32;
+
+            type Category_Entry is record
+               Name  : Unbounded_String;
+               Used  : Boolean := False;
+            end record;
+
+            Categories : array (1 .. Max_Categories) of Category_Entry;
+            Category_Count : Natural := 0;
+            Has_Uncategorized : Boolean := False;
+
+            --  First pass: collect unique categories
+         begin
+            for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
+               declare
+                  Sub_Id : constant Cmd.Command_Id :=
+                    Cmd.Get_Subcommand_Id (The_Command, I);
+                  Sub_Cmd : constant Cmd.Command :=
+                    Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
+                  Cat : constant String := Cmd.Get_Category (Sub_Cmd);
+                  Found : Boolean := False;
+               begin
+                  if Cat'Length = 0 then
+                     Has_Uncategorized := True;
+                  else
+                     --  Check if category already exists
+                     for J in 1 .. Category_Count loop
+                        if To_String (Categories (J).Name) = Cat then
+                           Found := True;
+                           exit;
+                        end if;
+                     end loop;
+
+                     --  Add new category if not found
+                     if not Found and then Category_Count < Max_Categories then
+                        Category_Count := Category_Count + 1;
+                        Categories (Category_Count).Name :=
+                          To_Unbounded_String (Cat);
+                        Categories (Category_Count).Used := True;
+                     end if;
+                  end if;
+               end;
+            end loop;
+
+            --  Sort categories alphabetically (simple insertion sort)
+            for I in 2 .. Category_Count loop
+               declare
+                  Key : constant Category_Entry := Categories (I);
+                  J : Natural := I - 1;
+               begin
+                  while J >= 1
+                    and then To_String (Categories (J).Name) >
+                             To_String (Key.Name)
+                  loop
+                     Categories (J + 1) := Categories (J);
+                     J := J - 1;
+                  end loop;
+                  Categories (J + 1) := Key;
+               end;
+            end loop;
+
+            --  Output categorized commands first
+            for Cat_Idx in 1 .. Category_Count loop
+               Append (Result, LF);
+               Append (Result, To_String (Categories (Cat_Idx).Name));
+               Append (Result, LF);
+
+               --  Output all commands in this category
+               for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
+                  declare
+                     Sub_Id : constant Cmd.Command_Id :=
+                       Cmd.Get_Subcommand_Id (The_Command, I);
+                     Sub_Cmd : constant Cmd.Command :=
+                       Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
+                     Cat : constant String := Cmd.Get_Category (Sub_Cmd);
+                  begin
+                     if Cat = To_String (Categories (Cat_Idx).Name) then
+                        Append_Command_Entry (Sub_Id);
+                     end if;
+                  end;
+               end loop;
+            end loop;
+
+            --  Output uncategorized commands under "Commands:" header
+            if Has_Uncategorized then
+               Append (Result, LF);
+               Append (Result, "Commands:");
+               Append (Result, LF);
+
+               for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
+                  declare
+                     Sub_Id : constant Cmd.Command_Id :=
+                       Cmd.Get_Subcommand_Id (The_Command, I);
+                     Sub_Cmd : constant Cmd.Command :=
+                       Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
+                     Cat : constant String := Cmd.Get_Category (Sub_Cmd);
+                  begin
+                     if Cat'Length = 0 then
+                        Append_Command_Entry (Sub_Id);
+                     end if;
+                  end;
+               end loop;
+            end if;
+         end;
       end if;
 
       return To_String (Result);
