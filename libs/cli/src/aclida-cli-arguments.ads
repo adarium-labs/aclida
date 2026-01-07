@@ -21,6 +21,16 @@
 --  All argument types can be stored polymorphically via Argument_Access,
 --  enabling uniform handling in command definitions and help generation.
 --
+--  Requirements Coverage:
+--    - FUNC-PARSE-004: Option handling (short/long forms, defaults)
+--    - FUNC-PARSE-016: Polymorphic argument type hierarchy
+--    - FUNC-VAL-007: Default values for options and arguments
+--    - FUNC-HELP-008: Deprecation markers (Is_Deprecated field)
+--    - FUNC-HELP-009: Option categories (Category field)
+--
+--  Architecture:
+--    - ADR-0011: Polymorphic Argument Type Hierarchy
+--
 --  External Effects: None (pure modeling package)
 --  Thread Safety: Thread-safe (tagged types with controlled state)
 --  SPARK Status: Compatible (tagged types have SPARK limitations)

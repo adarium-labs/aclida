@@ -69,29 +69,50 @@ aclida/
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │                 Public API (Aclida.CLI.*)                 │  │
+│  │              Entry Point (ADR-0013)                       │  │
+│  │  ┌─────────────────────────────────────────────────────┐ │  │
+│  │  │   Root_Command + Run()                              │ │  │
+│  │  │   Built-in --help/-h, --version/-V                  │ │  │
+│  │  │   Deferred flag conflict resolution                 │ │  │
+│  │  └─────────────────────────────────────────────────────┘ │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │           Argument Types (ADR-0011 Polymorphic)           │  │
+│  │  ┌──────────────────────────────────────────────────┐   │  │
+│  │  │           Abstract_Argument (base)               │   │  │
+│  │  │    ┌────────────┐  ┌──────────┐  ┌──────────┐   │   │  │
+│  │  │    │  Argument  │→ │  Option  │  │   Flag   │   │   │  │
+│  │  │    │(positional)│  │ (named)  │  │(boolean) │   │   │  │
+│  │  │    └────────────┘  └──────────┘  └──────────┘   │   │  │
+│  │  └──────────────────────────────────────────────────┘   │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              Parsing (ADR-0007, ADR-0012)                 │  │
 │  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
-│  │  │ Command  │ │ Argument │ │  Option  │ │   Flag     │  │  │
-│  │  │ Builder  │ │ Builder  │ │ Builder  │ │  Builder   │  │  │
+│  │  │  Lexer   │ │  Tokens  │ │  Parser  │ │    AST     │  │  │
+│  │  │  POSIX   │→│  Stream  │→│          │→│            │  │  │
 │  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                              │                                   │
 │                              ▼                                   │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │           Internal Implementation (Aclida.CLI.Internal.*) │  │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
-│  │  │  Lexer   │ │  Parser  │ │Validator │ │    Help    │  │  │
-│  │  │(ADR-0007)│ │(ADR-0007)│ │          │ │  Generator │  │  │
-│  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              Type System (Aclida.CLI.Types.*)             │  │
+│  │            Execution & Context (FUNC-CMD-009)             │  │
 │  │  ┌──────────────┐ ┌───────────────┐ ┌─────────────────┐ │  │
-│  │  │ Constrained  │ │  Constrained  │ │   Constrained   │ │  │
-│  │  │   Integers   │ │    Floats     │ │  Enumerations   │ │  │
-│  │  │  (ADR-0009)  │ │   (ADR-0009)  │ │    (ADR-0009)   │ │  │
+│  │  │   Context    │ │   Execution   │ │   Validation    │ │  │
+│  │  │(typed values)│ │(hooks,handler)│ │ (pre-handler)   │ │  │
+│  │  └──────────────┘ └───────────────┘ └─────────────────┘ │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              Help Generation (FUNC-HELP-*)                │  │
+│  │  ┌──────────────┐ ┌───────────────┐ ┌─────────────────┐ │  │
+│  │  │   Help       │ │  Categories   │ │   Epilogue      │ │  │
+│  │  │  Generator   │ │ (cmd/option)  │ │ Long_Desc       │ │  │
 │  │  └──────────────┘ └───────────────┘ └─────────────────┘ │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                  │
@@ -140,119 +161,204 @@ The CLI library follows a layered architecture for clean separation of concerns:
 | Parsing | Foundation | Gold |
 | Foundation | Ada Standard Library, External Deps | Gold |
 
-### Package Hierarchy
+### Package Hierarchy (Actual Implementation)
 
 ```
 Aclida
-├── Aclida.Strings              # Generic string abstraction (ADR-0006)
-├── Aclida.Results              # Result types (ADR-0010)
-├── Aclida.Containers           # SPARK-compatible containers
-├── Aclida.Conversion           # Vaton-based conversion (ADR-0008)
+├── Aclida.String_Types              # String type definitions
+├── Aclida.Standard_String_Operations # String operations (Unbounded_String wrapper)
+├── Aclida.Results                   # Result types (ADR-0010)
+├── Aclida.Errors                    # Error types for Result
+├── Aclida.Containers                # SPARK-compatible containers
+│   └── Aclida.Containers.String_Vectors
 │
-└── Aclida.CLI                  # Main CLI package
-    ├── Aclida.CLI.Commands     # Command definition API
-    ├── Aclida.CLI.Options      # Option/flag definition API
-    ├── Aclida.CLI.Arguments    # Argument definition API
-    ├── Aclida.CLI.Help         # Help generation
-    ├── Aclida.CLI.Types        # Type system (ADR-0009)
-    │   ├── Aclida.CLI.Types.Integers
-    │   ├── Aclida.CLI.Types.Floats
-    │   ├── Aclida.CLI.Types.Enumerations
-    │   └── Aclida.CLI.Types.Modular
+└── Aclida.CLI                       # Main CLI package
     │
-    └── Aclida.CLI.Internal     # Implementation (not for public use)
-        ├── Aclida.CLI.Internal.Lexer     # Tokenization (ADR-0007)
-        ├── Aclida.CLI.Internal.Parser    # Parsing (ADR-0007)
-        ├── Aclida.CLI.Internal.Validator # Validation
-        └── Aclida.CLI.Internal.Executor  # Command execution
+    ├── Aclida.CLI.Arguments         # Polymorphic argument hierarchy (ADR-0011)
+    │   # Abstract_Argument (base) → Argument → Option
+    │   #                         → Flag
+    │   # Argument_Access for uniform storage
+    │
+    ├── Aclida.CLI.Arity             # Arity specifications (required, optional, variadic)
+    │
+    ├── Aclida.CLI.Command           # Command structure and registry
+    │   └── Aclida.CLI.Command.Options  # Extended option storage
+    │
+    ├── Aclida.CLI.Commands
+    │   └── Aclida.CLI.Commands.Root_Command  # Entry point (ADR-0013)
+    │       # New_Root_Command, Run(), built-in help/version
+    │
+    ├── Aclida.CLI.Context           # Execution context for handlers
+    │   # Parsed arguments, options, flags, metadata
+    │
+    ├── Aclida.CLI.Execution         # Handler dispatch, hooks, middleware
+    │   # Command_Handler type, Pre/Post hooks
+    │
+    ├── Aclida.CLI.Parsing           # Parsing subsystem (ADR-0007)
+    │   ├── Aclida.CLI.Parsing.Tokens   # Token types
+    │   ├── Aclida.CLI.Parsing.Lexer    # Tokenization (POSIX compliance - ADR-0012)
+    │   ├── Aclida.CLI.Parsing.AST      # Abstract syntax tree
+    │   └── Aclida.CLI.Parsing.Parser   # Token to AST conversion
+    │
+    ├── Aclida.CLI.Validation        # Validation framework
+    │   └── Aclida.CLI.Validation.Relationships  # Mutual exclusion, dependencies
+    │
+    ├── Aclida.CLI.Suggestions       # Typo correction (Levenshtein)
+    │
+    ├── Aclida.CLI.Help              # Help text generation
+    │   └── Aclida.CLI.Help.Formatters  # Output formatting
+    │
+    ├── Aclida.CLI.Errors            # CLI-specific error types
+    │
+    └── Aclida.CLI.Types             # Type system (ADR-0009)
+        └── Aclida.CLI.Types.Constrained
+            ├── Aclida.CLI.Types.Constrained.Integers
+            ├── Aclida.CLI.Types.Constrained.Floats
+            ├── Aclida.CLI.Types.Constrained.Fixed_Point
+            ├── Aclida.CLI.Types.Constrained.Modular
+            └── Aclida.CLI.Types.Constrained.Enumerations
 ```
 
-## Package Structure
+## Package Structure (Actual API)
 
-### Aclida.CLI (Root Package)
+### Aclida.CLI.Commands.Root_Command (Entry Point - ADR-0013)
 
 ```ada
-package Aclida.CLI is
-   -- Main entry point, re-exports key types
-end Aclida.CLI;
+package Aclida.CLI.Commands.Root_Command is
+   type Root_Command is tagged limited private;
+   type Root_Command_Access is access all Root_Command;
+
+   function New_Root_Command
+     (Name        : String;
+      Description : String := "") return Root_Command_Access;
+
+   --  Metadata
+   procedure Set_Version (Root : Root_Command_Access; Version : String);
+   procedure Add_Author (Root : Root_Command_Access; Author : String);
+   procedure Set_Epilogue (Root : Root_Command_Access; Text : String);
+   procedure Set_Long_Description (Root : Root_Command_Access; Text : String);
+
+   --  Command registration
+   procedure Add_Subcommand
+     (Root    : Root_Command_Access;
+      Cmd     : Command_Access;
+      Handler : Command_Handler);
+
+   --  Unified entry point (handles everything)
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+end Aclida.CLI.Commands.Root_Command;
 ```
 
-### Aclida.CLI.Commands
+### Aclida.CLI.Arguments (Polymorphic Hierarchy - ADR-0011)
 
 ```ada
-package Aclida.CLI.Commands is
-   type Command_Type is tagged private;
+package Aclida.CLI.Arguments is
+   --  Base type for all argument kinds
+   type Abstract_Argument is abstract tagged private;
+   type Argument_Access is access all Abstract_Argument'Class;
 
-   function Create (Name : String) return Command_Type;
-   function Add_Command (Parent : Command_Type;
-                         Child : Command_Type) return Command_Type;
-   function Add_Option (Cmd : Command_Type;
-                        Opt : Option_Type) return Command_Type;
-   function Add_Argument (Cmd : Command_Type;
-                          Arg : Argument_Type) return Command_Type;
+   --  Positional argument with value storage
+   type Argument is new Abstract_Argument with private;
 
-   procedure Execute (Cmd : Command_Type);
+   --  Named option (extends Argument with short/long names)
+   type Option is new Argument with private;
 
-private
-   type Command_Type is tagged record
-      Name        : Unbounded_String;
-      Description : Unbounded_String;
-      Options     : Option_List;
-      Arguments   : Argument_List;
-      Sub_Commands: Command_List;
-      Handler     : Handler_Access;
-   end record;
-end Aclida.CLI.Commands;
+   --  Boolean flag with negation support
+   type Flag is new Abstract_Argument with private;
+
+   --  Common operations (dispatching)
+   function Get_Name (Arg : Abstract_Argument) return String;
+   function Is_Required (Arg : Abstract_Argument) return Boolean;
+   function Is_Set (Arg : Abstract_Argument) return Boolean is abstract;
+   procedure Add_Value_From_String
+     (Arg : in out Abstract_Argument; Value : String) is abstract;
+
+   --  Option-specific
+   function Get_Short_Name (Opt : Option) return Character;
+   function Get_Long_Name (Opt : Option) return String;
+   procedure Set_Category (Opt : in Out Option; Category : String);
+
+   --  Flag-specific
+   function Get_Occurrences (F : Flag) return Natural;
+   procedure Set_No_Negation (F : in Out Flag);
+   procedure Set_Hide_Default_Value (F : in Out Flag);
+end Aclida.CLI.Arguments;
 ```
 
-### Aclida.CLI.Parser
+### Aclida.CLI.Context (Handler Context - FUNC-VAL-008)
 
 ```ada
-package Aclida.CLI.Parser is
-   -- SPARK-compatible parsing logic
+package Aclida.CLI.Context is
+   type Execution_Context is tagged limited private;
 
-   type Parse_Result is record
-      Success : Boolean;
-      Values  : Parsed_Values;
-      Errors  : Error_List;
-   end record;
+   --  Type-safe value access
+   function Get_Argument_Ref
+     (Ctx : Execution_Context; Name : String) return Argument_Access;
 
-   function Parse (Cmd  : Command_Type;
-                   Args : String_Array) return Parse_Result
-     with SPARK_Mode => On;
-end Aclida.CLI.Parser;
+   function Has_Flag (Ctx : Execution_Context; Name : String) return Boolean;
+   function Get_Flag_Count
+     (Ctx : Execution_Context; Name : String) return Natural;
+
+   --  Metadata access
+   function Get_Command_Path (Ctx : Execution_Context) return String;
+   function Get_Remaining_Args (Ctx : Execution_Context) return String_Vector;
+end Aclida.CLI.Context;
 ```
 
-### Aclida.CLI.Validation
+### Aclida.CLI.Execution (Handler Dispatch)
+
+```ada
+package Aclida.CLI.Execution is
+   --  Handler signature
+   type Command_Handler is access procedure (Ctx : Execution_Context);
+
+   --  Hook types
+   type Hook_Procedure is access procedure (Ctx : Execution_Context);
+
+   procedure Set_Pre_Run_Hook (Cmd : Command_Access; Hook : Hook_Procedure);
+   procedure Set_Post_Run_Hook (Cmd : Command_Access; Hook : Hook_Procedure);
+end Aclida.CLI.Execution;
+```
+
+### Aclida.CLI.Validation (Validation Framework)
 
 ```ada
 package Aclida.CLI.Validation is
-   type Validator is interface;
+   --  Result types for validation
+   type Validation_Result is private;
 
-   function Validate (V     : Validator;
-                      Value : String) return Boolean is abstract;
+   function Validation_Success return Validation_Result;
+   function Validation_Failure (Message : String) return Validation_Result;
 
-   -- Built-in validators
-   type Range_Validator is new Validator with record
-      Min, Max : Integer;
-   end record;
+   --  Validator chain for multiple validators
+   type Validator_Chain is private;
+   function Validate_All (Chain : Validator_Chain; Value : String)
+     return Aggregate_Result;
 
-   type Enum_Validator is new Validator with record
-      Allowed : String_Set;
-   end record;
+   --  Built-in validators
+   function Not_Empty (Value : String) return Validation_Result;
+   function Not_Blank (Value : String) return Validation_Result;
+   function Max_Length (Value : String; Max : Positive) return Validation_Result;
+   function Alphanumeric_Only (Value : String) return Validation_Result;
 end Aclida.CLI.Validation;
 ```
 
-### Aclida.CLI.Help
+### Aclida.CLI.Help (Help Generation)
 
 ```ada
 package Aclida.CLI.Help is
-   type Format is (Text, Man_Page, Markdown);
+   --  Generate help text for a command
+   function Generate_Help (Cmd : Command_Access) return String;
 
-   function Generate (Cmd    : Command_Type;
-                      Fmt    : Format := Text) return String;
+   --  Format argument for help display (includes arity, defaults, allowed values)
+   function Format_Argument (Arg : Argument_Access) return String;
 
-   procedure Print_Help (Cmd : Command_Type);
+   --  Section formatting with categories
+   procedure Format_Options_By_Category
+     (Cmd : Command_Access; Output : in Out Unbounded_String);
+
+   procedure Format_Commands_By_Category
+     (Cmd : Command_Access; Output : in Out Unbounded_String);
 end Aclida.CLI.Help;
 ```
 

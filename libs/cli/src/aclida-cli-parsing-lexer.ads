@@ -75,7 +75,17 @@
 --    - Numeric option ambiguity requires option definitions to resolve
 --    - Use Tokenize_Args_With_Options for numeric option support
 --
---  See ADR-0007 for lexer/parser architecture rationale.
+--  Requirements Coverage:
+--    - FUNC-PARSE-001: POSIX/GNU syntax support
+--    - FUNC-PARSE-006: Ambiguity resolution (-- delimiter)
+--    - FUNC-PARSE-017: POSIX short option attached values (-p1234)
+--    - FUNC-PARSE-018: POSIX combined options with values (-vp1234)
+--    - FUNC-PARSE-019: POSIX valid short option characters
+--    - FUNC-PARSE-020: Variadic separator (++)
+--
+--  Architecture:
+--    - ADR-0007: Lexer+Parser architecture rationale
+--    - ADR-0012: POSIX Short Option Syntax Compliance
 
 with Ada.Containers;
 with Aclida.CLI.Parsing.Tokens;

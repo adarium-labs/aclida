@@ -35,7 +35,7 @@ TITLE: Command Structure
 
 [REQUIREMENT]
 UID: FUNC-CMD-001
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Hierarchical Command Model
 STATEMENT: >>>
@@ -45,38 +45,51 @@ with unlimited nesting depth (e.g., ``app command subcommand subsubcommand``).
 
 [REQUIREMENT]
 UID: FUNC-CMD-002
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Command Aliases
 STATEMENT: >>>
 The framework SHALL allow defining multiple aliases for a single command
 (e.g., ``ls`` as an alias for ``list``).
+
+* Commands can be resolved by primary name or any alias
+* Case-insensitive matching is supported
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CMD-008
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Subcommand Aliases
 STATEMENT: >>>
 The framework SHALL allow defining aliases for subcommands, enabling users
 to invoke the same subcommand using alternative names
 (e.g., ``app remove`` as alias for ``app delete``).
+
+* Uses the same alias mechanism as top-level commands
+* Subcommands can be resolved by name or alias
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CMD-003
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
-TITLE: Command Groups
+TITLE: Command Categories
 STATEMENT: >>>
-The framework SHALL allow organizing commands into logical groups for
-better display in help menus (e.g., "Management Commands", "Utility Commands").
+The framework SHALL support categorizing commands for organized help output:
+
+* Commands can be assigned a category string (e.g., "Package Commands:")
+* Commands with the same category are grouped together in help
+* Uncategorized commands appear under a default "Commands:" header
+* Category grouping enables logical organization of large command sets
+<<<
+COMMENT: >>>
+Merged with FUNC-CMD-016 (duplicate).
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CMD-004
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Lifecycle Hooks
 STATEMENT: >>>
@@ -86,7 +99,7 @@ allowing cross-cutting concerns like logging and authentication.
 
 [REQUIREMENT]
 UID: FUNC-CMD-005
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Middleware Support
 STATEMENT: >>>
@@ -96,7 +109,7 @@ The framework SHALL support global middleware for cross-cutting concerns
 
 [REQUIREMENT]
 UID: FUNC-CMD-006
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Direct Mode
 STATEMENT: >>>
@@ -106,7 +119,7 @@ allowing arguments, options, and flags to be processed at the root command level
 
 [REQUIREMENT]
 UID: FUNC-CMD-007
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Hybrid Mode
 STATEMENT: >>>
@@ -116,7 +129,7 @@ allowing root-level arguments AND sub-commands in the same application.
 
 [REQUIREMENT]
 UID: FUNC-CMD-009
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Command Callbacks
 STATEMENT: >>>
@@ -126,12 +139,85 @@ when a command is invoked, receiving parsed arguments, options, and flags.
 
 [REQUIREMENT]
 UID: FUNC-CMD-010
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Version Flag
 STATEMENT: >>>
 The framework SHALL support a built-in ``--version`` (or ``-V``) flag
 that displays the application version information and exits.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-011
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Root Command Entry Point
+STATEMENT: >>>
+The framework SHALL provide a Root_Command type that serves as the main
+entry point for CLI applications with:
+
+* Automatic built-in ``--help``/``-h`` flag for displaying help
+* Automatic built-in ``--version``/``-V`` flag for displaying version
+* A unified ``Run()`` function that handles the complete execution lifecycle
+* Version, author, and extensible metadata support
+* Epilogue text for additional help information
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-012
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Built-in Help and Version Flags
+STATEMENT: >>>
+The framework SHALL automatically add built-in flags to the root command:
+
+* ``--help``/``-h``: Display help text and exit
+* ``--version``/``-V``: Display version information and exit
+
+These flags SHALL use No_Negation and Hide_Default_Value options for clean
+help output without ``--no-help`` or ``(default: False)`` displays.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-013
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Built-in Help Subcommand
+STATEMENT: >>>
+The framework SHALL support a built-in ``help`` subcommand that displays
+help for commands in the hierarchy:
+
+* ``app help`` displays root help
+* ``app help command`` displays help for the specified command
+* ``app help command subcommand`` displays help for nested subcommands
+
+The help subcommand resolves command paths and shows contextual help.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-014
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Built-in Version Subcommand
+STATEMENT: >>>
+The framework SHALL support a built-in ``version`` subcommand that displays
+the application version information, providing an alternative to the
+``--version`` flag for users who prefer subcommand-style invocation.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-015
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Deferred Help/Version Flag Conflict Resolution
+STATEMENT: >>>
+The framework SHALL use deferred flag registration to resolve conflicts
+between built-in flags and user-defined flags:
+
+* If user defines ``-h``, built-in help uses ``-?`` as fallback
+* If user defines ``-V``, built-in version uses long-form only
+* Conflict detection occurs during command tree initialization
+* User-defined flags take precedence over built-in short forms
 <<<
 
 [[/SECTION]]
@@ -141,7 +227,7 @@ TITLE: Argument Parsing
 
 [REQUIREMENT]
 UID: FUNC-PARSE-001
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: POSIX/GNU Syntax
 STATEMENT: >>>
@@ -151,7 +237,7 @@ The framework SHALL support both POSIX (short flags ``-f``) and GNU
 
 [REQUIREMENT]
 UID: FUNC-PARSE-002
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Positional Arguments
 STATEMENT: >>>
@@ -164,7 +250,7 @@ The framework SHALL support positional arguments with:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-003
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Variadic Arguments
 STATEMENT: >>>
@@ -175,12 +261,16 @@ The framework SHALL support variadic arguments that accept multiple values with:
 * Maximum count constraint (e.g., at most 10)
 * Range constraint (e.g., between 2 and 5)
 
-Variadic positional arguments SHALL only be allowed as the last positional argument.
+Variadic positional arguments SHALL be allowed for any positional argument.
+As described in FUNC-PARSE-020, a special delimiter ``++`` SHALL be used to indicate the end of values for a variadic argument.
+<<<
+COMMENT: >>>
+See also FUNC-PARSE-014 for general arity specifications.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-004
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Option Handling
 STATEMENT: >>>
@@ -194,54 +284,66 @@ The framework SHALL support:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-009
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Option Aliases
 STATEMENT: >>>
 The framework SHALL allow defining multiple aliases for a single option,
 enabling the same option to be invoked with different names
 (e.g., ``--output``, ``--out``, ``-o`` all referring to the same option).
+
+* Options can have multiple short-form aliases
+* Options can have multiple long-form aliases
+* Options can be resolved by any of their aliases
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-010
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Negatable Flags
 STATEMENT: >>>
 The framework SHALL support negatable boolean flags with automatic
 generation of ``--no-<flag>`` counterparts
 (e.g., ``--color`` and ``--no-color``).
+
+* Flags can be marked as negatable or non-negatable
+* Negatable flags automatically support ``--no-`` prefix form
+* Flag occurrence counting is supported (e.g., ``-vvv`` = verbosity 3)
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-011
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Multiple Values for Options
 STATEMENT: >>>
 The framework SHALL support options that accept multiple values through:
 
 * Repeated specification (``--file a.txt --file b.txt``)
-* Comma-separated values (``--file a.txt,b.txt``)
+* Delimiter-separated values (see FUNC-PARSE-015)
 
-The accumulation behavior SHALL be configurable.
+All values are accumulated and accessible to the handler.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-012
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Hidden Options
 STATEMENT: >>>
 The framework SHALL support marking options as hidden, excluding them
 from help output while remaining functional for advanced users or
 internal tooling.
+
+* Options can have visibility levels: visible, hidden, deprecated, internal
+* Hidden and internal options are excluded from help output
+* Hidden options remain fully functional at the command line
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-013
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Global and Persistent Flags
 STATEMENT: >>>
@@ -252,11 +354,13 @@ The framework SHALL support global flags that:
 * Can be placed before or after the subcommand in the command line
 
 Example: ``app --verbose subcommand`` or ``app subcommand --verbose``
+
+Built-in ``--help`` and ``--version`` flags are global by default.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-014
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Could
 TITLE: Value Arity Specifications
 STATEMENT: >>>
@@ -267,11 +371,16 @@ for options and arguments:
 * Range arity: between M and N values
 * Optional arity: 0 or 1 value
 * Unbounded arity: 1 or more values
+
+Arity is validated before handler invocation and displayed in help output.
+<<<
+COMMENT: >>>
+Generalizes FUNC-PARSE-003 (variadic arguments) to all argument/option types.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-015
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Could
 TITLE: Delimiter-Separated Values
 STATEMENT: >>>
@@ -279,6 +388,10 @@ The framework SHALL support configurable delimiter characters for
 multi-value options (e.g., comma, colon, semicolon), allowing users
 to specify multiple values in a single option instance
 (``--ports 80:443:8080``).
+
+* Pre-defined delimiters: comma, colon, semicolon, pipe
+* Custom delimiter characters are supported
+* Values are split and validated according to arity rules
 <<<
 
 [REQUIREMENT]
@@ -300,7 +413,7 @@ This behavior SHALL be configurable via API to allow:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-006
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Ambiguity Resolution
 STATEMENT: >>>
@@ -325,17 +438,130 @@ generating explicit errors. This SHALL be configurable to allow:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-008
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Option Value Access
 STATEMENT: >>>
-The framework SHALL provide API methods to access option values at different levels:
+The framework SHALL provide methods to access option values at different levels:
 
-* ``Get_Option``: Returns effective value per configured strategy
-* ``Get_Local_Option``: Returns value defined at current level only
-* ``Get_Parent_Option``: Returns value from immediate parent
-* ``Get_Root_Option``: Returns value from root command
-* ``Get_Option_Chain``: Returns all values in the inheritance chain
+* Get effective value (searches up hierarchy)
+* Get value defined at current level only
+* Get value from immediate parent
+* Get value from root command
+* Get all values in the inheritance chain
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-016
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Polymorphic Argument Type Hierarchy
+STATEMENT: >>>
+The framework SHALL provide a polymorphic argument type hierarchy:
+
+* Abstract base type for all argument kinds
+* Positional arguments with string storage
+* Options with short/long name support
+* Boolean flags with negation and occurrence counting
+
+All argument types can be stored and handled uniformly in command
+definitions and help generation.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-017
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Short Option Attached Values
+STATEMENT: >>>
+The framework SHALL support POSIX Utility Syntax Guideline 5 for short
+options with attached values:
+
+* ``-ovalue``: Option ``-o`` with attached value ``value``
+* ``-p1234``: Option ``-p`` with attached value ``1234``
+* The option character immediately followed by its value without space
+
+This enables compact command-line syntax for options requiring values.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-018
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Combined Options with Values
+STATEMENT: >>>
+The framework SHALL support POSIX-compliant combined short options where
+the last option may take a value:
+
+* ``-vp1234``: Flag ``-v`` followed by option ``-p`` with value ``1234``
+* ``-abc``: Combined flags ``-a``, ``-b``, ``-c`` (if all are flags)
+* ``-abcovalue``: Flags ``-a``, ``-b``, ``-c``, option ``-o`` with value
+
+Option definitions determine whether each character is a flag or
+value-requiring option, enabling unambiguous tokenization.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-019
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Valid Short Option Characters
+STATEMENT: >>>
+The framework SHALL accept POSIX-compliant short option characters:
+
+* Any visible ASCII character (33-126) is valid as a short option
+* Excluded characters: ``-`` (conflicts with long option prefix),
+  ``:`` (used in option string syntax), ``;`` (shell command separator)
+* This enables special options like ``-?``, ``-@``, ``-+``, ``-#``, ``-!``
+
+The lexer validates short option characters against this character set.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-020
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Variadic Separator
+STATEMENT: >>>
+The framework SHALL support a variadic separator ``++`` that terminates
+variadic argument value collection:
+
+* ``files a b c ++ --output result.txt``: Files argument receives ``a b c``,
+  then ``++`` terminates collection, allowing subsequent options
+* The separator distinguishes variadic argument values from options
+* Enables mixing variadic arguments with trailing options
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-021
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Space-Separated Option Values
+STATEMENT: >>>
+The framework SHALL support space-separated option values in addition to
+attached values:
+
+* ``--port 3000``: Long option with space-separated value
+* ``-p 3000``: Short option with space-separated value
+* ``--output=file.txt``: Long option with ``=`` attached value
+
+Both attached and space-separated forms SHALL be equivalent.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-022
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Nested Subcommand Resolution
+STATEMENT: >>>
+The framework SHALL support resolution of nested subcommands to arbitrary depth:
+
+* ``app remote add origin``: Resolves to ``remote`` subcommand, then ``add``
+* Command path is built incrementally during resolution
+* Each level matches against registered subcommands
+* Remaining arguments after resolution become positional arguments
+
+This enables Git-style deeply nested command hierarchies.
 <<<
 
 [[/SECTION]]
@@ -345,7 +571,7 @@ TITLE: Validation
 
 [REQUIREMENT]
 UID: FUNC-VAL-001
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Type-Based Validation
 STATEMENT: >>>
@@ -359,7 +585,7 @@ The framework SHALL leverage Ada's type system for validation including:
 
 [REQUIREMENT]
 UID: FUNC-VAL-002
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Custom Validators
 STATEMENT: >>>
@@ -369,7 +595,7 @@ The framework SHALL allow developers to attach custom validation logic
 
 [REQUIREMENT]
 UID: FUNC-VAL-006
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Value Validation
 STATEMENT: >>>
@@ -384,7 +610,7 @@ The framework SHALL support built-in value validation including:
 
 [REQUIREMENT]
 UID: FUNC-VAL-007
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Default Values
 STATEMENT: >>>
@@ -413,7 +639,7 @@ PRIORITY: Should
 TITLE: Typo Correction
 STATEMENT: >>>
 The framework SHALL use Levenshtein distance algorithm (distance of 2-3)
-to suggest corrections for misspelled commands or flags.
+to suggest corrections for misspelled commands or flags/options.
 <<<
 
 [REQUIREMENT]
@@ -429,6 +655,36 @@ The framework SHALL provide clear, precise error messages with:
 * Custom message support
 <<<
 
+[REQUIREMENT]
+UID: FUNC-VAL-008
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Type-Safe Handler Value Access
+STATEMENT: >>>
+The framework SHALL provide type-safe access to argument values in handlers:
+
+* Handlers receive typed argument references via execution context
+* Type-specific accessors provide automatic conversion to native types
+* No string parsing required in handler code
+
+Example: An integer argument returns an Integer value directly, not String.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-009
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Validation Before Handler Invocation
+STATEMENT: >>>
+The framework SHALL validate all arguments and options before invoking
+the command handler:
+
+* Type validation runs before handler receives context
+* Required argument checks complete before handler
+* Custom validators execute in registered order
+* Handlers are guaranteed to receive valid, typed values
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -436,7 +692,7 @@ TITLE: Help Generation
 
 [REQUIREMENT]
 UID: FUNC-HELP-001
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Auto-Generated Help
 STATEMENT: >>>
@@ -474,6 +730,106 @@ PRIORITY: Could
 TITLE: Custom Templates
 STATEMENT: >>>
 Developers SHALL be able to override the default help text layout/template.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-005
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Arity Display in Help
+STATEMENT: >>>
+The framework SHALL display argument arity information in help output:
+
+* ``(required)``: Argument must be provided
+* ``(optional)``: Argument may be omitted
+* ``(1 or more values)``: Variadic with minimum
+* ``(at most N values)``: Variadic with maximum
+
+Arity descriptions help users understand argument requirements.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-006
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Allowed Values Display
+STATEMENT: >>>
+The framework SHALL display allowed values in help output when applicable:
+
+* Enumeration types show all valid choices (e.g., ``[json|xml|text]``)
+* Range-constrained types show bounds (e.g., ``[1..100]``)
+* Generic types show type placeholder (e.g., ``<integer>``, ``<string>``)
+
+This enables users to understand valid input without reading documentation.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-007
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Default Value Display
+STATEMENT: >>>
+The framework SHALL display default values in help output:
+
+* Options with defaults show ``(default: value)``
+* Flags can hide default display via Hide_Default_Value option
+* Default values provide users with expected behavior when omitting args
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-008
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Deprecation Markers in Help
+STATEMENT: >>>
+The framework SHALL mark deprecated items in help output:
+
+* Deprecated commands show ``(DEPRECATED)`` marker
+* Deprecated options/flags show deprecation indicator
+* Optional deprecation message provides migration guidance
+* Deprecated items remain functional but discouraged
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-009
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Option Categories for Organized Help
+STATEMENT: >>>
+The framework SHALL support categorizing options for organized help output:
+
+* Options can be assigned a category string (e.g., "Connection Options:")
+* Options with the same category are grouped together
+* Uncategorized options appear under default "Options:" header
+* Enables logical grouping of related options in complex commands
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-010
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Epilogue Text
+STATEMENT: >>>
+The framework SHALL support epilogue text at the bottom of help output:
+
+* Epilogue appears after all other sections (options, commands)
+* Multi-line text is supported; line breaks are preserved
+* Common uses: examples, documentation links, copyright, contact info
+* Set via ``Set_Epilogue`` on Root_Command
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-011
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Long Description for Commands
+STATEMENT: >>>
+The framework SHALL support both short and long descriptions for commands:
+
+* Short description: Brief text shown in command listings
+* Long description: Extended text shown in command's own help
+* Long description supports multi-line text with preserved formatting
+* Set via ``Set_Long_Description`` on Command or Root_Command
 <<<
 
 [[/SECTION]]

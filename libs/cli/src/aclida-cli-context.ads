@@ -27,6 +27,8 @@
 --    - FUNC-CMD-004: Pre/post-run hooks (context for handlers)
 --    - FUNC-CMD-005: Middleware (context threading)
 --    - FUNC-CMD-009: Command callbacks (handler context)
+--    - FUNC-VAL-008: Type-safe handler value access (Get_Argument_Ref)
+--    - FUNC-VAL-009: Validation before handler invocation (context populated after validation)
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;

@@ -5,30 +5,32 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 --
---  This example demonstrates nested subcommands using the Add_Subcommand API:
+--  This example demonstrates nested subcommands using the Add_Subcommand API,
+--  as well as command aliases (FUNC-CMD-002, FUNC-CMD-008):
 --
 --  Command Structure:
 --    mygit
---      status              - Show working tree status
---      commit              - Record changes to repository
---      branch              - List, create, or delete branches
+--      status (alias: st)  - Show working tree status
+--      commit (alias: ci)  - Record changes to repository
+--      branch (alias: br)  - List, create, or delete branches
 --      remote              - Manage remotes (parent command)
 --        add               - Add a new remote
---        remove            - Remove a remote
---        list              - List all remotes
+--        remove (alias: rm)- Remove a remote
+--        list (alias: ls)  - List all remotes
 --      stash               - Stash changes (parent command)
 --        push              - Push changes to stash
 --        pop               - Pop changes from stash
---        list              - List all stashes
+--        list (alias: ls)  - List all stashes
+--      checkout (alias: co)- Switch branches (DEPRECATED)
 --
 --  Usage Examples:
---    mygit status
---    mygit commit -m "Initial commit"
---    mygit branch -a
+--    mygit status                      # or: mygit st
+--    mygit commit -m "Initial commit"  # or: mygit ci -m "..."
+--    mygit branch -a                   # or: mygit br -a
 --    mygit remote                      # lists remotes (no subcommand)
 --    mygit remote add origin https://github.com/user/repo.git
---    mygit remote remove origin
---    mygit remote list -v
+--    mygit remote remove origin        # or: mygit remote rm origin
+--    mygit remote list -v              # or: mygit remote ls -v
 --    mygit stash push -m "WIP"
 --    mygit stash pop
 --    mygit remote --help               # shows remote's subcommands
@@ -77,6 +79,11 @@ procedure Git_Like_App is
    Branch_Cmd : Cmd.Command := Cmd.Make_Direct_Command
      ("branch", "List, create, or delete branches");
 
+   ---------------------------------------------------------------------------
+   --  Command Aliases (FUNC-CMD-002, FUNC-CMD-008)
+   --  These are added during elaboration to demonstrate the alias feature
+   ---------------------------------------------------------------------------
+
    --  Remote and Stash use Mode_Normal to enable nested subcommands
    Remote_Cmd : Cmd.Command := Cmd.Make_Command
      ("remote", "Manage set of tracked repositories");
@@ -124,6 +131,18 @@ procedure Git_Like_App is
    Exit_Status : Root.Exit_Code;
 
 begin
+   ---------------------------------------------------------------------------
+   --  Add Command Aliases (FUNC-CMD-002, FUNC-CMD-008)
+   --  Aliases allow commands to be invoked using alternative names
+   ---------------------------------------------------------------------------
+   Cmd.Add_Alias (Status_Cmd, "st");        --  mygit st = mygit status
+   Cmd.Add_Alias (Commit_Cmd, "ci");        --  mygit ci = mygit commit
+   Cmd.Add_Alias (Branch_Cmd, "br");        --  mygit br = mygit branch
+   Cmd.Add_Alias (Checkout_Cmd, "co");      --  mygit co = mygit checkout
+   Cmd.Add_Alias (Remote_Remove_Cmd, "rm"); --  remote rm = remove
+   Cmd.Add_Alias (Remote_List_Cmd, "ls");   --  remote ls = list
+   Cmd.Add_Alias (Stash_List_Cmd, "ls");    --  stash ls = list
+
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------

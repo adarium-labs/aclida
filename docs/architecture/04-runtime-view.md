@@ -1,5 +1,46 @@
 # Runtime View
 
+## Root_Command Entry Point (ADR-0013)
+
+The recommended entry point for CLI applications uses Root_Command with a unified Run() function:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                  Root_Command.Run() Flow                         │
+│                      (ADR-0013)                                  │
+└─────────────────────────────────────────────────────────────────┘
+
+Application Start
+     │
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ PHASE 0: INITIALIZATION                                          │
+│ ┌─────────────────────────────────────────────────────────────┐ │
+│ │  1. Read arguments from Ada.Command_Line                    │ │
+│ │  2. Check for --version early exit                          │ │
+│ │  3. Register deferred help/version flags (conflict check)   │ │
+│ │  4. Add help flags recursively to all subcommands           │ │
+│ └─────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ DEFERRED FLAG CONFLICT RESOLUTION (FUNC-CMD-015)                 │
+│                                                                  │
+│   User defined -h?  ──Yes──► Built-in help uses -? fallback     │
+│         │                                                        │
+│        No                                                        │
+│         │                                                        │
+│         ▼                                                        │
+│   Built-in help uses -h                                          │
+│                                                                  │
+│   (Same logic for -V/--version)                                 │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     ▼
+  [Continue to Parsing Flow below]
+```
+
 ## Parsing Flow (ADR-0007)
 
 The CLI execution follows a clear separation between lexing and parsing (inspired by Clap's clap_lex):
@@ -15,12 +56,17 @@ User Input: myapp --verbose clone https://repo.git -b main
      │
      ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ PHASE 1: LEXICAL ANALYSIS (SPARK Gold)                          │
+│ PHASE 1: LEXICAL ANALYSIS (SPARK Gold - ADR-0012)               │
 │ ┌─────────────┐                                                  │
 │ │   Lexer     │  Tokenize input into typed tokens:              │
-│ │             │  [LongFlag("verbose"), Word("clone"),           │
+│ │   (POSIX)   │  [LongFlag("verbose"), Word("clone"),           │
 │ │             │   Word("https://repo.git"), ShortFlag("b"),     │
 │ │             │   Value("main")]                                │
+│ │             │                                                  │
+│ │             │  POSIX Guideline 5 support:                     │
+│ │             │  -p1234 → ShortOption("p") + Value("1234")      │
+│ │             │  -vp1234 → ShortFlag("v") + ShortOption("p")    │
+│ │             │            + Value("1234")                       │
 │ └─────────────┘                                                  │
 │     Result<Token_Stream, Lexer_Error>  (ADR-0010)               │
 └─────────────────────────────────────────────────────────────────┘
@@ -166,6 +212,8 @@ Help Request: myapp clone --help
 
 ## SPARK Verification Boundaries
 
+**Current Status (Phase 7.7):** 590+ tests passing, ~80% coverage
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    SPARK Verification Levels                     │
@@ -174,17 +222,20 @@ Help Request: myapp clone --help
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │ SPARK GOLD - Functional Correctness Proofs                 │  │
 │  │                                                            │  │
-│  │  • Lexer: All tokens extracted, no input loss              │  │
+│  │  • Lexer: 77 proof obligations verified                    │  │
+│  │    - All tokens extracted, no input loss                   │  │
+│  │    - POSIX short option parsing correctness                │  │
 │  │  • Parser: Parse tree correctness                          │  │
 │  │  • Type Conversion (Vaton): No overflow, valid results     │  │
 │  │  • Validation: Constraint satisfaction                     │  │
 │  │  • Result Types: Success/failure correctness               │  │
 │  │                                                            │  │
-│  │  Packages: Aclida.CLI.Internal.Lexer                       │  │
-│  │            Aclida.CLI.Internal.Parser                       │  │
-│  │            Aclida.CLI.Types.*                               │  │
+│  │  Packages: Aclida.CLI.Parsing.Lexer                        │  │
+│  │            Aclida.CLI.Parsing.Parser                        │  │
+│  │            Aclida.CLI.Types.Constrained.*                   │  │
 │  │            Aclida.Results                                   │  │
-│  │            Aclida.Conversion                                │  │
+│  │                                                            │  │
+│  │  Deferred proofs: Unbounded_String ops, loop termination   │  │
 │  └───────────────────────────────────────────────────────────┘  │
 │                                                                  │
 │  ┌───────────────────────────────────────────────────────────┐  │
@@ -193,19 +244,23 @@ Help Request: myapp clone --help
 │  │  • Help Generator: No buffer overflow                      │  │
 │  │  • Error Formatter: Safe string operations                 │  │
 │  │  • Command Execution: No unhandled exceptions              │  │
+│  │  • Root_Command.Run(): Safe lifecycle management           │  │
 │  │  • Hooks: Safe callback invocation                         │  │
 │  │                                                            │  │
 │  │  Packages: Aclida.CLI.Help                                  │  │
-│  │            Aclida.CLI.Commands                              │  │
-│  │            Aclida.CLI.Internal.Executor                     │  │
+│  │            Aclida.CLI.Command                               │  │
+│  │            Aclida.CLI.Commands.Root_Command                 │  │
+│  │            Aclida.CLI.Execution                             │  │
+│  │            Aclida.CLI.Context                               │  │
 │  └───────────────────────────────────────────────────────────┘  │
 │                                                                  │
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │ Non-SPARK (Ada only)                                       │  │
 │  │                                                            │  │
-│  │  • User-provided callbacks                                 │  │
+│  │  • User-provided command handlers                          │  │
 │  │  • External library integrations                           │  │
 │  │  • I/O operations (file config, shell completion output)   │  │
+│  │  • Ada.Command_Line interactions                           │  │
 │  └───────────────────────────────────────────────────────────┘  │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
