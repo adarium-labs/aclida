@@ -99,6 +99,32 @@ package body Aclida.CLI.Arguments is
    end Get_Group_ID;
 
    ---------------------------------------------------------------------------
+   --  Category Support (for Help Organization)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Category
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Category          : String_Type)
+   is
+   begin
+      Argument_Instance.Category := Category;
+   end Set_Category;
+
+   function Get_Category
+     (Argument_Instance : access Abstract_Argument) return String_Type
+   is
+   begin
+      return Argument_Instance.Category;
+   end Get_Category;
+
+   function Has_Category
+     (Argument_Instance : access Abstract_Argument) return Boolean
+   is
+   begin
+      return Aclida.String_Types.Length (Argument_Instance.Category) > 0;
+   end Has_Category;
+
+   ---------------------------------------------------------------------------
    --  Deprecation Support
    ---------------------------------------------------------------------------
 
@@ -152,6 +178,7 @@ package body Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       Hidden              : Boolean := False) return Argument_Access
    is
       Result : constant Argument_Access := new Argument;
@@ -162,6 +189,7 @@ package body Aclida.CLI.Arguments is
       Result.Is_Deprecated := Is_Deprecated;
       Result.Deprecation_Message := Deprecation_Message;
       Result.Group_ID := Group_ID;
+      Result.Category := Category;
       Result.Hidden := Hidden;
       return Result;
    end New_Argument;
@@ -212,6 +240,7 @@ package body Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       Hidden              : Boolean := False) return Argument_Access
    is
       type Option_Access is access all Option;
@@ -223,6 +252,7 @@ package body Aclida.CLI.Arguments is
       Result.Is_Deprecated := Is_Deprecated;
       Result.Deprecation_Message := Deprecation_Message;
       Result.Group_ID := Group_ID;
+      Result.Category := Category;
       Result.Hidden := Hidden;
       Result.Short_Name := Short_Name;
       return Argument_Access (Result);
@@ -240,6 +270,7 @@ package body Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False) return Flag_Access
@@ -252,6 +283,7 @@ package body Aclida.CLI.Arguments is
       Result.Is_Deprecated := Is_Deprecated;
       Result.Deprecation_Message := Deprecation_Message;
       Result.Group_ID := Group_ID;
+      Result.Category := Category;
       Result.Hidden := Hidden;
       Result.Short_Name := Short_Name;
       Result.Default_Value := Default_Value;

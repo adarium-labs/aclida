@@ -129,6 +129,28 @@ package Aclida.CLI.Arguments is
      (Argument_Instance : access Abstract_Argument) return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Category Support (for Help Organization)
+   ---------------------------------------------------------------------------
+
+   --  Sets the category for grouping in help output.
+   --  Arguments with the same category are grouped together under a header.
+   --  Use empty string to make an argument uncategorized (default "Options:").
+   --
+   --  @param Argument_Instance The argument to set category for
+   --  @param Category The category name (e.g., "Connection Options:")
+   procedure Set_Category
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Category          : String_Type);
+
+   --  Returns the category name (Empty_String if uncategorized)
+   function Get_Category
+     (Argument_Instance : access Abstract_Argument) return String_Type;
+
+   --  Returns True if the argument has a category set
+   function Has_Category
+     (Argument_Instance : access Abstract_Argument) return Boolean;
+
+   ---------------------------------------------------------------------------
    --  Deprecation Support
    ---------------------------------------------------------------------------
 
@@ -198,6 +220,7 @@ package Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       Hidden              : Boolean := False) return Argument_Access;
 
    ---------------------------------------------------------------------------
@@ -216,6 +239,7 @@ package Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       Hidden              : Boolean := False) return Argument_Access;
 
    ---------------------------------------------------------------------------
@@ -235,6 +259,7 @@ package Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False) return Flag_Access;
@@ -349,8 +374,11 @@ private
       Argument_Arity : Aclida.CLI.Arity.Arity :=
         (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
-      --  Group identifier for categorization
+      --  Group identifier for mutual exclusion groups
       Group_ID : String_Type := Empty_String;
+
+      --  Category for help output organization (e.g., "Connection Options:")
+      Category : String_Type := Empty_String;
 
       --  Deprecation flag and message
       Is_Deprecated : Boolean := False;

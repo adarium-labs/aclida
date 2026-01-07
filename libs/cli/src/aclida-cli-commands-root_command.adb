@@ -876,30 +876,124 @@ package body Aclida.CLI.Commands.Root_Command is
          Append (Result, LF);
       end if;
 
-      --  Options section
-      Append (Result, "Options:");
-      Append (Result, LF);
-
-      --  Help flag - use actual short name (may be -h or -?)
+      --  Options section with category grouping
       declare
-         Help_Short : constant Character :=
-           (if Root_Cmd.Help_Flag /= null
-            then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
-            else 'h');
-      begin
-         if Help_Short /= ASCII.NUL then
-            Append (Result, "  -");
-            Append (Result, Help_Short);
-            Append (Result, ", --help              Display this help message and exit");
-         else
-            Append (Result, "      --help              Display this help message and exit");
-         end if;
-         Append (Result, LF);
-      end;
+         --  Helper procedure to append a single option/flag entry
+         procedure Append_Option_Entry (Arg : Args.Argument_Access) is
+            Long_Name : constant String :=
+              To_Latin_1 (Args.Get_Name (Arg));
+            Short_Name : constant Character :=
+              Args.Get_Short_Name (Arg);
+            Desc_Text : constant String :=
+              To_Latin_1 (Args.Get_Description (Arg));
+            Is_Flag_Arg : constant Boolean := Args.Is_Flag (Arg);
+            Allowed_Values : constant String :=
+              (if Is_Flag_Arg then ""
+               else To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all)));
+            Arity_Desc : constant String :=
+              (if Is_Flag_Arg then ""
+               else Aclida.CLI.Help.Get_Arity_Description (Args.Get_Arity (Arg)));
+            Default_Val : constant String :=
+              To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+            Hide_Default : constant Boolean :=
+              Is_Flag_Arg and then Args.Has_Default_Value_Hidden (Arg);
+            Name_Part : Unbounded_String := Null_Unbounded_String;
+            Opt_Width : constant Natural := 24;
+         begin
+            --  Build the name display (e.g., "-v, --verbose" or "--verbose")
+            if Short_Name /= Character'Val (0) then
+               Append (Name_Part, "-");
+               Append (Name_Part, Short_Name);
+               Append (Name_Part, ", ");
+            else
+               Append (Name_Part, "    ");
+            end if;
 
-      if Is_Root then
-         --  Version flag - use actual short name (may be -V or none)
-         declare
+            --  Check for negatable flag
+            if Is_Flag_Arg and then not Args.Has_Negation_Suppressed (Arg) then
+               Append (Name_Part, "--[no-]");
+               Append (Name_Part, Long_Name);
+            else
+               Append (Name_Part, "--");
+               Append (Name_Part, Long_Name);
+            end if;
+
+            --  Add value placeholder for options (non-flags)
+            if not Is_Flag_Arg then
+               Append (Name_Part, " <VALUE>");
+            end if;
+
+            --  Format output with padding
+            declare
+               Name_Str : constant String := To_String (Name_Part);
+               Padding : constant Natural :=
+                 (if Name_Str'Length < Opt_Width
+                  then Opt_Width - Name_Str'Length else 2);
+               Is_Deprecated_Arg : constant Boolean := Args.Is_Deprecated (Arg);
+               Depr_Msg : constant String :=
+                 (if Is_Deprecated_Arg
+                  then To_Latin_1 (Args.Get_Deprecation_Message (Arg))
+                  else "");
+            begin
+               Append (Result, "  ");
+               Append (Result, Name_Str);
+               Append (Result, String'(1 .. Padding => ' '));
+               Append (Result, Desc_Text);
+
+               --  Add deprecation marker after description
+               if Is_Deprecated_Arg then
+                  if Depr_Msg'Length > 0 then
+                     Append (Result, " (DEPRECATED: ");
+                     Append (Result, Depr_Msg);
+                     Append (Result, ")");
+                  else
+                     Append (Result, " (DEPRECATED)");
+                  end if;
+               end if;
+
+               --  Add arity description
+               if Arity_Desc'Length > 0 then
+                  Append (Result, " ");
+                  Append (Result, Arity_Desc);
+               end if;
+
+               --  Add default value (unless hidden for flags)
+               if Default_Val'Length > 0 and then not Hide_Default then
+                  Append (Result, " [default: ");
+                  Append (Result, Default_Val);
+                  Append (Result, "]");
+               end if;
+               Append (Result, LF);
+
+               --  Add allowed values on separate line (for options only)
+               if Allowed_Values'Length > 0 then
+                  Append (Result, String'(1 .. Opt_Width + 2 => ' '));
+                  Append (Result, "Allowed: ");
+                  Append (Result, Allowed_Values);
+                  Append (Result, LF);
+               end if;
+            end;
+         end Append_Option_Entry;
+
+         --  Helper to append built-in help flag
+         procedure Append_Help_Flag is
+            Help_Short : constant Character :=
+              (if Root_Cmd.Help_Flag /= null
+               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
+               else 'h');
+         begin
+            if Help_Short /= ASCII.NUL then
+               Append (Result, "  -");
+               Append (Result, Help_Short);
+               Append (Result, ", --help              Display this help message and exit");
+            else
+               Append (Result, "      --help              Display this help message and exit");
+            end if;
+            Append (Result, LF);
+         end Append_Help_Flag;
+
+         --  Helper to append built-in version flag
+         procedure Append_Version_Flag is
             Version_Short : constant Character :=
               (if Root_Cmd.Version_Flag /= null
                then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
@@ -913,112 +1007,124 @@ package body Aclida.CLI.Commands.Root_Command is
                Append (Result, "      --version           Display version information and exit");
             end if;
             Append (Result, LF);
-         end;
+         end Append_Version_Flag;
 
-         --  Custom flags and options
-         for I in 1 .. Root_Cmd.Custom_Args.Count loop
-            declare
-               Arg : constant Args.Argument_Access :=
-                 Root_Cmd.Custom_Args.Args (I);
-               Long_Name : constant String :=
-                 To_Latin_1 (Args.Get_Name (Arg));
-               Short_Name : constant Character :=
-                 Args.Get_Short_Name (Arg);
-               Desc_Text : constant String :=
-                 To_Latin_1 (Args.Get_Description (Arg));
-               Is_Flag_Arg : constant Boolean := Args.Is_Flag (Arg);
-               Allowed_Values : constant String :=
-                 (if Is_Flag_Arg then ""
-                  else To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all)));
-               Arity_Desc : constant String :=
-                 (if Is_Flag_Arg then ""
-                  else Aclida.CLI.Help.Get_Arity_Description (Args.Get_Arity (Arg)));
-               Default_Val : constant String :=
-                 To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
-               --  For flags, check if default display is hidden
-               Hide_Default : constant Boolean :=
-                 Is_Flag_Arg and then Args.Has_Default_Value_Hidden (Arg);
-               Name_Part : Unbounded_String := Null_Unbounded_String;
-               Opt_Width : constant Natural := 24;
-            begin
-               --  Build the name display (e.g., "-v, --verbose" or "--verbose")
-               if Short_Name /= Character'Val (0) then
-                  Append (Name_Part, "-");
-                  Append (Name_Part, Short_Name);
-                  Append (Name_Part, ", ");
-               else
-                  Append (Name_Part, "    ");
-               end if;
+         --  Category tracking for options (only for root command with custom args)
+         Max_Opt_Categories : constant := 32;
 
-               --  Check for negatable flag
-               if Is_Flag_Arg and then
-                  not Args.Has_Negation_Suppressed (Arg)
-               then
-                  Append (Name_Part, "--[no-]");
-                  Append (Name_Part, Long_Name);
-               else
-                  Append (Name_Part, "--");
-                  Append (Name_Part, Long_Name);
-               end if;
+         type Opt_Category_Entry is record
+            Name : Unbounded_String;
+            Used : Boolean := False;
+         end record;
 
-               --  Add value placeholder for options (non-flags)
-               if not Is_Flag_Arg then
-                  Append (Name_Part, " <VALUE>");
-               end if;
-
-               --  Format output with padding (24 chars to match Help system)
+         Opt_Categories : array (1 .. Max_Opt_Categories) of Opt_Category_Entry;
+         Opt_Category_Count : Natural := 0;
+      begin
+         if Is_Root and then Root_Cmd.Custom_Args.Count > 0 then
+            --  First pass: collect unique categories from custom args
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
                declare
-                  Name_Str : constant String := To_String (Name_Part);
-                  Padding : constant Natural :=
-                    (if Name_Str'Length < Opt_Width
-                     then Opt_Width - Name_Str'Length else 2);
-                  Is_Deprecated : constant Boolean := Args.Is_Deprecated (Arg);
-                  Depr_Msg : constant String :=
-                    (if Is_Deprecated
-                     then To_Latin_1 (Args.Get_Deprecation_Message (Arg))
-                     else "");
+                  Arg : constant Args.Argument_Access :=
+                    Root_Cmd.Custom_Args.Args (I);
+                  Cat : constant String := To_Latin_1 (Args.Get_Category (Arg));
+                  Found : Boolean := False;
                begin
-                  Append (Result, "  ");
-                  Append (Result, Name_Str);
-                  Append (Result, String'(1 .. Padding => ' '));
-                  Append (Result, Desc_Text);
+                  if Cat'Length > 0 then
+                     --  Check if category already exists
+                     for J in 1 .. Opt_Category_Count loop
+                        if To_String (Opt_Categories (J).Name) = Cat then
+                           Found := True;
+                           exit;
+                        end if;
+                     end loop;
 
-                  --  Add deprecation marker after description
-                  if Is_Deprecated then
-                     if Depr_Msg'Length > 0 then
-                        Append (Result, " (DEPRECATED: ");
-                        Append (Result, Depr_Msg);
-                        Append (Result, ")");
-                     else
-                        Append (Result, " (DEPRECATED)");
+                     --  Add new category if not found
+                     if not Found
+                       and then Opt_Category_Count < Max_Opt_Categories
+                     then
+                        Opt_Category_Count := Opt_Category_Count + 1;
+                        Opt_Categories (Opt_Category_Count).Name :=
+                          To_Unbounded_String (Cat);
+                        Opt_Categories (Opt_Category_Count).Used := True;
                      end if;
                   end if;
+               end;
+            end loop;
 
-                  --  Add arity description at end of description line
-                  if Arity_Desc'Length > 0 then
-                     Append (Result, " ");
-                     Append (Result, Arity_Desc);
-                  end if;
+            --  Sort categories alphabetically (simple insertion sort)
+            for I in 2 .. Opt_Category_Count loop
+               declare
+                  Key : constant Opt_Category_Entry := Opt_Categories (I);
+                  J : Natural := I - 1;
+               begin
+                  while J >= 1
+                    and then To_String (Opt_Categories (J).Name) >
+                             To_String (Key.Name)
+                  loop
+                     Opt_Categories (J + 1) := Opt_Categories (J);
+                     J := J - 1;
+                  end loop;
+                  Opt_Categories (J + 1) := Key;
+               end;
+            end loop;
 
-                  --  Add default value (unless hidden for flags)
-                  if Default_Val'Length > 0 and then not Hide_Default then
-                     Append (Result, " [default: ");
-                     Append (Result, Default_Val);
-                     Append (Result, "]");
-                  end if;
-                  Append (Result, LF);
+            --  Output categorized options first
+            for Cat_Idx in 1 .. Opt_Category_Count loop
+               Append (Result, LF);
+               Append (Result, To_String (Opt_Categories (Cat_Idx).Name));
+               Append (Result, LF);
 
-                  --  Add allowed values on separate line (for options only)
-                  if Allowed_Values'Length > 0 then
-                     Append (Result, String'(1 .. Opt_Width + 2 => ' '));
-                     Append (Result, "Allowed: ");
-                     Append (Result, Allowed_Values);
-                     Append (Result, LF);
+               --  Output all options in this category
+               for I in 1 .. Root_Cmd.Custom_Args.Count loop
+                  declare
+                     Arg : constant Args.Argument_Access :=
+                       Root_Cmd.Custom_Args.Args (I);
+                     Cat : constant String := To_Latin_1 (Args.Get_Category (Arg));
+                  begin
+                     if Cat = To_String (Opt_Categories (Cat_Idx).Name) then
+                        Append_Option_Entry (Arg);
+                     end if;
+                  end;
+               end loop;
+            end loop;
+
+            --  Output uncategorized options under "Options:" header
+            --  (includes built-in flags and any custom args without category)
+            Append (Result, LF);
+            Append (Result, "Options:");
+            Append (Result, LF);
+
+            --  Uncategorized custom args first
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
+               declare
+                  Arg : constant Args.Argument_Access :=
+                    Root_Cmd.Custom_Args.Args (I);
+                  Cat : constant String := To_Latin_1 (Args.Get_Category (Arg));
+               begin
+                  if Cat'Length = 0 then
+                     Append_Option_Entry (Arg);
                   end if;
                end;
-            end;
-         end loop;
-      end if;
+            end loop;
+
+            --  Built-in flags (always uncategorized)
+            Append_Help_Flag;
+            Append_Version_Flag;
+
+         elsif Is_Root then
+            --  Root command with no custom args - just show built-in flags
+            Append (Result, "Options:");
+            Append (Result, LF);
+            Append_Help_Flag;
+            Append_Version_Flag;
+
+         else
+            --  Non-root command - just show help flag
+            Append (Result, "Options:");
+            Append (Result, LF);
+            Append_Help_Flag;
+         end if;
+      end;
 
       --  Subcommands section with category grouping
       if Cmd.Subcommand_Count (The_Command) > 0 then

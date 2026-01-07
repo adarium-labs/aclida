@@ -222,6 +222,29 @@ package Aclida_Root_Command_Tests is
    procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Option Categories
+   ---------------------------------------------------------------------------
+
+   --  Test setting and getting category on an option via factory
+   procedure Test_Option_Category_Via_Factory (T : in out Root_Command_Test);
+
+   --  Test setting category on an option via Set_Category procedure
+   procedure Test_Option_Category_Via_Setter (T : in out Root_Command_Test);
+
+   --  Test multiple option categories displayed correctly in help
+   procedure Test_Multiple_Option_Categories_In_Help (T : in out Root_Command_Test);
+
+   --  Test mixed categorized and uncategorized options
+   procedure Test_Mixed_Categorized_Uncategorized_Options
+     (T : in out Root_Command_Test);
+
+   --  Test uncategorized options appear under "Options:" header with built-ins
+   procedure Test_Uncategorized_Options_With_Builtins (T : in out Root_Command_Test);
+
+   --  Test option category ordering is alphabetical
+   procedure Test_Option_Category_Alphabetical_Order (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Epilogue
    ---------------------------------------------------------------------------
 

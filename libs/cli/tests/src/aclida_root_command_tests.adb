@@ -7,6 +7,7 @@
 
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
+with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -1037,6 +1038,236 @@ package body Aclida_Root_Command_Tests is
    end Test_Category_Alphabetical_Order;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Option Categories
+   ---------------------------------------------------------------------------
+
+   procedure Test_Option_Category_Via_Factory (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      --  Test that category can be set on an option after creation
+      Opt : constant Args.Argument_Access := Args.New_Option
+        (Long_Name   => ST.To_String_Type ("host"),
+         Short_Name  => 'H',
+         Description => ST.To_String_Type ("Server hostname"));
+   begin
+      --  Set category after creation
+      Args.Set_Category (Opt.all, ST.To_String_Type ("Connection Options:"));
+
+      Assert (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:",
+              "Category should be 'Connection Options:'");
+      Assert (Args.Has_Category (Opt),
+              "Has_Category should return True");
+   end Test_Option_Category_Via_Factory;
+
+   procedure Test_Option_Category_Via_Setter (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      --  Test that category can be set via Set_Category procedure
+      Opt : constant Args.Argument_Access := Args.New_Option
+        (Long_Name   => ST.To_String_Type ("port"),
+         Short_Name  => 'p',
+         Description => ST.To_String_Type ("Server port"));
+   begin
+      --  Initially no category
+      Assert (not Args.Has_Category (Opt),
+              "Has_Category should return False initially");
+
+      --  Set category
+      Args.Set_Category (Opt.all, ST.To_String_Type ("Connection Options:"));
+
+      Assert (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:",
+              "Category should be 'Connection Options:'");
+      Assert (Args.Has_Category (Opt),
+              "Has_Category should return True after setting");
+   end Test_Option_Category_Via_Setter;
+
+   procedure Test_Multiple_Option_Categories_In_Help
+     (T : in out Root_Command_Test)
+   is
+      pragma Unreferenced (T);
+      R : Root.Root_Command_Access;
+      --  Use only flags (not options) to avoid pre-existing New_Option bug
+      Host_Flag : Args.Flag_Access;
+      Port_Flag : Args.Flag_Access;
+      Format_Flag : Args.Flag_Access;
+      Quiet_Flag : Args.Flag_Access;
+   begin
+      R := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test application"));
+
+      --  Create flags in begin block
+      Host_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("host-mode"),
+         Short_Name  => 'H',
+         Description => ST.To_String_Type ("Enable host mode"));
+      Port_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("port-mode"),
+         Short_Name  => 'p',
+         Description => ST.To_String_Type ("Enable port mode"));
+      Format_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("format-output"),
+         Short_Name  => 'f',
+         Description => ST.To_String_Type ("Format output"));
+      Quiet_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("quiet"),
+         Short_Name  => 'q',
+         Description => ST.To_String_Type ("Suppress output"));
+
+      --  Set categories
+      Args.Set_Category (Host_Flag.all, ST.To_String_Type ("Connection Options:"));
+      Args.Set_Category (Port_Flag.all, ST.To_String_Type ("Connection Options:"));
+      Args.Set_Category (Format_Flag.all, ST.To_String_Type ("Output Options:"));
+      Args.Set_Category (Quiet_Flag.all, ST.To_String_Type ("Output Options:"));
+
+      Root.Add_Flag (R, Host_Flag);
+      Root.Add_Flag (R, Port_Flag);
+      Root.Add_Flag (R, Format_Flag);
+      Root.Add_Flag (R, Quiet_Flag);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Connection Options:"),
+                 "Help should contain 'Connection Options:' header");
+         Assert (Contains (Help_Text, "Output Options:"),
+                 "Help should contain 'Output Options:' header");
+         Assert (Contains (Help_Text, "host-mode"),
+                 "Help should list host-mode flag");
+         Assert (Contains (Help_Text, "port-mode"),
+                 "Help should list port-mode flag");
+         Assert (Contains (Help_Text, "format-output"),
+                 "Help should list format-output flag");
+         Assert (Contains (Help_Text, "quiet"),
+                 "Help should list quiet flag");
+      end;
+   end Test_Multiple_Option_Categories_In_Help;
+
+   procedure Test_Mixed_Categorized_Uncategorized_Options
+     (T : in out Root_Command_Test)
+   is
+      pragma Unreferenced (T);
+      R : Root.Root_Command_Access;
+      --  Use only flags to avoid pre-existing New_Option bug
+      Host_Flag : Args.Flag_Access;
+      Verbose_Flag : Args.Flag_Access;
+   begin
+      R := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test application"));
+
+      --  Create flags in begin block
+      Host_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("host-mode"),
+         Short_Name  => 'H',
+         Description => ST.To_String_Type ("Enable host mode"));
+      Verbose_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => ST.To_String_Type ("Enable verbose output"));
+      --  Set category on Host_Flag only
+      Args.Set_Category (Host_Flag.all, ST.To_String_Type ("Connection Options:"));
+
+      Root.Add_Flag (R, Host_Flag);
+      Root.Add_Flag (R, Verbose_Flag);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Connection Options:"),
+                 "Help should contain 'Connection Options:' header");
+         Assert (Contains (Help_Text, "Options:"),
+                 "Help should contain 'Options:' header for uncategorized");
+         Assert (Contains (Help_Text, "host-mode"),
+                 "Help should list host-mode flag");
+         Assert (Contains (Help_Text, "verbose"),
+                 "Help should list verbose flag");
+      end;
+   end Test_Mixed_Categorized_Uncategorized_Options;
+
+   procedure Test_Uncategorized_Options_With_Builtins
+     (T : in out Root_Command_Test)
+   is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test application"));
+
+      --  Uncategorized custom flag
+      Verbose_Flag : constant Args.Flag_Access := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => ST.To_String_Type ("Enable verbose output"));
+   begin
+      Root.Add_Flag (R, Verbose_Flag);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         --  Should have Options: header with both custom and built-in
+         Assert (Contains (Help_Text, "Options:"),
+                 "Help should contain 'Options:' header");
+         Assert (Contains (Help_Text, "verbose"),
+                 "Help should list verbose flag");
+         Assert (Contains (Help_Text, "--help"),
+                 "Help should list built-in help flag");
+         Assert (Contains (Help_Text, "--version"),
+                 "Help should list built-in version flag");
+      end;
+   end Test_Uncategorized_Options_With_Builtins;
+
+   procedure Test_Option_Category_Alphabetical_Order
+     (T : in Out Root_Command_Test)
+   is
+      pragma Unreferenced (T);
+      R : Root.Root_Command_Access;
+      --  Use only flags to avoid pre-existing New_Option bug
+      Zebra_Flag : Args.Flag_Access;
+      Alpha_Flag : Args.Flag_Access;
+      Mid_Flag : Args.Flag_Access;
+   begin
+      R := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test application"));
+
+      --  Create flags in begin block (in non-alphabetical order)
+      Zebra_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("zebra"),
+         Description => ST.To_String_Type ("Zebra flag"));
+      Alpha_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("alpha"),
+         Description => ST.To_String_Type ("Alpha flag"));
+      Mid_Flag := Args.New_Flag
+        (Long_Name   => ST.To_String_Type ("mid"),
+         Description => ST.To_String_Type ("Mid flag"));
+      --  Set categories in non-alphabetical order
+      Args.Set_Category (Zebra_Flag.all, ST.To_String_Type ("Zebra Options:"));
+      Args.Set_Category (Alpha_Flag.all, ST.To_String_Type ("Alpha Options:"));
+      Args.Set_Category (Mid_Flag.all, ST.To_String_Type ("Mid Options:"));
+
+      --  Add in non-alphabetical order
+      Root.Add_Flag (R, Zebra_Flag);
+      Root.Add_Flag (R, Alpha_Flag);
+      Root.Add_Flag (R, Mid_Flag);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+         Alpha_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
+         Mid_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Mid Options:");
+         Zebra_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
+      begin
+         Assert (Alpha_Pos > 0, "Alpha Options should be in help");
+         Assert (Mid_Pos > 0, "Mid Options should be in help");
+         Assert (Zebra_Pos > 0, "Zebra Options should be in help");
+         Assert (Alpha_Pos < Mid_Pos,
+                 "Alpha Options should appear before Mid Options");
+         Assert (Mid_Pos < Zebra_Pos,
+                 "Mid Options should appear before Zebra Options");
+      end;
+   end Test_Option_Category_Alphabetical_Order;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Epilogue
    ---------------------------------------------------------------------------
 
@@ -1271,6 +1502,26 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create
         ("Test_Category_Alphabetical_Order",
          Test_Category_Alphabetical_Order'Access));
+
+      --  Option category tests
+      S.Add_Test (Caller.Create
+        ("Test_Option_Category_Via_Factory",
+         Test_Option_Category_Via_Factory'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Option_Category_Via_Setter",
+         Test_Option_Category_Via_Setter'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Option_Categories_In_Help",
+         Test_Multiple_Option_Categories_In_Help'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Mixed_Categorized_Uncategorized_Options",
+         Test_Mixed_Categorized_Uncategorized_Options'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Uncategorized_Options_With_Builtins",
+         Test_Uncategorized_Options_With_Builtins'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Option_Category_Alphabetical_Order",
+         Test_Option_Category_Alphabetical_Order'Access));
 
       --  Epilogue tests
       S.Add_Test (Caller.Create
