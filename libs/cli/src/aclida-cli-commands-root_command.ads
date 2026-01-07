@@ -24,6 +24,20 @@
 --  Built-in flags use No_Negation => True and Hide_Default_Value => True
 --  to ensure clean help text without --no-help or (default: False) displays.
 --
+--  Requirements Coverage:
+--    - FUNC-CMD-010: Version flag (--version/-V)
+--    - FUNC-CMD-011: Root command entry point with Run()
+--    - FUNC-CMD-012: Built-in help and version flags
+--    - FUNC-CMD-013: Built-in help subcommand
+--    - FUNC-CMD-014: Built-in version subcommand
+--    - FUNC-CMD-015: Deferred help/version flag conflict resolution
+--    - FUNC-CMD-016: Command categories for organized help
+--    - FUNC-HELP-010: Epilogue text at bottom of help
+--    - FUNC-HELP-011: Long description for commands
+--
+--  Architecture:
+--    - ADR-0013: Root Command Entry Point Pattern
+--
 --  Example:
 --    Root : Root_Command_Access := New_Root_Command
 --      (Name        => To_String_Type ("myapp"),

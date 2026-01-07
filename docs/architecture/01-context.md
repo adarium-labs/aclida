@@ -114,15 +114,35 @@ All dependencies are selected for SPARK compatibility and formal verification su
 
 ## Scope
 
-### In Scope (Phase 1 - CLI Core)
+### Implemented (Phases 1-7.7 Complete)
 
-- Argument parsing (POSIX/GNU)
-- Command/sub-command hierarchy
-- Type validation
-- Help generation
-- Error messages
+**Core CLI Features:**
+- POSIX/GNU argument parsing with full Guideline 5 compliance
+- Nested command/sub-command hierarchy (unlimited depth)
+- Type-safe validation with constrained types
+- Comprehensive help generation with categories, epilogues, arity display
+- Intelligent error messages with typo suggestions
 
-### In Scope (Phase 2 - Extended Features)
+**Phase 7.5-7.7 Additions:**
+- Polymorphic argument hierarchy (ADR-0011)
+- Root_Command entry point with Run() (ADR-0013)
+- POSIX short option attached values (`-p1234`, `-vp1234`) (ADR-0012)
+- Built-in help/version flags and subcommands
+- Deferred flag conflict resolution
+- Command and option categories for organized help
+- Long descriptions and epilogue text
+- Type-safe handler value access
+
+**Current Status:** 590+ tests, ~80% coverage, Phase 7.7 complete
+
+### In Scope (Phase 8 - Documentation & Polish)
+
+- User documentation (tutorials, guides)
+- API documentation improvements
+- Example applications
+- Performance optimization
+
+### Future Phases
 
 - Interactive prompts
 - Shell completion generation

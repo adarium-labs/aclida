@@ -1,0 +1,124 @@
+# Root Command Entry Point Pattern
+
+* Status: accepted
+* Deciders: Project maintainers
+* Date: 2025-01-07
+
+## Context and Problem Statement
+
+CLI applications need a unified entry point that handles the complete execution lifecycle: argument reading, parsing, command resolution, handler dispatch, and error handling. How should Aclida structure this entry point to minimize boilerplate while providing flexibility?
+
+## Decision Drivers
+
+* Users expect minimal setup code for simple applications
+* Built-in help (`--help`) and version (`--version`) are universally expected
+* Error handling should be consistent and user-friendly
+* Advanced users need access to underlying components
+* Related requirements: FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-015
+
+## Considered Options
+
+* Provide only low-level components (registry, parser, executor separately)
+* Single `Run` procedure taking all configuration
+* Root_Command type with builder pattern and unified `Run` function
+* Macro/annotation-based approach (not viable in Ada)
+
+## Decision Outcome
+
+Chosen option: "Root_Command type with builder pattern and unified Run function", providing a high-level abstraction that handles the complete lifecycle while exposing components for advanced use.
+
+### Positive Consequences
+
+* Minimal boilerplate for simple applications
+* Automatic `--help/-h` and `--version/-V` flags
+* Unified error handling and exit code management
+* Components accessible for advanced customization
+* Familiar pattern from Clap (Rust), Cobra (Go)
+
+### Negative Consequences
+
+* Additional abstraction layer to understand
+* May hide complexity that advanced users want to control
+* Built-in flags may conflict with user-defined flags (addressed by deferred resolution)
+
+## Root_Command Features
+
+### Automatic Built-in Flags
+
+```ada
+--  Automatically added:
+--  --help / -h     Display help and exit
+--  --version / -V  Display version and exit
+```
+
+Both use `No_Negation => True` and `Hide_Default_Value => True` for clean help output.
+
+### Built-in Subcommands
+
+```ada
+--  Automatically available:
+--  app help [command]  Display help for command
+--  app version         Display version info
+```
+
+### Deferred Conflict Resolution
+
+If user defines conflicting short options:
+- User's `-h` takes precedence; help uses `-?` as fallback
+- User's `-V` takes precedence; version uses long-form only
+
+### Unified Run Function
+
+```ada
+function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+```
+
+Handles:
+1. Read arguments from `Ada.Command_Line`
+2. Check for `--version` early exit
+3. Add help flags recursively to all subcommands
+4. Tokenize and parse command-line input
+5. Resolve command path
+6. Execute validation
+7. Dispatch to appropriate handler
+8. Handle exceptions with formatted error messages
+9. Return appropriate exit code
+
+### Component Access
+
+For advanced use, components are accessible:
+```ada
+Registry : Command_Registry := Get_Registry (Root);
+Engine   : Execution_Engine := Get_Engine (Root);
+```
+
+## Metadata Support
+
+```ada
+Set_Version (Root, "1.0.0");
+Add_Author (Root, "Jane Developer");
+Set_Epilogue (Root, "See https://example.com for docs");
+Set_Metadata (Root, "license", "MIT");
+```
+
+## Example Usage
+
+```ada
+Root : Root_Command_Access := New_Root_Command
+  (Name        => "myapp",
+   Description => "My CLI application");
+
+Set_Version (Root, "1.0.0");
+Add_Subcommand (Root, Init_Cmd, Handle_Init'Access);
+Add_Subcommand (Root, Build_Cmd, Handle_Build'Access);
+
+--  Single entry point handles everything
+return Run (Root);
+```
+
+## Links
+
+* Inspired by: Clap (Rust), Cobra (Go), Commander.js
+* Related to: FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015
+* Implemented in: `Aclida.CLI.Commands.Root_Command`
+* Depends on: ADR-0007 (Lexer-Parser), ADR-0011 (Polymorphic Arguments)

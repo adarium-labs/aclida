@@ -34,3 +34,11 @@ Each ADR has a status:
 | [0003](0003-spark-gold-target.md) | Target SPARK Gold Level for Core | accepted |
 | [0004](0004-local-priority-conflict-resolution.md) | Local Priority for Conflict Resolution | accepted |
 | [0005](0005-mono-repo-structure.md) | Mono-repo Structure with Separate Libraries | accepted |
+| [0006](0006-generic-string-abstraction.md) | Generic String Abstraction for User-Chosen String Types | accepted |
+| [0007](0007-lexer-parser-architecture.md) | Separate Lexer and Parser Architecture | accepted |
+| [0008](0008-vaton-integration.md) | Vaton Library Integration for Numeric Conversion | accepted |
+| [0009](0009-generic-type-system.md) | Generic Type System for Constrained Value Types | accepted |
+| [0010](0010-functional-result-types.md) | Functional Library for Result Types | accepted |
+| [0011](0011-polymorphic-argument-hierarchy.md) | Polymorphic Argument Type Hierarchy | accepted |
+| [0012](0012-posix-short-option-compliance.md) | POSIX Short Option Syntax Compliance | accepted |
+| [0013](0013-root-command-entry-point.md) | Root Command Entry Point Pattern | accepted |

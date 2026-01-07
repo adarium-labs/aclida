@@ -35,8 +35,13 @@
 --    - Error messages include position for diagnostics
 --    - Recoverable errors allow partial parsing
 --
---  This follows ADR-0007 (Lexer-Parser Architecture) and ADR-0002
---  (Applicative Pattern) for parser composition.
+--  Requirements Coverage:
+--    - FUNC-PARSE-021: Space-separated option values (--port 3000)
+--    - FUNC-PARSE-022: Nested subcommand resolution
+--
+--  Architecture:
+--    - ADR-0007: Lexer-Parser Architecture
+--    - ADR-0002: Applicative Pattern for parser composition
 --
 --  SPARK Verification Status (Task 3.4):
 --    - 183 proof obligations verified

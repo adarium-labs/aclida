@@ -33,9 +33,14 @@
 --
 --  Requirements Coverage:
 --    - FUNC-HELP-001: Auto-generate help from metadata
---    - FUNC-HELP-002: Multi-format export
+--    - FUNC-HELP-002: Multi-format export (terminal, man page, markdown)
 --    - FUNC-HELP-003: Usage examples support
 --    - FUNC-HELP-004: Custom template support
+--    - FUNC-HELP-005: Arity display in help (Get_Arity_Description)
+--    - FUNC-HELP-006: Allowed values display (Get_Allowed_Values_Description)
+--    - FUNC-HELP-007: Default value display (Get_Default_Value_As_String)
+--    - FUNC-HELP-008: Deprecation markers in help
+--    - FUNC-HELP-009: Option categories for organized help
 --
 --  Example:
 --    Help_Text : constant String := Generate_Help
