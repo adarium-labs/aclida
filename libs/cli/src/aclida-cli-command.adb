@@ -47,6 +47,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
          Description      => Ops.To_Unbounded_String (Description),
          Long_Description => Ops.Null_Unbounded_String,
          Aliases          => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Category         => Ops.Null_Unbounded_String,
          Parent_Id        => No_Command,
          Subcommands      => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options          => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
@@ -162,6 +163,14 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Cmd.Deprecated := True;
       Cmd.Deprecated_Msg := Ops.To_Unbounded_String (Message);
    end Set_Deprecated;
+
+   procedure Set_Category
+     (Cmd      : in out Command;
+      Category : String)
+   is
+   begin
+      Cmd.Category := Ops.To_Unbounded_String (Category);
+   end Set_Category;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

@@ -887,6 +887,156 @@ package body Aclida_Root_Command_Tests is
    end Test_Fallback_Help_Flag_Character;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Command Categories
+   ---------------------------------------------------------------------------
+
+   procedure Test_Set_Get_Category (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Install_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Install_Cmd, Install_Id);
+      Root.Set_Category (R, Install_Id, ST.To_String_Type ("Package Commands:"));
+
+      declare
+         Cat : constant ST.String_Type := Root.Get_Category (R, Install_Id);
+      begin
+         Assert (ST.To_Latin_1 (Cat) = "Package Commands:",
+                 "Category should be 'Package Commands:'");
+      end;
+   end Test_Set_Get_Category;
+
+   procedure Test_Multiple_Categories_In_Help (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("pkg"),
+         Description => ST.To_String_Type ("Package manager"));
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Remove_Cmd : Cmd.Command := Cmd.Make_Command ("remove", "Remove pkg");
+      Login_Cmd : Cmd.Command := Cmd.Make_Command ("login", "Log in");
+      Publish_Cmd : Cmd.Command := Cmd.Make_Command ("publish", "Publish pkg");
+      Install_Id, Remove_Id, Login_Id, Publish_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Install_Cmd, Install_Id);
+      Root.Add_Subcommand (R, Remove_Cmd, Remove_Id);
+      Root.Add_Subcommand (R, Login_Cmd, Login_Id);
+      Root.Add_Subcommand (R, Publish_Cmd, Publish_Id);
+
+      Root.Set_Category (R, Install_Id, ST.To_String_Type ("Package Commands:"));
+      Root.Set_Category (R, Remove_Id, ST.To_String_Type ("Package Commands:"));
+      Root.Set_Category (R, Login_Id, ST.To_String_Type ("Registry Commands:"));
+      Root.Set_Category (R, Publish_Id, ST.To_String_Type ("Registry Commands:"));
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Package Commands:"),
+                 "Help should contain 'Package Commands:' header");
+         Assert (Contains (Help_Text, "Registry Commands:"),
+                 "Help should contain 'Registry Commands:' header");
+         Assert (Contains (Help_Text, "install"),
+                 "Help should list install command");
+         Assert (Contains (Help_Text, "login"),
+                 "Help should list login command");
+      end;
+   end Test_Multiple_Categories_In_Help;
+
+   procedure Test_Mixed_Categorized_Uncategorized (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("pkg"),
+         Description => ST.To_String_Type ("Package manager"));
+      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Init_Cmd : Cmd.Command := Cmd.Make_Command ("init", "Initialize project");
+      Install_Id, Init_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Install_Cmd, Install_Id);
+      Root.Add_Subcommand (R, Init_Cmd, Init_Id);
+
+      --  Only install is categorized, init remains uncategorized
+      Root.Set_Category (R, Install_Id, ST.To_String_Type ("Package Commands:"));
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Package Commands:"),
+                 "Help should contain 'Package Commands:' header");
+         Assert (Contains (Help_Text, "Commands:"),
+                 "Help should contain 'Commands:' header for uncategorized");
+         Assert (Contains (Help_Text, "install"),
+                 "Help should list install command");
+         Assert (Contains (Help_Text, "init"),
+                 "Help should list init command");
+      end;
+   end Test_Mixed_Categorized_Uncategorized;
+
+   procedure Test_Uncategorized_Commands_Header (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("myapp"),
+         Description => ST.To_String_Type ("Test app"));
+      Cmd1 : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
+      Cmd2 : Cmd.Command := Cmd.Make_Command ("test", "Run tests");
+   begin
+      Root.Add_Subcommand (R, Cmd1);
+      Root.Add_Subcommand (R, Cmd2);
+
+      --  No categories set, all should be under "Commands:"
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "Commands:"),
+                 "Help should contain 'Commands:' header for uncategorized");
+         Assert (Contains (Help_Text, "build"),
+                 "Help should list build command");
+         Assert (Contains (Help_Text, "test"),
+                 "Help should list test command");
+      end;
+   end Test_Uncategorized_Commands_Header;
+
+   procedure Test_Category_Alphabetical_Order (T : in Out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name        => ST.To_String_Type ("pkg"),
+         Description => ST.To_String_Type ("Package manager"));
+      --  Add commands in non-alphabetical category order
+      Zebra_Cmd : Cmd.Command := Cmd.Make_Command ("zebra", "Zebra command");
+      Alpha_Cmd : Cmd.Command := Cmd.Make_Command ("alpha", "Alpha command");
+      Mid_Cmd : Cmd.Command := Cmd.Make_Command ("mid", "Mid command");
+      Zebra_Id, Alpha_Id, Mid_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Zebra_Cmd, Zebra_Id);
+      Root.Add_Subcommand (R, Alpha_Cmd, Alpha_Id);
+      Root.Add_Subcommand (R, Mid_Cmd, Mid_Id);
+
+      --  Set categories in non-alphabetical order
+      Root.Set_Category (R, Zebra_Id, ST.To_String_Type ("Zebra Category:"));
+      Root.Set_Category (R, Alpha_Id, ST.To_String_Type ("Alpha Category:"));
+      Root.Set_Category (R, Mid_Id, ST.To_String_Type ("Mid Category:"));
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+         Alpha_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
+         Mid_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Mid Category:");
+         Zebra_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
+      begin
+         Assert (Alpha_Pos > 0, "Alpha Category should be in help");
+         Assert (Mid_Pos > 0, "Mid Category should be in help");
+         Assert (Zebra_Pos > 0, "Zebra Category should be in help");
+         Assert (Alpha_Pos < Mid_Pos,
+                 "Alpha Category should appear before Mid Category");
+         Assert (Mid_Pos < Zebra_Pos,
+                 "Mid Category should appear before Zebra Category");
+      end;
+   end Test_Category_Alphabetical_Order;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1009,6 +1159,22 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create
         ("Test_Fallback_Help_Flag_Character",
          Test_Fallback_Help_Flag_Character'Access));
+
+      --  Command category tests
+      S.Add_Test (Caller.Create
+        ("Test_Set_Get_Category", Test_Set_Get_Category'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Multiple_Categories_In_Help",
+         Test_Multiple_Categories_In_Help'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Mixed_Categorized_Uncategorized",
+         Test_Mixed_Categorized_Uncategorized'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Uncategorized_Commands_Header",
+         Test_Uncategorized_Commands_Header'Access));
+      S.Add_Test (Caller.Create
+        ("Test_Category_Alphabetical_Order",
+         Test_Category_Alphabetical_Order'Access));
 
       return S;
    end Suite;
