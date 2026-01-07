@@ -17,6 +17,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Help;
 with Aclida.CLI.Validation;
+with Aclida.CLI.Suggestions;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -35,10 +36,120 @@ package body Aclida.CLI.Commands.Root_Command is
    use type AST.AST_Node_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
+   package Sug renames Aclida.CLI.Suggestions;
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
+
+   --  Collect subcommand names from a command for typo suggestion matching
+   function Collect_Subcommand_Names
+     (Registry   : Cmd.Command_Registry;
+      Command_Id : Cmd.Command_Id) return Sug.String_Array
+   is
+      The_Command : constant Cmd.Command :=
+        Cmd.Get_Command (Registry, Command_Id);
+      Count : constant Natural := Cmd.Subcommand_Count (The_Command);
+   begin
+      if Count = 0 then
+         return Sug.String_Array'(1 .. 0 => Null_Unbounded_String);
+      end if;
+
+      declare
+         Result : Sug.String_Array (1 .. Count);
+      begin
+         for I in 1 .. Count loop
+            declare
+               Sub_Id : constant Cmd.Command_Id :=
+                 Cmd.Get_Subcommand_Id (The_Command, I);
+               Sub_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Registry, Sub_Id);
+            begin
+               Result (I) := To_Unbounded_String (Cmd.Get_Name (Sub_Cmd));
+            end;
+         end loop;
+         return Result;
+      end;
+   end Collect_Subcommand_Names;
+
+   --  Collect option names from registered custom arguments for suggestion matching
+   --  Returns option names with -- prefix for long options
+   function Collect_Option_Names
+     (Root : Root_Command_Access) return Sug.String_Array
+   is
+      --  Count options (flags and options with long names)
+      Count : Natural := 0;
+   begin
+      --  First pass: count options
+      for I in 1 .. Root.Custom_Args.Count loop
+         Count := Count + 1;
+      end loop;
+
+      --  Add built-in options (help, version)
+      Count := Count + 2;
+
+      if Count = 0 then
+         return Sug.String_Array'(1 .. 0 => Null_Unbounded_String);
+      end if;
+
+      declare
+         Result : Sug.String_Array (1 .. Count);
+         Idx    : Positive := 1;
+      begin
+         --  Add custom args
+         for I in 1 .. Root.Custom_Args.Count loop
+            declare
+               Arg_Name : constant String :=
+                 To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I)));
+            begin
+               Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
+               Idx := Idx + 1;
+            end;
+         end loop;
+
+         --  Add built-in options
+         Result (Idx) := To_Unbounded_String ("--help");
+         Idx := Idx + 1;
+         Result (Idx) := To_Unbounded_String ("--version");
+
+         return Result;
+      end;
+   end Collect_Option_Names;
+
+   --  Format suggestion message for unknown command/option errors
+   --  Returns empty string if no suggestions, otherwise:
+   --    " Did you mean 'X'?" for single suggestion
+   --    " Did you mean one of: X, Y, Z?" for multiple suggestions
+   function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String
+   is
+      Count : constant Natural := Sug.Suggestion_Count (Suggestions);
+   begin
+      if Count = 0 then
+         return "";
+      elsif Count = 1 then
+         return " Did you mean '" &
+                To_String (Suggestions (Suggestions'First).Name) & "'?";
+      else
+         --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
+         declare
+            Result : Unbounded_String :=
+              To_Unbounded_String (" Did you mean one of: ");
+            First : Boolean := True;
+         begin
+            for I in Suggestions'Range loop
+               if Suggestions (I).Distance <= Sug.Max_Distance then
+                  if not First then
+                     Append (Result, ", ");
+                  end if;
+                  Append (Result, Suggestions (I).Name);
+                  First := False;
+               end if;
+            end loop;
+            Append (Result, "?");
+            return To_String (Result);
+         end;
+      end if;
+   end Format_Suggestions;
 
    function Create_Help_Flag return Args.Flag_Access is
    begin
@@ -660,10 +771,19 @@ package body Aclida.CLI.Commands.Root_Command is
                        (Current_Root.Registry, Current_Id, Arg_Value);
 
                      if Sub_Id = Cmd.No_Command then
-                        --  Unknown command
-                        Ada.Text_IO.Put_Line
-                          (Ada.Text_IO.Standard_Error,
-                           "Error: Unknown command '" & Arg_Value & "'");
+                        --  Unknown command - provide suggestions
+                        declare
+                           Available : constant Sug.String_Array :=
+                             Collect_Subcommand_Names
+                               (Current_Root.Registry, Current_Id);
+                           Suggestions : constant Sug.Suggestion_Array :=
+                             Sug.Suggest_Command (Arg_Value, Available);
+                        begin
+                           Ada.Text_IO.Put_Line
+                             (Ada.Text_IO.Standard_Error,
+                              "Error: Unknown command '" & Arg_Value & "'." &
+                              Format_Suggestions (Suggestions));
+                        end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
                         exit;
@@ -1497,10 +1617,41 @@ package body Aclida.CLI.Commands.Root_Command is
                  Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs);
             begin
                if not Par.Is_Success (Parse_Result) then
-                  Ada.Text_IO.Put_Line
-                    (Ada.Text_IO.Standard_Error,
-                     "Error: " & Aclida.Standard_String_Operations.To_String
-                       (Parse_Result.Error_Message));
+                  declare
+                     Error_Msg : constant String :=
+                       Aclida.Standard_String_Operations.To_String
+                         (Parse_Result.Error_Message);
+                     Unknown_Opt_Prefix : constant String := "Unknown option: ";
+                  begin
+                     --  Check if this is an unknown option error
+                     if Error_Msg'Length > Unknown_Opt_Prefix'Length
+                       and then Error_Msg
+                         (Error_Msg'First ..
+                          Error_Msg'First + Unknown_Opt_Prefix'Length - 1) =
+                            Unknown_Opt_Prefix
+                     then
+                        --  Extract the unknown option name
+                        declare
+                           Unknown_Opt : constant String :=
+                             Error_Msg (Error_Msg'First + Unknown_Opt_Prefix'Length
+                                        .. Error_Msg'Last);
+                           Available : constant Sug.String_Array :=
+                             Collect_Option_Names (Root_Cmd);
+                           Suggestions : constant Sug.Suggestion_Array :=
+                             Sug.Suggest_Option (Unknown_Opt, Available);
+                        begin
+                           Ada.Text_IO.Put_Line
+                             (Ada.Text_IO.Standard_Error,
+                              "Error: Unknown option '" & Unknown_Opt & "'." &
+                              Format_Suggestions (Suggestions));
+                        end;
+                     else
+                        --  Other parse errors - show as-is
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error,
+                           "Error: " & Error_Msg);
+                     end if;
+                  end;
                   return Exit_Usage_Error;
                end if;
 
@@ -1516,11 +1667,26 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Handle resolution errors
                   case Resolution.Status is
                      when Cmd.Resolution_Unknown_Cmd =>
-                        Ada.Text_IO.Put_Line
-                          (Ada.Text_IO.Standard_Error,
-                           "Error: Unknown command '" &
-                           Aclida.Standard_String_Operations.To_String
-                             (Resolution.Error_Name) & "'");
+                        declare
+                           Unknown_Name : constant String :=
+                             Aclida.Standard_String_Operations.To_String
+                               (Resolution.Error_Name);
+                           --  Get parent command for suggestion lookup
+                           --  Use last resolved command or root if none resolved
+                           Parent_Id : constant Cmd.Command_Id :=
+                             (if Cmd.Path_Length (Resolution.Path) > 0
+                              then Cmd.Path_Leaf (Resolution.Path)
+                              else Root_Cmd.Root_Id);
+                           Available : constant Sug.String_Array :=
+                             Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
+                           Suggestions : constant Sug.Suggestion_Array :=
+                             Sug.Suggest_Command (Unknown_Name, Available);
+                        begin
+                           Ada.Text_IO.Put_Line
+                             (Ada.Text_IO.Standard_Error,
+                              "Error: Unknown command '" & Unknown_Name & "'." &
+                              Format_Suggestions (Suggestions));
+                        end;
                      when Cmd.Resolution_No_Root =>
                         Ada.Text_IO.Put_Line
                           (Ada.Text_IO.Standard_Error,
@@ -1534,6 +1700,55 @@ package body Aclida.CLI.Commands.Root_Command is
                   end case;
                   return Exit_Usage_Error;
                end if;
+
+               --  Step 6.5: Check for potential unknown command at root
+               --  If resolution succeeded to root but there are remaining args
+               --  that look like command names (not options), suggest corrections
+               declare
+                  Resolved_Id : constant Cmd.Command_Id :=
+                    Cmd.Path_Leaf (Resolution.Path);
+                  Resolved_Cmd_Check : constant Cmd.Command :=
+                    Cmd.Get_Command (Root_Cmd.Registry, Resolved_Id);
+                  Has_Subcommands : constant Boolean :=
+                    Cmd.Subcommand_Count (Resolved_Cmd_Check) > 0;
+               begin
+                  if Resolved_Id = Root_Cmd.Root_Id
+                    and then Has_Subcommands
+                    and then Resolution.Remaining_Args > 0
+                    and then Resolution.Remaining_Args <=
+                             Parse_Result.Tree.Argument_Count
+                  then
+                     declare
+                        First_Arg : constant String :=
+                          AST.Get_Argument
+                            (Parse_Result.Tree, Resolution.Remaining_Args);
+                     begin
+                        --  Check if first remaining arg looks like a command
+                        --  (doesn't start with '-')
+                        if First_Arg'Length > 0
+                          and then First_Arg (First_Arg'First) /= '-'
+                        then
+                           --  Potential unknown command - provide suggestions
+                           declare
+                              Available : constant Sug.String_Array :=
+                                Collect_Subcommand_Names
+                                  (Root_Cmd.Registry, Resolved_Id);
+                              Suggestions : constant Sug.Suggestion_Array :=
+                                Sug.Suggest_Command (First_Arg, Available);
+                           begin
+                              --  Always show unknown command error
+                              --  Include suggestions if available
+                              Ada.Text_IO.Put_Line
+                                (Ada.Text_IO.Standard_Error,
+                                 "Error: Unknown command '" &
+                                 First_Arg & "'." &
+                                 Format_Suggestions (Suggestions));
+                              return Exit_Usage_Error;
+                           end;
+                        end if;
+                     end;
+                  end if;
+               end;
 
                --  Step 7: Create execution context
                declare
