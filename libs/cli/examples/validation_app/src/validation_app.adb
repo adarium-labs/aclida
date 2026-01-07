@@ -72,10 +72,12 @@ begin
    --    - Age_Option: Integer 0..150, with custom adult validator
    --    - Port_Option: Integer 1..65_535, with custom privileged port check
    --    - Role_Option: Enum user|admin|guest with default
+   --    - Old_Verbose_Flag: Deprecated flag (demonstrates deprecation display)
    ---------------------------------------------------------------------------
    Root.Add_Option (App, Types.Age_Option);
    Root.Add_Option (App, Types.Port_Option);
    Root.Add_Option (App, Types.Role_Option);
+   Root.Add_Flag (App, Types.Old_Verbose_Flag);
 
    ---------------------------------------------------------------------------
    --  Run Application

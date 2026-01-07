@@ -15,6 +15,7 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Help;
 with Aclida.CLI.Validation;
 
 package body Aclida.CLI.Commands.Root_Command is
@@ -884,7 +885,20 @@ package body Aclida.CLI.Commands.Root_Command is
                  Args.Get_Short_Name (Arg);
                Desc_Text : constant String :=
                  To_Latin_1 (Args.Get_Description (Arg));
+               Is_Flag_Arg : constant Boolean := Args.Is_Flag (Arg);
+               Allowed_Values : constant String :=
+                 (if Is_Flag_Arg then ""
+                  else To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all)));
+               Arity_Desc : constant String :=
+                 (if Is_Flag_Arg then ""
+                  else Aclida.CLI.Help.Get_Arity_Description (Args.Get_Arity (Arg)));
+               Default_Val : constant String :=
+                 To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+               --  For flags, check if default display is hidden
+               Hide_Default : constant Boolean :=
+                 Is_Flag_Arg and then Args.Has_Default_Value_Hidden (Arg);
                Name_Part : Unbounded_String := Null_Unbounded_String;
+               Opt_Width : constant Natural := 24;
             begin
                --  Build the name display (e.g., "-v, --verbose" or "--verbose")
                if Short_Name /= Character'Val (0) then
@@ -896,7 +910,7 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
 
                --  Check for negatable flag
-               if Args.Is_Flag (Arg) and then
+               if Is_Flag_Arg and then
                   not Args.Has_Negation_Suppressed (Arg)
                then
                   Append (Name_Part, "--[no-]");
@@ -907,7 +921,7 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
 
                --  Add value placeholder for options (non-flags)
-               if not Args.Is_Flag (Arg) then
+               if not Is_Flag_Arg then
                   Append (Name_Part, " <VALUE>");
                end if;
 
@@ -915,13 +929,51 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Name_Str : constant String := To_String (Name_Part);
                   Padding : constant Natural :=
-                    (if Name_Str'Length < 24 then 24 - Name_Str'Length else 2);
+                    (if Name_Str'Length < Opt_Width
+                     then Opt_Width - Name_Str'Length else 2);
+                  Is_Deprecated : constant Boolean := Args.Is_Deprecated (Arg);
+                  Depr_Msg : constant String :=
+                    (if Is_Deprecated
+                     then To_Latin_1 (Args.Get_Deprecation_Message (Arg))
+                     else "");
                begin
                   Append (Result, "  ");
                   Append (Result, Name_Str);
                   Append (Result, String'(1 .. Padding => ' '));
                   Append (Result, Desc_Text);
+
+                  --  Add deprecation marker after description
+                  if Is_Deprecated then
+                     if Depr_Msg'Length > 0 then
+                        Append (Result, " (DEPRECATED: ");
+                        Append (Result, Depr_Msg);
+                        Append (Result, ")");
+                     else
+                        Append (Result, " (DEPRECATED)");
+                     end if;
+                  end if;
+
+                  --  Add arity description at end of description line
+                  if Arity_Desc'Length > 0 then
+                     Append (Result, " ");
+                     Append (Result, Arity_Desc);
+                  end if;
+
+                  --  Add default value (unless hidden for flags)
+                  if Default_Val'Length > 0 and then not Hide_Default then
+                     Append (Result, " [default: ");
+                     Append (Result, Default_Val);
+                     Append (Result, "]");
+                  end if;
                   Append (Result, LF);
+
+                  --  Add allowed values on separate line (for options only)
+                  if Allowed_Values'Length > 0 then
+                     Append (Result, String'(1 .. Opt_Width + 2 => ' '));
+                     Append (Result, "Allowed: ");
+                     Append (Result, Allowed_Values);
+                     Append (Result, LF);
+                  end if;
                end;
             end;
          end loop;
@@ -940,6 +992,11 @@ package body Aclida.CLI.Commands.Root_Command is
                  Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
                Sub_Name : constant String := Cmd.Get_Name (Sub_Cmd);
                Sub_Desc : constant String := Cmd.Get_Description (Sub_Cmd);
+               Sub_Deprecated : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
+               Sub_Depr_Msg : constant String :=
+                 (if Sub_Deprecated
+                  then Cmd.Get_Deprecation_Message (Sub_Cmd)
+                  else "");
                Padding : constant Natural :=
                  (if Sub_Name'Length < 18 then 18 - Sub_Name'Length else 2);
             begin
@@ -947,6 +1004,18 @@ package body Aclida.CLI.Commands.Root_Command is
                Append (Result, Sub_Name);
                Append (Result, String'(1 .. Padding => ' '));
                Append (Result, Sub_Desc);
+
+               --  Add deprecation marker for commands
+               if Sub_Deprecated then
+                  if Sub_Depr_Msg'Length > 0 then
+                     Append (Result, " (DEPRECATED: ");
+                     Append (Result, Sub_Depr_Msg);
+                     Append (Result, ")");
+                  else
+                     Append (Result, " (DEPRECATED)");
+                  end if;
+               end if;
+
                Append (Result, LF);
             end;
          end loop;

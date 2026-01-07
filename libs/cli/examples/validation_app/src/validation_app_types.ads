@@ -72,7 +72,7 @@ package Validation_App_Types is
      Age_Options.Create_Option
        (Long_Name   => To_String_Type ("age"),
         Short_Name  => 'a',
-        Description => To_String_Type ("User age (0-150, must be 18+)"));
+        Description => To_String_Type ("User age (must be 18+)"));
 
    --  Port option with range validation and custom validator for privileged ports
    --  Note: Custom validator (Validate_Non_Privileged_Port) is registered in body
@@ -80,7 +80,7 @@ package Validation_App_Types is
      Port_Options.Create_Option
        (Long_Name   => To_String_Type ("port"),
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port (1-65_535, non-privileged)"),
+        Description => To_String_Type ("Server port (non-privileged)"),
         Default     => 8080);
 
    ---------------------------------------------------------------------------
@@ -96,5 +96,18 @@ package Validation_App_Types is
         Short_Name  => 'r',
         Description => To_String_Type ("User role"),
         Default     => User);
+
+   ---------------------------------------------------------------------------
+   --  Deprecated Option Example
+   ---------------------------------------------------------------------------
+
+   --  Deprecated flag to demonstrate deprecation display in help
+   Old_Verbose_Flag : Aclida.CLI.Arguments.Flag_Access :=
+     Aclida.CLI.Arguments.New_Flag
+       (Long_Name           => To_String_Type ("old-verbose"),
+        Short_Name          => 'V',
+        Description         => To_String_Type ("Old verbose mode"),
+        Is_Deprecated       => True,
+        Deprecation_Message => To_String_Type ("use --verbose instead"));
 
 end Validation_App_Types;
