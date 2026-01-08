@@ -1,0 +1,26 @@
+# Relationships Demo Example - Inter-Argument Validation
+#
+# Demonstrates:
+#   - Mutually exclusive groups: --verbose vs --quiet
+#   - One required groups: must specify --input or --stdin
+#   - Co-occurring groups: --user and --password together
+#   - Requires rules: --output requires --format
+#   - Conflicts rules: --json conflicts with --xml
+#   - Requires_If rules: --compress=gzip requires --output
+#
+# Usage:
+#   alr build && ./bin/relationships_demo --help
+#   alr build && ./bin/relationships_demo --verbose --output=file.txt --format=json
+#   alr build && ./bin/relationships_demo --verbose --quiet  # ERROR: mutually exclusive
+
+name = "relationships_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates inter-argument relationship validation"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

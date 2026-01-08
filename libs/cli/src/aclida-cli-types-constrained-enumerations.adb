@@ -339,6 +339,58 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Valid_Values_Description;
 
    ---------------------------------------------------------------------------
+   --  Type-Safe Rule Helpers
+   ---------------------------------------------------------------------------
+
+   function Value_String (Value : T) return String is
+      Img : constant String := T'Image (Value);
+      Result : String := Img;
+   begin
+      --  Convert to lowercase for consistency with enum parsing
+      for I in Result'Range loop
+         Result (I) := Ada.Characters.Handling.To_Lower (Result (I));
+      end loop;
+      return Result;
+   end Value_String;
+
+   ---------------------------------------------------------------------------
+   --  Type-Safe Rule Procedures
+   ---------------------------------------------------------------------------
+
+   procedure Add_Requires_If_All
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Targets      : Rel.Target_Array)
+   is
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Requires_If_All
+        (Root, Option_Name, Value_String (Option_Value), Targets);
+   end Add_Requires_If_All;
+
+   procedure Add_Conflicts_If
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Target       : String)
+   is
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Conflicts_If
+        (Root, Option_Name, Value_String (Option_Value), Target);
+   end Add_Conflicts_If;
+
+   procedure Add_Requires_If
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Target       : String)
+   is
+   begin
+      Aclida.CLI.Commands.Root_Command.Add_Requires_If
+        (Root, Option_Name, Value_String (Option_Value), Target);
+   end Add_Requires_If;
+
+   ---------------------------------------------------------------------------
    --  Enum_Argument Overrides
    ---------------------------------------------------------------------------
 

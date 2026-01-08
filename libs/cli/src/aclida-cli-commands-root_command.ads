@@ -56,9 +56,13 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Validation.Relationships;
 with Ada.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
+
+   --  Package rename for convenience in public API
+   package Rel renames Aclida.CLI.Validation.Relationships;
 
    ---------------------------------------------------------------------------
    --  Forward Declarations and Access Types
@@ -167,6 +171,160 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Option
      (Root : Root_Command_Access;
       Opt  : Aclida.CLI.Arguments.Argument_Access);
+
+   ---------------------------------------------------------------------------
+   --  Option Relationship Constraints (FUNC-VAL-003)
+   ---------------------------------------------------------------------------
+
+   --  Add a mutually exclusive constraint between two options.
+   --  If both options are present, validation will fail.
+   --
+   --  Example:
+   --    Add_Mutually_Exclusive (Root, "verbose", "quiet");
+   --    -- Error: Options '--verbose' and '--quiet' cannot be used together.
+   --
+   --  @param Root The root command
+   --  @param Option1 First option name (without --)
+   --  @param Option2 Second option name (without --)
+   procedure Add_Mutually_Exclusive
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String);
+
+   --  Add a mutually exclusive constraint between three options.
+   --
+   --  @param Root The root command
+   --  @param Option1 First option name (without --)
+   --  @param Option2 Second option name (without --)
+   --  @param Option3 Third option name (without --)
+   procedure Add_Mutually_Exclusive
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String;
+      Option3 : String);
+
+   --  Add a dependency constraint: Option requires Required_Option.
+   --  If Option is present but Required_Option is not, validation will fail.
+   --
+   --  Example:
+   --    Add_Requires (Root, "output-file", "format");
+   --    -- Error: Option '--output-file' requires '--format' to be specified.
+   --
+   --  @param Root The root command
+   --  @param Option The option that has the requirement (without --)
+   --  @param Required_Option The option that must be present (without --)
+   procedure Add_Requires
+     (Root            : Root_Command_Access;
+      Option          : String;
+      Required_Option : String);
+
+   --  Add a "one required" group: at least one of the options must be present.
+   --
+   --  Example:
+   --    Add_One_Required (Root, "input", "stdin");
+   --    -- Error: At least one of these options is required: --input, --stdin
+   --
+   --  @param Root The root command
+   --  @param Option1 First option name (without --)
+   --  @param Option2 Second option name (without --)
+   procedure Add_One_Required
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String);
+
+   --  Add a co-occurring group: all options must be specified together, or none.
+   --
+   --  Example:
+   --    Add_Co_Occurring (Root, "user", "password");
+   --    -- Error: Options must be used together. Missing: --password
+   --
+   --  @param Root The root command
+   --  @param Option1 First option name (without --)
+   --  @param Option2 Second option name (without --)
+   procedure Add_Co_Occurring
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String);
+
+   --  Add a conflicts constraint: options cannot be used together (bidirectional).
+   --
+   --  Example:
+   --    Add_Conflicts (Root, "json", "xml");
+   --    -- Error: Options '--json' and '--xml' cannot be used together.
+   --
+   --  @param Root The root command
+   --  @param Option1 First option name (without --)
+   --  @param Option2 Second option name (without --)
+   procedure Add_Conflicts
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String);
+
+   --  Add a conditional requires: if Option=Value, then Required_Option is needed.
+   --
+   --  Example:
+   --    Add_Requires_If (Root, "compress", "gzip", "output");
+   --    -- Error: Option '--compress=gzip' requires '--output' to be specified.
+   --
+   --  @param Root The root command
+   --  @param Option The option that triggers the requirement (without --)
+   --  @param Value The value that triggers the requirement
+   --  @param Required_Option The option that must be present (without --)
+   procedure Add_Requires_If
+     (Root            : Root_Command_Access;
+      Option          : String;
+      Value           : String;
+      Required_Option : String);
+
+   --  Add a conditional requires-all: if Option=Value, all targets are required.
+   --
+   --  Example:
+   --    Add_Requires_If_All (Root, "login-method", "Basic",
+   --                         Rel.To_Targets ("username", "password"));
+   --    -- Error: Option '--login-method=Basic' requires: --username, --password
+   --
+   --  @param Root The root command
+   --  @param Option The option that triggers the requirement (without --)
+   --  @param Value The value that triggers the requirement
+   --  @param Targets Array of required option names (without --)
+   procedure Add_Requires_If_All
+     (Root    : Root_Command_Access;
+      Option  : String;
+      Value   : String;
+      Targets : Rel.Target_Array);
+
+   --  Add a conditional conflicts: if Option=Value, target is forbidden.
+   --
+   --  Example:
+   --    Add_Conflicts_If (Root, "age", "17", "nightclub");
+   --    -- Error: Option '--age=17' cannot be used with '--nightclub'.
+   --
+   --  @param Root The root command
+   --  @param Option The option that triggers the prohibition (without --)
+   --  @param Value The value that triggers the prohibition
+   --  @param Forbidden The option that is forbidden (without --)
+   procedure Add_Conflicts_If
+     (Root      : Root_Command_Access;
+      Option    : String;
+      Value     : String;
+      Forbidden : String);
+
+   --  Add a custom validator function for complex validation logic.
+   --  The validator receives presence/value callbacks and can add any errors.
+   --
+   --  Example:
+   --    procedure My_Validator
+   --      (Is_Present : not null Rel.Argument_Present_Function;
+   --       Get_Value  : Rel.Argument_Value_Function;
+   --       Result     : in out Rel.Aggregate_Result);
+   --
+   --    Add_Custom_Validator (Root, My_Validator'Access);
+   --
+   --  @param Root The root command
+   --  @param Validator The custom validation procedure
+   procedure Add_Custom_Validator
+     (Root      : Root_Command_Access;
+      Validator : Rel.Custom_Validator_Function);
 
    ---------------------------------------------------------------------------
    --  Subcommand Management
@@ -516,6 +674,10 @@ private
 
       --  Custom flags and options
       Custom_Args  : Custom_Args_Record;
+
+      --  Option relationship constraints (FUNC-VAL-003)
+      Relationships : Aclida.CLI.Validation.Relationships.Relationship_Registry :=
+        Aclida.CLI.Validation.Relationships.Create_Registry;
 
       --  Metadata
       Version      : String_Type := Empty_String;
