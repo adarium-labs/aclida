@@ -36,6 +36,7 @@ package body Aclida.CLI.Commands.Root_Command is
    use type AST.AST_Node_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
+   --  Note: Rel (Relationships) is renamed in the spec and visible here
    package Sug renames Aclida.CLI.Suggestions;
 
    ---------------------------------------------------------------------------
@@ -202,6 +203,43 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
+
+   ---------------------------------------------------------------------------
+   --  Module-Level State for Relationship Validation (FUNC-VAL-003)
+   ---------------------------------------------------------------------------
+
+   --  Current context being validated (set during Run, used by callbacks)
+   Current_Validation_Context : access Ctx.Execution_Context := null;
+
+   --  Callback: check if option/flag is present in current context
+   function Rel_Is_Option_Present (Name : String) return Boolean is
+      Opt_Result : Ctx.Option_Result;
+   begin
+      if Current_Validation_Context = null then
+         return False;
+      end if;
+      Opt_Result := Ctx.Get_Option (Current_Validation_Context.all, Name);
+      --  Check both options and flags
+      if Ctx.Has_Value (Opt_Result) then
+         return True;
+      end if;
+      --  Also check if it's a flag that was set
+      return Ctx.Get_Flag (Current_Validation_Context.all, Name);
+   end Rel_Is_Option_Present;
+
+   --  Callback: get option value from current context
+   function Rel_Get_Option_Value (Name : String) return String is
+      Opt_Result : Ctx.Option_Result;
+   begin
+      if Current_Validation_Context = null then
+         return "";
+      end if;
+      Opt_Result := Ctx.Get_Option (Current_Validation_Context.all, Name);
+      if Ctx.Has_Value (Opt_Result) then
+         return Ctx.Get_Value (Opt_Result);
+      end if;
+      return "";
+   end Rel_Get_Option_Value;
 
    ---------------------------------------------------------------------------
    --  Conflict Detection Helpers
@@ -386,6 +424,93 @@ package body Aclida.CLI.Commands.Root_Command is
          Root.Custom_Args.Args (Root.Custom_Args.Count) := Opt;
       end if;
    end Add_Option;
+
+   ---------------------------------------------------------------------------
+   --  Option Relationship Constraints (FUNC-VAL-003)
+   ---------------------------------------------------------------------------
+
+   procedure Add_Mutually_Exclusive
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String) is
+   begin
+      Rel.Add_Mutually_Exclusive (Root.Relationships, Option1, Option2);
+   end Add_Mutually_Exclusive;
+
+   procedure Add_Mutually_Exclusive
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String;
+      Option3 : String) is
+   begin
+      Rel.Add_Mutually_Exclusive (Root.Relationships, Option1, Option2, Option3);
+   end Add_Mutually_Exclusive;
+
+   procedure Add_Requires
+     (Root            : Root_Command_Access;
+      Option          : String;
+      Required_Option : String) is
+   begin
+      Rel.Add_Requires (Root.Relationships, Option, Required_Option);
+   end Add_Requires;
+
+   procedure Add_One_Required
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String) is
+   begin
+      Rel.Add_One_Required (Root.Relationships, Option1, Option2);
+   end Add_One_Required;
+
+   procedure Add_Co_Occurring
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String) is
+   begin
+      Rel.Add_Co_Occurring (Root.Relationships, Option1, Option2);
+   end Add_Co_Occurring;
+
+   procedure Add_Conflicts
+     (Root    : Root_Command_Access;
+      Option1 : String;
+      Option2 : String) is
+   begin
+      Rel.Add_Conflicts (Root.Relationships, Option1, Option2);
+   end Add_Conflicts;
+
+   procedure Add_Requires_If
+     (Root            : Root_Command_Access;
+      Option          : String;
+      Value           : String;
+      Required_Option : String) is
+   begin
+      Rel.Add_Requires_If (Root.Relationships, Option, Value, Required_Option);
+   end Add_Requires_If;
+
+   procedure Add_Requires_If_All
+     (Root    : Root_Command_Access;
+      Option  : String;
+      Value   : String;
+      Targets : Rel.Target_Array) is
+   begin
+      Rel.Add_Requires_If_All (Root.Relationships, Option, Value, Targets);
+   end Add_Requires_If_All;
+
+   procedure Add_Conflicts_If
+     (Root      : Root_Command_Access;
+      Option    : String;
+      Value     : String;
+      Forbidden : String) is
+   begin
+      Rel.Add_Conflicts_If (Root.Relationships, Option, Value, Forbidden);
+   end Add_Conflicts_If;
+
+   procedure Add_Custom_Validator
+     (Root      : Root_Command_Access;
+      Validator : Rel.Custom_Validator_Function) is
+   begin
+      Rel.Add_Custom_Validator (Root.Relationships, Validator);
+   end Add_Custom_Validator;
 
    ---------------------------------------------------------------------------
    --  Subcommand Management
@@ -1757,7 +1882,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolved_Cmd : constant Cmd.Command :=
                     Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
                   Resolved_Name : constant String := Cmd.Get_Name (Resolved_Cmd);
-                  Context : Ctx.Execution_Context :=
+                  Context : aliased Ctx.Execution_Context :=
                     Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                   Exec_Result : Exec.Execution_Result;
                   Help_Requested : Boolean := False;
@@ -2040,6 +2165,35 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
                      end;
                   end loop;
+
+                  --  Step 7.7: Validate option relationships (FUNC-VAL-003)
+                  --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
+                  if Rel.Group_Count (Root_Cmd.Relationships) > 0
+                    or else Rel.Rule_Count (Root_Cmd.Relationships) > 0
+                  then
+                     --  Set module-level context for callbacks
+                     Current_Validation_Context := Context'Unchecked_Access;
+
+                     declare
+                        --  Validate relationships using module-level callbacks
+                        Rel_Result : constant Val.Aggregate_Result :=
+                          Rel.Validate_Relationships
+                            (Registry   => Root_Cmd.Relationships,
+                             Is_Present => Rel_Is_Option_Present'Access,
+                             Get_Value  => Rel_Get_Option_Value'Access);
+                     begin
+                        --  Add any relationship errors to the aggregate
+                        if Val.Has_Errors (Rel_Result) then
+                           for I in 1 .. Val.Error_Count (Rel_Result) loop
+                              Val.Add_Error
+                                (Validation_Errors, Val.Get_Error (Rel_Result, I));
+                           end loop;
+                        end if;
+                     end;
+
+                     --  Clear context reference
+                     Current_Validation_Context := null;
+                  end if;
 
                   --  Block handler execution if validation failed
                   if Val.Has_Errors (Validation_Errors) then

@@ -39,6 +39,8 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Validation.Relationships;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -176,6 +178,56 @@ package Aclida.CLI.Types.Constrained.Enumerations is
 
    --  Returns a comma-separated list of valid enumeration values.
    function Valid_Values_Description return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Type-Safe Rule Helpers
+   ---------------------------------------------------------------------------
+
+   --  Returns the enum value as a lowercase string suitable for relationship
+   --  rules.
+   function Value_String (Value : T) return String;
+
+   --  Convenience rename for Root_Command_Access
+   subtype Root_Command_Access is
+     Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+
+   --  Convenience rename for Relationships package (for Target_Array and To_Targets)
+   package Rel renames Aclida.CLI.Validation.Relationships;
+
+   --  Adds a conditional requires-all rule with type-safe enum value.
+   --  If the option has the specified enum value, all targets are required.
+   --
+   --  Example:
+   --    Types.Login_Method_Options.Add_Requires_If_All
+   --      (App, "login-method", Types.Basic,
+   --       Rel.To_Targets ("username", "password"));
+   --
+   procedure Add_Requires_If_All
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Targets      : Rel.Target_Array);
+
+   --  Adds a conditional conflicts rule with type-safe enum value.
+   --  If the option has the specified enum value, the target is forbidden.
+   --
+   --  Example:
+   --    Types.Access_Mode_Options.Add_Conflicts_If
+   --      (App, "mode", Types.Restricted, "admin");
+   --
+   procedure Add_Conflicts_If
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Target       : String);
+
+   --  Adds a conditional requires rule with type-safe enum value.
+   --  If the option has the specified enum value, the target is required.
+   procedure Add_Requires_If
+     (Root         : Root_Command_Access;
+      Option_Name  : String;
+      Option_Value : T;
+      Target       : String);
 
 private
 
