@@ -122,6 +122,9 @@ package body Aclida.CLI.Suggestions is
       elsif Left'Length > Max_String_Length or else Right'Length > Max_String_Length then
          --  Return maximum for strings exceeding our limit
          return Natural'Last;
+      elsif abs (Left'Length - Right'Length) > Max_Distance then
+         --  Length difference alone exceeds max distance, skip expensive calculation
+         return Natural'Last;
       end if;
 
       return String_Levenshtein (Left, Right);
