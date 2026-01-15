@@ -366,6 +366,22 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
    end Set_Long_Description;
 
+   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Set_Mode (Root_Cmd, Mode);
+      Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+   end Set_Mode;
+   procedure Set_Direct_Mode (Root : Root_Command_Access) is
+   begin
+      Set_Mode (Root, Aclida.CLI.Command.Mode_Direct);
+   end Set_Direct_Mode;
+
+   procedure Set_Hybrid_Mode (Root : Root_Command_Access) is
+   begin
+      Set_Mode (Root, Aclida.CLI.Command.Mode_Hybrid);
+   end Set_Hybrid_Mode;
+
    function Get_Command_Id
      (Root : Root_Command_Access) return Cmd.Command_Id is
    begin
@@ -1828,7 +1844,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
                --  Step 6.5: Check for potential unknown command at root
                --  If resolution succeeded to root but there are remaining args
-               --  that look like command names (not options), suggest corrections
+               --  that look like command names (not options), suggest corrections.
+               --  Skip this check in Direct Mode (FUNC-CMD-006) where all args
+               --  are treated as positional arguments, not subcommands.
                declare
                   Resolved_Id : constant Cmd.Command_Id :=
                     Cmd.Path_Leaf (Resolution.Path);
@@ -1836,9 +1854,12 @@ package body Aclida.CLI.Commands.Root_Command is
                     Cmd.Get_Command (Root_Cmd.Registry, Resolved_Id);
                   Has_Subcommands : constant Boolean :=
                     Cmd.Subcommand_Count (Resolved_Cmd_Check) > 0;
+                  Is_Direct : constant Boolean :=
+                    Cmd.Is_Direct_Mode (Resolved_Cmd_Check);
                begin
                   if Resolved_Id = Root_Cmd.Root_Id
                     and then Has_Subcommands
+                    and then not Is_Direct
                     and then Resolution.Remaining_Args > 0
                     and then Resolution.Remaining_Args <=
                              Parse_Result.Tree.Argument_Count

@@ -94,7 +94,10 @@ package Aclida.CLI.Command with SPARK_Mode is
    --    the argument is treated as a positional argument.
    --    Supports both: git status (subcommand) and git ./path (argument)
    --
-   type Command_Mode is (Mode_Normal, Mode_Direct, Mode_Hybrid);
+   type Command_Mode is (
+      Mode_Normal, -- standard hierarchical mode
+      Mode_Direct, -- all positional arguments are treated as command arguments
+      Mode_Hybrid); -- subcommands are checked first, but if no match is found, the argument is treated as a positional argument
 
    ---------------------------------------------------------------------------
    --  Command Identifier Types
