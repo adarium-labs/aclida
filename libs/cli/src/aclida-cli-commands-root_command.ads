@@ -126,6 +126,22 @@ package Aclida.CLI.Commands.Root_Command is
      (Root             : Root_Command_Access;
       Long_Description : String_Type);
 
+   --  Set the execution mode for the root command (FUNC-CMD-006, FUNC-CMD-007).
+   --  This determines how arguments are resolved.
+   --  See Command_Mode for details.
+   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
+
+   --  Set direct mode for the root command (FUNC-CMD-006).
+   --  In direct mode, all positional arguments are treated as command arguments,
+   --  not as potential subcommands. Use for simple commands like: ls dir1 dir2
+   procedure Set_Direct_Mode (Root : Root_Command_Access);
+
+   --  Set hybrid mode for the root command (FUNC-CMD-007).
+   --  In hybrid mode, subcommands are checked first, but if no match is found,
+   --  the argument is treated as a positional argument.
+   --  Supports both: git status (subcommand) and git ./path (argument)
+   procedure Set_Hybrid_Mode (Root : Root_Command_Access);
+
    --  Get the command ID in the registry
    function Get_Command_Id
      (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
