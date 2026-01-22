@@ -104,6 +104,30 @@ package Aclida.CLI.Validation.Concrete_Conditions is
      (Inner : Condition_Interface_Ref) return Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
+   --  Logical Operator Overloads (for natural syntax)
+   ---------------------------------------------------------------------------
+
+   --  Operator overload for "and" - enables natural syntax:
+   --    Present(Age_Option) and Age_Options.Constraints(Age_Option).Less_Than(18)
+   function "and"
+     (Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref) return Condition_Interface_Ref
+     renames Make_And_Condition;
+
+   --  Operator overload for "or" - enables natural syntax:
+   --    Present(Verbose_Flag) or Present(Debug_Flag)
+   function "or"
+     (Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref) return Condition_Interface_Ref
+     renames Make_Or_Condition;
+
+   --  Operator overload for "not" - enables natural syntax:
+   --    not Present(Quiet_Flag)
+   function "not"
+     (Cond : Condition_Interface_Ref) return Condition_Interface_Ref
+     renames Make_Not_Condition;
+
+   ---------------------------------------------------------------------------
    --  Constant Conditions
    ---------------------------------------------------------------------------
 
