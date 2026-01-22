@@ -58,6 +58,12 @@ package Aclida.CLI.Validation.Typed_Rules is
      Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
 
    ---------------------------------------------------------------------------
+   --  Severity Level
+   ---------------------------------------------------------------------------
+
+   type Severity_Level is (Error, Warning);
+
+   ---------------------------------------------------------------------------
    --  Typed Rule Type
    ---------------------------------------------------------------------------
 
@@ -66,7 +72,20 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  When the condition evaluates to true, the effect must be satisfied.
    --  If no message is provided, one is automatically generated based on
    --  the condition and effect descriptions.
-   type Typed_Rule is private;
+   --
+   --  Note: This type is publicly visible (not private) to allow:
+   --  1. SPARK formal container instantiation (requires visible equality)
+   --  2. Future SPARK formal verification (requires visible structure)
+   type Typed_Rule is record
+      Id        : String_Type := Empty_String;
+      Condition : Condition_Interface_Ref := null;
+      Effect    : Effect_Interface_Ref := null;
+      Message   : String_Type := Empty_String;
+      Severity  : Severity_Level := Error;
+   end record;
+
+   --  Primitive equality operation for Typed_Rule (required for containers)
+   function "=" (Left, Right : Typed_Rule) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Rule Constructors
@@ -151,39 +170,5 @@ package Aclida.CLI.Validation.Typed_Rules is
       Is_Present : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
       return Aclida.CLI.Validation.Validation_Result;
-
-private
-
-   ---------------------------------------------------------------------------
-   --  Severity Level
-   ---------------------------------------------------------------------------
-
-   type Severity_Level is (Error, Warning);
-
-   ---------------------------------------------------------------------------
-   --  Private Rule Implementation
-   ---------------------------------------------------------------------------
-
-   type Typed_Rule is record
-      Id        : String_Type := Empty_String;
-      Condition : Condition_Interface_Ref := null;
-      Effect    : Effect_Interface_Ref := null;
-      Message   : String_Type := Empty_String;
-      Severity  : Severity_Level := Error;
-   end record;
-
-   ---------------------------------------------------------------------------
-   --  Rule Comparison
-   ---------------------------------------------------------------------------
-
-   --  Compares two rules for equality.
-   --
-   --  Two rules are considered equal if their condition and effect references
-   --  point to the same objects (pointer equality).
-   --
-   --  @param Left First rule
-   --  @param Right Second rule
-   --  @return True if rules are equal
-   function "=" (Left, Right : Typed_Rule) return Boolean;
 
 end Aclida.CLI.Validation.Typed_Rules;

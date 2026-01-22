@@ -40,21 +40,25 @@ package body Aclida.CLI.Validation.Typed_Rules is
          return "Constraint violated: " & Cond_Desc;
       end if;
 
-       --  General case: describe what's required and when
-       return Eff_Desc & " when " & Cond_Desc;
+      --  General case: describe what's required and when
+      return Eff_Desc & " when " & Cond_Desc;
    end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
-   --  Equality for Typed_Rule (needed for vector instantiation)
+   --  Primitive Equality
    ---------------------------------------------------------------------------
 
    function "=" (Left, Right : Typed_Rule) return Boolean is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
    begin
-      --  Compare by pointer equality - if conditions and effects point to
-      --  the same objects, consider the rules equal
-      return Left.Condition = Right.Condition and then Left.Effect = Right.Effect;
+      --  Compare all components
+      --  Note: Access type comparisons check pointer equality
+      return Aclida.String_Types."=" (Left.Id, Right.Id)
+        and then Left.Condition = Right.Condition
+        and then Left.Effect = Right.Effect
+        and then Aclida.String_Types."=" (Left.Message, Right.Message)
+        and then Left.Severity = Right.Severity;
    end "=";
 
    ---------------------------------------------------------------------------
