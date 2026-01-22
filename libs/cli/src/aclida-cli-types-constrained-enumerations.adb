@@ -8,6 +8,7 @@
 with Ada.Characters.Handling;
 with Ada.Containers;
 with Aclida.Errors;
+with Aclida.CLI.Validation.Typed_Constraints;
 
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
@@ -570,5 +571,76 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Implementation
+   ---------------------------------------------------------------------------
+
+   --  Image function for enum values
+   function Image (Value : T) return String is
+   begin
+      return T'Image (Value);
+   end Image;
+
+   --  For enums, we only use Equals and Not_Equals, but we need all comparison
+   --  operators for the generic instantiation. We'll provide dummy implementations.
+   function Enum_Less_Than (Left, Right : T) return Boolean is
+      pragma Unreferenced (Left, Right);
+   begin
+      return False;  --  Not meaningful for enums
+   end Enum_Less_Than;
+
+   function Enum_Greater_Than (Left, Right : T) return Boolean is
+      pragma Unreferenced (Left, Right);
+   begin
+      return False;  --  Not meaningful for enums
+   end Enum_Greater_Than;
+
+   function Enum_Less_Or_Equal (Left, Right : T) return Boolean is
+      pragma Unreferenced (Left, Right);
+   begin
+      return False;  --  Not meaningful for enums
+   end Enum_Less_Or_Equal;
+
+   function Enum_Greater_Or_Equal (Left, Right : T) return Boolean is
+      pragma Unreferenced (Left, Right);
+   begin
+      return False;  --  Not meaningful for enums
+   end Enum_Greater_Or_Equal;
+
+   package Enum_Typed_Constraints is new Aclida.CLI.Validation.Typed_Constraints
+     (T      => T,
+      Image  => Image,
+      "<"    => Enum_Less_Than,
+      ">"    => Enum_Greater_Than,
+      "<="   => Enum_Less_Or_Equal,
+      ">="   => Enum_Greater_Or_Equal);
+
+   function Constraints
+     (Option_Instance : Argument_Access) return Constraint_Builder
+   is
+   begin
+      return Constraint_Builder'(Option_Ref => Option_Instance);
+   end Constraints;
+
+   function Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Enum_Typed_Constraints.Make_Equals_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Equals;
+
+   function Not_Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Enum_Typed_Constraints.Make_Not_Equals_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Not_Equals;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

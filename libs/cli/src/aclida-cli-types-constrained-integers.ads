@@ -44,6 +44,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -183,6 +184,76 @@ package Aclida.CLI.Types.Constrained.Integers is
    --  Returns a human-readable range description (e.g., "0 .. 65_535").
    function Range_Description return String_Type;
 
+   ---------------------------------------------------------------------------
+   --  NEW: Constraint Builder for Type-Safe Constraints
+   ---------------------------------------------------------------------------
+
+   --  Constraint builder for creating type-safe constraint conditions.
+   --
+   --  This type provides methods to create typed comparison conditions that
+   --  work with the polymorphic constraint system while preserving compile-time
+   --  type safety for constraint values.
+   --
+   --  **Usage Example:**
+   --
+   --     type Age_Range is range 0 .. 150;
+   --     package Age_Options is new Integers (T => Age_Range);
+   --
+   --     Age_Option : Argument_Access := Age_Options.Create_Option(...);
+   --
+   --     --  Create typed constraint
+   --     Constraint : Condition_Interface_Ref :=
+   --       Age_Options.Constraints(Age_Option).Less_Than(18);
+   --
+   type Constraint_Builder is tagged private;
+
+   --  Creates a constraint builder for the given option.
+   --
+   --  @param Option_Instance The option to create constraints for
+   --  @return A constraint builder instance
+   function Constraints
+     (Option_Instance : Argument_Access) return Constraint_Builder;
+
+   --  Creates a "less than" condition: option < value
+   --
+   --  @param Self The constraint builder
+   --  @param Value The threshold value (compile-time type-checked)
+   --  @return A polymorphic condition for use in rules
+   function Less_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "less than or equal" condition: option <= value
+   function Less_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "greater than" condition: option > value
+   function Greater_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "greater than or equal" condition: option >= value
+   function Greater_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates an "equals" condition: option = value
+   function Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "not equals" condition: option /= value
+   function Not_Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates an "in range" condition: min <= option <= max
+   function In_Range
+     (Self      : Constraint_Builder;
+      Min_Value : T;
+      Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
 private
 
    --  Maximum number of instance validators
@@ -192,6 +263,15 @@ private
    package Validator_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type   => Positive,
       Element_Type => Validator_Function);
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Private Part
+   ---------------------------------------------------------------------------
+
+   --  Constraint builder holds a reference to the option instance
+   type Constraint_Builder is tagged record
+      Option_Ref : Argument_Access;
+   end record;
 
    ---------------------------------------------------------------------------
    --  Integer_Argument Private Part

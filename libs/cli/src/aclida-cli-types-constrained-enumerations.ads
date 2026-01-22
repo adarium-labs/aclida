@@ -41,6 +41,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Relationships;
+with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -229,6 +230,48 @@ package Aclida.CLI.Types.Constrained.Enumerations is
       Option_Value : T;
       Target       : String);
 
+   ---------------------------------------------------------------------------
+   --  NEW: Constraint Builder for Type-Safe Constraints
+   ---------------------------------------------------------------------------
+
+   --  Constraint builder for creating type-safe constraint conditions.
+   --
+   --  For enumerations, this provides Equals and Not_Equals operations.
+   --
+   --  **Usage Example:**
+   --
+   --     type Login_Method is (None, Basic, Bearer, OAuth);
+   --     package Login_Options is new Enumerations (T => Login_Method);
+   --
+   --     Method_Option : Argument_Access := Login_Options.Create_Option(...);
+   --
+   --     --  Create typed constraint
+   --     Constraint : Condition_Interface_Ref :=
+   --       Login_Options.Constraints(Method_Option).Equals(Basic);
+   --
+   type Constraint_Builder is tagged private;
+
+   --  Creates a constraint builder for the given option.
+   --
+   --  @param Option_Instance The option to create constraints for
+   --  @return A constraint builder instance
+   function Constraints
+     (Option_Instance : Argument_Access) return Constraint_Builder;
+
+   --  Creates an "equals" condition: option = value
+   --
+   --  @param Self The constraint builder
+   --  @param Value The enum value to compare against
+   --  @return A polymorphic condition for use in rules
+   function Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "not equals" condition: option /= value
+   function Not_Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
 private
 
    --  Maximum number of instance validators
@@ -237,6 +280,15 @@ private
    package Validator_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type   => Positive,
       Element_Type => Validator_Function);
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Private Part
+   ---------------------------------------------------------------------------
+
+   --  Constraint builder holds a reference to the option instance
+   type Constraint_Builder is tagged record
+      Option_Ref : Argument_Access;
+   end record;
 
    ---------------------------------------------------------------------------
    --  Enum_Argument Private Part
