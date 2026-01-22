@@ -37,6 +37,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -176,6 +177,53 @@ package Aclida.CLI.Types.Constrained.Modular is
    --  Returns a human-readable range description.
    function Range_Description return String_Type;
 
+   ---------------------------------------------------------------------------
+   --  NEW: Constraint Builder for Type-Safe Constraints
+   ---------------------------------------------------------------------------
+
+   --  Constraint builder for creating type-safe constraint conditions.
+   type Constraint_Builder is tagged private;
+
+   --  Creates a constraint builder for the given option.
+   function Constraints
+     (Option_Instance : Argument_Access) return Constraint_Builder;
+
+   --  Creates a "less than" condition: option < value
+   function Less_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "less than or equal" condition: option <= value
+   function Less_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "greater than" condition: option > value
+   function Greater_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "greater than or equal" condition: option >= value
+   function Greater_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates an "equals" condition: option = value
+   function Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates a "not equals" condition: option /= value
+   function Not_Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Creates an "in range" condition: min <= option <= max
+   function In_Range
+     (Self      : Constraint_Builder;
+      Min_Value : T;
+      Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
 private
 
    --  Maximum number of instance validators
@@ -184,6 +232,14 @@ private
    package Validator_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type   => Positive,
       Element_Type => Validator_Function);
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Private Part
+   ---------------------------------------------------------------------------
+
+   type Constraint_Builder is tagged record
+      Option_Ref : Argument_Access;
+   end record;
 
    ---------------------------------------------------------------------------
    --  Modular_Argument Private Part

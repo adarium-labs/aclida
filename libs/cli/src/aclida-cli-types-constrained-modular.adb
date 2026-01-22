@@ -7,6 +7,7 @@
 
 with Ada.Containers;
 with Aclida.Errors;
+with Aclida.CLI.Validation.Typed_Constraints;
 
 package body Aclida.CLI.Types.Constrained.Modular is
 
@@ -500,5 +501,103 @@ package body Aclida.CLI.Types.Constrained.Modular is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Implementation
+   ---------------------------------------------------------------------------
+
+   function Image (Value : T) return String is
+      Img : constant String := T'Image (Value);
+   begin
+      --  Remove leading space from the image
+      if Img'Length > 0 and then Img (Img'First) = ' ' then
+         return Img (Img'First + 1 .. Img'Last);
+      else
+         return Img;
+      end if;
+   end Image;
+
+   package Modular_Typed_Constraints is new Aclida.CLI.Validation.Typed_Constraints
+     (T     => T,
+      Image => Image);
+
+   function Constraints
+     (Option_Instance : Argument_Access) return Constraint_Builder
+   is
+   begin
+      return Constraint_Builder'(Option_Ref => Option_Instance);
+   end Constraints;
+
+   function Less_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Less_Than_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Less_Than;
+
+   function Less_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Less_Or_Equal_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Less_Or_Equal;
+
+   function Greater_Than
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Greater_Than_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Greater_Than;
+
+   function Greater_Or_Equal
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Greater_Or_Equal_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Greater_Or_Equal;
+
+   function Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Equals_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Equals;
+
+   function Not_Equals
+     (Self  : Constraint_Builder;
+      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_Not_Equals_Condition
+        (Option_Instance => Self.Option_Ref,
+         Value           => Value);
+   end Not_Equals;
+
+   function In_Range
+     (Self      : Constraint_Builder;
+      Min_Value : T;
+      Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   is
+   begin
+      return Modular_Typed_Constraints.Make_In_Range_Condition
+        (Option_Instance => Self.Option_Ref,
+         Min_Value       => Min_Value,
+         Max_Value       => Max_Value);
+   end In_Range;
 
 end Aclida.CLI.Types.Constrained.Modular;
