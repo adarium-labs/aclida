@@ -1,0 +1,213 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Validation.Concrete_Effects - Built-in Effect Types
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Validation.Concrete_Effects
+--  
+--  Purpose: Provides concrete implementations of common effect types
+--
+--  Responsibilities:
+--    * Implement Must_Have, Must_Have_One, Must_Not_Have effects
+--    * Implement Fail effect (unconditional violation)
+--    * Implement effect composition (And)
+--
+--  Design Notes:
+--    Effects represent requirements that must be satisfied when their
+--    associated condition is true. These implementations check argument
+--    presence and generate appropriate error messages.
+--
+--  External Effects: None (pure implementations)
+--  Thread Safety: Thread-safe (stateless implementations)
+--  SPARK Status: Not Applicable (uses access types)
+
+with Aclida.CLI.Validation;
+with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.String_Types; use Aclida.String_Types;
+
+package Aclida.CLI.Validation.Concrete_Effects is
+
+   package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
+   
+   subtype Effect_Interface_Ref is Eff_If.Effect_Interface_Ref;
+   subtype String_Type_Array is Eff_If.String_Type_Array;
+   subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;
+
+   ---------------------------------------------------------------------------
+   --  Requirement Effects
+   ---------------------------------------------------------------------------
+
+   --  Creates an effect requiring all specified arguments to be present.
+   --
+   --  When this effect is triggered, all arguments in the array must be
+   --  present, otherwise a validation error is generated.
+   --
+   --  @param Required_Arguments Array of argument names that must be present
+   --  @return An effect that enforces presence of all arguments
+   function Must_Have
+     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref;
+
+   --  Creates an effect requiring at least one of the specified arguments.
+   --
+   --  When this effect is triggered, at least one argument in the array
+   --  must be present, otherwise a validation error is generated.
+   --
+   --  @param Required_Arguments Array of argument names (at least one required)
+   --  @return An effect that enforces presence of at least one argument
+   function Must_Have_One
+     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref;
+
+   --  Creates an effect forbidding all specified arguments.
+   --
+   --  When this effect is triggered, none of the arguments in the array
+   --  may be present, otherwise a validation error is generated.
+   --
+   --  @param Forbidden_Arguments Array of argument names that must be absent
+   --  @return An effect that enforces absence of all arguments
+   function Must_Not_Have
+     (Forbidden_Arguments : String_Type_Array) return Effect_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Unconditional Failure
+   ---------------------------------------------------------------------------
+
+   --  Creates an effect that always fails validation.
+   --
+   --  This is used for implementing mutual exclusion and other patterns
+   --  where the presence of certain argument combinations is invalid.
+   --
+   --  @return An effect that always produces a validation error
+   function Fail return Effect_Interface_Ref;
+
+   --  Creates an effect that always fails with a custom message.
+   --
+   --  @param Message The custom error message to use
+   --  @return An effect that always produces a validation error
+   function Fail_With_Message (Message : String) return Effect_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Effect Composition
+   ---------------------------------------------------------------------------
+
+   --  Creates a composite effect requiring both effects to be satisfied.
+   --
+   --  Both effects are evaluated, and all violations are collected.
+   --
+   --  @param Left First effect
+   --  @param Right Second effect
+   --  @return A composite effect representing (Left AND Right)
+   function Make_And_Effect
+     (Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref) return Effect_Interface_Ref;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Internal Effect Implementations
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of arguments in an effect
+   Max_Effect_Arguments : constant := 16;
+
+   --  Must_Have effect (all arguments required)
+   type Must_Have_Effect is new Eff_If.Effect_Interface with record
+      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Count     : Natural := 0;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Must_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : Must_Have_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : Must_Have_Effect) return String_Type_Array;
+
+   --  Must_Have_One effect (at least one argument required)
+   type Must_Have_One_Effect is new Eff_If.Effect_Interface with record
+      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Count     : Natural := 0;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Must_Have_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : Must_Have_One_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : Must_Have_One_Effect) return String_Type_Array;
+
+   --  Must_Not_Have effect (all arguments forbidden)
+   type Must_Not_Have_Effect is new Eff_If.Effect_Interface with record
+      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Count     : Natural := 0;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Must_Not_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : Must_Not_Have_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : Must_Not_Have_Effect) return String_Type_Array;
+
+   --  Fail effect (unconditional violation)
+   type Fail_Effect is new Eff_If.Effect_Interface with record
+      Custom_Message : String_Type := Empty_String;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Fail_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : Fail_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : Fail_Effect) return String_Type_Array;
+
+   --  And effect (both effects must be satisfied)
+   type And_Effect is new Eff_If.Effect_Interface with record
+      Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : And_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : And_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : And_Effect) return String_Type_Array;
+
+end Aclida.CLI.Validation.Concrete_Effects;

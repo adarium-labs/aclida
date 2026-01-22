@@ -1,0 +1,261 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Validation.Concrete_Conditions - Built-in Condition Types
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Validation.Concrete_Conditions
+--  
+--  Purpose: Provides concrete implementations of common condition types
+--
+--  Responsibilities:
+--    * Implement Present/Absent conditions
+--    * Implement logical operators (And, Or, Not)
+--    * Implement Always/Never conditions
+--
+--  Design Notes:
+--    These are the non-generic, universally applicable conditions that
+--    don't require type-specific knowledge. They work directly with
+--    option instances or string names.
+--
+--    Logical operators allow composition of typed and non-typed conditions:
+--      Present(Age_Option) and Age_Constraints.Less_Than(18)
+--
+--  External Effects: None (pure implementations)
+--  Thread Safety: Thread-safe (stateless implementations)
+--  SPARK Status: Not Applicable (uses access types)
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.String_Types; use Aclida.String_Types;
+
+package Aclida.CLI.Validation.Concrete_Conditions is
+
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   
+   subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
+   subtype Condition_Interface_Ref is Cond_If.Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Presence Conditions
+   ---------------------------------------------------------------------------
+
+   --  Creates a condition that checks if an option is present.
+   --
+   --  This version takes an option instance and extracts its name.
+   --
+   --  @param Option_Instance The option to check for presence
+   --  @return A condition that is true when the option is present
+   function Present
+     (Option_Instance : Argument_Access) return Condition_Interface_Ref;
+
+   --  Creates a condition that checks if an option is present (by name).
+   --
+   --  This is the string-based version, kept for backward compatibility
+   --  and for checking options not defined as typed options.
+   --
+   --  @param Option_Name The name of the option to check
+   --  @return A condition that is true when the named option is present
+   function Present
+     (Option_Name : String) return Condition_Interface_Ref;
+
+   --  Creates a condition that checks if an option is absent.
+   --
+   --  @param Option_Instance The option to check for absence
+   --  @return A condition that is true when the option is NOT present
+   function Absent
+     (Option_Instance : Argument_Access) return Condition_Interface_Ref;
+
+   --  Creates a condition that checks if an option is absent (by name).
+   --
+   --  @param Option_Name The name of the option to check
+   --  @return A condition that is true when the named option is NOT present
+   function Absent
+     (Option_Name : String) return Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Logical Operators
+   ---------------------------------------------------------------------------
+
+   --  Creates a condition that is true when both conditions are true.
+   --
+   --  @param Left First condition
+   --  @param Right Second condition
+   --  @return A condition representing (Left AND Right)
+   function Make_And_Condition
+     (Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+
+   --  Creates a condition that is true when either condition is true.
+   --
+   --  @param Left First condition
+   --  @param Right Second condition
+   --  @return A condition representing (Left OR Right)
+   function Make_Or_Condition
+     (Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+
+   --  Creates a condition that negates another condition.
+   --
+   --  @param Inner The condition to negate
+   --  @return A condition representing (NOT Inner)
+   function Make_Not_Condition
+     (Inner : Condition_Interface_Ref) return Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Constant Conditions
+   ---------------------------------------------------------------------------
+
+   --  Creates a condition that is always true.
+   --
+   --  Useful as a placeholder or for unconditional rules.
+   --
+   --  @return A condition that always evaluates to true
+   function Always return Condition_Interface_Ref;
+
+   --  Creates a condition that is always false.
+   --
+   --  Useful for testing or temporarily disabling rules.
+   --
+   --  @return A condition that always evaluates to false
+   function Never return Condition_Interface_Ref;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Internal Condition Implementations
+   ---------------------------------------------------------------------------
+
+   --  Present condition (checks if option was provided)
+   type Present_Condition is new Cond_If.Condition_Interface with record
+      Option_Name : String_Type;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Present_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Present_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Present_Condition) return String_Type;
+
+   --  Absent condition (checks if option was NOT provided)
+   type Absent_Condition is new Cond_If.Condition_Interface with record
+      Option_Name : String_Type;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Absent_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Absent_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Absent_Condition) return String_Type;
+
+   --  AND condition (both must be true)
+   type And_Condition is new Cond_If.Condition_Interface with record
+      Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : And_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : And_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : And_Condition) return String_Type;
+
+   --  OR condition (at least one must be true)
+   type Or_Condition is new Cond_If.Condition_Interface with record
+      Left  : Condition_Interface_Ref;
+      Right : Condition_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Or_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Or_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Or_Condition) return String_Type;
+
+   --  NOT condition (negation)
+   type Not_Condition is new Cond_If.Condition_Interface with record
+      Inner : Condition_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Not_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Not_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Not_Condition) return String_Type;
+
+   --  Always-true condition
+   type Always_Condition is new Cond_If.Condition_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Always_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Always_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Always_Condition) return String_Type;
+
+   --  Always-false condition
+   type Never_Condition is new Cond_If.Condition_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Never_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null)
+      return Boolean;
+
+   overriding
+   function To_String (Self : Never_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name
+     (Self : Never_Condition) return String_Type;
+
+end Aclida.CLI.Validation.Concrete_Conditions;
