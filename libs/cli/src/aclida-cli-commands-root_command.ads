@@ -57,6 +57,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Validation.Relationships;
+with Aclida.CLI.Validation.Typed_Rules;
 with Ada.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
@@ -378,6 +379,26 @@ package Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access;
       Rule : Rel.Constraint_Rule);
 
+   --  Adds a typed constraint rule to the root command.
+   --
+   --  This is the new API for adding type-safe constraints. It accepts
+   --  Typed_Rule instances created with the typed constraint builders.
+   --
+   --  **Example (typed):**
+   --    use Aclida.CLI.Validation.Constraints;
+   --
+   --    Add_Constraint (Root,
+   --      Rule (Cond => Present(Age_Option) and
+   --                    Age_Options.Constraints(Age_Option).Less_Than(18),
+   --            Eff  => Must_Not_Have(Args("nightclub"))));
+   --    -- Message auto-generated!
+   --
+   --  @param Root The root command
+   --  @param Rule The typed constraint rule to add
+   procedure Add_Constraint
+     (Root : Root_Command_Access;
+      Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+
    ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------
@@ -687,6 +708,14 @@ private
       Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
+   --  Typed Rule Vector
+   ---------------------------------------------------------------------------
+
+   package Typed_Rule_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type   => Positive,
+      Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+
+   ---------------------------------------------------------------------------
    --  Metadata Map
    ---------------------------------------------------------------------------
 
@@ -730,6 +759,9 @@ private
       --  Option relationship constraints (FUNC-VAL-003)
       Relationships : Aclida.CLI.Validation.Relationships.Relationship_Registry :=
         Aclida.CLI.Validation.Relationships.Create_Registry;
+
+      --  Typed constraint rules (new typed constraint system)
+      Typed_Rules : Typed_Rule_Vectors.Vector;
 
       --  Metadata
       Version      : String_Type := Empty_String;
