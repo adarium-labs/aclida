@@ -44,6 +44,7 @@ with Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Relationships;
+with Aclida.CLI.Validation.Constraints;
 with Aclida.Standard_String_Operations;
 with Relationships_Demo_Handler;
 with Relationships_Demo_Types;
@@ -58,7 +59,8 @@ procedure Relationships_Demo is
    package Ops renames Aclida.Standard_String_Operations;
 
    use Aclida.String_Types;
-   use Rel;  -- Import new constraint API
+   use Rel;  -- Import relationship constraint API
+   use Aclida.CLI.Validation.Constraints;  -- Import typed constraint API
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -250,30 +252,53 @@ begin
    Root.Add_Constraint (App,
      Requires ("compress", "output-file"));
 
-   --  VALUE-BASED: When_Value_Requires
+   --  VALUE-BASED: When_Value_Requires (OLD API - for comparison)
    --  If --login-method=Basic, require both --username AND --password
    Root.Add_Constraint (App,
      When_Value_Requires ("login-method", "Basic",
                           [Ops.To_Unbounded_String ("username"),
                            Ops.To_Unbounded_String ("password")]));
 
-   --  VALUE-BASED: When_Value_Forbids
+   --  TYPED CONSTRAINT: Same as above but with type-safe enum check
+   --  If --login-method=Basic (enum value), require username and password
+   --
+   --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
+   Root.Add_Constraint (App,
+     Rule (Cond => Types.Login_Method_Options.Constraints(Types.Login_Method_Option).Equals(Types.Basic),
+           Eff  => Must_Have([To_String_Type("username"), To_String_Type("password")])));
+
+   --  VALUE-BASED: When_Value_Forbids (OLD API - for comparison)
    --  If --mode=Restricted, forbid --admin
    Root.Add_Constraint (App,
      When_Value_Forbids ("mode", "Restricted",
                          [Ops.To_Unbounded_String ("admin")]));
 
-   --  DECLARATIVE RULE: Age Restriction (replaces custom validator!)
+   --  TYPED CONSTRAINT: Same as above but with type-safe enum check
+   --  If --mode=Restricted (enum value), forbid admin flag
+   --
+   --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
+   Root.Add_Constraint (App,
+     Rule (Cond => Types.Access_Mode_Options.Constraints(Types.Mode_Option).Equals(Types.Restricted),
+           Eff  => Must_Not_Have([To_String_Type("admin")])));
+
+   --  TYPED CONSTRAINT: Age Restriction (demonstrates new typed constraints!)
    --  If --age < 18 and --nightclub is set, violation
    --  
-   --  OLD WAY: Required ~30 lines of custom validator code
-   --  NEW WAY: One declarative constraint!
+   --  This uses the NEW TYPED CONSTRAINTS API:
+   --  - Type-safe: Compiler ensures age value is Age_Range (0..150)
+   --  - No string parsing: Direct integer comparison
+   --  - Auto-generated message: Describes the constraint violation
+   --
+   --  NOTE: Phase 6 limitation - Typed value extraction not yet implemented.
+   --  The infrastructure is in place but the Less_Than condition can't yet
+   --  retrieve the typed value from the option. This will be implemented in
+   --  a future phase by adding typed value accessors to the option packages.
+   --  For now, this constraint is registered but won't trigger.
    Root.Add_Constraint (App,
-     Rule (Cond    => Present ("age") and
-                      Less_Than ("age", "18") and
-                      Present ("nightclub"),
-           Eff     => Fail,
-           Message => "--nightclub is not allowed when --age is less than 18"));
+     Rule (Cond => Present(Types.Age_Option) and
+                   Types.Age_Options.Constraints(Types.Age_Option).Less_Than(18) and
+                   Present(Args.Argument_Access(Nightclub_Flag)),
+           Eff  => Fail));
 
    ---------------------------------------------------------------------------
    --  Run Application
