@@ -542,6 +542,20 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Constraint;
 
    ---------------------------------------------------------------------------
+   --  Typed Rule Support
+   ---------------------------------------------------------------------------
+
+   procedure Add_Constraint
+     (Root : Root_Command_Access;
+      Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
+   is
+   begin
+      --  Simply store the typed rule in the vector
+      --  It will be evaluated during the validation phase in Run()
+      Typed_Rule_Vectors.Append (Root.Typed_Rules, Rule);
+   end Add_Constraint;
+
+   ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------
    --  Subcommand Management
@@ -2225,6 +2239,27 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Validation_Errors, Val.Get_Error (Rel_Result, I));
                            end loop;
                         end if;
+                     end;
+
+                     --  Validate typed constraint rules
+                     declare
+                        use Ada.Containers;
+                     begin
+                        for I in 1 .. Natural (Typed_Rule_Vectors.Length (Root_Cmd.Typed_Rules)) loop
+                           declare
+                              TR : constant Aclida.CLI.Validation.Typed_Rules.Typed_Rule :=
+                                Typed_Rule_Vectors.Element (Root_Cmd.Typed_Rules, I);
+                              Typed_Result : constant Val.Validation_Result :=
+                                Aclida.CLI.Validation.Typed_Rules.Evaluate
+                                  (TR,
+                                   Rel_Is_Option_Present'Access,
+                                   Rel_Get_Option_Value'Access);
+                           begin
+                              if not Val.Is_Valid (Typed_Result) then
+                                 Val.Add_Result (Validation_Errors, Typed_Result);
+                              end if;
+                           end;
+                        end loop;
                      end;
 
                      --  Clear context reference
