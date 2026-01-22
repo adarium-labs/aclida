@@ -343,6 +343,42 @@ package Aclida.CLI.Commands.Root_Command is
       Validator : Rel.Custom_Validator_Function);
 
    ---------------------------------------------------------------------------
+   --  New Constraint API - Declarative Constraint Rules
+   ---------------------------------------------------------------------------
+   --
+   --  The new constraint system provides powerful declarative constraints with:
+   --    - Complex boolean logic (AND/OR/NOT)
+   --    - Value comparisons (<, >, <=, >=, =, ≠, ∈)
+   --    - Cardinality constraints (at_least_n, at_most_n, exactly_n)
+   --    - Composite effects (multiple requirements + forbiddens)
+   --    - Fluent API for customization
+   --
+   --  See Aclida.CLI.Validation.Relationships for condition/effect builders
+   ---------------------------------------------------------------------------
+
+   --  Add a constraint rule to the root command.
+   --
+   --  Example (simple):
+   --    use Aclida.CLI.Validation.Relationships;
+   --    Add_Constraint (Root, Mutually_Exclusive ([
+   --        To_Unbounded ("verbose"),
+   --        To_Unbounded ("quiet")
+   --    ]));
+   --
+   --  Example (complex):
+   --    use Aclida.CLI.Validation.Relationships;
+   --    Add_Constraint (Root,
+   --      Rule (Cond => Present ("age") and Less_Than ("age", "18"),
+   --            Eff  => Must_Not_Have ([To_Unbounded ("alcohol")]),
+   --            Message => "Must be 18+ for alcohol"));
+   --
+   --  @param Root The root command
+   --  @param Rule The constraint rule to add
+   procedure Add_Constraint
+     (Root : Root_Command_Access;
+      Rule : Rel.Constraint_Rule);
+
+   ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------
 
