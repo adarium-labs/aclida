@@ -102,6 +102,17 @@ package Aclida.CLI.Validation.Concrete_Effects is
      (Left  : Effect_Interface_Ref;
       Right : Effect_Interface_Ref) return Effect_Interface_Ref;
 
+   ---------------------------------------------------------------------------
+   --  Effect Operator Overload (for natural syntax)
+   ---------------------------------------------------------------------------
+
+   --  Operator overload for "and" - enables natural syntax:
+   --    Must_Have(Args("username")) and Must_Have(Args("password"))
+   function "and"
+     (Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref) return Effect_Interface_Ref
+     renames Make_And_Effect;
+
 private
 
    ---------------------------------------------------------------------------
