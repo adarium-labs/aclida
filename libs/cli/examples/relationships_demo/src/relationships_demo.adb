@@ -1,27 +1,29 @@
 -------------------------------------------------------------------------------
---  Relationships Demo Example - Inter-Argument Validation
+--  Relationships Demo Example - Inter-Argument Validation with NEW API
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 --
---  This example demonstrates ALL types of RELATIONSHIP VALIDATION:
+--  This example demonstrates ALL types of RELATIONSHIP VALIDATION using the
+--  NEW DECLARATIVE CONSTRAINT API.
 --
---  GROUPS (collection-based constraints):
+--  The new API provides:
+--    ✅ Pattern helpers (Mutually_Exclusive, At_Least_One, Co_Occurring, etc.)
+--    ✅ Value-based constraints (When_Value_Requires, When_Value_Forbids)
+--    ✅ Complex conditions with boolean logic (AND/OR/NOT)
+--    ✅ Numeric comparisons (<, >, <=, >=, =, ≠)
+--    ✅ Declarative constraint rules (replaces custom validators!)
+--
+--  CONSTRAINTS DEMONSTRATED:
 --    - Mutually_Exclusive: --verbose vs --quiet (only one allowed)
---    - One_Required: --from-file or --from-stdin (at least one required)
+--    - At_Least_One: --from-file or --from-stdin (at least one required)
 --    - Co_Occurring: --encrypt and --sign (all or none)
---
---  RULES (pairwise relationships):
 --    - Requires: --compress requires --output-file
 --    - Conflicts: --json conflicts with --xml (bidirectional)
---
---  EXTENDED RULES (value-based conditional constraints):
---    - Requires_If_All: if --login-method=Basic, require --username AND --password
---    - Conflicts_If: if --mode=Restricted, forbid --admin
---
---  CUSTOM VALIDATORS (for complex business logic):
---    - Age-based restriction: if --age < 18, forbid --nightclub
+--    - When_Value_Requires: if --login-method=Basic, require credentials
+--    - When_Value_Forbids: if --mode=Restricted, forbid --admin
+--    - Declarative Rule: Age restriction (replaces custom validator!)
 --
 --  Usage Examples:
 --    relationships_demo --help
@@ -32,7 +34,7 @@
 --    relationships_demo --compress --from-file                 -> ERROR: missing --output-file
 --    relationships_demo --login-method=Basic --from-file       -> ERROR: missing --username/--password
 --    relationships_demo --mode=Restricted --admin --from-file  -> ERROR: conflicts_if
---    relationships_demo --age=15 --nightclub --from-file       -> ERROR: custom validator
+--    relationships_demo --age=15 --nightclub --from-file       -> ERROR: age restriction
 --
 -------------------------------------------------------------------------------
 
@@ -41,9 +43,10 @@ with Ada.Command_Line;
 with Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Validation.Relationships;
+with Aclida.Standard_String_Operations;
 with Relationships_Demo_Handler;
 with Relationships_Demo_Types;
-with Relationships_Demo_Validators;
 
 procedure Relationships_Demo is
 
@@ -51,9 +54,11 @@ procedure Relationships_Demo is
    package Args renames Aclida.CLI.Arguments;
    package Handler renames Relationships_Demo_Handler;
    package Types renames Relationships_Demo_Types;
-   package Validators renames Relationships_Demo_Validators;
+   package Rel renames Aclida.CLI.Validation.Relationships;
+   package Ops renames Aclida.Standard_String_Operations;
 
    use Aclida.String_Types;
+   use Rel;  -- Import new constraint API
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -95,7 +100,7 @@ procedure Relationships_Demo is
       Description => To_String_Type ("Output in XML format (conflicts with --json)"));
 
    ---------------------------------------------------------------------------
-   --  Define Flags for One Required Group
+   --  Define Flags for At_Least_One Group
    ---------------------------------------------------------------------------
 
    --  At least one of these must be specified
@@ -140,10 +145,10 @@ procedure Relationships_Demo is
       Description => To_String_Type ("Enable compression (requires --output-file)"));
 
    ---------------------------------------------------------------------------
-   --  Define Flags for Extended Rules
+   --  Define Flags for Value-Based Constraints
    ---------------------------------------------------------------------------
 
-   --  For Requires_If_All: --login-method=Basic requires these
+   --  For When_Value_Requires: --login-method=Basic requires these
    Username_Flag : constant Args.Flag_Access := Args.New_Flag
      (Long_Name   => To_String_Type ("username"),
       Short_Name  => 'u',
@@ -154,13 +159,13 @@ procedure Relationships_Demo is
       Short_Name  => 'p',
       Description => To_String_Type ("Provide password (required when --login-method=Basic)"));
 
-   --  For Conflicts_If: --mode=Restricted forbids this
+   --  For When_Value_Forbids: --mode=Restricted forbids this
    Admin_Flag : constant Args.Flag_Access := Args.New_Flag
      (Long_Name   => To_String_Type ("admin"),
       Short_Name  => 'A',
       Description => To_String_Type ("Enable admin mode (forbidden when --mode=Restricted)"));
 
-   --  For Custom Validator: age-restricted feature
+   --  For Declarative Rule: age-restricted feature
    Nightclub_Flag : constant Args.Flag_Access := Args.New_Flag
      (Long_Name   => To_String_Type ("nightclub"),
       Short_Name  => 'n',
@@ -187,7 +192,7 @@ begin
    Root.Add_Flag (App, Json_Flag);
    Root.Add_Flag (App, Xml_Flag);
 
-   --  One required group flags
+   --  At least one required group flags
    Root.Add_Flag (App, From_File_Flag);
    Root.Add_Flag (App, From_Stdin_Flag);
 
@@ -199,7 +204,7 @@ begin
    Root.Add_Flag (App, Output_File_Flag);
    Root.Add_Flag (App, Compress_Flag);
 
-   --  Extended rules flags
+   --  Value-based constraint flags
    Root.Add_Flag (App, Username_Flag);
    Root.Add_Flag (App, Password_Flag);
    Root.Add_Flag (App, Admin_Flag);
@@ -214,57 +219,61 @@ begin
    Root.Add_Option (App, Types.Age_Option);
 
    ---------------------------------------------------------------------------
-   --  Define Relationship Constraints - GROUPS
+   --  Define Constraints Using NEW DECLARATIVE API
    ---------------------------------------------------------------------------
 
-   --  GROUP: Mutually Exclusive
+   --  PATTERN: Mutually Exclusive
    --  Only one of --verbose or --quiet can be specified
-   Root.Add_Mutually_Exclusive (App, "verbose", "quiet");
+   Root.Add_Constraint (App,
+     Mutually_Exclusive ([Ops.To_Unbounded_String ("verbose"),
+                          Ops.To_Unbounded_String ("quiet")]));
 
-   --  GROUP: One Required
+   --  PATTERN: At Least One Required
    --  At least one of --from-file or --from-stdin must be specified
-   Root.Add_One_Required (App, "from-file", "from-stdin");
+   Root.Add_Constraint (App,
+     At_Least_One ([Ops.To_Unbounded_String ("from-file"),
+                    Ops.To_Unbounded_String ("from-stdin")]));
 
-   --  GROUP: Co-Occurring
+   --  PATTERN: Co-Occurring
    --  --encrypt and --sign must both be specified, or neither
-   Root.Add_Co_Occurring (App, "encrypt", "sign");
+   Root.Add_Constraint (App,
+     Co_Occurring ([Ops.To_Unbounded_String ("encrypt"),
+                    Ops.To_Unbounded_String ("sign")]));
 
-   ---------------------------------------------------------------------------
-   --  Define Relationship Constraints - RULES
-   ---------------------------------------------------------------------------
-
-   --  RULE: Conflicts (bidirectional)
+   --  PATTERN: Conflicts (bidirectional)
    --  --json and --xml cannot be used together
-   Root.Add_Conflicts (App, "json", "xml");
+   Root.Add_Constraint (App,
+     Conflicts ("json", "xml"));
 
-   --  RULE: Requires
+   --  PATTERN: Requires
    --  --compress requires --output-file to be specified
-   Root.Add_Requires (App, "compress", "output-file");
+   Root.Add_Constraint (App,
+     Requires ("compress", "output-file"));
 
-   ---------------------------------------------------------------------------
-   --  Define Extended Rules (value-based conditional constraints)
-   ---------------------------------------------------------------------------
-
-   --  EXTENDED RULE: Requires_If_All
+   --  VALUE-BASED: When_Value_Requires
    --  If --login-method=Basic, require both --username AND --password
-   --  Type-safe: passing enum value directly
-   Types.Login_Method_Options.Add_Requires_If_All
-     (App, "login-method", Types.Basic,
-      Types.Login_Method_Options.Rel.To_Targets ("username", "password"));
+   Root.Add_Constraint (App,
+     When_Value_Requires ("login-method", "Basic",
+                          [Ops.To_Unbounded_String ("username"),
+                           Ops.To_Unbounded_String ("password")]));
 
-   --  EXTENDED RULE: Conflicts_If
+   --  VALUE-BASED: When_Value_Forbids
    --  If --mode=Restricted, forbid --admin
-   --  Type-safe: passing enum value directly
-   Types.Access_Mode_Options.Add_Conflicts_If
-     (App, "mode", Types.Restricted, "admin");
+   Root.Add_Constraint (App,
+     When_Value_Forbids ("mode", "Restricted",
+                         [Ops.To_Unbounded_String ("admin")]));
 
-   ---------------------------------------------------------------------------
-   --  Register Custom Validators
-   ---------------------------------------------------------------------------
-
-   --  CUSTOM VALIDATOR: Age-based restrictions
-   --  If --age < 18 and --nightclub is set, error
-   Root.Add_Custom_Validator (App, Validators.Age_Restriction_Validator'Access);
+   --  DECLARATIVE RULE: Age Restriction (replaces custom validator!)
+   --  If --age < 18 and --nightclub is set, violation
+   --  
+   --  OLD WAY: Required ~30 lines of custom validator code
+   --  NEW WAY: One declarative constraint!
+   Root.Add_Constraint (App,
+     Rule (Cond    => Present ("age") and
+                      Less_Than ("age", "18") and
+                      Present ("nightclub"),
+           Eff     => Fail,
+           Message => "--nightclub is not allowed when --age is less than 18"));
 
    ---------------------------------------------------------------------------
    --  Run Application

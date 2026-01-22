@@ -523,11 +523,26 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Add_Custom_Validator
      (Root      : Root_Command_Access;
-      Validator : Rel.Custom_Validator_Function) is
+      Validator : Rel.Custom_Validator_Function)
+   is
    begin
       Rel.Add_Custom_Validator (Root.Relationships, Validator);
    end Add_Custom_Validator;
 
+   ---------------------------------------------------------------------------
+   --  New Constraint API Implementation
+   ---------------------------------------------------------------------------
+
+   procedure Add_Constraint
+     (Root : Root_Command_Access;
+      Rule : Rel.Constraint_Rule)
+   is
+   begin
+      Rel.Add (Root.Relationships, Rule);
+   end Add_Constraint;
+
+   ---------------------------------------------------------------------------
+   --  Subcommand Management
    ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------

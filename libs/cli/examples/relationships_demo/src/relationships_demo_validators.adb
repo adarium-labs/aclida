@@ -1,14 +1,39 @@
 -------------------------------------------------------------------------------
---  Relationships Demo Validators - Custom Validation Functions Implementation
+--  Relationships Demo Validators - DEPRECATED
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+--
+--  NOTE: This file is kept for reference only.
+--  
+--  With the NEW DECLARATIVE API, custom validators are rarely needed!
+--  
+--  The age restriction that previously required this custom validator
+--  is now expressed as a simple declarative constraint:
+--
+--     use Aclida.CLI.Validation.Relationships;
+--
+--     Root.Add_Constraint (App,
+--       Rule (Cond    => Present ("age") and 
+--                        Less_Than ("age", "18") and
+--                        Present ("nightclub"),
+--             Eff     => Fail,
+--             Message => "--nightclub requires age >= 18"));
+--
+--  Advantages of the new approach:
+--    ✅ 30 lines of code → 1 line
+--    ✅ Procedural → Declarative
+--    ✅ Runtime check → Compile-time structure
+--    ✅ Custom code → Standard pattern
+--    ✅ Error-prone → Type-safe
+--
 -------------------------------------------------------------------------------
 
 package body Relationships_Demo_Validators is
 
    ---------------------------------------------------------------------------
-   --  Age-Based Restriction Validator
+   --  Age-Based Restriction Validator (DEPRECATED - Use declarative API!)
    ---------------------------------------------------------------------------
 
    procedure Age_Restriction_Validator
@@ -16,22 +41,11 @@ package body Relationships_Demo_Validators is
       Get_Value  : Rel.Argument_Value_Function;
       Result     : in Out Val.Aggregate_Result)
    is
-      Age_Str : constant String := Get_Value ("age");
-      Age     : Natural;
+      pragma Unreferenced (Is_Present, Get_Value, Result);
    begin
-      --  Only validate if age was provided and nightclub flag is set
-      if Age_Str'Length > 0 and then Is_Present ("nightclub") then
-         Age := Natural'Value (Age_Str);
-         if Age < 18 then
-            Val.Add_Error
-              (Result,
-               "--nightclub is not allowed when --age is less than 18");
-         end if;
-      end if;
-   exception
-      when Constraint_Error =>
-         --  Invalid age value, skip validation (handled by type validator)
-         null;
+      --  This validator is no longer used.
+      --  See relationships_demo.adb for the declarative equivalent.
+      null;
    end Age_Restriction_Validator;
 
 end Relationships_Demo_Validators;
