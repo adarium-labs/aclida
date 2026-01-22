@@ -6,10 +6,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.Standard_String_Operations;
+with Ada.Strings.Unbounded;
 
 package body Aclida.CLI.Validation.Concrete_Effects is
 
    package Ops renames Aclida.Standard_String_Operations;
+   package UB renames Ada.Strings.Unbounded;
 
    ---------------------------------------------------------------------------
    --  Helper: Create Argument List String
@@ -19,42 +21,45 @@ package body Aclida.CLI.Validation.Concrete_Effects is
      (Arguments : String_Type_Array;
       Count     : Natural) return String
    is
-      Result : Ops.Unbounded_String := Ops.Empty_String;
+      use UB;
+      Result : Unbounded_String := Null_Unbounded_String;
    begin
       for I in 1 .. Count loop
          if I > 1 then
             if I = Count then
-               Ops.Append (Result, " and ");
+               Append (Result, " and ");
             else
-               Ops.Append (Result, ", ");
+               Append (Result, ", ");
             end if;
          end if;
-         Ops.Append (Result, "--" & Ops.To_String (Arguments (I)));
+         Append (Result, "--" & Ops.To_String (Arguments (I)));
       end loop;
-      return Ops.To_String (Result);
+      return To_String (Result);
    end Format_Argument_List;
 
    ---------------------------------------------------------------------------
    --  Must_Have_Effect Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Must_Have_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
       Get_Value  : Eff_If.Argument_Value_Function := null)
       return Validation_Result
    is
+      use UB;
       pragma Unreferenced (Get_Value);
-      Missing : Ops.Unbounded_String := Ops.Empty_String;
+      Missing : Unbounded_String := Null_Unbounded_String;
       Missing_Count : Natural := 0;
    begin
       --  Check which required arguments are missing
       for I in 1 .. Self.Count loop
          if not Is_Present (Ops.To_String (Self.Arguments (I))) then
             if Missing_Count > 0 then
-               Ops.Append (Missing, ", ");
+               Append (Missing, ", ");
             end if;
-            Ops.Append (Missing, "--" & Ops.To_String (Self.Arguments (I)));
+            Append (Missing, "--" & Ops.To_String (Self.Arguments (I)));
             Missing_Count := Missing_Count + 1;
          end if;
       end loop;
@@ -76,6 +81,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Aclida.CLI.Validation.Validation_Success;
    end Evaluate;
 
+   overriding
    function To_String (Self : Must_Have_Effect) return String_Type is
    begin
       if Self.Count = 0 then
@@ -91,6 +97,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end To_String;
 
+   overriding
    function Get_Referenced_Arguments
      (Self : Must_Have_Effect) return String_Type_Array
    is
@@ -102,6 +109,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Must_Have_One_Effect Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Must_Have_One_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
@@ -124,6 +132,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          " must be present");
    end Evaluate;
 
+   overriding
    function To_String (Self : Must_Have_One_Effect) return String_Type is
    begin
       return Ops.To_Unbounded_String
@@ -132,6 +141,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          " must be present");
    end To_String;
 
+   overriding
    function Get_Referenced_Arguments
      (Self : Must_Have_One_Effect) return String_Type_Array
    is
@@ -143,6 +153,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Must_Not_Have_Effect Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Must_Not_Have_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
@@ -150,16 +161,16 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Validation_Result
    is
       pragma Unreferenced (Get_Value);
-      Present_Args : Ops.Unbounded_String := Ops.Empty_String;
+      Present_Args : Ops.Unbounded_String := UB.Null_Unbounded_String;
       Present_Count : Natural := 0;
    begin
       --  Check which forbidden arguments are present
       for I in 1 .. Self.Count loop
          if Is_Present (Ops.To_String (Self.Arguments (I))) then
             if Present_Count > 0 then
-               Ops.Append (Present_Args, ", ");
+               UB.Append (Present_Args, ", ");
             end if;
-            Ops.Append (Present_Args, "--" & Ops.To_String (Self.Arguments (I)));
+            UB.Append (Present_Args, "--" & Ops.To_String (Self.Arguments (I)));
             Present_Count := Present_Count + 1;
          end if;
       end loop;
@@ -181,6 +192,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Aclida.CLI.Validation.Validation_Success;
    end Evaluate;
 
+   overriding
    function To_String (Self : Must_Not_Have_Effect) return String_Type is
    begin
       if Self.Count = 1 then
@@ -194,6 +206,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end To_String;
 
+   overriding
    function Get_Referenced_Arguments
      (Self : Must_Not_Have_Effect) return String_Type_Array
    is
@@ -205,6 +218,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Fail_Effect Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Fail_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
@@ -222,6 +236,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end Evaluate;
 
+   overriding
    function To_String (Self : Fail_Effect) return String_Type is
    begin
       if Ops.Length (Self.Custom_Message) > 0 then
@@ -231,6 +246,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end To_String;
 
+   overriding
    function Get_Referenced_Arguments
      (Self : Fail_Effect) return String_Type_Array
    is
@@ -244,6 +260,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  And_Effect Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : And_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
@@ -280,6 +297,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end if;
    end Evaluate;
 
+   overriding
    function To_String (Self : And_Effect) return String_Type is
    begin
       return Ops.To_Unbounded_String
@@ -287,9 +305,11 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          ") and (" & Ops.To_String (Self.Right.To_String) & ")");
    end To_String;
 
+   overriding
    function Get_Referenced_Arguments
-     (Self : And_Effect) return String_Type_Array
+      (Self : And_Effect) return String_Type_Array
    is
+      use type Eff_If.String_Type_Array;
       Left_Args  : constant String_Type_Array :=
         Self.Left.Get_Referenced_Arguments;
       Right_Args : constant String_Type_Array :=
