@@ -31,11 +31,12 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  to the option packages themselves.
 
    function Try_Get_Value
-     (Option_Ref : Argument_Access;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Result     : out T) return Boolean
+      (Option_Ref : Argument_Access;
+       Is_Present : not null Cond_If.Argument_Present_Function;
+       Get_Value  : Cond_If.Argument_Value_Function;
+       Result     : out T) return Boolean
    is
+      use type Cond_If.Argument_Value_Function;
       Option_Name : constant String := Get_Option_Name (Option_Ref);
    begin
       if not Is_Present (Option_Name) then
@@ -69,6 +70,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Typed_Comparison_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Typed_Comparison_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -99,6 +101,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       end case;
    end Evaluate;
 
+   overriding
    function To_String (Self : Typed_Comparison_Condition) return String_Type is
       Option_Name : constant String := Get_Option_Name (Self.Option_Ref);
       Operator    : constant String :=
@@ -115,6 +118,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
         ("option --" & Option_Name & " " & Operator & " " & Value_Str);
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
      (Self : Typed_Comparison_Condition) return String_Type
    is
@@ -126,6 +130,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Typed_Range_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Typed_Range_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -141,6 +146,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       return Actual_Value >= Self.Min_Value and then Actual_Value <= Self.Max_Value;
    end Evaluate;
 
+   overriding
    function To_String (Self : Typed_Range_Condition) return String_Type is
       Option_Name : constant String := Get_Option_Name (Self.Option_Ref);
       Min_Str     : constant String := Image (Self.Min_Value);
@@ -150,6 +156,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
         ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
      (Self : Typed_Range_Condition) return String_Type
    is

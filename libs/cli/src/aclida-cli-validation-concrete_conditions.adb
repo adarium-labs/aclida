@@ -15,6 +15,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Present_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Present_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -26,12 +27,14 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return Is_Present (Ops.To_String (Self.Option_Name));
    end Evaluate;
 
+   overriding
    function To_String (Self : Present_Condition) return String_Type is
    begin
       return Ops.To_Unbounded_String
         ("option --" & Ops.To_String (Self.Option_Name) & " is present");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
      (Self : Present_Condition) return String_Type
    is
@@ -43,6 +46,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Absent_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Absent_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -54,14 +58,16 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return not Is_Present (Ops.To_String (Self.Option_Name));
    end Evaluate;
 
+   overriding
    function To_String (Self : Absent_Condition) return String_Type is
    begin
       return Ops.To_Unbounded_String
         ("option --" & Ops.To_String (Self.Option_Name) & " is absent");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : Absent_Condition) return String_Type
+      (Self : Absent_Condition) return String_Type
    is
    begin
       return Self.Option_Name;
@@ -71,6 +77,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  And_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : And_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -82,6 +89,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          and then Self.Right.Evaluate (Is_Present, Get_Value);
    end Evaluate;
 
+   overriding
    function To_String (Self : And_Condition) return String_Type is
    begin
       return Ops.To_Unbounded_String
@@ -89,8 +97,9 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          ") and (" & Ops.To_String (Self.Right.To_String) & ")");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : And_Condition) return String_Type
+      (Self : And_Condition) return String_Type
    is
    begin
       --  Return the primary option from the left condition
@@ -101,6 +110,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Or_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Or_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -112,6 +122,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          or else Self.Right.Evaluate (Is_Present, Get_Value);
    end Evaluate;
 
+   overriding
    function To_String (Self : Or_Condition) return String_Type is
    begin
       return Ops.To_Unbounded_String
@@ -119,8 +130,9 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          ") or (" & Ops.To_String (Self.Right.To_String) & ")");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : Or_Condition) return String_Type
+      (Self : Or_Condition) return String_Type
    is
    begin
       return Self.Left.Get_Primary_Option_Name;
@@ -130,6 +142,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Not_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Not_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -140,14 +153,16 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return not Self.Inner.Evaluate (Is_Present, Get_Value);
    end Evaluate;
 
+   overriding
    function To_String (Self : Not_Condition) return String_Type is
    begin
       return Ops.To_Unbounded_String
         ("not (" & Ops.To_String (Self.Inner.To_String) & ")");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : Not_Condition) return String_Type
+      (Self : Not_Condition) return String_Type
    is
    begin
       return Self.Inner.Get_Primary_Option_Name;
@@ -157,6 +172,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Always_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Always_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -168,24 +184,27 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return True;
    end Evaluate;
 
+   overriding
    function To_String (Self : Always_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
       return Ops.To_Unbounded_String ("always");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : Always_Condition) return String_Type
+      (Self : Always_Condition) return String_Type
    is
       pragma Unreferenced (Self);
    begin
-      return Ops.Empty_String;
+      return Empty_String;
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
    --  Never_Condition Implementation
    ---------------------------------------------------------------------------
 
+   overriding
    function Evaluate
      (Self       : Never_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -197,18 +216,20 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return False;
    end Evaluate;
 
+   overriding
    function To_String (Self : Never_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
       return Ops.To_Unbounded_String ("never");
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name
-     (Self : Never_Condition) return String_Type
+      (Self : Never_Condition) return String_Type
    is
       pragma Unreferenced (Self);
    begin
-      return Ops.Empty_String;
+      return Empty_String;
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------

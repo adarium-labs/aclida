@@ -51,6 +51,7 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Ordered_Maps;
+with Ada.Containers.Vectors;
 with Aclida.String_Types; use Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -711,9 +712,10 @@ private
    --  Typed Rule Vector
    ---------------------------------------------------------------------------
 
-   package Typed_Rule_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+   package Typed_Rule_Vectors is new Ada.Containers.Vectors
      (Index_Type   => Positive,
-      Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+      Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule,
+      "="          => Aclida.CLI.Validation.Typed_Rules."=");
 
    ---------------------------------------------------------------------------
    --  Metadata Map

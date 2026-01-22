@@ -17,9 +17,11 @@ package body Aclida.CLI.Validation.Typed_Rules is
    ---------------------------------------------------------------------------
 
    function Generate_Auto_Message
-     (Cond : Condition_Interface_Ref;
-      Eff  : Effect_Interface_Ref) return String
+      (Cond : Condition_Interface_Ref;
+       Eff  : Effect_Interface_Ref) return String
    is
+      use type Condition_Interface_Ref;
+      use type Effect_Interface_Ref;
       Cond_Desc : constant String :=
         (if Cond /= null then Ops.To_String (Cond.To_String) else "always");
       Eff_Desc : constant String :=
@@ -38,9 +40,22 @@ package body Aclida.CLI.Validation.Typed_Rules is
          return "Constraint violated: " & Cond_Desc;
       end if;
 
-      --  General case: describe what's required and when
-      return Eff_Desc & " when " & Cond_Desc;
+       --  General case: describe what's required and when
+       return Eff_Desc & " when " & Cond_Desc;
    end Generate_Auto_Message;
+
+   ---------------------------------------------------------------------------
+   --  Equality for Typed_Rule (needed for vector instantiation)
+   ---------------------------------------------------------------------------
+
+   function "=" (Left, Right : Typed_Rule) return Boolean is
+      use type Condition_Interface_Ref;
+      use type Effect_Interface_Ref;
+   begin
+      --  Compare by pointer equality - if conditions and effects point to
+      --  the same objects, consider the rules equal
+      return Left.Condition = Right.Condition and then Left.Effect = Right.Effect;
+   end "=";
 
    ---------------------------------------------------------------------------
    --  Rule Constructors
@@ -104,12 +119,14 @@ package body Aclida.CLI.Validation.Typed_Rules is
    ---------------------------------------------------------------------------
 
    function Evaluate
-     (R          : Typed_Rule;
-      Is_Present : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
-      Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
-      return Aclida.CLI.Validation.Validation_Result
+      (R          : Typed_Rule;
+       Is_Present : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
+       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
+       return Aclida.CLI.Validation.Validation_Result
    is
       use Aclida.CLI.Validation;
+      use type Condition_Interface_Ref;
+      use type Effect_Interface_Ref;
    begin
       --  First, evaluate the condition
       if R.Condition = null or else
@@ -126,11 +143,20 @@ package body Aclida.CLI.Validation.Typed_Rules is
       end if;
 
       --  Evaluate the effect
+      --  Note: Effect.Evaluate takes Effect_Interface.Argument_Value_Function
+      --  but we have Condition_Interface.Argument_Value_Function.
+      --  Since both types are identical (access to function returning String),
+      --  we can safely convert through null check.
       declare
+         use type Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function;
+         Effect_Get_Value : constant Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function :=
+           (if Get_Value /= null then
+              Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function (Get_Value)
+            else null);
          Effect_Result : constant Validation_Result :=
-           R.Effect.Evaluate (Is_Present, Get_Value);
+           R.Effect.Evaluate (Is_Present, Effect_Get_Value);
       begin
-         if Is_Valid (Effect_Result) then
+         if Single_Results.Is_Success (Effect_Result) then
             return Validation_Success;
          end if;
 

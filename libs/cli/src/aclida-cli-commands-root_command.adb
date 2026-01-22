@@ -2255,7 +2255,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Rel_Is_Option_Present'Access,
                                    Rel_Get_Option_Value'Access);
                            begin
-                              if not Val.Is_Valid (Typed_Result) then
+                              if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Val.Add_Result (Validation_Errors, Typed_Result);
                               end if;
                            end;

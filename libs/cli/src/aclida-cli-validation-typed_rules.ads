@@ -172,4 +172,18 @@ private
       Severity  : Severity_Level := Error;
    end record;
 
+   ---------------------------------------------------------------------------
+   --  Rule Comparison
+   ---------------------------------------------------------------------------
+
+   --  Compares two rules for equality.
+   --
+   --  Two rules are considered equal if their condition and effect references
+   --  point to the same objects (pointer equality).
+   --
+   --  @param Left First rule
+   --  @param Right Second rule
+   --  @return True if rules are equal
+   function "=" (Left, Right : Typed_Rule) return Boolean;
+
 end Aclida.CLI.Validation.Typed_Rules;
