@@ -42,6 +42,7 @@ with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.String_Types; use Aclida.String_Types;
 
 package Aclida.CLI.Validation.Constraints is
@@ -144,6 +145,35 @@ package Aclida.CLI.Validation.Constraints is
    function "and"
      (Left, Right : Effect_Interface_Ref) return Effect_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Effects.Make_And_Effect;
+
+   ---------------------------------------------------------------------------
+   --  Rule Construction (Re-exported)
+   ---------------------------------------------------------------------------
+
+   subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+
+   --  Creates a rule: if condition is true, effect must be satisfied
+   function Rule
+     (Cond    : Condition_Interface_Ref;
+      Eff     : Effect_Interface_Ref;
+      Message : String := "") return Typed_Rule
+     renames Aclida.CLI.Validation.Typed_Rules.Rule;
+
+   --  Creates a rule with an always-true condition
+   function Rule
+     (Eff     : Effect_Interface_Ref;
+      Message : String := "") return Typed_Rule
+     renames Aclida.CLI.Validation.Typed_Rules.Rule;
+
+   --  Rule customization
+   function With_Id (R : Typed_Rule; Id : String) return Typed_Rule
+     renames Aclida.CLI.Validation.Typed_Rules.With_Id;
+
+   function With_Message (R : Typed_Rule; Msg : String) return Typed_Rule
+     renames Aclida.CLI.Validation.Typed_Rules.With_Message;
+
+   function As_Warning (R : Typed_Rule) return Typed_Rule
+     renames Aclida.CLI.Validation.Typed_Rules.As_Warning;
 
    ---------------------------------------------------------------------------
    --  Helper: Array Construction
