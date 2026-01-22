@@ -51,7 +51,7 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Ordered_Maps;
-with Ada.Containers.Vectors;
+with Ada.Containers.Indefinite_Vectors;
 with Aclida.String_Types; use Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -712,7 +712,11 @@ private
    --  Typed Rule Vector
    ---------------------------------------------------------------------------
 
-   package Typed_Rule_Vectors is new Ada.Containers.Vectors
+   --  Note: Using Ada.Containers.Indefinite_Vectors instead of SPARK formal
+   --  containers because Typed_Rule contains access types, which SPARK formal
+   --  containers don't support well. The Typed_Rule evaluation logic itself
+   --  can still be SPARK-proven separately.
+   package Typed_Rule_Vectors is new Ada.Containers.Indefinite_Vectors
      (Index_Type   => Positive,
       Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule,
       "="          => Aclida.CLI.Validation.Typed_Rules."=");
