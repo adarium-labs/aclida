@@ -25,15 +25,21 @@
 
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Arguments;
 with Aclida.String_Types; use Aclida.String_Types;
 
 package Aclida.CLI.Validation.Concrete_Effects is
 
    package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
+   package Args renames Aclida.CLI.Arguments;
 
    subtype Effect_Interface_Ref is Eff_If.Effect_Interface_Ref;
    subtype String_Type_Array is Eff_If.String_Type_Array;
    subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;
+   subtype Argument_Access is Args.Argument_Access;
+
+   --  Array of argument references (fully typed, no strings!)
+   type Argument_Access_Array is array (Positive range <>) of Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Requirement Effects
@@ -68,6 +74,32 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --  @return An effect that enforces absence of all arguments
    function Must_Not_Have
      (Forbidden_Arguments : String_Type_Array) return Effect_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Fully-Typed Effect Functions (NO STRINGS!)
+   ---------------------------------------------------------------------------
+
+   --  Creates an effect requiring all specified arguments (typed).
+   --  Pass actual argument/flag references, not strings!
+   --
+   --  Example:
+   --    Must_Have([Username_Flag, Password_Flag])
+   --
+   function Must_Have
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
+
+   --  Creates an effect requiring at least one argument (typed).
+   function Must_Have_One
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
+
+   --  Creates an effect forbidding all specified arguments (typed).
+   --  Pass actual argument/flag references, not strings!
+   --
+   --  Example:
+   --    Must_Not_Have([Nightclub_Flag])
+   --
+   function Must_Not_Have
+     (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Unconditional Failure

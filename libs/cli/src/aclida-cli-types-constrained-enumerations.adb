@@ -394,38 +394,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Type-Safe Rule Procedures
    ---------------------------------------------------------------------------
 
-   procedure Add_Requires_If_All
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Targets      : Rel.Target_Array)
-   is
-   begin
-      Aclida.CLI.Commands.Root_Command.Add_Requires_If_All
-        (Root, Option_Name, Value_String (Option_Value), Targets);
-   end Add_Requires_If_All;
 
-   procedure Add_Conflicts_If
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Target       : String)
-   is
-   begin
-      Aclida.CLI.Commands.Root_Command.Add_Conflicts_If
-        (Root, Option_Name, Value_String (Option_Value), Target);
-   end Add_Conflicts_If;
-
-   procedure Add_Requires_If
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Target       : String)
-   is
-   begin
-      Aclida.CLI.Commands.Root_Command.Add_Requires_If
-        (Root, Option_Name, Value_String (Option_Value), Target);
-   end Add_Requires_If;
 
    ---------------------------------------------------------------------------
    --  Enum_Argument Overrides
@@ -688,7 +657,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function When_Value_Requires
      (Option_Instance : Argument_Access;
       Value           : T;
-      Required_Args   : String_Type_Array) return Typed_Rule
+      Required_Args   : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Effects;
@@ -702,7 +671,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function When_Value_Forbids
      (Option_Instance : Argument_Access;
       Value           : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Effects;
