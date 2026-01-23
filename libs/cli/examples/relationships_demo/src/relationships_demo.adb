@@ -79,8 +79,7 @@ with Ada.Command_Line;
 with Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Validation.Relationships;
-with Aclida.Standard_String_Operations;
+with Aclida.CLI.Validation.Typed_Relationships;
 with Relationships_Demo_Handler;
 with Relationships_Demo_Types;
 
@@ -90,11 +89,9 @@ procedure Relationships_Demo is
    package Args renames Aclida.CLI.Arguments;
    package Handler renames Relationships_Demo_Handler;
    package Types renames Relationships_Demo_Types;
-   package Rel renames Aclida.CLI.Validation.Relationships;
-   package Ops renames Aclida.Standard_String_Operations;
+   package TR renames Aclida.CLI.Validation.Typed_Relationships;
 
    use Aclida.String_Types;
-   use Rel;  -- Import relationship constraint API (for flag-only constraints)
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -278,30 +275,32 @@ begin
    --  PATTERN: Mutually Exclusive
    --  Only one of --verbose or --quiet can be specified
    Root.Add_Constraint (App,
-     Mutually_Exclusive ([Ops.To_Unbounded_String ("verbose"),
-                          Ops.To_Unbounded_String ("quiet")]));
+     TR.Mutually_Exclusive ([Args.Argument_Access (Verbose_Flag),
+                             Args.Argument_Access (Quiet_Flag)]));
 
    --  PATTERN: At Least One Required
    --  At least one of --from-file or --from-stdin must be specified
    Root.Add_Constraint (App,
-     At_Least_One ([Ops.To_Unbounded_String ("from-file"),
-                    Ops.To_Unbounded_String ("from-stdin")]));
+     TR.At_Least_One ([Args.Argument_Access (From_File_Flag),
+                       Args.Argument_Access (From_Stdin_Flag)]));
 
    --  PATTERN: Co-Occurring
    --  --encrypt and --sign must both be specified, or neither
    Root.Add_Constraint (App,
-     Co_Occurring ([Ops.To_Unbounded_String ("encrypt"),
-                    Ops.To_Unbounded_String ("sign")]));
+     TR.Co_Occurring ([Args.Argument_Access (Encrypt_Flag),
+                       Args.Argument_Access (Sign_Flag)]));
 
    --  PATTERN: Conflicts (bidirectional)
    --  --json and --xml cannot be used together
    Root.Add_Constraint (App,
-     Conflicts ("json", "xml"));
+     TR.Conflicts (Args.Argument_Access (Json_Flag),
+                   Args.Argument_Access (Xml_Flag)));
 
    --  PATTERN: Requires
    --  --compress requires --output-file to be specified
    Root.Add_Constraint (App,
-     Requires ("compress", "output-file"));
+     TR.Requires (Args.Argument_Access (Compress_Flag),
+                  Args.Argument_Access (Output_File_Flag)));
 
    --  === VALUE-BASED CONSTRAINTS (using Typed Constraint API) ===
 
