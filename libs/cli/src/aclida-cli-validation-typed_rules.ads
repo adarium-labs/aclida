@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Typed_Rules
---  
+--
 --  Purpose: Bridge between typed constraints and validation system
 --
 --  Responsibilities:
@@ -34,7 +34,7 @@
 --       Rule (Cond => Present(Age_Option) and
 --                     Age_Options.Constraints(Age_Option).Less_Than(18),
 --             Eff  => Must_Not_Have(Args("nightclub"))));
---     -- Message auto-generated: 
+--     -- Message auto-generated:
 --     -- "Option --nightclub is not allowed when --age < 18"
 --
 --  External Effects: None (pure rule construction)
@@ -53,7 +53,7 @@ package Aclida.CLI.Validation.Typed_Rules is
 
    subtype Condition_Interface_Ref is
      Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
-   
+
    subtype Effect_Interface_Ref is
      Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
 
@@ -100,7 +100,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  **Example auto-generated messages:**
    --    Condition: Present(Age) and Age.Less_Than(18) and Present(Nightclub)
    --    Effect: Fail
-   --    → "Constraint violated: (option --age is present) and 
+   --    → "Constraint violated: (option --age is present) and
    --       (option --age < 18) and (option --nightclub is present)"
    --
    --  @param Cond The condition to check

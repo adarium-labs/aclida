@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Concrete_Effects
---  
+--
 --  Purpose: Provides concrete implementations of common effect types
 --
 --  Responsibilities:
@@ -30,7 +30,7 @@ with Aclida.String_Types; use Aclida.String_Types;
 package Aclida.CLI.Validation.Concrete_Effects is
 
    package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
-   
+
    subtype Effect_Interface_Ref is Eff_If.Effect_Interface_Ref;
    subtype String_Type_Array is Eff_If.String_Type_Array;
    subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;

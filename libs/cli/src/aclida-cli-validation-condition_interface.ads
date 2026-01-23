@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Condition_Interface
---  
+--
 --  Purpose: Defines the abstract interface for constraint condition evaluation
 --
 --  Responsibilities:

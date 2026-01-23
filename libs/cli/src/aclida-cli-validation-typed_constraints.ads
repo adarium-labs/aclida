@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Typed_Constraints
---  
+--
 --  Purpose: Generic package for creating type-safe constraint conditions
 --
 --  Responsibilities:
@@ -26,10 +26,10 @@
 --  **Usage Example:**
 --
 --     type Port_Number is range 0 .. 65_535;
---     
+--
 --     package Port_Constraints is new Aclida.CLI.Validation.Typed_Constraints
 --       (T => Port_Number);
---     
+--
 --     --  Create a typed condition
 --     Condition : Condition_Interface_Ref :=
 --       Port_Constraints.Make_Less_Than_Condition
@@ -46,10 +46,10 @@ with Aclida.String_Types; use Aclida.String_Types;
 
 generic
    type T is private;  --  The constraint value type (Integer, Enum, Float, etc.)
-   
+
    --  Required operation: Convert T to string for error messages
    with function Image (Value : T) return String is <>;
-   
+
    --  Required operation: Compare two values for less-than
    --  (Not needed for all types, but we'll make it optional via default)
    with function "<" (Left, Right : T) return Boolean is <>;
@@ -57,15 +57,15 @@ generic
    with function "<=" (Left, Right : T) return Boolean is <>;
    with function ">=" (Left, Right : T) return Boolean is <>;
    with function "=" (Left, Right : T) return Boolean is <>;
-   
+
    --  Required operations: Typed value accessors (for constraint evaluation)
    with function Has_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
    with function Get_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return T;
-   
+
 package Aclida.CLI.Validation.Typed_Constraints is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-   
+
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
    subtype Condition_Interface_Ref is Cond_If.Condition_Interface_Ref;
 

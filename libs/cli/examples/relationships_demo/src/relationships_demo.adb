@@ -291,24 +291,30 @@ begin
        Types.Mode_Option, Types.Restricted,
        [To_String_Type("admin")]));
 
-   --  TYPED CONSTRAINT: Age Restriction (demonstrates new typed constraints!)
+   --  TYPED CONSTRAINT: Age Restriction using MANUAL BUILDER (old way)
    --  If --age < 18 and --nightclub is set, violation
-   --  
-   --  This uses the NEW TYPED CONSTRAINTS API:
-   --  - Type-safe: Compiler ensures age value is Age_Range (0..150)
-   --  - No string parsing: Direct integer comparison
-   --  - Auto-generated message: Describes the constraint violation
    --
-   --  NOTE: Phase 6 limitation - Typed value extraction not yet implemented.
-   --  The infrastructure is in place but the Less_Than condition can't yet
-   --  retrieve the typed value from the option. This will be implemented in
-   --  a future phase by adding typed value accessors to the option packages.
-   --  For now, this constraint is registered but won't trigger.
+   --  This demonstrates the lower-level constraint builder API:
    Root.Add_Constraint (App,
      Rule (Cond => Present(Types.Age_Option) and
                    Types.Age_Options.Constraints(Types.Age_Option).Less_Than(18) and
                    Present(Args.Argument_Access(Nightclub_Flag)),
            Eff  => Fail));
+
+   --  TYPED CONSTRAINT: Age Restriction using NEW HELPER (ergonomic way!)
+   --  If --age < 18, forbid --nightclub
+   --
+   --  This uses the NEW STRONGLY-TYPED HELPER API:
+   --  - Type-safe: Compiler ensures age value is Age_Range (0..150)
+   --  - No string parsing: Direct integer comparison
+   --  - Auto-generated message: Describes the constraint violation
+   --  - Concise syntax: No manual Rule/Cond/Eff construction needed
+   --
+   --  This is much cleaner than the manual builder above!
+   Root.Add_Constraint (App,
+     Types.Age_Options.When_Less_Than_Forbids(
+       Types.Age_Option, 18,
+       [To_String_Type("nightclub")]));
 
    ---------------------------------------------------------------------------
    --  Run Application

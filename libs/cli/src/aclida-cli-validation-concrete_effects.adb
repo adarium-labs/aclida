@@ -268,7 +268,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return Validation_Result
    is
       use Aclida.CLI.Validation.Single_Results;
-      
+
       Left_Result  : constant Validation_Result :=
         Self.Left.Evaluate (Is_Present, Get_Value);
       Right_Result : constant Validation_Result :=
