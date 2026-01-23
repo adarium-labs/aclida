@@ -442,107 +442,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Option;
 
    ---------------------------------------------------------------------------
-   --  Option Relationship Constraints (FUNC-VAL-003)
-   ---------------------------------------------------------------------------
-
-   procedure Add_Mutually_Exclusive
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String) is
-   begin
-      Rel.Add_Mutually_Exclusive (Root.Relationships, Option1, Option2);
-   end Add_Mutually_Exclusive;
-
-   procedure Add_Mutually_Exclusive
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String;
-      Option3 : String) is
-   begin
-      Rel.Add_Mutually_Exclusive (Root.Relationships, Option1, Option2, Option3);
-   end Add_Mutually_Exclusive;
-
-   procedure Add_Requires
-     (Root            : Root_Command_Access;
-      Option          : String;
-      Required_Option : String) is
-   begin
-      Rel.Add_Requires (Root.Relationships, Option, Required_Option);
-   end Add_Requires;
-
-   procedure Add_One_Required
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String) is
-   begin
-      Rel.Add_One_Required (Root.Relationships, Option1, Option2);
-   end Add_One_Required;
-
-   procedure Add_Co_Occurring
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String) is
-   begin
-      Rel.Add_Co_Occurring (Root.Relationships, Option1, Option2);
-   end Add_Co_Occurring;
-
-   procedure Add_Conflicts
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String) is
-   begin
-      Rel.Add_Conflicts (Root.Relationships, Option1, Option2);
-   end Add_Conflicts;
-
-   procedure Add_Requires_If
-     (Root            : Root_Command_Access;
-      Option          : String;
-      Value           : String;
-      Required_Option : String) is
-   begin
-      Rel.Add_Requires_If (Root.Relationships, Option, Value, Required_Option);
-   end Add_Requires_If;
-
-   procedure Add_Requires_If_All
-     (Root    : Root_Command_Access;
-      Option  : String;
-      Value   : String;
-      Targets : Rel.Target_Array) is
-   begin
-      Rel.Add_Requires_If_All (Root.Relationships, Option, Value, Targets);
-   end Add_Requires_If_All;
-
-   procedure Add_Conflicts_If
-     (Root      : Root_Command_Access;
-      Option    : String;
-      Value     : String;
-      Forbidden : String) is
-   begin
-      Rel.Add_Conflicts_If (Root.Relationships, Option, Value, Forbidden);
-   end Add_Conflicts_If;
-
-   procedure Add_Custom_Validator
-     (Root      : Root_Command_Access;
-      Validator : Rel.Custom_Validator_Function)
-   is
-   begin
-      Rel.Add_Custom_Validator (Root.Relationships, Validator);
-   end Add_Custom_Validator;
-
-   ---------------------------------------------------------------------------
-   --  New Constraint API Implementation
-   ---------------------------------------------------------------------------
-
-   procedure Add_Constraint
-     (Root : Root_Command_Access;
-      Rule : Rel.Constraint_Rule)
-   is
-   begin
-      Rel.Add (Root.Relationships, Rule);
-   end Add_Constraint;
-
-   ---------------------------------------------------------------------------
-   --  Typed Rule Support
+   --  Typed Constraint API Implementation
    ---------------------------------------------------------------------------
 
    procedure Add_Constraint
@@ -2218,30 +2118,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
                   --  Step 7.7: Validate option relationships (FUNC-VAL-003)
                   --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
-                  if Rel.Group_Count (Root_Cmd.Relationships) > 0
-                    or else Rel.Rule_Count (Root_Cmd.Relationships) > 0
-                  then
+                  --  Validate typed constraint rules
+                  if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then
                      --  Set module-level context for callbacks
                      Current_Validation_Context := Context'Unchecked_Access;
 
-                     declare
-                        --  Validate relationships using module-level callbacks
-                        Rel_Result : constant Val.Aggregate_Result :=
-                          Rel.Validate_Relationships
-                            (Registry   => Root_Cmd.Relationships,
-                             Is_Present => Rel_Is_Option_Present'Access,
-                             Get_Value  => Rel_Get_Option_Value'Access);
-                     begin
-                        --  Add any relationship errors to the aggregate
-                        if Val.Has_Errors (Rel_Result) then
-                           for I in 1 .. Val.Error_Count (Rel_Result) loop
-                              Val.Add_Error
-                                (Validation_Errors, Val.Get_Error (Rel_Result, I));
-                           end loop;
-                        end if;
-                     end;
-
-                     --  Validate typed constraint rules
                      declare
                         use Ada.Containers;
                      begin
@@ -2307,8 +2188,8 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             end;
          end;
-         end;
       end;
+   end;
 
    exception
       when others =>

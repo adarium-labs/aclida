@@ -57,14 +57,10 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
-with Aclida.CLI.Validation.Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Ada.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
-
-   --  Package rename for convenience in public API
-   package Rel renames Aclida.CLI.Validation.Relationships;
 
    ---------------------------------------------------------------------------
    --  Forward Declarations and Access Types
@@ -212,251 +208,39 @@ package Aclida.CLI.Commands.Root_Command is
    --
    ---------------------------------------------------------------------------
 
-   --  Add a mutually exclusive constraint between two options.
-   --  If both options are present, validation will fail.
-   --
-   --  Example:
-   --    Add_Mutually_Exclusive (Root, "verbose", "quiet");
-   --    -- Error: Options '--verbose' and '--quiet' cannot be used together.
-   --
-   --  @param Root The root command
-   --  @param Option1 First option name (without --)
-   --  @param Option2 Second option name (without --)
-   procedure Add_Mutually_Exclusive
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String);
-
-   --  Add a mutually exclusive constraint between three options.
-   --
-   --  @param Root The root command
-   --  @param Option1 First option name (without --)
-   --  @param Option2 Second option name (without --)
-   --  @param Option3 Third option name (without --)
-   procedure Add_Mutually_Exclusive
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String;
-      Option3 : String);
-
-   --  Add a dependency constraint: Option requires Required_Option.
-   --  If Option is present but Required_Option is not, validation will fail.
-   --
-   --  Example:
-   --    Add_Requires (Root, "output-file", "format");
-   --    -- Error: Option '--output-file' requires '--format' to be specified.
-   --
-   --  @param Root The root command
-   --  @param Option The option that has the requirement (without --)
-   --  @param Required_Option The option that must be present (without --)
-   procedure Add_Requires
-     (Root            : Root_Command_Access;
-      Option          : String;
-      Required_Option : String);
-
-   --  Add a "one required" group: at least one of the options must be present.
-   --
-   --  Example:
-   --    Add_One_Required (Root, "input", "stdin");
-   --    -- Error: At least one of these options is required: --input, --stdin
-   --
-   --  @param Root The root command
-   --  @param Option1 First option name (without --)
-   --  @param Option2 Second option name (without --)
-   procedure Add_One_Required
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String);
-
-   --  Add a co-occurring group: all options must be specified together, or none.
-   --
-   --  Example:
-   --    Add_Co_Occurring (Root, "user", "password");
-   --    -- Error: Options must be used together. Missing: --password
-   --
-   --  @param Root The root command
-   --  @param Option1 First option name (without --)
-   --  @param Option2 Second option name (without --)
-   procedure Add_Co_Occurring
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String);
-
-   --  Add a conflicts constraint: options cannot be used together (bidirectional).
-   --
-   --  Example:
-   --    Add_Conflicts (Root, "json", "xml");
-   --    -- Error: Options '--json' and '--xml' cannot be used together.
-   --
-   --  @param Root The root command
-   --  @param Option1 First option name (without --)
-   --  @param Option2 Second option name (without --)
-   procedure Add_Conflicts
-     (Root    : Root_Command_Access;
-      Option1 : String;
-      Option2 : String);
-
-   --  Add a conditional requires: if Option=Value, then Required_Option is needed.
-   --
-   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
-   --    Add_Constraint(Root, Type_Options.When_Value_Requires(...))
-   --
-   --  Example:
-   --    Add_Requires_If (Root, "compress", "gzip", "output");
-   --    -- Error: Option '--compress=gzip' requires '--output' to be specified.
-   --
-   --  @param Root The root command
-   --  @param Option The option that triggers the requirement (without --)
-   --  @param Value The value that triggers the requirement
-   --  @param Required_Option The option that must be present (without --)
-   procedure Add_Requires_If
-     (Root            : Root_Command_Access;
-      Option          : String;
-      Value           : String;
-      Required_Option : String);
-
-   --  Add a conditional requires-all: if Option=Value, all targets are required.
-   --
-   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
-   --    Add_Constraint(Root, Type_Options.When_Value_Requires(...))
-   --
-   --  Example:
-   --    Add_Requires_If_All (Root, "login-method", "Basic",
-   --                         Rel.To_Targets ("username", "password"));
-   --    -- Error: Option '--login-method=Basic' requires: --username, --password
-   --
-   --  @param Root The root command
-   --  @param Option The option that triggers the requirement (without --)
-   --  @param Value The value that triggers the requirement
-   --  @param Targets Array of required option names (without --)
-   procedure Add_Requires_If_All
-     (Root    : Root_Command_Access;
-      Option  : String;
-      Value   : String;
-      Targets : Rel.Target_Array);
-
-   --  Add a conditional conflicts: if Option=Value, target is forbidden.
-   --
-   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
-   --    Add_Constraint(Root, Type_Options.When_Value_Forbids(...))
-   --
-   --  Example:
-   --    Add_Conflicts_If (Root, "age", "17", "nightclub");
-   --    -- Error: Option '--age=17' cannot be used with '--nightclub'.
-   --
-   --  @param Root The root command
-   --  @param Option The option that triggers the prohibition (without --)
-   --  @param Value The value that triggers the prohibition
-   --  @param Forbidden The option that is forbidden (without --)
-   procedure Add_Conflicts_If
-     (Root      : Root_Command_Access;
-      Option    : String;
-      Value     : String;
-      Forbidden : String);
-
-   --  Add a custom validator function for complex validation logic.
-   --  The validator receives presence/value callbacks and can add any errors.
-   --
-   --  Example:
-   --    procedure My_Validator
-   --      (Is_Present : not null Rel.Argument_Present_Function;
-   --       Get_Value  : Rel.Argument_Value_Function;
-   --       Result     : in out Rel.Aggregate_Result);
-   --
-   --    Add_Custom_Validator (Root, My_Validator'Access);
-   --
-   --  @param Root The root command
-   --  @param Validator The custom validation procedure
-   procedure Add_Custom_Validator
-     (Root      : Root_Command_Access;
-      Validator : Rel.Custom_Validator_Function);
-
    ---------------------------------------------------------------------------
-   --  Constraint API Level 1: Relationship API (String-Based Declarative)
-   ---------------------------------------------------------------------------
-   --
-   --  The Relationship API provides powerful string-based declarative constraints:
-   --    - Pattern helpers: Mutually_Exclusive, At_Least_One, Co_Occurring
-   --    - Complex boolean logic (AND/OR/NOT)
-   --    - String value comparisons (<, >, <=, >=, =, ≠, ∈)
-   --    - Cardinality constraints (at_least_n, at_most_n, exactly_n)
-   --    - Composite effects (multiple requirements + forbiddens)
-   --    - Fluent API for customization
-   --
-   --  **Best for:**
-   --    ✅ Flag-only constraints (presence/absence)
-   --    ✅ Complex boolean logic
-   --    ✅ When compile-time type checking is not needed
-   --
-   --  See Aclida.CLI.Validation.Relationships for condition/effect builders
-   ---------------------------------------------------------------------------
-
-   --  Add a declarative constraint rule to the root command.
-   --
-   --  This is the RELATIONSHIP API (string-based declarative constraints).
-   --  Best for flag-only constraints and complex boolean logic.
-   --
-   --  Example (pattern helper):
-   --    use Aclida.CLI.Validation.Relationships;
-   --    Add_Constraint (Root, Mutually_Exclusive ([
-   --        To_Unbounded ("verbose"),
-   --        To_Unbounded ("quiet")
-   --    ]));
-   --
-   --  Example (complex logic):
-   --    use Aclida.CLI.Validation.Relationships;
-   --    Add_Constraint (Root,
-   --      Rule (Cond => Present ("age") and Less_Than ("age", "18"),
-   --            Eff  => Must_Not_Have ([To_Unbounded ("alcohol")]),
-   --            Message => "Must be 18+ for alcohol"));
-   --
-   --  @param Root The root command
-   --  @param Rule The declarative constraint rule to add
-   procedure Add_Constraint
-     (Root : Root_Command_Access;
-      Rule : Rel.Constraint_Rule);
-
-   ---------------------------------------------------------------------------
-   --  Constraint API Level 2: Typed Constraint API (Compile-Time Type Safety)
+   --  Typed Constraint API (Fully-Typed, Zero Strings)
    ---------------------------------------------------------------------------
 
    --  Add a typed constraint rule to the root command.
    --
-   --  This is the TYPED CONSTRAINT API for value-based constraints with
-   --  compile-time type checking. It accepts Typed_Rule instances from:
+   --  This API accepts Typed_Rule instances from helper functions:
    --
-   --  1. **Ergonomic helpers** (recommended):
+   --  1. **Flag relationship helpers** (recommended for flag constraints):
+   --    - Typed_Relationships: Mutually_Exclusive, At_Least_One, Co_Occurring,
+   --      Requires, Conflicts
+   --    - Example: TR.Mutually_Exclusive([Verbose_Flag, Quiet_Flag])
+   --
+   --  2. **Value-based helpers** (for typed options):
    --    - Enumerations: When_Value_Requires, When_Value_Forbids
    --    - Integers: When_Less_Than_Requires/Forbids, When_Greater_Than_*, When_In_Range_*
-   --    - Floats: Same as integers
-   --    - Fixed_Point: Same as integers
-   --    - Modular: Same as integers
+   --    - Floats/Fixed_Point/Modular: Same as integers
+   --    - Example: Age_Options.When_Less_Than_Forbids(Age_Option, 18, [Nightclub_Flag])
    --
-   --  2. **Constraint builder** (manual):
-   --    - Age_Options.Constraints(Age_Option).Less_Than(18)
-   --    - Login_Options.Constraints(Login_Option).Equals(Basic)
+   --  **Example (flag relationships):**
+   --    use Aclida.CLI.Validation.Typed_Relationships;
+   --    Add_Constraint (Root,
+   --      Mutually_Exclusive([Verbose_Flag, Quiet_Flag]));
    --
-   --  **Example (ergonomic helper - recommended):**
+   --  **Example (value-based):**
    --    Add_Constraint (Root,
    --      Age_Options.When_Less_Than_Forbids(
-   --        Age_Option, 18, [To_String_Type("nightclub")]));
-   --    -- Concise, type-safe, auto-generated message!
+   --        Age_Option, 18, [Args.Argument_Access(Nightclub_Flag)]));
    --
-   --  **Example (manual builder):**
-   --    use Aclida.CLI.Validation.Constraints;
-   --    Add_Constraint (Root,
-   --      Rule (Cond => Present(Age_Option) and
-   --                    Age_Options.Constraints(Age_Option).Less_Than(18),
-   --            Eff  => Must_Not_Have([To_String_Type("nightclub")])));
-   --
-   --  **When to use:**
-   --    - ✅ Value-based constraints on typed options
-   --    - ✅ Compile-time type safety required
-   --    - ✅ Automatic error message generation desired
-   --
-   --  **When NOT to use:**
-   --    - ❌ Simple flag-only constraints → Use Relationship API instead
-   --    - ❌ (Mutually_Exclusive, At_Least_One, etc. are cleaner for flags)
+   --  **Benefits:**
+   --    - ✅ 100% typed - no strings, compile-time checking
+   --    - ✅ Auto-generated error messages
+   --    - ✅ Single unified API for all constraints
    --
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
@@ -826,11 +610,7 @@ private
       --  Custom flags and options
       Custom_Args  : Custom_Args_Record;
 
-      --  Option relationship constraints (FUNC-VAL-003)
-      Relationships : Aclida.CLI.Validation.Relationships.Relationship_Registry :=
-        Aclida.CLI.Validation.Relationships.Create_Registry;
-
-      --  Typed constraint rules (new typed constraint system)
+      --  Typed constraint rules (fully-typed constraint system)
       Typed_Rules : Typed_Rule_Vectors.Vector;
 
       --  Metadata
