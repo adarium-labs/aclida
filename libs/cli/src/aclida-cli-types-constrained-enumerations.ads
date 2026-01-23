@@ -39,11 +39,9 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
-with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Validation.Relationships;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
-with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -190,48 +188,6 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  rules.
    function Value_String (Value : T) return String;
 
-   --  Convenience rename for Root_Command_Access
-   subtype Root_Command_Access is
-     Aclida.CLI.Commands.Root_Command.Root_Command_Access;
-
-   --  Convenience rename for Relationships package (for Target_Array and To_Targets)
-   package Rel renames Aclida.CLI.Validation.Relationships;
-
-   --  Adds a conditional requires-all rule with type-safe enum value.
-   --  If the option has the specified enum value, all targets are required.
-   --
-   --  Example:
-   --    Types.Login_Method_Options.Add_Requires_If_All
-   --      (App, "login-method", Types.Basic,
-   --       Rel.To_Targets ("username", "password"));
-   --
-   procedure Add_Requires_If_All
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Targets      : Rel.Target_Array);
-
-   --  Adds a conditional conflicts rule with type-safe enum value.
-   --  If the option has the specified enum value, the target is forbidden.
-   --
-   --  Example:
-   --    Types.Access_Mode_Options.Add_Conflicts_If
-   --      (App, "mode", Types.Restricted, "admin");
-   --
-   procedure Add_Conflicts_If
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Target       : String);
-
-   --  Adds a conditional requires rule with type-safe enum value.
-   --  If the option has the specified enum value, the target is required.
-   procedure Add_Requires_If
-     (Root         : Root_Command_Access;
-      Option_Name  : String;
-      Option_Value : T;
-      Target       : String);
-
    ---------------------------------------------------------------------------
    --  NEW: Constraint Builder for Type-Safe Constraints
    ---------------------------------------------------------------------------
@@ -280,7 +236,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
 
    --  Type aliases for better readability
    subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
-   subtype String_Type_Array is Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
+   subtype Argument_Access_Array is Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    --  When_Value_Requires: If option=value (typed), then targets must be present.
    --
@@ -291,16 +247,16 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --     Root.Add_Constraint (App,
    --       Login_Method_Options.When_Value_Requires(
    --         Method_Option, Basic,
-   --         [To_String_Type("username"), To_String_Type("password")]));
+   --         [Username_Flag, Password_Flag]));
    --
    --  @param Option_Instance The enum option to check
    --  @param Value The enum value that triggers the requirement
-   --  @param Required_Args Array of argument names (as String_Type) that must be present
+   --  @param Required_Args Array of argument references that must be present
    --  @return A typed rule ready for Add_Constraint
    function When_Value_Requires
      (Option_Instance : Argument_Access;
       Value           : T;
-      Required_Args   : String_Type_Array) return Typed_Rule;
+      Required_Args   : Argument_Access_Array) return Typed_Rule;
 
    --  When_Value_Forbids: If option=value (typed), then targets must NOT be present.
    --
@@ -311,16 +267,16 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --     Root.Add_Constraint (App,
    --       Access_Mode_Options.When_Value_Forbids(
    --         Mode_Option, Restricted,
-   --         [To_String_Type("admin")]));
+   --         [Admin_Flag]));
    --
    --  @param Option_Instance The enum option to check
    --  @param Value The enum value that triggers the restriction
-   --  @param Forbidden_Args Array of argument names (as String_Type) that must NOT be present
+   --  @param Forbidden_Args Array of argument references that must NOT be present
    --  @return A typed rule ready for Add_Constraint
    function When_Value_Forbids
      (Option_Instance : Argument_Access;
       Value           : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Typed Accessors for Constraint System (Internal Use)

@@ -353,6 +353,43 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return new Must_Not_Have_Effect'(Effect);
    end Must_Not_Have;
 
+   ---------------------------------------------------------------------------
+   --  Fully-Typed Effect Functions (Convert Argument_Access to String_Type)
+   ---------------------------------------------------------------------------
+
+   function Must_Have
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is
+      String_Args : String_Type_Array (Required_Arguments'Range);
+   begin
+      for I in Required_Arguments'Range loop
+         String_Args (I) := Args.Get_Name (Required_Arguments (I));
+      end loop;
+      return Must_Have (String_Args);
+   end Must_Have;
+
+   function Must_Have_One
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is
+      String_Args : String_Type_Array (Required_Arguments'Range);
+   begin
+      for I in Required_Arguments'Range loop
+         String_Args (I) := Args.Get_Name (Required_Arguments (I));
+      end loop;
+      return Must_Have_One (String_Args);
+   end Must_Have_One;
+
+   function Must_Not_Have
+     (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is
+      String_Args : String_Type_Array (Forbidden_Arguments'Range);
+   begin
+      for I in Forbidden_Arguments'Range loop
+         String_Args (I) := Args.Get_Name (Forbidden_Arguments (I));
+      end loop;
+      return Must_Not_Have (String_Args);
+   end Must_Not_Have;
+
    function Fail return Effect_Interface_Ref is
    begin
       return new Fail_Effect;

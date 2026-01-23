@@ -310,13 +310,13 @@ begin
    --
    --  This uses the STRONGLY-TYPED HELPER API:
    --  ✅ Compile-time enum value checking (Basic is Login_Method type)
-   --  ✅ No string typos possible
+   --  ✅ Compile-time flag reference checking (no string typos possible!)
    --  ✅ Concise syntax
    --  ✅ Type-safe and ergonomic!
    Root.Add_Constraint (App,
      Types.Login_Method_Options.When_Value_Requires(
        Types.Login_Method_Option, Types.Basic,
-       [To_String_Type("username"), To_String_Type("password")]));
+       [Args.Argument_Access (Username_Flag), Args.Argument_Access (Password_Flag)]));
 
    --  ENUM CONSTRAINT: Access mode restrictions
    --  If --mode=Restricted, forbid --admin flag
@@ -325,20 +325,21 @@ begin
    Root.Add_Constraint (App,
      Types.Access_Mode_Options.When_Value_Forbids(
        Types.Mode_Option, Types.Restricted,
-       [To_String_Type("admin")]));
+       [Args.Argument_Access (Admin_Flag)]));
 
    --  INTEGER CONSTRAINT: Age restriction (ergonomic helper)
    --  If --age < 18, forbid --nightclub access
    --
-   --  This uses the NEW INTEGER HELPER API:
+   --  This uses the FULLY-TYPED INTEGER HELPER API:
    --  ✅ Type-safe: Compiler ensures age value is Age_Range (0..150)
    --  ✅ No string parsing: Direct integer comparison at runtime
    --  ✅ Auto-generated error message
+   --  ✅ Compile-time flag reference checking (no string typos!)
    --  ✅ Concise syntax: No manual Rule/Cond/Eff construction needed
    Root.Add_Constraint (App,
      Types.Age_Options.When_Less_Than_Forbids(
        Types.Age_Option, 18,
-       [To_String_Type("nightclub")]));
+       [Args.Argument_Access (Nightclub_Flag)]));
 
    ---------------------------------------------------------------------------
    --  Run Application

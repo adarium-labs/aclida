@@ -644,7 +644,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function When_Less_Than_Requires
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule
+      Required_Args   : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -659,7 +659,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function When_Less_Than_Forbids
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -674,7 +674,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function When_Greater_Than_Requires
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule
+      Required_Args   : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -689,7 +689,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function When_Greater_Than_Forbids
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -705,7 +705,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Option_Instance : Argument_Access;
       Min_Value       : T;
       Max_Value       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule
+      Required_Args   : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
@@ -721,7 +721,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Option_Instance : Argument_Access;
       Min_Value       : T;
       Max_Value       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;

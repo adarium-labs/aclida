@@ -46,7 +46,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
-with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -262,7 +262,7 @@ package Aclida.CLI.Types.Constrained.Integers is
 
    --  Type aliases for better readability
    subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
-   subtype String_Type_Array is Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
+   subtype Argument_Access_Array is Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    --  When_Less_Than_Requires: If option < threshold, then targets must be present.
    --
@@ -270,16 +270,16 @@ package Aclida.CLI.Types.Constrained.Integers is
    --     Root.Add_Constraint (App,
    --       Age_Options.When_Less_Than_Requires(
    --         Age_Option, 18,
-   --         [To_String_Type("parent-consent")]));
+   --         [Parent_Consent_Flag]));
    --
    --  @param Option_Instance The integer option to check
    --  @param Threshold The threshold value
-   --  @param Required_Args Array of argument names that must be present
+   --  @param Required_Args Array of argument references that must be present
    --  @return A typed rule ready for Add_Constraint
    function When_Less_Than_Requires
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule;
+      Required_Args   : Argument_Access_Array) return Typed_Rule;
 
    --  When_Less_Than_Forbids: If option < threshold, then targets must NOT be present.
    --
@@ -287,37 +287,37 @@ package Aclida.CLI.Types.Constrained.Integers is
    --     Root.Add_Constraint (App,
    --       Age_Options.When_Less_Than_Forbids(
    --         Age_Option, 18,
-   --         [To_String_Type("alcohol")]));
+   --         [Alcohol_Flag]));
    function When_Less_Than_Forbids
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule;
 
    --  When_Greater_Than_Requires: If option > threshold, then targets must be present.
    function When_Greater_Than_Requires
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule;
+      Required_Args   : Argument_Access_Array) return Typed_Rule;
 
    --  When_Greater_Than_Forbids: If option > threshold, then targets must NOT be present.
    function When_Greater_Than_Forbids
      (Option_Instance : Argument_Access;
       Threshold       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule;
 
    --  When_In_Range_Requires: If min <= option <= max, then targets must be present.
    function When_In_Range_Requires
      (Option_Instance : Argument_Access;
       Min_Value       : T;
       Max_Value       : T;
-      Required_Args   : String_Type_Array) return Typed_Rule;
+      Required_Args   : Argument_Access_Array) return Typed_Rule;
 
    --  When_In_Range_Forbids: If min <= option <= max, then targets must NOT be present.
    function When_In_Range_Forbids
      (Option_Instance : Argument_Access;
       Min_Value       : T;
       Max_Value       : T;
-      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Typed Accessors for Constraint System (Internal Use)
