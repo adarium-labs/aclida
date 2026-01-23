@@ -9,6 +9,10 @@ with Ada.Characters.Handling;
 with Ada.Containers;
 with Aclida.Errors;
 with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.Standard_String_Operations;
 
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
@@ -642,5 +646,37 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
         (Option_Instance => Self.Option_Ref,
          Value           => Value);
    end Not_Equals;
+
+   ---------------------------------------------------------------------------
+   --  Strongly-Typed Constraint Helpers
+   ---------------------------------------------------------------------------
+
+   function When_Value_Requires
+     (Option_Instance : Argument_Access;
+      Value           : T;
+      Required_Args   : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      --  Build the rule: if option = value, then required args must be present
+      return Rule
+        (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+         Eff  => Must_Have (Required_Args));
+   end When_Value_Requires;
+
+   function When_Value_Forbids
+     (Option_Instance : Argument_Access;
+      Value           : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      --  Build the rule: if option = value, then forbidden args must NOT be present
+      return Rule
+        (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+         Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Value_Forbids;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

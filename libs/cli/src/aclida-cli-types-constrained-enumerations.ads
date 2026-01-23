@@ -42,6 +42,8 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Relationships;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -271,6 +273,54 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    function Not_Equals
      (Self  : Constraint_Builder;
       Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  NEW: Strongly-Typed Constraint Helpers
+   ---------------------------------------------------------------------------
+
+   --  Type aliases for better readability
+   subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+   subtype String_Type_Array is Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
+
+   --  When_Value_Requires: If option=value (typed), then targets must be present.
+   --
+   --  This is a strongly-typed version of the relationship API's When_Value_Requires.
+   --  The enum value is type-checked at compile time.
+   --
+   --  **Example:**
+   --     Root.Add_Constraint (App,
+   --       Login_Method_Options.When_Value_Requires(
+   --         Method_Option, Basic,
+   --         [To_String_Type("username"), To_String_Type("password")]));
+   --
+   --  @param Option_Instance The enum option to check
+   --  @param Value The enum value that triggers the requirement
+   --  @param Required_Args Array of argument names (as String_Type) that must be present
+   --  @return A typed rule ready for Add_Constraint
+   function When_Value_Requires
+     (Option_Instance : Argument_Access;
+      Value           : T;
+      Required_Args   : String_Type_Array) return Typed_Rule;
+
+   --  When_Value_Forbids: If option=value (typed), then targets must NOT be present.
+   --
+   --  This is a strongly-typed version of the relationship API's When_Value_Forbids.
+   --  The enum value is type-checked at compile time.
+   --
+   --  **Example:**
+   --     Root.Add_Constraint (App,
+   --       Access_Mode_Options.When_Value_Forbids(
+   --         Mode_Option, Restricted,
+   --         [To_String_Type("admin")]));
+   --
+   --  @param Option_Instance The enum option to check
+   --  @param Value The enum value that triggers the restriction
+   --  @param Forbidden_Args Array of argument names (as String_Type) that must NOT be present
+   --  @return A typed rule ready for Add_Constraint
+   function When_Value_Forbids
+     (Option_Instance : Argument_Access;
+      Value           : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule;
 
 private
 
