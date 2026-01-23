@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Effect_Interface
---  
+--
 --  Purpose: Defines the abstract interface for constraint effect evaluation
 --
 --  Responsibilities:

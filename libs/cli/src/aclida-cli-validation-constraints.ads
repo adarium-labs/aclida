@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Constraints
---  
+--
 --  Purpose: Convenience package that re-exports constraint building functions
 --
 --  Responsibilities:
@@ -17,7 +17,7 @@
 --  Design Notes:
 --    This package exists purely for user convenience, allowing:
 --      use Aclida.CLI.Validation.Constraints;
---    
+--
 --    Instead of:
 --      use Aclida.CLI.Validation.Concrete_Conditions;
 --      use Aclida.CLI.Validation.Concrete_Effects;
@@ -52,13 +52,13 @@ package Aclida.CLI.Validation.Constraints is
    ---------------------------------------------------------------------------
 
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
-   
+
    subtype Condition_Interface_Ref is
      Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
-   
+
    subtype Effect_Interface_Ref is
      Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
-   
+
    subtype String_Type_Array is
      Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
 

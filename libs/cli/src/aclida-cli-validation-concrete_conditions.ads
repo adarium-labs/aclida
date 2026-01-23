@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Concrete_Conditions
---  
+--
 --  Purpose: Provides concrete implementations of common condition types
 --
 --  Responsibilities:
@@ -33,7 +33,7 @@ with Aclida.String_Types; use Aclida.String_Types;
 package Aclida.CLI.Validation.Concrete_Conditions is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-   
+
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
    subtype Condition_Interface_Ref is Cond_If.Condition_Interface_Ref;
 

@@ -29,7 +29,7 @@ package body Aclida.CLI.Validation.Typed_Rules is
    begin
       --  Generate a message based on the condition and effect
       --  Format: "Effect_Description when Condition_Description"
-      
+
       --  Special case: if condition is Always, just use effect description
       if Cond = null then
          return Eff_Desc;
