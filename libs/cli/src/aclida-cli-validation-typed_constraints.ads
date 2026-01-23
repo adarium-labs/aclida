@@ -58,6 +58,10 @@ generic
    with function ">=" (Left, Right : T) return Boolean is <>;
    with function "=" (Left, Right : T) return Boolean is <>;
    
+   --  Required operations: Typed value accessors (for constraint evaluation)
+   with function Has_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
+   with function Get_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return T;
+   
 package Aclida.CLI.Validation.Typed_Constraints is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;

@@ -273,6 +273,38 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Get_Value_At;
 
    ---------------------------------------------------------------------------
+   --  Typed Accessors for Constraint System
+   ---------------------------------------------------------------------------
+
+   function Has_Typed_Value (Arg : Argument_Access) return Boolean is
+   begin
+      if Arg.all in Enum_Argument'Class then
+         declare
+            Enum_Arg : Enum_Argument'Class renames
+              Enum_Argument'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
+              or else Value_Vectors.Length (Enum_Arg.Default_Values) > 0;
+         end;
+      elsif Arg.all in Enum_Option'Class then
+         declare
+            Enum_Opt : Enum_Option'Class renames
+              Enum_Option'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
+              or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
+         end;
+      else
+         return False;
+      end if;
+   end Has_Typed_Value;
+
+   function Get_Typed_Value (Arg : Argument_Access) return T is
+   begin
+      return Get_Value (Arg);
+   end Get_Typed_Value;
+
+   ---------------------------------------------------------------------------
    --  Validator Registration
    ---------------------------------------------------------------------------
 
@@ -613,12 +645,14 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Enum_Greater_Or_Equal;
 
    package Enum_Typed_Constraints is new Aclida.CLI.Validation.Typed_Constraints
-     (T      => T,
-      Image  => Image,
-      "<"    => Enum_Less_Than,
-      ">"    => Enum_Greater_Than,
-      "<="   => Enum_Less_Or_Equal,
-      ">="   => Enum_Greater_Or_Equal);
+     (T               => T,
+      Image           => Image,
+      "<"             => Enum_Less_Than,
+      ">"             => Enum_Greater_Than,
+      "<="            => Enum_Less_Or_Equal,
+      ">="            => Enum_Greater_Or_Equal,
+      Has_Typed_Value => Has_Typed_Value,
+      Get_Typed_Value => Get_Typed_Value);
 
    function Constraints
      (Option_Instance : Argument_Access) return Constraint_Builder

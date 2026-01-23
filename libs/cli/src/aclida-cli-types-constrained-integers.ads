@@ -254,6 +254,19 @@ package Aclida.CLI.Types.Constrained.Integers is
       Min_Value : T;
       Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
+   ---------------------------------------------------------------------------
+   --  Typed Accessors for Constraint System (Internal Use)
+   ---------------------------------------------------------------------------
+
+   --  Returns True if the argument has a typed value (for constraint evaluation).
+   --  This is used internally by the constraint system.
+   function Has_Typed_Value (Arg : Argument_Access) return Boolean;
+
+   --  Gets the typed value for constraint evaluation.
+   --  Raises Constraint_Error if the argument doesn't have a value.
+   function Get_Typed_Value (Arg : Argument_Access) return T
+   with Pre => Has_Typed_Value (Arg);
+
 private
 
    --  Maximum number of instance validators
