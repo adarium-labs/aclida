@@ -36,34 +36,16 @@ package body Aclida.CLI.Validation.Typed_Constraints is
        Get_Value  : Cond_If.Argument_Value_Function;
        Result     : out T) return Boolean
    is
-      use type Cond_If.Argument_Value_Function;
-      Option_Name : constant String := Get_Option_Name (Option_Ref);
+      pragma Unreferenced (Is_Present, Get_Value);
    begin
-      if not Is_Present (Option_Name) then
+      --  Check if the option has a typed value using the generic formal accessor
+      if not Has_Typed_Value (Option_Ref) then
          return False;
       end if;
 
-      --  For typed options, we need to access the typed value directly.
-      --  This is a placeholder - will be properly implemented when we
-      --  add constraint builders to option packages.
-      --
-      --  For now, we'll use a workaround: the Get_Value callback should
-      --  return the string representation, which we parse back to T.
-      --  This is not ideal but maintains compatibility during transition.
-
-      if Get_Value /= null then
-         declare
-            Value_Str : constant String := Get_Value (Option_Name);
-         begin
-            --  This won't work generically - we need the actual typed getter
-            --  Will be fixed in Phase 2
-            pragma Compile_Time_Warning
-              (True, "Typed value extraction needs typed accessor");
-            return False;
-         end;
-      end if;
-
-      return False;
+      --  Retrieve the typed value directly using the generic formal accessor
+      Result := Get_Typed_Value (Option_Ref);
+      return True;
    end Try_Get_Value;
 
    ---------------------------------------------------------------------------

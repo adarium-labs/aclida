@@ -322,6 +322,19 @@ package Aclida.CLI.Types.Constrained.Enumerations is
       Value           : T;
       Forbidden_Args  : String_Type_Array) return Typed_Rule;
 
+   ---------------------------------------------------------------------------
+   --  Typed Accessors for Constraint System (Internal Use)
+   ---------------------------------------------------------------------------
+
+   --  Returns True if the argument has a typed value (for constraint evaluation).
+   --  This is used internally by the constraint system.
+   function Has_Typed_Value (Arg : Argument_Access) return Boolean;
+
+   --  Gets the typed value for constraint evaluation.
+   --  Raises Constraint_Error if the argument doesn't have a value.
+   function Get_Typed_Value (Arg : Argument_Access) return T
+   with Pre => Has_Typed_Value (Arg);
+
 private
 
    --  Maximum number of instance validators
