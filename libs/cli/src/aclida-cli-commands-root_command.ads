@@ -280,6 +280,9 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Add a conditional requires: if Option=Value, then Required_Option is needed.
    --
+   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
+   --    Add_Constraint(Root, Type_Options.When_Value_Requires(...))
+   --
    --  Example:
    --    Add_Requires_If (Root, "compress", "gzip", "output");
    --    -- Error: Option '--compress=gzip' requires '--output' to be specified.
@@ -295,6 +298,9 @@ package Aclida.CLI.Commands.Root_Command is
       Required_Option : String);
 
    --  Add a conditional requires-all: if Option=Value, all targets are required.
+   --
+   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
+   --    Add_Constraint(Root, Type_Options.When_Value_Requires(...))
    --
    --  Example:
    --    Add_Requires_If_All (Root, "login-method", "Basic",
@@ -312,6 +318,9 @@ package Aclida.CLI.Commands.Root_Command is
       Targets : Rel.Target_Array);
 
    --  Add a conditional conflicts: if Option=Value, target is forbidden.
+   --
+   --  **DEPRECATED:** Use typed constraint API instead for better type safety:
+   --    Add_Constraint(Root, Type_Options.When_Value_Forbids(...))
    --
    --  Example:
    --    Add_Conflicts_If (Root, "age", "17", "nightclub");
@@ -382,17 +391,41 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Adds a typed constraint rule to the root command.
    --
-   --  This is the new API for adding type-safe constraints. It accepts
-   --  Typed_Rule instances created with the typed constraint builders.
+   --  This is the TYPED CONSTRAINT API for value-based constraints with
+   --  compile-time type checking. It accepts Typed_Rule instances from:
    --
-   --  **Example (typed):**
+   --  1. **Ergonomic helpers** (recommended):
+   --    - Enumerations: When_Value_Requires, When_Value_Forbids
+   --    - Integers: When_Less_Than_Requires/Forbids, When_Greater_Than_*, When_In_Range_*
+   --    - Floats: Same as integers
+   --    - Fixed_Point: Same as integers
+   --    - Modular: Same as integers
+   --
+   --  2. **Constraint builder** (manual):
+   --    - Age_Options.Constraints(Age_Option).Less_Than(18)
+   --    - Login_Options.Constraints(Login_Option).Equals(Basic)
+   --
+   --  **Example (ergonomic helper - recommended):**
+   --    Add_Constraint (Root,
+   --      Age_Options.When_Less_Than_Forbids(
+   --        Age_Option, 18, [To_String_Type("nightclub")]));
+   --    -- Concise, type-safe, auto-generated message!
+   --
+   --  **Example (manual builder):**
    --    use Aclida.CLI.Validation.Constraints;
-   --
    --    Add_Constraint (Root,
    --      Rule (Cond => Present(Age_Option) and
    --                    Age_Options.Constraints(Age_Option).Less_Than(18),
-   --            Eff  => Must_Not_Have(Args("nightclub"))));
-   --    -- Message auto-generated!
+   --            Eff  => Must_Not_Have([To_String_Type("nightclub")])));
+   --
+   --  **When to use:**
+   --    - ✅ Value-based constraints on typed options
+   --    - ✅ Compile-time type safety required
+   --    - ✅ Automatic error message generation desired
+   --
+   --  **When NOT to use:**
+   --    - ❌ Simple flag-only constraints → Use Relationship API instead
+   --    - ❌ (Mutually_Exclusive, At_Least_One, etc. are cleaner for flags)
    --
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
