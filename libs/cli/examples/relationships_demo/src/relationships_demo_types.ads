@@ -68,11 +68,11 @@ package Relationships_Demo_Types is
    --  Mode option for Conflicts_If demo
    --  If --mode=Restricted, then --admin is forbidden
    Mode_Option : Aclida.CLI.Arguments.Argument_Access :=
-     Access_Mode_Options.Create_Option
-       (Long_Name   => To_String_Type ("mode"),
-        Short_Name  => 'm',
-        Description => To_String_Type ("Access mode"),
-        Default     => Normal);
+      Access_Mode_Options.Create_Option
+        (Long_Name   => To_String_Type ("mode"),
+         Short_Name  => 'm',
+         Description => To_String_Type ("Access mode"),
+         Default     => Normal);
 
    --  Age option for custom validator demo
    --  If age < 18, --nightclub is forbidden

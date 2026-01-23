@@ -259,13 +259,19 @@ begin
                           [Ops.To_Unbounded_String ("username"),
                            Ops.To_Unbounded_String ("password")]));
 
-   --  TYPED CONSTRAINT: Same as above but with type-safe enum check
+   --  TYPED CONSTRAINT: Using strongly-typed helper for enum-based requirement
    --  If --login-method=Basic (enum value), require username and password
+   --
+   --  This uses the NEW STRONGLY-TYPED HELPER API:
+   --  - Compile-time enum value checking (Basic is Login_Method type)
+   --  - Concise syntax: no manual Rule/Cond/Eff construction needed
+   --  - Type-safe and ergonomic!
    --
    --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
    Root.Add_Constraint (App,
-     Rule (Cond => Types.Login_Method_Options.Constraints(Types.Login_Method_Option).Equals(Types.Basic),
-           Eff  => Must_Have([To_String_Type("username"), To_String_Type("password")])));
+     Types.Login_Method_Options.When_Value_Requires(
+       Types.Login_Method_Option, Types.Basic,
+       [To_String_Type("username"), To_String_Type("password")]));
 
    --  VALUE-BASED: When_Value_Forbids (OLD API - for comparison)
    --  If --mode=Restricted, forbid --admin
@@ -273,13 +279,17 @@ begin
      When_Value_Forbids ("mode", "Restricted",
                          [Ops.To_Unbounded_String ("admin")]));
 
-   --  TYPED CONSTRAINT: Same as above but with type-safe enum check
+   --  TYPED CONSTRAINT: Using strongly-typed helper for enum-based restriction
    --  If --mode=Restricted (enum value), forbid admin flag
+   --
+   --  This demonstrates the ergonomic helper API - much cleaner than manual
+   --  Rule construction!
    --
    --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
    Root.Add_Constraint (App,
-     Rule (Cond => Types.Access_Mode_Options.Constraints(Types.Mode_Option).Equals(Types.Restricted),
-           Eff  => Must_Not_Have([To_String_Type("admin")])));
+     Types.Access_Mode_Options.When_Value_Forbids(
+       Types.Mode_Option, Types.Restricted,
+       [To_String_Type("admin")]));
 
    --  TYPED CONSTRAINT: Age Restriction (demonstrates new typed constraints!)
    --  If --age < 18 and --nightclub is set, violation
