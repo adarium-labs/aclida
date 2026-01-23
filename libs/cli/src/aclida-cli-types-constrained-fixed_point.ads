@@ -40,6 +40,8 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.String_Types; use Aclida.String_Types;
 
 generic
@@ -228,6 +230,45 @@ package Aclida.CLI.Types.Constrained.Fixed_Point is
      (Self      : Constraint_Builder;
       Min_Value : T;
       Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Strongly-Typed Constraint Helpers
+   ---------------------------------------------------------------------------
+
+   subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+   subtype String_Type_Array is Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
+
+   function When_Less_Than_Requires
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule;
+
+   function When_Less_Than_Forbids
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+
+   function When_Greater_Than_Requires
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule;
+
+   function When_Greater_Than_Forbids
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule;
+
+   function When_In_Range_Requires
+     (Option_Instance : Argument_Access;
+      Min_Value       : T;
+      Max_Value       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule;
+
+   function When_In_Range_Forbids
+     (Option_Instance : Argument_Access;
+      Min_Value       : T;
+      Max_Value       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Typed Accessors for Constraint System (Internal Use)
