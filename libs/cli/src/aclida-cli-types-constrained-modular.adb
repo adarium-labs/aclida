@@ -8,6 +8,9 @@
 with Ada.Containers;
 with Aclida.Errors;
 with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
 
 package body Aclida.CLI.Types.Constrained.Modular is
 
@@ -633,5 +636,101 @@ package body Aclida.CLI.Types.Constrained.Modular is
          Min_Value       => Min_Value,
          Max_Value       => Max_Value);
    end In_Range;
+
+   ---------------------------------------------------------------------------
+   --  Strongly-Typed Constraint Helpers Implementation
+   ---------------------------------------------------------------------------
+
+   function When_Less_Than_Requires
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).Less_Than (Threshold),
+         Eff  => Must_Have (Required_Args));
+   end When_Less_Than_Requires;
+
+   function When_Less_Than_Forbids
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).Less_Than (Threshold),
+         Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Less_Than_Forbids;
+
+   function When_Greater_Than_Requires
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).Greater_Than (Threshold),
+         Eff  => Must_Have (Required_Args));
+   end When_Greater_Than_Requires;
+
+   function When_Greater_Than_Forbids
+     (Option_Instance : Argument_Access;
+      Threshold       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).Greater_Than (Threshold),
+         Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Greater_Than_Forbids;
+
+   function When_In_Range_Requires
+     (Option_Instance : Argument_Access;
+      Min_Value       : T;
+      Max_Value       : T;
+      Required_Args   : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+         Eff  => Must_Have (Required_Args));
+   end When_In_Range_Requires;
+
+   function When_In_Range_Forbids
+     (Option_Instance : Argument_Access;
+      Min_Value       : T;
+      Max_Value       : T;
+      Forbidden_Args  : String_Type_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return Rule
+        (Cond => Present (Option_Instance) and
+                 Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+         Eff  => Must_Not_Have (Forbidden_Args));
+   end When_In_Range_Forbids;
 
 end Aclida.CLI.Types.Constrained.Modular;
