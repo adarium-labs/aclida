@@ -1,87 +1,33 @@
-# Relationships Demo - Constraint System Examples
+# Relationships Demo - Type-Safe Constraint System
 
-This directory contains examples demonstrating the **NEW DECLARATIVE CONSTRAINT SYSTEM** for inter-argument validation in Aclida CLI applications.
+This example demonstrates inter-argument validation using Aclida's **two-level constraint API**.
 
 ## Overview
 
-The new constraint system allows you to express complex relationships between command-line arguments declaratively:
+The Aclida CLI framework provides two complementary APIs for constraint validation:
 
-- **Mutual exclusion**: Arguments that cannot be used together
-- **Dependencies**: Arguments that require other arguments
-- **Conditional constraints**: Requirements based on argument values
-- **Complex logic**: Boolean combinations (AND/OR/NOT), comparisons, cardinality
-- **Declarative rules**: Replace custom validators with one-line constraints!
+### 1. **Relationship API** (for flag-only constraints)
+Simple pattern helpers for common flag relationships:
+- `Mutually_Exclusive` - Only one flag from a set
+- `At_Least_One` - At least one flag required
+- `Co_Occurring` - All or none
+- `Requires` - One flag requires another
+- `Conflicts` - Two flags cannot coexist
+
+### 2. **Typed Constraint API** (for value-based constraints)
+Type-safe constraints on option values:
+- ✅ **Compile-time type checking** - No string typos
+- ✅ **Automatic error messages** - Generated from constraints
+- ✅ **Ergonomic helpers** - Concise syntax
+- ✅ **Runtime efficiency** - No string parsing
 
 ## Files
 
-### Basic Example (New API)
-- **`relationships_demo.adb`** - Demonstrates all constraint types using the new declarative API
-- **`relationships_demo_validators.adb`** - DEPRECATED (kept for reference)
+- **`relationships_demo.adb`** - Main example showcasing both APIs
 - **`relationships_demo_handler.adb`** - Command handler
-- **`relationships_demo_types.ads`** - Type definitions
+- **`relationships_demo_types.ads`** - Typed option definitions
 
-### Advanced Example (New API)
-- **`relationships_demo_advanced.adb`** - Showcases advanced capabilities (numeric comparisons, cardinality, etc.)
-
-## The New Declarative API
-
-The new declarative constraint API provides both simple pattern helpers and powerful compositional rules:
-
-```ada
-use Aclida.CLI.Validation.Relationships;
-
--- Simple patterns (same as before, but more flexible)
-Add (Constraints, Mutually_Exclusive ([To_Unbounded ("verbose"),
-                                       To_Unbounded ("quiet")]));
-
--- Complex boolean conditions
-Add (Constraints,
-  Rule (Cond => Equals ("db-host", "prod") and Present ("ssl-enabled"),
-        Eff  => Must_Have ([To_Unbounded ("ssl-cert"),
-                            To_Unbounded ("ssl-key")]) and
-                Must_Not_Have ([To_Unbounded ("debug")]),
-        Message => "Production SSL requires certificates and forbids debug"));
-
--- Numeric comparisons
-Add (Constraints,
-  Rule (Cond => Greater_Than ("level", "6"),
-        Eff  => Must_Have ([To_Unbounded ("output-file")]),
-        Message => "High compression requires output file"));
-
--- Set membership
-Add (Constraints,
-  Rule (Cond => In_Set ("format", [To_Unbounded ("json"),
-                                   To_Unbounded ("xml"),
-                                   To_Unbounded ("yaml")]),
-        Eff  => Must_Have ([To_Unbounded ("schema")]),
-        Message => "Structured formats require schema"));
-
--- Cardinality constraints
-Add (Constraints,
-  Rule (Cond => At_Least_N_Present (Input_Files, 3),
-        Eff  => Must_Have ([To_Unbounded ("merge-mode")]),
-        Message => "3+ inputs require merge mode"));
-
--- Fluent API
-Add (Constraints,
-  Requires ("rollback", "snapshot-id")
-    .With_Id ("rollback-safety")
-    .With_Message ("Rollback requires snapshot ID")
-    .As_Warning);
-```
-
-**Advantages:**
-- ✅ Full boolean logic (AND/OR/NOT)
-- ✅ Numeric comparisons (<, >, <=, >=, =, ≠)
-- ✅ Set membership checks (∈, ∉)
-- ✅ Cardinality constraints (at_least_n, at_most_n, exactly_n)
-- ✅ Composite effects (multiple requirements AND forbiddens)
-- ✅ Fluent API for customization
-- ✅ Type-safe and composable
-
-## Running the Examples
-
-### Basic Demo (New API)
+## Running the Example
 
 ```bash
 cd libs/cli/examples/relationships_demo
@@ -91,250 +37,187 @@ alr build
 # Valid usage
 ./bin/relationships_demo --verbose --from-file
 
-# Test constraints
-./bin/relationships_demo --verbose --quiet --from-file           # ERROR: mutex
+# Test various constraints
+./bin/relationships_demo --verbose --quiet --from-file           # ERROR: mutually exclusive
 ./bin/relationships_demo --encrypt --from-file                   # ERROR: needs --sign
-./bin/relationships_demo --compress --from-file                  # ERROR: needs --output
-./bin/relationships_demo --login-method=Basic --from-file        # ERROR: needs creds
-./bin/relationships_demo --age=15 --nightclub --from-file        # ERROR: age check
+./bin/relationships_demo --login-method=basic --from-file        # ERROR: needs credentials
+./bin/relationships_demo --age=15 --nightclub --from-file        # ERROR: age < 18
+./bin/relationships_demo --mode=restricted --admin --from-file   # ERROR: admin forbidden
 ```
 
-### Advanced Demo (New API)
+## API Examples
 
-```bash
-cd libs/cli/examples/relationships_demo
-alr build
-./bin/relationships_demo_advanced --help
-
-# Valid usage
-./bin/relationships_demo_advanced --format=text --output-file=out.txt
-
-# Test advanced constraints
-./bin/relationships_demo_advanced --db-host=prod --ssl-enabled   # ERROR: needs SSL certs
-./bin/relationships_demo_advanced --compress --level=8           # ERROR: needs output
-./bin/relationships_demo_advanced --format=json                  # ERROR: needs schema
-./bin/relationships_demo_advanced --production --debug           # ERROR: prod forbids debug
-```
-
-## Constraint Types Demonstrated
-
-### 1. Mutual Exclusion
-Only one of a set of arguments can be present.
+### Flag-Only Constraints (Relationship API)
 
 ```ada
 use Aclida.CLI.Validation.Relationships;
 
+-- Mutually exclusive flags
 Root.Add_Constraint (App,
-  Mutually_Exclusive ([To_Unbounded ("verbose"),
-                       To_Unbounded ("quiet")]));
-```
+  Mutually_Exclusive ([To_Unbounded_String ("verbose"),
+                       To_Unbounded_String ("quiet")]));
 
-### 2. At Least One Required
-At least one of a set of arguments must be present.
-
-```ada
-use Aclida.CLI.Validation.Relationships;
-
+-- Require at least one
 Root.Add_Constraint (App,
-  At_Least_One ([To_Unbounded ("from-file"),
-                 To_Unbounded ("from-stdin")]));
-```
+  At_Least_One ([To_Unbounded_String ("from-file"),
+                 To_Unbounded_String ("from-stdin")]));
 
-### 3. Co-Occurring
-All or none of a set must be present.
-
-```ada
+-- Co-occurring (all or none)
 Root.Add_Constraint (App,
-  Co_Occurring ([To_Unbounded ("encrypt"),
-                 To_Unbounded ("sign")]));
-```
+  Co_Occurring ([To_Unbounded_String ("encrypt"),
+                 To_Unbounded_String ("sign")]));
 
-### 4. Requires
-One argument requires another.
-
-```ada
+-- One requires another
 Root.Add_Constraint (App,
   Requires ("compress", "output-file"));
-```
 
-### 5. Conflicts
-Two arguments conflict (bidirectional).
-
-```ada
+-- Conflicts
 Root.Add_Constraint (App,
   Conflicts ("json", "xml"));
 ```
 
-### 6. Value-Based Requirements
-Require arguments based on another argument's value.
+### Value-Based Constraints (Typed API)
+
+First, define typed options:
 
 ```ada
+-- In your types package
+type Login_Method is (None, Basic, Bearer, OAuth);
+package Login_Method_Options is new Enumerations (T => Login_Method);
+
+Login_Method_Option : Argument_Access := Login_Method_Options.Create_Option
+  (Long_Name   => To_String_Type ("login-method"),
+   Short_Name  => 'l',
+   Description => To_String_Type ("Authentication method"),
+   Default     => None);
+```
+
+Then use the typed constraint helpers:
+
+```ada
+-- Enum constraint: If login-method=Basic, require username and password
 Root.Add_Constraint (App,
-  When_Value_Requires ("login-method", "basic",
-                       [To_Unbounded ("username"),
-                        To_Unbounded ("password")]));
-```
+  Login_Method_Options.When_Value_Requires(
+    Login_Method_Option, Basic,
+    [To_String_Type("username"), To_String_Type("password")]));
 
-### 7. Declarative Rules (Replaces Custom Validators!)
-
-The most powerful feature: express complex validation logic declaratively!
-
-**Example - Age Restriction:**
-```ada
--- OLD WAY: ~30 lines of custom validator code
--- NEW WAY: One declarative constraint!
-
+-- Integer constraint: If age < 18, forbid nightclub
 Root.Add_Constraint (App,
-  Rule (Cond    => Present ("age") and 
-                   Less_Than ("age", "18") and
-                   Present ("nightclub"),
-        Eff     => Fail,
-        Message => "--nightclub requires age >= 18"));
+  Age_Options.When_Less_Than_Forbids(
+    Age_Option, 18,
+    [To_String_Type("nightclub")]));
+
+-- Float constraint: If temperature > 100.0, require cooling
+Root.Add_Constraint (App,
+  Temp_Options.When_Greater_Than_Requires(
+    Temp_Option, 100.0,
+    [To_String_Type("cooling-system")]));
 ```
 
-### 8. Complex Conditions
+## Available Typed Helpers
 
-**Boolean combinations:**
+### For Enumerations
+- `When_Value_Requires(Option, Value, Required_Args)`
+- `When_Value_Forbids(Option, Value, Forbidden_Args)`
+
+### For Numeric Types (Integer, Float, Fixed_Point, Modular)
+- `When_Less_Than_Requires(Option, Threshold, Required_Args)`
+- `When_Less_Than_Forbids(Option, Threshold, Forbidden_Args)`
+- `When_Greater_Than_Requires(Option, Threshold, Required_Args)`
+- `When_Greater_Than_Forbids(Option, Threshold, Forbidden_Args)`
+- `When_In_Range_Requires(Option, Min, Max, Required_Args)`
+- `When_In_Range_Forbids(Option, Min, Max, Forbidden_Args)`
+
+## Constraints Demonstrated
+
+| Constraint | Type | Description |
+|-----------|------|-------------|
+| `--verbose` XOR `--quiet` | Flag | Mutually exclusive |
+| `--from-file` OR `--from-stdin` | Flag | At least one required |
+| `--encrypt` IFF `--sign` | Flag | Co-occurring (both or neither) |
+| `--compress` → `--output-file` | Flag | Requires |
+| `--json` ⊥ `--xml` | Flag | Conflicts |
+| `login-method=Basic` → `username ∧ password` | Enum | Value-based requirement |
+| `mode=Restricted` → `¬admin` | Enum | Value-based restriction |
+| `age < 18` → `¬nightclub` | Integer | Numeric constraint |
+
+## Benefits of Typed Constraints
+
+### Compile-Time Safety
 ```ada
-Add (Constraints,
-  Rule (Cond => Present ("age") and Less_Than ("age", "18") and
-                Present ("nightclub"),
-        Eff  => Fail,
-        Message => "Nightclub requires age >= 18"));
+-- ❌ Old API: String-based (typos not caught)
+When_Value_Requires("login-method", "Basix", ...)  -- Typo!
+
+-- ✅ New API: Type-checked
+Login_Method_Options.When_Value_Requires(
+  Login_Method_Option, Basix, ...)  -- Compile error: Basix not in Login_Method
 ```
 
-**Numeric comparisons:**
+### Automatic Error Messages
 ```ada
-Add (Constraints,
-  Rule (Cond => Greater_Than ("level", "6"),
-        Eff  => Must_Have ([To_Unbounded ("output-file")]),
-        Message => "High compression needs output file"));
+-- ❌ Old API: Manual message
+Rule (Cond => Present("age") and Less_Than("age", "18"),
+      Eff  => Must_Not_Have(["nightclub"]),
+      Message => "Nightclub requires age >= 18")  -- Manually written
+
+-- ✅ New API: Auto-generated
+Age_Options.When_Less_Than_Forbids(Age_Option, 18, ["nightclub"])
+-- Generates: "Forbidden option --nightclub is not allowed [when age < 18]"
 ```
 
-**Set membership:**
+### Concise Syntax
 ```ada
-Add (Constraints,
-  Rule (Cond => In_Set ("format", Structured_Formats),
-        Eff  => Must_Have ([To_Unbounded ("schema")]),
-        Message => "Structured formats need schema"));
+-- ❌ Old API: Verbose
+Root.Add_Constraint (App,
+  Rule (Cond => Present(Age_Option) and
+                Age_Options.Constraints(Age_Option).Less_Than(18) and
+                Present(Nightclub_Flag),
+        Eff  => Fail));
+
+-- ✅ New API: Concise
+Root.Add_Constraint (App,
+  Age_Options.When_Less_Than_Forbids(Age_Option, 18, ["nightclub"]));
 ```
 
-**Cardinality:**
-```ada
-Add (Constraints,
-  Rule (Cond => At_Least_N_Present (Input_Files, 3),
-        Eff  => Must_Have ([To_Unbounded ("merge-mode")]),
-        Message => "3+ files need merge mode"));
+## Architecture Highlights
+
+### Type Flow
+```
+User Code (compile-time)
+   ↓
+Type-Safe API: Age_Options.When_Less_Than_Forbids(Age, 18, ["nightclub"])
+   ↓
+Typed Constraint: Stores comparison + typed value
+   ↓
+Polymorphic Storage: Condition_Interface_Ref
+   ↓
+Runtime Evaluation:
+   1. Extract typed value from option
+   2. Perform typed comparison
+   3. Evaluate effect if condition true
+   ↓
+Result: Pass/Fail + Error Messages
 ```
 
-**Composite effects:**
-```ada
-Add (Constraints,
-  Rule (Cond => Present ("production"),
-        Eff  => Must_Have ([To_Unbounded ("config")]) and
-                Must_Not_Have ([To_Unbounded ("debug")]),
-        Message => "Production requires config, forbids debug"));
-```
+### Design Philosophy
+- **Use the right tool**: Relationship API for flags, Typed API for values
+- **Type safety first**: Catch errors at compile time
+- **Ergonomic**: Minimal boilerplate
+- **Automatic**: Generate error messages from constraints
+- **Consistent**: Same patterns across all numeric types
 
-## Power of Declarative Constraints
+## When to Use Which API
 
-### Replacing Custom Validators
-
-Custom validators are rarely needed with the new API! Here's a dramatic example:
-
-**OLD APPROACH (Custom Validator - ~30 lines):**
-```ada
-procedure Age_Check
-  (Is_Present : not null Argument_Present_Function;
-   Get_Value  : Argument_Value_Function;
-   Result     : in out Aggregate_Result)
-is
-   Age_Str : constant String := Get_Value ("age");
-   Age     : Natural;
-begin
-   if Age_Str'Length > 0 and then Is_Present ("nightclub") then
-      Age := Natural'Value (Age_Str);
-      if Age < 18 then
-         Add_Error (Result, "--nightclub requires age >= 18");
-      end if;
-   end if;
-exception
-   when Constraint_Error => null;
-end Age_Check;
-
-Root.Add_Custom_Validator (App, Age_Check'Access);
-```
-
-**NEW APPROACH (Declarative Constraint - 1 line!):**
-```ada
-use Aclida.CLI.Validation.Relationships;
-
-Add (Constraints,
-  Rule (Cond    => Present ("age") and 
-                   Less_Than ("age", "18") and
-                   Present ("nightclub"),
-        Eff     => Fail,
-        Message => "--nightclub requires age >= 18"));
-```
-
-### Advantages of Declarative Constraints
-
-1. **Concise**: 30 lines → 1 line
-2. **Declarative**: Express what you want, not how to check it
-3. **Type-safe**: Compile-time structure guarantees
-4. **Composable**: Easy to combine conditions with AND/OR/NOT
-5. **Maintainable**: Easier to understand and modify
-6. **Powerful**: Numeric comparisons, set membership, cardinality
-
-## Architecture
-
-### Formal Foundation
-
-The constraint system is based on formal specification (see `existing/argument-constraints-feature/`):
-
-1. **Condition Language (L_C)**: Boolean expressions over argument state
-   - Atomic: present(a), absent(a), val(a) = v, val(a) ∈ S, val(a) < n
-   - Composite: c₁ ∧ c₂, c₁ ∨ c₂, ¬c
-
-2. **Effect Language (L_E)**: Required actions
-   - require({a₁,...,aₙ}): All must be present
-   - require_any({a₁,...,aₙ}): At least one must be present
-   - forbid({a₁,...,aₙ}): All must NOT be present
-
-3. **Rules**: Implication semantics
-   - r = (condition, effect, message)
-   - Semantics: condition → effect
-   - Violation: condition is true AND effect is not satisfied
-
-### Implementation
-
-The new implementation uses **Idea 5 (Hybrid approach)**:
-
-- **AST representation**: Conditions and effects are tree structures
-- **Pattern helpers**: Common patterns compiled to optimized AST
-- **Evaluation engine**: O(n·m) where n = # rules, m = # arguments
-- **No dynamic allocation during validation**: All nodes allocated upfront
-
-## Future Enhancements
-
-The architecture supports:
-
-- **Static analysis**: Detect contradictions at compile time
-- **Rule introspection**: Generate documentation from rules
-- **Explanation mode**: "Why did this constraint fail?"
-- **Warning vs Error**: Distinguish severity levels
-- **Rule priorities**: Control evaluation order
-- **SAT solver integration**: Complex consistency checks
-
-## References
-
-- **Formal specification**: `existing/argument-constraints-feature/formal-specification-argument-constraints.md`
-- **Design rationale**: `existing/argument-constraints-feature/possible-solution-argument-constraints.md`
-- **New API examples**: `existing/argument-constraints-feature/new-api-examples.md`
-- **Implementation**: `libs/cli/src/aclida-cli-validation-relationships.{ads,adb}`
+| Use Case | API | Example |
+|----------|-----|---------|
+| Flag presence rules | Relationship | `Mutually_Exclusive(["verbose", "quiet"])` |
+| Enum value constraints | Typed | `Login_Options.When_Value_Requires(...)` |
+| Integer comparisons | Typed | `Age_Options.When_Less_Than_Forbids(...)` |
+| Float ranges | Typed | `Temp_Options.When_In_Range_Requires(...)` |
+| Complex boolean logic | Manual | `Rule(Cond => A and (B or not C), ...)` |
 
 ## Support
 
-For questions or issues:
-- GitHub Issues: https://github.com/aclida/aclida
-- Documentation: https://aclida.dev/docs
+- **GitHub**: https://github.com/aclida/aclida
+- **Documentation**: https://aclida.dev/docs
+- **Issues**: https://github.com/aclida/aclida/issues
