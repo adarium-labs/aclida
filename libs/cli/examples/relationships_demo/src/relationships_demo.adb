@@ -1,8 +1,44 @@
 -------------------------------------------------------------------------------
---  Relationships Demo Example - Inter-Argument Validation with NEW API
+--  Relationships Demo - Type-Safe Constraint Validation
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: MIT OR Apache-2.0
+-------------------------------------------------------------------------------
+--
+--  This example demonstrates inter-argument validation using TWO APIS:
+--
+--  1. RELATIONSHIP API (for flag-only constraints)
+--     ✅ Pattern helpers: Mutually_Exclusive, At_Least_One, Co_Occurring
+--     ✅ Simple rules: Requires, Conflicts
+--     ✅ Best for: Presence-based constraints between flags
+--
+--  2. TYPED CONSTRAINT API (for value-based constraints)
+--     ✅ Compile-time type checking for option values
+--     ✅ Ergonomic helpers: When_Value_Requires, When_Less_Than_Forbids
+--     ✅ Numeric comparisons: <, >, <=, >=, =, ≠
+--     ✅ Automatic error message generation
+--     ✅ No string parsing at runtime
+--
+--  CONSTRAINTS DEMONSTRATED:
+--    - Mutually_Exclusive: --verbose XOR --quiet
+--    - At_Least_One: --from-file OR --from-stdin required
+--    - Co_Occurring: --encrypt IFF --sign (both or neither)
+--    - Requires: --compress → --output-file
+--    - Conflicts: --json ⊥ --xml
+--    - When_Value_Requires: login-method=Basic → username ∧ password
+--    - When_Value_Forbids: mode=Restricted → ¬admin
+--    - When_Less_Than_Forbids: age < 18 → ¬nightclub
+--
+--  USAGE EXAMPLES:
+--    ✅ relationships_demo --verbose --from-file
+--    ❌ relationships_demo --verbose --quiet --from-file
+--    ❌ relationships_demo --json --xml --from-file
+--    ❌ relationships_demo --encrypt --from-file
+--    ❌ relationships_demo --compress --from-file
+--    ❌ relationships_demo --login-method=basic --from-file
+--    ❌ relationships_demo --mode=restricted --admin --from-file
+--    ❌ relationships_demo --age=15 --nightclub --from-file
+--
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates ALL types of RELATIONSHIP VALIDATION using the
@@ -44,7 +80,6 @@ with Aclida.String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Relationships;
-with Aclida.CLI.Validation.Constraints;
 with Aclida.Standard_String_Operations;
 with Relationships_Demo_Handler;
 with Relationships_Demo_Types;
@@ -59,8 +94,7 @@ procedure Relationships_Demo is
    package Ops renames Aclida.Standard_String_Operations;
 
    use Aclida.String_Types;
-   use Rel;  -- Import relationship constraint API
-   use Aclida.CLI.Validation.Constraints;  -- Import typed constraint API
+   use Rel;  -- Import relationship constraint API (for flag-only constraints)
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -221,8 +255,25 @@ begin
    Root.Add_Option (App, Types.Age_Option);
 
    ---------------------------------------------------------------------------
-   --  Define Constraints Using NEW DECLARATIVE API
+   --  Define Constraints Using Typed Constraint API
    ---------------------------------------------------------------------------
+   --
+   --  The framework provides TWO constraint APIs:
+   --
+   --  1. RELATIONSHIP API (for flag-only constraints)
+   --     - Use: Mutually_Exclusive, At_Least_One, Co_Occurring, etc.
+   --     - Best for: Simple presence-based constraints between flags
+   --     - Example: Mutually_Exclusive(["verbose", "quiet"])
+   --
+   --  2. TYPED CONSTRAINT API (for value-based constraints)
+   --     - Use: When_Value_Requires, When_Less_Than_Forbids, etc.
+   --     - Best for: Constraints involving typed option values
+   --     - Example: Age_Options.When_Less_Than_Forbids(Age, 18, ["alcohol"])
+   --     - Benefits: Compile-time type checking, automatic error messages
+   --
+   ---------------------------------------------------------------------------
+
+   --  === FLAG-ONLY CONSTRAINTS (using Relationship API) ===
 
    --  PATTERN: Mutually Exclusive
    --  Only one of --verbose or --quiet can be specified
@@ -252,65 +303,38 @@ begin
    Root.Add_Constraint (App,
      Requires ("compress", "output-file"));
 
-   --  VALUE-BASED: When_Value_Requires (OLD API - for comparison)
-   --  If --login-method=Basic, require both --username AND --password
-   Root.Add_Constraint (App,
-     When_Value_Requires ("login-method", "Basic",
-                          [Ops.To_Unbounded_String ("username"),
-                           Ops.To_Unbounded_String ("password")]));
+   --  === VALUE-BASED CONSTRAINTS (using Typed Constraint API) ===
 
-   --  TYPED CONSTRAINT: Using strongly-typed helper for enum-based requirement
-   --  If --login-method=Basic (enum value), require username and password
+   --  ENUM CONSTRAINT: Login method requirements
+   --  If --login-method=Basic, require both --username AND --password
    --
-   --  This uses the NEW STRONGLY-TYPED HELPER API:
-   --  - Compile-time enum value checking (Basic is Login_Method type)
-   --  - Concise syntax: no manual Rule/Cond/Eff construction needed
-   --  - Type-safe and ergonomic!
-   --
-   --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
+   --  This uses the STRONGLY-TYPED HELPER API:
+   --  ✅ Compile-time enum value checking (Basic is Login_Method type)
+   --  ✅ No string typos possible
+   --  ✅ Concise syntax
+   --  ✅ Type-safe and ergonomic!
    Root.Add_Constraint (App,
      Types.Login_Method_Options.When_Value_Requires(
        Types.Login_Method_Option, Types.Basic,
        [To_String_Type("username"), To_String_Type("password")]));
 
-   --  VALUE-BASED: When_Value_Forbids (OLD API - for comparison)
-   --  If --mode=Restricted, forbid --admin
-   Root.Add_Constraint (App,
-     When_Value_Forbids ("mode", "Restricted",
-                         [Ops.To_Unbounded_String ("admin")]));
-
-   --  TYPED CONSTRAINT: Using strongly-typed helper for enum-based restriction
-   --  If --mode=Restricted (enum value), forbid admin flag
+   --  ENUM CONSTRAINT: Access mode restrictions
+   --  If --mode=Restricted, forbid --admin flag
    --
-   --  This demonstrates the ergonomic helper API - much cleaner than manual
-   --  Rule construction!
-   --
-   --  NOTE: Same Phase 6 limitation - value extraction not yet implemented.
+   --  Demonstrates the ergonomic helper API for enum-based restrictions
    Root.Add_Constraint (App,
      Types.Access_Mode_Options.When_Value_Forbids(
        Types.Mode_Option, Types.Restricted,
        [To_String_Type("admin")]));
 
-   --  TYPED CONSTRAINT: Age Restriction using MANUAL BUILDER (old way)
-   --  If --age < 18 and --nightclub is set, violation
+   --  INTEGER CONSTRAINT: Age restriction (ergonomic helper)
+   --  If --age < 18, forbid --nightclub access
    --
-   --  This demonstrates the lower-level constraint builder API:
-   Root.Add_Constraint (App,
-     Rule (Cond => Present(Types.Age_Option) and
-                   Types.Age_Options.Constraints(Types.Age_Option).Less_Than(18) and
-                   Present(Args.Argument_Access(Nightclub_Flag)),
-           Eff  => Fail));
-
-   --  TYPED CONSTRAINT: Age Restriction using NEW HELPER (ergonomic way!)
-   --  If --age < 18, forbid --nightclub
-   --
-   --  This uses the NEW STRONGLY-TYPED HELPER API:
-   --  - Type-safe: Compiler ensures age value is Age_Range (0..150)
-   --  - No string parsing: Direct integer comparison
-   --  - Auto-generated message: Describes the constraint violation
-   --  - Concise syntax: No manual Rule/Cond/Eff construction needed
-   --
-   --  This is much cleaner than the manual builder above!
+   --  This uses the NEW INTEGER HELPER API:
+   --  ✅ Type-safe: Compiler ensures age value is Age_Range (0..150)
+   --  ✅ No string parsing: Direct integer comparison at runtime
+   --  ✅ Auto-generated error message
+   --  ✅ Concise syntax: No manual Rule/Cond/Eff construction needed
    Root.Add_Constraint (App,
      Types.Age_Options.When_Less_Than_Forbids(
        Types.Age_Option, 18,
