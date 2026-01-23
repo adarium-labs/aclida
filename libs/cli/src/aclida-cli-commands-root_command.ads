@@ -193,6 +193,24 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
    --  Option Relationship Constraints (FUNC-VAL-003)
    ---------------------------------------------------------------------------
+   --
+   --  CONSTRAINT SYSTEM OVERVIEW:
+   --
+   --  Aclida provides TWO complementary constraint APIs:
+   --
+   --  1. **Relationship API** (string-based, below + Add_Constraint(Constraint_Rule))
+   --     - Best for: Flag-only constraints, complex boolean logic
+   --     - Examples: Add_Mutually_Exclusive, Add_Requires, Mutually_Exclusive()
+   --     - Trade-off: No compile-time type checking, but flexible
+   --
+   --  2. **Typed Constraint API** (Add_Constraint(Typed_Rule))
+   --     - Best for: Value-based constraints on typed options
+   --     - Examples: When_Value_Requires, When_Less_Than_Forbids
+   --     - Trade-off: Requires typed options, but compile-time safe
+   --
+   --  Both APIs work together! Use the right tool for each constraint.
+   --
+   ---------------------------------------------------------------------------
 
    --  Add a mutually exclusive constraint between two options.
    --  If both options are present, validation will fail.
@@ -354,29 +372,38 @@ package Aclida.CLI.Commands.Root_Command is
       Validator : Rel.Custom_Validator_Function);
 
    ---------------------------------------------------------------------------
-   --  New Constraint API - Declarative Constraint Rules
+   --  Constraint API Level 1: Relationship API (String-Based Declarative)
    ---------------------------------------------------------------------------
    --
-   --  The new constraint system provides powerful declarative constraints with:
+   --  The Relationship API provides powerful string-based declarative constraints:
+   --    - Pattern helpers: Mutually_Exclusive, At_Least_One, Co_Occurring
    --    - Complex boolean logic (AND/OR/NOT)
-   --    - Value comparisons (<, >, <=, >=, =, ≠, ∈)
+   --    - String value comparisons (<, >, <=, >=, =, ≠, ∈)
    --    - Cardinality constraints (at_least_n, at_most_n, exactly_n)
    --    - Composite effects (multiple requirements + forbiddens)
    --    - Fluent API for customization
    --
+   --  **Best for:**
+   --    ✅ Flag-only constraints (presence/absence)
+   --    ✅ Complex boolean logic
+   --    ✅ When compile-time type checking is not needed
+   --
    --  See Aclida.CLI.Validation.Relationships for condition/effect builders
    ---------------------------------------------------------------------------
 
-   --  Add a constraint rule to the root command.
+   --  Add a declarative constraint rule to the root command.
    --
-   --  Example (simple):
+   --  This is the RELATIONSHIP API (string-based declarative constraints).
+   --  Best for flag-only constraints and complex boolean logic.
+   --
+   --  Example (pattern helper):
    --    use Aclida.CLI.Validation.Relationships;
    --    Add_Constraint (Root, Mutually_Exclusive ([
    --        To_Unbounded ("verbose"),
    --        To_Unbounded ("quiet")
    --    ]));
    --
-   --  Example (complex):
+   --  Example (complex logic):
    --    use Aclida.CLI.Validation.Relationships;
    --    Add_Constraint (Root,
    --      Rule (Cond => Present ("age") and Less_Than ("age", "18"),
@@ -384,12 +411,16 @@ package Aclida.CLI.Commands.Root_Command is
    --            Message => "Must be 18+ for alcohol"));
    --
    --  @param Root The root command
-   --  @param Rule The constraint rule to add
+   --  @param Rule The declarative constraint rule to add
    procedure Add_Constraint
      (Root : Root_Command_Access;
       Rule : Rel.Constraint_Rule);
 
-   --  Adds a typed constraint rule to the root command.
+   ---------------------------------------------------------------------------
+   --  Constraint API Level 2: Typed Constraint API (Compile-Time Type Safety)
+   ---------------------------------------------------------------------------
+
+   --  Add a typed constraint rule to the root command.
    --
    --  This is the TYPED CONSTRAINT API for value-based constraints with
    --  compile-time type checking. It accepts Typed_Rule instances from:
