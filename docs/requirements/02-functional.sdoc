@@ -621,7 +621,7 @@ The default value SHALL be displayed in help output.
 
 [REQUIREMENT]
 UID: FUNC-VAL-003
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Relationship Validation
 STATEMENT: >>>
@@ -630,6 +630,9 @@ The framework SHALL support validation of option relationships:
 * Mutually exclusive options (cannot be used together)
 * Dependent options (requires another option to be present)
 * Conditional requirements (required only if another option is present)
+* Conflict detection (two options cannot coexist)
+* Co-occurring options (all or none must be present)
+* At-least-one requirements (at least one from a set must be present)
 <<<
 
 [REQUIREMENT]
@@ -683,6 +686,104 @@ the command handler:
 * Required argument checks complete before handler
 * Custom validators execute in registered order
 * Handlers are guaranteed to receive valid, typed values
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-010
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Typed Constraint API
+STATEMENT: >>>
+The framework SHALL provide a fully typed constraint API for validating
+option values based on their types:
+
+* Type-safe constraint builders for Integer, Float, Fixed_Point, Modular types
+* Constraint builders for Enumeration types
+* Comparison operations: less than, greater than, equals, not equals, in range
+* Compile-time type checking (no string-based option names)
+* Automatic error message generation from constraint definitions
+* Polymorphic storage via Condition_Interface and Effect_Interface
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-011
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Value-Based Conditional Constraints
+STATEMENT: >>>
+The framework SHALL support constraints that depend on option values:
+
+* If option value matches condition, require other options
+* If option value matches condition, forbid other options
+* Conditions can be comparisons (<, <=, >, >=, =, /=)
+* Conditions can be range checks (value in min..max)
+* Multiple conditions can be composed with logical operators (and, or, not)
+
+Example: "If age < 18, then nightclub option is forbidden"
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-012
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Composable Constraint Conditions
+STATEMENT: >>>
+The framework SHALL support logical composition of constraint conditions:
+
+* AND operator: Both conditions must be true
+* OR operator: Either condition must be true
+* NOT operator: Condition must be false
+* Operator overloading for natural syntax
+* Mixing typed and non-typed conditions in the same expression
+
+Example: ``Present(Age_Option) and Age_Constraints.Less_Than(18)``
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-013
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Constraint Effects
+STATEMENT: >>>
+The framework SHALL provide reusable constraint effects:
+
+* Must_Have: Require all specified arguments to be present
+* Must_Have_One: Require at least one argument to be present
+* Must_Not_Have: Forbid specified arguments from being present
+* Fail: Unconditional validation failure
+* Fail_With_Message: Unconditional failure with custom message
+* Composite effects: Combine multiple effects with AND operator
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-014
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Rule-Based Constraint System
+STATEMENT: >>>
+The framework SHALL support rule-based constraint validation:
+
+* Rules consist of: condition, effect, optional message, severity level
+* Rules can be errors (validation fails) or warnings (non-blocking)
+* Rules can have custom identifiers for debugging
+* Rules support fluent API for customization (With_Id, With_Message, As_Warning)
+* Rules are added to Root_Command via Add_Constraint procedure
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VAL-015
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Constraint Validation Execution
+STATEMENT: >>>
+The framework SHALL execute constraint validation:
+
+* After argument parsing completes
+* Before command handler invocation
+* In the order constraints were added
+* With clear error messages indicating which constraint failed
+* Displaying both auto-generated and custom messages
+* Short-circuiting on first error (no cascading failures)
 <<<
 
 [[/SECTION]]
