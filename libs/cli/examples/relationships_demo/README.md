@@ -16,10 +16,10 @@ Simple pattern helpers for common flag relationships:
 
 ### 2. **Typed Constraint Helpers** (for value-based constraints)
 Type-safe constraints on option values:
-- ✅ **Compile-time type checking** - No string typos
-- ✅ **Automatic error messages** - Generated from constraints
-- ✅ **Ergonomic helpers** - Concise syntax
-- ✅ **Runtime efficiency** - No string parsing
+- **Compile-time type checking** - No string typos
+- **Automatic error messages** - Generated from constraints
+- **Ergonomic helpers** - Concise syntax
+- **Runtime efficiency** - No string parsing
 
 ## Files
 
@@ -173,21 +173,16 @@ Root.Add_Constraint (App,
 ## Architecture Highlights
 
 ### Type Flow
-```
-User Code (compile-time)
-   ↓
-Type-Safe API: Age_Options.When_Less_Than_Forbids(Age, 18, [Nightclub_Flag])
-   ↓
-Typed Constraint: Stores comparison + typed value
-   ↓
-Polymorphic Storage: Condition_Interface_Ref
-   ↓
-Runtime Evaluation:
-   1. Extract typed value from option
-   2. Perform typed comparison
-   3. Evaluate effect if condition true
-   ↓
-Result: Pass/Fail + Error Messages
+```mermaid
+flowchart TD
+    A[User Code - compile-time] --> B[Type-Safe API: Age_Options.When_Less_Than_Forbids]
+    B --> C[Typed Constraint: Stores comparison + typed value]
+    C --> D[Polymorphic Storage: Condition_Interface_Ref]
+    D --> E[Runtime Evaluation]
+    E --> E1[1. Extract typed value from option]
+    E1 --> E2[2. Perform typed comparison]
+    E2 --> E3[3. Evaluate effect if condition true]
+    E3 --> F[Result: Pass/Fail + Error Messages]
 ```
 
 ### Design Philosophy
@@ -206,9 +201,3 @@ Result: Pass/Fail + Error Messages
 | Integer comparisons | Typed Helpers | `Age_Options.When_Less_Than_Forbids(...)` |
 | Float ranges | Typed Helpers | `Temp_Options.When_In_Range_Requires(...)` |
 | Complex boolean logic | Manual Rule Building | `Rule(Cond => A and (B or not C), ...)` |
-
-## Support
-
-- **GitHub**: https://github.com/aclida/aclida
-- **Documentation**: https://aclida.dev/docs
-- **Issues**: https://github.com/aclida/aclida/issues
