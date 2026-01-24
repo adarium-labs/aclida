@@ -176,13 +176,51 @@ if [ "$HTML" = true ]; then
         echo "Generating HTML coverage report..."
         mkdir -p "$COVERAGE_DIR/html"
 
-        # Capture coverage data
-        lcov --capture --directory "$OBJ_DIR" --output-file "$COVERAGE_DIR/coverage.info" --ignore-errors source
+        # First, generate .gcov files using gcov directly for all .gcda files
+        # This ensures we have the intermediate format that lcov can process
+        echo "Capturing coverage data from $OBJ_DIR"
+        cd "$OBJ_DIR"
+        for gcda_file in *.gcda; do
+            [ -f "$gcda_file" ] || continue
+            # Run gcov from alr context to use correct toolchain
+            cd "$TESTS_DIR"
+            alr exec -- gcov -o "$OBJ_DIR" "$OBJ_DIR/$gcda_file" > /dev/null 2>&1 || true
+        done
 
-        # Generate HTML
-        genhtml "$COVERAGE_DIR/coverage.info" --output-directory "$COVERAGE_DIR/html"
+        # Now use geninfo with explicit gcov tool specification
+        cd "$TESTS_DIR"
+        GCOV_TOOL=$(alr exec -- which gcov)
+        echo "geninfo cmd: 'geninfo $OBJ_DIR --toolname lcov"
+        echo " --output-filename $COVERAGE_DIR/coverage.info --ignore-errors empty --ignore-errors gcov --ignore-errors source'"
+        geninfo "$OBJ_DIR" \
+            --output-filename "$COVERAGE_DIR/coverage.info" \
+            --ignore-errors empty,gcov,source,inconsistent \
+            --rc geninfo_gcov_tool="$GCOV_TOOL" 2>&1 || {
+                echo "WARNING: geninfo failed, trying alternative approach..."
+                # Alternative: use lcov --capture with base directory
+                lcov --capture \
+                    --directory "$OBJ_DIR" \
+                    --base-directory "$CLI_DIR" \
+                    --output-file "$COVERAGE_DIR/coverage.info" \
+                    --ignore-errors empty,gcov,source,negative,inconsistent \
+                    --rc geninfo_gcov_tool="$GCOV_TOOL" 2>&1 || {
+                        echo "ERROR: Could not generate coverage.info file"
+                        exit 1
+                    }
+            }
 
-        echo "HTML report generated: $COVERAGE_DIR/html/index.html"
+        # Check if coverage.info has data
+        if [ -s "$COVERAGE_DIR/coverage.info" ]; then
+            # Generate HTML
+            genhtml "$COVERAGE_DIR/coverage.info" \
+                --output-directory "$COVERAGE_DIR/html" \
+                --ignore-errors source 2>&1
+
+            echo "HTML report generated: $COVERAGE_DIR/html/index.html"
+        else
+            echo "WARNING: No coverage data captured. HTML report not generated."
+            echo "This may happen if gcov cannot find source files or if there's a version mismatch."
+        fi
     else
         echo ""
         echo "WARNING: lcov/genhtml not found. Skipping HTML report."
