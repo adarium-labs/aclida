@@ -28,6 +28,8 @@ with Aclida_Error_Tests;
 with Aclida_Integration_Tests;
 with Aclida_Root_Command_Tests;
 with Aclida_POSIX_Compliance_Tests;
+with Aclida_Concrete_Conditions_Effects_Tests;
+with Aclida_Arguments_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -57,6 +59,8 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Integration_Tests.Suite);
       Result.Add_Test (Aclida_Root_Command_Tests.Suite);
       Result.Add_Test (Aclida_POSIX_Compliance_Tests.Suite);
+      Result.Add_Test (Aclida_Concrete_Conditions_Effects_Tests.Suite);
+      Result.Add_Test (Aclida_Arguments_Tests.Suite);
       return Result;
    end All_Tests;
 
