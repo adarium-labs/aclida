@@ -244,28 +244,12 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
         (Option_Name => Aclida.CLI.Arguments.Get_Name (Option_Instance));
    end Present;
 
-   function Present
-     (Option_Name : String) return Condition_Interface_Ref
-   is
-   begin
-      return new Present_Condition'
-        (Option_Name => Ops.To_Unbounded_String (Option_Name));
-   end Present;
-
    function Absent
      (Option_Instance : Argument_Access) return Condition_Interface_Ref
    is
    begin
       return new Absent_Condition'
         (Option_Name => Aclida.CLI.Arguments.Get_Name (Option_Instance));
-   end Absent;
-
-   function Absent
-     (Option_Name : String) return Condition_Interface_Ref
-   is
-   begin
-      return new Absent_Condition'
-        (Option_Name => Ops.To_Unbounded_String (Option_Name));
    end Absent;
 
    function Make_And_Condition

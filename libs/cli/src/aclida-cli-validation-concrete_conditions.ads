@@ -50,29 +50,12 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    function Present
      (Option_Instance : Argument_Access) return Condition_Interface_Ref;
 
-   --  Creates a condition that checks if an option is present (by name).
-   --
-   --  This is the string-based version, kept for backward compatibility
-   --  and for checking options not defined as typed options.
-   --
-   --  @param Option_Name The name of the option to check
-   --  @return A condition that is true when the named option is present
-   function Present
-     (Option_Name : String) return Condition_Interface_Ref;
-
    --  Creates a condition that checks if an option is absent.
    --
    --  @param Option_Instance The option to check for absence
    --  @return A condition that is true when the option is NOT present
    function Absent
      (Option_Instance : Argument_Access) return Condition_Interface_Ref;
-
-   --  Creates a condition that checks if an option is absent (by name).
-   --
-   --  @param Option_Name The name of the option to check
-   --  @return A condition that is true when the named option is NOT present
-   function Absent
-     (Option_Name : String) return Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Logical Operators

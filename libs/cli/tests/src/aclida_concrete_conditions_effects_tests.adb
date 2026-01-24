@@ -53,6 +53,42 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
      Args.New_Option (Long_Name => Ops.To_Unbounded_String ("output"),
                       Description => Ops.To_Unbounded_String ("Output file"));
 
+   --  Mock arguments for "missing" cases (not recognized by Is_Present)
+   Nonexistent_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("nonexistent"),
+        Description => Ops.To_Unbounded_String ("Nonexistent option")));
+
+   Missing_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("missing"),
+        Description => Ops.To_Unbounded_String ("Missing option")));
+
+   Missing1_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("missing1"),
+        Description => Ops.To_Unbounded_String ("Missing option 1")));
+
+   Missing2_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("missing2"),
+        Description => Ops.To_Unbounded_String ("Missing option 2")));
+
+   Missing3_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("missing3"),
+        Description => Ops.To_Unbounded_String ("Missing option 3")));
+
+   None1_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("none1"),
+        Description => Ops.To_Unbounded_String ("None option 1")));
+
+   None2_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("none2"),
+        Description => Ops.To_Unbounded_String ("None option 2")));
+
    ---------------------------------------------------------------------------
    --  Test Helper Functions
    ---------------------------------------------------------------------------
@@ -143,7 +179,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Present_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      C : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
    begin
       Assert (C.Evaluate (Is_Present'Access, Get_Value'Access),
               "Present condition should return true for present option");
@@ -151,7 +187,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Present_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      C : constant Cond_If.Condition_Interface_Ref := Cond.Present ("nonexistent");
+      C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
    begin
       Assert (not C.Evaluate (Is_Present'Access, Get_Value'Access),
               "Present condition should return false for absent option");
@@ -159,7 +195,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Absent_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      C : constant Cond_If.Condition_Interface_Ref := Cond.Absent ("nonexistent");
+      C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Nonexistent_Arg);
    begin
       Assert (C.Evaluate (Is_Present'Access, Get_Value'Access),
               "Absent condition should return true for absent option");
@@ -167,7 +203,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Absent_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      C : constant Cond_If.Condition_Interface_Ref := Cond.Absent ("verbose");
+      C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Verbose_Arg);
    begin
       Assert (not C.Evaluate (Is_Present'Access, Get_Value'Access),
               "Absent condition should return false for present option");
@@ -175,8 +211,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_And_Condition_Both_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
-      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present ("debug");
+      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present (Debug_Arg);
       And_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Make_And_Condition (Left, Right);
    begin
@@ -186,8 +222,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_And_Condition_One_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
-      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present ("nonexistent");
+      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
       And_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Make_And_Condition (Left, Right);
    begin
@@ -197,8 +233,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Or_Condition_One_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
-      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present ("nonexistent");
+      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
       Or_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Make_Or_Condition (Left, Right);
    begin
@@ -208,8 +244,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Or_Condition_Both_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present ("none1");
-      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present ("none2");
+      Left : constant Cond_If.Condition_Interface_Ref := Cond.Present (None1_Arg);
+      Right : constant Cond_If.Condition_Interface_Ref := Cond.Present (None2_Arg);
       Or_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Make_Or_Condition (Left, Right);
    begin
@@ -219,7 +255,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Not_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Inner : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Inner : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Not_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Make_Not_Condition (Inner);
    begin
@@ -245,8 +281,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Condition_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
-      Absent_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Absent ("debug");
+      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Absent_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Debug_Arg);
       Always_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Always;
       Never_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Never;
       And_Cond : constant Cond_If.Condition_Interface_Ref :=
@@ -274,8 +310,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
-      Absent_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Absent ("debug");
+      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Absent_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Debug_Arg);
       Always_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Always;
       Never_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Never;
       And_Cond : constant Cond_If.Condition_Interface_Ref :=
@@ -306,12 +342,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Present_Cond : constant Cond_If.Condition_Interface_Ref :=
         Cond.Present (Verbose_Arg);
       Absent_Cond : constant Cond_If.Condition_Interface_Ref :=
-        Cond.Absent (Debug_Arg);
+        Cond.Absent (Nonexistent_Arg);
    begin
       Assert (Present_Cond.Evaluate (Is_Present'Access, Get_Value'Access),
               "Present condition from Argument_Access should work");
       Assert (Absent_Cond.Evaluate (Is_Present'Access, Get_Value'Access),
-              "Absent condition from Argument_Access should work (debug is absent)");
+              "Absent condition from Argument_Access should work (nonexistent is absent)");
       Assert (Ops.To_String (Present_Cond.Get_Primary_Option_Name) = "verbose",
               "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
@@ -391,9 +427,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Required : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("debug")];
+      Required : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -402,11 +436,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must have should succeed when all required are present");
    end Test_Must_Have_Success;
 
-   procedure Test_Must_Have_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Have_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Required : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("missing")];
+      Required : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -415,11 +447,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must have should fail when some required are missing");
    end Test_Must_Have_Failure;
 
-   procedure Test_Must_Have_One_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Have_One_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Options : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("missing")];
+      Options : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Options);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -428,11 +458,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must have one should succeed when at least one is present");
    end Test_Must_Have_One_Success;
 
-   procedure Test_Must_Have_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Have_One_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Options : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("missing1"),
-         Ops.To_Unbounded_String ("missing2")];
+      Options : constant Eff.Argument_Access_Array := [Missing1_Arg, Missing2_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Options);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -441,11 +469,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must have one should fail when none are present");
    end Test_Must_Have_One_Failure;
 
-   procedure Test_Must_Not_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Not_Have_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Forbidden : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("missing1"),
-         Ops.To_Unbounded_String ("missing2")];
+      Forbidden : constant Eff.Argument_Access_Array := [Missing1_Arg, Missing2_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -454,11 +480,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must not have should succeed when all forbidden are absent");
    end Test_Must_Not_Have_Success;
 
-   procedure Test_Must_Not_Have_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Not_Have_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Forbidden : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("missing")];
+      Forbidden : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -488,12 +512,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Fail effect with message should always fail");
    end Test_Fail_With_Message;
 
-   procedure Test_And_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_And_Effect_Both_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Left : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("verbose")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("debug")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref :=
         Eff.Make_And_Effect (Left, Right);
       Result : constant Val.Validation_Result :=
@@ -503,12 +527,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "AND effect should succeed when both succeed");
    end Test_And_Effect_Both_Success;
 
-   procedure Test_And_Effect_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_And_Effect_One_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Left : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("verbose")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("missing")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref :=
         Eff.Make_And_Effect (Left, Right);
       Result : constant Val.Validation_Result :=
@@ -518,10 +542,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "AND effect should fail when one fails");
    end Test_And_Effect_One_Failure;
 
-   procedure Test_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Must_Have_Eff : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("verbose")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Fail_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
    begin
       Assert (Ops.Length (Must_Have_Eff.To_String) > 0,
@@ -530,11 +554,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Fail effect should have string representation");
    end Test_Effect_To_String;
 
-   procedure Test_Effect_Get_Referenced_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Effect_Get_Referenced_Arguments (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Required : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("debug")];
+      Required : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Must_Have_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
       Must_Have_One_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Required);
       Must_Not_Have_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Required);
@@ -572,12 +594,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Typed Must not have should work with Argument_Access");
    end Test_Effect_Typed_Argument_Access;
 
-   procedure Test_And_Effect_Both_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_And_Effect_Both_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Left : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("missing1")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing1_Arg]);
       Right : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("missing2")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing2_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref :=
         Eff.Make_And_Effect (Left, Right);
       Result : constant Val.Validation_Result :=
@@ -587,12 +609,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "AND effect should fail when both fail");
    end Test_And_Effect_Both_Failure;
 
-   procedure Test_Must_Have_Multiple_Missing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Have_Multiple_Missing (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Required : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("missing1"),
-         Ops.To_Unbounded_String ("missing2"),
-         Ops.To_Unbounded_String ("missing3")];
+      Required : constant Eff.Argument_Access_Array :=
+        [Missing1_Arg, Missing2_Arg, Missing3_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -601,12 +621,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Must have should fail when multiple arguments are missing");
    end Test_Must_Have_Multiple_Missing;
 
-   procedure Test_Must_Not_Have_Multiple_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Must_Not_Have_Multiple_Present (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Forbidden : constant Eff_If.String_Type_Array :=
-        [Ops.To_Unbounded_String ("verbose"),
-         Ops.To_Unbounded_String ("debug"),
-         Ops.To_Unbounded_String ("output")];
+      Forbidden : constant Eff.Argument_Access_Array :=
+        [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
       Result : constant Val.Validation_Result :=
         Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -679,11 +697,11 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
                         "Rule equality operator");
    end Register_Tests;
 
-   procedure Test_Rule_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("debug")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       R : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect);
       Result : constant Val.Validation_Result :=
         Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
@@ -692,11 +710,11 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Rule should succeed when condition is true and effect succeeds");
    end Test_Rule_Success;
 
-   procedure Test_Rule_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("missing")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
       R : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect);
       Result : constant Val.Validation_Result :=
         Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
@@ -705,9 +723,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Rule should fail when condition is true and effect fails");
    end Test_Rule_Failure;
 
-   procedure Test_Rule_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_Condition_False (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("nonexistent");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect);
       Result : constant Val.Validation_Result :=
@@ -717,9 +735,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Rule should succeed when condition is false (rule doesn't apply)");
    end Test_Rule_Condition_False;
 
-   procedure Test_Rule_With_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_With_Custom_Message (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule :=
         Rules.Rule (Condition, Effect, "Custom error message");
@@ -730,9 +748,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Rule with custom message should fail");
    end Test_Rule_With_Custom_Message;
 
-   procedure Test_Rule_With_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_With_Id (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule :=
         Rules.With_Id (Rules.Rule (Condition, Effect), "rule-001");
@@ -741,9 +759,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               "Rule should have ID 'rule-001'");
    end Test_Rule_With_Id;
 
-   procedure Test_Rule_As_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Rule_As_Warning (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule :=
         Rules.As_Warning (Rules.Rule (Condition, Effect));
@@ -755,7 +773,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Rule_Always_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("verbose")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       R : constant Rules.Typed_Rule := Rules.Rule (Effect);
       Result : constant Val.Validation_Result :=
         Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
@@ -767,7 +785,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Rule_Null_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("verbose")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       R : Rules.Typed_Rule;
    begin
       R.Condition := null;
@@ -783,7 +801,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Rule_Null_Effect (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       R : Rules.Typed_Rule;
    begin
       R.Condition := Condition;
@@ -799,7 +817,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Rule_Auto_Message_Generation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect);
       Result : constant Val.Validation_Result :=
@@ -811,9 +829,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Rule_Effect_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff_If.String_Type_Array'[Ops.To_Unbounded_String ("missing")]);
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
       R : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect);
       Result : constant Val.Validation_Result :=
         Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
@@ -824,7 +842,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Rule_With_Message_Method (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R : constant Rules.Typed_Rule :=
         Rules.With_Message (Rules.Rule (Condition, Effect), "Updated message");
@@ -835,7 +853,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Rule_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present ("verbose");
+      Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       R1 : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
       R2 : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
