@@ -43,7 +43,6 @@ with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
-with Aclida.String_Types; use Aclida.String_Types;
 
 package Aclida.CLI.Validation.Constraints is
 
@@ -59,8 +58,8 @@ package Aclida.CLI.Validation.Constraints is
    subtype Effect_Interface_Ref is
      Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
 
-   subtype String_Type_Array is
-     Aclida.CLI.Validation.Effect_Interface.String_Type_Array;
+   subtype Argument_Access_Array is
+     Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    ---------------------------------------------------------------------------
    --  Condition Functions (Re-exported)
@@ -71,18 +70,8 @@ package Aclida.CLI.Validation.Constraints is
      return Condition_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Conditions.Present;
 
-   --  Checks if an option is present (by name)
-   function Present (Option_Name : String)
-     return Condition_Interface_Ref
-     renames Aclida.CLI.Validation.Concrete_Conditions.Present;
-
    --  Checks if an option is absent
    function Absent (Option_Instance : Argument_Access)
-     return Condition_Interface_Ref
-     renames Aclida.CLI.Validation.Concrete_Conditions.Absent;
-
-   --  Checks if an option is absent (by name)
-   function Absent (Option_Name : String)
      return Condition_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Conditions.Absent;
 
@@ -115,17 +104,17 @@ package Aclida.CLI.Validation.Constraints is
    ---------------------------------------------------------------------------
 
    --  Require all specified arguments to be present
-   function Must_Have (Required_Arguments : String_Type_Array)
+   function Must_Have (Required_Arguments : Argument_Access_Array)
      return Effect_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Effects.Must_Have;
 
    --  Require at least one of the specified arguments
-   function Must_Have_One (Required_Arguments : String_Type_Array)
+   function Must_Have_One (Required_Arguments : Argument_Access_Array)
      return Effect_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Effects.Must_Have_One;
 
    --  Forbid all specified arguments
-   function Must_Not_Have (Forbidden_Arguments : String_Type_Array)
+   function Must_Not_Have (Forbidden_Arguments : Argument_Access_Array)
      return Effect_Interface_Ref
      renames Aclida.CLI.Validation.Concrete_Effects.Must_Not_Have;
 
@@ -174,26 +163,5 @@ package Aclida.CLI.Validation.Constraints is
 
    function As_Warning (R : Typed_Rule) return Typed_Rule
      renames Aclida.CLI.Validation.Typed_Rules.As_Warning;
-
-   ---------------------------------------------------------------------------
-   --  Helper: Array Construction
-   ---------------------------------------------------------------------------
-
-   --  Helper to construct String_Type_Array from string literals.
-   --  Ada doesn't allow array literals with unbounded strings easily,
-   --  so we provide helper functions.
-
-   function Args (A1 : String) return String_Type_Array is
-     ([To_String_Type (A1)]);
-
-   function Args (A1, A2 : String) return String_Type_Array is
-     ([To_String_Type (A1), To_String_Type (A2)]);
-
-   function Args (A1, A2, A3 : String) return String_Type_Array is
-     ([To_String_Type (A1), To_String_Type (A2), To_String_Type (A3)]);
-
-   function Args (A1, A2, A3, A4 : String) return String_Type_Array is
-     ([To_String_Type (A1), To_String_Type (A2),
-       To_String_Type (A3), To_String_Type (A4)]);
 
 end Aclida.CLI.Validation.Constraints;

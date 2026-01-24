@@ -324,70 +324,42 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    ---------------------------------------------------------------------------
 
    function Must_Have
-     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
    is
       Effect : Must_Have_Effect;
    begin
       Effect.Count := Required_Arguments'Length;
-      Effect.Arguments (1 .. Effect.Count) := Required_Arguments;
+      for I in Required_Arguments'Range loop
+         Effect.Arguments (I - Required_Arguments'First + 1) :=
+           Args.Get_Name (Required_Arguments (I));
+      end loop;
       return new Must_Have_Effect'(Effect);
    end Must_Have;
 
    function Must_Have_One
-     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
    is
       Effect : Must_Have_One_Effect;
    begin
       Effect.Count := Required_Arguments'Length;
-      Effect.Arguments (1 .. Effect.Count) := Required_Arguments;
+      for I in Required_Arguments'Range loop
+         Effect.Arguments (I - Required_Arguments'First + 1) :=
+           Args.Get_Name (Required_Arguments (I));
+      end loop;
       return new Must_Have_One_Effect'(Effect);
-   end Must_Have_One;
-
-   function Must_Not_Have
-     (Forbidden_Arguments : String_Type_Array) return Effect_Interface_Ref
-   is
-      Effect : Must_Not_Have_Effect;
-   begin
-      Effect.Count := Forbidden_Arguments'Length;
-      Effect.Arguments (1 .. Effect.Count) := Forbidden_Arguments;
-      return new Must_Not_Have_Effect'(Effect);
-   end Must_Not_Have;
-
-   ---------------------------------------------------------------------------
-   --  Fully-Typed Effect Functions (Convert Argument_Access to String_Type)
-   ---------------------------------------------------------------------------
-
-   function Must_Have
-     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
-   is
-      String_Args : String_Type_Array (Required_Arguments'Range);
-   begin
-      for I in Required_Arguments'Range loop
-         String_Args (I) := Args.Get_Name (Required_Arguments (I));
-      end loop;
-      return Must_Have (String_Args);
-   end Must_Have;
-
-   function Must_Have_One
-     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
-   is
-      String_Args : String_Type_Array (Required_Arguments'Range);
-   begin
-      for I in Required_Arguments'Range loop
-         String_Args (I) := Args.Get_Name (Required_Arguments (I));
-      end loop;
-      return Must_Have_One (String_Args);
    end Must_Have_One;
 
    function Must_Not_Have
      (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref
    is
-      String_Args : String_Type_Array (Forbidden_Arguments'Range);
+      Effect : Must_Not_Have_Effect;
    begin
+      Effect.Count := Forbidden_Arguments'Length;
       for I in Forbidden_Arguments'Range loop
-         String_Args (I) := Args.Get_Name (Forbidden_Arguments (I));
+         Effect.Arguments (I - Forbidden_Arguments'First + 1) :=
+           Args.Get_Name (Forbidden_Arguments (I));
       end loop;
-      return Must_Not_Have (String_Args);
+      return new Must_Not_Have_Effect'(Effect);
    end Must_Not_Have;
 
    function Fail return Effect_Interface_Ref is

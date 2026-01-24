@@ -50,54 +50,40 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --  When this effect is triggered, all arguments in the array must be
    --  present, otherwise a validation error is generated.
    --
-   --  @param Required_Arguments Array of argument names that must be present
+   --  **Usage Example:**
+   --
+   --     Must_Have([Username_Flag, Password_Flag])
+   --
+   --  @param Required_Arguments Array of argument references that must be present
    --  @return An effect that enforces presence of all arguments
    function Must_Have
-     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref;
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
 
    --  Creates an effect requiring at least one of the specified arguments.
    --
    --  When this effect is triggered, at least one argument in the array
    --  must be present, otherwise a validation error is generated.
    --
-   --  @param Required_Arguments Array of argument names (at least one required)
+   --  **Usage Example:**
+   --
+   --     Must_Have_One([Config_File_Option, Inline_Config_Option])
+   --
+   --  @param Required_Arguments Array of argument references (at least one required)
    --  @return An effect that enforces presence of at least one argument
    function Must_Have_One
-     (Required_Arguments : String_Type_Array) return Effect_Interface_Ref;
+     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
 
    --  Creates an effect forbidding all specified arguments.
    --
    --  When this effect is triggered, none of the arguments in the array
    --  may be present, otherwise a validation error is generated.
    --
-   --  @param Forbidden_Arguments Array of argument names that must be absent
+   --  **Usage Example:**
+   --
+   --     Must_Not_Have([Nightclub_Flag])
+   --
+   --  @param Forbidden_Arguments Array of argument references that must be absent
    --  @return An effect that enforces absence of all arguments
-   function Must_Not_Have
-     (Forbidden_Arguments : String_Type_Array) return Effect_Interface_Ref;
-
-   ---------------------------------------------------------------------------
-   --  Fully-Typed Effect Functions (NO STRINGS!)
-   ---------------------------------------------------------------------------
-
-   --  Creates an effect requiring all specified arguments (typed).
-   --  Pass actual argument/flag references, not strings!
-   --
-   --  Example:
-   --    Must_Have([Username_Flag, Password_Flag])
-   --
-   function Must_Have
-     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
-
-   --  Creates an effect requiring at least one argument (typed).
-   function Must_Have_One
-     (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
-
-   --  Creates an effect forbidding all specified arguments (typed).
-   --  Pass actual argument/flag references, not strings!
-   --
-   --  Example:
-   --    Must_Not_Have([Nightclub_Flag])
-   --
    function Must_Not_Have
      (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
 
