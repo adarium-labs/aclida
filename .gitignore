@@ -28,3 +28,9 @@ coverage/
 *.gcov
 *.gcda
 *.gcno
+
+# Development files
+.als.json
+.apm/
+.claude/
+existing/
