@@ -50,8 +50,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         Description => Ops.To_Unbounded_String ("Debug mode")));
 
    Output_Arg : constant Args.Argument_Access :=
-     Args.New_Option (Long_Name => Ops.To_Unbounded_String ("output"),
-                      Description => Ops.To_Unbounded_String ("Output file"));
+     Args.Argument_Access (Args.New_Flag
+       (Long_Name => Ops.To_Unbounded_String ("output"),
+        Description => Ops.To_Unbounded_String ("Output file")));
 
    --  Mock arguments for "missing" cases (not recognized by Is_Present)
    Nonexistent_Arg : constant Args.Argument_Access :=
@@ -374,12 +375,22 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Fail_With_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_And_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_And_Effect_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Effect_Get_Referenced_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Effect_Typed_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_And_Effect_Both_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Must_Have_Multiple_Missing (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Must_Not_Have_Multiple_Present (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effect_Get_Referenced_Arguments (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effect_Typed_Argument_Access (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_And_Effect_Both_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Have_Multiple_Missing (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Not_Have_Multiple_Present (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Have_To_String_Multi (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Have_One_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Not_Have_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_And_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_And_Effect_Get_Refs (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_And_Effect_Left_Only_Fails (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fail_Effect_To_String_Custom (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Argument_List_Multi (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Have_To_String_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Must_Not_Have_To_String_Single (T : in Out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Effect_Test) return AUnit.Message_String is
@@ -423,6 +434,26 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
                         "Must have with multiple missing");
       Register_Routine (T, Test_Must_Not_Have_Multiple_Present'Access,
                         "Must not have with multiple present");
+      Register_Routine (T, Test_Must_Have_To_String_Multi'Access,
+                        "Must have To_String with multiple args");
+      Register_Routine (T, Test_Must_Have_One_To_String'Access,
+                        "Must have one To_String");
+      Register_Routine (T, Test_Must_Not_Have_To_String'Access,
+                        "Must not have To_String");
+      Register_Routine (T, Test_And_Effect_To_String'Access,
+                        "AND effect To_String");
+      Register_Routine (T, Test_And_Effect_Get_Refs'Access,
+                        "AND effect Get_Referenced_Arguments");
+      Register_Routine (T, Test_And_Effect_Left_Only_Fails'Access,
+                        "AND effect with only left failure");
+      Register_Routine (T, Test_Fail_Effect_To_String_Custom'Access,
+                        "Fail effect To_String with custom message");
+      Register_Routine (T, Test_Format_Argument_List_Multi'Access,
+                        "Format argument list with 3+ arguments");
+      Register_Routine (T, Test_Must_Have_To_String_Empty'Access,
+                        "Must have To_String with empty args");
+      Register_Routine (T, Test_Must_Not_Have_To_String_Single'Access,
+                        "Must not have To_String with single arg");
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -632,6 +663,138 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Assert (Val.Single_Results.Is_Failure (Result),
               "Must not have should fail when multiple forbidden arguments are present");
    end Test_Must_Not_Have_Multiple_Present;
+
+   procedure Test_Must_Have_To_String_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Multi_Args : constant Eff.Argument_Access_Array :=
+        [Verbose_Arg, Debug_Arg, Output_Arg];
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Multi_Args);
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Must have To_String with multiple args should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("verbose")) > 0,
+              "To_String should contain argument name");
+   end Test_Must_Have_To_String_Multi;
+
+   procedure Test_Must_Have_One_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Args_Array);
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Must have one To_String should produce output");
+   end Test_Must_Have_One_To_String;
+
+   procedure Test_Must_Not_Have_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Args_Array);
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Must not have To_String should produce output");
+   end Test_Must_Not_Have_To_String;
+
+   procedure Test_And_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      And_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_And_Effect (Left, Right);
+      Str : constant String := Ops.To_String (And_Eff.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "AND effect To_String should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("and")) > 0,
+              "AND effect To_String should contain 'and'");
+   end Test_And_Effect_To_String;
+
+   procedure Test_And_Effect_Get_Refs (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      And_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_And_Effect (Left, Right);
+      Refs : constant Eff_If.String_Type_Array := And_Eff.Get_Referenced_Arguments;
+   begin
+      Assert (Refs'Length = 2,
+              "AND effect should reference both arguments");
+   end Test_And_Effect_Get_Refs;
+
+   procedure Test_And_Effect_Left_Only_Fails (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      And_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_And_Effect (Left, Right);
+      Result : constant Val.Validation_Result :=
+        And_Eff.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Failure (Result),
+              "AND effect should fail when only left fails");
+   end Test_And_Effect_Left_Only_Fails;
+
+   procedure Test_Fail_Effect_To_String_Custom (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Effect : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Fail_With_Message ("Custom failure");
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Fail effect To_String with custom message should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("Custom failure")) > 0,
+              "Fail effect To_String should contain custom message");
+   end Test_Fail_Effect_To_String_Custom;
+
+   procedure Test_Format_Argument_List_Multi (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Args_Array : constant Eff.Argument_Access_Array :=
+        [Verbose_Arg, Debug_Arg, Output_Arg];
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Args_Array);
+      Result : constant Val.Validation_Result :=
+        Effect.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Success (Result),
+              "Must have with 3 present args should succeed");
+   end Test_Format_Argument_List_Multi;
+
+   procedure Test_Must_Have_To_String_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Empty_Args : constant Eff.Argument_Access_Array (1 .. 0) :=
+        (others => Verbose_Arg);
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Empty_Args);
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Must have To_String with empty args should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("no requirements")) > 0,
+              "To_String should contain 'no requirements' for empty args");
+   end Test_Must_Have_To_String_Empty;
+
+   procedure Test_Must_Not_Have_To_String_Single (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Single_Arg : constant Eff.Argument_Access_Array := [1 => Verbose_Arg];
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Single_Arg);
+      Str : constant String := Ops.To_String (Effect.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "Must not have To_String with single arg should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("must not be present")) > 0,
+              "To_String should contain 'must not be present'");
+   end Test_Must_Not_Have_To_String_Single;
 
    ---------------------------------------------------------------------------
    --  Test Case: Typed Rules

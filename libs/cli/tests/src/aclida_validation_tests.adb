@@ -404,6 +404,9 @@ package body Aclida_Validation_Tests is
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Make_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Make_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Min_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multiple_Pattern_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Factory_Test_Case) return AUnit.Message_String is
@@ -421,6 +424,12 @@ package body Aclida_Validation_Tests is
                         "Make_Min_Length_Validator factory");
       Register_Routine (T, Test_Make_Pattern'Access,
                         "Make_Pattern_Validator factory");
+      Register_Routine (T, Test_Multiple_Max_Length_Validators'Access,
+                        "Multiple Max_Length validators (slots 2-4 + fallback)");
+      Register_Routine (T, Test_Multiple_Min_Length_Validators'Access,
+                        "Multiple Min_Length validators (slots 2-4 + fallback)");
+      Register_Routine (T, Test_Multiple_Pattern_Validators'Access,
+                        "Multiple Pattern validators (slots 2-4 + fallback)");
    end Register_Tests;
 
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -452,6 +461,57 @@ package body Aclida_Validation_Tests is
       Assert (Single_Results.Is_Failure (V.all ("file.doc")),
               "'file.doc' should not match '*.txt'");
    end Test_Make_Pattern;
+
+   procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V2 : String_Validator_Function := Make_Max_Length_Validator (20);
+      V3 : String_Validator_Function := Make_Max_Length_Validator (30);
+      V4 : String_Validator_Function := Make_Max_Length_Validator (40);
+      V5 : String_Validator_Function := Make_Max_Length_Validator (50);
+   begin
+      Assert (Single_Results.Is_Success (V2.all ("short")),
+              "V2 should pass short string");
+      Assert (Single_Results.Is_Success (V3.all ("medium length")),
+              "V3 should pass medium string");
+      Assert (Single_Results.Is_Success (V4.all ("this is a longer string")),
+              "V4 should pass longer string");
+      Assert (Single_Results.Is_Success (V5.all ("this is an even longer test string here")),
+              "V5 (fallback) should pass long string");
+   end Test_Multiple_Max_Length_Validators;
+
+   procedure Test_Multiple_Min_Length_Validators (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V2 : String_Validator_Function := Make_Min_Length_Validator (2);
+      V3 : String_Validator_Function := Make_Min_Length_Validator (3);
+      V4 : String_Validator_Function := Make_Min_Length_Validator (4);
+      V5 : String_Validator_Function := Make_Min_Length_Validator (1);
+   begin
+      Assert (Single_Results.Is_Success (V2.all ("ab")),
+              "V2 should pass 2-char string");
+      Assert (Single_Results.Is_Success (V3.all ("abc")),
+              "V3 should pass 3-char string");
+      Assert (Single_Results.Is_Success (V4.all ("abcd")),
+              "V4 should pass 4-char string");
+      Assert (Single_Results.Is_Success (V5.all ("x")),
+              "V5 (fallback) should pass 1-char string");
+   end Test_Multiple_Min_Length_Validators;
+
+   procedure Test_Multiple_Pattern_Validators (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V2 : String_Validator_Function := Make_Pattern_Validator ("*.doc");
+      V3 : String_Validator_Function := Make_Pattern_Validator ("*.pdf");
+      V4 : String_Validator_Function := Make_Pattern_Validator ("*.jpg");
+      V5 : String_Validator_Function := Make_Pattern_Validator ("*.png");
+   begin
+      Assert (Single_Results.Is_Success (V2.all ("file.doc")),
+              "V2 should match *.doc");
+      Assert (Single_Results.Is_Success (V3.all ("file.pdf")),
+              "V3 should match *.pdf");
+      Assert (Single_Results.Is_Success (V4.all ("file.jpg")),
+              "V4 should match *.jpg");
+      Assert (Single_Results.Is_Success (V5.all ("file.png")),
+              "V5 (fallback) should match *.png");
+   end Test_Multiple_Pattern_Validators;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
