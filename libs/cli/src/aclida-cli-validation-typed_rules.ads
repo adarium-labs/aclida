@@ -39,7 +39,7 @@
 --
 --  External Effects: None (pure rule construction)
 --  Thread Safety: Thread-safe (stateless)
---  SPARK Status: Not Applicable (uses access types)
+--  SPARK Status: N/A
 
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;

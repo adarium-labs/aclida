@@ -26,7 +26,7 @@
 --
 --  External Effects: None (evaluation delegates to provided callbacks)
 --  Thread Safety: Thread-safe (interface only, implementations vary)
---  SPARK Status: Not Applicable (uses access types)
+--  SPARK Status: N/A
 
 with Aclida.String_Types; use Aclida.String_Types;
 with Aclida.CLI.Validation;  --  For Validation_Result
