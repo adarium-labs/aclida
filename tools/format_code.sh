@@ -13,7 +13,7 @@ echo "=== Code Formatter ==="
 
 # Format code in the root project
 cd "$REPO_ROOT/libs/cli"
-alr exec -- gnatformat -P aclida_cli.gpr
+alr exec -- gnatformat -P aclida_cli.gpr --no-subprojects
 
 # Format code in the examples directory
 echo -e "\n=== Formatting examples project ==="
