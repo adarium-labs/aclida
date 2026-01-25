@@ -59,7 +59,7 @@ package body Subcommands_App_Handlers is
    end Handle_Get;
 
    procedure Handle_Set (Context : in out Ctx.Execution_Context) is
-      Key_Result : constant Ctx.Argument_Result :=
+      Key_Result   : constant Ctx.Argument_Result :=
         Ctx.Get_Argument (Context, 1);
       Value_Result : constant Ctx.Argument_Result :=
         Ctx.Get_Argument (Context, 2);

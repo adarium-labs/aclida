@@ -18,6 +18,6 @@ package Flags_Demo_Handler is
 
    --  Handler for the root command
    --  Displays the state of various flags based on command-line input
-   procedure Handle_Flags (Context : in Out Ctx.Execution_Context);
+   procedure Handle_Flags (Context : in out Ctx.Execution_Context);
 
 end Flags_Demo_Handler;

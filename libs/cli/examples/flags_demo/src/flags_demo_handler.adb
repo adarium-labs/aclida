@@ -11,7 +11,7 @@ package body Flags_Demo_Handler is
 
    package IO renames Ada.Text_IO;
 
-   procedure Handle_Flags (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_Flags (Context : in out Ctx.Execution_Context) is
       --  Access flags from the execution context
       Verbose_Set : constant Boolean := Ctx.Get_Flag (Context, "verbose");
       Debug_Set   : constant Boolean := Ctx.Get_Flag (Context, "debug");

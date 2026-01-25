@@ -6,10 +6,11 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Ada.Containers;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded;
+use Ada.Strings.Unbounded;
 
 --  Core CLI packages
 with Aclida.Standard_String_Operations;
@@ -17,9 +18,9 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
-with Aclida.CLI.Command; use Aclida.CLI.Command;
+with Aclida.CLI.Command;   use Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
-with Aclida.CLI.Context; use Aclida.CLI.Context;
+with Aclida.CLI.Context;   use Aclida.CLI.Context;
 with Aclida.CLI.Execution; use Aclida.CLI.Execution;
 with Aclida.CLI.Validation;
 
@@ -50,8 +51,7 @@ package body Aclida_Integration_Tests is
    package Sug renames Aclida.CLI.Suggestions;
 
    --  Helper for string array creation
-   function "+" (S : String) return Unbounded_String
-     renames To_Unbounded_String;
+   function "+" (S : String) return Unbounded_String renames To_Unbounded_String;
 
    --  Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -63,18 +63,18 @@ package body Aclida_Integration_Tests is
    --  Test Fixture: Handler Execution Tracking
    ---------------------------------------------------------------------------
 
-   Handler_Called : Boolean := False;
+   Handler_Called        : Boolean := False;
    Handler_Context_Valid : Boolean := False;
-   Handler_Arg_Value : Unbounded_String := Null_Unbounded_String;
-   Handler_Option_Value : Unbounded_String := Null_Unbounded_String;
-   Handler_Flag_Value : Boolean := False;
+   Handler_Arg_Value     : Unbounded_String := Null_Unbounded_String;
+   Handler_Option_Value  : Unbounded_String := Null_Unbounded_String;
+   Handler_Flag_Value    : Boolean := False;
 
-   Pre_Hook_Called : Boolean := False;
-   Post_Hook_Called : Boolean := False;
-   Pre_Hook_Order : Natural := 0;
-   Post_Hook_Order : Natural := 0;
-   Middleware_Called : Boolean := False;
-   Middleware_Order : Natural := 0;
+   Pre_Hook_Called         : Boolean := False;
+   Post_Hook_Called        : Boolean := False;
+   Pre_Hook_Order          : Natural := 0;
+   Post_Hook_Order         : Natural := 0;
+   Middleware_Called       : Boolean := False;
+   Middleware_Order        : Natural := 0;
    Execution_Order_Counter : Natural := 0;
 
    procedure Reset_Handlers is
@@ -141,9 +141,7 @@ package body Aclida_Integration_Tests is
    end Test_Post_Hook;
 
    --  Middleware that records execution
-   procedure Test_Middleware
-     (Context : in out Ctx.Execution_Context;
-      Next    : Exe.Next_Procedure) is
+   procedure Test_Middleware (Context : in out Ctx.Execution_Context; Next : Exe.Next_Procedure) is
    begin
       Middleware_Called := True;
       Execution_Order_Counter := Execution_Order_Counter + 1;
@@ -157,15 +155,15 @@ package body Aclida_Integration_Tests is
    ---------------------------------------------------------------------------
 
    function Create_Integration_Registry return Cmd.Command_Registry is
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Serve_Id : Cmd.Command_Id;
-      Config_Id : Cmd.Command_Id;
+      Registry      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id       : Cmd.Command_Id;
+      Serve_Id      : Cmd.Command_Id;
+      Config_Id     : Cmd.Command_Id;
       Config_Set_Id : Cmd.Command_Id;
-      Root_Cmd : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Integration test app");
-      Serve    : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
-      Config   : Cmd.Command := Cmd.Make_Command ("config", "Manage configuration");
-      Config_Set : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
+      Root_Cmd      : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Integration test app");
+      Serve         : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
+      Config        : Cmd.Command := Cmd.Make_Command ("config", "Manage configuration");
+      Config_Set    : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
    begin
       --  Add options to root
       Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('v', "verbose", "Enable verbose output"));
@@ -223,23 +221,19 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out E2E_Workflow_Test_Case) is
    begin
-      Register_Routine (T, Test_Parse_Resolve_Execute'Access,
-                        "Parse -> Resolve -> Execute pipeline");
-      Register_Routine (T, Test_Full_Pipeline_With_Options'Access,
-                        "Full pipeline with options and flags");
-      Register_Routine (T, Test_Full_Pipeline_With_Args'Access,
-                        "Full pipeline with positional arguments");
-      Register_Routine (T, Test_Pipeline_Error_Propagation'Access,
-                        "Error propagation through pipeline");
+      Register_Routine (T, Test_Parse_Resolve_Execute'Access, "Parse -> Resolve -> Execute pipeline");
+      Register_Routine (T, Test_Full_Pipeline_With_Options'Access, "Full pipeline with options and flags");
+      Register_Routine (T, Test_Full_Pipeline_With_Args'Access, "Full pipeline with positional arguments");
+      Register_Routine (T, Test_Pipeline_Error_Propagation'Access, "Error propagation through pipeline");
    end Register_Tests;
 
    procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
-      Exec_Res  : Exe.Execution_Result;
+      Exec_Res    : Exe.Execution_Result;
    begin
       Reset_Handlers;
 
@@ -254,11 +248,9 @@ package body Aclida_Integration_Tests is
 
       --  Step 3: Create context and attach handler
       declare
-         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
-           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
       begin
-         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
-                             Test_Handler'Access);
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Test_Handler'Access);
 
          --  Step 4: Execute
          Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
@@ -271,9 +263,9 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Full_Pipeline_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       Reset_Handlers;
@@ -288,8 +280,7 @@ package body Aclida_Integration_Tests is
 
       --  Create context with parsed options
       declare
-         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
-           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
          Ext_Opt : Opt.Extended_Option;
       begin
          --  Add parsed option to context
@@ -304,8 +295,7 @@ package body Aclida_Integration_Tests is
          Ctx.Add_Option (Ctx_Obj, Ext_Opt);
 
          --  Attach handler and execute
-         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
-                             Option_Checking_Handler'Access);
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Option_Checking_Handler'Access);
 
          declare
             Exec_Res : Exe.Execution_Result;
@@ -315,17 +305,16 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (To_String (Handler_Option_Value) = "result.txt",
-                 "Option value should be 'result.txt'");
+         Assert (To_String (Handler_Option_Value) = "result.txt", "Option value should be 'result.txt'");
          Assert (Handler_Flag_Value, "Verbose flag should be true");
       end;
    end Test_Full_Pipeline_With_Options;
 
    procedure Test_Full_Pipeline_With_Args (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine   : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       Reset_Handlers;
@@ -340,13 +329,11 @@ package body Aclida_Integration_Tests is
 
       --  Create context and add argument
       declare
-         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context
-           (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
+         Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
       begin
          Ctx.Add_Argument (Ctx_Obj, "file", "input.txt", 1);
 
-         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path),
-                             Arg_Checking_Handler'Access);
+         Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);
 
          declare
             Exec_Res : Exe.Execution_Result;
@@ -356,15 +343,14 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (To_String (Handler_Arg_Value) = "input.txt",
-                 "Argument value should be 'input.txt'");
+         Assert (To_String (Handler_Arg_Value) = "input.txt", "Argument value should be 'input.txt'");
       end;
    end Test_Full_Pipeline_With_Args;
 
-   procedure Test_Pipeline_Error_Propagation (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Pipeline_Error_Propagation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Parse input with unknown first argument (interpreted as subcommand)
@@ -374,8 +360,7 @@ package body Aclida_Integration_Tests is
       --  Resolution result depends on command mode; verify we get a result
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
       --  The result status tells us about resolution outcome
-      Assert (Resolve_Res.Status /= Cmd.Resolution_No_Root,
-              "Should not report no root (registry has root)");
+      Assert (Resolve_Res.Status /= Cmd.Resolution_No_Root, "Should not report no root (registry has root)");
    end Test_Pipeline_Error_Propagation;
 
    ---------------------------------------------------------------------------
@@ -406,22 +391,17 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Subcommand_Test_Case) is
    begin
-      Register_Routine (T, Test_Single_Level_Subcommand'Access,
-                        "Single level subcommand resolution");
-      Register_Routine (T, Test_Two_Level_Subcommand'Access,
-                        "Two level subcommand (config set)");
-      Register_Routine (T, Test_Subcommand_With_Options'Access,
-                        "Subcommand with mixed options");
-      Register_Routine (T, Test_Subcommand_Alias_Resolution'Access,
-                        "Subcommand alias resolution");
-      Register_Routine (T, Test_Unknown_Subcommand'Access,
-                        "Unknown subcommand error");
+      Register_Routine (T, Test_Single_Level_Subcommand'Access, "Single level subcommand resolution");
+      Register_Routine (T, Test_Two_Level_Subcommand'Access, "Two level subcommand (config set)");
+      Register_Routine (T, Test_Subcommand_With_Options'Access, "Subcommand with mixed options");
+      Register_Routine (T, Test_Subcommand_Alias_Resolution'Access, "Subcommand alias resolution");
+      Register_Routine (T, Test_Unknown_Subcommand'Access, "Unknown subcommand error");
    end Register_Tests;
 
    procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String ("serve");
@@ -429,23 +409,20 @@ package body Aclida_Integration_Tests is
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
       Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Resolve_Res.Path) = 2,
-              "Path should have root + serve");
+      Assert (Cmd.Path_Length (Resolve_Res.Path) = 2, "Path should have root + serve");
 
       --  Check resolved command is 'serve'
       declare
-         Leaf_Cmd : constant Cmd.Command :=
-           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+         Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve",
-                 "Resolved command should be 'serve'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Resolved command should be 'serve'");
       end;
    end Test_Single_Level_Subcommand;
 
    procedure Test_Two_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String ("config set --key foo --value bar");
@@ -453,23 +430,20 @@ package body Aclida_Integration_Tests is
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
       Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Resolve_Res.Path) = 3,
-              "Path should have root + config + set");
+      Assert (Cmd.Path_Length (Resolve_Res.Path) = 3, "Path should have root + config + set");
 
       --  Check resolved command is 'set'
       declare
-         Leaf_Cmd : constant Cmd.Command :=
-           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+         Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "set",
-                 "Resolved command should be 'set'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "set", "Resolved command should be 'set'");
       end;
    end Test_Two_Level_Subcommand;
 
    procedure Test_Subcommand_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Mixed options before and after subcommand
@@ -482,8 +456,8 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Subcommand_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Use alias 's' for 'serve'
@@ -495,18 +469,16 @@ package body Aclida_Integration_Tests is
 
       --  Check resolved command is 'serve' even when using alias
       declare
-         Leaf_Cmd : constant Cmd.Command :=
-           Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
+         Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve",
-                 "Alias 's' should resolve to 'serve'");
+         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Alias 's' should resolve to 'serve'");
       end;
    end Test_Subcommand_Alias_Resolution;
 
    procedure Test_Unknown_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : Par.Parse_Result;
+      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String ("unknownsub");
@@ -516,12 +488,10 @@ package body Aclida_Integration_Tests is
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
       --  If resolution fails, it should set appropriate status
       if not Cmd.Is_Resolved (Resolve_Res) then
-         Assert (Resolve_Res.Status = Cmd.Resolution_Unknown_Cmd,
-                 "Status should be Resolution_Unknown_Cmd");
+         Assert (Resolve_Res.Status = Cmd.Resolution_Unknown_Cmd, "Status should be Resolution_Unknown_Cmd");
       else
          --  In some modes, unknown tokens become positional args
-         Assert (Resolve_Res.Remaining_Args >= 0,
-                 "Should have tracking for remaining args");
+         Assert (Resolve_Res.Remaining_Args >= 0, "Should have tracking for remaining args");
       end if;
    end Test_Unknown_Subcommand;
 
@@ -554,18 +524,12 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Option_Parsing_Test_Case) is
    begin
-      Register_Routine (T, Test_Short_Option_With_Value'Access,
-                        "Short option with value (-p 8080)");
-      Register_Routine (T, Test_Long_Option_With_Value'Access,
-                        "Long option with value (--port 8080)");
-      Register_Routine (T, Test_Boolean_Flag'Access,
-                        "Boolean flag parsing");
-      Register_Routine (T, Test_Combined_Short_Options'Access,
-                        "Combined short options (-vd)");
-      Register_Routine (T, Test_Option_With_Equals_Sign'Access,
-                        "Option with equals (--port=8080)");
-      Register_Routine (T, Test_Multiple_Same_Option'Access,
-                        "Multiple occurrences of same option");
+      Register_Routine (T, Test_Short_Option_With_Value'Access, "Short option with value (-p 8080)");
+      Register_Routine (T, Test_Long_Option_With_Value'Access, "Long option with value (--port 8080)");
+      Register_Routine (T, Test_Boolean_Flag'Access, "Boolean flag parsing");
+      Register_Routine (T, Test_Combined_Short_Options'Access, "Combined short options (-vd)");
+      Register_Routine (T, Test_Option_With_Equals_Sign'Access, "Option with equals (--port=8080)");
+      Register_Routine (T, Test_Multiple_Same_Option'Access, "Multiple occurrences of same option");
    end Register_Tests;
 
    procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -573,8 +537,7 @@ package body Aclida_Integration_Tests is
       Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-p 8080");
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
-      Assert (AST.Length (Parse_Res.Tree.Nodes) >= 1,
-              "Should have parsed nodes");
+      Assert (AST.Length (Parse_Res.Tree.Nodes) >= 1, "Should have parsed nodes");
    end Test_Short_Option_With_Value;
 
    procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -639,14 +602,10 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Mode_Test_Case) is
    begin
-      Register_Routine (T, Test_Direct_Mode_No_Subcommand'Access,
-                        "Direct mode skips subcommand resolution");
-      Register_Routine (T, Test_Hybrid_Mode_Subcommand_Priority'Access,
-                        "Hybrid mode checks subcommands first");
-      Register_Routine (T, Test_Hybrid_Mode_Arg_Fallback'Access,
-                        "Hybrid mode falls back to argument");
-      Register_Routine (T, Test_Normal_Mode_Strict_Resolution'Access,
-                        "Normal mode strict subcommand resolution");
+      Register_Routine (T, Test_Direct_Mode_No_Subcommand'Access, "Direct mode skips subcommand resolution");
+      Register_Routine (T, Test_Hybrid_Mode_Subcommand_Priority'Access, "Hybrid mode checks subcommands first");
+      Register_Routine (T, Test_Hybrid_Mode_Arg_Fallback'Access, "Hybrid mode falls back to argument");
+      Register_Routine (T, Test_Normal_Mode_Strict_Resolution'Access, "Normal mode strict subcommand resolution");
    end Register_Tests;
 
    procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -663,8 +622,7 @@ package body Aclida_Integration_Tests is
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Verify direct mode command exists in registry
-         Assert (Cmd.Is_Direct_Mode (Cmd.Get_Command (Registry, Root_Id)),
-                 "Command should be in direct mode");
+         Assert (Cmd.Is_Direct_Mode (Cmd.Get_Command (Registry, Root_Id)), "Command should be in direct mode");
       end;
    end Test_Direct_Mode_No_Subcommand;
 
@@ -680,12 +638,10 @@ package body Aclida_Integration_Tests is
       Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
 
       --  Verify hybrid mode is set
-      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)),
-              "Root command should be in hybrid mode");
+      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)), "Root command should be in hybrid mode");
 
       --  Verify subcommand is added
-      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)),
-              "Root should have subcommands");
+      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)), "Root should have subcommands");
 
       --  Parse and verify subcommand exists
       declare
@@ -693,8 +649,8 @@ package body Aclida_Integration_Tests is
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Subcommand lookup should work
-         Assert (Cmd.Find_Subcommand (Registry, Root_Id, "status") /= Cmd.No_Command,
-                 "Should find 'status' subcommand");
+         Assert
+           (Cmd.Find_Subcommand (Registry, Root_Id, "status") /= Cmd.No_Command, "Should find 'status' subcommand");
       end;
    end Test_Hybrid_Mode_Subcommand_Priority;
 
@@ -707,10 +663,8 @@ package body Aclida_Integration_Tests is
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
 
       --  Verify hybrid mode is set and no subcommands
-      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)),
-              "Command should be in hybrid mode");
-      Assert (not Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)),
-              "Command should have no subcommands");
+      Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)), "Command should be in hybrid mode");
+      Assert (not Cmd.Has_Subcommands (Cmd.Get_Command (Registry, Root_Id)), "Command should have no subcommands");
 
       --  Parse and verify the input parses correctly
       declare
@@ -722,18 +676,17 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
+      Registry  : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res : constant Par.Parse_Result := Par.Parse_String ("notacommand");
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Verify normal mode is set on root command
-      Assert (Cmd.Get_Mode (Cmd.Get_Command (Registry, 1)) = Cmd.Mode_Normal,
-              "Root should be in normal mode");
+      Assert (Cmd.Get_Mode (Cmd.Get_Command (Registry, 1)) = Cmd.Mode_Normal, "Root should be in normal mode");
 
       --  Verify subcommand lookup for unknown command fails
-      Assert (Cmd.Find_Subcommand (Registry, 1, "notacommand") = Cmd.No_Command,
-              "Unknown subcommand should not be found");
+      Assert
+        (Cmd.Find_Subcommand (Registry, 1, "notacommand") = Cmd.No_Command, "Unknown subcommand should not be found");
    end Test_Normal_Mode_Strict_Resolution;
 
    ---------------------------------------------------------------------------
@@ -765,18 +718,12 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Help_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Help_For_Root_Command'Access,
-                        "Help generation for root command");
-      Register_Routine (T, Test_Help_For_Subcommand'Access,
-                        "Help generation for subcommand");
-      Register_Routine (T, Test_Help_With_Examples'Access,
-                        "Help with usage examples");
-      Register_Routine (T, Test_Help_Multiple_Formats'Access,
-                        "Help in multiple formats (terminal, markdown, man)");
-      Register_Routine (T, Test_Help_Shows_Options'Access,
-                        "Help shows command options");
-      Register_Routine (T, Test_Help_Shows_Subcommands'Access,
-                        "Help shows available subcommands");
+      Register_Routine (T, Test_Help_For_Root_Command'Access, "Help generation for root command");
+      Register_Routine (T, Test_Help_For_Subcommand'Access, "Help generation for subcommand");
+      Register_Routine (T, Test_Help_With_Examples'Access, "Help with usage examples");
+      Register_Routine (T, Test_Help_Multiple_Formats'Access, "Help in multiple formats (terminal, markdown, man)");
+      Register_Routine (T, Test_Help_Shows_Options'Access, "Help shows command options");
+      Register_Routine (T, Test_Help_Shows_Subcommands'Access, "Help shows available subcommands");
    end Register_Tests;
 
    procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -787,8 +734,7 @@ package body Aclida_Integration_Tests is
    begin
       Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
       Assert (Contains (Help_Str, "myapp"), "Help should contain app name");
-      Assert (Contains (Help_Str, "Integration test app"),
-              "Help should contain description");
+      Assert (Contains (Help_Str, "Integration test app"), "Help should contain description");
    end Test_Help_For_Root_Command;
 
    procedure Test_Help_For_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -800,8 +746,7 @@ package body Aclida_Integration_Tests is
    begin
       Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
       Assert (Contains (Help_Str, "serve"), "Help should contain 'serve'");
-      Assert (Contains (Help_Str, "Start the server"),
-              "Help should contain subcommand description");
+      Assert (Contains (Help_Str, "Start the server"), "Help should contain subcommand description");
    end Test_Help_For_Subcommand;
 
    procedure Test_Help_With_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -815,10 +760,8 @@ package body Aclida_Integration_Tests is
       declare
          Help_Str : constant String := Fmt.Format_Terminal (Registry, 1, 80, Data);
       begin
-         Assert (Contains (Help_Str, "EXAMPLES"),
-                 "Help should contain EXAMPLES section");
-         Assert (Contains (Help_Str, "myapp serve --port 9000"),
-                 "Help should contain example command");
+         Assert (Contains (Help_Str, "EXAMPLES"), "Help should contain EXAMPLES section");
+         Assert (Contains (Help_Str, "myapp serve --port 9000"), "Help should contain example command");
       end;
    end Test_Help_With_Examples;
 
@@ -831,8 +774,7 @@ package body Aclida_Integration_Tests is
          Terminal_Help : constant String := Fmt.Format_Terminal (Registry, 1);
       begin
          Assert (Terminal_Help'Length > 0, "Terminal help should not be empty");
-         Assert (Contains (Terminal_Help, "NAME"),
-                 "Terminal help should have NAME section");
+         Assert (Contains (Terminal_Help, "NAME"), "Terminal help should have NAME section");
       end;
 
       --  Test markdown format
@@ -840,8 +782,7 @@ package body Aclida_Integration_Tests is
          Md_Help : constant String := Fmt.Format_Markdown (Registry, 1);
       begin
          Assert (Md_Help'Length > 0, "Markdown help should not be empty");
-         Assert (Contains (Md_Help, "# myapp"),
-                 "Markdown help should have heading");
+         Assert (Contains (Md_Help, "# myapp"), "Markdown help should have heading");
       end;
 
       --  Test man page format
@@ -849,8 +790,7 @@ package body Aclida_Integration_Tests is
          Man_Help : constant String := Fmt.Format_Man_Page (Registry, 1);
       begin
          Assert (Man_Help'Length > 0, "Man page help should not be empty");
-         Assert (Contains (Man_Help, ".TH"),
-                 "Man page should have .TH header");
+         Assert (Contains (Man_Help, ".TH"), "Man page should have .TH header");
       end;
    end Test_Help_Multiple_Formats;
 
@@ -859,12 +799,9 @@ package body Aclida_Integration_Tests is
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
       Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
    begin
-      Assert (Contains (Help_Str, "OPTIONS"),
-              "Help should have OPTIONS section");
-      Assert (Contains (Help_Str, "--verbose") or else Contains (Help_Str, "-v"),
-              "Help should show verbose option");
-      Assert (Contains (Help_Str, "--config") or else Contains (Help_Str, "-c"),
-              "Help should show config option");
+      Assert (Contains (Help_Str, "OPTIONS"), "Help should have OPTIONS section");
+      Assert (Contains (Help_Str, "--verbose") or else Contains (Help_Str, "-v"), "Help should show verbose option");
+      Assert (Contains (Help_Str, "--config") or else Contains (Help_Str, "-c"), "Help should show config option");
    end Test_Help_Shows_Options;
 
    procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -872,12 +809,9 @@ package body Aclida_Integration_Tests is
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
       Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
    begin
-      Assert (Contains (Help_Str, "COMMANDS"),
-              "Help should have COMMANDS section");
-      Assert (Contains (Help_Str, "serve"),
-              "Help should list 'serve' subcommand");
-      Assert (Contains (Help_Str, "config"),
-              "Help should list 'config' subcommand");
+      Assert (Contains (Help_Str, "COMMANDS"), "Help should have COMMANDS section");
+      Assert (Contains (Help_Str, "serve"), "Help should list 'serve' subcommand");
+      Assert (Contains (Help_Str, "config"), "Help should list 'config' subcommand");
    end Test_Help_Shows_Subcommands;
 
    ---------------------------------------------------------------------------
@@ -909,100 +843,78 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Error_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Unknown_Command_With_Suggestion'Access,
-                        "Unknown command error with typo suggestion");
-      Register_Routine (T, Test_Unknown_Option_With_Suggestion'Access,
-                        "Unknown option error with typo suggestion");
-      Register_Routine (T, Test_Missing_Required_Error'Access,
-                        "Missing required argument/option error");
-      Register_Routine (T, Test_Validation_Error_Integration'Access,
-                        "Validation error integration");
-      Register_Routine (T, Test_Error_Color_Output'Access,
-                        "Error message with ANSI colors");
-      Register_Routine (T, Test_Error_Context_Information'Access,
-                        "Error with context (command path, arg name)");
+      Register_Routine (T, Test_Unknown_Command_With_Suggestion'Access, "Unknown command error with typo suggestion");
+      Register_Routine (T, Test_Unknown_Option_With_Suggestion'Access, "Unknown option error with typo suggestion");
+      Register_Routine (T, Test_Missing_Required_Error'Access, "Missing required argument/option error");
+      Register_Routine (T, Test_Validation_Error_Integration'Access, "Validation error integration");
+      Register_Routine (T, Test_Error_Color_Output'Access, "Error message with ANSI colors");
+      Register_Routine (T, Test_Error_Context_Information'Access, "Error with context (command path, arg name)");
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid_Commands : constant Sug.String_Array :=
-        [1 => +"serve", 2 => +"config", 3 => +"help"];
-      Error : constant Err.CLI_Error := Err.Unknown_Command_Error ("serv", Valid_Commands);
-      Formatted : constant String := Err.Format_Error (Error);
+      Valid_Commands : constant Sug.String_Array := [1 => +"serve", 2 => +"config", 3 => +"help"];
+      Error          : constant Err.CLI_Error := Err.Unknown_Command_Error ("serv", Valid_Commands);
+      Formatted      : constant String := Err.Format_Error (Error);
    begin
-      Assert (Err.Get_Category (Error) = Err.Unknown_Command,
-              "Category should be Unknown_Command");
-      Assert (Err.Has_Suggestions (Error),
-              "Error should have suggestions");
-      Assert (Contains (Formatted, "Did you mean"),
-              "Should suggest similar command");
-      Assert (Contains (Formatted, "'serve'"),
-              "Should suggest 'serve'");
+      Assert (Err.Get_Category (Error) = Err.Unknown_Command, "Category should be Unknown_Command");
+      Assert (Err.Has_Suggestions (Error), "Error should have suggestions");
+      Assert (Contains (Formatted, "Did you mean"), "Should suggest similar command");
+      Assert (Contains (Formatted, "'serve'"), "Should suggest 'serve'");
    end Test_Unknown_Command_With_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid_Options : constant Sug.String_Array :=
-        [1 => +"--port", 2 => +"--daemon", 3 => +"--output"];
-      Error : constant Err.CLI_Error := Err.Unknown_Option_Error ("--por", Valid_Options);
-      Formatted : constant String := Err.Format_Error (Error);
+      Valid_Options : constant Sug.String_Array := [1 => +"--port", 2 => +"--daemon", 3 => +"--output"];
+      Error         : constant Err.CLI_Error := Err.Unknown_Option_Error ("--por", Valid_Options);
+      Formatted     : constant String := Err.Format_Error (Error);
    begin
-      Assert (Err.Get_Category (Error) = Err.Unknown_Option,
-              "Category should be Unknown_Option");
-      Assert (Contains (Formatted, "--port"),
-              "Should suggest '--port'");
+      Assert (Err.Get_Category (Error) = Err.Unknown_Option, "Category should be Unknown_Option");
+      Assert (Contains (Formatted, "--port"), "Should suggest '--port'");
    end Test_Unknown_Option_With_Suggestion;
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Error : constant Err.CLI_Error := Err.Missing_Required_Error ("--output", True);
+      Error     : constant Err.CLI_Error := Err.Missing_Required_Error ("--output", True);
       Formatted : constant String := Err.Format_Error (Error);
    begin
-      Assert (Err.Get_Category (Error) = Err.Missing_Required,
-              "Category should be Missing_Required");
-      Assert (Contains (Formatted, "--output"),
-              "Should mention missing option name");
+      Assert (Err.Get_Category (Error) = Err.Missing_Required, "Category should be Missing_Required");
+      Assert (Contains (Formatted, "--output"), "Should mention missing option name");
       --  Message may say "missing" or "required"
-      Assert (Contains (Formatted, "missing") or else Contains (Formatted, "required")
-              or else Contains (Formatted, "--output"),
-              "Should mention missing/required or the option name");
+      Assert
+        (Contains (Formatted, "missing")
+         or else Contains (Formatted, "required")
+         or else Contains (Formatted, "--output"),
+         "Should mention missing/required or the option name");
    end Test_Missing_Required_Error;
 
    procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Val_Result : constant Val.Validation_Result :=
-        Val.Validation_Failure ("Port must be between 1 and 65_535");
-      Error : constant Err.CLI_Error :=
-        Err.From_Validation_Result (Val_Result, "--port", "70000");
-      Formatted : constant String := Err.Format_Error (Error);
+      Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Port must be between 1 and 65_535");
+      Error      : constant Err.CLI_Error := Err.From_Validation_Result (Val_Result, "--port", "70000");
+      Formatted  : constant String := Err.Format_Error (Error);
    begin
-      Assert (Err.Get_Category (Error) = Err.Validation_Error,
-              "Category should be Validation_Error");
-      Assert (Contains (Formatted, "65_535"),
-              "Should contain validation message");
+      Assert (Err.Get_Category (Error) = Err.Validation_Error, "Category should be Validation_Error");
+      Assert (Contains (Formatted, "65_535"), "Should contain validation message");
    end Test_Validation_Error_Integration;
 
    procedure Test_Error_Color_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Error : constant Err.CLI_Error := Err.Make_Error
-        (Err.Invalid_Value, "Invalid value", "myapp serve", "--port");
+      Error   : constant Err.CLI_Error := Err.Make_Error (Err.Invalid_Value, "Invalid value", "myapp serve", "--port");
       Colored : constant String := Err.Format_Error_Color (Error);
-      ESC : constant Character := Character'Val (27);
+      ESC     : constant Character := Character'Val (27);
    begin
-      Assert (Ada.Strings.Fixed.Index (Colored, [1 => ESC]) > 0,
-              "Colored output should contain ANSI escape codes");
+      Assert (Ada.Strings.Fixed.Index (Colored, [1 => ESC]) > 0, "Colored output should contain ANSI escape codes");
    end Test_Error_Color_Output;
 
    procedure Test_Error_Context_Information (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Error : constant Err.CLI_Error := Err.Make_Error
-        (Err.Invalid_Value, "Must be a number", "myapp serve", "--port");
+      Error     : constant Err.CLI_Error :=
+        Err.Make_Error (Err.Invalid_Value, "Must be a number", "myapp serve", "--port");
       Formatted : constant String := Err.Format_Error (Error);
    begin
-      Assert (Contains (Formatted, "myapp serve"),
-              "Should contain command path context");
-      Assert (Contains (Formatted, "--port"),
-              "Should contain argument name context");
+      Assert (Contains (Formatted, "myapp serve"), "Should contain command path context");
+      Assert (Contains (Formatted, "--port"), "Should contain argument name context");
    end Test_Error_Context_Information;
 
    ---------------------------------------------------------------------------
@@ -1032,25 +944,20 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Validation_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Validator_Chain_Integration'Access,
-                        "Validator chain with multiple validators");
-      Register_Routine (T, Test_Multiple_Validation_Errors'Access,
-                        "Collect multiple validation errors");
-      Register_Routine (T, Test_Pattern_Validation'Access,
-                        "Pattern-based validation");
-      Register_Routine (T, Test_Length_Validation'Access,
-                        "String length validation");
+      Register_Routine (T, Test_Validator_Chain_Integration'Access, "Validator chain with multiple validators");
+      Register_Routine (T, Test_Multiple_Validation_Errors'Access, "Collect multiple validation errors");
+      Register_Routine (T, Test_Pattern_Validation'Access, "Pattern-based validation");
+      Register_Routine (T, Test_Length_Validation'Access, "String length validation");
    end Register_Tests;
 
    procedure Test_Validator_Chain_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain  : Val.Validator_Chain := Val.Create_Chain;
+      Chain : Val.Validator_Chain := Val.Create_Chain;
    begin
       Val.Add_String_Validator (Chain, Val.Not_Empty'Access);
       Val.Add_String_Validator (Chain, Val.Alphanumeric_Only'Access);
 
-      Assert (Val.Validator_Count (Chain) = 2,
-              "Chain should have 2 validators");
+      Assert (Val.Validator_Count (Chain) = 2, "Chain should have 2 validators");
 
       --  Test valid input
       declare
@@ -1069,7 +976,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Multiple_Validation_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain  : Val.Validator_Chain := Val.Create_Chain;
+      Chain : Val.Validator_Chain := Val.Create_Chain;
    begin
       Val.Add_String_Validator (Chain, Val.Not_Empty'Access);
       Val.Add_String_Validator (Chain, Val.Digits_Only'Access);
@@ -1079,8 +986,7 @@ package body Aclida_Integration_Tests is
          Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "abc");
       begin
          Assert (Val.Has_Errors (Result), "Should have errors");
-         Assert (Val.Error_Count (Result) >= 1,
-                 "Should collect at least one error");
+         Assert (Val.Error_Count (Result) >= 1, "Should collect at least one error");
       end;
    end Test_Multiple_Validation_Errors;
 
@@ -1089,20 +995,16 @@ package body Aclida_Integration_Tests is
    begin
       --  Test pattern with wildcard
       declare
-         Result : constant Val.Validation_Result :=
-           Val.Matches_Pattern ("hello.txt", "*.txt");
+         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.txt", "*.txt");
       begin
-         Assert (Val.Single_Results.Is_Success (Result),
-                 "Pattern *.txt should match hello.txt");
+         Assert (Val.Single_Results.Is_Success (Result), "Pattern *.txt should match hello.txt");
       end;
 
       --  Test pattern mismatch
       declare
-         Result : constant Val.Validation_Result :=
-           Val.Matches_Pattern ("hello.doc", "*.txt");
+         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.doc", "*.txt");
       begin
-         Assert (not Val.Single_Results.Is_Success (Result),
-                 "Pattern *.txt should not match hello.doc");
+         Assert (not Val.Single_Results.Is_Success (Result), "Pattern *.txt should not match hello.doc");
       end;
    end Test_Pattern_Validation;
 
@@ -1113,24 +1015,21 @@ package body Aclida_Integration_Tests is
       declare
          Result : constant Val.Validation_Result := Val.Max_Length ("abc", 5);
       begin
-         Assert (Val.Single_Results.Is_Success (Result),
-                 "3 chars should pass max 5");
+         Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass max 5");
       end;
 
       --  Test max length exceeded
       declare
          Result : constant Val.Validation_Result := Val.Max_Length ("abcdef", 5);
       begin
-         Assert (not Val.Single_Results.Is_Success (Result),
-                 "6 chars should fail max 5");
+         Assert (not Val.Single_Results.Is_Success (Result), "6 chars should fail max 5");
       end;
 
       --  Test min length
       declare
          Result : constant Val.Validation_Result := Val.Min_Length ("abc", 3);
       begin
-         Assert (Val.Single_Results.Is_Success (Result),
-                 "3 chars should pass min 3");
+         Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass min 3");
       end;
    end Test_Length_Validation;
 
@@ -1162,16 +1061,11 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Hooks_Middleware_Test_Case) is
    begin
-      Register_Routine (T, Test_Pre_Hook_Execution'Access,
-                        "Pre-hook executes before handler");
-      Register_Routine (T, Test_Post_Hook_Execution'Access,
-                        "Post-hook executes after handler");
-      Register_Routine (T, Test_Hook_Execution_Order'Access,
-                        "Hooks execute in correct order");
-      Register_Routine (T, Test_Middleware_Execution'Access,
-                        "Middleware wraps handler execution");
-      Register_Routine (T, Test_Global_Hook_Registration'Access,
-                        "Global hooks apply to all commands");
+      Register_Routine (T, Test_Pre_Hook_Execution'Access, "Pre-hook executes before handler");
+      Register_Routine (T, Test_Post_Hook_Execution'Access, "Post-hook executes after handler");
+      Register_Routine (T, Test_Hook_Execution_Order'Access, "Hooks execute in correct order");
+      Register_Routine (T, Test_Middleware_Execution'Access, "Middleware wraps handler execution");
+      Register_Routine (T, Test_Global_Hook_Registration'Access, "Global hooks apply to all commands");
    end Register_Tests;
 
    procedure Test_Pre_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1200,8 +1094,7 @@ package body Aclida_Integration_Tests is
 
       Assert (Pre_Hook_Called, "Pre-hook should have been called");
       Assert (Handler_Called, "Handler should have been called");
-      Assert (Pre_Hook_Order < Execution_Order_Counter,
-              "Pre-hook should execute before handler");
+      Assert (Pre_Hook_Order < Execution_Order_Counter, "Pre-hook should execute before handler");
    end Test_Pre_Hook_Execution;
 
    procedure Test_Post_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1262,8 +1155,7 @@ package body Aclida_Integration_Tests is
       Assert (Handler_Called, "Handler should be called");
       Assert (Post_Hook_Called, "Post-hook should be called");
       Assert (Pre_Hook_Order = 1, "Pre-hook should be first (order 1)");
-      Assert (Post_Hook_Order > Pre_Hook_Order,
-              "Post-hook should execute after pre-hook");
+      Assert (Post_Hook_Order > Pre_Hook_Order, "Post-hook should execute after pre-hook");
    end Test_Hook_Execution_Order;
 
    procedure Test_Middleware_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1353,20 +1245,13 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Edge_Case_Test_Case) is
    begin
-      Register_Routine (T, Test_Empty_Input'Access,
-                        "Empty input handling");
-      Register_Routine (T, Test_Only_Options'Access,
-                        "Input with only options, no command");
-      Register_Routine (T, Test_Double_Dash_Delimiter'Access,
-                        "Double dash (--) forces positional args");
-      Register_Routine (T, Test_Very_Long_Argument'Access,
-                        "Very long argument value");
-      Register_Routine (T, Test_Special_Characters_In_Value'Access,
-                        "Special characters in option values");
-      Register_Routine (T, Test_Stdio_Marker'Access,
-                        "Stdio marker (-) handling");
-      Register_Routine (T, Test_Quoted_Values'Access,
-                        "Quoted string values");
+      Register_Routine (T, Test_Empty_Input'Access, "Empty input handling");
+      Register_Routine (T, Test_Only_Options'Access, "Input with only options, no command");
+      Register_Routine (T, Test_Double_Dash_Delimiter'Access, "Double dash (--) forces positional args");
+      Register_Routine (T, Test_Very_Long_Argument'Access, "Very long argument value");
+      Register_Routine (T, Test_Special_Characters_In_Value'Access, "Special characters in option values");
+      Register_Routine (T, Test_Stdio_Marker'Access, "Stdio marker (-) handling");
+      Register_Routine (T, Test_Quoted_Values'Access, "Quoted string values");
    end Register_Tests;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1394,7 +1279,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Long_Str : constant String (1 .. 500) := [others => 'x'];
+      Long_Str  : constant String (1 .. 500) := [others => 'x'];
       Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--value " & Long_Str);
    begin
       Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
@@ -1416,8 +1301,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result :=
-        Par.Parse_String ("--message ""hello world""");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--message ""hello world""");
    begin
       Assert (Par.Is_Success (Parse_Res), "Quoted value should parse");
    end Test_Quoted_Values;
@@ -1450,16 +1334,11 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Coverage_Test_Case) is
    begin
-      Register_Routine (T, Test_Lexer_All_Token_Types'Access,
-                        "Lexer produces all token types");
-      Register_Routine (T, Test_Parser_Error_Recovery'Access,
-                        "Parser error recovery paths");
-      Register_Routine (T, Test_Context_All_Accessors'Access,
-                        "Context accessor coverage");
-      Register_Routine (T, Test_Registry_Edge_Cases'Access,
-                        "Registry edge cases");
-      Register_Routine (T, Test_Execution_All_Statuses'Access,
-                        "All execution status types");
+      Register_Routine (T, Test_Lexer_All_Token_Types'Access, "Lexer produces all token types");
+      Register_Routine (T, Test_Parser_Error_Recovery'Access, "Parser error recovery paths");
+      Register_Routine (T, Test_Context_All_Accessors'Access, "Context accessor coverage");
+      Register_Routine (T, Test_Registry_Edge_Cases'Access, "Registry edge cases");
+      Register_Routine (T, Test_Execution_All_Statuses'Access, "All execution status types");
    end Register_Tests;
 
    procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1514,22 +1393,14 @@ package body Aclida_Integration_Tests is
       Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context;
    begin
       --  Test all context accessors
-      Assert (Ctx.Get_Command_Id (Ctx_Obj) = Cmd.No_Command,
-              "Empty context should have no command");
-      Assert (not Ctx.Has_Command (Ctx_Obj),
-              "Empty context should not have command");
-      Assert (Ctx.Get_Phase (Ctx_Obj) = Ctx.Phase_Not_Started,
-              "Initial phase should be Not_Started");
-      Assert (not Ctx.Should_Exit (Ctx_Obj),
-              "Should not exit initially");
-      Assert (Ctx.Get_Exit_Code (Ctx_Obj) = 0,
-              "Exit code should be 0 initially");
-      Assert (not Ctx.Has_Error (Ctx_Obj),
-              "Should not have error initially");
-      Assert (Ctx.Argument_Count (Ctx_Obj) = 0,
-              "Should have no arguments initially");
-      Assert (Ctx.Option_Count (Ctx_Obj) = 0,
-              "Should have no options initially");
+      Assert (Ctx.Get_Command_Id (Ctx_Obj) = Cmd.No_Command, "Empty context should have no command");
+      Assert (not Ctx.Has_Command (Ctx_Obj), "Empty context should not have command");
+      Assert (Ctx.Get_Phase (Ctx_Obj) = Ctx.Phase_Not_Started, "Initial phase should be Not_Started");
+      Assert (not Ctx.Should_Exit (Ctx_Obj), "Should not exit initially");
+      Assert (Ctx.Get_Exit_Code (Ctx_Obj) = 0, "Exit code should be 0 initially");
+      Assert (not Ctx.Has_Error (Ctx_Obj), "Should not have error initially");
+      Assert (Ctx.Argument_Count (Ctx_Obj) = 0, "Should have no arguments initially");
+      Assert (Ctx.Option_Count (Ctx_Obj) = 0, "Should have no options initially");
    end Test_Context_All_Accessors;
 
    procedure Test_Registry_Edge_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1537,12 +1408,9 @@ package body Aclida_Integration_Tests is
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
    begin
       --  Empty registry
-      Assert (Cmd.Command_Count (Registry) = 0,
-              "New registry should be empty");
-      Assert (not Cmd.Has_Root (Registry),
-              "New registry should not have root");
-      Assert (Cmd.Get_Root_Id (Registry) = Cmd.No_Command,
-              "Root ID should be No_Command");
+      Assert (Cmd.Command_Count (Registry) = 0, "New registry should be empty");
+      Assert (not Cmd.Has_Root (Registry), "New registry should not have root");
+      Assert (Cmd.Get_Root_Id (Registry) = Cmd.No_Command, "Root ID should be No_Command");
    end Test_Registry_Edge_Cases;
 
    procedure Test_Execution_All_Statuses (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1558,8 +1426,7 @@ package body Aclida_Integration_Tests is
 
       --  No handler registered, should get No_Handler status
       Exe.Execute_Command (Engine, Ctx_Obj, Result);
-      Assert (Result.Status = Exe.Exec_No_Handler,
-              "Should get No_Handler status when no handler registered");
+      Assert (Result.Status = Exe.Exec_No_Handler, "Should get No_Handler status when no handler registered");
    end Test_Execution_All_Statuses;
 
    ---------------------------------------------------------------------------
@@ -1567,8 +1434,7 @@ package body Aclida_Integration_Tests is
    ---------------------------------------------------------------------------
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new E2E_Workflow_Test_Case);
       Result.Add_Test (new Subcommand_Test_Case);

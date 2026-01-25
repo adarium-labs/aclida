@@ -93,13 +93,13 @@ package Aclida_Execution_Tests is
    procedure Test_Typed_Arg_Access (T : in out Execution_Test);
 
    --  Test typed argument with default value
-   procedure Test_Typed_Arg_Default_Value (T : in Out Execution_Test);
+   procedure Test_Typed_Arg_Default_Value (T : in out Execution_Test);
 
    --  Test Has_Typed_Arg check
-   procedure Test_Has_Typed_Arg (T : in Out Execution_Test);
+   procedure Test_Has_Typed_Arg (T : in out Execution_Test);
 
    --  Test typed argument not found returns null
-   procedure Test_Typed_Arg_Not_Found (T : in Out Execution_Test);
+   procedure Test_Typed_Arg_Not_Found (T : in out Execution_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Metadata

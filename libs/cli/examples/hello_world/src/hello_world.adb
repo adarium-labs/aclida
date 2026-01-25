@@ -45,10 +45,11 @@ procedure Hello_World is
    --    - Automatic --help / -h flag
    --    - Automatic --version / -V flag
    --    - Handler dispatch via Run()
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("hello_world"),
-      Description => To_String_Type ("A simple greeting program"),
-      Handler     => Handler.Handle_Greet'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("hello_world"),
+        Description => To_String_Type ("A simple greeting program"),
+        Handler     => Handler.Handle_Greet'Access);
 
    Exit_Status : Root.Exit_Code;
 

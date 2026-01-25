@@ -36,8 +36,7 @@ procedure Aclida_Cli_Tests is
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite;
 
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Floats_Tests.Suite);

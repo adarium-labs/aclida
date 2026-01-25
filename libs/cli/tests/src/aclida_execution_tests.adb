@@ -147,40 +147,35 @@ package body Aclida_Execution_Tests is
    --  Test Middleware
    ---------------------------------------------------------------------------
 
-   procedure Middleware_Log (Context : in out Ctx.Execution_Context;
-                             Next    : Exec.Next_Procedure) is
+   procedure Middleware_Log (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
    begin
       Append_Log ("mw_before");
       Next (Context);
       Append_Log ("mw_after");
    end Middleware_Log;
 
-   procedure Middleware_A (Context : in out Ctx.Execution_Context;
-                           Next    : Exec.Next_Procedure) is
+   procedure Middleware_A (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
    begin
       Append_Log ("mw_a_before");
       Next (Context);
       Append_Log ("mw_a_after");
    end Middleware_A;
 
-   procedure Middleware_B (Context : in out Ctx.Execution_Context;
-                           Next    : Exec.Next_Procedure) is
+   procedure Middleware_B (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
    begin
       Append_Log ("mw_b_before");
       Next (Context);
       Append_Log ("mw_b_after");
    end Middleware_B;
 
-   procedure Middleware_Global (Context : in out Ctx.Execution_Context;
-                                Next    : Exec.Next_Procedure) is
+   procedure Middleware_Global (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
    begin
       Append_Log ("mw_global_before");
       Next (Context);
       Append_Log ("mw_global_after");
    end Middleware_Global;
 
-   procedure Middleware_Error (Context : in out Ctx.Execution_Context;
-                               Next    : Exec.Next_Procedure) is
+   procedure Middleware_Error (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
       pragma Unreferenced (Next);
    begin
       Ctx.Set_Error (Context, "Middleware error");
@@ -195,7 +190,7 @@ package body Aclida_Execution_Tests is
    function Create_Test_Registry return Cmd.Command_Registry is
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Cmd : constant Cmd.Command := Cmd.Make_Root_Command ("test", "Test app");
-      Root_Id : Cmd.Command_Id;
+      Root_Id  : Cmd.Command_Id;
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
       return Registry;
@@ -217,28 +212,20 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Ctx.Create_Context;
    begin
-      Assert (Ctx.Get_Command_Id (Context) = Cmd.No_Command,
-              "Empty context should have no command");
-      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Not_Started,
-              "Empty context should be in not started phase");
-      Assert (not Ctx.Has_Command (Context),
-              "Empty context should not have command");
-      Assert (not Ctx.Should_Exit (Context),
-              "Empty context should not request exit");
-      Assert (Ctx.Get_Exit_Code (Context) = 0,
-              "Empty context exit code should be 0");
+      Assert (Ctx.Get_Command_Id (Context) = Cmd.No_Command, "Empty context should have no command");
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Not_Started, "Empty context should be in not started phase");
+      Assert (not Ctx.Has_Command (Context), "Empty context should not have command");
+      Assert (not Ctx.Should_Exit (Context), "Empty context should not request exit");
+      Assert (Ctx.Get_Exit_Code (Context) = 0, "Empty context exit code should be 0");
    end Test_Create_Empty_Context;
 
    procedure Test_Create_Context_With_Command (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Create_Test_Context;
    begin
-      Assert (Ctx.Has_Command (Context),
-              "Context should have command");
-      Assert (Ctx.Get_Command_Id (Context) = Cmd.Command_Id_Extended (1),
-              "Command ID should be 1");
-      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Not_Started,
-              "Context should be in not started phase");
+      Assert (Ctx.Has_Command (Context), "Context should have command");
+      Assert (Ctx.Get_Command_Id (Context) = Cmd.Command_Id_Extended (1), "Command ID should be 1");
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Not_Started, "Context should be in not started phase");
    end Test_Create_Context_With_Command;
 
    procedure Test_Context_State_Accessors (T : in out Execution_Test) is
@@ -247,14 +234,12 @@ package body Aclida_Execution_Tests is
    begin
       --  Test set/get phase
       Ctx.Set_Phase (Context, Ctx.Phase_Handler);
-      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler,
-              "Phase should be Handler");
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "Phase should be Handler");
 
       --  Test error state
       Ctx.Set_Error (Context, "Test error");
       Assert (Ctx.Has_Error (Context), "Should have error");
-      Assert (Ctx.Get_Error_Message (Context) = "Test error",
-              "Error message should match");
+      Assert (Ctx.Get_Error_Message (Context) = "Test error", "Error message should match");
       Assert (Ctx.Should_Exit (Context), "Should request exit on error");
 
       --  Test clear error
@@ -272,18 +257,15 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       --  Initially empty
-      Assert (Ctx.Get_Command_Name (Context) = "",
-              "Initial command name should be empty");
+      Assert (Ctx.Get_Command_Name (Context) = "", "Initial command name should be empty");
 
       --  Test set/get command name
       Ctx.Set_Command_Name (Context, "test-command");
-      Assert (Ctx.Get_Command_Name (Context) = "test-command",
-              "Command name should be 'test-command'");
+      Assert (Ctx.Get_Command_Name (Context) = "test-command", "Command name should be 'test-command'");
 
       --  Test update
       Ctx.Set_Command_Name (Context, "new-command");
-      Assert (Ctx.Get_Command_Name (Context) = "new-command",
-              "Command name should be updated to 'new-command'");
+      Assert (Ctx.Get_Command_Name (Context) = "new-command", "Command name should be updated to 'new-command'");
    end Test_Context_Command_Name;
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
@@ -291,20 +273,16 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       --  Initially zero
-      Assert (Ctx.Get_Exit_Code (Context) = 0,
-              "Initial exit code should be 0");
+      Assert (Ctx.Get_Exit_Code (Context) = 0, "Initial exit code should be 0");
 
       --  Test set exit code without requesting exit
       Ctx.Set_Exit_Code (Context, 5);
-      Assert (Ctx.Get_Exit_Code (Context) = 5,
-              "Exit code should be 5");
-      Assert (not Ctx.Should_Exit (Context),
-              "Set_Exit_Code should not set Should_Exit");
+      Assert (Ctx.Get_Exit_Code (Context) = 5, "Exit code should be 5");
+      Assert (not Ctx.Should_Exit (Context), "Set_Exit_Code should not set Should_Exit");
 
       --  Test negative exit code
       Ctx.Set_Exit_Code (Context, -1);
-      Assert (Ctx.Get_Exit_Code (Context) = -1,
-              "Exit code should allow negative values");
+      Assert (Ctx.Get_Exit_Code (Context) = -1, "Exit code should allow negative values");
    end Test_Set_Exit_Code;
 
    ---------------------------------------------------------------------------
@@ -381,9 +359,9 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Option_Access (T : in out Execution_Test) is
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
-      Result  : Ctx.Option_Result;
+      Result   : Ctx.Option_Result;
    begin
       Test_Opt := Opt.Make_Option ('o', "output", "Output file");
       Opt.Add_Value (Test_Opt, "result.txt");
@@ -409,12 +387,9 @@ package body Aclida_Execution_Tests is
       Opt.Set_Present (Flag);
       Ctx.Add_Option (Context, Flag);
 
-      Assert (Ctx.Get_Flag (Context, "verbose") = True,
-              "Verbose flag should be true");
-      Assert (Ctx.Get_Flag (Context, "v") = True,
-              "Short flag lookup should work");
-      Assert (Ctx.Get_Flag (Context, "nonexistent") = False,
-              "Nonexistent flag should be false");
+      Assert (Ctx.Get_Flag (Context, "verbose") = True, "Verbose flag should be true");
+      Assert (Ctx.Get_Flag (Context, "v") = True, "Short flag lookup should work");
+      Assert (Ctx.Get_Flag (Context, "nonexistent") = False, "Nonexistent flag should be false");
    end Test_Flag_Access;
 
    procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test) is
@@ -428,8 +403,7 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by long name should work
-      Assert (Ctx.Get_Flag (Context, "debug") = True,
-              "Flag lookup by long name 'debug' should return true");
+      Assert (Ctx.Get_Flag (Context, "debug") = True, "Flag lookup by long name 'debug' should return true");
    end Test_Short_Flag_Lookup_By_Long_Name;
 
    procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test) is
@@ -443,8 +417,7 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by single character short name should work
-      Assert (Ctx.Get_Flag (Context, "d") = True,
-              "Flag lookup by short name 'd' should return true");
+      Assert (Ctx.Get_Flag (Context, "d") = True, "Flag lookup by short name 'd' should return true");
    end Test_Short_Flag_Lookup_By_Char;
 
    procedure Test_Flag_Long_Name_Only (T : in out Execution_Test) is
@@ -458,12 +431,10 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by long name should work
-      Assert (Ctx.Get_Flag (Context, "config-file") = True,
-              "Flag with only long name should be found");
+      Assert (Ctx.Get_Flag (Context, "config-file") = True, "Flag with only long name should be found");
 
       --  Lookup by non-existent short name should not work
-      Assert (Ctx.Get_Flag (Context, "c") = False,
-              "Non-existent short name should return false");
+      Assert (Ctx.Get_Flag (Context, "c") = False, "Non-existent short name should return false");
    end Test_Flag_Long_Name_Only;
 
    procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test) is
@@ -491,24 +462,16 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Quiet_Flag);
 
       --  Test lookups by long name
-      Assert (Ctx.Get_Flag (Context, "debug") = True,
-              "Debug flag by long name should be true");
-      Assert (Ctx.Get_Flag (Context, "verbose") = True,
-              "Verbose flag by long name should be true");
-      Assert (Ctx.Get_Flag (Context, "force") = False,
-              "Force flag by long name should be false (not set)");
-      Assert (Ctx.Get_Flag (Context, "quiet") = False,
-              "Quiet flag by long name should be false (not set)");
+      Assert (Ctx.Get_Flag (Context, "debug") = True, "Debug flag by long name should be true");
+      Assert (Ctx.Get_Flag (Context, "verbose") = True, "Verbose flag by long name should be true");
+      Assert (Ctx.Get_Flag (Context, "force") = False, "Force flag by long name should be false (not set)");
+      Assert (Ctx.Get_Flag (Context, "quiet") = False, "Quiet flag by long name should be false (not set)");
 
       --  Test lookups by short name
-      Assert (Ctx.Get_Flag (Context, "d") = True,
-              "Debug flag by short name 'd' should be true");
-      Assert (Ctx.Get_Flag (Context, "v") = True,
-              "Verbose flag by short name 'v' should be true");
-      Assert (Ctx.Get_Flag (Context, "f") = False,
-              "Force flag by short name 'f' should be false");
-      Assert (Ctx.Get_Flag (Context, "q") = False,
-              "Quiet flag by short name 'q' should be false");
+      Assert (Ctx.Get_Flag (Context, "d") = True, "Debug flag by short name 'd' should be true");
+      Assert (Ctx.Get_Flag (Context, "v") = True, "Verbose flag by short name 'v' should be true");
+      Assert (Ctx.Get_Flag (Context, "f") = False, "Force flag by short name 'f' should be false");
+      Assert (Ctx.Get_Flag (Context, "q") = False, "Quiet flag by short name 'q' should be false");
    end Test_Multiple_Flags_Short_Long;
 
    procedure Test_Option_Not_Found (T : in out Execution_Test) is
@@ -522,7 +485,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Option_With_Default (T : in out Execution_Test) is
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
    begin
       Test_Opt := Opt.Make_Option ('c', "config", "Config file");
@@ -544,9 +507,9 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Multi_Value_Option (T : in out Execution_Test) is
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context   : Ctx.Execution_Context := Create_Test_Context;
       Multi_Opt : Opt.Extended_Option;
-      Values  : Opt.Value_Vector (Opt.Max_Stored_Values);
+      Values    : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
       Multi_Opt := Opt.Make_Multi_Option ('f', "file", "Input files");
       Opt.Add_Value (Multi_Opt, "file1.txt");
@@ -555,8 +518,7 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Multi_Opt);
 
       Values := Ctx.Get_Option_Values (Context, "file");
-      Assert (Natural (Opt.Value_Vectors.Length (Values)) = 3,
-              "Should have 3 values");
+      Assert (Natural (Opt.Value_Vectors.Length (Values)) = 3, "Should have 3 values");
    end Test_Multi_Value_Option;
 
    ---------------------------------------------------------------------------
@@ -565,8 +527,7 @@ package body Aclida_Execution_Tests is
 
    --  Typed integer package for tests
    type Test_Port is range 0 .. 65_535;
-   package Test_Port_Options is new Aclida.CLI.Types.Constrained.Integers
-     (T => Test_Port);
+   package Test_Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Test_Port);
 
    procedure Test_Typed_Arg_Access (T : in out Execution_Test) is
       pragma Unreferenced (T);
@@ -592,13 +553,11 @@ package body Aclida_Execution_Tests is
       Assert (Retrieved = Port_Opt, "Should be the same reference");
 
       --  Verify we can get the typed value (default)
-      Assert (Test_Port_Options.Has_Value (Retrieved),
-              "Should have value (default)");
-      Assert (Test_Port_Options.Get_Value (Retrieved) = 8080,
-              "Default value should be 8080");
+      Assert (Test_Port_Options.Has_Value (Retrieved), "Should have value (default)");
+      Assert (Test_Port_Options.Get_Value (Retrieved) = 8080, "Default value should be 8080");
    end Test_Typed_Arg_Access;
 
-   procedure Test_Typed_Arg_Default_Value (T : in Out Execution_Test) is
+   procedure Test_Typed_Arg_Default_Value (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
 
@@ -616,13 +575,12 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
 
       --  Get value through typed accessor - should return default
-      Port_Value := Test_Port_Options.Get_Value
-        (Ctx.Get_Argument_Ref (Context, "port"));
+      Port_Value := Test_Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "port"));
 
       Assert (Port_Value = 3000, "Should get default value 3000");
    end Test_Typed_Arg_Default_Value;
 
-   procedure Test_Has_Typed_Arg (T : in Out Execution_Test) is
+   procedure Test_Has_Typed_Arg (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
 
@@ -634,24 +592,21 @@ package body Aclida_Execution_Tests is
            Default     => 8080);
    begin
       --  Initially should not have it
-      Assert (not Ctx.Has_Typed_Arg (Context, "port"),
-              "Should not have 'port' initially");
+      Assert (not Ctx.Has_Typed_Arg (Context, "port"), "Should not have 'port' initially");
 
       --  Add it
       Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
 
       --  Now should have it
-      Assert (Ctx.Has_Typed_Arg (Context, "port"),
-              "Should have 'port' after adding");
+      Assert (Ctx.Has_Typed_Arg (Context, "port"), "Should have 'port' after adding");
 
       --  Case-insensitive lookup
-      Assert (Ctx.Has_Typed_Arg (Context, "PORT"),
-              "Should find 'PORT' (case-insensitive)");
+      Assert (Ctx.Has_Typed_Arg (Context, "PORT"), "Should find 'PORT' (case-insensitive)");
    end Test_Has_Typed_Arg;
 
-   procedure Test_Typed_Arg_Not_Found (T : in Out Execution_Test) is
+   procedure Test_Typed_Arg_Not_Found (T : in out Execution_Test) is
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context   : Ctx.Execution_Context := Create_Test_Context;
       Retrieved : Args.Argument_Access;
    begin
       --  Try to get non-existent typed arg
@@ -664,7 +619,7 @@ package body Aclida_Execution_Tests is
    --  Test Cases - Metadata
    ---------------------------------------------------------------------------
 
-   procedure Test_Metadata_Access (T : in Out Execution_Test) is
+   procedure Test_Metadata_Access (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -672,12 +627,9 @@ package body Aclida_Execution_Tests is
       Ctx.Set_Metadata (Context, "author", "Test");
 
       Assert (Ctx.Has_Metadata (Context, "version"), "Should have 'version' metadata");
-      Assert (Ctx.Get_Metadata (Context, "version") = "1.0.0",
-              "Version should be '1.0.0'");
-      Assert (Ctx.Get_Metadata (Context, "author") = "Test",
-              "Author should be 'Test'");
-      Assert (not Ctx.Has_Metadata (Context, "missing"),
-              "Should not have 'missing' metadata");
+      Assert (Ctx.Get_Metadata (Context, "version") = "1.0.0", "Version should be '1.0.0'");
+      Assert (Ctx.Get_Metadata (Context, "author") = "Test", "Author should be 'Test'");
+      Assert (not Ctx.Has_Metadata (Context, "missing"), "Should not have 'missing' metadata");
    end Test_Metadata_Access;
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is
@@ -713,8 +665,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Handler_Count (Engine) = 1, "Should have 1 handler");
       Assert (Exec.Has_Handler (Engine, 1), "Should have handler for command 1");
-      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access,
-              "Handler should match");
+      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access, "Handler should match");
    end Test_Attach_Handler;
 
    procedure Test_Handler_Replacement (T : in out Execution_Test) is
@@ -722,12 +673,10 @@ package body Aclida_Execution_Tests is
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
-      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access,
-              "First handler should be Simple_Handler");
+      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access, "First handler should be Simple_Handler");
 
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
-      Assert (Exec.Get_Handler (Engine, 1) = Error_Handler'Access,
-              "Handler should be replaced");
+      Assert (Exec.Get_Handler (Engine, 1) = Error_Handler'Access, "Handler should be replaced");
       Assert (Exec.Handler_Count (Engine) = 1, "Count should still be 1");
    end Test_Handler_Replacement;
 
@@ -771,10 +720,8 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Ctx.Has_Metadata (Context, "handler_ran"),
-              "Handler should have set metadata");
-      Assert (Ctx.Get_Metadata (Context, "handler_ran") = "true",
-              "Metadata value should be 'true'");
+      Assert (Ctx.Has_Metadata (Context, "handler_ran"), "Handler should have set metadata");
+      Assert (Ctx.Get_Metadata (Context, "handler_ran") = "true", "Metadata value should be 'true'");
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is
@@ -784,8 +731,7 @@ package body Aclida_Execution_Tests is
       Result  : Exec.Execution_Result;
    begin
       Result := Exec.Execute_Command (Engine, Context);
-      Assert (Result.Status = Exec.Exec_No_Handler,
-              "Should return no handler error");
+      Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
    end Test_Execution_No_Handler;
 
    procedure Test_Handler_Error (T : in out Execution_Test) is
@@ -798,8 +744,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Handler_Error,
-              "Should return handler error");
+      Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error");
       Assert (Get_Log = "handler_error", "Error handler should have run");
    end Test_Handler_Error;
 
@@ -836,8 +781,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "pre1,pre2,handler",
-              "Hooks should run in priority order");
+      Assert (Get_Log = "pre1,pre2,handler", "Hooks should run in priority order");
    end Test_Pre_Hook_Order;
 
    procedure Test_Global_Pre_Hook (T : in out Execution_Test) is
@@ -852,8 +796,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "pre_global,handler",
-              "Global pre-hook should run");
+      Assert (Get_Log = "pre_global,handler", "Global pre-hook should run");
    end Test_Global_Pre_Hook;
 
    procedure Test_Pre_Hook_Abort (T : in out Execution_Test) is
@@ -867,8 +810,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_Abort'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Pre_Hook_Error,
-              "Should return pre-hook error");
+      Assert (Result.Status = Exec.Exec_Pre_Hook_Error, "Should return pre-hook error");
       Assert (Get_Log = "pre_abort", "Only abort hook should run");
    end Test_Pre_Hook_Abort;
 
@@ -904,8 +846,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "handler,post1,post2",
-              "Post-hooks should run in priority order");
+      Assert (Get_Log = "handler,post1,post2", "Post-hooks should run in priority order");
    end Test_Post_Hook_Order;
 
    procedure Test_Global_Post_Hook (T : in out Execution_Test) is
@@ -920,8 +861,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "handler,post_global",
-              "Global post-hook should run");
+      Assert (Get_Log = "handler,post_global", "Global post-hook should run");
    end Test_Global_Post_Hook;
 
    procedure Test_Post_Hook_After_Error (T : in out Execution_Test) is
@@ -936,10 +876,8 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       --  Post-hook should still run after handler error (for cleanup)
-      Assert (Result.Status = Exec.Exec_Handler_Error,
-              "Should return handler error");
-      Assert (Get_Log = "handler_error,post1",
-              "Post-hook should run even after error");
+      Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error");
+      Assert (Get_Log = "handler_error,post1", "Post-hook should run even after error");
    end Test_Post_Hook_After_Error;
 
    ---------------------------------------------------------------------------
@@ -959,8 +897,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "pre1,handler,post1",
-              "Order: pre -> handler -> post");
+      Assert (Get_Log = "pre1,handler,post1", "Order: pre -> handler -> post");
    end Test_Full_Hook_Order;
 
    procedure Test_Mixed_Hook_Order (T : in out Execution_Test) is
@@ -981,8 +918,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "pre_global,pre1,handler,post_global,post1",
-              "Mixed hooks should run in correct order");
+      Assert (Get_Log = "pre_global,pre1,handler,post_global,post1", "Mixed hooks should run in correct order");
    end Test_Mixed_Hook_Order;
 
    ---------------------------------------------------------------------------
@@ -1001,8 +937,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "mw_before,handler,mw_after",
-              "Middleware should wrap handler");
+      Assert (Get_Log = "mw_before,handler,mw_after", "Middleware should wrap handler");
    end Test_Single_Middleware;
 
    procedure Test_Middleware_Chain (T : in out Execution_Test) is
@@ -1021,8 +956,8 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  A wraps B wraps handler
-      Assert (Get_Log = "mw_a_before,mw_b_before,handler,mw_b_after,mw_a_after",
-              "Middleware chain should nest correctly");
+      Assert
+        (Get_Log = "mw_a_before,mw_b_before,handler,mw_b_after,mw_a_after", "Middleware chain should nest correctly");
    end Test_Middleware_Chain;
 
    procedure Test_Middleware_Wrapping (T : in out Execution_Test) is
@@ -1040,8 +975,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  Pre-hooks run before middleware chain
-      Assert (Get_Log = "pre1,mw_before,handler,mw_after,post1",
-              "Full execution order should be correct");
+      Assert (Get_Log = "pre1,mw_before,handler,mw_after,post1", "Full execution order should be correct");
    end Test_Middleware_Wrapping;
 
    procedure Test_Global_Middleware (T : in out Execution_Test) is
@@ -1056,8 +990,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Get_Log = "mw_global_before,handler,mw_global_after",
-              "Global middleware should wrap");
+      Assert (Get_Log = "mw_global_before,handler,mw_global_after", "Global middleware should wrap");
    end Test_Global_Middleware;
 
    procedure Test_Middleware_Error (T : in out Execution_Test) is
@@ -1071,10 +1004,8 @@ package body Aclida_Execution_Tests is
       Exec.Register_Middleware (Engine, 1, Middleware_Error'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Middleware_Error,
-              "Should return middleware error");
-      Assert (Get_Log = "mw_error",
-              "Middleware error should stop chain");
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "Should return middleware error");
+      Assert (Get_Log = "mw_error", "Middleware error should stop chain");
    end Test_Middleware_Error;
 
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
@@ -1092,8 +1023,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  Lower priority = outermost (runs first/last)
-      Assert (Get_Log = "mw_a_before,mw_b_before,handler,mw_b_after,mw_a_after",
-              "Priority should determine order");
+      Assert (Get_Log = "mw_a_before,mw_b_before,handler,mw_b_after,mw_a_after", "Priority should determine order");
    end Test_Middleware_Priority;
 
    ---------------------------------------------------------------------------
@@ -1110,8 +1040,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Handler_Error,
-              "Should return handler error status");
+      Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error status");
       Assert (Result.Exit_Code /= 0, "Exit code should be non-zero");
    end Test_Error_From_Handler;
 
@@ -1125,8 +1054,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Middleware (Engine, 1, Middleware_Error'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Middleware_Error,
-              "Should return middleware error status");
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "Should return middleware error status");
    end Test_Error_From_Middleware;
 
    procedure Test_Error_From_Post_Hook (T : in out Execution_Test) is
@@ -1140,10 +1068,8 @@ package body Aclida_Execution_Tests is
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_Error'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Post_Hook_Error,
-              "Should return post-hook error status");
-      Assert (Get_Log = "handler,post_error",
-              "Handler should run before post-hook error");
+      Assert (Result.Status = Exec.Exec_Post_Hook_Error, "Should return post-hook error status");
+      Assert (Get_Log = "handler,post_error", "Handler should run before post-hook error");
    end Test_Error_From_Post_Hook;
 
    ---------------------------------------------------------------------------
@@ -1168,8 +1094,9 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Full execution should succeed");
-      Assert (Get_Log = "pre_global,pre1,mw_a_before,handler,mw_a_after,post_global,post1",
-              "Full execution order should be correct");
+      Assert
+        (Get_Log = "pre_global,pre1,mw_a_before,handler,mw_a_after,post_global,post1",
+         "Full execution order should be correct");
    end Test_Full_Execution_Flow;
 
    procedure Test_Execution_Phases (T : in out Execution_Test) is
@@ -1182,8 +1109,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Completed,
-              "Final phase should be Completed");
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Completed, "Final phase should be Completed");
    end Test_Execution_Phases;
 
    ---------------------------------------------------------------------------
@@ -1193,143 +1119,86 @@ package body Aclida_Execution_Tests is
    package Caller is new AUnit.Test_Caller (Execution_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      S : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       --  Context creation tests
-      S.Add_Test (Caller.Create
-        ("Test_Create_Empty_Context", Test_Create_Empty_Context'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Create_Context_With_Command", Test_Create_Context_With_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Context_State_Accessors", Test_Context_State_Accessors'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Context_Command_Name", Test_Context_Command_Name'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Exit_Code", Test_Set_Exit_Code'Access));
+      S.Add_Test (Caller.Create ("Test_Create_Empty_Context", Test_Create_Empty_Context'Access));
+      S.Add_Test (Caller.Create ("Test_Create_Context_With_Command", Test_Create_Context_With_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Context_State_Accessors", Test_Context_State_Accessors'Access));
+      S.Add_Test (Caller.Create ("Test_Context_Command_Name", Test_Context_Command_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Exit_Code", Test_Set_Exit_Code'Access));
 
       --  Argument access tests
-      S.Add_Test (Caller.Create
-        ("Test_Argument_By_Name", Test_Argument_By_Name'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Argument_By_Index", Test_Argument_By_Index'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Argument_Not_Found", Test_Argument_Not_Found'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Argument_With_Default", Test_Argument_With_Default'Access));
+      S.Add_Test (Caller.Create ("Test_Argument_By_Name", Test_Argument_By_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Argument_By_Index", Test_Argument_By_Index'Access));
+      S.Add_Test (Caller.Create ("Test_Argument_Not_Found", Test_Argument_Not_Found'Access));
+      S.Add_Test (Caller.Create ("Test_Argument_With_Default", Test_Argument_With_Default'Access));
 
       --  Option access tests
-      S.Add_Test (Caller.Create
-        ("Test_Option_Access", Test_Option_Access'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Flag_Access", Test_Flag_Access'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Short_Flag_Lookup_By_Long_Name",
-         Test_Short_Flag_Lookup_By_Long_Name'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Short_Flag_Lookup_By_Char",
-         Test_Short_Flag_Lookup_By_Char'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Flag_Long_Name_Only", Test_Flag_Long_Name_Only'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multiple_Flags_Short_Long",
-         Test_Multiple_Flags_Short_Long'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Option_Not_Found", Test_Option_Not_Found'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Option_With_Default", Test_Option_With_Default'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multi_Value_Option", Test_Multi_Value_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Access", Test_Option_Access'Access));
+      S.Add_Test (Caller.Create ("Test_Flag_Access", Test_Flag_Access'Access));
+      S.Add_Test (Caller.Create ("Test_Short_Flag_Lookup_By_Long_Name", Test_Short_Flag_Lookup_By_Long_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Short_Flag_Lookup_By_Char", Test_Short_Flag_Lookup_By_Char'Access));
+      S.Add_Test (Caller.Create ("Test_Flag_Long_Name_Only", Test_Flag_Long_Name_Only'Access));
+      S.Add_Test (Caller.Create ("Test_Multiple_Flags_Short_Long", Test_Multiple_Flags_Short_Long'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Not_Found", Test_Option_Not_Found'Access));
+      S.Add_Test (Caller.Create ("Test_Option_With_Default", Test_Option_With_Default'Access));
+      S.Add_Test (Caller.Create ("Test_Multi_Value_Option", Test_Multi_Value_Option'Access));
 
       --  Typed argument access tests
-      S.Add_Test (Caller.Create
-        ("Test_Typed_Arg_Access", Test_Typed_Arg_Access'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Typed_Arg_Default_Value", Test_Typed_Arg_Default_Value'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Has_Typed_Arg", Test_Has_Typed_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Typed_Arg_Not_Found", Test_Typed_Arg_Not_Found'Access));
+      S.Add_Test (Caller.Create ("Test_Typed_Arg_Access", Test_Typed_Arg_Access'Access));
+      S.Add_Test (Caller.Create ("Test_Typed_Arg_Default_Value", Test_Typed_Arg_Default_Value'Access));
+      S.Add_Test (Caller.Create ("Test_Has_Typed_Arg", Test_Has_Typed_Arg'Access));
+      S.Add_Test (Caller.Create ("Test_Typed_Arg_Not_Found", Test_Typed_Arg_Not_Found'Access));
 
       --  Metadata tests
-      S.Add_Test (Caller.Create
-        ("Test_Metadata_Access", Test_Metadata_Access'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Metadata_Update", Test_Metadata_Update'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Access", Test_Metadata_Access'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Update", Test_Metadata_Update'Access));
 
       --  Handler registration tests
-      S.Add_Test (Caller.Create
-        ("Test_Create_Engine", Test_Create_Engine'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Attach_Handler", Test_Attach_Handler'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Handler_Replacement", Test_Handler_Replacement'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Has_Handler", Test_Has_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Create_Engine", Test_Create_Engine'Access));
+      S.Add_Test (Caller.Create ("Test_Attach_Handler", Test_Attach_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Handler_Replacement", Test_Handler_Replacement'Access));
+      S.Add_Test (Caller.Create ("Test_Has_Handler", Test_Has_Handler'Access));
 
       --  Handler execution tests
-      S.Add_Test (Caller.Create
-        ("Test_Handler_Execution", Test_Handler_Execution'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Handler_Modifies_Context", Test_Handler_Modifies_Context'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Execution_No_Handler", Test_Execution_No_Handler'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Handler_Error", Test_Handler_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Handler_Execution", Test_Handler_Execution'Access));
+      S.Add_Test (Caller.Create ("Test_Handler_Modifies_Context", Test_Handler_Modifies_Context'Access));
+      S.Add_Test (Caller.Create ("Test_Execution_No_Handler", Test_Execution_No_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Handler_Error", Test_Handler_Error'Access));
 
       --  Pre-hook tests
-      S.Add_Test (Caller.Create
-        ("Test_Pre_Hook_Execution", Test_Pre_Hook_Execution'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Pre_Hook_Order", Test_Pre_Hook_Order'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Global_Pre_Hook", Test_Global_Pre_Hook'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Pre_Hook_Abort", Test_Pre_Hook_Abort'Access));
+      S.Add_Test (Caller.Create ("Test_Pre_Hook_Execution", Test_Pre_Hook_Execution'Access));
+      S.Add_Test (Caller.Create ("Test_Pre_Hook_Order", Test_Pre_Hook_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Global_Pre_Hook", Test_Global_Pre_Hook'Access));
+      S.Add_Test (Caller.Create ("Test_Pre_Hook_Abort", Test_Pre_Hook_Abort'Access));
 
       --  Post-hook tests
-      S.Add_Test (Caller.Create
-        ("Test_Post_Hook_Execution", Test_Post_Hook_Execution'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Post_Hook_Order", Test_Post_Hook_Order'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Global_Post_Hook", Test_Global_Post_Hook'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Post_Hook_After_Error", Test_Post_Hook_After_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Post_Hook_Execution", Test_Post_Hook_Execution'Access));
+      S.Add_Test (Caller.Create ("Test_Post_Hook_Order", Test_Post_Hook_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Global_Post_Hook", Test_Global_Post_Hook'Access));
+      S.Add_Test (Caller.Create ("Test_Post_Hook_After_Error", Test_Post_Hook_After_Error'Access));
 
       --  Hook order tests
-      S.Add_Test (Caller.Create
-        ("Test_Full_Hook_Order", Test_Full_Hook_Order'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Mixed_Hook_Order", Test_Mixed_Hook_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Full_Hook_Order", Test_Full_Hook_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Mixed_Hook_Order", Test_Mixed_Hook_Order'Access));
 
       --  Middleware tests
-      S.Add_Test (Caller.Create
-        ("Test_Single_Middleware", Test_Single_Middleware'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Middleware_Chain", Test_Middleware_Chain'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Middleware_Wrapping", Test_Middleware_Wrapping'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Global_Middleware", Test_Global_Middleware'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Middleware_Error", Test_Middleware_Error'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
+      S.Add_Test (Caller.Create ("Test_Single_Middleware", Test_Single_Middleware'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Chain", Test_Middleware_Chain'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Wrapping", Test_Middleware_Wrapping'Access));
+      S.Add_Test (Caller.Create ("Test_Global_Middleware", Test_Global_Middleware'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Error", Test_Middleware_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
 
       --  Error propagation tests
-      S.Add_Test (Caller.Create
-        ("Test_Error_From_Handler", Test_Error_From_Handler'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Error_From_Middleware", Test_Error_From_Middleware'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Error_From_Post_Hook", Test_Error_From_Post_Hook'Access));
+      S.Add_Test (Caller.Create ("Test_Error_From_Handler", Test_Error_From_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Error_From_Middleware", Test_Error_From_Middleware'Access));
+      S.Add_Test (Caller.Create ("Test_Error_From_Post_Hook", Test_Error_From_Post_Hook'Access));
 
       --  Integration tests
-      S.Add_Test (Caller.Create
-        ("Test_Full_Execution_Flow", Test_Full_Execution_Flow'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Execution_Phases", Test_Execution_Phases'Access));
+      S.Add_Test (Caller.Create ("Test_Full_Execution_Flow", Test_Full_Execution_Flow'Access));
+      S.Add_Test (Caller.Create ("Test_Execution_Phases", Test_Execution_Phases'Access));
 
       return S;
    end Suite;

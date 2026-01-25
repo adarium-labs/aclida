@@ -56,36 +56,38 @@ procedure Package_Manager_App is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("pkg"),
-      Description => To_String_Type ("A package manager for Ada libraries"),
-      Handler     => Handler.Handle_Root'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("pkg"),
+        Description => To_String_Type ("A package manager for Ada libraries"),
+        Handler     => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Subcommands
    ---------------------------------------------------------------------------
 
-   Install_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("install", "Install a package and its dependencies");
+   Install_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command
+       ("install", "Install a package and its dependencies");
 
-   Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("remove", "Remove an installed package");
+   Remove_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("remove", "Remove an installed package");
 
-   Search_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("search", "Search for packages in the index");
+   Search_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("search", "Search for packages in the index");
 
-   List_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("list", "List available or installed packages");
+   List_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("list", "List available or installed packages");
 
-   Info_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("info", "Display detailed package information");
+   Info_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("info", "Display detailed package information");
 
-   Update_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("update", "Update the package index");
+   Update_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("update", "Update the package index");
 
    --  Command IDs for setting categories
    Install_Id, Remove_Id, Update_Id : Cmd.Command_Id;
-   Search_Id, List_Id, Info_Id : Cmd.Command_Id;
+   Search_Id, List_Id, Info_Id      : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
@@ -97,101 +99,128 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    --  Set long description for detailed help output
-   Root.Set_Long_Description (App, To_String_Type
-     ("A package manager for Ada libraries and dependencies." & ASCII.LF &
-      "Use 'pkg install' to add packages, 'pkg search' to find packages," &
-      ASCII.LF &
-      "and 'pkg list' to see what's installed. Run 'pkg update' to refresh" &
-      ASCII.LF &
-      "the package index."));
+   Root.Set_Long_Description
+     (App,
+      To_String_Type
+        ("A package manager for Ada libraries and dependencies."
+         & ASCII.LF
+         & "Use 'pkg install' to add packages, 'pkg search' to find packages,"
+         & ASCII.LF
+         & "and 'pkg list' to see what's installed. Run 'pkg update' to refresh"
+         & ASCII.LF
+         & "the package index."));
 
    --  Set epilogue with examples and documentation link
-   Root.Set_Epilogue (App, To_String_Type
-     ("Examples:" & ASCII.LF &
-      "  # Install a package" & ASCII.LF &
-      "  pkg install aunit" & ASCII.LF &
-      "  # Install a specific version" & ASCII.LF &
-      "  pkg install gnatcoll --version=2.0" & ASCII.LF &
-      "  # Search for packages" & ASCII.LF &
-      "  pkg search json --limit=5" & ASCII.LF &
-      "  # List installed packages" & ASCII.LF &
-      "  pkg list --installed" & ASCII.LF &
-      "For more information, visit: https://example.com/pkg/docs"));
+   Root.Set_Epilogue
+     (App,
+      To_String_Type
+        ("Examples:"
+         & ASCII.LF
+         & "  # Install a package"
+         & ASCII.LF
+         & "  pkg install aunit"
+         & ASCII.LF
+         & "  # Install a specific version"
+         & ASCII.LF
+         & "  pkg install gnatcoll --version=2.0"
+         & ASCII.LF
+         & "  # Search for packages"
+         & ASCII.LF
+         & "  pkg search json --limit=5"
+         & ASCII.LF
+         & "  # List installed packages"
+         & ASCII.LF
+         & "  pkg list --installed"
+         & ASCII.LF
+         & "For more information, visit: https://example.com/pkg/docs"));
 
    ---------------------------------------------------------------------------
    --  Add Global Flags to Root (with Categories)
    ---------------------------------------------------------------------------
-   Root.Add_Flag (App, Args.New_Flag
-     (Long_Name   => To_String_Type ("verbose"),
-      Short_Name  => 'v',
-      Description => To_String_Type ("Increase output verbosity"),
-      Category    => To_String_Type ("Output Options:")));
+   Root.Add_Flag
+     (App,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => To_String_Type ("Increase output verbosity"),
+         Category    => To_String_Type ("Output Options:")));
 
-   Root.Add_Flag (App, Args.New_Flag
-     (Long_Name   => To_String_Type ("quiet"),
-      Short_Name  => 'q',
-      Description => To_String_Type ("Suppress non-essential output"),
-      Category    => To_String_Type ("Output Options:")));
+   Root.Add_Flag
+     (App,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("quiet"),
+         Short_Name  => 'q',
+         Description => To_String_Type ("Suppress non-essential output"),
+         Category    => To_String_Type ("Output Options:")));
 
-   Root.Add_Flag (App, Args.New_Flag
-     (Long_Name   => To_String_Type ("json"),
-      Description => To_String_Type ("Output in JSON format"),
-      Category    => To_String_Type ("Format Options:")));
+   Root.Add_Flag
+     (App,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("json"),
+         Description => To_String_Type ("Output in JSON format"),
+         Category    => To_String_Type ("Format Options:")));
 
    ---------------------------------------------------------------------------
    --  Configure Install Command
    ---------------------------------------------------------------------------
-   Cmd.Set_Long_Description (Install_Cmd,
-     "Install a package and all its dependencies from the package index." &
-     ASCII.LF &
-     "Use --version to install a specific version. The package will be" &
-     ASCII.LF &
-     "added to your project's dependencies.");
-   Cmd.Add_Option (Install_Cmd, Par.Def_Long_Option
-     ("version", True, "Specific version to install"));
-   Cmd.Add_Option (Install_Cmd, Par.Def_Long_Option
-     ("dev", False, "Install as dev dependency"));
-   Root.Add_Subcommand (App, Install_Cmd, Install_Id,
-                        Handler.Handle_Install'Access);
+   Cmd.Set_Long_Description
+     (Install_Cmd,
+      "Install a package and all its dependencies from the package index."
+      & ASCII.LF
+      & "Use --version to install a specific version. The package will be"
+      & ASCII.LF
+      & "added to your project's dependencies.");
+   Cmd.Add_Option
+     (Install_Cmd,
+      Par.Def_Long_Option ("version", True, "Specific version to install"));
+   Cmd.Add_Option
+     (Install_Cmd,
+      Par.Def_Long_Option ("dev", False, "Install as dev dependency"));
+   Root.Add_Subcommand
+     (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Remove Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id,
-                        Handler.Handle_Remove'Access);
+   Root.Add_Subcommand
+     (App, Remove_Cmd, Remove_Id, Handler.Handle_Remove'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Search Command
    ---------------------------------------------------------------------------
-   Cmd.Set_Long_Description (Search_Cmd,
-     "Search for packages in the index by name or description." & ASCII.LF &
-     "Use --limit to control the number of results returned.");
-   Cmd.Add_Option (Search_Cmd, Par.Def_Option
-     ('l', "limit", True, "Maximum results to show (default: 10)"));
-   Root.Add_Subcommand (App, Search_Cmd, Search_Id,
-                        Handler.Handle_Search'Access);
+   Cmd.Set_Long_Description
+     (Search_Cmd,
+      "Search for packages in the index by name or description."
+      & ASCII.LF
+      & "Use --limit to control the number of results returned.");
+   Cmd.Add_Option
+     (Search_Cmd,
+      Par.Def_Option
+        ('l', "limit", True, "Maximum results to show (default: 10)"));
+   Root.Add_Subcommand
+     (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
 
    ---------------------------------------------------------------------------
    --  Configure List Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option (List_Cmd, Par.Def_Flag
-     ('i', "installed", "Show only installed packages"));
-   Cmd.Add_Option (List_Cmd, Par.Def_Flag
-     ('a', "available", "Show all available packages"));
-   Root.Add_Subcommand (App, List_Cmd, List_Id,
-                        Handler.Handle_List'Access);
+   Cmd.Add_Option
+     (List_Cmd,
+      Par.Def_Flag ('i', "installed", "Show only installed packages"));
+   Cmd.Add_Option
+     (List_Cmd,
+      Par.Def_Flag ('a', "available", "Show all available packages"));
+   Root.Add_Subcommand (App, List_Cmd, List_Id, Handler.Handle_List'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Info Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Info_Cmd, Info_Id,
-                        Handler.Handle_Info'Access);
+   Root.Add_Subcommand (App, Info_Cmd, Info_Id, Handler.Handle_Info'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Update Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Update_Cmd, Update_Id,
-                        Handler.Handle_Update'Access);
+   Root.Add_Subcommand
+     (App, Update_Cmd, Update_Id, Handler.Handle_Update'Access);
 
    ---------------------------------------------------------------------------
    --  Set Command Categories

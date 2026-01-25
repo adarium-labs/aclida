@@ -40,11 +40,11 @@ package body Aclida_Command_Tests is
    --    │   └── show
    --    └── list (alias: ls)
    function Create_Test_Registry return Cmd.Command_Registry is
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id, Serve_Id, Config_Id, List_Id : Cmd.Command_Id;
-      Start_Id, Stop_Id, Show_Id : Cmd.Command_Id;
+      Registry                                  : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id, Serve_Id, Config_Id, List_Id     : Cmd.Command_Id;
+      Start_Id, Stop_Id, Show_Id                : Cmd.Command_Id;
       Root_Cmd, Serve_Cmd, Config_Cmd, List_Cmd : Cmd.Command;
-      Start_Cmd, Stop_Cmd, Show_Cmd : Cmd.Command;
+      Start_Cmd, Stop_Cmd, Show_Cmd             : Cmd.Command;
    begin
       --  Create root command
       Root_Cmd := Cmd.Make_Root_Command ("myapp", "My Application");
@@ -95,8 +95,7 @@ package body Aclida_Command_Tests is
       C : constant Cmd.Command := Cmd.Make_Command ("test", "A test command");
    begin
       Assert (Cmd.Get_Name (C) = "test", "Name should be 'test'");
-      Assert (Cmd.Get_Description (C) = "A test command",
-              "Description should match");
+      Assert (Cmd.Get_Description (C) = "A test command", "Description should match");
       Assert (not Cmd.Is_Root_Command (C), "Should not be root command");
       Assert (Cmd.Get_Parent (C) = Cmd.No_Command, "Should have no parent");
       Assert (not Cmd.Has_Subcommands (C), "Should have no subcommands");
@@ -112,12 +111,10 @@ package body Aclida_Command_Tests is
 
    procedure Test_Command_Accessors (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command :=
-        Cmd.Make_Command ("example", "Example description");
+      C : constant Cmd.Command := Cmd.Make_Command ("example", "Example description");
    begin
       Assert (Cmd.Get_Name (C) = "example", "Name accessor should work");
-      Assert (Cmd.Get_Description (C) = "Example description",
-              "Description accessor should work");
+      Assert (Cmd.Get_Description (C) = "Example description", "Description accessor should work");
       Assert (Cmd.Subcommand_Count (C) = 0, "Subcommand count should be 0");
       Assert (Cmd.Alias_Count (C) = 0, "Alias count should be 0");
    end Test_Command_Accessors;
@@ -179,8 +176,8 @@ package body Aclida_Command_Tests is
 
    procedure Test_Add_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      C : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test app");
+      R  : Cmd.Command_Registry := Cmd.Create_Registry;
+      C  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test app");
       Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, C, Id);
@@ -192,35 +189,31 @@ package body Aclida_Command_Tests is
 
    procedure Test_Get_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      C : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "My App");
-      Id : Cmd.Command_Id;
+      R         : Cmd.Command_Registry := Cmd.Create_Registry;
+      C         : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "My App");
+      Id        : Cmd.Command_Id;
       Retrieved : Cmd.Command;
    begin
       Cmd.Add_Command (R, C, Id);
       Retrieved := Cmd.Get_Command (R, Id);
 
       Assert (Cmd.Get_Name (Retrieved) = "myapp", "Retrieved name should match");
-      Assert (Cmd.Get_Description (Retrieved) = "My App",
-              "Retrieved description should match");
+      Assert (Cmd.Get_Description (Retrieved) = "My App", "Retrieved description should match");
    end Test_Get_Command;
 
    procedure Test_Root_Command_Detection (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Sub : Cmd.Command := Cmd.Make_Command ("sub", "Subcommand");
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      Sub             : Cmd.Command := Cmd.Make_Command ("sub", "Subcommand");
       Root_Id, Sub_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
 
-      Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (Root_Id),
-              "Root ID should match first root command");
-      Assert (Cmd.Is_Root_Command (Cmd.Get_Command (R, Root_Id)),
-              "Root command should be marked as root");
-      Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Sub_Id)),
-              "Subcommand should not be marked as root");
+      Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (Root_Id), "Root ID should match first root command");
+      Assert (Cmd.Is_Root_Command (Cmd.Get_Command (R, Root_Id)), "Root command should be marked as root");
+      Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Sub_Id)), "Subcommand should not be marked as root");
    end Test_Root_Command_Detection;
 
    ---------------------------------------------------------------------------
@@ -229,29 +222,27 @@ package body Aclida_Command_Tests is
 
    procedure Test_Add_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Sub : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      Sub             : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Root_After : Cmd.Command;
+      Root_After      : Cmd.Command;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
 
       Root_After := Cmd.Get_Command (R, Root_Id);
       Assert (Cmd.Has_Subcommands (Root_After), "Root should have subcommands");
-      Assert (Cmd.Subcommand_Count (Root_After) = 1,
-              "Root should have 1 subcommand");
-      Assert (Cmd.Get_Subcommand_Id (Root_After, 1) = Sub_Id,
-              "Subcommand ID should match");
+      Assert (Cmd.Subcommand_Count (Root_After) = 1, "Root should have 1 subcommand");
+      Assert (Cmd.Get_Subcommand_Id (Root_After, 1) = Sub_Id, "Subcommand ID should match");
    end Test_Add_Subcommand;
 
    procedure Test_Nested_Subcommands_2_Levels (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Level1 : Cmd.Command := Cmd.Make_Command ("config", "Config");
-      Level2 : Cmd.Command := Cmd.Make_Command ("show", "Show");
+      R                     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root                  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      Level1                : Cmd.Command := Cmd.Make_Command ("config", "Config");
+      Level2                : Cmd.Command := Cmd.Make_Command ("show", "Show");
       Root_Id, L1_Id, L2_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -259,21 +250,18 @@ package body Aclida_Command_Tests is
       Cmd.Add_Subcommand (R, L1_Id, Level2, L2_Id);
 
       Assert (Cmd.Command_Count (R) = 3, "Should have 3 commands");
-      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (R, Root_Id)),
-              "Root should have subcommands");
-      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (R, L1_Id)),
-              "Level 1 should have subcommands");
-      Assert (not Cmd.Has_Subcommands (Cmd.Get_Command (R, L2_Id)),
-              "Level 2 should not have subcommands");
+      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (R, Root_Id)), "Root should have subcommands");
+      Assert (Cmd.Has_Subcommands (Cmd.Get_Command (R, L1_Id)), "Level 1 should have subcommands");
+      Assert (not Cmd.Has_Subcommands (Cmd.Get_Command (R, L2_Id)), "Level 2 should not have subcommands");
    end Test_Nested_Subcommands_2_Levels;
 
    procedure Test_Nested_Subcommands_3_Levels (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("kubectl", "Kubectl");
-      L1 : Cmd.Command := Cmd.Make_Command ("config", "Config");
-      L2 : Cmd.Command := Cmd.Make_Command ("view", "View");
-      L3 : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
+      R                            : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root                         : constant Cmd.Command := Cmd.Make_Root_Command ("kubectl", "Kubectl");
+      L1                           : Cmd.Command := Cmd.Make_Command ("config", "Config");
+      L2                           : Cmd.Command := Cmd.Make_Command ("view", "View");
+      L3                           : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
       Root_Id, L1_Id, L2_Id, L3_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -284,38 +272,30 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Command_Count (R) = 4, "Should have 4 commands");
 
       --  Verify hierarchy
-      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L3_Id)) =
-              Cmd.Command_Id_Extended (L2_Id),
-              "L3 parent should be L2");
-      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L2_Id)) =
-              Cmd.Command_Id_Extended (L1_Id),
-              "L2 parent should be L1");
-      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L1_Id)) =
-              Cmd.Command_Id_Extended (Root_Id),
-              "L1 parent should be Root");
+      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L3_Id)) = Cmd.Command_Id_Extended (L2_Id), "L3 parent should be L2");
+      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L2_Id)) = Cmd.Command_Id_Extended (L1_Id), "L2 parent should be L1");
+      Assert
+        (Cmd.Get_Parent (Cmd.Get_Command (R, L1_Id)) = Cmd.Command_Id_Extended (Root_Id), "L1 parent should be Root");
    end Test_Nested_Subcommands_3_Levels;
 
    procedure Test_Parent_Child_Relationships (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
+      R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Root : constant Cmd.Command := Cmd.Get_Command (R, Root_Id);
+      Root    : constant Cmd.Command := Cmd.Get_Command (R, Root_Id);
    begin
       --  Root should have 3 direct children: serve, config, list
-      Assert (Cmd.Subcommand_Count (Root) = 3,
-              "Root should have 3 subcommands");
+      Assert (Cmd.Subcommand_Count (Root) = 3, "Root should have 3 subcommands");
 
       --  Check parent relationships
-      Assert (Cmd.Get_Parent (Root) = Cmd.No_Command,
-              "Root should have no parent");
+      Assert (Cmd.Get_Parent (Root) = Cmd.No_Command, "Root should have no parent");
 
       --  Check first subcommand's parent
       declare
          Serve_Id : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root, 1);
-         Serve : constant Cmd.Command := Cmd.Get_Command (R, Serve_Id);
+         Serve    : constant Cmd.Command := Cmd.Get_Command (R, Serve_Id);
       begin
-         Assert (Cmd.Get_Parent (Serve) = Cmd.Command_Id_Extended (Root_Id),
-                 "Serve parent should be root");
+         Assert (Cmd.Get_Parent (Serve) = Cmd.Command_Id_Extended (Root_Id), "Serve parent should be root");
       end;
    end Test_Parent_Child_Relationships;
 
@@ -325,9 +305,9 @@ package body Aclida_Command_Tests is
 
    procedure Test_Find_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
+      R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found : Cmd.Command_Id_Extended;
+      Found   : Cmd.Command_Id_Extended;
    begin
       Found := Cmd.Find_Subcommand (R, Root_Id, "serve");
       Assert (Found /= Cmd.No_Command, "Should find 'serve' subcommand");
@@ -341,9 +321,9 @@ package body Aclida_Command_Tests is
 
    procedure Test_Find_Subcommand_By_Alias (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
+      R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found : Cmd.Command_Id_Extended;
+      Found   : Cmd.Command_Id_Extended;
    begin
       --  "list" has alias "ls"
       Found := Cmd.Find_Subcommand (R, Root_Id, "ls");
@@ -352,16 +332,15 @@ package body Aclida_Command_Tests is
       declare
          List : constant Cmd.Command := Cmd.Get_Command (R, Cmd.Command_Id (Found));
       begin
-         Assert (Cmd.Get_Name (List) = "list",
-                 "Found command should be 'list'");
+         Assert (Cmd.Get_Name (List) = "list", "Found command should be 'list'");
       end;
    end Test_Find_Subcommand_By_Alias;
 
    procedure Test_Find_Unknown_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
+      R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found : Cmd.Command_Id_Extended;
+      Found   : Cmd.Command_Id_Extended;
    begin
       Found := Cmd.Find_Subcommand (R, Root_Id, "unknown");
       Assert (Found = Cmd.No_Command, "Should not find unknown subcommand");
@@ -369,13 +348,12 @@ package body Aclida_Command_Tests is
 
    procedure Test_Get_Parent_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
+      R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
    begin
       --  Find serve -> start and check parent chain
       declare
-         Serve_Id : constant Cmd.Command_Id_Extended :=
-           Cmd.Find_Subcommand (R, Root_Id, "serve");
+         Serve_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (R, Root_Id, "serve");
          Start_Id : Cmd.Command_Id_Extended;
       begin
          Assert (Serve_Id /= Cmd.No_Command, "Should find serve");
@@ -383,13 +361,11 @@ package body Aclida_Command_Tests is
          Assert (Start_Id /= Cmd.No_Command, "Should find start");
 
          --  Check parent chain
-         Assert (Cmd.Get_Parent_Command (R, Cmd.Command_Id (Start_Id)) = Serve_Id,
-                 "Start's parent should be serve");
-         Assert (Cmd.Get_Parent_Command (R, Cmd.Command_Id (Serve_Id)) =
-                 Cmd.Command_Id_Extended (Root_Id),
-                 "Serve's parent should be root");
-         Assert (Cmd.Get_Parent_Command (R, Root_Id) = Cmd.No_Command,
-                 "Root's parent should be No_Command");
+         Assert (Cmd.Get_Parent_Command (R, Cmd.Command_Id (Start_Id)) = Serve_Id, "Start's parent should be serve");
+         Assert
+           (Cmd.Get_Parent_Command (R, Cmd.Command_Id (Serve_Id)) = Cmd.Command_Id_Extended (Root_Id),
+            "Serve's parent should be root");
+         Assert (Cmd.Get_Parent_Command (R, Root_Id) = Cmd.No_Command, "Root's parent should be No_Command");
       end;
    end Test_Get_Parent_Command;
 
@@ -399,8 +375,8 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_Root_Only (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
       --  Empty arguments - should resolve to root only
@@ -413,23 +389,21 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_One_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have 2 elements (root + serve)");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have 2 elements (root + serve)");
 
       --  Check leaf command
       declare
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
-         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+         Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
          Assert (Cmd.Get_Name (Leaf) = "serve", "Leaf should be 'serve'");
       end;
@@ -437,25 +411,22 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_Nested_Subcommands (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 3,
-              "Path should have 3 elements (root + serve + start)");
+      Assert (Cmd.Path_Length (Result.Path) = 3, "Path should have 3 elements (root + serve + start)");
 
       --  Check leaf command
       declare
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
-         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+         Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
          Assert (Cmd.Get_Name (Leaf) = "start", "Leaf should be 'start'");
       end;
@@ -463,63 +434,53 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_Unknown_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("unknown"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("unknown"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       --  Resolution succeeds but stops at unknown - remaining args point to it
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have 2 elements (stopped at serve)");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have 2 elements (stopped at serve)");
       Assert (Result.Remaining_Args = 2, "Remaining should point to 'unknown'");
    end Test_Resolve_Unknown_Subcommand;
 
    procedure Test_Resolve_With_Remaining_Args (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
       --  "serve start file.txt" - file.txt is not a command
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 3,
-              "Path should have 3 elements");
+      Assert (Cmd.Path_Length (Result.Path) = 3, "Path should have 3 elements");
       Assert (Result.Remaining_Args = 3, "Remaining should point to 'file.txt'");
    end Test_Resolve_With_Remaining_Args;
 
    procedure Test_Resolve_Explicit_Root (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
       --  Explicit root: "myapp serve"
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("myapp"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("myapp"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args, Implicit_Root => False);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have 2 elements (root matched + serve)");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have 2 elements (root matched + serve)");
    end Test_Resolve_Explicit_Root;
 
    ---------------------------------------------------------------------------
@@ -528,30 +489,27 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_From_Parse_Tree (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Tree : constant AST.Parse_Tree := Parse_String ("serve start");
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Tree   : constant AST.Parse_Tree := Parse_String ("serve start");
       Result : Cmd.Resolution_Result;
    begin
       Result := Cmd.Resolve_Command (R, Tree);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 3,
-              "Path should have 3 elements (root + serve + start)");
+      Assert (Cmd.Path_Length (Result.Path) = 3, "Path should have 3 elements (root + serve + start)");
    end Test_Resolve_From_Parse_Tree;
 
    procedure Test_Resolve_Mixed_Commands_Args (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Create_Test_Registry;
-      Tree : constant AST.Parse_Tree := Parse_String ("config show output.txt");
+      R      : constant Cmd.Command_Registry := Create_Test_Registry;
+      Tree   : constant AST.Parse_Tree := Parse_String ("config show output.txt");
       Result : Cmd.Resolution_Result;
    begin
       Result := Cmd.Resolve_Command (R, Tree);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 3,
-              "Path should have 3 elements (root + config + show)");
-      Assert (Result.Remaining_Args = 3,
-              "Remaining should point to 'output.txt'");
+      Assert (Cmd.Path_Length (Result.Path) = 3, "Path should have 3 elements (root + config + show)");
+      Assert (Result.Remaining_Args = 3, "Remaining should point to 'output.txt'");
    end Test_Resolve_Mixed_Commands_Args;
 
    ---------------------------------------------------------------------------
@@ -560,10 +518,10 @@ package body Aclida_Command_Tests is
 
    procedure Test_Resolve_No_Root_Error (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R    : Cmd.Command_Registry := Cmd.Create_Registry;
       --  Add a non-root command
-      C : constant Cmd.Command := Cmd.Make_Command ("orphan", "Orphan cmd");
-      Id : Cmd.Command_Id;
+      C    : constant Cmd.Command := Cmd.Make_Command ("orphan", "Orphan cmd");
+      Id   : Cmd.Command_Id;
       Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
    begin
       Cmd.Add_Command (R, C, Id);
@@ -581,9 +539,9 @@ package body Aclida_Command_Tests is
 
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Child : Cmd.Command := Cmd.Make_Command ("child", "Child");
+      R                 : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root              : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      Child             : Cmd.Command := Cmd.Make_Command ("child", "Child");
       Root_Id, Child_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -591,16 +549,13 @@ package body Aclida_Command_Tests is
 
       --  Check circular dependency detection
       --  Root -> Child (exists), checking if Child -> Root would be circular
-      Assert (Cmd.Has_Circular_Dependency (R, Child_Id, Root_Id),
-              "Should detect circular dependency: Child -> Root");
+      Assert (Cmd.Has_Circular_Dependency (R, Child_Id, Root_Id), "Should detect circular dependency: Child -> Root");
 
       --  Self-reference should be detected
-      Assert (Cmd.Has_Circular_Dependency (R, Root_Id, Root_Id),
-              "Should detect self-reference");
+      Assert (Cmd.Has_Circular_Dependency (R, Root_Id, Root_Id), "Should detect self-reference");
 
       --  Non-circular should be fine
-      Assert (not Cmd.Has_Circular_Dependency (R, Root_Id, Child_Id),
-              "Should not detect false circular dependency");
+      Assert (not Cmd.Has_Circular_Dependency (R, Root_Id, Child_Id), "Should not detect false circular dependency");
    end Test_Circular_Dependency_Detection;
 
    ---------------------------------------------------------------------------
@@ -609,13 +564,11 @@ package body Aclida_Command_Tests is
 
    procedure Test_Default_Mode_Is_Normal (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Command ("test", "Test");
+      C    : constant Cmd.Command := Cmd.Make_Command ("test", "Test");
       Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
    begin
-      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal,
-              "Default mode should be Normal");
-      Assert (Cmd.Get_Mode (Root) = Cmd.Mode_Normal,
-              "Root default mode should be Normal");
+      Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal, "Default mode should be Normal");
+      Assert (Cmd.Get_Mode (Root) = Cmd.Mode_Normal, "Root default mode should be Normal");
       Assert (not Cmd.Is_Direct_Mode (C), "Should not be direct mode");
       Assert (not Cmd.Is_Hybrid_Mode (C), "Should not be hybrid mode");
    end Test_Default_Mode_Is_Normal;
@@ -684,11 +637,11 @@ package body Aclida_Command_Tests is
 
    procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
+      R       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root    : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
       Root_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args    : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result  : Cmd.Resolution_Result;
    begin
       --  Create a direct mode root command
       declare
@@ -699,32 +652,28 @@ package body Aclida_Command_Tests is
       end;
 
       --  Add arguments that look like they could be subcommands
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file1.txt"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file2.txt"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file1.txt"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file2.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       --  Resolution should succeed with path = [root] only
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 1,
-              "Path should only have root (no subcommand resolution)");
-      Assert (Result.Remaining_Args = 1,
-              "All args should be remaining (starting from 1)");
+      Assert (Cmd.Path_Length (Result.Path) = 1, "Path should only have root (no subcommand resolution)");
+      Assert (Result.Remaining_Args = 1, "All args should be remaining (starting from 1)");
    end Test_Direct_Mode_Skips_Resolution;
 
    procedure Test_Direct_Mode_Ignores_Subcommands (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result          : Cmd.Resolution_Result;
    begin
       --  Create a direct mode root command WITH subcommands defined
       declare
          Root : Cmd.Command := Cmd.Make_Direct_Command ("app", "App");
-         Sub : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
+         Sub  : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
       begin
          Root.Is_Root := True;
          Cmd.Add_Command (R, Root, Root_Id);
@@ -732,31 +681,28 @@ package body Aclida_Command_Tests is
       end;
 
       --  Try to resolve "serve" - should NOT be matched as subcommand
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       --  Even though "serve" exists as subcommand, direct mode ignores it
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 1,
-              "Path should only have root (subcommand ignored in direct mode)");
-      Assert (Result.Remaining_Args = 1,
-              "Remaining should point to 'serve' as positional arg");
+      Assert (Cmd.Path_Length (Result.Path) = 1, "Path should only have root (subcommand ignored in direct mode)");
+      Assert (Result.Remaining_Args = 1, "Remaining should point to 'serve' as positional arg");
    end Test_Direct_Mode_Ignores_Subcommands;
 
    procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R                         : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args                      : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result                    : Cmd.Resolution_Result;
    begin
       --  Create: app (normal) -> compile (direct) -> (ignored subcommands)
       declare
-         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+         Root    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
          Compile : Cmd.Command := Cmd.Make_Direct_Command ("compile", "Compile");
-         Output : Cmd.Command := Cmd.Make_Command ("output", "Output dir");
+         Output  : Cmd.Command := Cmd.Make_Command ("output", "Output dir");
       begin
          Cmd.Add_Command (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Compile, Sub1_Id);
@@ -764,21 +710,16 @@ package body Aclida_Command_Tests is
       end;
 
       --  "compile output main.adb" - "output" should be arg, not subcommand
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("compile"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("output"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("main.adb"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("compile"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("output"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("main.adb"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       --  Resolution should stop at compile (direct mode)
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have root + compile");
-      Assert (Result.Remaining_Args = 2,
-              "Remaining should point to 'output' (not matched as subcommand)");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have root + compile");
+      Assert (Result.Remaining_Args = 2, "Remaining should point to 'output' (not matched as subcommand)");
    end Test_Direct_Mode_In_Nested_Command;
 
    ---------------------------------------------------------------------------
@@ -787,14 +728,14 @@ package body Aclida_Command_Tests is
 
    procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result          : Cmd.Resolution_Result;
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Root   : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
          Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
       begin
          Root.Is_Root := True;
@@ -803,19 +744,17 @@ package body Aclida_Command_Tests is
       end;
 
       --  "status" should be matched as subcommand
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("status"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("status"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have root + status");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have root + status");
 
       --  Verify leaf is status
       declare
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
-         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+         Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
          Assert (Cmd.Get_Name (Leaf) = "status", "Leaf should be 'status'");
       end;
@@ -823,14 +762,14 @@ package body Aclida_Command_Tests is
 
    procedure Test_Hybrid_Mode_Positional_Fallback (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result          : Cmd.Resolution_Result;
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Root   : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
          Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
       begin
          Root.Is_Root := True;
@@ -839,29 +778,26 @@ package body Aclida_Command_Tests is
       end;
 
       --  "./file.txt" should NOT match any subcommand, treated as arg
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("./file.txt"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("./file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 1,
-              "Path should only have root (no match)");
-      Assert (Result.Remaining_Args = 1,
-              "Remaining should point to './file.txt'");
+      Assert (Cmd.Path_Length (Result.Path) = 1, "Path should only have root (no match)");
+      Assert (Result.Remaining_Args = 1, "Remaining should point to './file.txt'");
    end Test_Hybrid_Mode_Positional_Fallback;
 
    procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R                         : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args                      : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result                    : Cmd.Resolution_Result;
    begin
       --  Create: git (hybrid) -> add (normal) -> (no subcommands)
       declare
-         Root : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
-         Add : Cmd.Command := Cmd.Make_Command ("add", "Add files");
+         Root        : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
+         Add         : Cmd.Command := Cmd.Make_Command ("add", "Add files");
          Interactive : Cmd.Command := Cmd.Make_Command ("interactive", "Interactive");
       begin
          Root.Is_Root := True;
@@ -871,18 +807,14 @@ package body Aclida_Command_Tests is
       end;
 
       --  "add file.txt" - add is subcommand, file.txt is arg
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("add"));
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("add"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have root + add");
-      Assert (Result.Remaining_Args = 2,
-              "Remaining should point to 'file.txt'");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have root + add");
+      Assert (Result.Remaining_Args = 2, "Remaining should point to 'file.txt'");
    end Test_Hybrid_Mode_Mixed_Resolution;
 
    ---------------------------------------------------------------------------
@@ -891,14 +823,14 @@ package body Aclida_Command_Tests is
 
    procedure Test_Subcommand_Priority (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result          : Cmd.Resolution_Result;
    begin
       --  Create root with subcommand named "file"
       declare
-         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+         Root    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
          FileCmd : Cmd.Command := Cmd.Make_Command ("file", "File operations");
       begin
          Cmd.Add_Command (R, Root, Root_Id);
@@ -906,19 +838,17 @@ package body Aclida_Command_Tests is
       end;
 
       --  "file" should be resolved as subcommand (priority over positional)
-      Cmd.Alias_Vectors.Append
-        (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file"));
+      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have root + file command");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have root + file command");
 
       --  Verify it's the command, not treated as positional
       declare
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
-         Leaf : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
+         Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
          Assert (Cmd.Get_Name (Leaf) = "file", "Should resolve to 'file' command");
       end;
@@ -926,15 +856,15 @@ package body Aclida_Command_Tests is
 
    procedure Test_Ambiguous_Name_As_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
-      R : Cmd.Command_Registry := Cmd.Create_Registry;
+      R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
-      Tree : AST.Parse_Tree;
-      Result : Cmd.Resolution_Result;
+      Tree            : AST.Parse_Tree;
+      Result          : Cmd.Resolution_Result;
    begin
       --  Create root with subcommand that looks like a file path
       declare
          Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-         Src : Cmd.Command := Cmd.Make_Command ("src", "Source operations");
+         Src  : Cmd.Command := Cmd.Make_Command ("src", "Source operations");
       begin
          Cmd.Add_Command (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Src, Sub_Id);
@@ -945,10 +875,8 @@ package body Aclida_Command_Tests is
       Result := Cmd.Resolve_Command (R, Tree);
 
       Assert (Cmd.Is_Resolved (Result), "Resolution should succeed");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "Path should have root + src");
-      Assert (Result.Remaining_Args = 2,
-              "Remaining should point to 'main.adb'");
+      Assert (Cmd.Path_Length (Result.Path) = 2, "Path should have root + src");
+      Assert (Result.Remaining_Args = 2, "Remaining should point to 'main.adb'");
    end Test_Ambiguous_Name_As_Subcommand;
 
    ---------------------------------------------------------------------------
@@ -958,121 +886,73 @@ package body Aclida_Command_Tests is
    package Caller is new AUnit.Test_Caller (Command_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      S : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       --  Basic command creation tests
       S.Add_Test (Caller.Create ("Test_Make_Command", Test_Make_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Make_Root_Command", Test_Make_Root_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Command_Accessors", Test_Command_Accessors'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Root_Command", Test_Make_Root_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Command_Accessors", Test_Command_Accessors'Access));
 
       --  Alias tests
-      S.Add_Test (Caller.Create
-        ("Test_Command_Aliases", Test_Command_Aliases'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Matches_Name_With_Aliases", Test_Matches_Name_With_Aliases'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
+      S.Add_Test (Caller.Create ("Test_Command_Aliases", Test_Command_Aliases'Access));
+      S.Add_Test (Caller.Create ("Test_Matches_Name_With_Aliases", Test_Matches_Name_With_Aliases'Access));
+      S.Add_Test (Caller.Create ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
 
       --  Registry tests
-      S.Add_Test (Caller.Create
-        ("Test_Create_Registry", Test_Create_Registry'Access));
+      S.Add_Test (Caller.Create ("Test_Create_Registry", Test_Create_Registry'Access));
       S.Add_Test (Caller.Create ("Test_Add_Command", Test_Add_Command'Access));
       S.Add_Test (Caller.Create ("Test_Get_Command", Test_Get_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Root_Command_Detection", Test_Root_Command_Detection'Access));
+      S.Add_Test (Caller.Create ("Test_Root_Command_Detection", Test_Root_Command_Detection'Access));
 
       --  Subcommand hierarchy tests
-      S.Add_Test (Caller.Create
-        ("Test_Add_Subcommand", Test_Add_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Nested_Subcommands_2_Levels", Test_Nested_Subcommands_2_Levels'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Nested_Subcommands_3_Levels", Test_Nested_Subcommands_3_Levels'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Parent_Child_Relationships", Test_Parent_Child_Relationships'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Subcommand", Test_Add_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Nested_Subcommands_2_Levels", Test_Nested_Subcommands_2_Levels'Access));
+      S.Add_Test (Caller.Create ("Test_Nested_Subcommands_3_Levels", Test_Nested_Subcommands_3_Levels'Access));
+      S.Add_Test (Caller.Create ("Test_Parent_Child_Relationships", Test_Parent_Child_Relationships'Access));
 
       --  Navigation tests
-      S.Add_Test (Caller.Create
-        ("Test_Find_Subcommand", Test_Find_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Find_Subcommand_By_Alias", Test_Find_Subcommand_By_Alias'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Find_Unknown_Subcommand", Test_Find_Unknown_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Get_Parent_Command", Test_Get_Parent_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Subcommand", Test_Find_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Subcommand_By_Alias", Test_Find_Subcommand_By_Alias'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Unknown_Subcommand", Test_Find_Unknown_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Parent_Command", Test_Get_Parent_Command'Access));
 
       --  Resolution tests
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_Root_Only", Test_Resolve_Root_Only'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_One_Subcommand", Test_Resolve_One_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_Nested_Subcommands", Test_Resolve_Nested_Subcommands'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_Unknown_Subcommand", Test_Resolve_Unknown_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_With_Remaining_Args", Test_Resolve_With_Remaining_Args'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_Explicit_Root", Test_Resolve_Explicit_Root'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_Root_Only", Test_Resolve_Root_Only'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_One_Subcommand", Test_Resolve_One_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_Nested_Subcommands", Test_Resolve_Nested_Subcommands'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_Unknown_Subcommand", Test_Resolve_Unknown_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_With_Remaining_Args", Test_Resolve_With_Remaining_Args'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_Explicit_Root", Test_Resolve_Explicit_Root'Access));
 
       --  Parse tree resolution tests
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_From_Parse_Tree", Test_Resolve_From_Parse_Tree'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_Mixed_Commands_Args", Test_Resolve_Mixed_Commands_Args'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_From_Parse_Tree", Test_Resolve_From_Parse_Tree'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_Mixed_Commands_Args", Test_Resolve_Mixed_Commands_Args'Access));
 
       --  Error handling tests
-      S.Add_Test (Caller.Create
-        ("Test_Resolve_No_Root_Error", Test_Resolve_No_Root_Error'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Circular_Dependency_Detection",
-         Test_Circular_Dependency_Detection'Access));
+      S.Add_Test (Caller.Create ("Test_Resolve_No_Root_Error", Test_Resolve_No_Root_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Circular_Dependency_Detection", Test_Circular_Dependency_Detection'Access));
 
       --  Command mode tests
-      S.Add_Test (Caller.Create
-        ("Test_Default_Mode_Is_Normal", Test_Default_Mode_Is_Normal'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Make_Direct_Command", Test_Make_Direct_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Make_Hybrid_Command", Test_Make_Hybrid_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Mode", Test_Set_Mode'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Direct_Mode", Test_Set_Direct_Mode'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Hybrid_Mode", Test_Set_Hybrid_Mode'Access));
+      S.Add_Test (Caller.Create ("Test_Default_Mode_Is_Normal", Test_Default_Mode_Is_Normal'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Direct_Command", Test_Make_Direct_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Hybrid_Command", Test_Make_Hybrid_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Mode", Test_Set_Mode'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Direct_Mode", Test_Set_Direct_Mode'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Hybrid_Mode", Test_Set_Hybrid_Mode'Access));
 
       --  Direct mode resolution tests
-      S.Add_Test (Caller.Create
-        ("Test_Direct_Mode_Skips_Resolution",
-         Test_Direct_Mode_Skips_Resolution'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Direct_Mode_Ignores_Subcommands",
-         Test_Direct_Mode_Ignores_Subcommands'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Direct_Mode_In_Nested_Command",
-         Test_Direct_Mode_In_Nested_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Direct_Mode_Skips_Resolution", Test_Direct_Mode_Skips_Resolution'Access));
+      S.Add_Test (Caller.Create ("Test_Direct_Mode_Ignores_Subcommands", Test_Direct_Mode_Ignores_Subcommands'Access));
+      S.Add_Test (Caller.Create ("Test_Direct_Mode_In_Nested_Command", Test_Direct_Mode_In_Nested_Command'Access));
 
       --  Hybrid mode resolution tests
-      S.Add_Test (Caller.Create
-        ("Test_Hybrid_Mode_Matches_Subcommand",
-         Test_Hybrid_Mode_Matches_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Hybrid_Mode_Positional_Fallback",
-         Test_Hybrid_Mode_Positional_Fallback'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Hybrid_Mode_Mixed_Resolution",
-         Test_Hybrid_Mode_Mixed_Resolution'Access));
+      S.Add_Test (Caller.Create ("Test_Hybrid_Mode_Matches_Subcommand", Test_Hybrid_Mode_Matches_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Hybrid_Mode_Positional_Fallback", Test_Hybrid_Mode_Positional_Fallback'Access));
+      S.Add_Test (Caller.Create ("Test_Hybrid_Mode_Mixed_Resolution", Test_Hybrid_Mode_Mixed_Resolution'Access));
 
       --  Conflict resolution tests
-      S.Add_Test (Caller.Create
-        ("Test_Subcommand_Priority", Test_Subcommand_Priority'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Ambiguous_Name_As_Subcommand",
-         Test_Ambiguous_Name_As_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Subcommand_Priority", Test_Subcommand_Priority'Access));
+      S.Add_Test (Caller.Create ("Test_Ambiguous_Name_As_Subcommand", Test_Ambiguous_Name_As_Subcommand'Access));
 
       return S;
    end Suite;

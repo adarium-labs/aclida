@@ -51,33 +51,34 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed for: " & Input);
       declare
-         Parse_Result : constant Par.Parse_Result :=
-           Par.Parse (Lex_Result.Tokens);
+         Parse_Result : constant Par.Parse_Result := Par.Parse (Lex_Result.Tokens);
       begin
-         Assert (Par.Is_Success (Parse_Result),
-                 "Parser should succeed for: " & Input);
+         Assert (Par.Is_Success (Parse_Result), "Parser should succeed for: " & Input);
          return Parse_Result;
       end;
    end Parse_OK;
 
    procedure Assert_Token
-     (Tokens        : Tok.Token_Vector;
-      Index         : Positive;
-      Expected_Kind : Tok.Token_Kind;
+     (Tokens         : Tok.Token_Vector;
+      Index          : Positive;
+      Expected_Kind  : Tok.Token_Kind;
       Expected_Value : String;
-      Message       : String := "")
+      Message        : String := "")
    is
       T : Tok.Token;
    begin
-      Assert (Index <= Natural (Tok.Length (Tokens)),
-              Message & ": Token index out of range");
+      Assert (Index <= Natural (Tok.Length (Tokens)), Message & ": Token index out of range");
       T := Tok.Element (Tokens, Index);
-      Assert (T.Kind = Expected_Kind,
-              Message & ": Expected kind " & Tok.Token_Kind'Image (Expected_Kind)
-              & " but got " & Tok.Token_Kind'Image (T.Kind));
-      Assert (Tok.Get_Value (T) = Expected_Value,
-              Message & ": Expected value '" & Expected_Value
-              & "' but got '" & Tok.Get_Value (T) & "'");
+      Assert
+        (T.Kind = Expected_Kind,
+         Message
+         & ": Expected kind "
+         & Tok.Token_Kind'Image (Expected_Kind)
+         & " but got "
+         & Tok.Token_Kind'Image (T.Kind));
+      Assert
+        (Tok.Get_Value (T) = Expected_Value,
+         Message & ": Expected value '" & Expected_Value & "' but got '" & Tok.Get_Value (T) & "'");
    end Assert_Token;
 
    ---------------------------------------------------------------------------
@@ -96,9 +97,8 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Short_Option_Attached_Arg (T : in out POSIX_Test) is
       pragma Unreferenced (T);
       --  With option definitions: -x requires a value, so -xa = -x with value "a"
-      Args : SV.Vector := SV.Create (10);
-      Defs : constant Lex.Lexer_Option_Def_Array :=
-        (1 => (Short_Name => 'x', Requires_Value => True));
+      Args   : SV.Vector := SV.Create (10);
+      Defs   : constant Lex.Lexer_Option_Def_Array := (1 => (Short_Name => 'x', Requires_Value => True));
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, "-xa");
@@ -202,8 +202,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a");
    begin
       Assert (AST.Has_Option (Result.Tree, "foo"), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "a",
-              "Value should be 'a'");
+      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "a", "Value should be 'a'");
    end Test_Long_Option_Equals_Arg;
 
    procedure Test_Long_Option_Negative_Float (T : in out POSIX_Test) is
@@ -220,8 +219,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=-2.5");
    begin
       Assert (AST.Has_Option (Result.Tree, "foo"), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "-2.5",
-              "Value should be '-2.5'");
+      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "-2.5", "Value should be '-2.5'");
    end Test_Long_Option_Equals_Negative;
 
    procedure Test_Long_Option_Empty_Value (T : in out POSIX_Test) is
@@ -229,8 +227,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
       Assert (AST.Has_Option (Result.Tree, "foo"), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "",
-              "Value should be empty string");
+      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "", "Value should be empty string");
    end Test_Long_Option_Empty_Value;
 
    ---------------------------------------------------------------------------
@@ -306,10 +303,9 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       --  -12 is ambiguous without option definitions.
       --  With -1 and -2 defined as flags, they become bundled: -1 -2
-      Args : SV.Vector := SV.Create (10);
-      Defs : constant Lex.Lexer_Option_Def_Array :=
-        ((Short_Name => '1', Requires_Value => False),
-         (Short_Name => '2', Requires_Value => False));
+      Args   : SV.Vector := SV.Create (10);
+      Defs   : constant Lex.Lexer_Option_Def_Array :=
+        ((Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False));
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, "-12");
@@ -330,12 +326,9 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("-- -a -b");
    begin
       --  Everything after -- should be positional
-      Assert (Result.Tree.Argument_Count = 2,
-              "Should have 2 positional args after --");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-a",
-              "First positional should be '-a'");
-      Assert (AST.Get_Argument (Result.Tree, 2) = "-b",
-              "Second positional should be '-b'");
+      Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional args after --");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "-a", "First positional should be '-a'");
+      Assert (AST.Get_Argument (Result.Tree, 2) = "-b", "Second positional should be '-b'");
    end Test_Double_Dash_Forces_Positional;
 
    procedure Test_Double_Dash_Mid_Command (T : in out POSIX_Test) is
@@ -345,8 +338,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag before --");
       Assert (AST.Has_Flag (Result.Tree, "x"), "Should have flag 'x'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional after --");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-y",
-              "Positional should be '-y'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "-y", "Positional should be '-y'");
    end Test_Double_Dash_Mid_Command;
 
    procedure Test_Double_Dash_Alone (T : in out POSIX_Test) is
@@ -363,8 +355,7 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       Assert (AST.Has_Flag (Result.Tree, "foo"), "Should have flag 'foo'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "--bar",
-              "Positional should be '--bar'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "--bar", "Positional should be '--bar'");
    end Test_Double_Dash_With_Long_Options;
 
    ---------------------------------------------------------------------------
@@ -473,22 +464,19 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
-      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "",
-              "Should accept empty string value");
+      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "", "Should accept empty string value");
    end Test_Empty_String_Argument;
 
    procedure Test_Argument_With_Equals (T : in out POSIX_Test) is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a=b=c");
    begin
-      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "a=b=c",
-              "Value should preserve all equals signs");
+      Assert (AST.Get_Option_Value (Result.Tree, "foo") = "a=b=c", "Value should preserve all equals signs");
    end Test_Argument_With_Equals;
 
    procedure Test_Argument_With_Spaces (T : in out POSIX_Test) is
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize ("--msg=""hello world""");
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize ("--msg=""hello world""");
    begin
       Assert (Lex.Is_Success (Result), "Should handle quoted string");
    end Test_Argument_With_Spaces;
@@ -498,8 +486,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --  After --, arguments starting with dash are positional
       Result : constant Par.Parse_Result := Parse_OK ("-- -not-option");
    begin
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-not-option",
-              "Should be positional argument");
+      Assert (AST.Get_Argument (Result.Tree, 1) = "-not-option", "Should be positional argument");
    end Test_Dash_Prefixed_Argument;
 
    procedure Test_Single_Dash_Stdio (T : in out POSIX_Test) is
@@ -513,8 +500,7 @@ package body Aclida_POSIX_Compliance_Tests is
 
    procedure Test_Value_With_Quotes (T : in out POSIX_Test) is
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize ("--name='John Doe'");
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize ("--name='John Doe'");
    begin
       Assert (Lex.Is_Success (Result), "Should handle quoted value");
    end Test_Value_With_Quotes;
@@ -532,8 +518,7 @@ package body Aclida_POSIX_Compliance_Tests is
 
    procedure Test_Git_Style_Command (T : in out POSIX_Test) is
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result :=
-        Parse_OK ("--verbose -ofile.txt subcommand --help");
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose -ofile.txt subcommand --help");
    begin
       Assert (AST.Has_Flag (Result.Tree, "verbose"), "Should have verbose");
       Assert (AST.Has_Option (Result.Tree, "o"), "Should have -o option");
@@ -541,8 +526,7 @@ package body Aclida_POSIX_Compliance_Tests is
 
    procedure Test_Find_Style_Command (T : in out POSIX_Test) is
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize ("-name *.txt -type f");
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize ("-name *.txt -type f");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize find-style");
    end Test_Find_Style_Command;
@@ -550,16 +534,14 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Tar_Style_Combined (T : in out POSIX_Test) is
       pragma Unreferenced (T);
       --  -xvzf archive.tar.gz = -x -v -z -f archive.tar.gz
-      Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize ("-xvzf archive.tar.gz");
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize ("-xvzf archive.tar.gz");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize tar-style");
    end Test_Tar_Style_Combined;
 
    procedure Test_Curl_Style_Headers (T : in out POSIX_Test) is
       pragma Unreferenced (T);
-      Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize ("-X POST -H ""Content-Type: application/json""");
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize ("-X POST -H ""Content-Type: application/json""");
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize curl-style");
    end Test_Curl_Style_Headers;
@@ -616,164 +598,83 @@ package body Aclida_POSIX_Compliance_Tests is
    package Caller is new AUnit.Test_Caller (POSIX_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      S : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       --  Category 1: Short Options with Arguments
-      S.Add_Test (Caller.Create
-        ("POSIX_Short_Option_Separated_Arg",
-         Test_Short_Option_Separated_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Short_Option_Attached_Arg",
-         Test_Short_Option_Attached_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Short_Option_Negative_Arg",
-         Test_Short_Option_Negative_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Short_Option_Attached_Negative",
-         Test_Short_Option_Attached_Negative'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Short_Option_Negative_Float_Arg",
-         Test_Short_Option_Negative_Float_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Short_Option_Separated_Arg", Test_Short_Option_Separated_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Short_Option_Attached_Arg", Test_Short_Option_Attached_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Short_Option_Negative_Arg", Test_Short_Option_Negative_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Short_Option_Attached_Negative", Test_Short_Option_Attached_Negative'Access));
+      S.Add_Test (Caller.Create ("POSIX_Short_Option_Negative_Float_Arg", Test_Short_Option_Negative_Float_Arg'Access));
 
       --  Category 2: Bundled Options
-      S.Add_Test (Caller.Create
-        ("POSIX_Bundled_Flags", Test_Bundled_Flags'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Bundled_With_Attached_Value",
-         Test_Bundled_With_Attached_Value'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Bundled_With_Separated_Value",
-         Test_Bundled_With_Separated_Value'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Separate_Then_Bundled", Test_Separate_Then_Bundled'Access));
+      S.Add_Test (Caller.Create ("POSIX_Bundled_Flags", Test_Bundled_Flags'Access));
+      S.Add_Test (Caller.Create ("POSIX_Bundled_With_Attached_Value", Test_Bundled_With_Attached_Value'Access));
+      S.Add_Test (Caller.Create ("POSIX_Bundled_With_Separated_Value", Test_Bundled_With_Separated_Value'Access));
+      S.Add_Test (Caller.Create ("POSIX_Separate_Then_Bundled", Test_Separate_Then_Bundled'Access));
 
       --  Category 3: Long Options
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Separated_Arg",
-         Test_Long_Option_Separated_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Equals_Arg", Test_Long_Option_Equals_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Negative_Float",
-         Test_Long_Option_Negative_Float'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Equals_Negative",
-         Test_Long_Option_Equals_Negative'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Empty_Value", Test_Long_Option_Empty_Value'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Separated_Arg", Test_Long_Option_Separated_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Equals_Arg", Test_Long_Option_Equals_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Negative_Float", Test_Long_Option_Negative_Float'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Equals_Negative", Test_Long_Option_Equals_Negative'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Empty_Value", Test_Long_Option_Empty_Value'Access));
 
       --  Category 4: Prefix Matching
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Prefix_Match",
-         Test_Long_Option_Prefix_Match'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Ambiguous_Prefix",
-         Test_Long_Option_Ambiguous_Prefix'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Unique_Prefix",
-         Test_Long_Option_Unique_Prefix'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Exact_Match_Precedence",
-         Test_Long_Option_Exact_Match_Precedence'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Prefix_Match", Test_Long_Option_Prefix_Match'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Ambiguous_Prefix", Test_Long_Option_Ambiguous_Prefix'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Unique_Prefix", Test_Long_Option_Unique_Prefix'Access));
+      S.Add_Test
+        (Caller.Create ("POSIX_Long_Option_Exact_Match_Precedence", Test_Long_Option_Exact_Match_Precedence'Access));
 
       --  Category 5: Numeric Options
-      S.Add_Test (Caller.Create
-        ("POSIX_Numeric_Option_With_Arg",
-         Test_Numeric_Option_With_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Numeric_Option_Attached_Arg",
-         Test_Numeric_Option_Attached_Arg'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Numeric_Option_Negative_Value",
-         Test_Numeric_Option_Negative_Value'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Numeric_Bundled_Flags", Test_Numeric_Bundled_Flags'Access));
+      S.Add_Test (Caller.Create ("POSIX_Numeric_Option_With_Arg", Test_Numeric_Option_With_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Numeric_Option_Attached_Arg", Test_Numeric_Option_Attached_Arg'Access));
+      S.Add_Test (Caller.Create ("POSIX_Numeric_Option_Negative_Value", Test_Numeric_Option_Negative_Value'Access));
+      S.Add_Test (Caller.Create ("POSIX_Numeric_Bundled_Flags", Test_Numeric_Bundled_Flags'Access));
 
       --  Category 6: Double-Dash
-      S.Add_Test (Caller.Create
-        ("POSIX_Double_Dash_Forces_Positional",
-         Test_Double_Dash_Forces_Positional'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Double_Dash_Mid_Command",
-         Test_Double_Dash_Mid_Command'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Double_Dash_Alone", Test_Double_Dash_Alone'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Double_Dash_With_Long_Options",
-         Test_Double_Dash_With_Long_Options'Access));
+      S.Add_Test (Caller.Create ("POSIX_Double_Dash_Forces_Positional", Test_Double_Dash_Forces_Positional'Access));
+      S.Add_Test (Caller.Create ("POSIX_Double_Dash_Mid_Command", Test_Double_Dash_Mid_Command'Access));
+      S.Add_Test (Caller.Create ("POSIX_Double_Dash_Alone", Test_Double_Dash_Alone'Access));
+      S.Add_Test (Caller.Create ("POSIX_Double_Dash_With_Long_Options", Test_Double_Dash_With_Long_Options'Access));
 
       --  Category 7: Strict Order
-      S.Add_Test (Caller.Create
-        ("POSIX_Strict_Order_Consumes_Next",
-         Test_Strict_Order_Consumes_Next'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Strict_Order_Option_As_Value",
-         Test_Strict_Order_Option_As_Value'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Strict_Order_Mixed", Test_Strict_Order_Mixed'Access));
+      S.Add_Test (Caller.Create ("POSIX_Strict_Order_Consumes_Next", Test_Strict_Order_Consumes_Next'Access));
+      S.Add_Test (Caller.Create ("POSIX_Strict_Order_Option_As_Value", Test_Strict_Order_Option_As_Value'Access));
+      S.Add_Test (Caller.Create ("POSIX_Strict_Order_Mixed", Test_Strict_Order_Mixed'Access));
 
       --  Category 8: Multiple Values
-      S.Add_Test (Caller.Create
-        ("POSIX_Multiple_Values_For_Option",
-         Test_Multiple_Values_For_Option'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Option_Multiple_Values",
-         Test_Long_Option_Multiple_Values'Access));
+      S.Add_Test (Caller.Create ("POSIX_Multiple_Values_For_Option", Test_Multiple_Values_For_Option'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Option_Multiple_Values", Test_Long_Option_Multiple_Values'Access));
 
       --  Category 9: Error Cases
-      S.Add_Test (Caller.Create
-        ("POSIX_Unknown_Short_Option", Test_Unknown_Short_Option'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Unknown_Long_Option", Test_Unknown_Long_Option'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Missing_Required_Argument",
-         Test_Missing_Required_Argument'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Long_Missing_Required_Argument",
-         Test_Long_Missing_Required_Argument'Access));
+      S.Add_Test (Caller.Create ("POSIX_Unknown_Short_Option", Test_Unknown_Short_Option'Access));
+      S.Add_Test (Caller.Create ("POSIX_Unknown_Long_Option", Test_Unknown_Long_Option'Access));
+      S.Add_Test (Caller.Create ("POSIX_Missing_Required_Argument", Test_Missing_Required_Argument'Access));
+      S.Add_Test (Caller.Create ("POSIX_Long_Missing_Required_Argument", Test_Long_Missing_Required_Argument'Access));
 
       --  Category 10: Edge Cases
-      S.Add_Test (Caller.Create
-        ("POSIX_Empty_String_Argument", Test_Empty_String_Argument'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Argument_With_Equals", Test_Argument_With_Equals'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Argument_With_Spaces", Test_Argument_With_Spaces'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Dash_Prefixed_Argument", Test_Dash_Prefixed_Argument'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Single_Dash_Stdio", Test_Single_Dash_Stdio'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Value_With_Quotes", Test_Value_With_Quotes'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Unicode_In_Values", Test_Unicode_In_Values'Access));
+      S.Add_Test (Caller.Create ("POSIX_Empty_String_Argument", Test_Empty_String_Argument'Access));
+      S.Add_Test (Caller.Create ("POSIX_Argument_With_Equals", Test_Argument_With_Equals'Access));
+      S.Add_Test (Caller.Create ("POSIX_Argument_With_Spaces", Test_Argument_With_Spaces'Access));
+      S.Add_Test (Caller.Create ("POSIX_Dash_Prefixed_Argument", Test_Dash_Prefixed_Argument'Access));
+      S.Add_Test (Caller.Create ("POSIX_Single_Dash_Stdio", Test_Single_Dash_Stdio'Access));
+      S.Add_Test (Caller.Create ("POSIX_Value_With_Quotes", Test_Value_With_Quotes'Access));
+      S.Add_Test (Caller.Create ("POSIX_Unicode_In_Values", Test_Unicode_In_Values'Access));
 
       --  Category 11: Real-World
-      S.Add_Test (Caller.Create
-        ("POSIX_Git_Style_Command", Test_Git_Style_Command'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Find_Style_Command", Test_Find_Style_Command'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Tar_Style_Combined", Test_Tar_Style_Combined'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Curl_Style_Headers", Test_Curl_Style_Headers'Access));
+      S.Add_Test (Caller.Create ("POSIX_Git_Style_Command", Test_Git_Style_Command'Access));
+      S.Add_Test (Caller.Create ("POSIX_Find_Style_Command", Test_Find_Style_Command'Access));
+      S.Add_Test (Caller.Create ("POSIX_Tar_Style_Combined", Test_Tar_Style_Combined'Access));
+      S.Add_Test (Caller.Create ("POSIX_Curl_Style_Headers", Test_Curl_Style_Headers'Access));
 
       --  Category 12: Argparse-Derived
-      S.Add_Test (Caller.Create
-        ("POSIX_Optional_Argument_Present",
-         Test_Optional_Argument_Present'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Optional_Argument_Absent",
-         Test_Optional_Argument_Absent'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Partial_Match_Badger_Bat",
-         Test_Partial_Match_Badger_Bat'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Argparse_Numeric_Options",
-         Test_Argparse_Numeric_Options'Access));
-      S.Add_Test (Caller.Create
-        ("POSIX_Options_With_Choices", Test_Options_With_Choices'Access));
+      S.Add_Test (Caller.Create ("POSIX_Optional_Argument_Present", Test_Optional_Argument_Present'Access));
+      S.Add_Test (Caller.Create ("POSIX_Optional_Argument_Absent", Test_Optional_Argument_Absent'Access));
+      S.Add_Test (Caller.Create ("POSIX_Partial_Match_Badger_Bat", Test_Partial_Match_Badger_Bat'Access));
+      S.Add_Test (Caller.Create ("POSIX_Argparse_Numeric_Options", Test_Argparse_Numeric_Options'Access));
+      S.Add_Test (Caller.Create ("POSIX_Options_With_Choices", Test_Options_With_Choices'Access));
 
       return S;
    end Suite;

@@ -7,7 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;    use AUnit.Assertions;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
@@ -61,116 +61,86 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Pattern_Creation_Test) is
    begin
-      Register_Routine (T, Test_Create_Mutually_Exclusive'Access,
-                        "Create Mutually_Exclusive rule");
-      Register_Routine (T, Test_Create_At_Least_One'Access,
-                        "Create At_Least_One rule");
-      Register_Routine (T, Test_Create_Exactly_One'Access,
-                        "Create Exactly_One rule");
-      Register_Routine (T, Test_Create_Co_Occurring'Access,
-                        "Create Co_Occurring rule");
-      Register_Routine (T, Test_Create_Requires_Single'Access,
-                        "Create Requires (single target)");
-      Register_Routine (T, Test_Create_Requires_Multiple'Access,
-                        "Create Requires (multiple targets)");
-      Register_Routine (T, Test_Create_Conflicts'Access,
-                        "Create Conflicts rule");
+      Register_Routine (T, Test_Create_Mutually_Exclusive'Access, "Create Mutually_Exclusive rule");
+      Register_Routine (T, Test_Create_At_Least_One'Access, "Create At_Least_One rule");
+      Register_Routine (T, Test_Create_Exactly_One'Access, "Create Exactly_One rule");
+      Register_Routine (T, Test_Create_Co_Occurring'Access, "Create Co_Occurring rule");
+      Register_Routine (T, Test_Create_Requires_Single'Access, "Create Requires (single target)");
+      Register_Routine (T, Test_Create_Requires_Multiple'Access, "Create Requires (multiple targets)");
+      Register_Routine (T, Test_Create_Conflicts'Access, "Create Conflicts rule");
    end Register_Tests;
 
    procedure Test_Create_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Verbose_Flag : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("verbose"));
-      Quiet_Flag : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("quiet"));
-      Rule : TR.Typed_Rule;
+      Verbose_Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Quiet_Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("quiet"));
+      Rule         : TR.Typed_Rule;
    begin
       --  Test that rule creation doesn't raise exceptions
-      Rule := TR.Mutually_Exclusive ([Args.Argument_Access (Verbose_Flag),
-                                      Args.Argument_Access (Quiet_Flag)]);
+      Rule := TR.Mutually_Exclusive ([Args.Argument_Access (Verbose_Flag), Args.Argument_Access (Quiet_Flag)]);
       Assert (True, "Mutually_Exclusive rule created successfully");
    end Test_Create_Mutually_Exclusive;
 
    procedure Test_Create_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      From_File : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("from-file"));
-      From_Stdin : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("from-stdin"));
-      Rule : TR.Typed_Rule;
+      From_File  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("from-file"));
+      From_Stdin : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("from-stdin"));
+      Rule       : TR.Typed_Rule;
    begin
-      Rule := TR.At_Least_One ([Args.Argument_Access (From_File),
-                                Args.Argument_Access (From_Stdin)]);
+      Rule := TR.At_Least_One ([Args.Argument_Access (From_File), Args.Argument_Access (From_Stdin)]);
       Assert (True, "At_Least_One rule created successfully");
    end Test_Create_At_Least_One;
 
    procedure Test_Create_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Mode_A : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("mode-a"));
-      Mode_B : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("mode-b"));
-      Mode_C : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("mode-c"));
-      Rule : TR.Typed_Rule;
+      Mode_A : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("mode-a"));
+      Mode_B : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("mode-b"));
+      Mode_C : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("mode-c"));
+      Rule   : TR.Typed_Rule;
    begin
-      Rule := TR.Exactly_One ([Args.Argument_Access (Mode_A),
-                               Args.Argument_Access (Mode_B),
-                               Args.Argument_Access (Mode_C)]);
+      Rule :=
+        TR.Exactly_One ([Args.Argument_Access (Mode_A), Args.Argument_Access (Mode_B), Args.Argument_Access (Mode_C)]);
       Assert (True, "Exactly_One rule created successfully");
    end Test_Create_Exactly_One;
 
    procedure Test_Create_Co_Occurring (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Encrypt : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("encrypt"));
-      Sign : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("sign"));
-      Rule : TR.Typed_Rule;
+      Encrypt : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("encrypt"));
+      Sign    : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("sign"));
+      Rule    : TR.Typed_Rule;
    begin
-      Rule := TR.Co_Occurring ([Args.Argument_Access (Encrypt),
-                                Args.Argument_Access (Sign)]);
+      Rule := TR.Co_Occurring ([Args.Argument_Access (Encrypt), Args.Argument_Access (Sign)]);
       Assert (True, "Co_Occurring rule created successfully");
    end Test_Create_Co_Occurring;
 
    procedure Test_Create_Requires_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Compress : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("compress"));
-      Output : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("output"));
-      Rule : TR.Typed_Rule;
+      Compress : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("compress"));
+      Output   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("output"));
+      Rule     : TR.Typed_Rule;
    begin
-      Rule := TR.Requires (Args.Argument_Access (Compress),
-                           Args.Argument_Access (Output));
+      Rule := TR.Requires (Args.Argument_Access (Compress), Args.Argument_Access (Output));
       Assert (True, "Requires (single) rule created successfully");
    end Test_Create_Requires_Single;
 
    procedure Test_Create_Requires_Multiple (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      SSL : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("ssl"));
-      Cert : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("cert"));
-      Key : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("key"));
+      SSL  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("ssl"));
+      Cert : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("cert"));
+      Key  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("key"));
       Rule : TR.Typed_Rule;
    begin
-      Rule := TR.Requires (Args.Argument_Access (SSL),
-                           [Args.Argument_Access (Cert), Args.Argument_Access (Key)]);
+      Rule := TR.Requires (Args.Argument_Access (SSL), [Args.Argument_Access (Cert), Args.Argument_Access (Key)]);
       Assert (True, "Requires (multiple) rule created successfully");
    end Test_Create_Requires_Multiple;
 
    procedure Test_Create_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Json : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("json"));
-      Xml : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("xml"));
+      Json : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("json"));
+      Xml  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("xml"));
       Rule : TR.Typed_Rule;
    begin
-      Rule := TR.Conflicts (Args.Argument_Access (Json),
-                            Args.Argument_Access (Xml));
+      Rule := TR.Conflicts (Args.Argument_Access (Json), Args.Argument_Access (Xml));
       Assert (True, "Conflicts rule created successfully");
    end Test_Create_Conflicts;
 
@@ -203,101 +173,77 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Integer_Helpers_Test) is
    begin
-      Register_Routine (T, Test_When_Less_Than_Requires'Access,
-                        "When_Less_Than_Requires");
-      Register_Routine (T, Test_When_Less_Than_Forbids'Access,
-                        "When_Less_Than_Forbids");
-      Register_Routine (T, Test_When_Greater_Than_Requires'Access,
-                        "When_Greater_Than_Requires");
-      Register_Routine (T, Test_When_Greater_Than_Forbids'Access,
-                        "When_Greater_Than_Forbids");
-      Register_Routine (T, Test_When_In_Range_Requires'Access,
-                        "When_In_Range_Requires");
-      Register_Routine (T, Test_When_In_Range_Forbids'Access,
-                        "When_In_Range_Forbids");
+      Register_Routine (T, Test_When_Less_Than_Requires'Access, "When_Less_Than_Requires");
+      Register_Routine (T, Test_When_Less_Than_Forbids'Access, "When_Less_Than_Forbids");
+      Register_Routine (T, Test_When_Greater_Than_Requires'Access, "When_Greater_Than_Requires");
+      Register_Routine (T, Test_When_Greater_Than_Forbids'Access, "When_Greater_Than_Forbids");
+      Register_Routine (T, Test_When_In_Range_Requires'Access, "When_In_Range_Requires");
+      Register_Routine (T, Test_When_In_Range_Forbids'Access, "When_In_Range_Forbids");
    end Register_Tests;
 
    procedure Test_When_Less_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Parental_Consent : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("parental-consent"));
-      Rule : TR.Typed_Rule;
+      Age_Option       : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Parental_Consent : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("parental-consent"));
+      Rule             : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_Less_Than_Requires
-        (Age_Option, 18, [Args.Argument_Access (Parental_Consent)]);
+      Rule := Age_Options.When_Less_Than_Requires (Age_Option, 18, [Args.Argument_Access (Parental_Consent)]);
       Assert (True, "When_Less_Than_Requires rule created successfully");
    end Test_When_Less_Than_Requires;
 
    procedure Test_When_Less_Than_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Alcohol_Access : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("alcohol"));
-      Rule : TR.Typed_Rule;
+      Age_Option     : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Alcohol_Access : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("alcohol"));
+      Rule           : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_Less_Than_Forbids
-        (Age_Option, 21, [Args.Argument_Access (Alcohol_Access)]);
+      Rule := Age_Options.When_Less_Than_Forbids (Age_Option, 21, [Args.Argument_Access (Alcohol_Access)]);
       Assert (True, "When_Less_Than_Forbids rule created successfully");
    end Test_When_Less_Than_Forbids;
 
    procedure Test_When_Greater_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Senior_Discount : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("senior-discount"));
-      Rule : TR.Typed_Rule;
+      Age_Option      : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Senior_Discount : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("senior-discount"));
+      Rule            : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_Greater_Than_Requires
-        (Age_Option, 65, [Args.Argument_Access (Senior_Discount)]);
+      Rule := Age_Options.When_Greater_Than_Requires (Age_Option, 65, [Args.Argument_Access (Senior_Discount)]);
       Assert (True, "When_Greater_Than_Requires rule created successfully");
    end Test_When_Greater_Than_Requires;
 
    procedure Test_When_Greater_Than_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Student_Discount : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("student-discount"));
-      Rule : TR.Typed_Rule;
+      Age_Option       : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Student_Discount : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("student-discount"));
+      Rule             : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_Greater_Than_Forbids
-        (Age_Option, 25, [Args.Argument_Access (Student_Discount)]);
+      Rule := Age_Options.When_Greater_Than_Forbids (Age_Option, 25, [Args.Argument_Access (Student_Discount)]);
       Assert (True, "When_Greater_Than_Forbids rule created successfully");
    end Test_When_Greater_Than_Forbids;
 
    procedure Test_When_In_Range_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Working_Visa : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("working-visa"));
-      Rule : TR.Typed_Rule;
+      Age_Option   : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Working_Visa : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("working-visa"));
+      Rule         : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_In_Range_Requires
-        (Age_Option, 18, 65, [Args.Argument_Access (Working_Visa)]);
+      Rule := Age_Options.When_In_Range_Requires (Age_Option, 18, 65, [Args.Argument_Access (Working_Visa)]);
       Assert (True, "When_In_Range_Requires rule created successfully");
    end Test_When_In_Range_Requires;
 
    procedure Test_When_In_Range_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Age_Option : constant Age_Options.Argument_Access := Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Description => To_String_Type ("User age"));
-      Extreme_Sports : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("extreme-sports"));
-      Rule : TR.Typed_Rule;
+      Age_Option     : constant Age_Options.Argument_Access :=
+        Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
+      Extreme_Sports : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("extreme-sports"));
+      Rule           : TR.Typed_Rule;
    begin
-      Rule := Age_Options.When_In_Range_Forbids
-        (Age_Option, 0, 16, [Args.Argument_Access (Extreme_Sports)]);
+      Rule := Age_Options.When_In_Range_Forbids (Age_Option, 0, 16, [Args.Argument_Access (Extreme_Sports)]);
       Assert (True, "When_In_Range_Forbids rule created successfully");
    end Test_When_In_Range_Forbids;
 
@@ -326,40 +272,34 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Enum_Helpers_Test) is
    begin
-      Register_Routine (T, Test_When_Value_Requires'Access,
-                        "When_Value_Requires");
-      Register_Routine (T, Test_When_Value_Forbids'Access,
-                        "When_Value_Forbids");
+      Register_Routine (T, Test_When_Value_Requires'Access, "When_Value_Requires");
+      Register_Routine (T, Test_When_Value_Forbids'Access, "When_Value_Forbids");
    end Register_Tests;
 
    procedure Test_When_Value_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Auth_Option : constant Auth_Options.Argument_Access := Auth_Options.Create_Option
-        (Long_Name   => To_String_Type ("auth-method"),
-         Description => To_String_Type ("Authentication method"));
-      Username : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("username"));
-      Password : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("password"));
-      Rule : TR.Typed_Rule;
+      Auth_Option : constant Auth_Options.Argument_Access :=
+        Auth_Options.Create_Option
+          (Long_Name => To_String_Type ("auth-method"), Description => To_String_Type ("Authentication method"));
+      Username    : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("username"));
+      Password    : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("password"));
+      Rule        : TR.Typed_Rule;
    begin
-      Rule := Auth_Options.When_Value_Requires
-        (Auth_Option, Basic,
-         [Args.Argument_Access (Username), Args.Argument_Access (Password)]);
+      Rule :=
+        Auth_Options.When_Value_Requires
+          (Auth_Option, Basic, [Args.Argument_Access (Username), Args.Argument_Access (Password)]);
       Assert (True, "When_Value_Requires rule created successfully");
    end Test_When_Value_Requires;
 
    procedure Test_When_Value_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Auth_Option : constant Auth_Options.Argument_Access := Auth_Options.Create_Option
-        (Long_Name   => To_String_Type ("auth-method"),
-         Description => To_String_Type ("Authentication method"));
-      Admin_Flag : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name => To_String_Type ("admin"));
-      Rule : TR.Typed_Rule;
+      Auth_Option : constant Auth_Options.Argument_Access :=
+        Auth_Options.Create_Option
+          (Long_Name => To_String_Type ("auth-method"), Description => To_String_Type ("Authentication method"));
+      Admin_Flag  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("admin"));
+      Rule        : TR.Typed_Rule;
    begin
-      Rule := Auth_Options.When_Value_Forbids
-        (Auth_Option, ApiKey, [Args.Argument_Access (Admin_Flag)]);
+      Rule := Auth_Options.When_Value_Forbids (Auth_Option, ApiKey, [Args.Argument_Access (Admin_Flag)]);
       Assert (True, "When_Value_Forbids rule created successfully");
    end Test_When_Value_Forbids;
 
@@ -368,8 +308,7 @@ package body Aclida_Typed_Relationships_Tests is
    ---------------------------------------------------------------------------
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        new AUnit.Test_Suites.Test_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (new Pattern_Creation_Test);
       Result.Add_Test (new Integer_Helpers_Test);

@@ -216,7 +216,7 @@ package Aclida_Root_Command_Tests is
    procedure Test_Mixed_Categorized_Uncategorized (T : in out Root_Command_Test);
 
    --  Test uncategorized commands appear under "Commands:" header
-   procedure Test_Uncategorized_Commands_Header (T : in Out Root_Command_Test);
+   procedure Test_Uncategorized_Commands_Header (T : in out Root_Command_Test);
 
    --  Test category ordering is alphabetical
    procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test);
@@ -235,8 +235,7 @@ package Aclida_Root_Command_Tests is
    procedure Test_Multiple_Option_Categories_In_Help (T : in out Root_Command_Test);
 
    --  Test mixed categorized and uncategorized options
-   procedure Test_Mixed_Categorized_Uncategorized_Options
-     (T : in out Root_Command_Test);
+   procedure Test_Mixed_Categorized_Uncategorized_Options (T : in out Root_Command_Test);
 
    --  Test uncategorized options appear under "Options:" header with built-ins
    procedure Test_Uncategorized_Options_With_Builtins (T : in out Root_Command_Test);

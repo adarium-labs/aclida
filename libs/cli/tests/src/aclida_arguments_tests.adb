@@ -76,22 +76,18 @@ package body Aclida_Arguments_Tests is
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
-        Args.New_Argument (Name     => Ops.To_Unbounded_String ("test"),
-                           Group_ID => Ops.To_Unbounded_String ("mygroup"));
+        Args.New_Argument (Name => Ops.To_Unbounded_String ("test"), Group_ID => Ops.To_Unbounded_String ("mygroup"));
    begin
-      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "mygroup",
-              "Group ID should be 'mygroup'");
+      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
 
       Args.Set_Group_ID (Arg.all, Ops.To_Unbounded_String ("newgroup"));
-      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "newgroup",
-              "Group ID should be updated to 'newgroup'");
+      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "newgroup", "Group ID should be updated to 'newgroup'");
    end Test_Group_Support;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : Args.Argument_Access :=
-        Args.New_Argument (Name     => Ops.To_Unbounded_String ("test"),
-                           Arity_In => Aclida.CLI.Arity.One_Plus);
+        Args.New_Argument (Name => Ops.To_Unbounded_String ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
       Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value1"));
@@ -101,96 +97,73 @@ package body Aclida_Arguments_Tests is
       declare
          Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Arg);
       begin
-         Assert (Args.String_Type_Vectors.Length (Values) = 3,
-                 "Should have 3 values");
-         Assert (Ops.To_String (Args.String_Type_Vectors.Element (Values, 1)) = "value1",
-                 "First value should be 'value1'");
-         Assert (Ops.To_String (Args.String_Type_Vectors.Element (Values, 2)) = "value2",
-                 "Second value should be 'value2'");
-         Assert (Ops.To_String (Args.String_Type_Vectors.Element (Values, 3)) = "value3",
-                 "Third value should be 'value3'");
+         Assert (Args.String_Type_Vectors.Length (Values) = 3, "Should have 3 values");
+         Assert
+           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 1)) = "value1", "First value should be 'value1'");
+         Assert
+           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 2)) = "value2", "Second value should be 'value2'");
+         Assert
+           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 3)) = "value3", "Third value should be 'value3'");
       end;
    end Test_Get_Values;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access :=
-        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
    begin
-      Assert (Args.Get_Flag_Count (Flag) = 0,
-              "Initial flag count should be 0");
+      Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
       --  Simulate flag being set multiple times
       Args.Add_Value_From_String (Flag.all, Empty_String);
-      Assert (Args.Get_Flag_Count (Flag) = 1,
-              "Flag count should be 1 after first set");
+      Assert (Args.Get_Flag_Count (Flag) = 1, "Flag count should be 1 after first set");
 
       Args.Add_Value_From_String (Flag.all, Empty_String);
-      Assert (Args.Get_Flag_Count (Flag) = 2,
-              "Flag count should be 2 after second set");
+      Assert (Args.Get_Flag_Count (Flag) = 2, "Flag count should be 2 after second set");
 
       Args.Add_Value_From_String (Flag.all, Empty_String);
-      Assert (Args.Get_Flag_Count (Flag) = 3,
-              "Flag count should be 3 after third set");
+      Assert (Args.Get_Flag_Count (Flag) = 3, "Flag count should be 3 after third set");
    end Test_Get_Flag_Count;
 
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name     => Ops.To_Unbounded_String ("flag1"),
-                       Default_Value => False);
-      Flag_True : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name     => Ops.To_Unbounded_String ("flag2"),
-                       Default_Value => True);
+        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("flag1"), Default_Value => False);
+      Flag_True  : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("flag2"), Default_Value => True);
    begin
-      Assert (not Args.Get_Default_Value (Flag_False),
-              "Flag with default false should return false");
-      Assert (Args.Get_Default_Value (Flag_True),
-              "Flag with default true should return true");
+      Assert (not Args.Get_Default_Value (Flag_False), "Flag with default false should return false");
+      Assert (Args.Get_Default_Value (Flag_True), "Flag with default true should return true");
    end Test_Get_Default_Value;
 
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access :=
-        Args.New_Flag (Long_Name     => Ops.To_Unbounded_String ("test"),
-                       Default_Value => False);
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("test"), Default_Value => False);
    begin
-      Assert (not Args.Get_Flag (Flag),
-              "Flag should initially be false (default)");
+      Assert (not Args.Get_Flag (Flag), "Flag should initially be false (default)");
 
       Args.Set_Flag_Value (Flag.all, True);
-      Assert (Args.Get_Flag (Flag),
-              "Flag should be true after Set_Flag_Value(True)");
-      Assert (Args.Get_Flag_Count (Flag) = 1,
-              "Flag count should be 1 after setting to true");
+      Assert (Args.Get_Flag (Flag), "Flag should be true after Set_Flag_Value(True)");
+      Assert (Args.Get_Flag_Count (Flag) = 1, "Flag count should be 1 after setting to true");
 
       --  Setting to false should still mark it as set
       Args.Set_Flag_Value (Flag.all, False);
-      Assert (Args.Is_Set (Flag),
-              "Flag should be marked as set even when value is false");
-      Assert (Args.Get_Flag_Count (Flag) = 1,
-              "Flag count should remain 1 when setting to false");
+      Assert (Args.Is_Set (Flag), "Flag should be marked as set even when value is false");
+      Assert (Args.Get_Flag_Count (Flag) = 1, "Flag count should remain 1 when setting to false");
    end Test_Set_Flag_Value;
 
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg : Args.Argument_Access :=
-        Args.New_Argument (Name => Ops.To_Unbounded_String ("test"));
-      Flag : Args.Flag_Access :=
-        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
+      Arg  : Args.Argument_Access := Args.New_Argument (Name => Ops.To_Unbounded_String ("test"));
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
    begin
-      Assert (not Args.Is_Set (Arg),
-              "Argument should not be set initially");
-      Assert (not Args.Is_Set (Flag),
-              "Flag should not be set initially");
+      Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
+      Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
       Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value"));
-      Assert (Args.Is_Set (Arg),
-              "Argument should be set after adding value");
+      Assert (Args.Is_Set (Arg), "Argument should be set after adding value");
 
       Args.Add_Value_From_String (Flag.all, Empty_String);
-      Assert (Args.Is_Set (Flag),
-              "Flag should be set after adding value");
+      Assert (Args.Is_Set (Flag), "Flag should be set after adding value");
    end Test_Is_Set;
 
    ---------------------------------------------------------------------------
@@ -198,9 +171,8 @@ package body Aclida_Arguments_Tests is
    ---------------------------------------------------------------------------
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Ret : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
-      T : constant Argument_Test_Access := new Argument_Test;
+      Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+      T   : constant Argument_Test_Access := new Argument_Test;
    begin
       Ret.Add_Test (T);
       return Ret;

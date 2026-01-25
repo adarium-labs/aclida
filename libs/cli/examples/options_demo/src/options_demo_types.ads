@@ -34,12 +34,12 @@ package Options_Demo_Types is
    ---------------------------------------------------------------------------
 
    --  Integer option package for Port_Number
-   package Port_Options is new Aclida.CLI.Types.Constrained.Integers
-     (T => Port_Number);
+   package Port_Options is new
+     Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
 
    --  Enumeration option package for Output_Format
-   package Format_Options is new Aclida.CLI.Types.Constrained.Enumerations
-     (T => Output_Format);
+   package Format_Options is new
+     Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
 
    ---------------------------------------------------------------------------
    --  Option Definitions (shared between main and handler)

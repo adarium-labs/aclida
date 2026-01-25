@@ -38,14 +38,14 @@ package Validation_App_Types is
    --  Typed Option Package Instantiations
    ---------------------------------------------------------------------------
 
-   package Age_Options is new Aclida.CLI.Types.Constrained.Integers
-     (T => Age_Type);
+   package Age_Options is new
+     Aclida.CLI.Types.Constrained.Integers (T => Age_Type);
 
-   package Port_Options is new Aclida.CLI.Types.Constrained.Integers
-     (T => Port_Number);
+   package Port_Options is new
+     Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
 
-   package Role_Options is new Aclida.CLI.Types.Constrained.Enumerations
-     (T => User_Role);
+   package Role_Options is new
+     Aclida.CLI.Types.Constrained.Enumerations (T => User_Role);
 
    ---------------------------------------------------------------------------
    --  Custom Validators
@@ -54,13 +54,11 @@ package Validation_App_Types is
    --  Custom validator: age must be at least 18 for admin role
    --  (Demonstrates custom validation beyond range checking)
    function Validate_Adult_Age
-     (Value : Age_Type)
-      return Aclida.CLI.Types.Validation_Result;
+     (Value : Age_Type) return Aclida.CLI.Types.Validation_Result;
 
    --  Custom validator: port must not be privileged (>1024)
    function Validate_Non_Privileged_Port
-     (Value : Port_Number)
-      return Aclida.CLI.Types.Validation_Result;
+     (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Option Definitions

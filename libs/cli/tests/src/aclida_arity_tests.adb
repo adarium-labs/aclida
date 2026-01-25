@@ -6,9 +6,9 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Aclida.CLI.Arity; use Aclida.CLI.Arity;
+with Aclida.CLI.Arity;      use Aclida.CLI.Arity;
 with Aclida.CLI.Validation;
 
 package body Aclida_Arity_Tests is
@@ -27,10 +27,10 @@ package body Aclida_Arity_Tests is
    procedure Register_Tests (T : in out Constructor_Test_Case);
 
    procedure Test_Exactly_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Least_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Most_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Range_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Convenience_Constructors (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Least_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Most_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Convenience_Constructors (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Constructor_Test_Case) return AUnit.Message_String is
@@ -40,21 +40,16 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Constructor_Test_Case) is
+   procedure Register_Tests (T : in out Constructor_Test_Case) is
    begin
-      Register_Routine (T, Test_Exactly_Constructor'Access,
-                        "Exactly(N) constructor");
-      Register_Routine (T, Test_At_Least_Constructor'Access,
-                        "At_Least(N) constructor");
-      Register_Routine (T, Test_At_Most_Constructor'Access,
-                        "At_Most(N) constructor");
-      Register_Routine (T, Test_Range_Constructor'Access,
-                        "In_Range(Min, Max) constructor");
-      Register_Routine (T, Test_Convenience_Constructors'Access,
-                        "Convenience constructors");
+      Register_Routine (T, Test_Exactly_Constructor'Access, "Exactly(N) constructor");
+      Register_Routine (T, Test_At_Least_Constructor'Access, "At_Least(N) constructor");
+      Register_Routine (T, Test_At_Most_Constructor'Access, "At_Most(N) constructor");
+      Register_Routine (T, Test_Range_Constructor'Access, "In_Range(Min, Max) constructor");
+      Register_Routine (T, Test_Convenience_Constructors'Access, "Convenience constructors");
    end Register_Tests;
 
-   procedure Test_Exactly_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Exactly_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       A : constant Arity := Exactly (3);
    begin
@@ -62,7 +57,7 @@ package body Aclida_Arity_Tests is
       Assert (A.Exact_Count = 3, "Exact_Count should be 3");
    end Test_Exactly_Constructor;
 
-   procedure Test_At_Least_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Least_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       A : constant Arity := At_Least (2);
    begin
@@ -70,7 +65,7 @@ package body Aclida_Arity_Tests is
       Assert (A.Min_Count = 2, "Min_Count should be 2");
    end Test_At_Least_Constructor;
 
-   procedure Test_At_Most_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Most_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       A : constant Arity := At_Most (5);
    begin
@@ -78,7 +73,7 @@ package body Aclida_Arity_Tests is
       Assert (A.Max_Count = 5, "Max_Count should be 5");
    end Test_At_Most_Constructor;
 
-   procedure Test_Range_Constructor (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       A : constant Arity := In_Range (1, 4);
    begin
@@ -87,7 +82,7 @@ package body Aclida_Arity_Tests is
       Assert (A.Range_Max = 4, "Range_Max should be 4");
    end Test_Range_Constructor;
 
-   procedure Test_Convenience_Constructors (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Convenience_Constructors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Optional.Kind = Zero_Or_One, "Optional should be Zero_Or_One");
@@ -106,12 +101,12 @@ package body Aclida_Arity_Tests is
    function Name (T : Exactly_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Exactly_Test_Case);
+   procedure Register_Tests (T : in out Exactly_Test_Case);
 
-   procedure Test_Exactly_Match (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Exactly_Too_Few (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Exactly_Too_Many (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Exactly_One (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Exactly_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Exactly_Too_Few (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Exactly_Too_Many (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Exactly_Test_Case) return AUnit.Message_String is
@@ -121,19 +116,15 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Exactly_Test_Case) is
+   procedure Register_Tests (T : in out Exactly_Test_Case) is
    begin
-      Register_Routine (T, Test_Exactly_Match'Access,
-                        "Exactly(2) accepts 2 values");
-      Register_Routine (T, Test_Exactly_Too_Few'Access,
-                        "Exactly(2) rejects 1 value");
-      Register_Routine (T, Test_Exactly_Too_Many'Access,
-                        "Exactly(2) rejects 3 values");
-      Register_Routine (T, Test_Exactly_One'Access,
-                        "Exactly(1) error message");
+      Register_Routine (T, Test_Exactly_Match'Access, "Exactly(2) accepts 2 values");
+      Register_Routine (T, Test_Exactly_Too_Few'Access, "Exactly(2) rejects 1 value");
+      Register_Routine (T, Test_Exactly_Too_Many'Access, "Exactly(2) rejects 3 values");
+      Register_Routine (T, Test_Exactly_One'Access, "Exactly(1) error message");
    end Register_Tests;
 
-   procedure Test_Exactly_Match (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Exactly_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 2);
@@ -141,36 +132,32 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "Exactly(2) should accept 2 values");
    end Test_Exactly_Match;
 
-   procedure Test_Exactly_Too_Few (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Exactly_Too_Few (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Result.Is_Valid, "Exactly(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, "exactly 2") > 0,
-              "Error should mention 'exactly 2'");
-      Assert (Index (Result.Error_Message, "got 1") > 0,
-              "Error should mention 'got 1'");
+      Assert (Index (Result.Error_Message, "exactly 2") > 0, "Error should mention 'exactly 2'");
+      Assert (Index (Result.Error_Message, "got 1") > 0, "Error should mention 'got 1'");
    end Test_Exactly_Too_Few;
 
-   procedure Test_Exactly_Too_Many (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Exactly_Too_Many (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := Exactly (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
       Assert (not Result.Is_Valid, "Exactly(2) should reject 3 values");
-      Assert (Index (Result.Error_Message, "got 3") > 0,
-              "Error should mention 'got 3'");
+      Assert (Index (Result.Error_Message, "got 3") > 0, "Error should mention 'got 3'");
    end Test_Exactly_Too_Many;
 
-   procedure Test_Exactly_One (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := Exactly (1);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "Exactly(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, "exactly 1 value") > 0,
-              "Error should mention 'exactly 1 value' (singular)");
+      Assert (Index (Result.Error_Message, "exactly 1 value") > 0, "Error should mention 'exactly 1 value' (singular)");
    end Test_Exactly_One;
 
    ---------------------------------------------------------------------------
@@ -182,12 +169,12 @@ package body Aclida_Arity_Tests is
    function Name (T : At_Least_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out At_Least_Test_Case);
+   procedure Register_Tests (T : in out At_Least_Test_Case);
 
-   procedure Test_At_Least_Minimum (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Least_Above_Min (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Least_Below_Min (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Least_One (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Least_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Least_Above_Min (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Least_Below_Min (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : At_Least_Test_Case) return AUnit.Message_String is
@@ -197,19 +184,15 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out At_Least_Test_Case) is
+   procedure Register_Tests (T : in out At_Least_Test_Case) is
    begin
-      Register_Routine (T, Test_At_Least_Minimum'Access,
-                        "At_Least(2) accepts 2 values");
-      Register_Routine (T, Test_At_Least_Above_Min'Access,
-                        "At_Least(2) accepts 5 values");
-      Register_Routine (T, Test_At_Least_Below_Min'Access,
-                        "At_Least(2) rejects 1 value");
-      Register_Routine (T, Test_At_Least_One'Access,
-                        "At_Least(1) error message");
+      Register_Routine (T, Test_At_Least_Minimum'Access, "At_Least(2) accepts 2 values");
+      Register_Routine (T, Test_At_Least_Above_Min'Access, "At_Least(2) accepts 5 values");
+      Register_Routine (T, Test_At_Least_Below_Min'Access, "At_Least(2) rejects 1 value");
+      Register_Routine (T, Test_At_Least_One'Access, "At_Least(1) error message");
    end Register_Tests;
 
-   procedure Test_At_Least_Minimum (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Least_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 2);
@@ -217,7 +200,7 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "At_Least(2) should accept 2 values");
    end Test_At_Least_Minimum;
 
-   procedure Test_At_Least_Above_Min (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Least_Above_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
@@ -225,24 +208,22 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "At_Least(2) should accept 5 values");
    end Test_At_Least_Above_Min;
 
-   procedure Test_At_Least_Below_Min (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Least_Below_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Least (2);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Result.Is_Valid, "At_Least(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, "at least 2") > 0,
-              "Error should mention 'at least 2'");
+      Assert (Index (Result.Error_Message, "at least 2") > 0, "Error should mention 'at least 2'");
    end Test_At_Least_Below_Min;
 
-   procedure Test_At_Least_One (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Least (1);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "At_Least(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, "at least 1 value") > 0,
-              "Error should mention 'at least 1 value'");
+      Assert (Index (Result.Error_Message, "at least 1 value") > 0, "Error should mention 'at least 1 value'");
    end Test_At_Least_One;
 
    ---------------------------------------------------------------------------
@@ -254,12 +235,12 @@ package body Aclida_Arity_Tests is
    function Name (T : At_Most_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out At_Most_Test_Case);
+   procedure Register_Tests (T : in out At_Most_Test_Case);
 
-   procedure Test_At_Most_Maximum (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Most_Below_Max (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Most_Zero (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_At_Most_Exceeded (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Most_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Most_Below_Max (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Most_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_At_Most_Exceeded (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : At_Most_Test_Case) return AUnit.Message_String is
@@ -269,19 +250,15 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out At_Most_Test_Case) is
+   procedure Register_Tests (T : in out At_Most_Test_Case) is
    begin
-      Register_Routine (T, Test_At_Most_Maximum'Access,
-                        "At_Most(3) accepts 3 values");
-      Register_Routine (T, Test_At_Most_Below_Max'Access,
-                        "At_Most(3) accepts 1 value");
-      Register_Routine (T, Test_At_Most_Zero'Access,
-                        "At_Most(0) accepts 0 values");
-      Register_Routine (T, Test_At_Most_Exceeded'Access,
-                        "At_Most(3) rejects 5 values");
+      Register_Routine (T, Test_At_Most_Maximum'Access, "At_Most(3) accepts 3 values");
+      Register_Routine (T, Test_At_Most_Below_Max'Access, "At_Most(3) accepts 1 value");
+      Register_Routine (T, Test_At_Most_Zero'Access, "At_Most(0) accepts 0 values");
+      Register_Routine (T, Test_At_Most_Exceeded'Access, "At_Most(3) rejects 5 values");
    end Register_Tests;
 
-   procedure Test_At_Most_Maximum (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Most_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
@@ -289,7 +266,7 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "At_Most(3) should accept 3 values");
    end Test_At_Most_Maximum;
 
-   procedure Test_At_Most_Below_Max (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Most_Below_Max (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
@@ -297,7 +274,7 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "At_Most(3) should accept 1 value");
    end Test_At_Most_Below_Max;
 
-   procedure Test_At_Most_Zero (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Most_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Most (0);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
@@ -305,16 +282,14 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "At_Most(0) should accept 0 values");
    end Test_At_Most_Zero;
 
-   procedure Test_At_Most_Exceeded (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_At_Most_Exceeded (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := At_Most (3);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
       Assert (not Result.Is_Valid, "At_Most(3) should reject 5 values");
-      Assert (Index (Result.Error_Message, "at most 3") > 0,
-              "Error should mention 'at most 3'");
-      Assert (Index (Result.Error_Message, "got 5") > 0,
-              "Error should mention 'got 5'");
+      Assert (Index (Result.Error_Message, "at most 3") > 0, "Error should mention 'at most 3'");
+      Assert (Index (Result.Error_Message, "got 5") > 0, "Error should mention 'got 5'");
    end Test_At_Most_Exceeded;
 
    ---------------------------------------------------------------------------
@@ -326,13 +301,13 @@ package body Aclida_Arity_Tests is
    function Name (T : Range_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Range_Test_Case);
+   procedure Register_Tests (T : in out Range_Test_Case);
 
-   procedure Test_Range_Within (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Range_At_Min (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Range_At_Max (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Range_Below (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Range_Above (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Within (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_At_Min (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_At_Max (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Below (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Above (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Range_Test_Case) return AUnit.Message_String is
@@ -342,21 +317,16 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Range_Test_Case) is
+   procedure Register_Tests (T : in out Range_Test_Case) is
    begin
-      Register_Routine (T, Test_Range_Within'Access,
-                        "Range(1,5) accepts 3 values");
-      Register_Routine (T, Test_Range_At_Min'Access,
-                        "Range(1,5) accepts 1 value");
-      Register_Routine (T, Test_Range_At_Max'Access,
-                        "Range(1,5) accepts 5 values");
-      Register_Routine (T, Test_Range_Below'Access,
-                        "Range(2,5) rejects 0 values");
-      Register_Routine (T, Test_Range_Above'Access,
-                        "Range(1,5) rejects 7 values");
+      Register_Routine (T, Test_Range_Within'Access, "Range(1,5) accepts 3 values");
+      Register_Routine (T, Test_Range_At_Min'Access, "Range(1,5) accepts 1 value");
+      Register_Routine (T, Test_Range_At_Max'Access, "Range(1,5) accepts 5 values");
+      Register_Routine (T, Test_Range_Below'Access, "Range(2,5) rejects 0 values");
+      Register_Routine (T, Test_Range_Above'Access, "Range(1,5) rejects 7 values");
    end Register_Tests;
 
-   procedure Test_Range_Within (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_Within (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
@@ -364,7 +334,7 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "Range(1,5) should accept 3 values");
    end Test_Range_Within;
 
-   procedure Test_Range_At_Min (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_At_Min (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
@@ -372,7 +342,7 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "Range(1,5) should accept 1 value");
    end Test_Range_At_Min;
 
-   procedure Test_Range_At_Max (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_At_Max (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
@@ -380,17 +350,16 @@ package body Aclida_Arity_Tests is
       Assert (Result.Is_Valid, "Range(1,5) should accept 5 values");
    end Test_Range_At_Max;
 
-   procedure Test_Range_Below (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_Below (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := In_Range (2, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "Range(2,5) should reject 0 values");
-      Assert (Index (Result.Error_Message, "2 to 5") > 0,
-              "Error should mention '2 to 5'");
+      Assert (Index (Result.Error_Message, "2 to 5") > 0, "Error should mention '2 to 5'");
    end Test_Range_Below;
 
-   procedure Test_Range_Above (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Range_Above (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Spec   : constant Arity := In_Range (1, 5);
       Result : constant Arity_Result := Validate_Arity (Spec, 7);
@@ -407,12 +376,12 @@ package body Aclida_Arity_Tests is
    function Name (T : Helper_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Helper_Test_Case);
+   procedure Register_Tests (T : in out Helper_Test_Case);
 
-   procedure Test_Minimum_Required (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Maximum_Allowed (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Describe_Arity (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Satisfies_Arity (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Minimum_Required (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Maximum_Allowed (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Describe_Arity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Satisfies_Arity (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Helper_Test_Case) return AUnit.Message_String is
@@ -422,19 +391,15 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Helper_Test_Case) is
+   procedure Register_Tests (T : in out Helper_Test_Case) is
    begin
-      Register_Routine (T, Test_Minimum_Required'Access,
-                        "Minimum_Required for various arities");
-      Register_Routine (T, Test_Maximum_Allowed'Access,
-                        "Maximum_Allowed for various arities");
-      Register_Routine (T, Test_Describe_Arity'Access,
-                        "Describe_Arity human-readable output");
-      Register_Routine (T, Test_Satisfies_Arity'Access,
-                        "Satisfies_Arity boolean check");
+      Register_Routine (T, Test_Minimum_Required'Access, "Minimum_Required for various arities");
+      Register_Routine (T, Test_Maximum_Allowed'Access, "Maximum_Allowed for various arities");
+      Register_Routine (T, Test_Describe_Arity'Access, "Describe_Arity human-readable output");
+      Register_Routine (T, Test_Satisfies_Arity'Access, "Satisfies_Arity boolean check");
    end Register_Tests;
 
-   procedure Test_Minimum_Required (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Minimum_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Minimum_Required (Exactly (3)) = 3, "Exactly(3) min = 3");
@@ -446,7 +411,7 @@ package body Aclida_Arity_Tests is
       Assert (Minimum_Required (One_Plus) = 1, "One_Plus min = 1");
    end Test_Minimum_Required;
 
-   procedure Test_Maximum_Allowed (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Maximum_Allowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Maximum_Allowed (Exactly (3)) = 3, "Exactly(3) max = 3");
@@ -458,7 +423,7 @@ package body Aclida_Arity_Tests is
       Assert (Maximum_Allowed (One_Plus) = Natural'Last, "One_Plus unbounded");
    end Test_Maximum_Allowed;
 
-   procedure Test_Describe_Arity (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Describe_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Describe_Arity (Exactly (1)) = "exactly 1", "Exactly(1) description");
@@ -471,7 +436,7 @@ package body Aclida_Arity_Tests is
       Assert (Describe_Arity (One_Plus) = "1 or more", "One_Plus description");
    end Test_Describe_Arity;
 
-   procedure Test_Satisfies_Arity (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Satisfies_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Satisfies_Arity (Exactly (2), 2), "Exactly(2) satisfied by 2");
@@ -490,16 +455,16 @@ package body Aclida_Arity_Tests is
    function Name (T : Delimiter_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Delimiter_Test_Case);
+   procedure Register_Tests (T : in out Delimiter_Test_Case);
 
-   procedure Test_Comma_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Colon_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Semicolon_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Pipe_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Custom_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_No_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Empty_Segments (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Empty_Input (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Colon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Semicolon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Pipe_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Custom_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Delimiter_Test_Case) return AUnit.Message_String is
@@ -509,27 +474,19 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Delimiter_Test_Case) is
+   procedure Register_Tests (T : in out Delimiter_Test_Case) is
    begin
-      Register_Routine (T, Test_Comma_Delimiter'Access,
-                        "Split by comma");
-      Register_Routine (T, Test_Colon_Delimiter'Access,
-                        "Split by colon");
-      Register_Routine (T, Test_Semicolon_Delimiter'Access,
-                        "Split by semicolon");
-      Register_Routine (T, Test_Pipe_Delimiter'Access,
-                        "Split by pipe");
-      Register_Routine (T, Test_Custom_Delimiter'Access,
-                        "Split by custom character");
-      Register_Routine (T, Test_No_Delimiter'Access,
-                        "No delimiter returns single value");
-      Register_Routine (T, Test_Empty_Segments'Access,
-                        "Handle empty segments");
-      Register_Routine (T, Test_Empty_Input'Access,
-                        "Handle empty input");
+      Register_Routine (T, Test_Comma_Delimiter'Access, "Split by comma");
+      Register_Routine (T, Test_Colon_Delimiter'Access, "Split by colon");
+      Register_Routine (T, Test_Semicolon_Delimiter'Access, "Split by semicolon");
+      Register_Routine (T, Test_Pipe_Delimiter'Access, "Split by pipe");
+      Register_Routine (T, Test_Custom_Delimiter'Access, "Split by custom character");
+      Register_Routine (T, Test_No_Delimiter'Access, "No delimiter returns single value");
+      Register_Routine (T, Test_Empty_Segments'Access, "Handle empty segments");
+      Register_Routine (T, Test_Empty_Input'Access, "Handle empty input");
    end Register_Tests;
 
-   procedure Test_Comma_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("a.txt,b.txt,c.txt", Comma_Delimiter);
    begin
@@ -539,7 +496,7 @@ package body Aclida_Arity_Tests is
       Assert (To_String (Get_Value (Result, 3)) = "c.txt", "Third = c.txt");
    end Test_Comma_Delimiter;
 
-   procedure Test_Colon_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Colon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("/usr/bin:/bin:/usr/local/bin", Colon_Delimiter);
    begin
@@ -548,21 +505,21 @@ package body Aclida_Arity_Tests is
       Assert (To_String (Get_Value (Result, 2)) = "/bin", "Second path");
    end Test_Colon_Delimiter;
 
-   procedure Test_Semicolon_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Semicolon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("red;green;blue", Semi_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 colors");
    end Test_Semicolon_Delimiter;
 
-   procedure Test_Pipe_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Pipe_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("opt1|opt2", Pipe_Delimiter);
    begin
       Assert (Value_Count (Result) = 2, "Should have 2 options");
    end Test_Pipe_Delimiter;
 
-   procedure Test_Custom_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Custom_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Custom : constant Delimiter_Spec := Custom_Delimiter ('#');
       Result : constant Value_List := Split_By_Delimiter ("a#b#c#d", Custom);
@@ -571,7 +528,7 @@ package body Aclida_Arity_Tests is
       Assert (To_String (Get_Value (Result, 4)) = "d", "Fourth = d");
    end Test_Custom_Delimiter;
 
-   procedure Test_No_Delimiter (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("single,value", No_Split);
    begin
@@ -579,7 +536,7 @@ package body Aclida_Arity_Tests is
       Assert (To_String (Get_Value (Result, 1)) = "single,value", "Keep original");
    end Test_No_Delimiter;
 
-   procedure Test_Empty_Segments (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("a,,b", Comma_Delimiter);
    begin
@@ -587,7 +544,7 @@ package body Aclida_Arity_Tests is
       Assert (To_String (Get_Value (Result, 2)) = "", "Middle is empty");
    end Test_Empty_Segments;
 
-   procedure Test_Empty_Input (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter ("", Comma_Delimiter);
    begin
@@ -604,12 +561,12 @@ package body Aclida_Arity_Tests is
    function Name (T : Combined_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Combined_Test_Case);
+   procedure Register_Tests (T : in out Combined_Test_Case);
 
-   procedure Test_Parse_And_Validate_Success (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Parse_And_Validate_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Value_List_Validation (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Integration_With_Validation (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parse_And_Validate_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parse_And_Validate_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Value_List_Validation (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Integration_With_Validation (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Combined_Test_Case) return AUnit.Message_String is
@@ -619,48 +576,42 @@ package body Aclida_Arity_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Combined_Test_Case) is
+   procedure Register_Tests (T : in out Combined_Test_Case) is
    begin
-      Register_Routine (T, Test_Parse_And_Validate_Success'Access,
-                        "Parse and validate succeeds");
-      Register_Routine (T, Test_Parse_And_Validate_Failure'Access,
-                        "Parse and validate fails with error");
-      Register_Routine (T, Test_Value_List_Validation'Access,
-                        "Validate value list directly");
-      Register_Routine (T, Test_Integration_With_Validation'Access,
-                        "Integration with validation framework");
+      Register_Routine (T, Test_Parse_And_Validate_Success'Access, "Parse and validate succeeds");
+      Register_Routine (T, Test_Parse_And_Validate_Failure'Access, "Parse and validate fails with error");
+      Register_Routine (T, Test_Value_List_Validation'Access, "Validate value list directly");
+      Register_Routine (T, Test_Integration_With_Validation'Access, "Integration with validation framework");
    end Register_Tests;
 
-   procedure Test_Parse_And_Validate_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Parse_And_Validate_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Values : Value_List;
       Result : Arity_Result;
    begin
-      Result := Parse_And_Validate
-        (Input      => "file1.txt,file2.txt,file3.txt",
-         Delim      => Comma_Delimiter,
-         Arity_Spec => In_Range (1, 5),
-         Values     => Values);
+      Result :=
+        Parse_And_Validate
+          (Input      => "file1.txt,file2.txt,file3.txt",
+           Delim      => Comma_Delimiter,
+           Arity_Spec => In_Range (1, 5),
+           Values     => Values);
       Assert (Result.Is_Valid, "Should validate successfully");
       Assert (Value_Count (Values) = 3, "Should have 3 files");
    end Test_Parse_And_Validate_Success;
 
-   procedure Test_Parse_And_Validate_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Parse_And_Validate_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Values : Value_List;
       Result : Arity_Result;
    begin
-      Result := Parse_And_Validate
-        (Input      => "a,b,c,d,e,f",
-         Delim      => Comma_Delimiter,
-         Arity_Spec => At_Most (3),
-         Values     => Values);
+      Result :=
+        Parse_And_Validate
+          (Input => "a,b,c,d,e,f", Delim => Comma_Delimiter, Arity_Spec => At_Most (3), Values => Values);
       Assert (not Result.Is_Valid, "Should fail validation");
-      Assert (Index (Result.Error_Message, "at most 3") > 0,
-              "Error should mention limit");
+      Assert (Index (Result.Error_Message, "at most 3") > 0, "Error should mention limit");
    end Test_Parse_And_Validate_Failure;
 
-   procedure Test_Value_List_Validation (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Value_List_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Values : Value_List := Empty_Value_List;
       Result : Arity_Result;
@@ -674,7 +625,7 @@ package body Aclida_Arity_Tests is
       Assert (not Result.Is_Valid, "List with 2 items should fail Exactly(3)");
    end Test_Value_List_Validation;
 
-   procedure Test_Integration_With_Validation (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Integration_With_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Aclida.CLI.Validation;
       Arity_Res : constant Arity_Result := Validate_Arity (At_Least (3), 1);
@@ -683,8 +634,7 @@ package body Aclida_Arity_Tests is
    begin
       --  Convert to validation result
       Val_Res := To_Validation_Result (Arity_Res);
-      Assert (Single_Results.Is_Failure (Val_Res),
-              "Should convert to failure result");
+      Assert (Single_Results.Is_Failure (Val_Res), "Should convert to failure result");
 
       --  Add to aggregate
       Add_Arity_Result (Aggregate, Arity_Res);
@@ -697,8 +647,7 @@ package body Aclida_Arity_Tests is
    ---------------------------------------------------------------------------
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new Constructor_Test_Case);
       Result.Add_Test (new Exactly_Test_Case);

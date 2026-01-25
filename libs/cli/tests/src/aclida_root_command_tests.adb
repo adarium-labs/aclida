@@ -54,28 +54,24 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_New_Root_Command (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("My test application"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("My test application"));
    begin
       Assert (R /= null, "Root command should be created");
-      Assert (ST.To_Latin_1 (Root.Get_Name (R)) = "myapp",
-              "Name should be 'myapp'");
-      Assert (ST.To_Latin_1 (Root.Get_Description (R)) = "My test application",
-              "Description should match");
+      Assert (ST.To_Latin_1 (Root.Get_Name (R)) = "myapp", "Name should be 'myapp'");
+      Assert (ST.To_Latin_1 (Root.Get_Description (R)) = "My test application", "Description should match");
    end Test_New_Root_Command;
 
    procedure Test_Builtin_Help_Flag (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("testapp"),
-         Description => ST.Empty_String);
+      R         : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("testapp"), Description => ST.Empty_String);
       Help_Flag : Args.Flag_Access;
    begin
       --  Before Run(), flags are null (deferred creation for conflict resolution)
       Help_Flag := Root.Get_Help_Flag (R);
-      Assert (Help_Flag = null,
-              "Help flag should be null before Run() (deferred creation)");
+      Assert (Help_Flag = null, "Help flag should be null before Run() (deferred creation)");
 
       --  Note: Flags are created at Run() time with conflict resolution:
       --  - If user hasn't defined -h, help gets -h, --help
@@ -84,15 +80,13 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("testapp"),
-         Description => ST.Empty_String);
+      R            : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("testapp"), Description => ST.Empty_String);
       Version_Flag : Args.Flag_Access;
    begin
       --  Before Run(), flags are null (deferred creation for conflict resolution)
       Version_Flag := Root.Get_Version_Flag (R);
-      Assert (Version_Flag = null,
-              "Version flag should be null before Run() (deferred creation)");
+      Assert (Version_Flag = null, "Version flag should be null before Run() (deferred creation)");
 
       --  Note: Flags are created at Run() time with conflict resolution:
       --  - If user hasn't defined -V, version gets -V, --version
@@ -101,17 +95,14 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Root_Command_Accessors (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("app"),
-         Description => ST.To_String_Type ("Description"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.To_String_Type ("Description"));
    begin
       --  Test Get_Command_Id returns valid ID
-      Assert (Cmd.Command_Id_Extended (Root.Get_Command_Id (R)) /= Cmd.No_Command,
-              "Command ID should be valid");
+      Assert (Cmd.Command_Id_Extended (Root.Get_Command_Id (R)) /= Cmd.No_Command, "Command ID should be valid");
 
       --  Test Get_Registry returns valid registry
-      Assert (Cmd.Has_Root (Root.Get_Registry (R)),
-              "Registry should have root command");
+      Assert (Cmd.Has_Root (Root.Get_Registry (R)), "Registry should have root command");
    end Test_Root_Command_Accessors;
 
    ---------------------------------------------------------------------------
@@ -120,22 +111,19 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Get_Version (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Set_Version (R, ST.To_String_Type ("1.2.3"));
-      Assert (ST.To_Latin_1 (Root.Get_Version (R)) = "1.2.3",
-              "Version should be '1.2.3'");
+      Assert (ST.To_Latin_1 (Root.Get_Version (R)) = "1.2.3", "Version should be '1.2.3'");
    end Test_Set_Get_Version;
 
    procedure Test_Version_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.Empty_String);
+      R         : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.Empty_String);
       Help_Text : String (1 .. 1000);
-      Last : Natural;
+      Last      : Natural;
    begin
       Root.Set_Version (R, ST.To_String_Type ("2.0.0"));
       declare
@@ -144,19 +132,16 @@ package body Aclida_Root_Command_Tests is
          Last := Natural'Min (Generated'Length, Help_Text'Length);
          Help_Text (1 .. Last) := Generated (Generated'First .. Generated'First + Last - 1);
       end;
-      Assert (Contains (Help_Text (1 .. Last), "myapp 2.0.0"),
-              "Help should include version header");
+      Assert (Contains (Help_Text (1 .. Last), "myapp 2.0.0"), "Help should include version header");
    end Test_Version_In_Help;
 
    procedure Test_Empty_Version (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       --  Version starts empty
-      Assert (ST.Length (Root.Get_Version (R)) = 0,
-              "Initial version should be empty");
+      Assert (ST.Length (Root.Get_Version (R)) = 0, "Initial version should be empty");
    end Test_Empty_Version;
 
    ---------------------------------------------------------------------------
@@ -165,28 +150,24 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Add_Author (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Add_Author (R, ST.To_String_Type ("John Doe"));
       declare
          Authors : constant Args.String_Type_Array := Root.Get_Authors (R);
       begin
          Assert (Authors'Length = 1, "Should have 1 author");
-         Assert (ST.To_Latin_1 (Authors (Authors'First)) = "John Doe",
-                 "Author should be 'John Doe'");
+         Assert (ST.To_Latin_1 (Authors (Authors'First)) = "John Doe", "Author should be 'John Doe'");
       end;
    end Test_Add_Author;
 
    procedure Test_Set_Authors (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R             : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Input_Authors : constant Args.String_Type_Array (1 .. 2) :=
-        [ST.To_String_Type ("Alice"),
-         ST.To_String_Type ("Bob")];
+        [ST.To_String_Type ("Alice"), ST.To_String_Type ("Bob")];
    begin
       Root.Set_Authors (R, Input_Authors);
       declare
@@ -198,9 +179,8 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Get_Authors (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       --  Initially empty
       declare
@@ -212,26 +192,22 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Authors_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Add_Author (R, ST.To_String_Type ("Jane Smith"));
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Authors:"),
-                 "Help should include Authors section");
-         Assert (Contains (Help_Text, "Jane Smith"),
-                 "Help should include author name");
+         Assert (Contains (Help_Text, "Authors:"), "Help should include Authors section");
+         Assert (Contains (Help_Text, "Jane Smith"), "Help should include author name");
       end;
    end Test_Authors_In_Help;
 
    procedure Test_Multiple_Authors (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Add_Author (R, ST.To_String_Type ("Alice"));
       Root.Add_Author (R, ST.To_String_Type ("Bob"));
@@ -239,12 +215,9 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Alice"),
-                 "Help should include Alice");
-         Assert (Contains (Help_Text, "Bob"),
-                 "Help should include Bob");
-         Assert (Contains (Help_Text, "Charlie"),
-                 "Help should include Charlie");
+         Assert (Contains (Help_Text, "Alice"), "Help should include Alice");
+         Assert (Contains (Help_Text, "Bob"), "Help should include Bob");
+         Assert (Contains (Help_Text, "Charlie"), "Help should include Charlie");
       end;
    end Test_Multiple_Authors;
 
@@ -254,60 +227,53 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Metadata (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Set_Metadata (R, ST.To_String_Type ("license"), ST.To_String_Type ("MIT"));
-      Assert (Root.Has_Metadata (R, ST.To_String_Type ("license")),
-              "Should have 'license' metadata");
+      Assert (Root.Has_Metadata (R, ST.To_String_Type ("license")), "Should have 'license' metadata");
    end Test_Set_Metadata;
 
    procedure Test_Get_Metadata (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Set_Metadata (R, ST.To_String_Type ("repo"), ST.To_String_Type ("github.com/test"));
-      Assert (ST.To_Latin_1 (Root.Get_Metadata (R, ST.To_String_Type ("repo"))) =
-              "github.com/test",
-              "Should get correct metadata value");
+      Assert
+        (ST.To_Latin_1 (Root.Get_Metadata (R, ST.To_String_Type ("repo"))) = "github.com/test",
+         "Should get correct metadata value");
    end Test_Get_Metadata;
 
    procedure Test_Has_Metadata (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
-      Assert (not Root.Has_Metadata (R, ST.To_String_Type ("key")),
-              "Should not have non-existent key");
+      Assert (not Root.Has_Metadata (R, ST.To_String_Type ("key")), "Should not have non-existent key");
       Root.Set_Metadata (R, ST.To_String_Type ("key"), ST.To_String_Type ("value"));
-      Assert (Root.Has_Metadata (R, ST.To_String_Type ("key")),
-              "Should have key after setting");
+      Assert (Root.Has_Metadata (R, ST.To_String_Type ("key")), "Should have key after setting");
    end Test_Has_Metadata;
 
    procedure Test_Get_Missing_Metadata (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
-      Assert (ST.Length (Root.Get_Metadata (R, ST.To_String_Type ("missing"))) = 0,
-              "Missing metadata should return empty string");
+      Assert
+        (ST.Length (Root.Get_Metadata (R, ST.To_String_Type ("missing"))) = 0,
+         "Missing metadata should return empty string");
    end Test_Get_Missing_Metadata;
 
    procedure Test_Overwrite_Metadata (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       Root.Set_Metadata (R, ST.To_String_Type ("key"), ST.To_String_Type ("value1"));
       Root.Set_Metadata (R, ST.To_String_Type ("key"), ST.To_String_Type ("value2"));
-      Assert (ST.To_Latin_1 (Root.Get_Metadata (R, ST.To_String_Type ("key"))) = "value2",
-              "Metadata should be overwritten");
+      Assert
+        (ST.To_Latin_1 (Root.Get_Metadata (R, ST.To_String_Type ("key"))) = "value2", "Metadata should be overwritten");
    end Test_Overwrite_Metadata;
 
    ---------------------------------------------------------------------------
@@ -316,62 +282,54 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Get_Long_Description (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.To_String_Type ("Short description"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("app"), Description => ST.To_String_Type ("Short description"));
    begin
       --  Initially empty
-      Assert (ST.Length (Root.Get_Long_Description (R)) = 0,
-              "Long description should start empty");
+      Assert (ST.Length (Root.Get_Long_Description (R)) = 0, "Long description should start empty");
 
       --  Set long description
       Root.Set_Long_Description (R, ST.To_String_Type ("Extended description"));
-      Assert (ST.To_Latin_1 (Root.Get_Long_Description (R)) =
-              "Extended description",
-              "Long description should be set correctly");
+      Assert
+        (ST.To_Latin_1 (Root.Get_Long_Description (R)) = "Extended description",
+         "Long description should be set correctly");
    end Test_Set_Get_Long_Description;
 
    procedure Test_Long_Description_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Short desc"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Short desc"));
    begin
-      Root.Set_Long_Description (R, ST.To_String_Type
-        ("This is a detailed long description." & ASCII.LF &
-         "It spans multiple lines."));
+      Root.Set_Long_Description
+        (R, ST.To_String_Type ("This is a detailed long description." & ASCII.LF & "It spans multiple lines."));
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "This is a detailed long description."),
-                 "Help should include long description");
-         Assert (Contains (Help_Text, "It spans multiple lines."),
-                 "Help should preserve multi-line long description");
-         Assert (not Contains (Help_Text, "Short desc"),
-                 "Help should NOT include short description when long is set");
+         Assert (Contains (Help_Text, "This is a detailed long description."), "Help should include long description");
+         Assert (Contains (Help_Text, "It spans multiple lines."), "Help should preserve multi-line long description");
+         Assert (not Contains (Help_Text, "Short desc"), "Help should NOT include short description when long is set");
       end;
    end Test_Long_Description_In_Help;
 
    procedure Test_Long_Description_Fallback (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Fallback short description"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Fallback short description"));
    begin
       --  Do NOT set long description - it should fall back to short
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Fallback short description"),
-                 "Help should fall back to short description");
+         Assert (Contains (Help_Text, "Fallback short description"), "Help should fall back to short description");
       end;
    end Test_Long_Description_Fallback;
 
    procedure Test_Subcommand_Shows_Short_Desc (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub : Cmd.Command := Cmd.Make_Command ("subcmd", "Short sub desc");
    begin
       --  Set long description on subcommand
@@ -382,10 +340,10 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Short sub desc"),
-                 "Subcommand listing should show short description");
-         Assert (not Contains (Help_Text, "Long subcommand description"),
-                 "Subcommand listing should NOT show long description");
+         Assert (Contains (Help_Text, "Short sub desc"), "Subcommand listing should show short description");
+         Assert
+           (not Contains (Help_Text, "Long subcommand description"),
+            "Subcommand listing should NOT show long description");
       end;
    end Test_Subcommand_Shows_Short_Desc;
 
@@ -395,87 +353,72 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Generate_Help_Basic (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("testcli"),
-         Description => ST.To_String_Type ("A test CLI"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("testcli"), Description => ST.To_String_Type ("A test CLI"));
    begin
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
          Assert (Help_Text'Length > 0, "Help text should not be empty");
-         Assert (Contains (Help_Text, "testcli"),
-                 "Help should include command name");
+         Assert (Contains (Help_Text, "testcli"), "Help should include command name");
       end;
    end Test_Generate_Help_Basic;
 
    procedure Test_Help_Usage_Line (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Usage:"),
-                 "Help should include Usage line");
-         Assert (Contains (Help_Text, "[OPTIONS]"),
-                 "Help should include [OPTIONS]");
+         Assert (Contains (Help_Text, "Usage:"), "Help should include Usage line");
+         Assert (Contains (Help_Text, "[OPTIONS]"), "Help should include [OPTIONS]");
       end;
    end Test_Help_Usage_Line;
 
    procedure Test_Help_Options_Section (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Options:"),
-                 "Help should include Options section");
-         Assert (Contains (Help_Text, "--help"),
-                 "Help should include --help");
-         Assert (Contains (Help_Text, "--version"),
-                 "Help should include --version");
+         Assert (Contains (Help_Text, "Options:"), "Help should include Options section");
+         Assert (Contains (Help_Text, "--help"), "Help should include --help");
+         Assert (Contains (Help_Text, "--version"), "Help should include --version");
       end;
    end Test_Help_Options_Section;
 
    procedure Test_Help_For_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub : Cmd.Command := Cmd.Make_Command ("serve", "Start server");
    begin
       Root.Add_Subcommand (R, Sub);
 
       --  Get help for the subcommand
       declare
-         Sub_Id : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, ST.To_String_Type ("serve"));
+         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, ST.To_String_Type ("serve"));
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          declare
             Help_Text : constant String := Root.Generate_Help (R, Cmd.Command_Id (Sub_Id));
          begin
-            Assert (Contains (Help_Text, "serve"),
-                    "Subcommand help should include 'serve'");
-            Assert (Contains (Help_Text, "--help"),
-                    "Subcommand help should include --help");
+            Assert (Contains (Help_Text, "serve"), "Subcommand help should include 'serve'");
+            Assert (Contains (Help_Text, "--help"), "Subcommand help should include --help");
             --  Subcommand should NOT have --version
-            Assert (not Contains (Help_Text, "--version"),
-                    "Subcommand help should NOT include --version");
+            Assert (not Contains (Help_Text, "--version"), "Subcommand help should NOT include --version");
          end;
       end;
    end Test_Help_For_Subcommand;
 
    procedure Test_Help_Subcommands_List (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub1 : Cmd.Command := Cmd.Make_Command ("init", "Initialize");
       Sub2 : Cmd.Command := Cmd.Make_Command ("build", "Build project");
    begin
@@ -485,14 +428,10 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Commands:"),
-                 "Help should include Commands section");
-         Assert (Contains (Help_Text, "init"),
-                 "Help should list 'init' command");
-         Assert (Contains (Help_Text, "build"),
-                 "Help should list 'build' command");
-         Assert (Contains (Help_Text, "[COMMAND]"),
-                 "Usage should include [COMMAND]");
+         Assert (Contains (Help_Text, "Commands:"), "Help should include Commands section");
+         Assert (Contains (Help_Text, "init"), "Help should list 'init' command");
+         Assert (Contains (Help_Text, "build"), "Help should list 'build' command");
+         Assert (Contains (Help_Text, "[COMMAND]"), "Usage should include [COMMAND]");
       end;
    end Test_Help_Subcommands_List;
 
@@ -502,9 +441,8 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Add_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub : Cmd.Command := Cmd.Make_Command ("test", "Run tests");
    begin
       Assert (Root.Subcommand_Count (R) = 0, "Should start with no subcommands");
@@ -514,23 +452,20 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Find_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub : Cmd.Command := Cmd.Make_Command ("deploy", "Deploy app");
    begin
       Root.Add_Subcommand (R, Sub);
 
       declare
-         Found : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, ST.To_String_Type ("deploy"));
+         Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, ST.To_String_Type ("deploy"));
       begin
          Assert (Found /= Cmd.No_Command, "Should find 'deploy' subcommand");
       end;
 
       declare
-         Not_Found : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, ST.To_String_Type ("unknown"));
+         Not_Found : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, ST.To_String_Type ("unknown"));
       begin
          Assert (Not_Found = Cmd.No_Command, "Should not find 'unknown'");
       end;
@@ -538,9 +473,8 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Subcommand_Count (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub1 : Cmd.Command := Cmd.Make_Command ("cmd1", "Command 1");
       Sub2 : Cmd.Command := Cmd.Make_Command ("cmd2", "Command 2");
       Sub3 : Cmd.Command := Cmd.Make_Command ("cmd3", "Command 3");
@@ -560,12 +494,11 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Add_Nested_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
-      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
-      Remote_Id : Cmd.Command_Id;
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      Remote_Id  : Cmd.Command_Id;
    begin
       --  Add 'remote' to root and get its ID
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
@@ -575,18 +508,16 @@ package body Aclida_Root_Command_Tests is
 
       --  Verify nested structure
       Assert (Root.Subcommand_Count (R) = 1, "Root should have 1 subcommand");
-      Assert (Root.Subcommand_Count (R, Remote_Id) = 1,
-              "Remote should have 1 nested subcommand");
+      Assert (Root.Subcommand_Count (R, Remote_Id) = 1, "Remote should have 1 nested subcommand");
    end Test_Add_Nested_Subcommand;
 
    procedure Test_Three_Level_Nesting (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("kubectl"),
-         Description => ST.Empty_String);
-      Config_Cmd : Cmd.Command := Cmd.Make_Command ("config", "Config");
-      View_Cmd : Cmd.Command := Cmd.Make_Command ("view", "View config");
-      Raw_Cmd : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
+      R                  : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("kubectl"), Description => ST.Empty_String);
+      Config_Cmd         : Cmd.Command := Cmd.Make_Command ("config", "Config");
+      View_Cmd           : Cmd.Command := Cmd.Make_Command ("view", "View config");
+      Raw_Cmd            : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
       Config_Id, View_Id : Cmd.Command_Id;
    begin
       --  Build 3-level hierarchy: kubectl -> config -> view -> raw
@@ -596,74 +527,68 @@ package body Aclida_Root_Command_Tests is
 
       --  Verify structure at each level
       Assert (Root.Subcommand_Count (R) = 1, "Root should have 1 subcommand");
-      Assert (Root.Subcommand_Count (R, Config_Id) = 1,
-              "Config should have 1 subcommand");
-      Assert (Root.Subcommand_Count (R, View_Id) = 1,
-              "View should have 1 subcommand");
+      Assert (Root.Subcommand_Count (R, Config_Id) = 1, "Config should have 1 subcommand");
+      Assert (Root.Subcommand_Count (R, View_Id) = 1, "View should have 1 subcommand");
    end Test_Three_Level_Nesting;
 
    procedure Test_Find_Nested_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("git"),
-         Description => ST.Empty_String);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("git"), Description => ST.Empty_String);
       Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
-      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add");
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add");
       Remove_Cmd : Cmd.Command := Cmd.Make_Command ("remove", "Remove");
-      Remote_Id : Cmd.Command_Id;
+      Remote_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
       Root.Add_Subcommand (R, Remote_Id, Add_Cmd);
       Root.Add_Subcommand (R, Remote_Id, Remove_Cmd);
 
       --  Find nested subcommands
-      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("add")) /=
-              Cmd.No_Command, "Should find 'add' under remote");
-      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("remove")) /=
-              Cmd.No_Command, "Should find 'remove' under remote");
-      Assert (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("unknown")) =
-              Cmd.No_Command, "Should not find 'unknown' under remote");
+      Assert
+        (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("add")) /= Cmd.No_Command,
+         "Should find 'add' under remote");
+      Assert
+        (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("remove")) /= Cmd.No_Command,
+         "Should find 'remove' under remote");
+      Assert
+        (Root.Find_Subcommand (R, Remote_Id, ST.To_String_Type ("unknown")) = Cmd.No_Command,
+         "Should not find 'unknown' under remote");
 
       --  Verify these are NOT found under root
-      Assert (Root.Find_Subcommand (R, ST.To_String_Type ("add")) =
-              Cmd.No_Command, "Should not find 'add' under root");
+      Assert (Root.Find_Subcommand (R, ST.To_String_Type ("add")) = Cmd.No_Command, "Should not find 'add' under root");
    end Test_Find_Nested_Subcommand;
 
    procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Parent_Cmd : Cmd.Command := Cmd.Make_Command ("parent", "Parent");
-      Child1 : Cmd.Command := Cmd.Make_Command ("child1", "Child 1");
-      Child2 : Cmd.Command := Cmd.Make_Command ("child2", "Child 2");
-      Child3 : Cmd.Command := Cmd.Make_Command ("child3", "Child 3");
-      Parent_Id : Cmd.Command_Id;
+      Child1     : Cmd.Command := Cmd.Make_Command ("child1", "Child 1");
+      Child2     : Cmd.Command := Cmd.Make_Command ("child2", "Child 2");
+      Child3     : Cmd.Command := Cmd.Make_Command ("child3", "Child 3");
+      Parent_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Parent_Cmd, Parent_Id);
 
-      Assert (Root.Subcommand_Count (R, Parent_Id) = 0,
-              "Parent should start with 0 children");
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 0, "Parent should start with 0 children");
 
       Root.Add_Subcommand (R, Parent_Id, Child1);
-      Assert (Root.Subcommand_Count (R, Parent_Id) = 1,
-              "Should have 1 child");
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 1, "Should have 1 child");
 
       Root.Add_Subcommand (R, Parent_Id, Child2);
       Root.Add_Subcommand (R, Parent_Id, Child3);
-      Assert (Root.Subcommand_Count (R, Parent_Id) = 3,
-              "Should have 3 children");
+      Assert (Root.Subcommand_Count (R, Parent_Id) = 3, "Should have 3 children");
    end Test_Nested_Subcommand_Count;
 
    procedure Test_Get_Path_String (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("mygit"),
-         Description => ST.Empty_String);
-      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
-      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add");
+      R                 : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("mygit"), Description => ST.Empty_String);
+      Remote_Cmd        : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd           : Cmd.Command := Cmd.Make_Command ("add", "Add");
       Remote_Id, Add_Id : Cmd.Command_Id;
-      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Path              : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
       Root.Add_Subcommand (R, Remote_Id, Add_Cmd, Add_Id);
@@ -677,20 +602,18 @@ package body Aclida_Root_Command_Tests is
       declare
          Path_Str : constant String := Root.Get_Path_String (R, Path);
       begin
-         Assert (Path_Str = "mygit remote add",
-                 "Path string should be 'mygit remote add', got: " & Path_Str);
+         Assert (Path_Str = "mygit remote add", "Path string should be 'mygit remote add', got: " & Path_Str);
       end;
    end Test_Get_Path_String;
 
    procedure Test_Help_Nested_Command_Path (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("mygit"),
-         Description => ST.Empty_String);
-      Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
-      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      R                 : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("mygit"), Description => ST.Empty_String);
+      Remote_Cmd        : Cmd.Command := Cmd.Make_Command ("remote", "Remotes");
+      Add_Cmd           : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
       Remote_Id, Add_Id : Cmd.Command_Id;
-      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Path              : Cmd.Command_Path (Cmd.Max_Path_Depth);
    begin
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id);
       Root.Add_Subcommand (R, Remote_Id, Add_Cmd, Add_Id);
@@ -704,23 +627,20 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R, Add_Id, Path);
       begin
-         Assert (Contains (Help_Text, "Usage: mygit remote add"),
-                 "Help should show full path in usage line");
-         Assert (Contains (Help_Text, "Add remote"),
-                 "Help should include command description");
+         Assert (Contains (Help_Text, "Usage: mygit remote add"), "Help should show full path in usage line");
+         Assert (Contains (Help_Text, "Add remote"), "Help should include command description");
       end;
    end Test_Help_Nested_Command_Path;
 
    procedure Test_Mixed_Parent_With_Handler (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("mygit"),
-         Description => ST.Empty_String);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("mygit"), Description => ST.Empty_String);
       --  'remote' has both a handler (for when called alone) AND subcommands
       Remote_Cmd : Cmd.Command := Cmd.Make_Command ("remote", "Manage remotes");
-      Add_Cmd : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
-      List_Cmd : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
-      Remote_Id : Cmd.Command_Id;
+      Add_Cmd    : Cmd.Command := Cmd.Make_Command ("add", "Add remote");
+      List_Cmd   : Cmd.Command := Cmd.Make_Command ("list", "List remotes");
+      Remote_Id  : Cmd.Command_Id;
    begin
       --  Add remote with its own handler
       Root.Add_Subcommand (R, Remote_Cmd, Remote_Id, Sample_Handler'Access);
@@ -731,19 +651,15 @@ package body Aclida_Root_Command_Tests is
 
       --  Verify structure
       Assert (Root.Subcommand_Count (R) = 1, "Root has 1 subcommand");
-      Assert (Root.Subcommand_Count (R, Remote_Id) = 2,
-              "Remote has 2 nested subcommands");
+      Assert (Root.Subcommand_Count (R, Remote_Id) = 2, "Remote has 2 nested subcommands");
 
       --  Help for 'remote' should show its nested commands
       declare
          Help_Text : constant String := Root.Generate_Help (R, Remote_Id);
       begin
-         Assert (Contains (Help_Text, "Commands:"),
-                 "Remote help should list nested commands");
-         Assert (Contains (Help_Text, "add"),
-                 "Remote help should include 'add'");
-         Assert (Contains (Help_Text, "list"),
-                 "Remote help should include 'list'");
+         Assert (Contains (Help_Text, "Commands:"), "Remote help should list nested commands");
+         Assert (Contains (Help_Text, "add"), "Remote help should include 'add'");
+         Assert (Contains (Help_Text, "list"), "Remote help should include 'list'");
       end;
    end Test_Mixed_Parent_With_Handler;
 
@@ -753,9 +669,8 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Root_Handler (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       --  Just test that it doesn't raise an exception
       Root.Set_Handler (R, Sample_Handler'Access);
@@ -764,15 +679,13 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Subcommand_Handler (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
       Sub : Cmd.Command := Cmd.Make_Command ("cmd", "A command");
    begin
       Root.Add_Subcommand (R, Sub);
       declare
-         Sub_Id : constant Cmd.Command_Id_Extended :=
-           Root.Find_Subcommand (R, ST.To_String_Type ("cmd"));
+         Sub_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (R, ST.To_String_Type ("cmd"));
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          Root.Set_Handler (R, Cmd.Command_Id (Sub_Id), Sample_Handler'Access);
@@ -799,57 +712,51 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Builtin_Subcommands_Deferred (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       Root_Cmd : Cmd.Command;
    begin
       --  Before Run(), built-in subcommands (help, version) are NOT added
       --  They are added at Run() time to avoid interfering with user setup
       Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
-      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0,
-              "No built-in subcommands before Run() (deferred)");
+      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0, "No built-in subcommands before Run() (deferred)");
    end Test_Builtin_Subcommands_Deferred;
 
    procedure Test_Help_In_Commands_List (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R         : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       Help_Text : constant String := Root.Generate_Help (R);
    begin
       --  Help text should include help and version flags
-      Assert (Contains (Help_Text, "--help"),
-              "Help text should show --help flag");
-      Assert (Contains (Help_Text, "--version"),
-              "Help text should show --version flag");
+      Assert (Contains (Help_Text, "--help"), "Help text should show --help flag");
+      Assert (Contains (Help_Text, "--version"), "Help text should show --version flag");
    end Test_Help_In_Commands_List;
 
    procedure Test_Help_Subcommand_Id_Tracking (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       Root_Cmd : Cmd.Command;
    begin
       --  Before Run(), no built-in subcommands exist
       --  This test verifies the deferred addition behavior
       Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
-      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0,
-              "No subcommands before Run() (deferred built-ins)");
+      Assert (Cmd.Subcommand_Count (Root_Cmd) = 0, "No subcommands before Run() (deferred built-ins)");
    end Test_Help_Subcommand_Id_Tracking;
 
    procedure Test_Conflict_Detection_Setup (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
    begin
       --  Add a flag that uses -h (would conflict with help)
-      Root.Add_Flag (R, Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("highlight"),
-         Short_Name  => 'h',
-         Description => ST.To_String_Type ("Enable highlighting")));
+      Root.Add_Flag
+        (R,
+         Args.New_Flag
+           (Long_Name   => ST.To_String_Type ("highlight"),
+            Short_Name  => 'h',
+            Description => ST.To_String_Type ("Enable highlighting")));
 
       --  The conflict detection happens at Run() time
       --  Here we verify the flag was added via help text
@@ -857,24 +764,23 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "highlight"),
-                 "Custom flag should appear in help");
-         Assert (Contains (Help_Text, "-h"),
-                 "Custom flag short name -h should appear");
+         Assert (Contains (Help_Text, "highlight"), "Custom flag should appear in help");
+         Assert (Contains (Help_Text, "-h"), "Custom flag short name -h should appear");
       end;
    end Test_Conflict_Detection_Setup;
 
    procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
    begin
       --  Add a flag that uses -h (conflicts with help's default)
-      Root.Add_Flag (R, Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("highlight"),
-         Short_Name  => 'h',
-         Description => ST.To_String_Type ("Enable highlighting")));
+      Root.Add_Flag
+        (R,
+         Args.New_Flag
+           (Long_Name   => ST.To_String_Type ("highlight"),
+            Short_Name  => 'h',
+            Description => ST.To_String_Type ("Enable highlighting")));
 
       --  Generate help - it should show -?, --help instead of -h, --help
       --  Note: Setup happens at Run() time, so before that help text
@@ -882,8 +788,7 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "--help"),
-                 "Help text should still contain --help flag");
+         Assert (Contains (Help_Text, "--help"), "Help text should still contain --help flag");
       end;
    end Test_Fallback_Help_Flag_Character;
 
@@ -893,11 +798,10 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Get_Category (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
-      Install_Id : Cmd.Command_Id;
+      Install_Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
       Root.Set_Category (R, Install_Id, ST.To_String_Type ("Package Commands:"));
@@ -905,20 +809,18 @@ package body Aclida_Root_Command_Tests is
       declare
          Cat : constant ST.String_Type := Root.Get_Category (R, Install_Id);
       begin
-         Assert (ST.To_Latin_1 (Cat) = "Package Commands:",
-                 "Category should be 'Package Commands:'");
+         Assert (ST.To_Latin_1 (Cat) = "Package Commands:", "Category should be 'Package Commands:'");
       end;
    end Test_Set_Get_Category;
 
-   procedure Test_Multiple_Categories_In_Help (T : in Out Root_Command_Test) is
+   procedure Test_Multiple_Categories_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("pkg"),
-         Description => ST.To_String_Type ("Package manager"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
-      Remove_Cmd : Cmd.Command := Cmd.Make_Command ("remove", "Remove pkg");
-      Login_Cmd : Cmd.Command := Cmd.Make_Command ("login", "Log in");
-      Publish_Cmd : Cmd.Command := Cmd.Make_Command ("publish", "Publish pkg");
+      R                                           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("pkg"), Description => ST.To_String_Type ("Package manager"));
+      Install_Cmd                                 : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Remove_Cmd                                  : Cmd.Command := Cmd.Make_Command ("remove", "Remove pkg");
+      Login_Cmd                                   : Cmd.Command := Cmd.Make_Command ("login", "Log in");
+      Publish_Cmd                                 : Cmd.Command := Cmd.Make_Command ("publish", "Publish pkg");
       Install_Id, Remove_Id, Login_Id, Publish_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -934,24 +836,19 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Package Commands:"),
-                 "Help should contain 'Package Commands:' header");
-         Assert (Contains (Help_Text, "Registry Commands:"),
-                 "Help should contain 'Registry Commands:' header");
-         Assert (Contains (Help_Text, "install"),
-                 "Help should list install command");
-         Assert (Contains (Help_Text, "login"),
-                 "Help should list login command");
+         Assert (Contains (Help_Text, "Package Commands:"), "Help should contain 'Package Commands:' header");
+         Assert (Contains (Help_Text, "Registry Commands:"), "Help should contain 'Registry Commands:' header");
+         Assert (Contains (Help_Text, "install"), "Help should list install command");
+         Assert (Contains (Help_Text, "login"), "Help should list login command");
       end;
    end Test_Multiple_Categories_In_Help;
 
-   procedure Test_Mixed_Categorized_Uncategorized (T : in Out Root_Command_Test) is
+   procedure Test_Mixed_Categorized_Uncategorized (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("pkg"),
-         Description => ST.To_String_Type ("Package manager"));
-      Install_Cmd : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
-      Init_Cmd : Cmd.Command := Cmd.Make_Command ("init", "Initialize project");
+      R                   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("pkg"), Description => ST.To_String_Type ("Package manager"));
+      Install_Cmd         : Cmd.Command := Cmd.Make_Command ("install", "Install pkg");
+      Init_Cmd            : Cmd.Command := Cmd.Make_Command ("init", "Initialize project");
       Install_Id, Init_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Install_Cmd, Install_Id);
@@ -963,22 +860,17 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Package Commands:"),
-                 "Help should contain 'Package Commands:' header");
-         Assert (Contains (Help_Text, "Commands:"),
-                 "Help should contain 'Commands:' header for uncategorized");
-         Assert (Contains (Help_Text, "install"),
-                 "Help should list install command");
-         Assert (Contains (Help_Text, "init"),
-                 "Help should list init command");
+         Assert (Contains (Help_Text, "Package Commands:"), "Help should contain 'Package Commands:' header");
+         Assert (Contains (Help_Text, "Commands:"), "Help should contain 'Commands:' header for uncategorized");
+         Assert (Contains (Help_Text, "install"), "Help should list install command");
+         Assert (Contains (Help_Text, "init"), "Help should list init command");
       end;
    end Test_Mixed_Categorized_Uncategorized;
 
-   procedure Test_Uncategorized_Commands_Header (T : in Out Root_Command_Test) is
+   procedure Test_Uncategorized_Commands_Header (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       Cmd1 : Cmd.Command := Cmd.Make_Command ("build", "Build the project");
       Cmd2 : Cmd.Command := Cmd.Make_Command ("test", "Run tests");
    begin
@@ -989,24 +881,20 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Commands:"),
-                 "Help should contain 'Commands:' header for uncategorized");
-         Assert (Contains (Help_Text, "build"),
-                 "Help should list build command");
-         Assert (Contains (Help_Text, "test"),
-                 "Help should list test command");
+         Assert (Contains (Help_Text, "Commands:"), "Help should contain 'Commands:' header for uncategorized");
+         Assert (Contains (Help_Text, "build"), "Help should list build command");
+         Assert (Contains (Help_Text, "test"), "Help should list test command");
       end;
    end Test_Uncategorized_Commands_Header;
 
-   procedure Test_Category_Alphabetical_Order (T : in Out Root_Command_Test) is
+   procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("pkg"),
-         Description => ST.To_String_Type ("Package manager"));
+      R                          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("pkg"), Description => ST.To_String_Type ("Package manager"));
       --  Add commands in non-alphabetical category order
-      Zebra_Cmd : Cmd.Command := Cmd.Make_Command ("zebra", "Zebra command");
-      Alpha_Cmd : Cmd.Command := Cmd.Make_Command ("alpha", "Alpha command");
-      Mid_Cmd : Cmd.Command := Cmd.Make_Command ("mid", "Mid command");
+      Zebra_Cmd                  : Cmd.Command := Cmd.Make_Command ("zebra", "Zebra command");
+      Alpha_Cmd                  : Cmd.Command := Cmd.Make_Command ("alpha", "Alpha command");
+      Mid_Cmd                    : Cmd.Command := Cmd.Make_Command ("mid", "Mid command");
       Zebra_Id, Alpha_Id, Mid_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Zebra_Cmd, Zebra_Id);
@@ -1020,20 +908,15 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := Root.Generate_Help (R);
-         Alpha_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
-         Mid_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Mid Category:");
-         Zebra_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
+         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Category:");
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
       begin
          Assert (Alpha_Pos > 0, "Alpha Category should be in help");
          Assert (Mid_Pos > 0, "Mid Category should be in help");
          Assert (Zebra_Pos > 0, "Zebra Category should be in help");
-         Assert (Alpha_Pos < Mid_Pos,
-                 "Alpha Category should appear before Mid Category");
-         Assert (Mid_Pos < Zebra_Pos,
-                 "Mid Category should appear before Zebra Category");
+         Assert (Alpha_Pos < Mid_Pos, "Alpha Category should appear before Mid Category");
+         Assert (Mid_Pos < Zebra_Pos, "Mid Category should appear before Zebra Category");
       end;
    end Test_Category_Alphabetical_Order;
 
@@ -1041,76 +924,77 @@ package body Aclida_Root_Command_Tests is
    --  Test Cases - Option Categories
    ---------------------------------------------------------------------------
 
-   procedure Test_Option_Category_Via_Factory (T : in Out Root_Command_Test) is
+   procedure Test_Option_Category_Via_Factory (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       --  Test that category can be set on an option after creation
-      Opt : constant Args.Argument_Access := Args.New_Option
-        (Long_Name   => ST.To_String_Type ("host"),
-         Short_Name  => 'H',
-         Description => ST.To_String_Type ("Server hostname"));
+      Opt : constant Args.Argument_Access :=
+        Args.New_Option
+          (Long_Name   => ST.To_String_Type ("host"),
+           Short_Name  => 'H',
+           Description => ST.To_String_Type ("Server hostname"));
    begin
       --  Set category after creation
       Args.Set_Category (Opt.all, ST.To_String_Type ("Connection Options:"));
 
-      Assert (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:",
-              "Category should be 'Connection Options:'");
-      Assert (Args.Has_Category (Opt),
-              "Has_Category should return True");
+      Assert
+        (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:", "Category should be 'Connection Options:'");
+      Assert (Args.Has_Category (Opt), "Has_Category should return True");
    end Test_Option_Category_Via_Factory;
 
    procedure Test_Option_Category_Via_Setter (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       --  Test that category can be set via Set_Category procedure
-      Opt : constant Args.Argument_Access := Args.New_Option
-        (Long_Name   => ST.To_String_Type ("port"),
-         Short_Name  => 'p',
-         Description => ST.To_String_Type ("Server port"));
+      Opt : constant Args.Argument_Access :=
+        Args.New_Option
+          (Long_Name   => ST.To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => ST.To_String_Type ("Server port"));
    begin
       --  Initially no category
-      Assert (not Args.Has_Category (Opt),
-              "Has_Category should return False initially");
+      Assert (not Args.Has_Category (Opt), "Has_Category should return False initially");
 
       --  Set category
       Args.Set_Category (Opt.all, ST.To_String_Type ("Connection Options:"));
 
-      Assert (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:",
-              "Category should be 'Connection Options:'");
-      Assert (Args.Has_Category (Opt),
-              "Has_Category should return True after setting");
+      Assert
+        (ST.To_Latin_1 (Args.Get_Category (Opt)) = "Connection Options:", "Category should be 'Connection Options:'");
+      Assert (Args.Has_Category (Opt), "Has_Category should return True after setting");
    end Test_Option_Category_Via_Setter;
 
-   procedure Test_Multiple_Option_Categories_In_Help
-     (T : in out Root_Command_Test)
-   is
+   procedure Test_Multiple_Option_Categories_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : Root.Root_Command_Access;
+      R           : Root.Root_Command_Access;
       --  Use only flags (not options) to avoid pre-existing New_Option bug
-      Host_Flag : Args.Flag_Access;
-      Port_Flag : Args.Flag_Access;
+      Host_Flag   : Args.Flag_Access;
+      Port_Flag   : Args.Flag_Access;
       Format_Flag : Args.Flag_Access;
-      Quiet_Flag : Args.Flag_Access;
+      Quiet_Flag  : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test application"));
+      R :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test application"));
 
       --  Create flags in begin block
-      Host_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("host-mode"),
-         Short_Name  => 'H',
-         Description => ST.To_String_Type ("Enable host mode"));
-      Port_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("port-mode"),
-         Short_Name  => 'p',
-         Description => ST.To_String_Type ("Enable port mode"));
-      Format_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("format-output"),
-         Short_Name  => 'f',
-         Description => ST.To_String_Type ("Format output"));
-      Quiet_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("quiet"),
-         Short_Name  => 'q',
-         Description => ST.To_String_Type ("Suppress output"));
+      Host_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("host-mode"),
+           Short_Name  => 'H',
+           Description => ST.To_String_Type ("Enable host mode"));
+      Port_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("port-mode"),
+           Short_Name  => 'p',
+           Description => ST.To_String_Type ("Enable port mode"));
+      Format_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("format-output"),
+           Short_Name  => 'f',
+           Description => ST.To_String_Type ("Format output"));
+      Quiet_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("quiet"),
+           Short_Name  => 'q',
+           Description => ST.To_String_Type ("Suppress output"));
 
       --  Set categories
       Args.Set_Category (Host_Flag.all, ST.To_String_Type ("Connection Options:"));
@@ -1126,43 +1010,37 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Connection Options:"),
-                 "Help should contain 'Connection Options:' header");
-         Assert (Contains (Help_Text, "Output Options:"),
-                 "Help should contain 'Output Options:' header");
-         Assert (Contains (Help_Text, "host-mode"),
-                 "Help should list host-mode flag");
-         Assert (Contains (Help_Text, "port-mode"),
-                 "Help should list port-mode flag");
-         Assert (Contains (Help_Text, "format-output"),
-                 "Help should list format-output flag");
-         Assert (Contains (Help_Text, "quiet"),
-                 "Help should list quiet flag");
+         Assert (Contains (Help_Text, "Connection Options:"), "Help should contain 'Connection Options:' header");
+         Assert (Contains (Help_Text, "Output Options:"), "Help should contain 'Output Options:' header");
+         Assert (Contains (Help_Text, "host-mode"), "Help should list host-mode flag");
+         Assert (Contains (Help_Text, "port-mode"), "Help should list port-mode flag");
+         Assert (Contains (Help_Text, "format-output"), "Help should list format-output flag");
+         Assert (Contains (Help_Text, "quiet"), "Help should list quiet flag");
       end;
    end Test_Multiple_Option_Categories_In_Help;
 
-   procedure Test_Mixed_Categorized_Uncategorized_Options
-     (T : in out Root_Command_Test)
-   is
+   procedure Test_Mixed_Categorized_Uncategorized_Options (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : Root.Root_Command_Access;
+      R            : Root.Root_Command_Access;
       --  Use only flags to avoid pre-existing New_Option bug
-      Host_Flag : Args.Flag_Access;
+      Host_Flag    : Args.Flag_Access;
       Verbose_Flag : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test application"));
+      R :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test application"));
 
       --  Create flags in begin block
-      Host_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("host-mode"),
-         Short_Name  => 'H',
-         Description => ST.To_String_Type ("Enable host mode"));
-      Verbose_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("verbose"),
-         Short_Name  => 'v',
-         Description => ST.To_String_Type ("Enable verbose output"));
+      Host_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("host-mode"),
+           Short_Name  => 'H',
+           Description => ST.To_String_Type ("Enable host mode"));
+      Verbose_Flag :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("verbose"),
+           Short_Name  => 'v',
+           Description => ST.To_String_Type ("Enable verbose output"));
       --  Set category on Host_Flag only
       Args.Set_Category (Host_Flag.all, ST.To_String_Type ("Connection Options:"));
 
@@ -1172,30 +1050,25 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Connection Options:"),
-                 "Help should contain 'Connection Options:' header");
-         Assert (Contains (Help_Text, "Options:"),
-                 "Help should contain 'Options:' header for uncategorized");
-         Assert (Contains (Help_Text, "host-mode"),
-                 "Help should list host-mode flag");
-         Assert (Contains (Help_Text, "verbose"),
-                 "Help should list verbose flag");
+         Assert (Contains (Help_Text, "Connection Options:"), "Help should contain 'Connection Options:' header");
+         Assert (Contains (Help_Text, "Options:"), "Help should contain 'Options:' header for uncategorized");
+         Assert (Contains (Help_Text, "host-mode"), "Help should list host-mode flag");
+         Assert (Contains (Help_Text, "verbose"), "Help should list verbose flag");
       end;
    end Test_Mixed_Categorized_Uncategorized_Options;
 
-   procedure Test_Uncategorized_Options_With_Builtins
-     (T : in out Root_Command_Test)
-   is
+   procedure Test_Uncategorized_Options_With_Builtins (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test application"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test application"));
 
       --  Uncategorized custom flag
-      Verbose_Flag : constant Args.Flag_Access := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("verbose"),
-         Short_Name  => 'v',
-         Description => ST.To_String_Type ("Enable verbose output"));
+      Verbose_Flag : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name   => ST.To_String_Type ("verbose"),
+           Short_Name  => 'v',
+           Description => ST.To_String_Type ("Enable verbose output"));
    begin
       Root.Add_Flag (R, Verbose_Flag);
 
@@ -1203,41 +1076,31 @@ package body Aclida_Root_Command_Tests is
          Help_Text : constant String := Root.Generate_Help (R);
       begin
          --  Should have Options: header with both custom and built-in
-         Assert (Contains (Help_Text, "Options:"),
-                 "Help should contain 'Options:' header");
-         Assert (Contains (Help_Text, "verbose"),
-                 "Help should list verbose flag");
-         Assert (Contains (Help_Text, "--help"),
-                 "Help should list built-in help flag");
-         Assert (Contains (Help_Text, "--version"),
-                 "Help should list built-in version flag");
+         Assert (Contains (Help_Text, "Options:"), "Help should contain 'Options:' header");
+         Assert (Contains (Help_Text, "verbose"), "Help should list verbose flag");
+         Assert (Contains (Help_Text, "--help"), "Help should list built-in help flag");
+         Assert (Contains (Help_Text, "--version"), "Help should list built-in version flag");
       end;
    end Test_Uncategorized_Options_With_Builtins;
 
-   procedure Test_Option_Category_Alphabetical_Order
-     (T : in Out Root_Command_Test)
-   is
+   procedure Test_Option_Category_Alphabetical_Order (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : Root.Root_Command_Access;
+      R          : Root.Root_Command_Access;
       --  Use only flags to avoid pre-existing New_Option bug
       Zebra_Flag : Args.Flag_Access;
       Alpha_Flag : Args.Flag_Access;
-      Mid_Flag : Args.Flag_Access;
+      Mid_Flag   : Args.Flag_Access;
    begin
-      R := Root.New_Root_Command
-        (Name        => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test application"));
+      R :=
+        Root.New_Root_Command
+          (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test application"));
 
       --  Create flags in begin block (in non-alphabetical order)
-      Zebra_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("zebra"),
-         Description => ST.To_String_Type ("Zebra flag"));
-      Alpha_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("alpha"),
-         Description => ST.To_String_Type ("Alpha flag"));
-      Mid_Flag := Args.New_Flag
-        (Long_Name   => ST.To_String_Type ("mid"),
-         Description => ST.To_String_Type ("Mid flag"));
+      Zebra_Flag :=
+        Args.New_Flag (Long_Name => ST.To_String_Type ("zebra"), Description => ST.To_String_Type ("Zebra flag"));
+      Alpha_Flag :=
+        Args.New_Flag (Long_Name => ST.To_String_Type ("alpha"), Description => ST.To_String_Type ("Alpha flag"));
+      Mid_Flag := Args.New_Flag (Long_Name => ST.To_String_Type ("mid"), Description => ST.To_String_Type ("Mid flag"));
       --  Set categories in non-alphabetical order
       Args.Set_Category (Zebra_Flag.all, ST.To_String_Type ("Zebra Options:"));
       Args.Set_Category (Alpha_Flag.all, ST.To_String_Type ("Alpha Options:"));
@@ -1250,20 +1113,15 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := Root.Generate_Help (R);
-         Alpha_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
-         Mid_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Mid Options:");
-         Zebra_Pos : constant Natural :=
-           Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
+         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Options:");
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
       begin
          Assert (Alpha_Pos > 0, "Alpha Options should be in help");
          Assert (Mid_Pos > 0, "Mid Options should be in help");
          Assert (Zebra_Pos > 0, "Zebra Options should be in help");
-         Assert (Alpha_Pos < Mid_Pos,
-                 "Alpha Options should appear before Mid Options");
-         Assert (Mid_Pos < Zebra_Pos,
-                 "Mid Options should appear before Zebra Options");
+         Assert (Alpha_Pos < Mid_Pos, "Alpha Options should appear before Mid Options");
+         Assert (Mid_Pos < Zebra_Pos, "Mid Options should appear before Zebra Options");
       end;
    end Test_Option_Category_Alphabetical_Order;
 
@@ -1273,93 +1131,84 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Set_Get_Epilogue (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("app"),
-         Description => ST.Empty_String);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("app"), Description => ST.Empty_String);
    begin
       --  Initially empty
-      Assert (ST.Length (Root.Get_Epilogue (R)) = 0,
-              "Epilogue should start empty");
+      Assert (ST.Length (Root.Get_Epilogue (R)) = 0, "Epilogue should start empty");
 
       --  Set epilogue
       Root.Set_Epilogue (R, ST.To_String_Type ("For more info: https://example.com"));
-      Assert (ST.To_Latin_1 (Root.Get_Epilogue (R)) =
-              "For more info: https://example.com",
-              "Epilogue should be set correctly");
+      Assert
+        (ST.To_Latin_1 (Root.Get_Epilogue (R)) = "For more info: https://example.com",
+         "Epilogue should be set correctly");
    end Test_Set_Get_Epilogue;
 
-   procedure Test_Single_Line_Epilogue_In_Help (T : in Out Root_Command_Test) is
+   procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
    begin
-      Root.Set_Epilogue (R, ST.To_String_Type
-        ("For more information, visit: https://example.com/docs"));
+      Root.Set_Epilogue (R, ST.To_String_Type ("For more information, visit: https://example.com/docs"));
 
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "For more information, visit:"),
-                 "Help should include single-line epilogue");
-         Assert (Contains (Help_Text, "https://example.com/docs"),
-                 "Help should include epilogue URL");
+         Assert (Contains (Help_Text, "For more information, visit:"), "Help should include single-line epilogue");
+         Assert (Contains (Help_Text, "https://example.com/docs"), "Help should include epilogue URL");
       end;
    end Test_Single_Line_Epilogue_In_Help;
 
-   procedure Test_Multi_Line_Epilogue_In_Help (T : in Out Root_Command_Test) is
+   procedure Test_Multi_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R  : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
       LF : constant Character := ASCII.LF;
    begin
-      Root.Set_Epilogue (R, ST.To_String_Type
-        ("Examples:" & LF &
-         "  myapp install alire" & LF &
-         "  myapp remove --force obsolete-pkg" & LF & LF &
-         "For more info: https://example.com/docs"));
+      Root.Set_Epilogue
+        (R,
+         ST.To_String_Type
+           ("Examples:"
+            & LF
+            & "  myapp install alire"
+            & LF
+            & "  myapp remove --force obsolete-pkg"
+            & LF
+            & LF
+            & "For more info: https://example.com/docs"));
 
       declare
          Help_Text : constant String := Root.Generate_Help (R);
       begin
-         Assert (Contains (Help_Text, "Examples:"),
-                 "Help should include epilogue header");
-         Assert (Contains (Help_Text, "myapp install alire"),
-                 "Help should include first example");
-         Assert (Contains (Help_Text, "myapp remove --force obsolete-pkg"),
-                 "Help should include second example");
-         Assert (Contains (Help_Text, "For more info: https://example.com/docs"),
-                 "Help should include documentation link");
+         Assert (Contains (Help_Text, "Examples:"), "Help should include epilogue header");
+         Assert (Contains (Help_Text, "myapp install alire"), "Help should include first example");
+         Assert (Contains (Help_Text, "myapp remove --force obsolete-pkg"), "Help should include second example");
+         Assert
+           (Contains (Help_Text, "For more info: https://example.com/docs"), "Help should include documentation link");
       end;
    end Test_Multi_Line_Epilogue_In_Help;
 
-   procedure Test_Empty_Epilogue_No_Output (T : in Out Root_Command_Test) is
+   procedure Test_Empty_Epilogue_No_Output (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => ST.To_String_Type ("myapp"),
-         Description => ST.To_String_Type ("Test app"));
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => ST.To_String_Type ("myapp"), Description => ST.To_String_Type ("Test app"));
    begin
       --  Don't set epilogue (leave it empty)
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text      : constant String := Root.Generate_Help (R);
          --  Count trailing newlines at end of help text
          Last_Non_Space : Natural := Help_Text'Last;
       begin
          --  Find last non-whitespace character
-         while Last_Non_Space > Help_Text'First and then
-               Help_Text (Last_Non_Space) in ' ' | ASCII.LF | ASCII.CR
-         loop
+         while Last_Non_Space > Help_Text'First and then Help_Text (Last_Non_Space) in ' ' | ASCII.LF | ASCII.CR loop
             Last_Non_Space := Last_Non_Space - 1;
          end loop;
 
          --  Verify help text ends properly (no extra blank lines from epilogue)
          --  The help should end with the Options or Commands section
-         Assert (Contains (Help_Text, "--help"),
-                 "Help should contain --help option");
+         Assert (Contains (Help_Text, "--help"), "Help should contain --help option");
          --  Verify that "Examples:" or similar epilogue text is NOT present
-         Assert (not Contains (Help_Text, "Examples:"),
-                 "Empty epilogue should not add 'Examples:' to help");
+         Assert (not Contains (Help_Text, "Examples:"), "Empty epilogue should not add 'Examples:' to help");
       end;
    end Test_Empty_Epilogue_No_Output;
 
@@ -1370,171 +1219,99 @@ package body Aclida_Root_Command_Tests is
    package Caller is new AUnit.Test_Caller (Root_Command_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      S : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       --  Root command creation tests
-      S.Add_Test (Caller.Create
-        ("Test_New_Root_Command", Test_New_Root_Command'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Builtin_Help_Flag", Test_Builtin_Help_Flag'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Builtin_Version_Flag", Test_Builtin_Version_Flag'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Root_Command_Accessors", Test_Root_Command_Accessors'Access));
+      S.Add_Test (Caller.Create ("Test_New_Root_Command", Test_New_Root_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Help_Flag", Test_Builtin_Help_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Version_Flag", Test_Builtin_Version_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Root_Command_Accessors", Test_Root_Command_Accessors'Access));
 
       --  Version metadata tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Get_Version", Test_Set_Get_Version'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Version_In_Help", Test_Version_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Empty_Version", Test_Empty_Version'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Get_Version", Test_Set_Get_Version'Access));
+      S.Add_Test (Caller.Create ("Test_Version_In_Help", Test_Version_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Empty_Version", Test_Empty_Version'Access));
 
       --  Author metadata tests
-      S.Add_Test (Caller.Create
-        ("Test_Add_Author", Test_Add_Author'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Authors", Test_Set_Authors'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Get_Authors", Test_Get_Authors'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Authors_In_Help", Test_Authors_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multiple_Authors", Test_Multiple_Authors'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Author", Test_Add_Author'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Authors", Test_Set_Authors'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Authors", Test_Get_Authors'Access));
+      S.Add_Test (Caller.Create ("Test_Authors_In_Help", Test_Authors_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Multiple_Authors", Test_Multiple_Authors'Access));
 
       --  Extensible metadata tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Metadata", Test_Set_Metadata'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Get_Metadata", Test_Get_Metadata'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Has_Metadata", Test_Has_Metadata'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Get_Missing_Metadata", Test_Get_Missing_Metadata'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Overwrite_Metadata", Test_Overwrite_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Metadata", Test_Set_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Metadata", Test_Get_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Has_Metadata", Test_Has_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Missing_Metadata", Test_Get_Missing_Metadata'Access));
+      S.Add_Test (Caller.Create ("Test_Overwrite_Metadata", Test_Overwrite_Metadata'Access));
 
       --  Long description tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Get_Long_Description", Test_Set_Get_Long_Description'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Long_Description_In_Help", Test_Long_Description_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Long_Description_Fallback", Test_Long_Description_Fallback'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Subcommand_Shows_Short_Desc",
-         Test_Subcommand_Shows_Short_Desc'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Get_Long_Description", Test_Set_Get_Long_Description'Access));
+      S.Add_Test (Caller.Create ("Test_Long_Description_In_Help", Test_Long_Description_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Long_Description_Fallback", Test_Long_Description_Fallback'Access));
+      S.Add_Test (Caller.Create ("Test_Subcommand_Shows_Short_Desc", Test_Subcommand_Shows_Short_Desc'Access));
 
       --  Help generation tests
-      S.Add_Test (Caller.Create
-        ("Test_Generate_Help_Basic", Test_Generate_Help_Basic'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_Usage_Line", Test_Help_Usage_Line'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_Options_Section", Test_Help_Options_Section'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_For_Subcommand", Test_Help_For_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_Subcommands_List", Test_Help_Subcommands_List'Access));
+      S.Add_Test (Caller.Create ("Test_Generate_Help_Basic", Test_Generate_Help_Basic'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Usage_Line", Test_Help_Usage_Line'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Options_Section", Test_Help_Options_Section'Access));
+      S.Add_Test (Caller.Create ("Test_Help_For_Subcommand", Test_Help_For_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Subcommands_List", Test_Help_Subcommands_List'Access));
 
       --  Subcommand management tests
-      S.Add_Test (Caller.Create
-        ("Test_Add_Subcommand", Test_Add_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Find_Subcommand", Test_Find_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Subcommand_Count", Test_Subcommand_Count'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Subcommand", Test_Add_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Subcommand", Test_Find_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Subcommand_Count", Test_Subcommand_Count'Access));
 
       --  Nested subcommand tests
-      S.Add_Test (Caller.Create
-        ("Test_Add_Nested_Subcommand", Test_Add_Nested_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Three_Level_Nesting", Test_Three_Level_Nesting'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Find_Nested_Subcommand", Test_Find_Nested_Subcommand'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Nested_Subcommand_Count", Test_Nested_Subcommand_Count'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Get_Path_String", Test_Get_Path_String'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_Nested_Command_Path", Test_Help_Nested_Command_Path'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Mixed_Parent_With_Handler", Test_Mixed_Parent_With_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Nested_Subcommand", Test_Add_Nested_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Three_Level_Nesting", Test_Three_Level_Nesting'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Nested_Subcommand", Test_Find_Nested_Subcommand'Access));
+      S.Add_Test (Caller.Create ("Test_Nested_Subcommand_Count", Test_Nested_Subcommand_Count'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Path_String", Test_Get_Path_String'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Nested_Command_Path", Test_Help_Nested_Command_Path'Access));
+      S.Add_Test (Caller.Create ("Test_Mixed_Parent_With_Handler", Test_Mixed_Parent_With_Handler'Access));
 
       --  Handler registration tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Root_Handler", Test_Set_Root_Handler'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Set_Subcommand_Handler", Test_Set_Subcommand_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Root_Handler", Test_Set_Root_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Subcommand_Handler", Test_Set_Subcommand_Handler'Access));
 
       --  Exit code tests
-      S.Add_Test (Caller.Create
-        ("Test_Exit_Code_Constants", Test_Exit_Code_Constants'Access));
+      S.Add_Test (Caller.Create ("Test_Exit_Code_Constants", Test_Exit_Code_Constants'Access));
 
       --  Built-in subcommands and deferred flags tests
-      S.Add_Test (Caller.Create
-        ("Test_Builtin_Subcommands_Deferred",
-         Test_Builtin_Subcommands_Deferred'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_In_Commands_List", Test_Help_In_Commands_List'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Help_Subcommand_Id_Tracking",
-         Test_Help_Subcommand_Id_Tracking'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Conflict_Detection_Setup", Test_Conflict_Detection_Setup'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Fallback_Help_Flag_Character",
-         Test_Fallback_Help_Flag_Character'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Subcommands_Deferred", Test_Builtin_Subcommands_Deferred'Access));
+      S.Add_Test (Caller.Create ("Test_Help_In_Commands_List", Test_Help_In_Commands_List'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Subcommand_Id_Tracking", Test_Help_Subcommand_Id_Tracking'Access));
+      S.Add_Test (Caller.Create ("Test_Conflict_Detection_Setup", Test_Conflict_Detection_Setup'Access));
+      S.Add_Test (Caller.Create ("Test_Fallback_Help_Flag_Character", Test_Fallback_Help_Flag_Character'Access));
 
       --  Command category tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Get_Category", Test_Set_Get_Category'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multiple_Categories_In_Help",
-         Test_Multiple_Categories_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Mixed_Categorized_Uncategorized",
-         Test_Mixed_Categorized_Uncategorized'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Uncategorized_Commands_Header",
-         Test_Uncategorized_Commands_Header'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Category_Alphabetical_Order",
-         Test_Category_Alphabetical_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Get_Category", Test_Set_Get_Category'Access));
+      S.Add_Test (Caller.Create ("Test_Multiple_Categories_In_Help", Test_Multiple_Categories_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Mixed_Categorized_Uncategorized", Test_Mixed_Categorized_Uncategorized'Access));
+      S.Add_Test (Caller.Create ("Test_Uncategorized_Commands_Header", Test_Uncategorized_Commands_Header'Access));
+      S.Add_Test (Caller.Create ("Test_Category_Alphabetical_Order", Test_Category_Alphabetical_Order'Access));
 
       --  Option category tests
-      S.Add_Test (Caller.Create
-        ("Test_Option_Category_Via_Factory",
-         Test_Option_Category_Via_Factory'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Option_Category_Via_Setter",
-         Test_Option_Category_Via_Setter'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multiple_Option_Categories_In_Help",
-         Test_Multiple_Option_Categories_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Mixed_Categorized_Uncategorized_Options",
-         Test_Mixed_Categorized_Uncategorized_Options'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Uncategorized_Options_With_Builtins",
-         Test_Uncategorized_Options_With_Builtins'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Option_Category_Alphabetical_Order",
-         Test_Option_Category_Alphabetical_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Category_Via_Factory", Test_Option_Category_Via_Factory'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Category_Via_Setter", Test_Option_Category_Via_Setter'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Multiple_Option_Categories_In_Help", Test_Multiple_Option_Categories_In_Help'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Mixed_Categorized_Uncategorized_Options", Test_Mixed_Categorized_Uncategorized_Options'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Uncategorized_Options_With_Builtins", Test_Uncategorized_Options_With_Builtins'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Option_Category_Alphabetical_Order", Test_Option_Category_Alphabetical_Order'Access));
 
       --  Epilogue tests
-      S.Add_Test (Caller.Create
-        ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Single_Line_Epilogue_In_Help",
-         Test_Single_Line_Epilogue_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Multi_Line_Epilogue_In_Help",
-         Test_Multi_Line_Epilogue_In_Help'Access));
-      S.Add_Test (Caller.Create
-        ("Test_Empty_Epilogue_No_Output",
-         Test_Empty_Epilogue_No_Output'Access));
+      S.Add_Test (Caller.Create ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));
+      S.Add_Test (Caller.Create ("Test_Single_Line_Epilogue_In_Help", Test_Single_Line_Epilogue_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Multi_Line_Epilogue_In_Help", Test_Multi_Line_Epilogue_In_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Empty_Epilogue_No_Output", Test_Empty_Epilogue_No_Output'Access));
 
       return S;
    end Suite;

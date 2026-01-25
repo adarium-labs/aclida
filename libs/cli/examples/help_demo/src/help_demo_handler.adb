@@ -33,27 +33,31 @@ package body Help_Demo_Handler is
    ---------------------------------------------------------------------------
 
    function Generate_Custom_Help
-     (Registry  : Cmd.Command_Registry;
-      Root_Id   : Cmd.Command_Id;
-      Format    : Hlp.Help_Format) return String
+     (Registry : Cmd.Command_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Format   : Hlp.Help_Format) return String
    is
       Help_Data : Hlp.Command_Help_Data := Hlp.Empty_Help_Data;
    begin
       --  Add comprehensive examples
-      Hlp.Add_Example (Help_Data, "Basic file processing",
-                       "help_demo --input data.txt");
+      Hlp.Add_Example
+        (Help_Data, "Basic file processing", "help_demo --input data.txt");
 
-      Hlp.Add_Example (Help_Data, "Process with output file",
-                       "help_demo -i input.txt -o output.txt");
+      Hlp.Add_Example
+        (Help_Data,
+         "Process with output file",
+         "help_demo -i input.txt -o output.txt");
 
-      Hlp.Add_Example (Help_Data, "Verbose processing",
-                       "help_demo --input data.txt --verbose");
+      Hlp.Add_Example
+        (Help_Data,
+         "Verbose processing",
+         "help_demo --input data.txt --verbose");
 
-      Hlp.Add_Example (Help_Data, "Get markdown help",
-                       "help_demo --format=markdown");
+      Hlp.Add_Example
+        (Help_Data, "Get markdown help", "help_demo --format=markdown");
 
-      Hlp.Add_Example (Help_Data, "Get man page help",
-                       "help_demo --format=man");
+      Hlp.Add_Example
+        (Help_Data, "Get man page help", "help_demo --format=man");
 
       --  Add see also references
       Hlp.Add_See_Also (Help_Data, "flags_demo");
@@ -61,8 +65,9 @@ package body Help_Demo_Handler is
       Hlp.Add_See_Also (Help_Data, "validation_app");
 
       --  Generate and return help
-      return Hlp.To_String
-        (Hlp.Generate_Help (Registry, Root_Id, Format, Help_Data));
+      return
+        Hlp.To_String
+          (Hlp.Generate_Help (Registry, Root_Id, Format, Help_Data));
    end Generate_Custom_Help;
 
    ---------------------------------------------------------------------------
@@ -73,8 +78,7 @@ package body Help_Demo_Handler is
       --  Get option values from context
       Format_Str : constant String :=
         Ctx.Get_Option_Or (Context, "format", "");
-      Input_Str  : constant String :=
-        Ctx.Get_Option_Or (Context, "input", "");
+      Input_Str  : constant String := Ctx.Get_Option_Or (Context, "input", "");
       Output_Str : constant String :=
         Ctx.Get_Option_Or (Context, "output", "");
       Verbose    : constant Boolean := Ctx.Get_Flag (Context, "verbose");
@@ -86,17 +90,18 @@ package body Help_Demo_Handler is
          --  Get registry and root_id from context metadata
          --  Note: In real usage, you'd pass these through custom metadata
          --  For now, just show a message about the format
-         IO.Put_Line ("Use --help for help, or specify --input for " &
-                      "processing.");
-         IO.Put_Line ("Format '" & Format_Str &
-                      "' requires custom help data.");
+         IO.Put_Line
+           ("Use --help for help, or specify --input for " & "processing.");
+         IO.Put_Line
+           ("Format '" & Format_Str & "' requires custom help data.");
          IO.New_Line;
-         IO.Put_Line ("The --format option demonstrates that different " &
-                      "help formats");
-         IO.Put_Line ("(terminal, markdown, man, color) can be generated " &
-                      "using:");
-         IO.Put_Line ("  Aclida.CLI.Help.Generate_Help with custom " &
-                      "Help_Data");
+         IO.Put_Line
+           ("The --format option demonstrates that different "
+            & "help formats");
+         IO.Put_Line
+           ("(terminal, markdown, man, color) can be generated " & "using:");
+         IO.Put_Line
+           ("  Aclida.CLI.Help.Generate_Help with custom " & "Help_Data");
          return;
       end if;
 
@@ -116,16 +121,17 @@ package body Help_Demo_Handler is
       end if;
 
       IO.Put_Line ("Input:  " & Input_Str);
-      IO.Put_Line ("Output: " &
-        (if Output_Str /= "" then Output_Str else "stdout"));
+      IO.Put_Line
+        ("Output: " & (if Output_Str /= "" then Output_Str else "stdout"));
 
       if Verbose then
          IO.Put_Line ("[Verbose] Processing complete.");
       end if;
 
       IO.New_Line;
-      IO.Put_Line ("Processing complete. (This is a demo - no actual " &
-                   "processing occurs.)");
+      IO.Put_Line
+        ("Processing complete. (This is a demo - no actual "
+         & "processing occurs.)");
       IO.New_Line;
       IO.Put_Line ("Try 'help_demo --help' to see help output.");
 

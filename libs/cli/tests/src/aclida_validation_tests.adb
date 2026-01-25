@@ -42,34 +42,26 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Result_Test_Case) is
    begin
-      Register_Routine (T, Test_Validation_Success'Access,
-                        "Create success result");
-      Register_Routine (T, Test_Validation_Failure'Access,
-                        "Create failure result");
-      Register_Routine (T, Test_Aggregate_Empty'Access,
-                        "Empty aggregate result");
-      Register_Routine (T, Test_Aggregate_Add_Errors'Access,
-                        "Add errors to aggregate");
-      Register_Routine (T, Test_Aggregate_To_Single'Access,
-                        "Convert aggregate to single");
-      Register_Routine (T, Test_Get_All_Errors'Access,
-                        "Get all errors as string");
+      Register_Routine (T, Test_Validation_Success'Access, "Create success result");
+      Register_Routine (T, Test_Validation_Failure'Access, "Create failure result");
+      Register_Routine (T, Test_Aggregate_Empty'Access, "Empty aggregate result");
+      Register_Routine (T, Test_Aggregate_Add_Errors'Access, "Add errors to aggregate");
+      Register_Routine (T, Test_Aggregate_To_Single'Access, "Convert aggregate to single");
+      Register_Routine (T, Test_Get_All_Errors'Access, "Get all errors as string");
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Success;
    begin
-      Assert (Single_Results.Is_Success (Result),
-              "Validation_Success should create success result");
+      Assert (Single_Results.Is_Success (Result), "Validation_Success should create success result");
    end Test_Validation_Success;
 
    procedure Test_Validation_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Failure ("Test error");
    begin
-      Assert (Single_Results.Is_Failure (Result),
-              "Validation_Failure should create failure result");
+      Assert (Single_Results.Is_Failure (Result), "Validation_Failure should create failure result");
    end Test_Validation_Failure;
 
    procedure Test_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -98,20 +90,18 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Agg_Empty : Aggregate_Result := Create_Aggregate;
-      Agg_Error : Aggregate_Result := Create_Aggregate;
-      Single_OK : Validation_Result;
+      Agg_Empty   : Aggregate_Result := Create_Aggregate;
+      Agg_Error   : Aggregate_Result := Create_Aggregate;
+      Single_OK   : Validation_Result;
       Single_Fail : Validation_Result;
    begin
       Single_OK := To_Single_Result (Agg_Empty);
-      Assert (Single_Results.Is_Success (Single_OK),
-              "Empty aggregate should convert to success");
+      Assert (Single_Results.Is_Success (Single_OK), "Empty aggregate should convert to success");
 
       Add_Error (Agg_Error, "First error");
       Add_Error (Agg_Error, "Second error");
       Single_Fail := To_Single_Result (Agg_Error);
-      Assert (Single_Results.Is_Failure (Single_Fail),
-              "Aggregate with errors should convert to failure");
+      Assert (Single_Results.Is_Failure (Single_Fail), "Aggregate with errors should convert to failure");
    end Test_Aggregate_To_Single;
 
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -156,19 +146,15 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Chain_Test_Case) is
    begin
-      Register_Routine (T, Test_Empty_Chain'Access,
-                        "Empty validator chain");
-      Register_Routine (T, Test_Single_Validator'Access,
-                        "Chain with single validator");
-      Register_Routine (T, Test_Multiple_Validators'Access,
-                        "Chain with multiple validators");
-      Register_Routine (T, Test_Validate_First_Failure'Access,
-                        "Validate first failure mode");
+      Register_Routine (T, Test_Empty_Chain'Access, "Empty validator chain");
+      Register_Routine (T, Test_Single_Validator'Access, "Chain with single validator");
+      Register_Routine (T, Test_Multiple_Validators'Access, "Chain with multiple validators");
+      Register_Routine (T, Test_Validate_First_Failure'Access, "Validate first failure mode");
    end Register_Tests;
 
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain : Validator_Chain := Create_Chain;
+      Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
    begin
       Assert (Validator_Count (Chain) = 0, "Empty chain should have 0 validators");
@@ -178,8 +164,8 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Single_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain : Validator_Chain := Create_Chain;
-      Result_OK : Aggregate_Result := Create_Aggregate;
+      Chain       : Validator_Chain := Create_Chain;
+      Result_OK   : Aggregate_Result := Create_Aggregate;
       Result_Fail : Aggregate_Result := Create_Aggregate;
    begin
       Add_String_Validator (Chain, Not_Empty'Access);
@@ -194,7 +180,7 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain : Validator_Chain := Create_Chain;
+      Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
    begin
       Add_String_Validator (Chain, Not_Empty'Access);
@@ -217,7 +203,7 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Validate_First_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Chain : Validator_Chain := Create_Chain;
+      Chain  : Validator_Chain := Create_Chain;
       Result : Validation_Result;
    begin
       Add_String_Validator (Chain, Not_Empty'Access);
@@ -276,118 +262,86 @@ package body Aclida_Validation_Tests is
    procedure Test_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Not_Empty ("hello")),
-              "'hello' should not be empty");
-      Assert (Single_Results.Is_Success (Not_Empty (" ")),
-              "' ' should not be empty (whitespace counts)");
-      Assert (Single_Results.Is_Failure (Not_Empty ("")),
-              "'' should be empty");
+      Assert (Single_Results.Is_Success (Not_Empty ("hello")), "'hello' should not be empty");
+      Assert (Single_Results.Is_Success (Not_Empty (" ")), "' ' should not be empty (whitespace counts)");
+      Assert (Single_Results.Is_Failure (Not_Empty ("")), "'' should be empty");
    end Test_Not_Empty;
 
    procedure Test_Not_Blank (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Not_Blank ("hello")),
-              "'hello' should not be blank");
-      Assert (Single_Results.Is_Success (Not_Blank (" a ")),
-              "' a ' should not be blank");
-      Assert (Single_Results.Is_Failure (Not_Blank ("")),
-              "'' should be blank");
-      Assert (Single_Results.Is_Failure (Not_Blank ("   ")),
-              "'   ' should be blank");
-      Assert (Single_Results.Is_Failure (Not_Blank (String'(1 => ASCII.HT))),
-              "tab should be blank");
+      Assert (Single_Results.Is_Success (Not_Blank ("hello")), "'hello' should not be blank");
+      Assert (Single_Results.Is_Success (Not_Blank (" a ")), "' a ' should not be blank");
+      Assert (Single_Results.Is_Failure (Not_Blank ("")), "'' should be blank");
+      Assert (Single_Results.Is_Failure (Not_Blank ("   ")), "'   ' should be blank");
+      Assert (Single_Results.Is_Failure (Not_Blank (String'(1 => ASCII.HT))), "tab should be blank");
    end Test_Not_Blank;
 
    procedure Test_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Max_Length ("hi", 5)),
-              "'hi' should pass max length 5");
-      Assert (Single_Results.Is_Success (Max_Length ("hello", 5)),
-              "'hello' should pass max length 5 (exact)");
-      Assert (Single_Results.Is_Failure (Max_Length ("hello!", 5)),
-              "'hello!' should fail max length 5");
+      Assert (Single_Results.Is_Success (Max_Length ("hi", 5)), "'hi' should pass max length 5");
+      Assert (Single_Results.Is_Success (Max_Length ("hello", 5)), "'hello' should pass max length 5 (exact)");
+      Assert (Single_Results.Is_Failure (Max_Length ("hello!", 5)), "'hello!' should fail max length 5");
    end Test_Max_Length;
 
    procedure Test_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Min_Length ("hello", 3)),
-              "'hello' should pass min length 3");
-      Assert (Single_Results.Is_Success (Min_Length ("abc", 3)),
-              "'abc' should pass min length 3 (exact)");
-      Assert (Single_Results.Is_Failure (Min_Length ("ab", 3)),
-              "'ab' should fail min length 3");
+      Assert (Single_Results.Is_Success (Min_Length ("hello", 3)), "'hello' should pass min length 3");
+      Assert (Single_Results.Is_Success (Min_Length ("abc", 3)), "'abc' should pass min length 3 (exact)");
+      Assert (Single_Results.Is_Failure (Min_Length ("ab", 3)), "'ab' should fail min length 3");
    end Test_Min_Length;
 
    procedure Test_Alphanumeric_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Alphanumeric_Only ("Hello123")),
-              "'Hello123' should be alphanumeric");
-      Assert (Single_Results.Is_Success (Alphanumeric_Only ("ABC")),
-              "'ABC' should be alphanumeric");
-      Assert (Single_Results.Is_Success (Alphanumeric_Only ("123")),
-              "'123' should be alphanumeric");
-      Assert (Single_Results.Is_Failure (Alphanumeric_Only ("hello world")),
-              "'hello world' should fail (space)");
-      Assert (Single_Results.Is_Failure (Alphanumeric_Only ("hello!")),
-              "'hello!' should fail (punctuation)");
+      Assert (Single_Results.Is_Success (Alphanumeric_Only ("Hello123")), "'Hello123' should be alphanumeric");
+      Assert (Single_Results.Is_Success (Alphanumeric_Only ("ABC")), "'ABC' should be alphanumeric");
+      Assert (Single_Results.Is_Success (Alphanumeric_Only ("123")), "'123' should be alphanumeric");
+      Assert (Single_Results.Is_Failure (Alphanumeric_Only ("hello world")), "'hello world' should fail (space)");
+      Assert (Single_Results.Is_Failure (Alphanumeric_Only ("hello!")), "'hello!' should fail (punctuation)");
    end Test_Alphanumeric_Only;
 
    procedure Test_Letters_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Letters_Only ("Hello")),
-              "'Hello' should be letters only");
-      Assert (Single_Results.Is_Failure (Letters_Only ("Hello1")),
-              "'Hello1' should fail (contains digit)");
+      Assert (Single_Results.Is_Success (Letters_Only ("Hello")), "'Hello' should be letters only");
+      Assert (Single_Results.Is_Failure (Letters_Only ("Hello1")), "'Hello1' should fail (contains digit)");
    end Test_Letters_Only;
 
    procedure Test_Digits_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Single_Results.Is_Success (Digits_Only ("12345")),
-              "'12345' should be digits only");
-      Assert (Single_Results.Is_Failure (Digits_Only ("123a5")),
-              "'123a5' should fail (contains letter)");
-      Assert (Single_Results.Is_Failure (Digits_Only ("12.34")),
-              "'12.34' should fail (contains dot)");
+      Assert (Single_Results.Is_Success (Digits_Only ("12345")), "'12345' should be digits only");
+      Assert (Single_Results.Is_Failure (Digits_Only ("123a5")), "'123a5' should fail (contains letter)");
+      Assert (Single_Results.Is_Failure (Digits_Only ("12.34")), "'12.34' should fail (contains dot)");
    end Test_Digits_Only;
 
    procedure Test_Matches_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       --  Literal matching (case-insensitive)
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "hello")),
-              "'hello' should match 'hello'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("HELLO", "hello")),
-              "'HELLO' should match 'hello' (case-insensitive)");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "hello")), "'hello' should match 'hello'");
+      Assert
+        (Single_Results.Is_Success (Matches_Pattern ("HELLO", "hello")),
+         "'HELLO' should match 'hello' (case-insensitive)");
 
       --  Wildcard ?
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h?llo")),
-              "'hello' should match 'h?llo'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hallo", "h?llo")),
-              "'hallo' should match 'h?llo'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h?llo")), "'hello' should match 'h?llo'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hallo", "h?llo")), "'hallo' should match 'h?llo'");
 
       --  Wildcard *
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "*")),
-              "'hello' should match '*'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h*")),
-              "'hello' should match 'h*'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "*o")),
-              "'hello' should match '*o'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h*o")),
-              "'hello' should match 'h*o'");
-      Assert (Single_Results.Is_Success (Matches_Pattern ("hello world", "hello*")),
-              "'hello world' should match 'hello*'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "*")), "'hello' should match '*'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h*")), "'hello' should match 'h*'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "*o")), "'hello' should match '*o'");
+      Assert (Single_Results.Is_Success (Matches_Pattern ("hello", "h*o")), "'hello' should match 'h*o'");
+      Assert
+        (Single_Results.Is_Success (Matches_Pattern ("hello world", "hello*")), "'hello world' should match 'hello*'");
 
       --  Non-matches
-      Assert (Single_Results.Is_Failure (Matches_Pattern ("hello", "world")),
-              "'hello' should not match 'world'");
-      Assert (Single_Results.Is_Failure (Matches_Pattern ("hello", "h?o")),
-              "'hello' should not match 'h?o'");
+      Assert (Single_Results.Is_Failure (Matches_Pattern ("hello", "world")), "'hello' should not match 'world'");
+      Assert (Single_Results.Is_Failure (Matches_Pattern ("hello", "h?o")), "'hello' should not match 'h?o'");
    end Test_Matches_Pattern;
 
    ---------------------------------------------------------------------------
@@ -418,48 +372,39 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Factory_Test_Case) is
    begin
-      Register_Routine (T, Test_Make_Max_Length'Access,
-                        "Make_Max_Length_Validator factory");
-      Register_Routine (T, Test_Make_Min_Length'Access,
-                        "Make_Min_Length_Validator factory");
-      Register_Routine (T, Test_Make_Pattern'Access,
-                        "Make_Pattern_Validator factory");
-      Register_Routine (T, Test_Multiple_Max_Length_Validators'Access,
-                        "Multiple Max_Length validators (slots 2-4 + fallback)");
-      Register_Routine (T, Test_Multiple_Min_Length_Validators'Access,
-                        "Multiple Min_Length validators (slots 2-4 + fallback)");
-      Register_Routine (T, Test_Multiple_Pattern_Validators'Access,
-                        "Multiple Pattern validators (slots 2-4 + fallback)");
+      Register_Routine (T, Test_Make_Max_Length'Access, "Make_Max_Length_Validator factory");
+      Register_Routine (T, Test_Make_Min_Length'Access, "Make_Min_Length_Validator factory");
+      Register_Routine (T, Test_Make_Pattern'Access, "Make_Pattern_Validator factory");
+      Register_Routine
+        (T, Test_Multiple_Max_Length_Validators'Access, "Multiple Max_Length validators (slots 2-4 + fallback)");
+      Register_Routine
+        (T, Test_Multiple_Min_Length_Validators'Access, "Multiple Min_Length validators (slots 2-4 + fallback)");
+      Register_Routine
+        (T, Test_Multiple_Pattern_Validators'Access, "Multiple Pattern validators (slots 2-4 + fallback)");
    end Register_Tests;
 
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : String_Validator_Function := Make_Max_Length_Validator (10);
    begin
-      Assert (Single_Results.Is_Success (V.all ("hello")),
-              "'hello' should pass max 10");
-      Assert (Single_Results.Is_Failure (V.all ("hello world!")),
-              "'hello world!' should fail max 10");
+      Assert (Single_Results.Is_Success (V.all ("hello")), "'hello' should pass max 10");
+      Assert (Single_Results.Is_Failure (V.all ("hello world!")), "'hello world!' should fail max 10");
    end Test_Make_Max_Length;
 
    procedure Test_Make_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : String_Validator_Function := Make_Min_Length_Validator (5);
    begin
-      Assert (Single_Results.Is_Success (V.all ("hello")),
-              "'hello' should pass min 5");
-      Assert (Single_Results.Is_Failure (V.all ("hi")),
-              "'hi' should fail min 5");
+      Assert (Single_Results.Is_Success (V.all ("hello")), "'hello' should pass min 5");
+      Assert (Single_Results.Is_Failure (V.all ("hi")), "'hi' should fail min 5");
    end Test_Make_Min_Length;
 
    procedure Test_Make_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : String_Validator_Function := Make_Pattern_Validator ("*.txt");
    begin
-      Assert (Single_Results.Is_Success (V.all ("file.txt")),
-              "'file.txt' should match '*.txt'");
-      Assert (Single_Results.Is_Failure (V.all ("file.doc")),
-              "'file.doc' should not match '*.txt'");
+      Assert (Single_Results.Is_Success (V.all ("file.txt")), "'file.txt' should match '*.txt'");
+      Assert (Single_Results.Is_Failure (V.all ("file.doc")), "'file.doc' should not match '*.txt'");
    end Test_Make_Pattern;
 
    procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -469,56 +414,45 @@ package body Aclida_Validation_Tests is
       V4 : String_Validator_Function := Make_Max_Length_Validator (40);
       V5 : String_Validator_Function := Make_Max_Length_Validator (50);
    begin
-      Assert (Single_Results.Is_Success (V2.all ("short")),
-              "V2 should pass short string");
-      Assert (Single_Results.Is_Success (V3.all ("medium length")),
-              "V3 should pass medium string");
-      Assert (Single_Results.Is_Success (V4.all ("this is a longer string")),
-              "V4 should pass longer string");
-      Assert (Single_Results.Is_Success (V5.all ("this is an even longer test string here")),
-              "V5 (fallback) should pass long string");
+      Assert (Single_Results.Is_Success (V2.all ("short")), "V2 should pass short string");
+      Assert (Single_Results.Is_Success (V3.all ("medium length")), "V3 should pass medium string");
+      Assert (Single_Results.Is_Success (V4.all ("this is a longer string")), "V4 should pass longer string");
+      Assert
+        (Single_Results.Is_Success (V5.all ("this is an even longer test string here")),
+         "V5 (fallback) should pass long string");
    end Test_Multiple_Max_Length_Validators;
 
-   procedure Test_Multiple_Min_Length_Validators (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Multiple_Min_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V2 : String_Validator_Function := Make_Min_Length_Validator (2);
       V3 : String_Validator_Function := Make_Min_Length_Validator (3);
       V4 : String_Validator_Function := Make_Min_Length_Validator (4);
       V5 : String_Validator_Function := Make_Min_Length_Validator (1);
    begin
-      Assert (Single_Results.Is_Success (V2.all ("ab")),
-              "V2 should pass 2-char string");
-      Assert (Single_Results.Is_Success (V3.all ("abc")),
-              "V3 should pass 3-char string");
-      Assert (Single_Results.Is_Success (V4.all ("abcd")),
-              "V4 should pass 4-char string");
-      Assert (Single_Results.Is_Success (V5.all ("x")),
-              "V5 (fallback) should pass 1-char string");
+      Assert (Single_Results.Is_Success (V2.all ("ab")), "V2 should pass 2-char string");
+      Assert (Single_Results.Is_Success (V3.all ("abc")), "V3 should pass 3-char string");
+      Assert (Single_Results.Is_Success (V4.all ("abcd")), "V4 should pass 4-char string");
+      Assert (Single_Results.Is_Success (V5.all ("x")), "V5 (fallback) should pass 1-char string");
    end Test_Multiple_Min_Length_Validators;
 
-   procedure Test_Multiple_Pattern_Validators (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Multiple_Pattern_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V2 : String_Validator_Function := Make_Pattern_Validator ("*.doc");
       V3 : String_Validator_Function := Make_Pattern_Validator ("*.pdf");
       V4 : String_Validator_Function := Make_Pattern_Validator ("*.jpg");
       V5 : String_Validator_Function := Make_Pattern_Validator ("*.png");
    begin
-      Assert (Single_Results.Is_Success (V2.all ("file.doc")),
-              "V2 should match *.doc");
-      Assert (Single_Results.Is_Success (V3.all ("file.pdf")),
-              "V3 should match *.pdf");
-      Assert (Single_Results.Is_Success (V4.all ("file.jpg")),
-              "V4 should match *.jpg");
-      Assert (Single_Results.Is_Success (V5.all ("file.png")),
-              "V5 (fallback) should match *.png");
+      Assert (Single_Results.Is_Success (V2.all ("file.doc")), "V2 should match *.doc");
+      Assert (Single_Results.Is_Success (V3.all ("file.pdf")), "V3 should match *.pdf");
+      Assert (Single_Results.Is_Success (V4.all ("file.jpg")), "V4 should match *.jpg");
+      Assert (Single_Results.Is_Success (V5.all ("file.png")), "V5 (fallback) should match *.png");
    end Test_Multiple_Pattern_Validators;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new Result_Test_Case);
       Result.Add_Test (new Chain_Test_Case);

@@ -18,6 +18,6 @@ package Options_Demo_Handler is
 
    --  Handler for the root command
    --  Displays the values of typed options (integer port, enum format)
-   procedure Handle_Options (Context : in Out Ctx.Execution_Context);
+   procedure Handle_Options (Context : in out Ctx.Execution_Context);
 
 end Options_Demo_Handler;

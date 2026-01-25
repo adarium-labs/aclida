@@ -6,8 +6,8 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with AUnit.Assertions;       use AUnit.Assertions;
+with Ada.Strings.Unbounded;  use Ada.Strings.Unbounded;
 with Aclida.CLI.Suggestions; use Aclida.CLI.Suggestions;
 
 package body Aclida_Suggestions_Tests is
@@ -15,8 +15,7 @@ package body Aclida_Suggestions_Tests is
    use AUnit.Test_Cases.Registration;
 
    --  Helper function for creating string arrays
-   function "+" (S : String) return Unbounded_String
-     renames To_Unbounded_String;
+   function "+" (S : String) return Unbounded_String renames To_Unbounded_String;
 
    ---------------------------------------------------------------------------
    --  Test Case: Edit Distance Calculation
@@ -33,8 +32,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Single_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Single_Deletion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Single_Substitution (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Empty_Strings (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Case_Insensitive (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Strings (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Distance_Test_Case) return AUnit.Message_String is
@@ -44,72 +43,55 @@ package body Aclida_Suggestions_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Distance_Test_Case) is
+   procedure Register_Tests (T : in out Distance_Test_Case) is
    begin
-      Register_Routine (T, Test_Identical_Strings'Access,
-                        "Identical strings have distance 0");
-      Register_Routine (T, Test_Single_Insertion'Access,
-                        "Single insertion has distance 1");
-      Register_Routine (T, Test_Single_Deletion'Access,
-                        "Single deletion has distance 1");
-      Register_Routine (T, Test_Single_Substitution'Access,
-                        "Single substitution has distance 1");
-      Register_Routine (T, Test_Empty_Strings'Access,
-                        "Empty string distance equals length");
-      Register_Routine (T, Test_Case_Insensitive'Access,
-                        "Case insensitive comparison");
+      Register_Routine (T, Test_Identical_Strings'Access, "Identical strings have distance 0");
+      Register_Routine (T, Test_Single_Insertion'Access, "Single insertion has distance 1");
+      Register_Routine (T, Test_Single_Deletion'Access, "Single deletion has distance 1");
+      Register_Routine (T, Test_Single_Substitution'Access, "Single substitution has distance 1");
+      Register_Routine (T, Test_Empty_Strings'Access, "Empty string distance equals length");
+      Register_Routine (T, Test_Case_Insensitive'Access, "Case insensitive comparison");
    end Register_Tests;
 
-   procedure Test_Identical_Strings (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Identical_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance ("commit", "commit") = 0,
-              "Identical strings should have distance 0");
-      Assert (Edit_Distance ("status", "status") = 0,
-              "Identical strings should have distance 0");
+      Assert (Edit_Distance ("commit", "commit") = 0, "Identical strings should have distance 0");
+      Assert (Edit_Distance ("status", "status") = 0, "Identical strings should have distance 0");
    end Test_Identical_Strings;
 
-   procedure Test_Single_Insertion (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Single_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance ("comit", "commit") = 1,
-              "comit -> commit should be distance 1 (insert m)");
-      Assert (Edit_Distance ("staus", "status") = 1,
-              "staus -> status should be distance 1 (insert t)");
+      Assert (Edit_Distance ("comit", "commit") = 1, "comit -> commit should be distance 1 (insert m)");
+      Assert (Edit_Distance ("staus", "status") = 1, "staus -> status should be distance 1 (insert t)");
    end Test_Single_Insertion;
 
-   procedure Test_Single_Deletion (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Single_Deletion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance ("commmit", "commit") = 1,
-              "commmit -> commit should be distance 1 (delete m)");
+      Assert (Edit_Distance ("commmit", "commit") = 1, "commmit -> commit should be distance 1 (delete m)");
    end Test_Single_Deletion;
 
-   procedure Test_Single_Substitution (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Single_Substitution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance ("commut", "commit") = 1,
-              "commut -> commit should be distance 1 (substitute u->i)");
+      Assert (Edit_Distance ("commut", "commit") = 1, "commut -> commit should be distance 1 (substitute u->i)");
    end Test_Single_Substitution;
 
-   procedure Test_Empty_Strings (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Empty_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance ("", "hello") = 5,
-              "Empty to 'hello' should be distance 5");
-      Assert (Edit_Distance ("hello", "") = 5,
-              "'hello' to empty should be distance 5");
-      Assert (Edit_Distance ("", "") = 0,
-              "Empty to empty should be distance 0");
+      Assert (Edit_Distance ("", "hello") = 5, "Empty to 'hello' should be distance 5");
+      Assert (Edit_Distance ("hello", "") = 5, "'hello' to empty should be distance 5");
+      Assert (Edit_Distance ("", "") = 0, "Empty to empty should be distance 0");
    end Test_Empty_Strings;
 
-   procedure Test_Case_Insensitive (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Edit_Distance_Case_Insensitive ("COMMIT", "commit") = 0,
-              "Case insensitive: COMMIT == commit");
-      Assert (Edit_Distance_Case_Insensitive ("Comit", "commit") = 1,
-              "Case insensitive: Comit -> commit = 1");
+      Assert (Edit_Distance_Case_Insensitive ("COMMIT", "commit") = 0, "Case insensitive: COMMIT == commit");
+      Assert (Edit_Distance_Case_Insensitive ("Comit", "commit") = 1, "Case insensitive: Comit -> commit = 1");
    end Test_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -121,15 +103,15 @@ package body Aclida_Suggestions_Tests is
    function Name (T : Command_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Command_Test_Case);
+   procedure Register_Tests (T : in out Command_Test_Case);
 
-   procedure Test_Command_Typo_Comit (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_Typo_Statsu (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_Exact_Match (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_No_Match (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_Multiple_Matches (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_Distance_Threshold (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Command_Max_Three_Suggestions (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Multiple_Matches (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Command_Max_Three_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Command_Test_Case) return AUnit.Message_String is
@@ -139,100 +121,85 @@ package body Aclida_Suggestions_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Command_Test_Case) is
+   procedure Register_Tests (T : in out Command_Test_Case) is
    begin
-      Register_Routine (T, Test_Command_Typo_Comit'Access,
-                        "comit suggests commit");
-      Register_Routine (T, Test_Command_Typo_Statsu'Access,
-                        "statsu suggests status");
-      Register_Routine (T, Test_Command_Exact_Match'Access,
-                        "Exact match returns distance 0");
-      Register_Routine (T, Test_Command_No_Match'Access,
-                        "No close match returns empty");
-      Register_Routine (T, Test_Command_Multiple_Matches'Access,
-                        "Multiple close matches sorted by distance");
-      Register_Routine (T, Test_Command_Distance_Threshold'Access,
-                        "Distance > 3 is rejected");
-      Register_Routine (T, Test_Command_Max_Three_Suggestions'Access,
-                        "At most 3 suggestions returned");
+      Register_Routine (T, Test_Command_Typo_Comit'Access, "comit suggests commit");
+      Register_Routine (T, Test_Command_Typo_Statsu'Access, "statsu suggests status");
+      Register_Routine (T, Test_Command_Exact_Match'Access, "Exact match returns distance 0");
+      Register_Routine (T, Test_Command_No_Match'Access, "No close match returns empty");
+      Register_Routine (T, Test_Command_Multiple_Matches'Access, "Multiple close matches sorted by distance");
+      Register_Routine (T, Test_Command_Distance_Threshold'Access, "Distance > 3 is rejected");
+      Register_Routine (T, Test_Command_Max_Three_Suggestions'Access, "At most 3 suggestions returned");
    end Register_Tests;
 
-   procedure Test_Command_Typo_Comit (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
       Suggestions : constant Suggestion_Array := Suggest_Command ("comit", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'comit'");
-      Assert (To_String (Best_Suggestion (Suggestions).Name) = "commit",
-              "Best suggestion for 'comit' should be 'commit'");
-      Assert (Best_Suggestion (Suggestions).Distance = 1,
-              "Distance from 'comit' to 'commit' should be 1");
+      Assert
+        (To_String (Best_Suggestion (Suggestions).Name) = "commit", "Best suggestion for 'comit' should be 'commit'");
+      Assert (Best_Suggestion (Suggestions).Distance = 1, "Distance from 'comit' to 'commit' should be 1");
    end Test_Command_Typo_Comit;
 
-   procedure Test_Command_Typo_Statsu (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
       Suggestions : constant Suggestion_Array := Suggest_Command ("statsu", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'statsu'");
-      Assert (To_String (Best_Suggestion (Suggestions).Name) = "status",
-              "Best suggestion for 'statsu' should be 'status'");
-      Assert (Best_Suggestion (Suggestions).Distance <= 2,
-              "Distance from 'statsu' to 'status' should be <= 2");
+      Assert
+        (To_String (Best_Suggestion (Suggestions).Name) = "status", "Best suggestion for 'statsu' should be 'status'");
+      Assert (Best_Suggestion (Suggestions).Distance <= 2, "Distance from 'statsu' to 'status' should be <= 2");
    end Test_Command_Typo_Statsu;
 
-   procedure Test_Command_Exact_Match (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
       Suggestions : constant Suggestion_Array := Suggest_Command ("commit", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Exact match should return suggestion");
-      Assert (Best_Suggestion (Suggestions).Distance = 0,
-              "Exact match should have distance 0");
+      Assert (Best_Suggestion (Suggestions).Distance = 0, "Exact match should have distance 0");
    end Test_Command_Exact_Match;
 
-   procedure Test_Command_No_Match (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
       Suggestions : constant Suggestion_Array := Suggest_Command ("xyz", Valid);
    begin
-      Assert (not Has_Suggestions (Suggestions),
-              "No suggestions for completely different input");
+      Assert (not Has_Suggestions (Suggestions), "No suggestions for completely different input");
    end Test_Command_No_Match;
 
-   procedure Test_Command_Multiple_Matches (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Multiple_Matches (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Words that are all close to "test": "tests", "text", "best"
-      Valid : constant String_Array :=
-        (1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest");
+      Valid       : constant String_Array := (1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest");
       Suggestions : constant Suggestion_Array := Suggest_Command ("test", Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) >= 2,
-              "Should have multiple suggestions for 'test'");
+      Assert (Suggestion_Count (Suggestions) >= 2, "Should have multiple suggestions for 'test'");
       --  All should have distance 1
-      Assert (Best_Suggestion (Suggestions).Distance = 1,
-              "Best match should have distance 1");
+      Assert (Best_Suggestion (Suggestions).Distance = 1, "Best match should have distance 1");
    end Test_Command_Multiple_Matches;
 
-   procedure Test_Command_Distance_Threshold (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"commit");
+      Valid       : constant String_Array := (1 => +"commit");
       --  "abcdefgh" is very different from "commit" (distance > 3)
       Suggestions : constant Suggestion_Array := Suggest_Command ("abcdefgh", Valid);
    begin
-      Assert (not Has_Suggestions (Suggestions),
-              "Distance > 3 should not produce suggestions");
+      Assert (not Has_Suggestions (Suggestions), "Distance > 3 should not produce suggestions");
    end Test_Command_Distance_Threshold;
 
-   procedure Test_Command_Max_Three_Suggestions (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Command_Max_Three_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Many similar commands
-      Valid : constant String_Array :=
-        (1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat");
+      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat");
       Suggestions : constant Suggestion_Array := Suggest_Command ("sat", Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) <= Max_Suggestions,
-              "Should return at most " & Natural'Image (Max_Suggestions) & " suggestions");
+      Assert
+        (Suggestion_Count (Suggestions) <= Max_Suggestions,
+         "Should return at most " & Natural'Image (Max_Suggestions) & " suggestions");
    end Test_Command_Max_Three_Suggestions;
 
    ---------------------------------------------------------------------------
@@ -244,12 +211,12 @@ package body Aclida_Suggestions_Tests is
    function Name (T : Option_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Option_Test_Case);
+   procedure Register_Tests (T : in out Option_Test_Case);
 
-   procedure Test_Option_Long_Typo (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Option_Short_Typo (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Option_No_Prefix (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Option_Mixed_Prefix (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Mixed_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Option_Test_Case) return AUnit.Message_String is
@@ -259,61 +226,50 @@ package body Aclida_Suggestions_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Option_Test_Case) is
+   procedure Register_Tests (T : in out Option_Test_Case) is
    begin
-      Register_Routine (T, Test_Option_Long_Typo'Access,
-                        "--verbos suggests --verbose");
-      Register_Routine (T, Test_Option_Short_Typo'Access,
-                        "-hlp suggests --help");
-      Register_Routine (T, Test_Option_No_Prefix'Access,
-                        "Options without prefix");
-      Register_Routine (T, Test_Option_Mixed_Prefix'Access,
-                        "Mixed prefix options");
+      Register_Routine (T, Test_Option_Long_Typo'Access, "--verbos suggests --verbose");
+      Register_Routine (T, Test_Option_Short_Typo'Access, "-hlp suggests --help");
+      Register_Routine (T, Test_Option_No_Prefix'Access, "Options without prefix");
+      Register_Routine (T, Test_Option_Mixed_Prefix'Access, "Mixed prefix options");
    end Register_Tests;
 
-   procedure Test_Option_Long_Typo (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array :=
-        (1 => +"--verbose", 2 => +"--version", 3 => +"--help");
+      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version", 3 => +"--help");
       Suggestions : constant Suggestion_Array := Suggest_Option ("--verbos", Valid);
    begin
-      Assert (Has_Suggestions (Suggestions),
-              "Should have suggestions for '--verbos'");
-      Assert (To_String (Best_Suggestion (Suggestions).Name) = "--verbose",
-              "Best suggestion for '--verbos' should be '--verbose'");
+      Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--verbos'");
+      Assert
+        (To_String (Best_Suggestion (Suggestions).Name) = "--verbose",
+         "Best suggestion for '--verbos' should be '--verbose'");
    end Test_Option_Long_Typo;
 
-   procedure Test_Option_Short_Typo (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array :=
-        (1 => +"--help", 2 => +"-h", 3 => +"--verbose");
+      Valid       : constant String_Array := (1 => +"--help", 2 => +"-h", 3 => +"--verbose");
       Suggestions : constant Suggestion_Array := Suggest_Option ("-hlp", Valid);
    begin
-      Assert (Has_Suggestions (Suggestions),
-              "Should have suggestions for '-hlp'");
+      Assert (Has_Suggestions (Suggestions), "Should have suggestions for '-hlp'");
       --  "-hlp" stripped is "hlp", "--help" stripped is "help" -> distance 1
-      Assert (Best_Suggestion (Suggestions).Distance <= 2,
-              "Should find close match for '-hlp'");
+      Assert (Best_Suggestion (Suggestions).Distance <= 2, "Should find close match for '-hlp'");
    end Test_Option_Short_Typo;
 
-   procedure Test_Option_No_Prefix (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"--verbose", 2 => +"--version");
+      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version");
       --  User typed "verbos" without prefix
       Suggestions : constant Suggestion_Array := Suggest_Option ("verbos", Valid);
    begin
-      Assert (Has_Suggestions (Suggestions),
-              "Should suggest options even without prefix in input");
+      Assert (Has_Suggestions (Suggestions), "Should suggest options even without prefix in input");
    end Test_Option_No_Prefix;
 
-   procedure Test_Option_Mixed_Prefix (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Option_Mixed_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array :=
-        (1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help");
+      Valid       : constant String_Array := (1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help");
       Suggestions : constant Suggestion_Array := Suggest_Option ("--v", Valid);
    begin
-      Assert (Has_Suggestions (Suggestions),
-              "Should have suggestions for '--v'");
+      Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
       --  Should prefer --verbose over -v due to matching prefix
    end Test_Option_Mixed_Prefix;
 
@@ -326,12 +282,12 @@ package body Aclida_Suggestions_Tests is
    function Name (T : Utility_Test_Case) return AUnit.Message_String;
 
    overriding
-   procedure Register_Tests (T : in Out Utility_Test_Case);
+   procedure Register_Tests (T : in out Utility_Test_Case);
 
-   procedure Test_Has_Suggestions_True (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Has_Suggestions_False (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Suggestion_Count (T : in Out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Best_Suggestion_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Utility_Test_Case) return AUnit.Message_String is
@@ -341,49 +297,43 @@ package body Aclida_Suggestions_Tests is
    end Name;
 
    overriding
-   procedure Register_Tests (T : in Out Utility_Test_Case) is
+   procedure Register_Tests (T : in out Utility_Test_Case) is
    begin
-      Register_Routine (T, Test_Has_Suggestions_True'Access,
-                        "Has_Suggestions returns True when valid");
-      Register_Routine (T, Test_Has_Suggestions_False'Access,
-                        "Has_Suggestions returns False when empty");
-      Register_Routine (T, Test_Suggestion_Count'Access,
-                        "Suggestion_Count counts correctly");
-      Register_Routine (T, Test_Best_Suggestion_Empty'Access,
-                        "Best_Suggestion returns No_Suggestion when empty");
+      Register_Routine (T, Test_Has_Suggestions_True'Access, "Has_Suggestions returns True when valid");
+      Register_Routine (T, Test_Has_Suggestions_False'Access, "Has_Suggestions returns False when empty");
+      Register_Routine (T, Test_Suggestion_Count'Access, "Suggestion_Count counts correctly");
+      Register_Routine (T, Test_Best_Suggestion_Empty'Access, "Best_Suggestion returns No_Suggestion when empty");
    end Register_Tests;
 
-   procedure Test_Has_Suggestions_True (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := (1 => +"test");
       Suggestions : constant Suggestion_Array := Suggest_Command ("tset", Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions");
    end Test_Has_Suggestions_True;
 
-   procedure Test_Has_Suggestions_False (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := (1 => +"test");
       Suggestions : constant Suggestion_Array := Suggest_Command ("xyz123", Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "Should not have suggestions");
    end Test_Has_Suggestions_False;
 
-   procedure Test_Suggestion_Count (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat");
+      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat");
       Suggestions : constant Suggestion_Array := Suggest_Command ("sat", Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) = 3,
-              "Should count 3 suggestions");
+      Assert (Suggestion_Count (Suggestions) = 3, "Should count 3 suggestions");
    end Test_Suggestion_Count;
 
-   procedure Test_Best_Suggestion_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Empty : constant Suggestion_Array (1 .. 0) := (others => No_Suggestion);
    begin
-      Assert (Best_Suggestion (Empty) = No_Suggestion,
-              "Best_Suggestion on empty should return No_Suggestion");
+      Assert (Best_Suggestion (Empty) = No_Suggestion, "Best_Suggestion on empty should return No_Suggestion");
    end Test_Best_Suggestion_Empty;
 
    ---------------------------------------------------------------------------
@@ -391,8 +341,7 @@ package body Aclida_Suggestions_Tests is
    ---------------------------------------------------------------------------
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new Distance_Test_Case);
       Result.Add_Test (new Command_Test_Case);

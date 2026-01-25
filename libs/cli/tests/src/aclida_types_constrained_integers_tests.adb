@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;    use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
@@ -62,71 +62,55 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Port_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access,
-                        "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access,
-                        "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Port'Access,
-                        "Parse valid port number");
-      Register_Routine (T, Test_Parse_Invalid_Port_Out_Of_Range'Access,
-                        "Parse out of range port number");
-      Register_Routine (T, Test_Parse_Invalid_Port_Not_Number'Access,
-                        "Parse non-numeric port value");
-      Register_Routine (T, Test_Multiple_Values'Access,
-                        "Store and retrieve multiple values");
-      Register_Routine (T, Test_Reset_Values'Access,
-                        "Reset stored values");
+      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
+      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
+      Register_Routine (T, Test_Parse_Valid_Port'Access, "Parse valid port number");
+      Register_Routine (T, Test_Parse_Invalid_Port_Out_Of_Range'Access, "Parse out of range port number");
+      Register_Routine (T, Test_Parse_Invalid_Port_Not_Number'Access, "Parse non-numeric port value");
+      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
+      Register_Routine (T, Test_Reset_Values'Access, "Reset stored values");
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name   => To_String_Type ("port"),
-         Short_Name  => 'p',
-         Description => To_String_Type ("Server port number"));
+      Port_Opt : Port_Args.Argument_Access :=
+        Port_Args.Create_Option
+          (Long_Name   => To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => To_String_Type ("Server port number"));
    begin
-      Assert (not Port_Args.Has_Value (Port_Opt),
-              "Option without default should have no value");
-      Assert (Port_Args.Value_Count (Port_Opt) = 0,
-              "Value count should be 0");
-      Assert (Aclida.CLI.Arguments.Get_Name (Port_Opt) = To_String_Type ("port"),
-              "Name should be 'port'");
-      Assert (Aclida.CLI.Arguments.Get_Short_Name (Port_Opt) = 'p',
-              "Short name should be 'p'");
+      Assert (not Port_Args.Has_Value (Port_Opt), "Option without default should have no value");
+      Assert (Port_Args.Value_Count (Port_Opt) = 0, "Value count should be 0");
+      Assert (Aclida.CLI.Arguments.Get_Name (Port_Opt) = To_String_Type ("port"), "Name should be 'port'");
+      Assert (Aclida.CLI.Arguments.Get_Short_Name (Port_Opt) = 'p', "Short name should be 'p'");
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name   => To_String_Type ("port"),
-         Short_Name  => 'p',
-         Description => To_String_Type ("Server port number"),
-         Default     => 8080);
+      Port_Opt : Port_Args.Argument_Access :=
+        Port_Args.Create_Option
+          (Long_Name   => To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => To_String_Type ("Server port number"),
+           Default     => 8080);
    begin
-      Assert (Port_Args.Has_Value (Port_Opt),
-              "Option with default should have a value");
-      Assert (Port_Args.Value_Count (Port_Opt) = 1,
-              "Value count should be 1");
-      Assert (Port_Args.Get_Value (Port_Opt) = 8080,
-              "Default value should be 8080");
+      Assert (Port_Args.Has_Value (Port_Opt), "Option with default should have a value");
+      Assert (Port_Args.Value_Count (Port_Opt) = 1, "Value count should be 1");
+      Assert (Port_Args.Get_Value (Port_Opt) = 8080, "Default value should be 8080");
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Port (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
-      Assert (Port_Args.Has_Value (Port_Opt),
-              "Should have a value after successful parse");
-      Assert (Port_Args.Get_Value (Port_Opt) = 443,
-              "Parsed value should be 443");
+      Assert (Port_Args.Has_Value (Port_Opt), "Should have a value after successful parse");
+      Assert (Port_Args.Get_Value (Port_Opt) = 443, "Parsed value should be 443");
    end Test_Parse_Valid_Port;
 
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -135,14 +119,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing '70000' should fail (out of range)");
+      Assert (Parse_Failed, "Parsing '70000' should fail (out of range)");
    end Test_Parse_Invalid_Port_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -151,40 +133,32 @@ package body Aclida_Types_Constrained_Integers_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing 'abc' should fail (not a number)");
+      Assert (Parse_Failed, "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Port_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
 
-      Assert (Port_Args.Value_Count (Port_Opt) = 3,
-              "Should have 3 values");
-      Assert (Port_Args.Get_Value_At (Port_Opt, 1) = 80,
-              "First value should be 80");
-      Assert (Port_Args.Get_Value_At (Port_Opt, 2) = 443,
-              "Second value should be 443");
-      Assert (Port_Args.Get_Value_At (Port_Opt, 3) = 8080,
-              "Third value should be 8080");
+      Assert (Port_Args.Value_Count (Port_Opt) = 3, "Should have 3 values");
+      Assert (Port_Args.Get_Value_At (Port_Opt, 1) = 80, "First value should be 80");
+      Assert (Port_Args.Get_Value_At (Port_Opt, 2) = 443, "Second value should be 443");
+      Assert (Port_Args.Get_Value_At (Port_Opt, 3) = 8080, "Third value should be 8080");
    end Test_Multiple_Values;
 
    procedure Test_Reset_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"),
-         Default   => 8080);
+      Port_Opt : Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Should have default value");
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       --  After reset, typed values are cleared but defaults remain accessible
-      Assert (Port_Args.Has_Value (Port_Opt),
-              "Should still have default value after reset");
+      Assert (Port_Args.Has_Value (Port_Opt), "Should still have default value after reset");
    end Test_Reset_Values;
 
    ---------------------------------------------------------------------------
@@ -211,14 +185,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access,
-                        "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access,
-                        "Custom validator rejects invalid value");
-      Register_Routine (T, Test_Multiple_Validators'Access,
-                        "Multiple validators applied in order");
-      Register_Routine (T, Test_Type_Validator'Access,
-                        "Type-level validator");
+      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
+      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
+      Register_Routine (T, Test_Multiple_Validators'Access, "Multiple validators applied in order");
+      Register_Routine (T, Test_Type_Validator'Access, "Type-level validator");
    end Register_Tests;
 
    --  Custom validator: Port must be >= 1024 (non-privileged)
@@ -241,20 +211,17 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8443"));
       Aclida.CLI.Arguments.Validate (Port_Opt);
-      Assert (Port_Args.Get_Value (Port_Opt) = 8443,
-              "Value should be 8443");
+      Assert (Port_Args.Get_Value (Port_Opt) = 8443, "Value should be 8443");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean := False;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
@@ -265,14 +232,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
          when Constraint_Error =>
             Validation_Failed := True;
       end;
-      Assert (Validation_Failed,
-              "Port 80 should fail non-privileged validation");
+      Assert (Validation_Failed, "Port 80 should fail non-privileged validation");
    end Test_Custom_Validator_Failure;
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean;
    begin
       --  Add both validators
@@ -317,8 +282,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option
-        (Long_Name => To_String_Type ("port"));
+      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean;
    begin
       --  Set type-level validator
@@ -370,29 +334,26 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Signed_Test_Case) is
    begin
-      Register_Routine (T, Test_Negative_Values'Access,
-                        "Parse and store negative values");
-      Register_Routine (T, Test_Range_Description'Access,
-                        "Range description for signed type");
+      Register_Routine (T, Test_Negative_Values'Access, "Parse and store negative values");
+      Register_Routine (T, Test_Range_Description'Access, "Range description for signed type");
    end Register_Tests;
 
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option
-        (Long_Name   => To_String_Type ("temperature"),
-         Short_Name  => 't',
-         Description => To_String_Type ("Temperature in Celsius"));
+      Temp_Opt     : Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option
+          (Long_Name   => To_String_Type ("temperature"),
+           Short_Name  => 't',
+           Description => To_String_Type ("Temperature in Celsius"));
       Parse_Failed : Boolean;
    begin
       --  Parse negative value
       Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-20"));
-      Assert (Temp_Args.Get_Value (Temp_Opt) = -20,
-              "Value should be -20");
+      Assert (Temp_Args.Get_Value (Temp_Opt) = -20, "Value should be -20");
 
       --  Parse at lower bound
       Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-40"));
-      Assert (Temp_Args.Get_Value_At (Temp_Opt, 2) = -40,
-              "Second value should be -40");
+      Assert (Temp_Args.Get_Value_At (Temp_Opt, 2) = -40, "Second value should be -40");
 
       --  Parse below lower bound should fail
       Parse_Failed := False;
@@ -407,14 +368,13 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Desc : constant String_Type := Temp_Args.Range_Description;
+      Desc     : constant String_Type := Temp_Args.Range_Description;
       Desc_Str : constant String := To_Latin_1 (Desc);
    begin
       --  Should contain both bounds
       Assert (Desc_Str'Length > 0, "Range description should not be empty");
       --  The exact format is "-40 .. 85"
-      Assert (Desc_Str = "-40 .. 85",
-              "Temperature range should be '-40 .. 85', got '" & Desc_Str & "'");
+      Assert (Desc_Str = "-40 .. 85", "Temperature range should be '-40 .. 85', got '" & Desc_Str & "'");
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------
@@ -438,26 +398,23 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Argument_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Argument'Access,
-                        "Create positional argument");
+      Register_Routine (T, Test_Create_Argument'Access, "Create positional argument");
    end Register_Tests;
 
    procedure Test_Create_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pct_Arg : Percent_Args.Argument_Access := Percent_Args.Create_Argument
-        (Name        => To_String_Type ("quality"),
-         Description => To_String_Type ("Quality percentage (0-100)"));
+      Pct_Arg : Percent_Args.Argument_Access :=
+        Percent_Args.Create_Argument
+          (Name => To_String_Type ("quality"), Description => To_String_Type ("Quality percentage (0-100)"));
    begin
-      Assert (Aclida.CLI.Arguments.Get_Name (Pct_Arg) = To_String_Type ("quality"),
-              "Name should be 'quality'");
+      Assert (Aclida.CLI.Arguments.Get_Name (Pct_Arg) = To_String_Type ("quality"), "Name should be 'quality'");
    end Test_Create_Argument;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new Port_Test_Case);
       Result.Add_Test (new Validator_Test_Case);

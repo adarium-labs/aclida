@@ -61,23 +61,24 @@ procedure Git_Like_App is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("mygit"),
-      Description => To_String_Type ("A git-like version control tool"),
-      Handler     => Handler.Handle_Root'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("mygit"),
+        Description => To_String_Type ("A git-like version control tool"),
+        Handler     => Handler.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
    --  Top-Level Subcommands
    ---------------------------------------------------------------------------
 
-   Status_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("status", "Show the working tree status");
+   Status_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("status", "Show the working tree status");
 
-   Commit_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("commit", "Record changes to the repository");
+   Commit_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("commit", "Record changes to the repository");
 
-   Branch_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("branch", "List, create, or delete branches");
+   Branch_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("branch", "List, create, or delete branches");
 
    ---------------------------------------------------------------------------
    --  Command Aliases (FUNC-CMD-002, FUNC-CMD-008)
@@ -85,41 +86,44 @@ procedure Git_Like_App is
    ---------------------------------------------------------------------------
 
    --  Remote and Stash use Mode_Normal to enable nested subcommands
-   Remote_Cmd : Cmd.Command := Cmd.Make_Command
-     ("remote", "Manage set of tracked repositories");
+   Remote_Cmd : Cmd.Command :=
+     Cmd.Make_Command ("remote", "Manage set of tracked repositories");
 
-   Stash_Cmd : Cmd.Command := Cmd.Make_Command
-     ("stash", "Stash changes in a dirty working directory");
+   Stash_Cmd : Cmd.Command :=
+     Cmd.Make_Command ("stash", "Stash changes in a dirty working directory");
 
    --  Deprecated command example (like git checkout -> git switch)
-   Checkout_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("checkout", "Switch branches");
+   Checkout_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("checkout", "Switch branches");
 
    ---------------------------------------------------------------------------
    --  Nested Subcommands for Remote
    ---------------------------------------------------------------------------
 
-   Remote_Add_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("add", "Add a remote named <name> for the repository at <url>");
+   Remote_Add_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command
+       ("add", "Add a remote named <name> for the repository at <url>");
 
-   Remote_Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("remove", "Remove the remote named <name>");
+   Remote_Remove_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("remove", "Remove the remote named <name>");
 
-   Remote_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("list", "Show all configured remotes");
+   Remote_List_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("list", "Show all configured remotes");
 
    ---------------------------------------------------------------------------
    --  Nested Subcommands for Stash
    ---------------------------------------------------------------------------
 
-   Stash_Push_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("push", "Save local modifications to a new stash entry");
+   Stash_Push_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command
+       ("push", "Save local modifications to a new stash entry");
 
-   Stash_Pop_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("pop", "Remove and apply a single stashed state");
+   Stash_Pop_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command
+       ("pop", "Remove and apply a single stashed state");
 
-   Stash_List_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-     ("list", "List all stash entries");
+   Stash_List_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command ("list", "List all stash entries");
 
    ---------------------------------------------------------------------------
    --  Command IDs for nested registration
@@ -150,51 +154,63 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    --  Set long description for detailed help output
-   Root.Set_Long_Description (App, To_String_Type
-     ("A git-like version control tool demonstrating nested subcommands." &
-      ASCII.LF &
-      "This application showcases the Aclida framework's support for" &
-      ASCII.LF &
-      "multi-level command hierarchies with commands like 'remote add'" &
-      ASCII.LF & "and 'stash push'."));
+   Root.Set_Long_Description
+     (App,
+      To_String_Type
+        ("A git-like version control tool demonstrating nested subcommands."
+         & ASCII.LF
+         & "This application showcases the Aclida framework's support for"
+         & ASCII.LF
+         & "multi-level command hierarchies with commands like 'remote add'"
+         & ASCII.LF
+         & "and 'stash push'."));
 
    ---------------------------------------------------------------------------
    --  Add Global Flags to Root
    ---------------------------------------------------------------------------
-   Root.Add_Flag (App, Args.New_Flag
-     (Long_Name   => To_String_Type ("verbose"),
-      Short_Name  => 'v',
-      Description => To_String_Type ("Be more verbose")));
+   Root.Add_Flag
+     (App,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => To_String_Type ("Be more verbose")));
 
    ---------------------------------------------------------------------------
    --  Configure Status Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option (Status_Cmd, Par.Def_Flag
-     ('s', "short", "Give output in short format"));
-   Cmd.Add_Option (Status_Cmd, Par.Def_Flag
-     ('b', "branch", "Show branch information"));
+   Cmd.Add_Option
+     (Status_Cmd, Par.Def_Flag ('s', "short", "Give output in short format"));
+   Cmd.Add_Option
+     (Status_Cmd, Par.Def_Flag ('b', "branch", "Show branch information"));
    Root.Add_Subcommand (App, Status_Cmd, Handler.Handle_Status'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Commit Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option (Commit_Cmd, Par.Def_Option
-     ('m', "message", True, "Use the given message as the commit message"));
-   Cmd.Add_Option (Commit_Cmd, Par.Def_Flag
-     ('a', "all", "Automatically stage modified and deleted files"));
-   Cmd.Add_Option (Commit_Cmd, Par.Def_Long_Option
-     ("amend", False, "Amend the previous commit"));
+   Cmd.Add_Option
+     (Commit_Cmd,
+      Par.Def_Option
+        ('m', "message", True, "Use the given message as the commit message"));
+   Cmd.Add_Option
+     (Commit_Cmd,
+      Par.Def_Flag
+        ('a', "all", "Automatically stage modified and deleted files"));
+   Cmd.Add_Option
+     (Commit_Cmd,
+      Par.Def_Long_Option ("amend", False, "Amend the previous commit"));
    Root.Add_Subcommand (App, Commit_Cmd, Handler.Handle_Commit'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Branch Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option (Branch_Cmd, Par.Def_Flag
-     ('a', "all", "List both remote and local branches"));
-   Cmd.Add_Option (Branch_Cmd, Par.Def_Flag
-     ('d', "delete", "Delete a branch"));
-   Cmd.Add_Option (Branch_Cmd, Par.Def_Flag
-     ('r', "remote", "List remote-tracking branches"));
+   Cmd.Add_Option
+     (Branch_Cmd,
+      Par.Def_Flag ('a', "all", "List both remote and local branches"));
+   Cmd.Add_Option
+     (Branch_Cmd, Par.Def_Flag ('d', "delete", "Delete a branch"));
+   Cmd.Add_Option
+     (Branch_Cmd,
+      Par.Def_Flag ('r', "remote", "List remote-tracking branches"));
    Root.Add_Subcommand (App, Branch_Cmd, Handler.Handle_Branch'Access);
 
    ---------------------------------------------------------------------------
@@ -207,56 +223,59 @@ begin
    ---------------------------------------------------------------------------
    --  Configure Remote Command with Nested Subcommands
    ---------------------------------------------------------------------------
-   Cmd.Set_Long_Description (Remote_Cmd,
-     "Manage the set of remote repositories whose branches you track." &
-     ASCII.LF &
-     "You can add, remove, and list remote repositories. When invoked" &
-     ASCII.LF &
-     "without a subcommand, displays a list of existing remotes.");
-   Cmd.Add_Option (Remote_Cmd, Par.Def_Flag
-     ('v', "verbose", "Show remote URL after name"));
+   Cmd.Set_Long_Description
+     (Remote_Cmd,
+      "Manage the set of remote repositories whose branches you track."
+      & ASCII.LF
+      & "You can add, remove, and list remote repositories. When invoked"
+      & ASCII.LF
+      & "without a subcommand, displays a list of existing remotes.");
+   Cmd.Add_Option
+     (Remote_Cmd, Par.Def_Flag ('v', "verbose", "Show remote URL after name"));
 
    --  Add remote to root and get its ID for nesting
-   Root.Add_Subcommand (App, Remote_Cmd, Remote_Id,
-                        Handler.Handle_Remote'Access);
+   Root.Add_Subcommand
+     (App, Remote_Cmd, Remote_Id, Handler.Handle_Remote'Access);
 
    --  Add nested subcommands to remote
-   Root.Add_Subcommand (App, Remote_Id, Remote_Add_Cmd,
-                        Handler.Handle_Remote_Add'Access);
-   Root.Add_Subcommand (App, Remote_Id, Remote_Remove_Cmd,
-                        Handler.Handle_Remote_Remove'Access);
+   Root.Add_Subcommand
+     (App, Remote_Id, Remote_Add_Cmd, Handler.Handle_Remote_Add'Access);
+   Root.Add_Subcommand
+     (App, Remote_Id, Remote_Remove_Cmd, Handler.Handle_Remote_Remove'Access);
 
-   Cmd.Add_Option (Remote_List_Cmd, Par.Def_Flag
-     ('v', "verbose", "Show remote URLs"));
-   Root.Add_Subcommand (App, Remote_Id, Remote_List_Cmd,
-                        Handler.Handle_Remote_List'Access);
+   Cmd.Add_Option
+     (Remote_List_Cmd, Par.Def_Flag ('v', "verbose", "Show remote URLs"));
+   Root.Add_Subcommand
+     (App, Remote_Id, Remote_List_Cmd, Handler.Handle_Remote_List'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Stash Command with Nested Subcommands
    ---------------------------------------------------------------------------
-   Cmd.Set_Long_Description (Stash_Cmd,
-     "Stash the changes in a dirty working directory away." & ASCII.LF &
-     "Use 'stash push' to save your local modifications to a new stash" &
-     ASCII.LF &
-     "entry and roll them back. Use 'stash pop' to restore them.");
+   Cmd.Set_Long_Description
+     (Stash_Cmd,
+      "Stash the changes in a dirty working directory away."
+      & ASCII.LF
+      & "Use 'stash push' to save your local modifications to a new stash"
+      & ASCII.LF
+      & "entry and roll them back. Use 'stash pop' to restore them.");
 
    --  Add stash to root and get its ID for nesting
-   Root.Add_Subcommand (App, Stash_Cmd, Stash_Id,
-                        Handler.Handle_Stash'Access);
+   Root.Add_Subcommand (App, Stash_Cmd, Stash_Id, Handler.Handle_Stash'Access);
 
    --  Add nested subcommands to stash
-   Cmd.Add_Option (Stash_Push_Cmd, Par.Def_Option
-     ('m', "message", True, "Stash message"));
-   Cmd.Add_Option (Stash_Push_Cmd, Par.Def_Flag
-     ('k', "keep-index", "Keep changes in the index"));
-   Root.Add_Subcommand (App, Stash_Id, Stash_Push_Cmd,
-                        Handler.Handle_Stash_Push'Access);
+   Cmd.Add_Option
+     (Stash_Push_Cmd, Par.Def_Option ('m', "message", True, "Stash message"));
+   Cmd.Add_Option
+     (Stash_Push_Cmd,
+      Par.Def_Flag ('k', "keep-index", "Keep changes in the index"));
+   Root.Add_Subcommand
+     (App, Stash_Id, Stash_Push_Cmd, Handler.Handle_Stash_Push'Access);
 
-   Root.Add_Subcommand (App, Stash_Id, Stash_Pop_Cmd,
-                        Handler.Handle_Stash_Pop'Access);
+   Root.Add_Subcommand
+     (App, Stash_Id, Stash_Pop_Cmd, Handler.Handle_Stash_Pop'Access);
 
-   Root.Add_Subcommand (App, Stash_Id, Stash_List_Cmd,
-                        Handler.Handle_Stash_List'Access);
+   Root.Add_Subcommand
+     (App, Stash_Id, Stash_List_Cmd, Handler.Handle_Stash_List'Access);
 
    ---------------------------------------------------------------------------
    --  Run Application

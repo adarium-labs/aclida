@@ -11,7 +11,7 @@ package body Hello_World_Handler is
 
    package IO renames Ada.Text_IO;
 
-   procedure Handle_Greet (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_Greet (Context : in out Ctx.Execution_Context) is
    begin
       --  Check if a name argument was provided
       if Ctx.Argument_Count (Context) >= 1 then

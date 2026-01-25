@@ -39,11 +39,14 @@ procedure Help_Demo is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("help_demo"),
-      Description => To_String_Type ("Demonstrates the Aclida CLI help " &
-                                     "system with automatic help generation"),
-      Handler     => Handler.Handle_Demo'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("help_demo"),
+        Description =>
+          To_String_Type
+            ("Demonstrates the Aclida CLI help "
+             & "system with automatic help generation"),
+        Handler     => Handler.Handle_Demo'Access);
 
    Exit_Status : Root.Exit_Code;
 
@@ -62,29 +65,39 @@ begin
    ---------------------------------------------------------------------------
 
    --  Format option for help output format
-   Root.Add_Option (App, Args.New_Option
-     (Long_Name   => To_String_Type ("format"),
-      Short_Name  => 'f',
-      Description => To_String_Type
-        ("Help output format: terminal, markdown, man, color")));
+   Root.Add_Option
+     (App,
+      Args.New_Option
+        (Long_Name   => To_String_Type ("format"),
+         Short_Name  => 'f',
+         Description =>
+           To_String_Type
+             ("Help output format: terminal, markdown, man, color")));
 
    --  Input file option
-   Root.Add_Option (App, Args.New_Option
-     (Long_Name   => To_String_Type ("input"),
-      Short_Name  => 'i',
-      Description => To_String_Type ("Input file path to process")));
+   Root.Add_Option
+     (App,
+      Args.New_Option
+        (Long_Name   => To_String_Type ("input"),
+         Short_Name  => 'i',
+         Description => To_String_Type ("Input file path to process")));
 
    --  Output file option
-   Root.Add_Option (App, Args.New_Option
-     (Long_Name   => To_String_Type ("output"),
-      Short_Name  => 'o',
-      Description => To_String_Type ("Output file path (default: stdout)")));
+   Root.Add_Option
+     (App,
+      Args.New_Option
+        (Long_Name   => To_String_Type ("output"),
+         Short_Name  => 'o',
+         Description =>
+           To_String_Type ("Output file path (default: stdout)")));
 
    --  Verbose flag
-   Root.Add_Flag (App, Args.New_Flag
-     (Long_Name   => To_String_Type ("verbose"),
-      Short_Name  => 'v',
-      Description => To_String_Type ("Enable verbose output")));
+   Root.Add_Flag
+     (App,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => To_String_Type ("Enable verbose output")));
 
    ---------------------------------------------------------------------------
    --  Run Application

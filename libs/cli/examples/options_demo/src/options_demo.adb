@@ -53,10 +53,12 @@ procedure Options_Demo is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("options_demo"),
-      Description => To_String_Type ("Demonstrates typed options with validation"),
-      Handler     => Handler.Handle_Options'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("options_demo"),
+        Description =>
+          To_String_Type ("Demonstrates typed options with validation"),
+        Handler     => Handler.Handle_Options'Access);
 
    Exit_Status : Root.Exit_Code;
 

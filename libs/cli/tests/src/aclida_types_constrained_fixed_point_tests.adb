@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;    use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
@@ -57,69 +57,58 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Currency_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access,
-                        "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access,
-                        "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Currency'Access,
-                        "Parse valid currency");
-      Register_Routine (T, Test_Parse_Invalid_Currency_Out_Of_Range'Access,
-                        "Parse out of range currency");
-      Register_Routine (T, Test_Parse_Invalid_Currency_Not_Number'Access,
-                        "Parse non-numeric currency");
-      Register_Routine (T, Test_Multiple_Values'Access,
-                        "Store and retrieve multiple values");
+      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
+      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
+      Register_Routine (T, Test_Parse_Valid_Currency'Access, "Parse valid currency");
+      Register_Routine (T, Test_Parse_Invalid_Currency_Out_Of_Range'Access, "Parse out of range currency");
+      Register_Routine (T, Test_Parse_Invalid_Currency_Not_Number'Access, "Parse non-numeric currency");
+      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name   => To_String_Type ("amount"),
-         Short_Name  => 'a',
-         Description => To_String_Type ("Transaction amount"));
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option
+          (Long_Name   => To_String_Type ("amount"),
+           Short_Name  => 'a',
+           Description => To_String_Type ("Transaction amount"));
    begin
-      Assert (not Currency_Args.Has_Value (Amount_Opt),
-              "Option without default should have no value");
-      Assert (Currency_Args.Value_Count (Amount_Opt) = 0,
-              "Value count should be 0");
-      Assert (Aclida.CLI.Arguments.Get_Name (Amount_Opt) = To_String_Type ("amount"),
-              "Name should be 'amount'");
-      Assert (Aclida.CLI.Arguments.Get_Short_Name (Amount_Opt) = 'a',
-              "Short name should be 'a'");
+      Assert (not Currency_Args.Has_Value (Amount_Opt), "Option without default should have no value");
+      Assert (Currency_Args.Value_Count (Amount_Opt) = 0, "Value count should be 0");
+      Assert (Aclida.CLI.Arguments.Get_Name (Amount_Opt) = To_String_Type ("amount"), "Name should be 'amount'");
+      Assert (Aclida.CLI.Arguments.Get_Short_Name (Amount_Opt) = 'a', "Short name should be 'a'");
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name   => To_String_Type ("amount"),
-         Short_Name  => 'a',
-         Description => To_String_Type ("Transaction amount"),
-         Default     => 100.00);
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option
+          (Long_Name   => To_String_Type ("amount"),
+           Short_Name  => 'a',
+           Description => To_String_Type ("Transaction amount"),
+           Default     => 100.00);
    begin
-      Assert (Currency_Args.Has_Value (Amount_Opt),
-              "Option with default should have a value");
-      Assert (Currency_Args.Value_Count (Amount_Opt) = 1,
-              "Value count should be 1");
-      Assert (Currency_Args.Get_Value (Amount_Opt) = 100.00,
-              "Default value should be 100.00");
+      Assert (Currency_Args.Has_Value (Amount_Opt), "Option with default should have a value");
+      Assert (Currency_Args.Value_Count (Amount_Opt) = 1, "Value count should be 1");
+      Assert (Currency_Args.Get_Value (Amount_Opt) = 100.00, "Default value should be 100.00");
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Currency (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("99.99"));
-      Assert (Currency_Args.Has_Value (Amount_Opt),
-              "Should have a value after successful parse");
-      Assert (abs (Long_Float (Currency_Args.Get_Value (Amount_Opt)) - 99.99) < 0.02,
-              "Parsed value should be approximately 99.99");
+      Assert (Currency_Args.Has_Value (Amount_Opt), "Should have a value after successful parse");
+      Assert
+        (abs (Long_Float (Currency_Args.Get_Value (Amount_Opt)) - 99.99) < 0.02,
+         "Parsed value should be approximately 99.99");
    end Test_Parse_Valid_Currency;
 
    procedure Test_Parse_Invalid_Currency_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt   : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
       Parse_Failed : Boolean := False;
    begin
       --  Exceeds maximum
@@ -129,8 +118,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing '2000000.00' should fail (out of range)");
+      Assert (Parse_Failed, "Parsing '2000000.00' should fail (out of range)");
 
       --  Negative (below minimum)
       Parse_Failed := False;
@@ -140,14 +128,13 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing '-50.00' should fail (negative)");
+      Assert (Parse_Failed, "Parsing '-50.00' should fail (negative)");
    end Test_Parse_Invalid_Currency_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Currency_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt   : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -156,27 +143,26 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing 'abc' should fail (not a number)");
+      Assert (Parse_Failed, "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Currency_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("10.50"));
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("25.00"));
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("99.99"));
 
-      Assert (Currency_Args.Value_Count (Amount_Opt) = 3,
-              "Should have 3 values");
-      Assert (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 1)) - 10.50) < 0.02,
-              "First value should be approximately 10.50");
-      Assert (Currency_Args.Get_Value_At (Amount_Opt, 2) = 25.00,
-              "Second value should be 25.00");
-      Assert (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 3)) - 99.99) < 0.02,
-              "Third value should be approximately 99.99");
+      Assert (Currency_Args.Value_Count (Amount_Opt) = 3, "Should have 3 values");
+      Assert
+        (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 1)) - 10.50) < 0.02,
+         "First value should be approximately 10.50");
+      Assert (Currency_Args.Get_Value_At (Amount_Opt, 2) = 25.00, "Second value should be 25.00");
+      Assert
+        (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 3)) - 99.99) < 0.02,
+         "Third value should be approximately 99.99");
    end Test_Multiple_Values;
 
    ---------------------------------------------------------------------------
@@ -201,10 +187,8 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access,
-                        "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access,
-                        "Custom validator rejects invalid value");
+      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
+      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
    end Register_Tests;
 
    --  Custom validator: Currency must be >= 1.00 (minimum transaction)
@@ -218,20 +202,19 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("5.00"));
       Aclida.CLI.Arguments.Validate (Amount_Opt);
-      Assert (Currency_Args.Get_Value (Amount_Opt) = 5.00,
-              "Value should be 5.00");
+      Assert (Currency_Args.Get_Value (Amount_Opt) = 5.00, "Value should be 5.00");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access := Currency_Args.Create_Option
-        (Long_Name => To_String_Type ("amount"));
+      Amount_Opt        : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
       Validation_Failed : Boolean := False;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
@@ -242,8 +225,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Validation_Failed := True;
       end;
-      Assert (Validation_Failed,
-              "Amount 0.50 should fail min transaction validation");
+      Assert (Validation_Failed, "Amount 0.50 should fail min transaction validation");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
@@ -268,22 +250,19 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Duration_Test_Case) is
    begin
-      Register_Routine (T, Test_Duration_Range'Access,
-                        "Duration range validation");
-      Register_Routine (T, Test_Range_Description'Access,
-                        "Range description for duration");
+      Register_Routine (T, Test_Duration_Range'Access, "Duration range validation");
+      Register_Routine (T, Test_Range_Description'Access, "Range description for duration");
    end Register_Tests;
 
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Dur_Opt : Duration_Args.Argument_Access := Duration_Args.Create_Option
-        (Long_Name => To_String_Type ("duration"));
+      Dur_Opt      : Duration_Args.Argument_Access :=
+        Duration_Args.Create_Option (Long_Name => To_String_Type ("duration"));
       Parse_Failed : Boolean;
    begin
       --  Valid duration
       Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("3600.5"));
-      Assert (Duration_Args.Has_Value (Dur_Opt),
-              "Parsing '3600.5' should succeed (1 hour in seconds)");
+      Assert (Duration_Args.Has_Value (Dur_Opt), "Parsing '3600.5' should succeed (1 hour in seconds)");
 
       --  At boundaries
       Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("0.0"));
@@ -298,8 +277,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing '100000.0' should fail (exceeds 24 hours)");
+      Assert (Parse_Failed, "Parsing '100000.0' should fail (exceeds 24 hours)");
 
       Parse_Failed := False;
       begin
@@ -308,8 +286,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          when Constraint_Error =>
             Parse_Failed := True;
       end;
-      Assert (Parse_Failed,
-              "Parsing '-1.0' should fail (negative)");
+      Assert (Parse_Failed, "Parsing '-1.0' should fail (negative)");
    end Test_Duration_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -323,8 +300,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       Result.Add_Test (new Currency_Test_Case);
       Result.Add_Test (new Validator_Test_Case);

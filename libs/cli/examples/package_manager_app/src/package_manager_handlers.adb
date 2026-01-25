@@ -19,24 +19,30 @@ package body Package_Manager_Handlers is
    end record;
 
    Packages : constant array (1 .. 6) of Package_Info :=
-     [1 => (new String'("aunit"),
-            new String'("26.0.0"),
-            new String'("Ada unit testing framework")),
-      2 => (new String'("gnatcoll"),
-            new String'("24.0.0"),
-            new String'("GNAT component collection")),
-      3 => (new String'("json-ada"),
-            new String'("0.1.0"),
-            new String'("JSON parser for Ada")),
-      4 => (new String'("spark_unbound"),
-            new String'("0.2.1"),
-            new String'("SPARK-compatible unbounded containers")),
-      5 => (new String'("vaton"),
-            new String'("0.1.0"),
-            new String'("Variant type library")),
-      6 => (new String'("xmlada"),
-            new String'("24.0.0"),
-            new String'("XML/Ada parsing library"))];
+     [1 =>
+        (new String'("aunit"),
+         new String'("26.0.0"),
+         new String'("Ada unit testing framework")),
+      2 =>
+        (new String'("gnatcoll"),
+         new String'("24.0.0"),
+         new String'("GNAT component collection")),
+      3 =>
+        (new String'("json-ada"),
+         new String'("0.1.0"),
+         new String'("JSON parser for Ada")),
+      4 =>
+        (new String'("spark_unbound"),
+         new String'("0.2.1"),
+         new String'("SPARK-compatible unbounded containers")),
+      5 =>
+        (new String'("vaton"),
+         new String'("0.1.0"),
+         new String'("Variant type library")),
+      6 =>
+        (new String'("xmlada"),
+         new String'("24.0.0"),
+         new String'("XML/Ada parsing library"))];
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -56,10 +62,10 @@ package body Package_Manager_Handlers is
       IO.Put_Line ("Run 'pkg <command> --help' for command help.");
    end Handle_Root;
 
-   procedure Handle_Install (Context : in Out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
-      Quiet   : constant Boolean := Ctx.Get_Flag (Context, "quiet");
-      Version : constant String :=
+   procedure Handle_Install (Context : in out Ctx.Execution_Context) is
+      Verbose   : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+      Quiet     : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+      Version   : constant String :=
         Ctx.Get_Option_Or (Context, "version", "");
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
@@ -74,8 +80,7 @@ package body Package_Manager_Handlers is
          Pkg_Result : constant Ctx.Argument_Result :=
            Ctx.Get_Argument (Context, 1);
          Pkg_Name   : constant String :=
-           (if Ctx.Has_Value (Pkg_Result)
-            then Ctx.Get_Value (Pkg_Result)
+           (if Ctx.Has_Value (Pkg_Result) then Ctx.Get_Value (Pkg_Result)
             else "");
       begin
          if Pkg_Name = "" then
@@ -101,7 +106,7 @@ package body Package_Manager_Handlers is
       end;
    end Handle_Install;
 
-   procedure Handle_Remove (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_Remove (Context : in out Ctx.Execution_Context) is
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
       if Arg_Count = 0 then
@@ -115,8 +120,7 @@ package body Package_Manager_Handlers is
          Pkg_Result : constant Ctx.Argument_Result :=
            Ctx.Get_Argument (Context, 1);
          Pkg_Name   : constant String :=
-           (if Ctx.Has_Value (Pkg_Result)
-            then Ctx.Get_Value (Pkg_Result)
+           (if Ctx.Has_Value (Pkg_Result) then Ctx.Get_Value (Pkg_Result)
             else "");
       begin
          IO.Put_Line ("Removing " & Pkg_Name & "...");
@@ -124,10 +128,11 @@ package body Package_Manager_Handlers is
       end;
    end Handle_Remove;
 
-   procedure Handle_Search (Context : in Out Ctx.Execution_Context) is
-      Quiet    : constant Boolean := Ctx.Get_Flag (Context, "quiet");
-      Json     : constant Boolean := Ctx.Get_Flag (Context, "json");
-      Limit_S  : constant String := Ctx.Get_Option_Or (Context, "limit", "10");
+   procedure Handle_Search (Context : in out Ctx.Execution_Context) is
+      Quiet     : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+      Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
+      Limit_S   : constant String :=
+        Ctx.Get_Option_Or (Context, "limit", "10");
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
       if Arg_Count = 0 then
@@ -140,12 +145,11 @@ package body Package_Manager_Handlers is
       declare
          Query_Result : constant Ctx.Argument_Result :=
            Ctx.Get_Argument (Context, 1);
-         Query : constant String :=
-           (if Ctx.Has_Value (Query_Result)
-            then Ctx.Get_Value (Query_Result)
+         Query        : constant String :=
+           (if Ctx.Has_Value (Query_Result) then Ctx.Get_Value (Query_Result)
             else "");
-         Count : Natural := 0;
-         Limit : constant Natural := Natural'Value (Limit_S);
+         Count        : Natural := 0;
+         Limit        : constant Natural := Natural'Value (Limit_S);
       begin
          if not Quiet then
             IO.Put_Line ("Searching for '" & Query & "'...");
@@ -158,7 +162,7 @@ package body Package_Manager_Handlers is
 
          for Pkg of Packages loop
             declare
-               Name : constant String := Pkg.Name.all;
+               Name  : constant String := Pkg.Name.all;
                Match : Boolean := False;
             begin
                for J in Name'First .. Name'Last - Query'Length + 1 loop
@@ -171,11 +175,15 @@ package body Package_Manager_Handlers is
                if Match and then Count < Limit then
                   Count := Count + 1;
                   if Json then
-                     IO.Put_Line ("  {""name"": """ & Pkg.Name.all &
-                       """, ""version"": """ & Pkg.Version.all &
-                       """, ""description"": """ &
-                       Pkg.Description.all & """}" &
-                       (if Count < Limit then "," else ""));
+                     IO.Put_Line
+                       ("  {""name"": """
+                        & Pkg.Name.all
+                        & """, ""version"": """
+                        & Pkg.Version.all
+                        & """, ""description"": """
+                        & Pkg.Description.all
+                        & """}"
+                        & (if Count < Limit then "," else ""));
                   else
                      IO.Put_Line (Pkg.Name.all & " (" & Pkg.Version.all & ")");
                      IO.Put_Line ("  " & Pkg.Description.all);
@@ -193,7 +201,7 @@ package body Package_Manager_Handlers is
       end;
    end Handle_Search;
 
-   procedure Handle_List (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_List (Context : in out Ctx.Execution_Context) is
       Installed : constant Boolean := Ctx.Get_Flag (Context, "installed");
       Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
    begin
@@ -213,9 +221,13 @@ package body Package_Manager_Handlers is
             Pkg : Package_Info renames Packages (I);
          begin
             if Json then
-               IO.Put_Line ("  {""name"": """ & Pkg.Name.all &
-                 """, ""version"": """ & Pkg.Version.all & """}" &
-                 (if I < Packages'Last then "," else ""));
+               IO.Put_Line
+                 ("  {""name"": """
+                  & Pkg.Name.all
+                  & """, ""version"": """
+                  & Pkg.Version.all
+                  & """}"
+                  & (if I < Packages'Last then "," else ""));
             else
                IO.Put_Line ("  " & Pkg.Name.all & " " & Pkg.Version.all);
             end if;
@@ -227,7 +239,7 @@ package body Package_Manager_Handlers is
       end if;
    end Handle_List;
 
-   procedure Handle_Info (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_Info (Context : in out Ctx.Execution_Context) is
       Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
@@ -242,8 +254,7 @@ package body Package_Manager_Handlers is
          Pkg_Result : constant Ctx.Argument_Result :=
            Ctx.Get_Argument (Context, 1);
          Pkg_Name   : constant String :=
-           (if Ctx.Has_Value (Pkg_Result)
-            then Ctx.Get_Value (Pkg_Result)
+           (if Ctx.Has_Value (Pkg_Result) then Ctx.Get_Value (Pkg_Result)
             else "");
       begin
          for Pkg of Packages loop
@@ -252,8 +263,8 @@ package body Package_Manager_Handlers is
                   IO.Put_Line ("{");
                   IO.Put_Line ("  ""name"": """ & Pkg.Name.all & """,");
                   IO.Put_Line ("  ""version"": """ & Pkg.Version.all & """,");
-                  IO.Put_Line ("  ""description"": """ &
-                    Pkg.Description.all & """,");
+                  IO.Put_Line
+                    ("  ""description"": """ & Pkg.Description.all & """,");
                   IO.Put_Line ("  ""license"": ""Apache-2.0"",");
                   IO.Put_Line ("  ""maintainers"": [""ada@example.com""]");
                   IO.Put_Line ("}");
@@ -273,7 +284,7 @@ package body Package_Manager_Handlers is
       end;
    end Handle_Info;
 
-   procedure Handle_Update (Context : in Out Ctx.Execution_Context) is
+   procedure Handle_Update (Context : in out Ctx.Execution_Context) is
       Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
       Quiet   : constant Boolean := Ctx.Get_Flag (Context, "quiet");
    begin

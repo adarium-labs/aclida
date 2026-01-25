@@ -46,10 +46,11 @@ procedure Validation_App is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("validation_app"),
-      Description => To_String_Type ("Demonstrates typed validation"),
-      Handler     => Handler.Handle_Registration'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("validation_app"),
+        Description => To_String_Type ("Demonstrates typed validation"),
+        Handler     => Handler.Handle_Registration'Access);
 
    Exit_Status : Root.Exit_Code;
 

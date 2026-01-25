@@ -47,10 +47,11 @@ procedure Flags_Demo is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("flags_demo"),
-      Description => To_String_Type ("Demonstrates flag types and patterns"),
-      Handler     => Handler.Handle_Flags'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("flags_demo"),
+        Description => To_String_Type ("Demonstrates flag types and patterns"),
+        Handler     => Handler.Handle_Flags'Access);
 
    ---------------------------------------------------------------------------
    --  Define Custom Flags
@@ -58,30 +59,34 @@ procedure Flags_Demo is
 
    --  Negatable flag: --verbose or --no-verbose
    --  Default: negation allowed (shows as --[no-]verbose in help)
-   Verbose_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name   => To_String_Type ("verbose"),
-      Short_Name  => 'v',
-      Description => To_String_Type ("Enable verbose output"));
+   Verbose_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("verbose"),
+        Short_Name  => 'v',
+        Description => To_String_Type ("Enable verbose output"));
 
    --  Negatable flag: --debug or --no-debug
-   Debug_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name   => To_String_Type ("debug"),
-      Short_Name  => 'd',
-      Description => To_String_Type ("Enable debug mode"));
+   Debug_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("debug"),
+        Short_Name  => 'd',
+        Description => To_String_Type ("Enable debug mode"));
 
    --  Non-negatable flag: only --force (not --no-force)
-   Force_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name   => To_String_Type ("force"),
-      Short_Name  => 'f',
-      Description => To_String_Type ("Force operation without confirmation"),
-      No_Negation => True);
+   Force_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("force"),
+        Short_Name  => 'f',
+        Description => To_String_Type ("Force operation without confirmation"),
+        No_Negation => True);
 
    --  Flag with hidden default value in help
-   Quiet_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name          => To_String_Type ("quiet"),
-      Short_Name         => 'q',
-      Description        => To_String_Type ("Suppress non-essential output"),
-      Hide_Default_Value => True);
+   Quiet_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name          => To_String_Type ("quiet"),
+        Short_Name         => 'q',
+        Description        => To_String_Type ("Suppress non-essential output"),
+        Hide_Default_Value => True);
 
    Exit_Status : Root.Exit_Code;
 

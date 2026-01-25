@@ -28,37 +28,36 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Assert token at index has expected kind and value
    procedure Assert_Token
-     (Tokens        : Tok.Token_Vector;
-      Index         : Positive;
-      Expected_Kind : Tok.Token_Kind;
+     (Tokens         : Tok.Token_Vector;
+      Index          : Positive;
+      Expected_Kind  : Tok.Token_Kind;
       Expected_Value : String;
-      Message       : String := "")
+      Message        : String := "")
    is
       T : Tok.Token;
    begin
-      Assert (Index <= Natural (Tok.Length (Tokens)),
-              Message & ": Token index out of range");
+      Assert (Index <= Natural (Tok.Length (Tokens)), Message & ": Token index out of range");
       T := Tok.Element (Tokens, Index);
-      Assert (T.Kind = Expected_Kind,
-              Message & ": Expected kind " & Tok.Token_Kind'Image (Expected_Kind)
-              & " but got " & Tok.Token_Kind'Image (T.Kind));
-      Assert (Tok.Get_Value (T) = Expected_Value,
-              Message & ": Expected value '" & Expected_Value
-              & "' but got '" & Tok.Get_Value (T) & "'");
+      Assert
+        (T.Kind = Expected_Kind,
+         Message
+         & ": Expected kind "
+         & Tok.Token_Kind'Image (Expected_Kind)
+         & " but got "
+         & Tok.Token_Kind'Image (T.Kind));
+      Assert
+        (Tok.Get_Value (T) = Expected_Value,
+         Message & ": Expected value '" & Expected_Value & "' but got '" & Tok.Get_Value (T) & "'");
    end Assert_Token;
 
    --  Assert token count (excluding End_Of_Input)
-   procedure Assert_Token_Count
-     (Tokens   : Tok.Token_Vector;
-      Expected : Natural;
-      Message  : String := "")
-   is
+   procedure Assert_Token_Count (Tokens : Tok.Token_Vector; Expected : Natural; Message : String := "") is
       Actual : constant Natural := Natural (Tok.Length (Tokens));
    begin
       --  Expected + 1 for End_Of_Input
-      Assert (Actual = Expected + 1,
-              Message & ": Expected " & Natural'Image (Expected)
-              & " tokens but got " & Natural'Image (Actual - 1));
+      Assert
+        (Actual = Expected + 1,
+         Message & ": Expected " & Natural'Image (Expected) & " tokens but got " & Natural'Image (Actual - 1));
    end Assert_Token_Count;
 
    ---------------------------------------------------------------------------
@@ -213,8 +212,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Complex_Command_Line (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result :=
-        Tokenize ("cmd --config=app.cfg -vf file1.txt file2.txt");
+      Result : constant Tokenize_Result := Tokenize ("cmd --config=app.cfg -vf file1.txt file2.txt");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       --  cmd, --config, app.cfg, -v, -f, file1.txt, file2.txt = 7 tokens
@@ -294,8 +292,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_With_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result :=
-        Tokenize ("file1.txt file2.txt ++ --output result.txt");
+      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++ --output result.txt");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 5, "Args, separator, then options");
@@ -308,8 +305,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_Multiple (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result :=
-        Tokenize ("a b ++ c d ++ e f");
+      Result : constant Tokenize_Result := Tokenize ("a b ++ c d ++ e f");
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 8, "Multiple variadic separators");
@@ -334,9 +330,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 3, Tok.Variadic_Sep, "++", "Variadic separator at end");
    end Test_Variadic_Separator_At_End;
 
-   procedure Test_Variadic_Separator_Does_Not_Force_Positional
-     (T : in out Lexer_Test)
-   is
+   procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("++ --verbose -o output.txt");
    begin
@@ -387,8 +381,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "With escape");
       --  \n should become actual newline
-      Assert (Tok.Get_Value (Tok.Element (Result.Tokens, 1)) = "hello" & ASCII.LF & "world",
-              "Newline escape should be converted");
+      Assert
+        (Tok.Get_Value (Tok.Element (Result.Tokens, 1)) = "hello" & ASCII.LF & "world",
+         "Newline escape should be converted");
    end Test_Escaped_Characters;
 
    ---------------------------------------------------------------------------
@@ -468,13 +463,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  Test option with numeric attached value (-p1234)
-   procedure Test_Option_Aware_Numeric_Value (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_Numeric_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
       --  Define 'p' as option requiring value
-      Defs   : constant Lexer_Option_Def_Array :=
-        (1 => (Short_Name => 'p', Requires_Value => True));
+      Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-p1234");
@@ -487,13 +481,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_Numeric_Value;
 
    --  Test option with all-letter attached value (-ftext)
-   procedure Test_Option_Aware_Letter_Value (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_Letter_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
       --  Define 'f' as option requiring value
-      Defs   : constant Lexer_Option_Def_Array :=
-        (1 => (Short_Name => 'f', Requires_Value => True));
+      Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'f', Requires_Value => True));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-ftext");
@@ -506,14 +499,13 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_Letter_Value;
 
    --  Test flag followed by option with value (-vp1234)
-   procedure Test_Option_Aware_Flag_Then_Option (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_Flag_Then_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
       --  Define 'v' as flag, 'p' as option requiring value
       Defs   : constant Lexer_Option_Def_Array :=
-        ((Short_Name => 'v', Requires_Value => False),
-         (Short_Name => 'p', Requires_Value => True));
+        ((Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-vp1234");
@@ -527,7 +519,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_Flag_Then_Option;
 
    --  Test multiple flags followed by option with value (-abcp1234)
-   procedure Test_Option_Aware_Multi_Flag_Then_Option (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_Multi_Flag_Then_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -552,7 +544,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_Multi_Flag_Then_Option;
 
    --  Test combined flags only (-abc with all flags)
-   procedure Test_Option_Aware_All_Flags (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_All_Flags (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -574,13 +566,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_All_Flags;
 
    --  Test option that requires value but given alone (-p)
-   procedure Test_Option_Aware_Missing_Value (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_Missing_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
       --  Define 'p' as option requiring value
-      Defs   : constant Lexer_Option_Def_Array :=
-        (1 => (Short_Name => 'p', Requires_Value => True));
+      Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-p");
@@ -593,7 +584,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Option_Aware_Missing_Value;
 
    --  Test fallback to heuristic when no option defs provided
-   procedure Test_Option_Aware_No_Defs_Fallback (T : in Out Lexer_Test) is
+   procedure Test_Option_Aware_No_Defs_Fallback (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -616,7 +607,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  Test -? as valid short option (critical for help fallback)
-   procedure Test_Question_Mark_Option (T : in Out Lexer_Test) is
+   procedure Test_Question_Mark_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-?");
    begin
@@ -626,7 +617,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Question_Mark_Option;
 
    --  Test -? combined with other flags
-   procedure Test_Question_Mark_Combined (T : in Out Lexer_Test) is
+   procedure Test_Question_Mark_Combined (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-v?");
    begin
@@ -637,13 +628,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Question_Mark_Combined;
 
    --  Test -? with option definitions (help flag)
-   procedure Test_Question_Mark_With_Defs (T : in Out Lexer_Test) is
+   procedure Test_Question_Mark_With_Defs (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args : Vector := Create (10);
+      Args   : Vector := Create (10);
       --  Define '?' as a flag (help)
-      Defs : constant Lexer_Option_Def_Array :=
-        (1 => (Short_Name => '?', Requires_Value => False));
+      Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => '?', Requires_Value => False));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-?");
@@ -655,7 +645,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Question_Mark_With_Defs;
 
    --  Test -@ (at sign - file list convention)
-   procedure Test_At_Sign_Option (T : in Out Lexer_Test) is
+   procedure Test_At_Sign_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-@");
    begin
@@ -665,7 +655,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_At_Sign_Option;
 
    --  Test -+ (plus - increment mode convention)
-   procedure Test_Plus_Option (T : in Out Lexer_Test) is
+   procedure Test_Plus_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-+");
    begin
@@ -675,7 +665,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Plus_Option;
 
    --  Test -# (hash - numbered output convention)
-   procedure Test_Hash_Option (T : in Out Lexer_Test) is
+   procedure Test_Hash_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-#");
    begin
@@ -685,7 +675,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Hash_Option;
 
    --  Test -! (exclamation - negate/invert convention)
-   procedure Test_Exclamation_Option (T : in Out Lexer_Test) is
+   procedure Test_Exclamation_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-!");
    begin
@@ -695,7 +685,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Exclamation_Option;
 
    --  Test -= (equals sign - valid POSIX option char)
-   procedure Test_Equals_Option (T : in Out Lexer_Test) is
+   procedure Test_Equals_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-=");
    begin
@@ -705,7 +695,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Equals_Option;
 
    --  Test combined special chars (-?@+)
-   procedure Test_Combined_Special_Chars (T : in Out Lexer_Test) is
+   procedure Test_Combined_Special_Chars (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-?@+");
    begin
@@ -717,13 +707,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Combined_Special_Chars;
 
    --  Test special char with attached value
-   procedure Test_Special_Char_With_Value (T : in Out Lexer_Test) is
+   procedure Test_Special_Char_With_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args : Vector := Create (10);
+      Args   : Vector := Create (10);
       --  Define '@' as option requiring value (file list)
-      Defs : constant Lexer_Option_Def_Array :=
-        (1 => (Short_Name => '@', Requires_Value => True));
+      Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => '@', Requires_Value => True));
       Result : Tokenize_Result;
    begin
       Append_String (Args, "-@files.txt");
@@ -740,7 +729,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  Verify -a (lowercase letter) still works
-   procedure Test_Regression_Lowercase_Option (T : in Out Lexer_Test) is
+   procedure Test_Regression_Lowercase_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-a");
    begin
@@ -750,7 +739,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Regression_Lowercase_Option;
 
    --  Verify -Z (uppercase letter) still works
-   procedure Test_Regression_Uppercase_Option (T : in Out Lexer_Test) is
+   procedure Test_Regression_Uppercase_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-Z");
    begin
@@ -760,7 +749,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Regression_Uppercase_Option;
 
    --  Verify -9 (digit) still works per POSIX
-   procedure Test_Regression_Digit_Option (T : in Out Lexer_Test) is
+   procedure Test_Regression_Digit_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-9");
    begin
@@ -770,7 +759,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Regression_Digit_Option;
 
    --  Verify mixed alphanumeric and special (-v?h) works
-   procedure Test_Regression_Mixed_Options (T : in Out Lexer_Test) is
+   procedure Test_Regression_Mixed_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-v?h");
    begin
@@ -786,7 +775,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    --  Test that -- is NOT a short option (it's delimiter)
-   procedure Test_Double_Dash_Not_Short_Option (T : in Out Lexer_Test) is
+   procedure Test_Double_Dash_Not_Short_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("--");
    begin
@@ -796,7 +785,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Double_Dash_Not_Short_Option;
 
    --  Test -; (semicolon - prohibited per POSIX)
-   procedure Test_Semicolon_Not_Valid (T : in Out Lexer_Test) is
+   procedure Test_Semicolon_Not_Valid (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-;");
    begin
@@ -806,7 +795,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Semicolon_Not_Valid;
 
    --  Test -: (colon - prohibited per POSIX)
-   procedure Test_Colon_Not_Valid (T : in Out Lexer_Test) is
+   procedure Test_Colon_Not_Valid (T : in out Lexer_Test) is
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize ("-:");
    begin
@@ -822,205 +811,97 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    package Caller is new AUnit.Test_Caller (Lexer_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        AUnit.Test_Suites.New_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       --  Positional argument tests
-      Result.Add_Test (Caller.Create
-        ("Test_Single_Positional_Argument",
-         Test_Single_Positional_Argument'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Multiple_Positional_Arguments",
-         Test_Multiple_Positional_Arguments'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Positional_With_Special_Chars",
-         Test_Positional_With_Special_Chars'Access));
+      Result.Add_Test (Caller.Create ("Test_Single_Positional_Argument", Test_Single_Positional_Argument'Access));
+      Result.Add_Test (Caller.Create ("Test_Multiple_Positional_Arguments", Test_Multiple_Positional_Arguments'Access));
+      Result.Add_Test (Caller.Create ("Test_Positional_With_Special_Chars", Test_Positional_With_Special_Chars'Access));
 
       --  Short option tests
-      Result.Add_Test (Caller.Create
-        ("Test_Single_Short_Option",
-         Test_Single_Short_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Multiple_Short_Options",
-         Test_Multiple_Short_Options'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Combined_Short_Options",
-         Test_Combined_Short_Options'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Short_Option_With_Attached_Value",
-         Test_Short_Option_With_Attached_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Short_Option_With_Equals_Value",
-         Test_Short_Option_With_Equals_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Single_Short_Option", Test_Single_Short_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Multiple_Short_Options", Test_Multiple_Short_Options'Access));
+      Result.Add_Test (Caller.Create ("Test_Combined_Short_Options", Test_Combined_Short_Options'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Short_Option_With_Attached_Value", Test_Short_Option_With_Attached_Value'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Short_Option_With_Equals_Value", Test_Short_Option_With_Equals_Value'Access));
 
       --  Long option tests
-      Result.Add_Test (Caller.Create
-        ("Test_Single_Long_Option",
-         Test_Single_Long_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Long_Option_With_Equals_Value",
-         Test_Long_Option_With_Equals_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Long_Option_With_Empty_Value",
-         Test_Long_Option_With_Empty_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Multiple_Long_Options",
-         Test_Multiple_Long_Options'Access));
+      Result.Add_Test (Caller.Create ("Test_Single_Long_Option", Test_Single_Long_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Long_Option_With_Equals_Value", Test_Long_Option_With_Equals_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Long_Option_With_Empty_Value", Test_Long_Option_With_Empty_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Multiple_Long_Options", Test_Multiple_Long_Options'Access));
 
       --  Mixed tests
-      Result.Add_Test (Caller.Create
-        ("Test_Options_With_Positional_Args",
-         Test_Options_With_Positional_Args'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Complex_Command_Line",
-         Test_Complex_Command_Line'Access));
+      Result.Add_Test (Caller.Create ("Test_Options_With_Positional_Args", Test_Options_With_Positional_Args'Access));
+      Result.Add_Test (Caller.Create ("Test_Complex_Command_Line", Test_Complex_Command_Line'Access));
 
       --  Delimiter and stdio tests
-      Result.Add_Test (Caller.Create
-        ("Test_Delimiter_Forces_Positional",
-         Test_Delimiter_Forces_Positional'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Stdio_Marker",
-         Test_Stdio_Marker'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Options_After_Delimiter",
-         Test_Options_After_Delimiter'Access));
+      Result.Add_Test (Caller.Create ("Test_Delimiter_Forces_Positional", Test_Delimiter_Forces_Positional'Access));
+      Result.Add_Test (Caller.Create ("Test_Stdio_Marker", Test_Stdio_Marker'Access));
+      Result.Add_Test (Caller.Create ("Test_Options_After_Delimiter", Test_Options_After_Delimiter'Access));
 
       --  Variadic separator tests
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_Simple",
-         Test_Variadic_Separator_Simple'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_With_Args",
-         Test_Variadic_Separator_With_Args'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_With_Options",
-         Test_Variadic_Separator_With_Options'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_Multiple",
-         Test_Variadic_Separator_Multiple'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_At_End",
-         Test_Variadic_Separator_At_End'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Variadic_Separator_Does_Not_Force_Positional",
-         Test_Variadic_Separator_Does_Not_Force_Positional'Access));
+      Result.Add_Test (Caller.Create ("Test_Variadic_Separator_Simple", Test_Variadic_Separator_Simple'Access));
+      Result.Add_Test (Caller.Create ("Test_Variadic_Separator_With_Args", Test_Variadic_Separator_With_Args'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Variadic_Separator_With_Options", Test_Variadic_Separator_With_Options'Access));
+      Result.Add_Test (Caller.Create ("Test_Variadic_Separator_Multiple", Test_Variadic_Separator_Multiple'Access));
+      Result.Add_Test (Caller.Create ("Test_Variadic_Separator_At_End", Test_Variadic_Separator_At_End'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Test_Variadic_Separator_Does_Not_Force_Positional",
+            Test_Variadic_Separator_Does_Not_Force_Positional'Access));
 
       --  Quoted string tests
-      Result.Add_Test (Caller.Create
-        ("Test_Double_Quoted_Argument",
-         Test_Double_Quoted_Argument'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Single_Quoted_Argument",
-         Test_Single_Quoted_Argument'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Quoted_With_Spaces",
-         Test_Quoted_With_Spaces'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Escaped_Characters",
-         Test_Escaped_Characters'Access));
+      Result.Add_Test (Caller.Create ("Test_Double_Quoted_Argument", Test_Double_Quoted_Argument'Access));
+      Result.Add_Test (Caller.Create ("Test_Single_Quoted_Argument", Test_Single_Quoted_Argument'Access));
+      Result.Add_Test (Caller.Create ("Test_Quoted_With_Spaces", Test_Quoted_With_Spaces'Access));
+      Result.Add_Test (Caller.Create ("Test_Escaped_Characters", Test_Escaped_Characters'Access));
 
       --  Edge case tests
-      Result.Add_Test (Caller.Create
-        ("Test_Empty_Input",
-         Test_Empty_Input'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Whitespace_Only",
-         Test_Whitespace_Only'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Multiple_Spaces",
-         Test_Multiple_Spaces'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Long_Option_With_Hyphens",
-         Test_Long_Option_With_Hyphens'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Long_Option_With_Underscores",
-         Test_Long_Option_With_Underscores'Access));
+      Result.Add_Test (Caller.Create ("Test_Empty_Input", Test_Empty_Input'Access));
+      Result.Add_Test (Caller.Create ("Test_Whitespace_Only", Test_Whitespace_Only'Access));
+      Result.Add_Test (Caller.Create ("Test_Multiple_Spaces", Test_Multiple_Spaces'Access));
+      Result.Add_Test (Caller.Create ("Test_Long_Option_With_Hyphens", Test_Long_Option_With_Hyphens'Access));
+      Result.Add_Test (Caller.Create ("Test_Long_Option_With_Underscores", Test_Long_Option_With_Underscores'Access));
 
       --  Tokenize_Args tests
-      Result.Add_Test (Caller.Create
-        ("Test_Tokenize_Args",
-         Test_Tokenize_Args'Access));
+      Result.Add_Test (Caller.Create ("Test_Tokenize_Args", Test_Tokenize_Args'Access));
 
       --  POSIX Option-Aware Tokenization tests (Guideline 5)
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_Numeric_Value",
-         Test_Option_Aware_Numeric_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_Letter_Value",
-         Test_Option_Aware_Letter_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_Flag_Then_Option",
-         Test_Option_Aware_Flag_Then_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_Multi_Flag_Then_Option",
-         Test_Option_Aware_Multi_Flag_Then_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_All_Flags",
-         Test_Option_Aware_All_Flags'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_Missing_Value",
-         Test_Option_Aware_Missing_Value'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Option_Aware_No_Defs_Fallback",
-         Test_Option_Aware_No_Defs_Fallback'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_Numeric_Value", Test_Option_Aware_Numeric_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_Letter_Value", Test_Option_Aware_Letter_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_Flag_Then_Option", Test_Option_Aware_Flag_Then_Option'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Option_Aware_Multi_Flag_Then_Option", Test_Option_Aware_Multi_Flag_Then_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_All_Flags", Test_Option_Aware_All_Flags'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_Missing_Value", Test_Option_Aware_Missing_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Option_Aware_No_Defs_Fallback", Test_Option_Aware_No_Defs_Fallback'Access));
 
       --  POSIX Special Character Short Option tests
-      Result.Add_Test (Caller.Create
-        ("Test_Question_Mark_Option",
-         Test_Question_Mark_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Question_Mark_Combined",
-         Test_Question_Mark_Combined'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Question_Mark_With_Defs",
-         Test_Question_Mark_With_Defs'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_At_Sign_Option",
-         Test_At_Sign_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Plus_Option",
-         Test_Plus_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Hash_Option",
-         Test_Hash_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Exclamation_Option",
-         Test_Exclamation_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Equals_Option",
-         Test_Equals_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Combined_Special_Chars",
-         Test_Combined_Special_Chars'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Special_Char_With_Value",
-         Test_Special_Char_With_Value'Access));
+      Result.Add_Test (Caller.Create ("Test_Question_Mark_Option", Test_Question_Mark_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Question_Mark_Combined", Test_Question_Mark_Combined'Access));
+      Result.Add_Test (Caller.Create ("Test_Question_Mark_With_Defs", Test_Question_Mark_With_Defs'Access));
+      Result.Add_Test (Caller.Create ("Test_At_Sign_Option", Test_At_Sign_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Plus_Option", Test_Plus_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Hash_Option", Test_Hash_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Exclamation_Option", Test_Exclamation_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Equals_Option", Test_Equals_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Combined_Special_Chars", Test_Combined_Special_Chars'Access));
+      Result.Add_Test (Caller.Create ("Test_Special_Char_With_Value", Test_Special_Char_With_Value'Access));
 
       --  Regression tests for alphanumeric options
-      Result.Add_Test (Caller.Create
-        ("Test_Regression_Lowercase_Option",
-         Test_Regression_Lowercase_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Regression_Uppercase_Option",
-         Test_Regression_Uppercase_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Regression_Digit_Option",
-         Test_Regression_Digit_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Regression_Mixed_Options",
-         Test_Regression_Mixed_Options'Access));
+      Result.Add_Test (Caller.Create ("Test_Regression_Lowercase_Option", Test_Regression_Lowercase_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Regression_Uppercase_Option", Test_Regression_Uppercase_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Regression_Digit_Option", Test_Regression_Digit_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Regression_Mixed_Options", Test_Regression_Mixed_Options'Access));
 
       --  Prohibited character tests
-      Result.Add_Test (Caller.Create
-        ("Test_Double_Dash_Not_Short_Option",
-         Test_Double_Dash_Not_Short_Option'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Semicolon_Not_Valid",
-         Test_Semicolon_Not_Valid'Access));
-      Result.Add_Test (Caller.Create
-        ("Test_Colon_Not_Valid",
-         Test_Colon_Not_Valid'Access));
+      Result.Add_Test (Caller.Create ("Test_Double_Dash_Not_Short_Option", Test_Double_Dash_Not_Short_Option'Access));
+      Result.Add_Test (Caller.Create ("Test_Semicolon_Not_Valid", Test_Semicolon_Not_Valid'Access));
+      Result.Add_Test (Caller.Create ("Test_Colon_Not_Valid", Test_Colon_Not_Valid'Access));
 
       return Result;
    end Suite;

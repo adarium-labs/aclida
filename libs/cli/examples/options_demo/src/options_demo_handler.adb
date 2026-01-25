@@ -27,7 +27,8 @@ package body Options_Demo_Handler is
       Port_Value   : constant Types.Port_Number :=
         Types.Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "port"));
       Format_Value : constant Types.Output_Format :=
-        Types.Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "format"));
+        Types.Format_Options.Get_Value
+          (Ctx.Get_Argument_Ref (Context, "format"));
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
@@ -48,15 +49,18 @@ package body Options_Demo_Handler is
       case Format_Value is
          when Types.Text =>
             IO.Put_Line ("Output: Plain text format selected");
+
          when Types.Json =>
             IO.Put_Line ("Output: JSON format selected");
+
          when Types.Xml =>
             IO.Put_Line ("Output: XML format selected");
       end case;
 
       IO.New_Line;
       IO.Put_Line ("Try: options_demo --port=3000 --format=json");
-      IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
+      IO.Put_Line
+        ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");
 
    end Handle_Options;
