@@ -22,7 +22,7 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       --  Mutually exclusive: If any argument is present, all others must be absent
       --  For simplicity, we check: if ANY is present → fail if more than one present
       --  Implementation: For each arg: Present(Arg_i) → Must_Not_Have(all others)
-      --  
+      --
       --  We build a composite condition: (A and B) or (A and C) or (B and C) ... → Fail
       --  For 2 args: A and B → Fail
       --  For 3+ args: We check pairs (this is a simplified implementation)
@@ -37,7 +37,7 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       if Args'Length > 2 then
          for I in Args'First .. Args'Last - 1 loop
             for J in I + 1 .. Args'Last loop
-               if not (I = Args'First and J = Args'First + 1) then
+               if not (I = Args'First and then J = Args'First + 1) then
                   Cond := Conditions.Make_Or_Condition (
                     Cond,
                     Conditions.Make_And_Condition (
@@ -64,14 +64,60 @@ package body Aclida.CLI.Validation.Typed_Relationships is
    function Exactly_One
      (Args : Argument_Access_Array) return Typed_Rule
    is
-      --  Exactly one: Mutually exclusive AND at least one required
-      --  We combine the conditions into a single rule
-      --  Implementation: Create two separate rules (caller must add both)
-      --  For now, we just return Mutually_Exclusive
-      --  TODO: This needs a better implementation that returns both rules
+      --  Exactly one: At least one required AND mutually exclusive
+      --
+      --  Implementation:
+      --  We need to enforce two constraints:
+      --  1. At least one argument must be present
+      --  2. No more than one can be present (mutually exclusive)
+      --
+      --  We express this as: Always → (Must_Have_One AND Not-More-Than-One)
+      --
+      --  The "not more than one" is implemented as a reverse check:
+      --  If (A and B) or (A and C) or (B and C) → Fail
+
+      --  Build mutually exclusive condition (if more than one present, fail)
+      Mutual_Excl_Cond : Conditions.Condition_Interface_Ref;
    begin
-      return Mutually_Exclusive (Args);
-      --  NOTE: User must also add At_Least_One(Args) separately
+      --  Build mutual exclusion check: if any two are present → fail
+      Mutual_Excl_Cond := Conditions.Make_And_Condition (
+        Conditions.Present (Args (Args'First)),
+        Conditions.Present (Args (Args'First + 1)));
+
+      if Args'Length > 2 then
+         for I in Args'First .. Args'Last - 1 loop
+            for J in I + 1 .. Args'Last loop
+               if not (I = Args'First and then J = Args'First + 1) then
+                  Mutual_Excl_Cond := Conditions.Make_Or_Condition (
+                    Mutual_Excl_Cond,
+                    Conditions.Make_And_Condition (
+                      Conditions.Present (Args (I)),
+                      Conditions.Present (Args (J))));
+               end if;
+            end loop;
+         end loop;
+      end if;
+
+      --  Combine both requirements:
+      --  - Must_Have_One ensures at least one is present
+      --  - Mutual exclusion check ensures no more than one is present
+      --  We combine these using the "and" operator on effects
+      --
+      --  The mutual exclusion is expressed as: if (A and B) or (A and C) ... → Fail
+      --  We build this as a conditional rule, then extract its effect
+
+      declare
+         Mutual_Excl_Rule : constant Typed_Rule :=
+           Rule (Cond => Mutual_Excl_Cond, Eff => Effects.Fail);
+         Combined_Effect : constant Effects.Effect_Interface_Ref :=
+           Effects.Make_And_Effect (
+             Effects.Must_Have_One (Args),
+             Mutual_Excl_Rule.Effect);
+      begin
+         return Rule (
+           Cond => Conditions.Always,
+           Eff  => Combined_Effect);
+      end;
    end Exactly_One;
 
    function Co_Occurring

@@ -17,7 +17,7 @@
 --  Design Notes:
 --    These are the non-generic, universally applicable conditions that
 --    don't require type-specific knowledge. They work directly with
---    option instances or string names.
+--    option instances.
 --
 --    Logical operators allow composition of typed and non-typed conditions:
 --      Present(Age_Option) and Age_Constraints.Less_Than(18)

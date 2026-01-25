@@ -391,6 +391,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Format_Argument_List_Multi (T : in Out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Must_Have_To_String_Empty (T : in Out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Must_Not_Have_To_String_Single (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_Both_Success (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_Left_Success (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_Right_Success (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_Both_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Or_Effect_Get_Refs (T : in Out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Effect_Test) return AUnit.Message_String is
@@ -454,6 +460,18 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
                         "Must have To_String with empty args");
       Register_Routine (T, Test_Must_Not_Have_To_String_Single'Access,
                         "Must not have To_String with single arg");
+      Register_Routine (T, Test_Or_Effect_Both_Success'Access,
+                        "OR effect with both success");
+      Register_Routine (T, Test_Or_Effect_Left_Success'Access,
+                        "OR effect with left success only");
+      Register_Routine (T, Test_Or_Effect_Right_Success'Access,
+                        "OR effect with right success only");
+      Register_Routine (T, Test_Or_Effect_Both_Failure'Access,
+                        "OR effect with both failure");
+      Register_Routine (T, Test_Or_Effect_To_String'Access,
+                        "OR effect To_String");
+      Register_Routine (T, Test_Or_Effect_Get_Refs'Access,
+                        "OR effect Get_Referenced_Arguments");
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -795,6 +813,97 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
               Ops.To_Unbounded_String ("must not be present")) > 0,
               "To_String should contain 'must not be present'");
    end Test_Must_Not_Have_To_String_Single;
+
+   procedure Test_Or_Effect_Both_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Result : constant Val.Validation_Result :=
+        Or_Eff.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Success (Result),
+              "OR effect should succeed when both succeed");
+   end Test_Or_Effect_Both_Success;
+
+   procedure Test_Or_Effect_Left_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Result : constant Val.Validation_Result :=
+        Or_Eff.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Success (Result),
+              "OR effect should succeed when left succeeds");
+   end Test_Or_Effect_Left_Success;
+
+   procedure Test_Or_Effect_Right_Success (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Result : constant Val.Validation_Result :=
+        Or_Eff.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Success (Result),
+              "OR effect should succeed when right succeeds");
+   end Test_Or_Effect_Right_Success;
+
+   procedure Test_Or_Effect_Both_Failure (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing1_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing2_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Result : constant Val.Validation_Result :=
+        Or_Eff.Evaluate (Is_Present'Access, Get_Value'Access);
+   begin
+      Assert (Val.Single_Results.Is_Failure (Result),
+              "OR effect should fail when both fail");
+   end Test_Or_Effect_Both_Failure;
+
+   procedure Test_Or_Effect_To_String (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Str : constant String := Ops.To_String (Or_Eff.To_String);
+   begin
+      Assert (Str'Length > 0,
+              "OR effect To_String should produce output");
+      Assert (Ops.Index (Ops.To_Unbounded_String (Str),
+              Ops.To_Unbounded_String ("or")) > 0,
+              "OR effect To_String should contain 'or'");
+   end Test_Or_Effect_To_String;
+
+   procedure Test_Or_Effect_Get_Refs (T : in Out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Left : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Right : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
+      Or_Eff : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Make_Or_Effect (Left, Right);
+      Refs : constant Eff_If.String_Type_Array := Or_Eff.Get_Referenced_Arguments;
+   begin
+      Assert (Refs'Length = 2,
+              "OR effect should reference both arguments");
+   end Test_Or_Effect_Get_Refs;
 
    ---------------------------------------------------------------------------
    --  Test Case: Typed Rules

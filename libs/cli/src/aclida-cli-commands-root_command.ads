@@ -238,9 +238,9 @@ package Aclida.CLI.Commands.Root_Command is
    --        Age_Option, 18, [Args.Argument_Access(Nightclub_Flag)]));
    --
    --  **Benefits:**
-   --    - ✅ 100% typed - no strings, compile-time checking
-   --    - ✅ Auto-generated error messages
-   --    - ✅ Single unified API for all constraints
+   --    - 100% typed - no strings, compile-time checking
+   --    - Auto-generated error messages
+   --    - Single unified API for all constraints
    --
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
@@ -560,10 +560,11 @@ private
    --  Typed Rule Vector
    ---------------------------------------------------------------------------
 
-   --  Note: Using Ada.Containers.Indefinite_Vectors instead of SPARK formal
-   --  containers because Typed_Rule contains access types, which SPARK formal
-   --  containers don't support well. The Typed_Rule evaluation logic itself
-   --  can still be SPARK-proven separately.
+   --  Note: Using Ada.Containers.Indefinite_Vectors because Typed_Rule contains
+   --  access types (Condition_Interface_Ref, Effect_Interface_Ref). SPARK formal
+   --  containers (SPARK.Containers.Formal.Vectors) do not support indefinite types
+   --  or access discriminants. The Typed_Rule evaluation logic itself can still be
+   --  SPARK-proven separately in its own package.
    package Typed_Rule_Vectors is new Ada.Containers.Indefinite_Vectors
      (Index_Type   => Positive,
       Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule,
