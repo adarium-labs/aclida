@@ -8,7 +8,9 @@
 with Ada.Strings.Unbounded;
 with Aclida.CLI.Parsing.Lexer;
 
-package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
+package body Aclida.CLI.Parsing.Parser
+  with SPARK_Mode
+is
 
    use Ada.Strings.Unbounded;
    use type Tok.Token_Kind;
@@ -20,10 +22,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    function Def_Option
-     (Short          : Character;
-      Long           : String;
-      Requires_Value : Boolean := True;
-      Description    : String := "") return Option_Def
+     (Short : Character; Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
    is
    begin
       return
@@ -34,10 +33,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
    end Def_Option;
 
    function Def_Long_Option
-     (Long           : String;
-      Requires_Value : Boolean := True;
-      Description    : String := "") return Option_Def
-   is
+     (Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def is
    begin
       return
         (Short_Name     => No_Short_Option,
@@ -47,10 +43,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
    end Def_Long_Option;
 
    function Def_Short_Option
-     (Short          : Character;
-      Requires_Value : Boolean := True;
-      Description    : String := "") return Option_Def
-   is
+     (Short : Character; Requires_Value : Boolean := True; Description : String := "") return Option_Def is
    begin
       return
         (Short_Name     => Short,
@@ -59,11 +52,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
          Description    => Ops.To_Unbounded_String (Description));
    end Def_Short_Option;
 
-   function Def_Flag
-     (Short       : Character;
-      Long        : String;
-      Description : String := "") return Option_Def
-   is
+   function Def_Flag (Short : Character; Long : String; Description : String := "") return Option_Def is
    begin
       return
         (Short_Name     => Short,
@@ -74,19 +63,17 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
    function Options_Equal (Left, Right : Option_Def) return Boolean is
    begin
-      return Left.Short_Name = Right.Short_Name
-             and then Left.Long_Name = Right.Long_Name
-             and then Left.Requires_Value = Right.Requires_Value;
+      return
+        Left.Short_Name = Right.Short_Name
+        and then Left.Long_Name = Right.Long_Name
+        and then Left.Requires_Value = Right.Requires_Value;
    end Options_Equal;
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
 
-   function Next_Is_Value
-     (Tokens : Tok.Token_Vector;
-      Index  : Tok.Token_Index) return Boolean
-   is
+   function Next_Is_Value (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean is
       Next_Idx : constant Tok.Token_Index := Index + 1;
    begin
       if Next_Idx > Tok.Last_Index (Tokens) then
@@ -100,10 +87,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       end;
    end Next_Is_Value;
 
-   function Peek_Next
-     (Tokens : Tok.Token_Vector;
-      Index  : Tok.Token_Index) return Tok.Token
-   is
+   function Peek_Next (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Tok.Token is
       Next_Idx : constant Tok.Token_Index := Index + 1;
    begin
       if Next_Idx > Tok.Last_Index (Tokens) then
@@ -112,16 +96,12 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       return Tok.Element (Tokens, Next_Idx);
    end Peek_Next;
 
-   function Matches_Option
-     (Token : Tok.Token;
-      Opt   : Option_Def) return Boolean
-   is
+   function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean is
       Token_Value : constant String := Tok.Get_Value (Token);
    begin
       case Token.Kind is
          when Tok.Short_Option =>
-            return Token_Value'Length = 1
-                   and then Token_Value (Token_Value'First) = Opt.Short_Name;
+            return Token_Value'Length = 1 and then Token_Value (Token_Value'First) = Opt.Short_Name;
 
          when Tok.Long_Option =>
             return Token_Value = Ops.To_String (Opt.Long_Name);
@@ -137,8 +117,8 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
    procedure Process_Token
      (Token   : Tok.Token;
-      Context : in Out Parser_Context;
-      Tree    : in Out AST.Parse_Tree;
+      Context : in out Parser_Context;
+      Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
       Error   : out Ops.Unbounded_String)
@@ -151,8 +131,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
          case Token.Kind is
-            when Tok.Argument | Tok.Short_Option | Tok.Long_Option
-               | Tok.Option_Value =>
+            when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
                AST.Add_Argument (Tree, Token_Value);
 
             when Tok.Stdio =>
@@ -174,11 +153,9 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
                declare
-                  Value_Token : constant Tok.Token :=
-                    Peek_Next (Tokens, Context.Current_Index);
-                  Opt : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token),
-                                     Is_Long => False);
+                  Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
+                  Opt         : constant AST.Parsed_Option :=
+                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long => False);
                begin
                   AST.Add_Option (Tree, Opt);
                   --  Skip the value token (will be advanced in main loop)
@@ -186,8 +163,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
                end;
             else
                --  Flag (no value)
-               AST.Add_Flag (Tree,
-                 AST.Make_Flag (Token_Value, Is_Long => False, Present => True));
+               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True));
             end if;
 
          when Tok.Long_Option =>
@@ -195,19 +171,16 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
                declare
-                  Value_Token : constant Tok.Token :=
-                    Peek_Next (Tokens, Context.Current_Index);
-                  Opt : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token),
-                                     Is_Long => True);
+                  Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
+                  Opt         : constant AST.Parsed_Option :=
+                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long => True);
                begin
                   AST.Add_Option (Tree, Opt);
                   Context.Current_Index := Context.Current_Index + 1;
                end;
             else
                --  Flag (no value)
-               AST.Add_Flag (Tree,
-                 AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
             end if;
 
          when Tok.Option_Value =>
@@ -226,8 +199,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
          when Tok.Flag =>
             --  Explicit flag token
-            AST.Add_Flag (Tree,
-              AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+            AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
 
          when Tok.End_Of_Input =>
             Context.State := State_Done;
@@ -258,12 +230,11 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
       while Context.Current_Index <= Tok.Last_Index (Tokens)
-            and then Context.State /= State_Done
-            and then Context.State /= State_Error
+        and then Context.State /= State_Done
+        and then Context.State /= State_Error
       loop
          declare
-            Current_Token : constant Tok.Token :=
-              Tok.Element (Tokens, Context.Current_Index);
+            Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
          begin
             Process_Token
               (Token   => Current_Token,
@@ -309,10 +280,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
    --  Parse_With_Options Implementation
    ---------------------------------------------------------------------------
 
-   function Parse_With_Options
-     (Tokens  : Tok.Token_Vector;
-      Options : Option_Vector) return Parse_Result
-   is
+   function Parse_With_Options (Tokens : Tok.Token_Vector; Options : Option_Vector) return Parse_Result is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
@@ -321,9 +289,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       --  Check if token matches any defined option
       function Is_Known_Option (Token : Tok.Token) return Boolean is
       begin
-         for I in Option_Vectors.First_Index (Options) ..
-                  Option_Vectors.Last_Index (Options)
-         loop
+         for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
                return True;
             end if;
@@ -334,9 +300,7 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       --  Get option definition for token
       function Get_Option_Def (Token : Tok.Token) return Option_Def is
       begin
-         for I in Option_Vectors.First_Index (Options) ..
-                  Option_Vectors.Last_Index (Options)
-         loop
+         for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
                return Option_Vectors.Element (Options, I);
             end if;
@@ -354,51 +318,45 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
       while Context.Current_Index <= Tok.Last_Index (Tokens)
-            and then Context.State /= State_Done
-            and then Context.State /= State_Error
+        and then Context.State /= State_Done
+        and then Context.State /= State_Error
       loop
          declare
-            Current_Token : constant Tok.Token :=
-              Tok.Element (Tokens, Context.Current_Index);
+            Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
             Token_Value   : constant String := Tok.Get_Value (Current_Token);
          begin
             --  After delimiter, everything is positional
             if Context.State = State_After_Delimiter then
                case Current_Token.Kind is
-                  when Tok.Argument | Tok.Short_Option | Tok.Long_Option
-                     | Tok.Option_Value =>
+                  when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
                      AST.Add_Argument (Result.Tree, Token_Value);
+
                   when Tok.Stdio =>
                      AST.Add_Argument (Result.Tree, "-");
+
                   when Tok.End_Of_Input =>
                      Context.State := State_Done;
+
                   when others =>
                      null;
                end case;
 
-            elsif Current_Token.Kind = Tok.Short_Option
-                  or else Current_Token.Kind = Tok.Long_Option
-            then
+            elsif Current_Token.Kind = Tok.Short_Option or else Current_Token.Kind = Tok.Long_Option then
                --  Check if this is a known option
                if Is_Known_Option (Current_Token) then
                   declare
-                     Opt_Def : constant Option_Def :=
-                       Get_Option_Def (Current_Token);
-                     Is_Long : constant Boolean :=
-                       Current_Token.Kind = Tok.Long_Option;
+                     Opt_Def : constant Option_Def := Get_Option_Def (Current_Token);
+                     Is_Long : constant Boolean := Current_Token.Kind = Tok.Long_Option;
                   begin
                      if Opt_Def.Requires_Value then
                         --  Option requires value - look for it
                         --  First check for --opt=value syntax (Option_Value token)
                         if Next_Is_Value (Tokens, Context.Current_Index) then
                            declare
-                              Value_Token : constant Tok.Token :=
-                                Peek_Next (Tokens, Context.Current_Index);
+                              Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
-                              AST.Add_Option (Result.Tree,
-                                AST.Make_Option (Token_Value,
-                                                 Tok.Get_Value (Value_Token),
-                                                 Is_Long));
+                              AST.Add_Option
+                                (Result.Tree, AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         else
@@ -406,38 +364,32 @@ package body Aclida.CLI.Parsing.Parser with SPARK_Mode is
                            --  Next token must be Argument (not another option,
                            --  delimiter, variadic separator, or end of input)
                            declare
-                              Next_Tok : constant Tok.Token :=
-                                Peek_Next (Tokens, Context.Current_Index);
+                              Next_Tok : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
                               if Next_Tok.Kind = Tok.Argument then
                                  --  Consume argument as option value
-                                 AST.Add_Option (Result.Tree,
-                                   AST.Make_Option (Token_Value,
-                                                    Tok.Get_Value (Next_Tok),
-                                                    Is_Long));
+                                 AST.Add_Option
+                                   (Result.Tree, AST.Make_Option (Token_Value, Tok.Get_Value (Next_Tok), Is_Long));
                                  Context.Current_Index := Context.Current_Index + 1;
                               else
                                  --  Missing required value
                                  Result.Status := Parse_Error;
-                                 Result.Error_Message := Ops.To_Unbounded_String
-                                   ("Option '" & Token_Value & "' requires a value");
-                                 Result.Error_Position :=
-                                   Natural (Context.Current_Index);
+                                 Result.Error_Message :=
+                                   Ops.To_Unbounded_String ("Option '" & Token_Value & "' requires a value");
+                                 Result.Error_Position := Natural (Context.Current_Index);
                                  return Result;
                               end if;
                            end;
                         end if;
                      else
                         --  Flag (no value required)
-                        AST.Add_Flag (Result.Tree,
-                          AST.Make_Flag (Token_Value, Is_Long, Present => True));
+                        AST.Add_Flag (Result.Tree, AST.Make_Flag (Token_Value, Is_Long, Present => True));
                      end if;
                   end;
                else
                   --  Unknown option - report error
                   Result.Status := Parse_Error;
-                  Result.Error_Message := Ops.To_Unbounded_String
-                    ("Unknown option: " & Token_Value);
+                  Result.Error_Message := Ops.To_Unbounded_String ("Unknown option: " & Token_Value);
                   Result.Error_Position := Natural (Context.Current_Index);
                   return Result;
                end if;

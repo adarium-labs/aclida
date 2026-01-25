@@ -66,7 +66,8 @@ generic
    with function Has_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
    with function Get_Typed_Value (Arg : Aclida.CLI.Arguments.Argument_Access) return T;
 
-package Aclida.CLI.Validation.Typed_Constraints is
+package Aclida.CLI.Validation.Typed_Constraints
+is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
 
@@ -92,40 +93,27 @@ package Aclida.CLI.Validation.Typed_Constraints is
    --  @param Option_Instance The option to compare
    --  @param Value The threshold value
    --  @return A polymorphic condition that can be used in rules
-   function Make_Less_Than_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+   function Make_Less_Than_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates a "less than or equal" condition: option <= value
-   function Make_Less_Or_Equal_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+   function Make_Less_Or_Equal_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates a "greater than" condition: option > value
-   function Make_Greater_Than_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+   function Make_Greater_Than_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates a "greater than or equal" condition: option >= value
    function Make_Greater_Or_Equal_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+     (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates an "equals" condition: option = value
-   function Make_Equals_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+   function Make_Equals_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates a "not equals" condition: option /= value
-   function Make_Not_Equals_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref;
+   function Make_Not_Equals_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref;
 
    --  Creates a "in range" condition: min <= option <= max
    function Make_In_Range_Condition
-     (Option_Instance : Argument_Access;
-      Min_Value       : T;
-      Max_Value       : T) return Condition_Interface_Ref;
+     (Option_Instance : Argument_Access; Min_Value : T; Max_Value : T) return Condition_Interface_Ref;
 
    --  Creates a generic comparison condition
    --
@@ -137,9 +125,7 @@ package Aclida.CLI.Validation.Typed_Constraints is
    --  @param Value The value to compare against
    --  @return A polymorphic condition
    function Make_Comparison_Condition
-     (Option_Instance : Argument_Access;
-      Comparison      : Comparison_Kind;
-      Value           : T) return Condition_Interface_Ref;
+     (Option_Instance : Argument_Access; Comparison : Comparison_Kind; Value : T) return Condition_Interface_Ref;
 
 private
 
@@ -150,8 +136,7 @@ private
    --  Internal type that implements the Condition_Interface for typed
    --  comparisons. This type stores the option reference, comparison kind,
    --  and the typed value to compare against.
-   type Typed_Comparison_Condition is
-     new Cond_If.Condition_Interface with record
+   type Typed_Comparison_Condition is new Cond_If.Condition_Interface with record
       Option_Ref : Argument_Access;
       Comparison : Comparison_Kind;
       Value      : T;
@@ -161,23 +146,20 @@ private
    function Evaluate
      (Self       : Typed_Comparison_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Typed_Comparison_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Typed_Comparison_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Internal: Range Condition Implementation
    ---------------------------------------------------------------------------
 
    --  Internal type for range checks (min <= value <= max)
-   type Typed_Range_Condition is
-     new Cond_If.Condition_Interface with record
+   type Typed_Range_Condition is new Cond_If.Condition_Interface with record
       Option_Ref : Argument_Access;
       Min_Value  : T;
       Max_Value  : T;
@@ -187,14 +169,12 @@ private
    function Evaluate
      (Self       : Typed_Range_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Typed_Range_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Typed_Range_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type;
 
 end Aclida.CLI.Validation.Typed_Constraints;

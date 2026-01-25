@@ -44,15 +44,13 @@ package Aclida.CLI.Validation.Effect_Interface is
    --
    --  @param Argument_Name The name of the argument to check
    --  @return True if the argument was provided by the user
-   type Argument_Present_Function is
-     access function (Argument_Name : String) return Boolean;
+   type Argument_Present_Function is access function (Argument_Name : String) return Boolean;
 
    --  Gets the value of an argument as a string
    --
    --  @param Argument_Name The name of the argument
    --  @return The argument value, or empty string if not present
-   type Argument_Value_Function is
-     access function (Argument_Name : String) return String;
+   type Argument_Value_Function is access function (Argument_Name : String) return String;
 
    ---------------------------------------------------------------------------
    --  Abstract Effect Interface
@@ -86,8 +84,8 @@ package Aclida.CLI.Validation.Effect_Interface is
    function Evaluate
      (Self       : Effect_Interface;
       Is_Present : not null Argument_Present_Function;
-      Get_Value  : Argument_Value_Function := null)
-      return Aclida.CLI.Validation.Validation_Result is abstract;
+      Get_Value  : Argument_Value_Function := null) return Aclida.CLI.Validation.Validation_Result
+   is abstract;
 
    --  Generates a human-readable description of the effect.
    --
@@ -110,7 +108,6 @@ package Aclida.CLI.Validation.Effect_Interface is
    --
    --  @param Self The effect instance
    --  @return Array of argument names, or empty array for Fail effect
-   function Get_Referenced_Arguments
-     (Self : Effect_Interface) return String_Type_Array is abstract;
+   function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array is abstract;
 
 end Aclida.CLI.Validation.Effect_Interface;

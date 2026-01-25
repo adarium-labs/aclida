@@ -22,10 +22,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Internal: Apply all validators
    ---------------------------------------------------------------------------
 
-   function Apply_Validators
-     (Arg   : access Enum_Argument'Class;
-      Value : T) return Validation_Result
-   is
+   function Apply_Validators (Arg : access Enum_Argument'Class; Value : T) return Validation_Result is
    begin
       --  First apply the type-level validator if set
       if Arg.Type_Validator /= null then
@@ -41,9 +38,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Then apply instance validators in order
       for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
          declare
-            Validator : constant Validator_Function :=
-              Validator_Vectors.Element (Arg.Validators, I);
-            Result : constant Validation_Result := Validator (Value);
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
          begin
             if Validation_Results.Is_Failure (Result) then
                return Result;
@@ -54,10 +50,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return Validation_Success;
    end Apply_Validators;
 
-   function Apply_Validators_Option
-     (Arg   : access Enum_Option'Class;
-      Value : T) return Validation_Result
-   is
+   function Apply_Validators_Option (Arg : access Enum_Option'Class; Value : T) return Validation_Result is
    begin
       if Arg.Type_Validator /= null then
          declare
@@ -71,9 +64,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
       for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
          declare
-            Validator : constant Validator_Function :=
-              Validator_Vectors.Element (Arg.Validators, I);
-            Result : constant Validation_Result := Validator (Value);
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
          begin
             if Validation_Results.Is_Failure (Result) then
                return Result;
@@ -91,8 +83,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
    is
       Result : constant Enum_Argument_Access := new Enum_Argument;
    begin
@@ -105,8 +96,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Default     : T) return Argument_Access
    is
       Result : constant Enum_Argument_Access := new Enum_Argument;
@@ -122,8 +112,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
    is
       Result : constant Enum_Option_Access := new Enum_Option;
    begin
@@ -138,8 +127,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Default     : T) return Argument_Access
    is
       Result : constant Enum_Option_Access := new Enum_Option;
@@ -160,18 +148,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       if Arg.all in Enum_Argument'Class then
          declare
-            Enum_Arg : Enum_Argument'Class renames
-              Enum_Argument'Class (Arg.all);
+            Enum_Arg : Enum_Argument'Class renames Enum_Argument'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
+            return
+              Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Arg.Default_Values) > 0;
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
-            Enum_Opt : Enum_Option'Class renames
-              Enum_Option'Class (Arg.all);
+            Enum_Opt : Enum_Option'Class renames Enum_Option'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
+            return
+              Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
          end;
       else
@@ -183,8 +171,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       if Arg.all in Enum_Argument'Class then
          declare
-            Enum_Arg : Enum_Argument'Class renames
-              Enum_Argument'Class (Arg.all);
+            Enum_Arg : Enum_Argument'Class renames Enum_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Enum_Arg.Typed_Values));
@@ -194,8 +181,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
-            Enum_Opt : Enum_Option'Class renames
-              Enum_Option'Class (Arg.all);
+            Enum_Opt : Enum_Option'Class renames Enum_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Enum_Opt.Typed_Values));
@@ -212,8 +198,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       if Arg.all in Enum_Argument'Class then
          declare
-            Enum_Arg : Enum_Argument'Class renames
-              Enum_Argument'Class (Arg.all);
+            Enum_Arg : Enum_Argument'Class renames Enum_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Enum_Arg.Typed_Values);
@@ -223,8 +208,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
-            Enum_Opt : Enum_Option'Class renames
-              Enum_Option'Class (Arg.all);
+            Enum_Opt : Enum_Option'Class renames Enum_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Enum_Opt.Typed_Values);
@@ -241,8 +225,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       if Arg.all in Enum_Argument'Class then
          declare
-            Enum_Arg : Enum_Argument'Class renames
-              Enum_Argument'Class (Arg.all);
+            Enum_Arg : Enum_Argument'Class renames Enum_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Enum_Arg.Typed_Values;
@@ -252,8 +235,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
-            Enum_Opt : Enum_Option'Class renames
-              Enum_Option'Class (Arg.all);
+            Enum_Opt : Enum_Option'Class renames Enum_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Enum_Opt.Typed_Values;
@@ -280,18 +262,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       if Arg.all in Enum_Argument'Class then
          declare
-            Enum_Arg : Enum_Argument'Class renames
-              Enum_Argument'Class (Arg.all);
+            Enum_Arg : Enum_Argument'Class renames Enum_Argument'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
+            return
+              Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Arg.Default_Values) > 0;
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
-            Enum_Opt : Enum_Option'Class renames
-              Enum_Option'Class (Arg.all);
+            Enum_Opt : Enum_Option'Class renames Enum_Option'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
+            return
+              Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
          end;
       else
@@ -308,24 +290,16 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Validator Registration
    ---------------------------------------------------------------------------
 
-   procedure Add_Validator
-     (Arg       : Argument_Access;
-      Validator : not null Validator_Function)
-   is
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function) is
    begin
       if Arg.all in Enum_Argument'Class then
-         Validator_Vectors.Append
-           (Enum_Argument'Class (Arg.all).Validators, Validator);
+         Validator_Vectors.Append (Enum_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Enum_Option'Class then
-         Validator_Vectors.Append
-           (Enum_Option'Class (Arg.all).Validators, Validator);
+         Validator_Vectors.Append (Enum_Option'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 
-   procedure Set_Type_Validator
-     (Arg       : Argument_Access;
-      Validator : Type_Validator_Access)
-   is
+   procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access) is
    begin
       if Arg.all in Enum_Argument'Class then
          Enum_Argument'Class (Arg.all).Type_Validator := Validator;
@@ -349,7 +323,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       for E in T'First .. T'Last loop
          declare
-            Img : constant String := T'Image (E);
+            Img       : constant String := T'Image (E);
             Lower_Img : String := Img;
          begin
             for I in Lower_Img'Range loop
@@ -380,7 +354,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    function Value_String (Value : T) return String is
-      Img : constant String := T'Image (Value);
+      Img    : constant String := T'Image (Value);
       Result : String := Img;
    begin
       --  Convert to lowercase for consistency with enum parsing
@@ -407,25 +381,25 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Enum_Argument;
-      Value : String_Type)
-   is
-      Input : constant String := To_Latin_1 (Value);
+   procedure Add_Value_From_String (Arg : in out Enum_Argument; Value : String_Type) is
+      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String
-        (Aclida.CLI.Arguments.Argument (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
       --  Parse the enumeration value (T'Value is case-insensitive)
       begin
          Parsed_Value := T'Value (Input);
       exception
          when Constraint_Error =>
-            raise Constraint_Error with
-              "Invalid enumeration value: '" & Input & "'. " &
-              "Valid values are: " & To_Latin_1 (Valid_Values_Description);
+            raise Constraint_Error
+              with
+                "Invalid enumeration value: '"
+                & Input
+                & "'. "
+                & "Valid values are: "
+                & To_Latin_1 (Valid_Values_Description);
       end;
 
       --  Store typed value
@@ -444,36 +418,31 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
-            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
             Result : constant Validation_Result := Apply_Validators (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error with
-                 "Validation failed: " &
-                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
             end if;
          end;
       end loop;
    end Validate;
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Enum_Argument) return String_Type
-   is
+   function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Enum_Argument) return String_Type
-   is
+   function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          declare
-            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img : constant String := T'Image (Val);
+            Val       : constant T := Value_Vectors.First_Element (Arg.Default_Values);
+            Img       : constant String := T'Image (Val);
             Lower_Img : String := Img;
          begin
             for I in Lower_Img'Range loop
@@ -497,25 +466,25 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Enum_Option;
-      Value : String_Type)
-   is
-      Input : constant String := To_Latin_1 (Value);
+   procedure Add_Value_From_String (Arg : in out Enum_Option; Value : String_Type) is
+      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String
-        (Aclida.CLI.Arguments.Option (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       --  Parse the enumeration value
       begin
          Parsed_Value := T'Value (Input);
       exception
          when Constraint_Error =>
-            raise Constraint_Error with
-              "Invalid enumeration value: '" & Input & "'. " &
-              "Valid values are: " & To_Latin_1 (Valid_Values_Description);
+            raise Constraint_Error
+              with
+                "Invalid enumeration value: '"
+                & Input
+                & "'. "
+                & "Valid values are: "
+                & To_Latin_1 (Valid_Values_Description);
       end;
 
       --  Store typed value
@@ -534,37 +503,31 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
-            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
-            Result : constant Validation_Result :=
-              Apply_Validators_Option (Arg, Value);
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result := Apply_Validators_Option (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error with
-                 "Validation failed: " &
-                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
             end if;
          end;
       end loop;
    end Validate;
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Enum_Option) return String_Type
-   is
+   function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type is
       pragma Unreferenced (Arg);
    begin
       return Valid_Values_Description;
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Enum_Option) return String_Type
-   is
+   function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          declare
-            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img : constant String := T'Image (Val);
+            Val       : constant T := Value_Vectors.First_Element (Arg.Default_Values);
+            Img       : constant String := T'Image (Val);
             Lower_Img : String := Img;
          begin
             for I in Lower_Img'Range loop
@@ -613,41 +576,32 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return False;  --  Not meaningful for enums
    end Enum_Greater_Or_Equal;
 
-   package Enum_Typed_Constraints is new Aclida.CLI.Validation.Typed_Constraints
-     (T               => T,
-      Image           => Image,
-      "<"             => Enum_Less_Than,
-      ">"             => Enum_Greater_Than,
-      "<="            => Enum_Less_Or_Equal,
-      ">="            => Enum_Greater_Or_Equal,
-      Has_Typed_Value => Has_Typed_Value,
-      Get_Typed_Value => Get_Typed_Value);
+   package Enum_Typed_Constraints is new
+     Aclida.CLI.Validation.Typed_Constraints
+       (T               => T,
+        Image           => Image,
+        "<"             => Enum_Less_Than,
+        ">"             => Enum_Greater_Than,
+        "<="            => Enum_Less_Or_Equal,
+        ">="            => Enum_Greater_Or_Equal,
+        Has_Typed_Value => Has_Typed_Value,
+        Get_Typed_Value => Get_Typed_Value);
 
-   function Constraints
-     (Option_Instance : Argument_Access) return Constraint_Builder
-   is
+   function Constraints (Option_Instance : Argument_Access) return Constraint_Builder is
    begin
       return Constraint_Builder'(Option_Ref => Option_Instance);
    end Constraints;
 
    function Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Enum_Typed_Constraints.Make_Equals_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Equals;
 
    function Not_Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Enum_Typed_Constraints.Make_Not_Equals_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Enum_Typed_Constraints.Make_Not_Equals_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Not_Equals;
 
    ---------------------------------------------------------------------------
@@ -655,31 +609,29 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    function When_Value_Requires
-     (Option_Instance : Argument_Access;
-      Value           : T;
-      Required_Args   : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Value : T; Required_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       --  Build the rule: if option = value, then required args must be present
-      return Rule
-        (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
-         Eff  => Must_Have (Required_Args));
+      return
+        Rule
+          (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+           Eff  => Must_Have (Required_Args));
    end When_Value_Requires;
 
    function When_Value_Forbids
-     (Option_Instance : Argument_Access;
-      Value           : T;
-      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Value : T; Forbidden_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       --  Build the rule: if option = value, then forbidden args must NOT be present
-      return Rule
-        (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
-         Eff  => Must_Not_Have (Forbidden_Args));
+      return
+        Rule
+          (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+           Eff  => Must_Not_Have (Forbidden_Args));
    end When_Value_Forbids;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

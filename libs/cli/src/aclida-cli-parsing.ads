@@ -24,7 +24,9 @@
 --
 --  See ADR-0007 for architectural rationale on lexer/parser separation.
 
-package Aclida.CLI.Parsing with SPARK_Mode is
+package Aclida.CLI.Parsing
+  with SPARK_Mode
+is
 
    pragma Pure;
 

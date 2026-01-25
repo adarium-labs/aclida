@@ -54,11 +54,9 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Type Re-exports
    ---------------------------------------------------------------------------
 
-   subtype Condition_Interface_Ref is
-     Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+   subtype Condition_Interface_Ref is Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   subtype Effect_Interface_Ref is
-     Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+   subtype Effect_Interface_Ref is Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Severity Level
@@ -110,10 +108,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Eff The effect to apply when condition is true
    --  @param Message Optional custom error message
    --  @return A typed rule
-   function Rule
-     (Cond    : Condition_Interface_Ref;
-      Eff     : Effect_Interface_Ref;
-      Message : String := "") return Typed_Rule;
+   function Rule (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule;
 
    --  Creates a rule with an always-true condition.
    --
@@ -122,9 +117,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Eff The effect that must always be satisfied
    --  @param Message Optional custom error message
    --  @return A typed rule
-   function Rule
-     (Eff     : Effect_Interface_Ref;
-      Message : String := "") return Typed_Rule;
+   function Rule (Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Rule Customization (Fluent API)

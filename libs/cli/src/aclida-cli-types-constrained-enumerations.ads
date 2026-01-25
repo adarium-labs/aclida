@@ -51,7 +51,7 @@ with Aclida.String_Types; use Aclida.String_Types;
 
 generic
    --  The enumeration type provided by the user.
-   type T is (<>);
+   type T is(<>);
 package Aclida.CLI.Types.Constrained.Enumerations is
 
    ---------------------------------------------------------------------------
@@ -64,9 +64,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  Value Vector Type
    ---------------------------------------------------------------------------
 
-   package Value_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type   => Positive,
-      Element_Type => T);
+   package Value_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => T);
 
    subtype Value_Vector is Value_Vectors.Vector;
 
@@ -109,15 +107,13 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access;
 
    --  Creates an enumeration argument with a single default value.
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Default     : T) return Argument_Access;
 
    --  Creates an enumeration option (named) with no default value.
@@ -125,16 +121,14 @@ package Aclida.CLI.Types.Constrained.Enumerations is
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access;
 
    --  Creates an enumeration option with a single default value.
    function Create_Option
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Default     : T) return Argument_Access;
 
    ---------------------------------------------------------------------------
@@ -163,24 +157,24 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    --  Adds a custom validator to this argument.
-   procedure Add_Validator
-     (Arg       : Argument_Access;
-      Validator : not null Validator_Function);
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
 
    --  Sets the type-level validator.
-   procedure Set_Type_Validator
-     (Arg       : Argument_Access;
-      Validator : Type_Validator_Access);
+   procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
 
    ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
 
    --  Returns the first enumeration literal.
-   function First_Value return T is (T'First) with Inline;
+   function First_Value return T
+   is (T'First)
+   with Inline;
 
    --  Returns the last enumeration literal.
-   function Last_Value return T is (T'Last) with Inline;
+   function Last_Value return T
+   is (T'Last)
+   with Inline;
 
    --  Returns a comma-separated list of valid enumeration values.
    function Valid_Values_Description return String_Type;
@@ -218,8 +212,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --
    --  @param Option_Instance The option to create constraints for
    --  @return A constraint builder instance
-   function Constraints
-     (Option_Instance : Argument_Access) return Constraint_Builder;
+   function Constraints (Option_Instance : Argument_Access) return Constraint_Builder;
 
    --  Creates an "equals" condition: option = value
    --
@@ -227,13 +220,11 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  @param Value The enum value to compare against
    --  @return A polymorphic condition for use in rules
    function Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    --  Creates a "not equals" condition: option /= value
    function Not_Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  NEW: Strongly-Typed Constraint Helpers
@@ -259,9 +250,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  @param Required_Args Array of argument references that must be present
    --  @return A typed rule ready for Add_Constraint
    function When_Value_Requires
-     (Option_Instance : Argument_Access;
-      Value           : T;
-      Required_Args   : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Value : T; Required_Args : Argument_Access_Array) return Typed_Rule;
 
    --  When_Value_Forbids: If option=value (typed), then targets must NOT be present.
    --
@@ -279,9 +268,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  @param Forbidden_Args Array of argument references that must NOT be present
    --  @return A typed rule ready for Add_Constraint
    function When_Value_Forbids
-     (Option_Instance : Argument_Access;
-      Value           : T;
-      Forbidden_Args  : Argument_Access_Array) return Typed_Rule;
+     (Option_Instance : Argument_Access; Value : T; Forbidden_Args : Argument_Access_Array) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Typed Accessors for Constraint System (Internal Use)
@@ -301,9 +288,8 @@ private
    --  Maximum number of instance validators
    Max_Validators : constant := 8;
 
-   package Validator_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type   => Positive,
-      Element_Type => Validator_Function);
+   package Validator_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Private Part
@@ -329,9 +315,7 @@ private
    function Is_Set (Arg : access Enum_Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Enum_Argument;
-      Value : String_Type);
+   procedure Add_Value_From_String (Arg : in out Enum_Argument; Value : String_Type);
 
    overriding
    procedure Reset (Arg : in out Enum_Argument);
@@ -340,12 +324,10 @@ private
    procedure Validate (Arg : access Enum_Argument);
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Enum_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Enum_Argument) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Enum_Option Private Part
@@ -362,9 +344,7 @@ private
    function Is_Set (Arg : access Enum_Option) return Boolean;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Enum_Option;
-      Value : String_Type);
+   procedure Add_Value_From_String (Arg : in out Enum_Option; Value : String_Type);
 
    overriding
    procedure Reset (Arg : in out Enum_Option);
@@ -373,11 +353,9 @@ private
    procedure Validate (Arg : access Enum_Option);
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Enum_Option) return String_Type;
+   function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Enum_Option) return String_Type;
+   function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

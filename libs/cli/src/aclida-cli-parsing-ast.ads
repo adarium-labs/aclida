@@ -40,7 +40,9 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.Standard_String_Operations;
 
-package Aclida.CLI.Parsing.AST with SPARK_Mode is
+package Aclida.CLI.Parsing.AST
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
 
@@ -66,23 +68,18 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    --  Represents a parsed option with an associated value.
    --  For short options, Name is single character; for long options, full name.
    type Parsed_Option is record
-      Name       : Ops.Unbounded_String;  --  Option name (without dashes)
-      Value      : Ops.Unbounded_String;  --  Option value
-      Is_Long    : Boolean;               --  True if long option (--name)
-      Has_Value  : Boolean;               --  True if value was provided
+      Name      : Ops.Unbounded_String;  --  Option name (without dashes)
+      Value     : Ops.Unbounded_String;  --  Option value
+      Is_Long   : Boolean;               --  True if long option (--name)
+      Has_Value : Boolean;               --  True if value was provided
    end record;
 
    --  Create a parsed option from name and value
-   function Make_Option
-     (Name    : String;
-      Value   : String;
-      Is_Long : Boolean := True) return Parsed_Option
+   function Make_Option (Name : String; Value : String; Is_Long : Boolean := True) return Parsed_Option
    with Post => Make_Option'Result.Has_Value = (Value'Length > 0);
 
    --  Create a parsed option without value
-   function Make_Option_No_Value
-     (Name    : String;
-      Is_Long : Boolean := True) return Parsed_Option
+   function Make_Option_No_Value (Name : String; Is_Long : Boolean := True) return Parsed_Option
    with Post => not Make_Option_No_Value'Result.Has_Value;
 
    --  Get option name as string
@@ -105,10 +102,7 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    end record;
 
    --  Create a parsed flag
-   function Make_Flag
-     (Name    : String;
-      Is_Long : Boolean := True;
-      Present : Boolean := True) return Parsed_Flag
+   function Make_Flag (Name : String; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag
    with Post => Make_Flag'Result.Present = Present;
 
    --  Get flag name as string
@@ -126,9 +120,7 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    end record;
 
    --  Create a parsed argument
-   function Make_Argument
-     (Position : Positive;
-      Value    : String) return Parsed_Argument
+   function Make_Argument (Position : Positive; Value : String) return Parsed_Argument
    with Post => Make_Argument'Result.Position = Position;
 
    --  Get argument value as string
@@ -145,14 +137,19 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
       case Kind is
          when Node_Option =>
             Option_Data : Parsed_Option;
+
          when Node_Flag =>
             Flag_Data : Parsed_Flag;
+
          when Node_Argument =>
             Arg_Data : Parsed_Argument;
+
          when Node_Stdio =>
             null;  --  No additional data needed
+
          when Node_Delimiter =>
             null;  --  No additional data needed
+
          when Node_Variadic_Sep =>
             null;  --  No additional data needed
       end case;
@@ -193,10 +190,8 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    Max_Nodes : constant := 500;
 
    --  Bounded vector of AST nodes
-   package AST_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => AST_Node,
-      "="          => Nodes_Equal);
+   package AST_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => AST_Node, "=" => Nodes_Equal);
 
    subtype AST_Vector is AST_Vectors.Vector;
    subtype AST_Index is AST_Vectors.Extended_Index;
@@ -205,29 +200,21 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
    No_Node_Index : AST_Index renames AST_Vectors.No_Index;
 
    --  Vector operations
-   function Length (Nodes : AST_Vector) return AST_Count
-     renames AST_Vectors.Length;
+   function Length (Nodes : AST_Vector) return AST_Count renames AST_Vectors.Length;
 
-   function Is_Empty (Nodes : AST_Vector) return Boolean
-     renames AST_Vectors.Is_Empty;
+   function Is_Empty (Nodes : AST_Vector) return Boolean renames AST_Vectors.Is_Empty;
 
-   function Element (Nodes : AST_Vector; Index : AST_Index) return AST_Node
-     renames AST_Vectors.Element;
+   function Element (Nodes : AST_Vector; Index : AST_Index) return AST_Node renames AST_Vectors.Element;
 
-   function First_Index (Nodes : AST_Vector) return Positive
-     renames AST_Vectors.First_Index;
+   function First_Index (Nodes : AST_Vector) return Positive renames AST_Vectors.First_Index;
 
-   function Last_Index (Nodes : AST_Vector) return AST_Index
-     renames AST_Vectors.Last_Index;
+   function Last_Index (Nodes : AST_Vector) return AST_Index renames AST_Vectors.Last_Index;
 
-   procedure Append (Nodes : in out AST_Vector; Item : AST_Node)
-     renames AST_Vectors.Append;
+   procedure Append (Nodes : in out AST_Vector; Item : AST_Node) renames AST_Vectors.Append;
 
-   procedure Clear (Nodes : in out AST_Vector)
-     renames AST_Vectors.Clear;
+   procedure Clear (Nodes : in out AST_Vector) renames AST_Vectors.Clear;
 
-   function Create (Capacity : AST_Count := Max_Nodes) return AST_Vector
-     renames AST_Vectors.Empty_Vector;
+   function Create (Capacity : AST_Count := Max_Nodes) return AST_Vector renames AST_Vectors.Empty_Vector;
 
    ---------------------------------------------------------------------------
    --  Parse Tree (Root Container)
@@ -235,62 +222,46 @@ package Aclida.CLI.Parsing.AST with SPARK_Mode is
 
    --  The complete parse result containing all parsed elements.
    type Parse_Tree is record
-      Nodes           : AST_Vector (Max_Nodes);  --  All AST nodes
-      Argument_Count  : Natural;                  --  Number of positional args
-      Option_Count    : Natural;                  --  Number of options
-      Flag_Count      : Natural;                  --  Number of flags
-      Has_Delimiter   : Boolean;                  --  True if -- was present
-      Has_Variadic_Sep: Boolean;                  --  True if ++ was present
-      Has_Stdio       : Boolean;                  --  True if - was present
+      Nodes            : AST_Vector (Max_Nodes);  --  All AST nodes
+      Argument_Count   : Natural;                  --  Number of positional args
+      Option_Count     : Natural;                  --  Number of options
+      Flag_Count       : Natural;                  --  Number of flags
+      Has_Delimiter    : Boolean;                  --  True if -- was present
+      Has_Variadic_Sep : Boolean;                  --  True if ++ was present
+      Has_Stdio        : Boolean;                  --  True if - was present
    end record;
 
    --  Create an empty parse tree
    function Empty_Tree return Parse_Tree
-   with Post => Empty_Tree'Result.Argument_Count = 0
-                and then Empty_Tree'Result.Option_Count = 0
-                and then Empty_Tree'Result.Flag_Count = 0;
+   with
+     Post =>
+       Empty_Tree'Result.Argument_Count = 0
+       and then Empty_Tree'Result.Option_Count = 0
+       and then Empty_Tree'Result.Flag_Count = 0;
 
    --  Add an option to the parse tree
-   procedure Add_Option
-     (Tree : in out Parse_Tree;
-      Opt  : Parsed_Option)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Option_Count = Tree.Option_Count'Old + 1;
+   procedure Add_Option (Tree : in out Parse_Tree; Opt : Parsed_Option)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Option_Count = Tree.Option_Count'Old + 1;
 
    --  Add a flag to the parse tree
-   procedure Add_Flag
-     (Tree : in Out Parse_Tree;
-      Flag : Parsed_Flag)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
+   procedure Add_Flag (Tree : in out Parse_Tree; Flag : Parsed_Flag)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
 
    --  Add a positional argument to the parse tree
-   procedure Add_Argument
-     (Tree  : in Out Parse_Tree;
-      Value : String)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : String)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
 
    --  Mark stdio presence
-   procedure Mark_Stdio (Tree : in Out Parse_Tree)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Has_Stdio;
+   procedure Mark_Stdio (Tree : in out Parse_Tree)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Stdio;
 
    --  Mark delimiter presence
-   procedure Mark_Delimiter (Tree : in Out Parse_Tree)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Has_Delimiter;
+   procedure Mark_Delimiter (Tree : in out Parse_Tree)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Delimiter;
 
    --  Mark variadic separator presence
-   procedure Mark_Variadic_Sep (Tree : in Out Parse_Tree)
-   with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
-     Post => Tree.Has_Variadic_Sep;
+   procedure Mark_Variadic_Sep (Tree : in out Parse_Tree)
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Variadic_Sep;
 
    ---------------------------------------------------------------------------
    --  Parse Tree Query Operations

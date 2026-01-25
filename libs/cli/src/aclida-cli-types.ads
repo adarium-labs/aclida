@@ -44,7 +44,9 @@
 with Aclida.Errors;
 with Aclida.Results;
 
-package Aclida.CLI.Types with SPARK_Mode is
+package Aclida.CLI.Types
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Common Types and Constants
@@ -62,9 +64,7 @@ package Aclida.CLI.Types with SPARK_Mode is
 
    --  Standard validation result using String_Error for error messages.
    --  All type validators return this result type.
-   package Validation_Results is new Aclida.Results
-     (Success_Type => Boolean,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Validation_Results is new Aclida.Results (Success_Type => Boolean, Error_Type => Aclida.Errors.String_Error);
 
    subtype Validation_Result is Validation_Results.Result;
 
@@ -85,29 +85,22 @@ package Aclida.CLI.Types with SPARK_Mode is
    generic
       type Value_Type is private;
    package Parse_Results is
-      package Impl is new Aclida.Results
-        (Success_Type => Value_Type,
-         Error_Type   => Aclida.Errors.String_Error);
+      package Impl is new Aclida.Results (Success_Type => Value_Type, Error_Type => Aclida.Errors.String_Error);
 
       subtype Result is Impl.Result;
 
-      function Success (Value : Value_Type) return Result
-        renames Impl.Success;
+      function Success (Value : Value_Type) return Result renames Impl.Success;
 
       function Failure (Message : String) return Result;
       --  Creates a failure result with the given error message
 
-      function Is_Success (R : Result) return Boolean
-        renames Impl.Is_Success;
+      function Is_Success (R : Result) return Boolean renames Impl.Is_Success;
 
-      function Is_Failure (R : Result) return Boolean
-        renames Impl.Is_Failure;
+      function Is_Failure (R : Result) return Boolean renames Impl.Is_Failure;
 
-      function Get_Value (R : Result) return Value_Type
-        renames Impl.Get_Value;
+      function Get_Value (R : Result) return Value_Type renames Impl.Get_Value;
 
-      function Get_Error (R : Result) return Aclida.Errors.String_Error
-        renames Impl.Get_Error;
+      function Get_Error (R : Result) return Aclida.Errors.String_Error renames Impl.Get_Error;
    end Parse_Results;
 
 end Aclida.CLI.Types;

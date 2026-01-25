@@ -39,7 +39,9 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.Standard_String_Operations;
 
-package Aclida.CLI.Execution with SPARK_Mode is
+package Aclida.CLI.Execution
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Command.Command_Id_Extended;
@@ -113,9 +115,7 @@ package Aclida.CLI.Execution with SPARK_Mode is
    --  Middleware procedure type.
    --  Receives context and Next callback. Must call Next to continue chain.
    --  Can modify context before/after calling Next.
-   type Middleware_Procedure is access procedure
-     (Context : in out Ctx.Execution_Context;
-      Next    : Next_Procedure);
+   type Middleware_Procedure is access procedure (Context : in out Ctx.Execution_Context; Next : Next_Procedure);
 
    ---------------------------------------------------------------------------
    --  Hook Entry Types
@@ -129,13 +129,10 @@ package Aclida.CLI.Execution with SPARK_Mode is
    end record;
 
    function Pre_Hooks_Equal (Left, Right : Pre_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then
-       Left.Command_Id = Right.Command_Id);
+   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
 
-   package Pre_Hook_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Pre_Hook_Entry,
-      "="          => Pre_Hooks_Equal);
+   package Pre_Hook_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Pre_Hook_Entry, "=" => Pre_Hooks_Equal);
 
    subtype Pre_Hook_Vector is Pre_Hook_Vectors.Vector;
 
@@ -147,13 +144,10 @@ package Aclida.CLI.Execution with SPARK_Mode is
    end record;
 
    function Post_Hooks_Equal (Left, Right : Post_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then
-       Left.Command_Id = Right.Command_Id);
+   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
 
-   package Post_Hook_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Post_Hook_Entry,
-      "="          => Post_Hooks_Equal);
+   package Post_Hook_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Post_Hook_Entry, "=" => Post_Hooks_Equal);
 
    subtype Post_Hook_Vector is Post_Hook_Vectors.Vector;
 
@@ -168,13 +162,13 @@ package Aclida.CLI.Execution with SPARK_Mode is
    end record;
 
    function Middleware_Equal (Left, Right : Middleware_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then
-       Left.Command_Id = Right.Command_Id);
+   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
 
-   package Middleware_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Middleware_Entry,
-      "="          => Middleware_Equal);
+   package Middleware_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Middleware_Entry,
+        "="          => Middleware_Equal);
 
    subtype Middleware_Vector is Middleware_Vectors.Vector;
 
@@ -190,10 +184,8 @@ package Aclida.CLI.Execution with SPARK_Mode is
    function Handlers_Equal (Left, Right : Handler_Entry) return Boolean
    is (Left.Command_Id = Right.Command_Id);
 
-   package Handler_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Handler_Entry,
-      "="          => Handlers_Equal);
+   package Handler_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Handler_Entry, "=" => Handlers_Equal);
 
    subtype Handler_Vector is Handler_Vectors.Vector;
 
@@ -211,8 +203,7 @@ package Aclida.CLI.Execution with SPARK_Mode is
 
    --  Create an empty execution engine
    function Create_Engine return Execution_Engine
-   with
-     Post => Handler_Count (Create_Engine'Result) = 0;
+   with Post => Handler_Count (Create_Engine'Result) = 0;
 
    --  Get number of registered handlers
    function Handler_Count (Engine : Execution_Engine) return Natural
@@ -236,24 +227,16 @@ package Aclida.CLI.Execution with SPARK_Mode is
 
    --  Attach a handler to a command.
    --  The handler will be invoked when the command is executed.
-   procedure Attach_Handler
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Handler    : Handler_Procedure)
+   procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
    with
-     Pre  => Handler /= null
-             and then Handler_Count (Engine) < Max_Handlers,
+     Pre => Handler /= null and then Handler_Count (Engine) < Max_Handlers,
      Post => Handler_Count (Engine) >= Handler_Count (Engine)'Old;
 
    --  Check if a command has a handler attached
-   function Has_Handler
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id) return Boolean;
+   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
 
    --  Get handler for a command (null if none)
-   function Get_Handler
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id) return Handler_Procedure;
+   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Hook Registration
@@ -262,44 +245,29 @@ package Aclida.CLI.Execution with SPARK_Mode is
    --  Register a pre-run hook for a specific command.
    --  Priority determines execution order (lower = first).
    procedure Register_Pre_Hook
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Hook       : Pre_Run_Hook;
-      Priority   : Natural := 100)
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null
-             and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    --  Register a global pre-run hook (runs for all commands).
-   procedure Register_Global_Pre_Hook
-     (Engine   : in out Execution_Engine;
-      Hook     : Pre_Run_Hook;
-      Priority : Natural := 100)
+   procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null
-             and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    --  Register a post-run hook for a specific command.
    procedure Register_Post_Hook
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Hook       : Post_Run_Hook;
-      Priority   : Natural := 100)
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null
-             and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    --  Register a global post-run hook (runs for all commands).
    procedure Register_Global_Post_Hook
-     (Engine   : in out Execution_Engine;
-      Hook     : Post_Run_Hook;
-      Priority : Natural := 100)
+     (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null
-             and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -314,18 +282,14 @@ package Aclida.CLI.Execution with SPARK_Mode is
       Mw         : Middleware_Procedure;
       Priority   : Natural := 100)
    with
-     Pre  => Mw /= null
-             and then Middleware_Count (Engine) < Max_Middleware,
+     Pre => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    --  Register global middleware (wraps all commands).
    procedure Register_Global_Middleware
-     (Engine   : in out Execution_Engine;
-      Mw       : Middleware_Procedure;
-      Priority : Natural := 100)
+     (Engine : in out Execution_Engine; Mw : Middleware_Procedure; Priority : Natural := 100)
    with
-     Pre  => Mw /= null
-             and then Middleware_Count (Engine) < Max_Middleware,
+     Pre => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -366,39 +330,25 @@ package Aclida.CLI.Execution with SPARK_Mode is
    --  If any pre-hook sets error state, execution stops before handler.
    --  Post-hooks run even if handler/middleware set error.
    procedure Execute_Command
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context;
-      Result  : out Execution_Result)
-   with
-     Pre => Ctx.Has_Command (Context);
+     (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
+   with Pre => Ctx.Has_Command (Context);
 
    --  Simple execute without returning result (modifies context directly)
-   procedure Execute
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context)
-   with
-     Pre => Ctx.Has_Command (Context);
+   procedure Execute (Engine : Execution_Engine; Context : in out Ctx.Execution_Context)
+   with Pre => Ctx.Has_Command (Context);
 
    --  Execute and return result (convenience function, SPARK_Mode off)
-   function Execute_Command
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context) return Execution_Result
-   with
-     SPARK_Mode => Off,
-     Pre => Ctx.Has_Command (Context);
+   function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
+   with SPARK_Mode => Off, Pre => Ctx.Has_Command (Context);
 
 private
 
    --  Execute all pre-hooks for command
    procedure Run_Pre_Hooks
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Context    : in out Ctx.Execution_Context);
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
 
    --  Execute all post-hooks for command
    procedure Run_Post_Hooks
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Context    : in out Ctx.Execution_Context);
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
 
 end Aclida.CLI.Execution;

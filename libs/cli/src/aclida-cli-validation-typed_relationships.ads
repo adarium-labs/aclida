@@ -57,8 +57,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --
    --  @param Args Array of argument references (at most one allowed)
    --  @return A typed rule enforcing mutual exclusion
-   function Mutually_Exclusive
-     (Args : Argument_Access_Array) return Typed_Rule;
+   function Mutually_Exclusive (Args : Argument_Access_Array) return Typed_Rule;
 
    --  At_Least_One: At least one of the arguments must be present.
    --
@@ -68,8 +67,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --
    --  @param Args Array of argument references (at least one required)
    --  @return A typed rule enforcing at-least-one presence
-   function At_Least_One
-     (Args : Argument_Access_Array) return Typed_Rule;
+   function At_Least_One (Args : Argument_Access_Array) return Typed_Rule;
 
    --  Exactly_One: Exactly one of the arguments must be present.
    --
@@ -81,8 +79,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --
    --  @param Args Array of argument references (exactly one required)
    --  @return A typed rule enforcing exactly-one presence
-   function Exactly_One
-     (Args : Argument_Access_Array) return Typed_Rule;
+   function Exactly_One (Args : Argument_Access_Array) return Typed_Rule;
 
    --  Co_Occurring: All or none of the arguments must be present.
    --
@@ -92,8 +89,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --
    --  @param Args Array of argument references (all or none)
    --  @return A typed rule enforcing co-occurrence
-   function Co_Occurring
-     (Args : Argument_Access_Array) return Typed_Rule;
+   function Co_Occurring (Args : Argument_Access_Array) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Binary Dependencies
@@ -108,9 +104,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @param Source The argument that triggers the requirement
    --  @param Target The argument that must be present
    --  @return A typed rule enforcing the dependency
-   function Requires
-     (Source : Argument_Access;
-      Target : Argument_Access) return Typed_Rule;
+   function Requires (Source : Argument_Access; Target : Argument_Access) return Typed_Rule;
 
    --  Requires (multiple targets): If source is present, all targets must be present.
    --
@@ -121,9 +115,7 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @param Source The argument that triggers the requirement
    --  @param Targets Array of arguments that must be present
    --  @return A typed rule enforcing the dependencies
-   function Requires
-     (Source  : Argument_Access;
-      Targets : Argument_Access_Array) return Typed_Rule;
+   function Requires (Source : Argument_Access; Targets : Argument_Access_Array) return Typed_Rule;
 
    --  Conflicts: Two arguments cannot be used together (bidirectional).
    --
@@ -134,8 +126,6 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @param Arg1 First conflicting argument
    --  @param Arg2 Second conflicting argument
    --  @return A typed rule enforcing the conflict
-   function Conflicts
-     (Arg1 : Argument_Access;
-      Arg2 : Argument_Access) return Typed_Rule;
+   function Conflicts (Arg1 : Argument_Access; Arg2 : Argument_Access) return Typed_Rule;
 
 end Aclida.CLI.Validation.Typed_Relationships;

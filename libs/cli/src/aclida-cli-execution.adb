@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.CLI.Execution with SPARK_Mode is
+package body Aclida.CLI.Execution
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Engine Creation
@@ -24,20 +26,14 @@ package body Aclida.CLI.Execution with SPARK_Mode is
    --  Handler Registration
    ---------------------------------------------------------------------------
 
-   procedure Attach_Handler
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Handler    : Handler_Procedure)
+   procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
    is
-      Entry_Val : constant Handler_Entry :=
-        (Handler    => Handler,
-         Command_Id => Command_Id);
+      Entry_Val : constant Handler_Entry := (Handler => Handler, Command_Id => Command_Id);
    begin
       --  Check if handler already exists for command, replace if so
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
          declare
-            Existing : constant Handler_Entry :=
-              Handler_Vectors.Element (Engine.Handlers, I);
+            Existing : constant Handler_Entry := Handler_Vectors.Element (Engine.Handlers, I);
          begin
             if Existing.Command_Id = Command_Id then
                Handler_Vectors.Replace_Element (Engine.Handlers, I, Entry_Val);
@@ -50,15 +46,11 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       Handler_Vectors.Append (Engine.Handlers, Entry_Val);
    end Attach_Handler;
 
-   function Has_Handler
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id) return Boolean
-   is
+   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean is
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
          declare
-            Entry_Val : constant Handler_Entry :=
-              Handler_Vectors.Element (Engine.Handlers, I);
+            Entry_Val : constant Handler_Entry := Handler_Vectors.Element (Engine.Handlers, I);
          begin
             if Entry_Val.Command_Id = Command_Id then
                return True;
@@ -69,15 +61,11 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       return False;
    end Has_Handler;
 
-   function Get_Handler
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id) return Handler_Procedure
-   is
+   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Procedure is
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
          declare
-            Entry_Val : constant Handler_Entry :=
-              Handler_Vectors.Element (Engine.Handlers, I);
+            Entry_Val : constant Handler_Entry := Handler_Vectors.Element (Engine.Handlers, I);
          begin
             if Entry_Val.Command_Id = Command_Id then
                return Entry_Val.Handler;
@@ -93,54 +81,41 @@ package body Aclida.CLI.Execution with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Register_Pre_Hook
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Hook       : Pre_Run_Hook;
-      Priority   : Natural := 100)
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
    is
       Entry_Val : constant Pre_Hook_Entry :=
-        (Hook       => Hook,
-         Command_Id => Cmd.Command_Id_Extended (Command_Id),
-         Priority   => Priority);
+        (Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
    begin
       Pre_Hook_Vectors.Append (Engine.Pre_Hooks, Entry_Val);
    end Register_Pre_Hook;
 
-   procedure Register_Global_Pre_Hook
-     (Engine   : in out Execution_Engine;
-      Hook     : Pre_Run_Hook;
-      Priority : Natural := 100)
+   procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    is
       Entry_Val : constant Pre_Hook_Entry :=
         (Hook       => Hook,
-         Command_Id => Cmd.No_Command,  --  Global hook
+         Command_Id => Cmd.No_Command,
+         --  Global hook
          Priority   => Priority);
    begin
       Pre_Hook_Vectors.Append (Engine.Pre_Hooks, Entry_Val);
    end Register_Global_Pre_Hook;
 
    procedure Register_Post_Hook
-     (Engine     : in out Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Hook       : Post_Run_Hook;
-      Priority   : Natural := 100)
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
    is
       Entry_Val : constant Post_Hook_Entry :=
-        (Hook       => Hook,
-         Command_Id => Cmd.Command_Id_Extended (Command_Id),
-         Priority   => Priority);
+        (Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
    begin
       Post_Hook_Vectors.Append (Engine.Post_Hooks, Entry_Val);
    end Register_Post_Hook;
 
    procedure Register_Global_Post_Hook
-     (Engine   : in out Execution_Engine;
-      Hook     : Post_Run_Hook;
-      Priority : Natural := 100)
+     (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    is
       Entry_Val : constant Post_Hook_Entry :=
         (Hook       => Hook,
-         Command_Id => Cmd.No_Command,  --  Global hook
+         Command_Id => Cmd.No_Command,
+         --  Global hook
          Priority   => Priority);
    begin
       Post_Hook_Vectors.Append (Engine.Post_Hooks, Entry_Val);
@@ -157,21 +132,18 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       Priority   : Natural := 100)
    is
       Entry_Val : constant Middleware_Entry :=
-        (Middleware => Mw,
-         Command_Id => Cmd.Command_Id_Extended (Command_Id),
-         Priority   => Priority);
+        (Middleware => Mw, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
    begin
       Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
    end Register_Middleware;
 
    procedure Register_Global_Middleware
-     (Engine   : in out Execution_Engine;
-      Mw       : Middleware_Procedure;
-      Priority : Natural := 100)
+     (Engine : in out Execution_Engine; Mw : Middleware_Procedure; Priority : Natural := 100)
    is
       Entry_Val : constant Middleware_Entry :=
         (Middleware => Mw,
-         Command_Id => Cmd.No_Command,  --  Global middleware
+         Command_Id => Cmd.No_Command,
+         --  Global middleware
          Priority   => Priority);
    begin
       Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
@@ -182,9 +154,7 @@ package body Aclida.CLI.Execution with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Run_Pre_Hooks
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Context    : in out Ctx.Execution_Context)
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context)
    is
       --  Collect applicable hooks and sort by priority
       --  For simplicity, we iterate twice: first by priority levels
@@ -196,11 +166,9 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       --  Find max priority first
       for I in 1 .. Natural (Pre_Hook_Vectors.Length (Engine.Pre_Hooks)) loop
          declare
-            Entry_Val : constant Pre_Hook_Entry :=
-              Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
+            Entry_Val : constant Pre_Hook_Entry := Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else
-               Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
             then
                if Entry_Val.Priority > Max_Priority then
                   Max_Priority := Entry_Val.Priority;
@@ -218,13 +186,12 @@ package body Aclida.CLI.Execution with SPARK_Mode is
             end if;
 
             declare
-               Entry_Val : constant Pre_Hook_Entry :=
-                 Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
+               Entry_Val : constant Pre_Hook_Entry := Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
             begin
                --  Check if hook applies (global or matching command)
-               if Entry_Val.Priority = Current_Priority and then
-                  (Entry_Val.Command_Id = Cmd.No_Command or else
-                   Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
+               if Entry_Val.Priority = Current_Priority
+                 and then (Entry_Val.Command_Id = Cmd.No_Command
+                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
                then
                   --  Execute hook
                   Entry_Val.Hook (Context);
@@ -237,9 +204,7 @@ package body Aclida.CLI.Execution with SPARK_Mode is
    end Run_Pre_Hooks;
 
    procedure Run_Post_Hooks
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Context    : in out Ctx.Execution_Context)
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context)
    is
       Current_Priority : Natural := 0;
       Max_Priority     : Natural := 0;
@@ -249,11 +214,9 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       --  Find max priority first
       for I in 1 .. Natural (Post_Hook_Vectors.Length (Engine.Post_Hooks)) loop
          declare
-            Entry_Val : constant Post_Hook_Entry :=
-              Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
+            Entry_Val : constant Post_Hook_Entry := Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else
-               Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
             then
                if Entry_Val.Priority > Max_Priority then
                   Max_Priority := Entry_Val.Priority;
@@ -267,13 +230,12 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       while Current_Priority <= Max_Priority loop
          for I in 1 .. Natural (Post_Hook_Vectors.Length (Engine.Post_Hooks)) loop
             declare
-               Entry_Val : constant Post_Hook_Entry :=
-                 Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
+               Entry_Val : constant Post_Hook_Entry := Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
             begin
                --  Check if hook applies (global or matching command)
-               if Entry_Val.Priority = Current_Priority and then
-                  (Entry_Val.Command_Id = Cmd.No_Command or else
-                   Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
+               if Entry_Val.Priority = Current_Priority
+                 and then (Entry_Val.Command_Id = Cmd.No_Command
+                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
                then
                   --  Execute hook
                   Entry_Val.Hook (Context);
@@ -300,26 +262,21 @@ package body Aclida.CLI.Execution with SPARK_Mode is
 
    --  Global state for middleware chain (needed for access type callbacks)
    --  This is a limitation for SPARK mode - we use a simple approach
-   Chain_State : Middleware_Chain_State;
+   Chain_State   : Middleware_Chain_State;
    Chain_Context : access Ctx.Execution_Context;
 
    --  Forward declaration
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);
 
    --  Get applicable middleware sorted by priority
-   function Get_Applicable_Middleware_Count
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id) return Natural
-   is
+   function Get_Applicable_Middleware_Count (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Natural is
       Count : Natural := 0;
    begin
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
          declare
-            Entry_Val : constant Middleware_Entry :=
-              Middleware_Vectors.Element (Engine.Middleware, I);
+            Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else
-               Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
             then
                Count := Count + 1;
             end if;
@@ -330,9 +287,7 @@ package body Aclida.CLI.Execution with SPARK_Mode is
 
    --  Get middleware at chain position (by priority order)
    function Get_Middleware_At_Position
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Position   : Positive) return Middleware_Procedure
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Position : Positive) return Middleware_Procedure
    is
       Current_Priority : Natural := 0;
       Max_Priority     : Natural := 0;
@@ -341,11 +296,9 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       --  Find max priority
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
          declare
-            Entry_Val : constant Middleware_Entry :=
-              Middleware_Vectors.Element (Engine.Middleware, I);
+            Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else
-               Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
             then
                if Entry_Val.Priority > Max_Priority then
                   Max_Priority := Entry_Val.Priority;
@@ -358,12 +311,11 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       while Current_Priority <= Max_Priority loop
          for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
             declare
-               Entry_Val : constant Middleware_Entry :=
-                 Middleware_Vectors.Element (Engine.Middleware, I);
+               Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
             begin
-               if Entry_Val.Priority = Current_Priority and then
-                  (Entry_Val.Command_Id = Cmd.No_Command or else
-                   Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
+               if Entry_Val.Priority = Current_Priority
+                 and then (Entry_Val.Command_Id = Cmd.No_Command
+                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
                then
                   Current_Position := Current_Position + 1;
                   if Current_Position = Position then
@@ -392,8 +344,8 @@ package body Aclida.CLI.Execution with SPARK_Mode is
          --  Execute next middleware
          Ctx.Set_Phase (Context, Ctx.Phase_Middleware);
          declare
-            Mw : constant Middleware_Procedure := Get_Middleware_At_Position
-              (Chain_State.Engine, Chain_State.Command_Id, Chain_State.Chain_Index);
+            Mw : constant Middleware_Procedure :=
+              Get_Middleware_At_Position (Chain_State.Engine, Chain_State.Command_Id, Chain_State.Chain_Index);
          begin
             if Mw /= null then
                Mw (Context, Execute_Next_In_Chain'Access);
@@ -410,23 +362,18 @@ package body Aclida.CLI.Execution with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Execute_Command
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context;
-      Result  : out Execution_Result)
+     (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
    is
-      Command_Id : constant Cmd.Command_Id :=
-        Cmd.Command_Id (Ctx.Get_Command_Id (Context));
+      Command_Id : constant Cmd.Command_Id := Cmd.Command_Id (Ctx.Get_Command_Id (Context));
       Handler    : constant Handler_Procedure := Get_Handler (Engine, Command_Id);
-      Mw_Count   : constant Natural :=
-        Get_Applicable_Middleware_Count (Engine, Command_Id);
+      Mw_Count   : constant Natural := Get_Applicable_Middleware_Count (Engine, Command_Id);
    begin
       --  Check for handler
       if Handler = null then
          Result :=
            (Status    => Exec_No_Handler,
             Exit_Code => 1,
-            Error_Msg => Ops.To_Unbounded_String
-                           ("No handler registered for command"));
+            Error_Msg => Ops.To_Unbounded_String ("No handler registered for command"));
          return;
       end if;
 
@@ -438,17 +385,14 @@ package body Aclida.CLI.Execution with SPARK_Mode is
          Result :=
            (Status    => Exec_Pre_Hook_Error,
             Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Ops.To_Unbounded_String
-                           (Ctx.Get_Error_Message (Context)));
+            Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
          Result :=
-           (Status    => Exec_Success,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Ops.Null_Unbounded_String);
+           (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Ops.Null_Unbounded_String);
          return;
       end if;
 
@@ -456,11 +400,7 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       if Mw_Count > 0 then
          --  Setup chain state
          Chain_State :=
-           (Engine      => Engine,
-            Command_Id  => Command_Id,
-            Handler     => Handler,
-            Chain_Index => 0,
-            Chain_Count => Mw_Count);
+           (Engine => Engine, Command_Id => Command_Id, Handler => Handler, Chain_Index => 0, Chain_Count => Mw_Count);
 
          --  Start middleware chain
          Execute_Next_In_Chain (Context);
@@ -482,29 +422,25 @@ package body Aclida.CLI.Execution with SPARK_Mode is
             Result :=
               (Status    => Exec_Post_Hook_Error,
                Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg => Ops.To_Unbounded_String
-                              (Ctx.Get_Error_Message (Context)));
+               Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
             return;
          end if;
 
          --  Return handler/middleware error if any
          if Had_Error then
-            if Ctx.Get_Phase (Context) = Ctx.Phase_Middleware or else
-               (Ctx.Get_Phase (Context) = Ctx.Phase_Post_Hooks and then
-                Mw_Count > 0)
+            if Ctx.Get_Phase (Context) = Ctx.Phase_Middleware
+              or else (Ctx.Get_Phase (Context) = Ctx.Phase_Post_Hooks and then Mw_Count > 0)
             then
                Result :=
                  (Status    => Exec_Middleware_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ops.To_Unbounded_String
-                                 (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
                return;
             else
                Result :=
                  (Status    => Exec_Handler_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ops.To_Unbounded_String
-                                 (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
                return;
             end if;
          end if;
@@ -513,26 +449,20 @@ package body Aclida.CLI.Execution with SPARK_Mode is
       --  Success
       Ctx.Set_Phase (Context, Ctx.Phase_Completed);
       Result :=
-        (Status    => Exec_Success,
-         Exit_Code => Ctx.Get_Exit_Code (Context),
-         Error_Msg => Ops.Null_Unbounded_String);
+        (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Ops.Null_Unbounded_String);
    end Execute_Command;
 
    --  Convenience function version (SPARK_Mode => Off)
-   function Execute_Command
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context) return Execution_Result
-   with SPARK_Mode => Off is
+   function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
+   with SPARK_Mode => Off
+   is
       Result : Execution_Result;
    begin
       Execute_Command (Engine, Context, Result);
       return Result;
    end Execute_Command;
 
-   procedure Execute
-     (Engine  : Execution_Engine;
-      Context : in out Ctx.Execution_Context)
-   is
+   procedure Execute (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) is
       Result : Execution_Result;
    begin
       Execute_Command (Engine, Context, Result);

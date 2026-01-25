@@ -48,9 +48,8 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Vector type for storing multiple string values
-   package String_Type_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type   => Positive,
-      Element_Type => String_Type);
+   package String_Type_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
    --  Array type for string values (used in some contexts)
    type String_Type_Array is array (Positive range <>) of String_Type;
@@ -72,73 +71,55 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Required single value (exactly 1)
-   Required_Single_Arity : constant Aclida.CLI.Arity.Arity :=
-     Aclida.CLI.Arity.Exactly (1);
+   Required_Single_Arity : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.Exactly (1);
 
    --  Optional single value (0..1)
-   Optional_Single_Arity : constant Aclida.CLI.Arity.Arity :=
-     (Kind => Aclida.CLI.Arity.Zero_Or_One);
+   Optional_Single_Arity : constant Aclida.CLI.Arity.Arity := (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
    --  Flag arity (0..0) - flags take no values
-   Flag_Arity_Constant : constant Aclida.CLI.Arity.Arity :=
-     Aclida.CLI.Arity.At_Most (0);
+   Flag_Arity_Constant : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.At_Most (0);
 
    ---------------------------------------------------------------------------
    --  Common Primitives (Non-Abstract)
    ---------------------------------------------------------------------------
 
    --  Returns the argument name (positional) or long name (option/flag)
-   function Get_Name
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Name (Argument_Instance : access Abstract_Argument) return String_Type;
 
    --  Returns the argument description for help text
-   function Get_Description
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type;
 
    --  Returns True if the argument requires at least one value
-   function Is_Required
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Required (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Returns True if the argument accepts multiple values
-   function Is_Variadic
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Variadic (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Returns the arity specification for this argument
-   function Get_Arity
-     (Argument_Instance : access Abstract_Argument)
-      return Aclida.CLI.Arity.Arity;
+   function Get_Arity (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Arity.Arity;
 
    ---------------------------------------------------------------------------
    --  Property Setters (for derived type initialization)
    ---------------------------------------------------------------------------
 
    --  Sets the argument name
-   procedure Set_Name
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Name              : String_Type);
+   procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type);
 
    --  Sets the argument description
-   procedure Set_Description
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Description       : String_Type);
+   procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type);
 
    --  Sets the arity specification
-   procedure Set_Arity
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Arity_In          : Aclida.CLI.Arity.Arity);
+   procedure Set_Arity (Argument_Instance : in out Abstract_Argument'Class; Arity_In : Aclida.CLI.Arity.Arity);
 
    ---------------------------------------------------------------------------
    --  Group Support
    ---------------------------------------------------------------------------
 
    --  Sets the group identifier for organizing related arguments
-   procedure Set_Group_ID
-     (Argument_Instance : in out Abstract_Argument;
-      Group_ID          : String_Type);
+   procedure Set_Group_ID (Argument_Instance : in out Abstract_Argument; Group_ID : String_Type);
 
    --  Returns the group identifier (Empty_String if not grouped)
-   function Get_Group_ID
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Group_ID (Argument_Instance : access Abstract_Argument) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Category Support (for Help Organization)
@@ -150,58 +131,46 @@ package Aclida.CLI.Arguments is
    --
    --  @param Argument_Instance The argument to set category for
    --  @param Category The category name (e.g., "Connection Options:")
-   procedure Set_Category
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Category          : String_Type);
+   procedure Set_Category (Argument_Instance : in out Abstract_Argument'Class; Category : String_Type);
 
    --  Returns the category name (Empty_String if uncategorized)
-   function Get_Category
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Category (Argument_Instance : access Abstract_Argument) return String_Type;
 
    --  Returns True if the argument has a category set
-   function Has_Category
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Has_Category (Argument_Instance : access Abstract_Argument) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Deprecation Support
    ---------------------------------------------------------------------------
 
    --  Returns True if this argument is deprecated
-   function Is_Deprecated
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Deprecated (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Returns the deprecation message (Empty_String if not deprecated)
-   function Get_Deprecation_Message
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
    ---------------------------------------------------------------------------
 
    --  Returns True if this argument should be hidden from help text
-   function Is_Hidden
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Hidden (Argument_Instance : access Abstract_Argument) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Abstract Primitives (Must Be Overridden)
    ---------------------------------------------------------------------------
 
    --  Returns True if the argument has received at least one value
-   function Is_Set
-     (Argument_Instance : access Abstract_Argument) return Boolean is abstract;
+   function Is_Set (Argument_Instance : access Abstract_Argument) return Boolean is abstract;
 
    --  Adds a value from string input (parsing/conversion handled by type)
-   procedure Add_Value_From_String
-     (Argument_Instance : in out Abstract_Argument;
-      Value             : String_Type) is abstract;
+   procedure Add_Value_From_String (Argument_Instance : in out Abstract_Argument; Value : String_Type) is abstract;
 
    --  Resets the argument to its initial state (clears values)
-   procedure Reset
-     (Argument_Instance : in out Abstract_Argument) is abstract;
+   procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
 
    --  Validates the argument's current state
-   procedure Validate
-     (Argument_Instance : access Abstract_Argument) is abstract;
+   procedure Validate (Argument_Instance : access Abstract_Argument) is abstract;
 
    ---------------------------------------------------------------------------
    --  Help Generation Primitives (Dispatching)
@@ -209,12 +178,10 @@ package Aclida.CLI.Arguments is
 
    --  Returns a description of allowed values for this argument type.
    --  Examples: "[1..100]", "yes|no", "<file>", "[integer]"
-   function Get_Allowed_Values_Description
-     (Argument_Instance : Abstract_Argument) return String_Type;
+   function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return String_Type;
 
    --  Returns the default value as a string for help display.
-   function Get_Default_Value_As_String
-     (Argument_Instance : access Abstract_Argument) return String_Type
+   function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
    is (Empty_String);
 
    ---------------------------------------------------------------------------
@@ -284,8 +251,7 @@ package Aclida.CLI.Arguments is
    function Get_Value (Argument_Instance : Argument_Access) return String_Type;
 
    --  Returns all values as a vector.
-   function Get_Values
-     (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
+   function Get_Values (Argument_Instance : Argument_Access) return String_Type_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Value Accessors for Flag
@@ -308,17 +274,13 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Returns the long name (same as Get_Name for options/flags).
-   function Get_Long_Name
-     (Argument_Instance : Argument_Access) return String_Type;
+   function Get_Long_Name (Argument_Instance : Argument_Access) return String_Type;
 
    --  Returns the short name character (NUL if none).
-   function Get_Short_Name
-     (Argument_Instance : Argument_Access) return Character;
+   function Get_Short_Name (Argument_Instance : Argument_Access) return Character;
 
    --  Sets the short name for Options (class-wide for derived types).
-   procedure Set_Short_Name
-     (Argument_Instance : in out Option'Class;
-      Short_Name        : Character);
+   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character);
 
    --  Convenience overloads for Flag_Access
    function Get_Long_Name (Flag_Instance : Flag_Access) return String_Type
@@ -334,7 +296,8 @@ package Aclida.CLI.Arguments is
    function Is_Flag (Argument_Instance : Argument_Access) return Boolean;
 
    --  Always returns True for Flag_Access.
-   function Is_Flag (Flag_Instance : Flag_Access) return Boolean is (True);
+   function Is_Flag (Flag_Instance : Flag_Access) return Boolean
+   is (True);
 
    --  Returns True if the argument is a positional Argument (not Option).
    function Is_Argument (Argument_Instance : Argument_Access) return Boolean;
@@ -347,26 +310,21 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Returns True if negation prefix should be suppressed in help text.
-   function Has_Negation_Suppressed
-     (Flag_Instance : Flag_Access) return Boolean;
+   function Has_Negation_Suppressed (Flag_Instance : Flag_Access) return Boolean;
 
-   function Has_Negation_Suppressed
-     (Argument_Instance : Argument_Access) return Boolean;
+   function Has_Negation_Suppressed (Argument_Instance : Argument_Access) return Boolean;
 
    --  Returns True if default value should be hidden in help text.
-   function Has_Default_Value_Hidden
-     (Flag_Instance : Flag_Access) return Boolean;
+   function Has_Default_Value_Hidden (Flag_Instance : Flag_Access) return Boolean;
 
-   function Has_Default_Value_Hidden
-     (Argument_Instance : Argument_Access) return Boolean;
+   function Has_Default_Value_Hidden (Argument_Instance : Argument_Access) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Conversion Utilities
    ---------------------------------------------------------------------------
 
    --  Converts Flag_Access to Argument_Access for polymorphic storage.
-   function To_Argument_Access
-     (Flag_Instance : Flag_Access) return Argument_Access
+   function To_Argument_Access (Flag_Instance : Flag_Access) return Argument_Access
    is (Argument_Access (Flag_Instance));
 
 private
@@ -383,8 +341,7 @@ private
       Description : String_Type := Empty_String;
 
       --  Arity specification
-      Argument_Arity : Aclida.CLI.Arity.Arity :=
-        (Kind => Aclida.CLI.Arity.Zero_Or_One);
+      Argument_Arity : Aclida.CLI.Arity.Arity := (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
       --  Group identifier for mutual exclusion groups
       Group_ID : String_Type := Empty_String;
@@ -393,7 +350,7 @@ private
       Category : String_Type := Empty_String;
 
       --  Deprecation flag and message
-      Is_Deprecated : Boolean := False;
+      Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
 
       --  Hidden from help text
@@ -414,9 +371,7 @@ private
    function Is_Set (Argument_Instance : access Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String
-     (Argument_Instance : in out Argument;
-      Value             : String_Type);
+   procedure Add_Value_From_String (Argument_Instance : in out Argument; Value : String_Type);
 
    overriding
    procedure Reset (Argument_Instance : in out Argument);
@@ -462,9 +417,7 @@ private
    function Is_Set (Flag_Instance : access Flag) return Boolean;
 
    overriding
-   procedure Add_Value_From_String
-     (Flag_Instance : in out Flag;
-      Value         : String_Type);
+   procedure Add_Value_From_String (Flag_Instance : in out Flag; Value : String_Type);
 
    overriding
    procedure Reset (Flag_Instance : in out Flag);
@@ -473,7 +426,6 @@ private
    procedure Validate (Flag_Instance : access Flag);
 
    overriding
-   function Get_Default_Value_As_String
-     (Flag_Instance : access Flag) return String_Type;
+   function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;
 
 end Aclida.CLI.Arguments;

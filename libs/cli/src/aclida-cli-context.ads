@@ -37,7 +37,9 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
 
-package Aclida.CLI.Context with SPARK_Mode is
+package Aclida.CLI.Context
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Command.Command_Id_Extended;
@@ -77,10 +79,8 @@ package Aclida.CLI.Context with SPARK_Mode is
    function Arguments_Equal (Left, Right : Argument_Entry) return Boolean
    is (Ops."=" (Left.Name, Right.Name));
 
-   package Argument_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Argument_Entry,
-      "="          => Arguments_Equal);
+   package Argument_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Argument_Entry, "=" => Arguments_Equal);
 
    subtype Argument_Vector is Argument_Vectors.Vector;
 
@@ -97,10 +97,8 @@ package Aclida.CLI.Context with SPARK_Mode is
    function Metadata_Equal (Left, Right : Metadata_Entry) return Boolean
    is (Ops."=" (Left.Key, Right.Key));
 
-   package Metadata_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Metadata_Entry,
-      "="          => Metadata_Equal);
+   package Metadata_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => Metadata_Equal);
 
    subtype Metadata_Vector is Metadata_Vectors.Vector;
 
@@ -157,17 +155,17 @@ package Aclida.CLI.Context with SPARK_Mode is
       Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full path
 
       --  Parsed values
-      Arguments    : Argument_Vector (Max_Arguments);  --  Positional args
-      Options      : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Arguments : Argument_Vector (Max_Arguments);  --  Positional args
+      Options   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
 
       --  Typed argument references (for type-safe handler access)
-      Typed_Args   : Typed_Args_Storage;
+      Typed_Args : Typed_Args_Storage;
 
       --  Execution state
-      State        : Execution_State;
+      State : Execution_State;
 
       --  Metadata
-      Metadata     : Metadata_Vector (Max_Metadata);
+      Metadata : Metadata_Vector (Max_Metadata);
    end record;
 
    ---------------------------------------------------------------------------
@@ -177,18 +175,17 @@ package Aclida.CLI.Context with SPARK_Mode is
    --  Create an empty execution context
    function Create_Context return Execution_Context
    with
-     Post => Get_Command_Id (Create_Context'Result) = Cmd.No_Command
-             and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+     Post =>
+       Get_Command_Id (Create_Context'Result) = Cmd.No_Command
+       and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
 
    --  Create context with command reference
-   function Create_Context
-     (Command_Id : Cmd.Command_Id;
-      Path       : Cmd.Command_Path) return Execution_Context
+   function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context
    with
-     Pre  => Cmd.Path_Length (Path) > 0,
-     Post => Get_Command_Id (Create_Context'Result) =
-             Cmd.Command_Id_Extended (Command_Id)
-             and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
+     Pre => Cmd.Path_Length (Path) > 0,
+     Post =>
+       Get_Command_Id (Create_Context'Result) = Cmd.Command_Id_Extended (Command_Id)
+       and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
 
    ---------------------------------------------------------------------------
    --  Context State Accessors
@@ -216,11 +213,8 @@ package Aclida.CLI.Context with SPARK_Mode is
 
    --  Get command ID at specific path index (1-based)
    --  Index 1 = root, Index 2 = first subcommand, etc.
-   function Get_Path_Command_Id
-     (Ctx   : Execution_Context;
-      Index : Positive) return Cmd.Command_Id
-   with
-     Pre => Index <= Get_Path_Depth (Ctx);
+   function Get_Path_Command_Id (Ctx : Execution_Context; Index : Positive) return Cmd.Command_Id
+   with Pre => Index <= Get_Path_Depth (Ctx);
 
    --  Get current execution phase
    function Get_Phase (Ctx : Execution_Context) return Execution_Phase
@@ -252,8 +246,7 @@ package Aclida.CLI.Context with SPARK_Mode is
       Value : Ops.Unbounded_String;
    end record;
 
-   No_Argument : constant Argument_Result :=
-     (Found => False, Value => Ops.Null_Unbounded_String);
+   No_Argument : constant Argument_Result := (Found => False, Value => Ops.Null_Unbounded_String);
 
    --  Check if lookup found an argument
    function Has_Value (Result : Argument_Result) return Boolean
@@ -268,22 +261,14 @@ package Aclida.CLI.Context with SPARK_Mode is
    is (Natural (Argument_Vectors.Length (Ctx.Arguments)));
 
    --  Get argument by name
-   function Get_Argument
-     (Ctx  : Execution_Context;
-      Name : String) return Argument_Result;
+   function Get_Argument (Ctx : Execution_Context; Name : String) return Argument_Result;
 
    --  Get argument by position (1-based)
-   function Get_Argument
-     (Ctx   : Execution_Context;
-      Index : Positive) return Argument_Result
-   with
-     Pre => Index <= Argument_Count (Ctx);
+   function Get_Argument (Ctx : Execution_Context; Index : Positive) return Argument_Result
+   with Pre => Index <= Argument_Count (Ctx);
 
    --  Get argument value or default
-   function Get_Argument_Or
-     (Ctx     : Execution_Context;
-      Name    : String;
-      Default : String) return String;
+   function Get_Argument_Or (Ctx : Execution_Context; Name : String; Default : String) return String;
 
    ---------------------------------------------------------------------------
    --  Option Access
@@ -295,8 +280,7 @@ package Aclida.CLI.Context with SPARK_Mode is
       Value : Ops.Unbounded_String;
    end record;
 
-   No_Option : constant Option_Result :=
-     (Found => False, Value => Ops.Null_Unbounded_String);
+   No_Option : constant Option_Result := (Found => False, Value => Ops.Null_Unbounded_String);
 
    --  Check if lookup found an option
    function Has_Value (Result : Option_Result) return Boolean
@@ -311,29 +295,20 @@ package Aclida.CLI.Context with SPARK_Mode is
    is (Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)));
 
    --  Get option by name (short or long)
-   function Get_Option
-     (Ctx  : Execution_Context;
-      Name : String) return Option_Result;
+   function Get_Option (Ctx : Execution_Context; Name : String) return Option_Result;
 
    --  Get option value or default
-   function Get_Option_Or
-     (Ctx     : Execution_Context;
-      Name    : String;
-      Default : String) return String;
+   function Get_Option_Or (Ctx : Execution_Context; Name : String; Default : String) return String;
 
    --  Get all values for multi-value option
-   function Get_Option_Values
-     (Ctx  : Execution_Context;
-      Name : String) return Opt.Value_Vector;
+   function Get_Option_Values (Ctx : Execution_Context; Name : String) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Flag Access
    ---------------------------------------------------------------------------
 
    --  Get flag state (False if not found)
-   function Get_Flag
-     (Ctx  : Execution_Context;
-      Name : String) return Boolean;
+   function Get_Flag (Ctx : Execution_Context; Name : String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Typed Argument Access
@@ -342,15 +317,11 @@ package Aclida.CLI.Context with SPARK_Mode is
    --  Handlers use the appropriate typed package's Get_Value function.
 
    --  Get typed argument reference by name (returns null if not found)
-   function Get_Argument_Ref
-     (Ctx  : Execution_Context;
-      Name : String) return Args.Argument_Access
+   function Get_Argument_Ref (Ctx : Execution_Context; Name : String) return Args.Argument_Access
    with SPARK_Mode => Off;
 
    --  Check if a typed argument reference exists
-   function Has_Typed_Arg
-     (Ctx  : Execution_Context;
-      Name : String) return Boolean
+   function Has_Typed_Arg (Ctx : Execution_Context; Name : String) return Boolean
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
@@ -358,79 +329,48 @@ package Aclida.CLI.Context with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Get metadata by key
-   function Get_Metadata
-     (Ctx : Execution_Context;
-      Key : String) return String;
+   function Get_Metadata (Ctx : Execution_Context; Key : String) return String;
 
    --  Check if metadata key exists
-   function Has_Metadata
-     (Ctx : Execution_Context;
-      Key : String) return Boolean;
+   function Has_Metadata (Ctx : Execution_Context; Key : String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Context Modification
    ---------------------------------------------------------------------------
 
    --  Add a positional argument
-   procedure Add_Argument
-     (Ctx   : in out Execution_Context;
-      Name  : String;
-      Value : String;
-      Index : Positive)
-   with
-     Pre  => Argument_Count (Ctx) < Max_Arguments,
-     Post => Argument_Count (Ctx) = Argument_Count (Ctx)'Old + 1;
+   procedure Add_Argument (Ctx : in out Execution_Context; Name : String; Value : String; Index : Positive)
+   with Pre => Argument_Count (Ctx) < Max_Arguments, Post => Argument_Count (Ctx) = Argument_Count (Ctx)'Old + 1;
 
    --  Add an option (copies from Extended_Option)
-   procedure Add_Option
-     (Ctx : in Out Execution_Context;
-      Opt : Aclida.CLI.Command.Options.Extended_Option)
-   with
-     Pre  => Option_Count (Ctx) < Max_Options,
-     Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
+   procedure Add_Option (Ctx : in out Execution_Context; Opt : Aclida.CLI.Command.Options.Extended_Option)
+   with Pre => Option_Count (Ctx) < Max_Options, Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
 
    --  Add a typed argument reference for type-safe handler access.
    --  The Argument_Access must remain valid for the lifetime of the context.
-   procedure Add_Typed_Arg_Ref
-     (Ctx  : in out Execution_Context;
-      Name : String;
-      Ref  : Args.Argument_Access)
+   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String; Ref : Args.Argument_Access)
    with SPARK_Mode => Off;
 
    --  Set metadata value
-   procedure Set_Metadata
-     (Ctx   : in out Execution_Context;
-      Key   : String;
-      Value : String);
+   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String; Value : String);
 
    --  Set execution phase
-   procedure Set_Phase
-     (Ctx   : in out Execution_Context;
-      Phase : Execution_Phase);
+   procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase);
 
    --  Set error state
-   procedure Set_Error
-     (Ctx     : in out Execution_Context;
-      Message : String);
+   procedure Set_Error (Ctx : in out Execution_Context; Message : String);
 
    --  Request exit with code (sets Should_Exit = True)
-   procedure Request_Exit
-     (Ctx       : in out Execution_Context;
-      Exit_Code : Integer := 0);
+   procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
 
    --  Set exit code without requesting exit.
    --  Use this when handler completes but wants non-zero exit code.
-   procedure Set_Exit_Code
-     (Ctx       : in out Execution_Context;
-      Exit_Code : Integer);
+   procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
 
    --  Set the command name (for context population)
-   procedure Set_Command_Name
-     (Ctx  : in out Execution_Context;
-      Name : String);
+   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String);
 
    --  Clear error state
-   procedure Clear_Error
-     (Ctx : in out Execution_Context);
+   procedure Clear_Error (Ctx : in out Execution_Context);
 
 end Aclida.CLI.Context;

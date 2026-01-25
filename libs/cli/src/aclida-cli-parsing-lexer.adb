@@ -8,7 +8,9 @@
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 
-package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
+package body Aclida.CLI.Parsing.Lexer
+  with SPARK_Mode
+is
 
    use Ada.Characters.Latin_1;
    use Ada.Strings.Unbounded;
@@ -20,10 +22,9 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Find position of character in string, returns 0 if not found
    function Find_Char (S : String; C : Character) return Natural
    with
-     Post => Find_Char'Result = 0
-             or else (Find_Char'Result >= S'First
-                      and then Find_Char'Result <= S'Last
-                      and then S (Find_Char'Result) = C)
+     Post =>
+       Find_Char'Result = 0
+       or else (Find_Char'Result >= S'First and then Find_Char'Result <= S'Last and then S (Find_Char'Result) = C)
    is
    begin
       for I in S'Range loop
@@ -41,9 +42,14 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Accepts: letters, underscore, and common POSIX special option chars.
    --  Rejects: digits (indicate values) and filename chars (., /, \, etc.)
    function Is_Flag_Like_Char (C : Character) return Boolean
-   is (C in 'a' .. 'z' or else C in 'A' .. 'Z' or else C = '_'
-       or else C = '?' or else C = '@' or else C = '+'
-       or else C = '#' or else C = '!');
+   is (C in 'a' .. 'z'
+       or else C in 'A' .. 'Z'
+       or else C = '_'
+       or else C = '?'
+       or else C = '@'
+       or else C = '+'
+       or else C = '#'
+       or else C = '!');
 
    --  Check if all characters in a string look like combined option flags.
    --  Uses restrictive character set for heuristic purposes - allows letters
@@ -67,10 +73,10 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Pattern: - followed by digits, then '.', then more digits.
    --  This helps distinguish negative decimals from short options like -2.
    function Looks_Like_Negative_Number (S : String) return Boolean is
-      Pos : Positive;
-      Found_Dot : Boolean := False;
+      Pos                   : Positive;
+      Found_Dot             : Boolean := False;
       Has_Digits_Before_Dot : Boolean := False;
-      Has_Digits_After_Dot : Boolean := False;
+      Has_Digits_After_Dot  : Boolean := False;
    begin
       --  Must start with '-' and have at least 4 chars for -X.Y
       if S'Length < 4 or else S (S'First) /= '-' then
@@ -108,8 +114,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Skip_Whitespace Implementation
    ---------------------------------------------------------------------------
 
-   function Skip_Whitespace (Input : String; Start : Positive) return Natural
-   is
+   function Skip_Whitespace (Input : String; Start : Positive) return Natural is
       Pos : Natural := Start;
    begin
       while Pos <= Input'Last and then Is_Whitespace (Input (Pos)) loop
@@ -119,6 +124,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
       if Pos > Input'Last then
          return 0;  --  No more content
+
       else
          return Pos;
       end if;
@@ -128,18 +134,14 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Extract_Word Implementation
    ---------------------------------------------------------------------------
 
-   procedure Extract_Word
-     (Input     : String;
-      Start_Pos : Positive;
-      End_Pos   : out Natural;
-      Word      : out Ops.Unbounded_String)
+   procedure Extract_Word (Input : String; Start_Pos : Positive; End_Pos : out Natural; Word : out Ops.Unbounded_String)
    is
-      Pos       : Natural := Start_Pos;
-      Result    : Ops.Unbounded_String := Ops.Null_Unbounded_String;
-      In_Quote  : Boolean := False;
-      Quote_Ch  : Character := ' ';
-      Escaped   : Boolean := False;
-      C         : Character;
+      Pos      : Natural := Start_Pos;
+      Result   : Ops.Unbounded_String := Ops.Null_Unbounded_String;
+      In_Quote : Boolean := False;
+      Quote_Ch : Character := ' ';
+      Escaped  : Boolean := False;
+      C        : Character;
    begin
       End_Pos := 0;
       Word := Ops.Null_Unbounded_String;
@@ -161,10 +163,17 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          if Escaped then
             --  Handle escaped character
             case C is
-               when 'n' => Result := Result & LF;
-               when 't' => Result := Result & HT;
-               when 'r' => Result := Result & CR;
-               when others => Result := Result & C;
+               when 'n' =>
+                  Result := Result & LF;
+
+               when 't' =>
+                  Result := Result & HT;
+
+               when 'r' =>
+                  Result := Result & CR;
+
+               when others =>
+                  Result := Result & C;
             end case;
             Escaped := False;
          elsif C = '\' and then (not In_Quote or else Quote_Ch = '"') then
@@ -203,11 +212,11 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Process_Quoted_String
-     (Input          : String;
-      Start_Pos      : Positive;
-      Quote_Char     : Character;
-      End_Pos        : out Positive;
-      Result_Value   : out Ops.Unbounded_String)
+     (Input        : String;
+      Start_Pos    : Positive;
+      Quote_Char   : Character;
+      End_Pos      : out Positive;
+      Result_Value : out Ops.Unbounded_String)
    is
       Pos     : Positive := Start_Pos;
       Result  : Ops.Unbounded_String := Ops.Null_Unbounded_String;
@@ -222,10 +231,17 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
          if Escaped then
             case C is
-               when 'n' => Result := Result & LF;
-               when 't' => Result := Result & HT;
-               when 'r' => Result := Result & CR;
-               when others => Result := Result & C;
+               when 'n' =>
+                  Result := Result & LF;
+
+               when 't' =>
+                  Result := Result & HT;
+
+               when 'r' =>
+                  Result := Result & CR;
+
+               when others =>
+                  Result := Result & C;
             end case;
             Escaped := False;
          elsif C = '\' and then Quote_Char = '"' then
@@ -254,10 +270,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Process_Long_Option Implementation
    ---------------------------------------------------------------------------
 
-   procedure Process_Long_Option
-     (Arg            : String;
-      Context        : in Out Lexer_Context;
-      Result_Tokens  : in Out Tok.Token_Vector)
+   procedure Process_Long_Option (Arg : String; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    is
       pragma Unreferenced (Context);
       --  Skip the "--" prefix
@@ -272,23 +285,18 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
       if Eq_Pos = 0 then
          --  No value, just the option name
          Opt_Name := Ops.To_Unbounded_String (Arg (Name_Start .. Arg'Last));
-         Tok.Append (Result_Tokens, Tok.Make_Long_Option
-           (Ops.To_String (Opt_Name)));
+         Tok.Append (Result_Tokens, Tok.Make_Long_Option (Ops.To_String (Opt_Name)));
       else
          --  Split on '='
-         Opt_Name := Ops.To_Unbounded_String
-           (Arg (Name_Start .. Eq_Pos - 1));
+         Opt_Name := Ops.To_Unbounded_String (Arg (Name_Start .. Eq_Pos - 1));
          if Eq_Pos < Arg'Last then
-            Opt_Value := Ops.To_Unbounded_String
-              (Arg (Eq_Pos + 1 .. Arg'Last));
+            Opt_Value := Ops.To_Unbounded_String (Arg (Eq_Pos + 1 .. Arg'Last));
          else
             Opt_Value := Ops.Null_Unbounded_String;
          end if;
 
-         Tok.Append (Result_Tokens, Tok.Make_Long_Option
-           (Ops.To_String (Opt_Name)));
-         Tok.Append (Result_Tokens, Tok.Make_Option_Value
-           (Ops.To_String (Opt_Value)));
+         Tok.Append (Result_Tokens, Tok.Make_Long_Option (Ops.To_String (Opt_Name)));
+         Tok.Append (Result_Tokens, Tok.Make_Option_Value (Ops.To_String (Opt_Value)));
       end if;
    end Process_Long_Option;
 
@@ -297,9 +305,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg            : String;
-      Context        : in Out Lexer_Context;
-      Result_Tokens  : in Out Tok.Token_Vector)
+     (Arg : String; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    is
       pragma Unreferenced (Context);
       --  Start after the '-'
@@ -319,6 +325,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
       --  Check if there are more characters
       if Opt_Start >= Arg'Last then
          return;  --  Just a single option like "-v" or "-?"
+
       end if;
 
       --  Get the remainder after the first option
@@ -329,9 +336,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          if Remainder (Remainder'First) = '=' then
             --  Value after =
             if Remainder'Length > 1 then
-               Tok.Append (Result_Tokens,
-                 Tok.Make_Option_Value
-                   (Remainder (Remainder'First + 1 .. Remainder'Last)));
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Remainder (Remainder'First + 1 .. Remainder'Last)));
             else
                Tok.Append (Result_Tokens, Tok.Make_Option_Value (""));
             end if;
@@ -358,10 +363,10 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options_With_Defs
-     (Arg            : String;
-      Context        : in Out Lexer_Context;
-      Result_Tokens  : in Out Tok.Token_Vector;
-      Option_Defs    : Lexer_Option_Def_Array)
+     (Arg           : String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Option_Defs   : Lexer_Option_Def_Array)
    is
       pragma Unreferenced (Context);
 
@@ -407,8 +412,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          if Opt_Char = '=' then
             --  Rest after = is the value
             if Pos < Arg'Last then
-               Tok.Append (Result_Tokens,
-                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
             else
                Tok.Append (Result_Tokens, Tok.Make_Option_Value (""));
             end if;
@@ -420,8 +424,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
             --  Invalid option character - rest is a value
             if Pos > Opt_Start then
                --  Some options were processed, rest is attached value
-               Tok.Append (Result_Tokens,
-                 Tok.Make_Option_Value (Arg (Pos .. Arg'Last)));
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg (Pos .. Arg'Last)));
             else
                --  No valid option char at start, treat entire arg as value
                Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
@@ -436,8 +439,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          if Requires_Value (Opt_Char) then
             --  Everything after this option is its value
             if Pos < Arg'Last then
-               Tok.Append (Result_Tokens,
-                 Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
+               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg (Pos + 1 .. Arg'Last)));
             end if;
             --  Done processing this argument
             return;
@@ -454,11 +456,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Split_Value Implementation
    ---------------------------------------------------------------------------
 
-   procedure Split_Value
-     (Value     : String;
-      Delimiter : Value_Delimiter;
-      Result    : in out Tok.Token_Vector)
-   is
+   procedure Split_Value (Value : String; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector) is
       Start_Pos : Positive := Value'First;
       Delim_Pos : Natural;
    begin
@@ -469,15 +467,13 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
          if Delim_Pos = 0 then
             --  No more delimiters, add remaining as final token
             if Start_Pos <= Value'Last then
-               Tok.Append (Result, Tok.Make_Option_Value
-                 (Value (Start_Pos .. Value'Last)));
+               Tok.Append (Result, Tok.Make_Option_Value (Value (Start_Pos .. Value'Last)));
             end if;
             exit;
          else
             --  Add token before delimiter
             if Delim_Pos > Start_Pos then
-               Tok.Append (Result, Tok.Make_Option_Value
-                 (Value (Start_Pos .. Delim_Pos - 1)));
+               Tok.Append (Result, Tok.Make_Option_Value (Value (Start_Pos .. Delim_Pos - 1)));
             else
                --  Empty value between delimiters
                Tok.Append (Result, Tok.Make_Option_Value (""));
@@ -497,12 +493,11 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    procedure Process_Argument
-     (Arg            : String;
-      Context        : in Out Lexer_Context;
-      Result_Tokens  : in Out Tok.Token_Vector;
-      Success        : out Boolean;
-      Error_Msg      : out Ops.Unbounded_String)
-   is
+     (Arg           : String;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Success       : out Boolean;
+      Error_Msg     : out Ops.Unbounded_String) is
    begin
       Success := True;
       Error_Msg := Ops.Null_Unbounded_String;
@@ -549,15 +544,14 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Tokenize Implementation
    ---------------------------------------------------------------------------
 
-   function Tokenize (Input : String) return Tokenize_Result
-   is
-      Result   : Tokenize_Result;
-      Context  : Lexer_Context := Initial_Context;
-      Pos      : Natural;
-      End_Pos  : Natural;
-      Word     : Ops.Unbounded_String;
-      Success  : Boolean;
-      Err_Msg  : Ops.Unbounded_String;
+   function Tokenize (Input : String) return Tokenize_Result is
+      Result  : Tokenize_Result;
+      Context : Lexer_Context := Initial_Context;
+      Pos     : Natural;
+      End_Pos : Natural;
+      Word    : Ops.Unbounded_String;
+      Success : Boolean;
+      Err_Msg : Ops.Unbounded_String;
    begin
       Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
@@ -613,14 +607,12 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    --  Tokenize_Args Implementation
    ---------------------------------------------------------------------------
 
-   function Tokenize_Args
-     (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
-   is
+   function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result is
       use Aclida.Containers.String_Vectors;
-      Result   : Tokenize_Result;
-      Context  : Lexer_Context := Initial_Context;
-      Success  : Boolean;
-      Err_Msg  : Ops.Unbounded_String;
+      Result  : Tokenize_Result;
+      Context : Lexer_Context := Initial_Context;
+      Success : Boolean;
+      Err_Msg : Ops.Unbounded_String;
    begin
       Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
@@ -663,8 +655,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    function Tokenize_Args_With_Options
-     (Args        : Aclida.Containers.String_Vectors.Vector;
-      Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
    is
       use Aclida.Containers.String_Vectors;
       Result  : Tokenize_Result;
@@ -709,8 +700,7 @@ package body Aclida.CLI.Parsing.Lexer with SPARK_Mode is
 
                elsif Is_Short_Option_String (Arg_Str) then
                   --  Use option-aware short option processing
-                  Process_Short_Options_With_Defs
-                    (Arg_Str, Context, Result.Tokens, Option_Defs);
+                  Process_Short_Options_With_Defs (Arg_Str, Context, Result.Tokens, Option_Defs);
 
                else
                   --  Positional argument

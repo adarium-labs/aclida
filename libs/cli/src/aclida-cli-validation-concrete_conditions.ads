@@ -50,15 +50,13 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    --
    --  @param Option_Instance The option to check for presence
    --  @return A condition that is true when the option is present
-   function Present
-     (Option_Instance : Argument_Access) return Condition_Interface_Ref;
+   function Present (Option_Instance : Argument_Access) return Condition_Interface_Ref;
 
    --  Creates a condition that checks if an option is absent.
    --
    --  @param Option_Instance The option to check for absence
    --  @return A condition that is true when the option is NOT present
-   function Absent
-     (Option_Instance : Argument_Access) return Condition_Interface_Ref;
+   function Absent (Option_Instance : Argument_Access) return Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Logical Operators
@@ -70,8 +68,7 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    --  @param Right Second condition
    --  @return A condition representing (Left AND Right)
    function Make_And_Condition
-     (Left  : Condition_Interface_Ref;
-      Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref;
 
    --  Creates a condition that is true when either condition is true.
    --
@@ -79,15 +76,13 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    --  @param Right Second condition
    --  @return A condition representing (Left OR Right)
    function Make_Or_Condition
-     (Left  : Condition_Interface_Ref;
-      Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref;
 
    --  Creates a condition that negates another condition.
    --
    --  @param Inner The condition to negate
    --  @return A condition representing (NOT Inner)
-   function Make_Not_Condition
-     (Inner : Condition_Interface_Ref) return Condition_Interface_Ref;
+   function Make_Not_Condition (Inner : Condition_Interface_Ref) return Condition_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Logical Operator Overloads (for natural syntax)
@@ -95,23 +90,17 @@ package Aclida.CLI.Validation.Concrete_Conditions is
 
    --  Operator overload for "and" - enables natural syntax:
    --    Present(Age_Option) and Age_Options.Constraints(Age_Option).Less_Than(18)
-   function "and"
-     (Left  : Condition_Interface_Ref;
-      Right : Condition_Interface_Ref) return Condition_Interface_Ref
-     renames Make_And_Condition;
+   function "and" (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref
+   renames Make_And_Condition;
 
    --  Operator overload for "or" - enables natural syntax:
    --    Present(Verbose_Flag) or Present(Debug_Flag)
-   function "or"
-     (Left  : Condition_Interface_Ref;
-      Right : Condition_Interface_Ref) return Condition_Interface_Ref
-     renames Make_Or_Condition;
+   function "or" (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref
+   renames Make_Or_Condition;
 
    --  Operator overload for "not" - enables natural syntax:
    --    not Present(Quiet_Flag)
-   function "not"
-     (Cond : Condition_Interface_Ref) return Condition_Interface_Ref
-     renames Make_Not_Condition;
+   function "not" (Cond : Condition_Interface_Ref) return Condition_Interface_Ref renames Make_Not_Condition;
 
    ---------------------------------------------------------------------------
    --  Constant Conditions
@@ -146,15 +135,13 @@ private
    function Evaluate
      (Self       : Present_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Present_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Present_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Present_Condition) return String_Type;
 
    --  Absent condition (checks if option was NOT provided)
    type Absent_Condition is new Cond_If.Condition_Interface with record
@@ -165,15 +152,13 @@ private
    function Evaluate
      (Self       : Absent_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Absent_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Absent_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type;
 
    --  AND condition (both must be true)
    type And_Condition is new Cond_If.Condition_Interface with record
@@ -185,15 +170,13 @@ private
    function Evaluate
      (Self       : And_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : And_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : And_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : And_Condition) return String_Type;
 
    --  OR condition (at least one must be true)
    type Or_Condition is new Cond_If.Condition_Interface with record
@@ -205,15 +188,13 @@ private
    function Evaluate
      (Self       : Or_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Or_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Or_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Or_Condition) return String_Type;
 
    --  NOT condition (negation)
    type Not_Condition is new Cond_If.Condition_Interface with record
@@ -224,15 +205,13 @@ private
    function Evaluate
      (Self       : Not_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Not_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Not_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Not_Condition) return String_Type;
 
    --  Always-true condition
    type Always_Condition is new Cond_If.Condition_Interface with null record;
@@ -241,15 +220,13 @@ private
    function Evaluate
      (Self       : Always_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Always_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Always_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Always_Condition) return String_Type;
 
    --  Always-false condition
    type Never_Condition is new Cond_If.Condition_Interface with null record;
@@ -258,14 +235,12 @@ private
    function Evaluate
      (Self       : Never_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
    function To_String (Self : Never_Condition) return String_Type;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Never_Condition) return String_Type;
+   function Get_Primary_Option_Name (Self : Never_Condition) return String_Type;
 
 end Aclida.CLI.Validation.Concrete_Conditions;

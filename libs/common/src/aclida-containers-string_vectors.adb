@@ -5,13 +5,15 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.Containers.String_Vectors with SPARK_Mode is
+package body Aclida.Containers.String_Vectors
+  with SPARK_Mode
+is
 
    -------------------
    -- Append_String --
    -------------------
 
-   procedure Append_String (Container : in Out Vector; Item : String) is
+   procedure Append_String (Container : in out Vector; Item : String) is
    begin
       Append (Container, Ops.To_Unbounded_String (Item));
    end Append_String;

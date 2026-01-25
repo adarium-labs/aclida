@@ -7,7 +7,9 @@
 
 with Ada.Characters.Handling;
 
-package body Aclida.CLI.Command with SPARK_Mode is
+package body Aclida.CLI.Command
+  with SPARK_Mode
+is
 
    use type Ops.Unbounded_String;
 
@@ -23,8 +25,8 @@ package body Aclida.CLI.Command with SPARK_Mode is
       end if;
 
       for I in Left'Range loop
-         if Ada.Characters.Handling.To_Lower (Left (I)) /=
-            Ada.Characters.Handling.To_Lower (Right (Left'First + I - Left'First))
+         if Ada.Characters.Handling.To_Lower (Left (I))
+           /= Ada.Characters.Handling.To_Lower (Right (Left'First + I - Left'First))
          then
             return False;
          end if;
@@ -37,10 +39,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
    --  Command Creation
    ---------------------------------------------------------------------------
 
-   function Make_Command
-     (Name        : String;
-      Description : String := "") return Command
-   is
+   function Make_Command (Name : String; Description : String := "") return Command is
    begin
       return
         (Name             => Ops.To_Unbounded_String (Name),
@@ -57,30 +56,21 @@ package body Aclida.CLI.Command with SPARK_Mode is
          Deprecated_Msg   => Ops.Null_Unbounded_String);
    end Make_Command;
 
-   function Make_Root_Command
-     (Name        : String;
-      Description : String := "") return Command
-   is
+   function Make_Root_Command (Name : String; Description : String := "") return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Is_Root := True;
       return Cmd;
    end Make_Root_Command;
 
-   function Make_Direct_Command
-     (Name        : String;
-      Description : String := "") return Command
-   is
+   function Make_Direct_Command (Name : String; Description : String := "") return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Direct;
       return Cmd;
    end Make_Direct_Command;
 
-   function Make_Hybrid_Command
-     (Name        : String;
-      Description : String := "") return Command
-   is
+   function Make_Hybrid_Command (Name : String; Description : String := "") return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Hybrid;
@@ -105,34 +95,22 @@ package body Aclida.CLI.Command with SPARK_Mode is
    --  Command Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Alias
-     (Cmd   : in out Command;
-      Alias : String)
-   is
+   procedure Add_Alias (Cmd : in out Command; Alias : String) is
    begin
       Alias_Vectors.Append (Cmd.Aliases, Ops.To_Unbounded_String (Alias));
    end Add_Alias;
 
-   procedure Add_Option
-     (Cmd : in out Command;
-      Opt : Par.Option_Def)
-   is
+   procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def) is
    begin
       Par.Option_Vectors.Append (Cmd.Options, Opt);
    end Add_Option;
 
-   procedure Set_Parent
-     (Cmd       : in out Command;
-      Parent_Id : Command_Id_Extended)
-   is
+   procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended) is
    begin
       Cmd.Parent_Id := Parent_Id;
    end Set_Parent;
 
-   procedure Set_Mode
-     (Cmd  : in out Command;
-      Mode : Command_Mode)
-   is
+   procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode) is
    begin
       Cmd.Mode := Mode;
    end Set_Mode;
@@ -147,27 +125,18 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
 
-   procedure Set_Long_Description
-     (Cmd              : in out Command;
-      Long_Description : String)
-   is
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String) is
    begin
       Cmd.Long_Description := Ops.To_Unbounded_String (Long_Description);
    end Set_Long_Description;
 
-   procedure Set_Deprecated
-     (Cmd     : in out Command;
-      Message : String := "")
-   is
+   procedure Set_Deprecated (Cmd : in out Command; Message : String := "") is
    begin
       Cmd.Deprecated := True;
       Cmd.Deprecated_Msg := Ops.To_Unbounded_String (Message);
    end Set_Deprecated;
 
-   procedure Set_Category
-     (Cmd      : in out Command;
-      Category : String)
-   is
+   procedure Set_Category (Cmd : in out Command; Category : String) is
    begin
       Cmd.Category := Ops.To_Unbounded_String (Category);
    end Set_Category;
@@ -185,9 +154,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
 
       --  Check aliases
       for I in 1 .. Natural (Alias_Vectors.Length (Cmd.Aliases)) loop
-         if Equal_Case_Insensitive
-              (Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, I)), Name)
-         then
+         if Equal_Case_Insensitive (Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, I)), Name) then
             return True;
          end if;
       end loop;
@@ -210,15 +177,10 @@ package body Aclida.CLI.Command with SPARK_Mode is
 
    function Create_Registry return Command_Registry is
    begin
-      return
-        (Commands => Command_Vectors.Empty_Vector (Max_Commands),
-         Root_Id  => No_Command);
+      return (Commands => Command_Vectors.Empty_Vector (Max_Commands), Root_Id => No_Command);
    end Create_Registry;
 
-   function Get_Command
-     (Registry : Command_Registry;
-      Id       : Command_Id) return Command
-   is
+   function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command is
    begin
       return Command_Vectors.Element (Registry.Commands, Id);
    end Get_Command;
@@ -227,13 +189,8 @@ package body Aclida.CLI.Command with SPARK_Mode is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Command
-     (Registry : in out Command_Registry;
-      Cmd      : Command;
-      Id       : out Command_Id)
-   is
-      New_Index : constant Positive :=
-        Natural (Command_Vectors.Length (Registry.Commands)) + 1;
+   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
+      New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
    begin
       Command_Vectors.Append (Registry.Commands, Cmd);
       Id := New_Index;
@@ -245,10 +202,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
    end Add_Command;
 
    procedure Add_Subcommand
-     (Registry  : in out Command_Registry;
-      Parent_Id : Command_Id;
-      Cmd       : in out Command;
-      Child_Id  : out Command_Id)
+     (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    is
       Parent : Command := Get_Command (Registry, Parent_Id);
    begin
@@ -265,19 +219,12 @@ package body Aclida.CLI.Command with SPARK_Mode is
       Update_Command (Registry, Parent_Id, Parent);
    end Add_Subcommand;
 
-   procedure Update_Command
-     (Registry : in out Command_Registry;
-      Id       : Command_Id;
-      Cmd      : Command)
-   is
+   procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command) is
    begin
       Command_Vectors.Replace_Element (Registry.Commands, Id, Cmd);
    end Update_Command;
 
-   procedure Link_Subcommand
-     (Parent   : in out Command;
-      Child_Id : Command_Id)
-   is
+   procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id) is
    begin
       Subcommand_Vectors.Append (Parent.Subcommands, Child_Id);
    end Link_Subcommand;
@@ -287,9 +234,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    function Find_Subcommand
-     (Registry  : Command_Registry;
-      Parent_Id : Command_Id;
-      Name      : String) return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String) return Command_Id_Extended
    is
       Parent : constant Command := Get_Command (Registry, Parent_Id);
       Sub_Id : Command_Id;
@@ -307,19 +252,14 @@ package body Aclida.CLI.Command with SPARK_Mode is
       return No_Command;
    end Find_Subcommand;
 
-   function Get_Parent_Command
-     (Registry : Command_Registry;
-      Id       : Command_Id) return Command_Id_Extended
-   is
+   function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended is
       Cmd : constant Command := Get_Command (Registry, Id);
    begin
       return Cmd.Parent_Id;
    end Get_Parent_Command;
 
    function Has_Circular_Dependency
-     (Registry     : Command_Registry;
-      Parent_Id    : Command_Id;
-      New_Child_Id : Command_Id) return Boolean
+     (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
    is
       Current : Command_Id_Extended := Command_Id_Extended (Parent_Id);
       Depth   : Natural := 0;
@@ -328,6 +268,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
       while Current /= No_Command and then Depth < Max_Path_Depth loop
          if Current = Command_Id_Extended (New_Child_Id) then
             return True;  --  Circular dependency detected
+
          end if;
 
          Current := Get_Parent_Command (Registry, Command_Id (Current));
@@ -341,28 +282,21 @@ package body Aclida.CLI.Command with SPARK_Mode is
    --  Command Path
    ---------------------------------------------------------------------------
 
-   function Path_Element
-     (Path  : Command_Path;
-      Index : Positive) return Command_Id
-   is
+   function Path_Element (Path : Command_Path; Index : Positive) return Command_Id is
    begin
       return Path_Vectors.Element (Path, Index);
    end Path_Element;
 
    function Path_Leaf (Path : Command_Path) return Command_Id is
    begin
-      return Path_Vectors.Element
-        (Path, Natural (Path_Vectors.Length (Path)));
+      return Path_Vectors.Element (Path, Natural (Path_Vectors.Length (Path)));
    end Path_Leaf;
 
    ---------------------------------------------------------------------------
    --  Resolution Result Construction
    ---------------------------------------------------------------------------
 
-   function Resolution_Success_Result
-     (Path           : Command_Path;
-      Remaining_Args : Natural) return Resolution_Result
-   is
+   function Resolution_Success_Result (Path : Command_Path; Remaining_Args : Natural) return Resolution_Result is
    begin
       return
         (Status         => Resolution_Success,
@@ -373,10 +307,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
    end Resolution_Success_Result;
 
    function Resolution_Error_Result
-     (Status   : Resolution_Status;
-      Name     : String := "";
-      Position : Natural := 0) return Resolution_Result
-   is
+     (Status : Resolution_Status; Name : String := ""; Position : Natural := 0) return Resolution_Result is
    begin
       return
         (Status         => Status,
@@ -391,16 +322,14 @@ package body Aclida.CLI.Command with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    function Resolve_Command
-     (Registry      : Command_Registry;
-      Tree          : AST.Parse_Tree;
-      Implicit_Root : Boolean := True) return Resolution_Result
+     (Registry : Command_Registry; Tree : AST.Parse_Tree; Implicit_Root : Boolean := True) return Resolution_Result
    is
-      Path       : Command_Path (Max_Path_Depth);
-      Current_Id : Command_Id_Extended := Registry.Root_Id;
-      Arg_Index  : Positive := 1;
-      Arg_Name   : String (1 .. 256);
-      Arg_Len    : Natural;
-      Found_Id   : Command_Id_Extended;
+      Path        : Command_Path (Max_Path_Depth);
+      Current_Id  : Command_Id_Extended := Registry.Root_Id;
+      Arg_Index   : Positive := 1;
+      Arg_Name    : String (1 .. 256);
+      Arg_Len     : Natural;
+      Found_Id    : Command_Id_Extended;
       Current_Cmd : Command;
    begin
       --  Check for root command
@@ -420,12 +349,10 @@ package body Aclida.CLI.Command with SPARK_Mode is
       if not Implicit_Root then
          declare
             First_Arg : constant String := AST.Get_Argument (Tree, 1);
-            Root_Cmd  : constant Command :=
-              Get_Command (Registry, Command_Id (Registry.Root_Id));
+            Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
             if not Matches_Name (Root_Cmd, First_Arg) then
-               return Resolution_Error_Result
-                 (Resolution_Unknown_Cmd, First_Arg, 1);
+               return Resolution_Error_Result (Resolution_Unknown_Cmd, First_Arg, 1);
             end if;
             Arg_Index := 2;  --  Start from second argument
          end;
@@ -439,9 +366,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
       end if;
 
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
-      while Arg_Index <= Tree.Argument_Count
-            and then Path_Vectors.Length (Path) < Max_Path_Depth
-      loop
+      while Arg_Index <= Tree.Argument_Count and then Path_Vectors.Length (Path) < Max_Path_Depth loop
          --  Get argument value
          declare
             Arg : constant String := AST.Get_Argument (Tree, Arg_Index);
@@ -455,8 +380,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
             Arg_Name (1 .. Arg_Len) := Arg (Arg'First .. Arg'First + Arg_Len - 1);
 
             --  Try to find matching subcommand
-            Found_Id := Find_Subcommand
-              (Registry, Command_Id (Current_Id), Arg_Name (1 .. Arg_Len));
+            Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg_Name (1 .. Arg_Len));
 
             if Found_Id = No_Command then
                --  No matching subcommand - this argument is not a command
@@ -483,9 +407,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
    end Resolve_Command;
 
    function Resolve_Arguments
-     (Registry      : Command_Registry;
-      Arguments     : Alias_Vector;
-      Implicit_Root : Boolean := True) return Resolution_Result
+     (Registry : Command_Registry; Arguments : Alias_Vector; Implicit_Root : Boolean := True) return Resolution_Result
    is
       Path        : Command_Path (Max_Path_Depth);
       Current_Id  : Command_Id_Extended := Registry.Root_Id;
@@ -512,14 +434,11 @@ package body Aclida.CLI.Command with SPARK_Mode is
          --  If not implicit root, first argument must match root name
          if not Implicit_Root then
             declare
-               First_Arg : constant String :=
-                 Ops.To_String (Alias_Vectors.Element (Arguments, 1));
-               Root_Cmd  : constant Command :=
-                 Get_Command (Registry, Command_Id (Registry.Root_Id));
+               First_Arg : constant String := Ops.To_String (Alias_Vectors.Element (Arguments, 1));
+               Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
             begin
                if not Matches_Name (Root_Cmd, First_Arg) then
-                  return Resolution_Error_Result
-                    (Resolution_Unknown_Cmd, First_Arg, 1);
+                  return Resolution_Error_Result (Resolution_Unknown_Cmd, First_Arg, 1);
                end if;
                Start_Index := 2;
             end;
@@ -536,8 +455,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
             exit when Path_Vectors.Length (Path) >= Max_Path_Depth;
 
             declare
-               Arg : constant String :=
-                 Ops.To_String (Alias_Vectors.Element (Arguments, I));
+               Arg : constant String := Ops.To_String (Alias_Vectors.Element (Arguments, I));
             begin
                --  Try to find matching subcommand
                Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg);
@@ -560,8 +478,7 @@ package body Aclida.CLI.Command with SPARK_Mode is
          end loop;
 
          --  All arguments processed
-         return Resolution_Success_Result
-           (Path, Natural (Alias_Vectors.Length (Arguments)) + 1);
+         return Resolution_Success_Result (Path, Natural (Alias_Vectors.Length (Arguments)) + 1);
       end;
    end Resolve_Arguments;
 

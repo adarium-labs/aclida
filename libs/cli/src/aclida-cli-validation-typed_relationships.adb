@@ -16,9 +16,7 @@ package body Aclida.CLI.Validation.Typed_Relationships is
    --  Group Patterns
    ---------------------------------------------------------------------------
 
-   function Mutually_Exclusive
-     (Args : Argument_Access_Array) return Typed_Rule
-   is
+   function Mutually_Exclusive (Args : Argument_Access_Array) return Typed_Rule is
       --  Mutually exclusive: If any argument is present, all others must be absent
       --  For simplicity, we check: if ANY is present → fail if more than one present
       --  Implementation: For each arg: Present(Arg_i) → Must_Not_Have(all others)
@@ -29,20 +27,19 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       Cond : Conditions.Condition_Interface_Ref;
    begin
       --  Build condition for first pair
-      Cond := Conditions.Make_And_Condition (
-        Conditions.Present (Args (Args'First)),
-        Conditions.Present (Args (Args'First + 1)));
+      Cond :=
+        Conditions.Make_And_Condition
+          (Conditions.Present (Args (Args'First)), Conditions.Present (Args (Args'First + 1)));
 
       --  Add more pairs if there are more arguments
       if Args'Length > 2 then
          for I in Args'First .. Args'Last - 1 loop
             for J in I + 1 .. Args'Last loop
                if not (I = Args'First and then J = Args'First + 1) then
-                  Cond := Conditions.Make_Or_Condition (
-                    Cond,
-                    Conditions.Make_And_Condition (
-                      Conditions.Present (Args (I)),
-                      Conditions.Present (Args (J))));
+                  Cond :=
+                    Conditions.Make_Or_Condition
+                      (Cond,
+                       Conditions.Make_And_Condition (Conditions.Present (Args (I)), Conditions.Present (Args (J))));
                end if;
             end loop;
          end loop;
@@ -51,19 +48,13 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       return Rule (Cond => Cond, Eff => Effects.Fail);
    end Mutually_Exclusive;
 
-   function At_Least_One
-     (Args : Argument_Access_Array) return Typed_Rule
-   is
+   function At_Least_One (Args : Argument_Access_Array) return Typed_Rule is
       --  At least one required: Always → Must_Have_One(Args)
    begin
-      return Rule (
-        Cond => Conditions.Always,
-        Eff  => Effects.Must_Have_One (Args));
+      return Rule (Cond => Conditions.Always, Eff => Effects.Must_Have_One (Args));
    end At_Least_One;
 
-   function Exactly_One
-     (Args : Argument_Access_Array) return Typed_Rule
-   is
+   function Exactly_One (Args : Argument_Access_Array) return Typed_Rule is
       --  Exactly one: At least one required AND mutually exclusive
       --
       --  Implementation:
@@ -80,19 +71,18 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       Mutual_Excl_Cond : Conditions.Condition_Interface_Ref;
    begin
       --  Build mutual exclusion check: if any two are present → fail
-      Mutual_Excl_Cond := Conditions.Make_And_Condition (
-        Conditions.Present (Args (Args'First)),
-        Conditions.Present (Args (Args'First + 1)));
+      Mutual_Excl_Cond :=
+        Conditions.Make_And_Condition
+          (Conditions.Present (Args (Args'First)), Conditions.Present (Args (Args'First + 1)));
 
       if Args'Length > 2 then
          for I in Args'First .. Args'Last - 1 loop
             for J in I + 1 .. Args'Last loop
                if not (I = Args'First and then J = Args'First + 1) then
-                  Mutual_Excl_Cond := Conditions.Make_Or_Condition (
-                    Mutual_Excl_Cond,
-                    Conditions.Make_And_Condition (
-                      Conditions.Present (Args (I)),
-                      Conditions.Present (Args (J))));
+                  Mutual_Excl_Cond :=
+                    Conditions.Make_Or_Condition
+                      (Mutual_Excl_Cond,
+                       Conditions.Make_And_Condition (Conditions.Present (Args (I)), Conditions.Present (Args (J))));
                end if;
             end loop;
          end loop;
@@ -107,74 +97,47 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       --  We build this as a conditional rule, then extract its effect
 
       declare
-         Mutual_Excl_Rule : constant Typed_Rule :=
-           Rule (Cond => Mutual_Excl_Cond, Eff => Effects.Fail);
-         Combined_Effect : constant Effects.Effect_Interface_Ref :=
-           Effects.Make_And_Effect (
-             Effects.Must_Have_One (Args),
-             Mutual_Excl_Rule.Effect);
+         Mutual_Excl_Rule : constant Typed_Rule := Rule (Cond => Mutual_Excl_Cond, Eff => Effects.Fail);
+         Combined_Effect  : constant Effects.Effect_Interface_Ref :=
+           Effects.Make_And_Effect (Effects.Must_Have_One (Args), Mutual_Excl_Rule.Effect);
       begin
-         return Rule (
-           Cond => Conditions.Always,
-           Eff  => Combined_Effect);
+         return Rule (Cond => Conditions.Always, Eff => Combined_Effect);
       end;
    end Exactly_One;
 
-   function Co_Occurring
-     (Args : Argument_Access_Array) return Typed_Rule
-   is
+   function Co_Occurring (Args : Argument_Access_Array) return Typed_Rule is
       --  If any one is present, all must be present
       --  Implementation: Present(A1) or Present(A2) or ... → Must_Have(All)
-      Any_Present : Conditions.Condition_Interface_Ref :=
-        Conditions.Present (Args (Args'First));
+      Any_Present : Conditions.Condition_Interface_Ref := Conditions.Present (Args (Args'First));
    begin
       for I in Args'First + 1 .. Args'Last loop
-         Any_Present := Conditions.Make_Or_Condition (
-           Any_Present,
-           Conditions.Present (Args (I)));
+         Any_Present := Conditions.Make_Or_Condition (Any_Present, Conditions.Present (Args (I)));
       end loop;
 
-      return Rule (
-        Cond => Any_Present,
-        Eff  => Effects.Must_Have (Args));
+      return Rule (Cond => Any_Present, Eff => Effects.Must_Have (Args));
    end Co_Occurring;
 
    ---------------------------------------------------------------------------
    --  Binary Dependencies
    ---------------------------------------------------------------------------
 
-   function Requires
-     (Source : Argument_Access;
-      Target : Argument_Access) return Typed_Rule
-   is
+   function Requires (Source : Argument_Access; Target : Argument_Access) return Typed_Rule is
       --  If source is present, target must be present
       Target_Array : constant Argument_Access_Array := [Target];
    begin
-      return Rule (
-        Cond => Conditions.Present (Source),
-        Eff  => Effects.Must_Have (Target_Array));
+      return Rule (Cond => Conditions.Present (Source), Eff => Effects.Must_Have (Target_Array));
    end Requires;
 
-   function Requires
-     (Source  : Argument_Access;
-      Targets : Argument_Access_Array) return Typed_Rule
-   is
+   function Requires (Source : Argument_Access; Targets : Argument_Access_Array) return Typed_Rule is
       --  If source is present, all targets must be present
    begin
-      return Rule (
-        Cond => Conditions.Present (Source),
-        Eff  => Effects.Must_Have (Targets));
+      return Rule (Cond => Conditions.Present (Source), Eff => Effects.Must_Have (Targets));
    end Requires;
 
-   function Conflicts
-     (Arg1 : Argument_Access;
-      Arg2 : Argument_Access) return Typed_Rule
-   is
+   function Conflicts (Arg1 : Argument_Access; Arg2 : Argument_Access) return Typed_Rule is
       --  If both are present, it's a violation
       Cond : constant Conditions.Condition_Interface_Ref :=
-        Conditions.Make_And_Condition (
-          Conditions.Present (Arg1),
-          Conditions.Present (Arg2));
+        Conditions.Make_And_Condition (Conditions.Present (Arg1), Conditions.Present (Arg2));
    begin
       return Rule (Cond => Cond, Eff => Effects.Fail);
    end Conflicts;

@@ -58,7 +58,9 @@ with Aclida.Standard_String_Operations;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 
-package Aclida.CLI.Command.Options with SPARK_Mode is
+package Aclida.CLI.Command.Options
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
 
@@ -116,10 +118,11 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Bounded vector of option aliases (long-form strings)
-   package Option_Alias_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Ops.Unbounded_String,
-      "="          => Strings_Equal);
+   package Option_Alias_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Ops.Unbounded_String,
+        "="          => Strings_Equal);
 
    subtype Option_Alias_Vector is Option_Alias_Vectors.Vector;
 
@@ -128,10 +131,11 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Bounded vector of stored values (for repeated options)
-   package Value_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Ops.Unbounded_String,
-      "="          => Strings_Equal);
+   package Value_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Ops.Unbounded_String,
+        "="          => Strings_Equal);
 
    subtype Value_Vector is Value_Vectors.Vector;
 
@@ -142,30 +146,30 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    --  Extended option definition with all features
    type Extended_Option is record
       --  Primary identifiers
-      Short_Name    : Character;            --  Primary short option (NUL if none)
-      Long_Name     : Ops.Unbounded_String; --  Primary long option name
+      Short_Name : Character;            --  Primary short option (NUL if none)
+      Long_Name  : Ops.Unbounded_String; --  Primary long option name
 
       --  Additional aliases
       Short_Aliases : Alias_Vector (Max_Option_Aliases);  --  Alt short forms
       Long_Aliases  : Option_Alias_Vector (Max_Option_Aliases); --  Alt long forms
 
       --  Option type and behavior
-      Kind          : Flag_Kind;            --  What kind of option this is
-      Visibility    : Option_Visibility;    --  How to display in help
-      Scope         : Option_Scope;         --  Local or global
+      Kind       : Flag_Kind;            --  What kind of option this is
+      Visibility : Option_Visibility;    --  How to display in help
+      Scope      : Option_Scope;         --  Local or global
 
       --  Value handling
       Value_Arity   : Arity.Arity;          --  How many values accepted
       Default_Value : Ops.Unbounded_String; --  Default if not provided
 
       --  Metadata
-      Description   : Ops.Unbounded_String; --  Help text
+      Description    : Ops.Unbounded_String; --  Help text
       Deprecated_Msg : Ops.Unbounded_String; --  Deprecation message if applicable
 
       --  Runtime state (for parsed values)
-      Is_Present    : Boolean;              --  Was option provided?
-      Is_Negated    : Boolean;              --  For negatable: was --no-X used?
-      Values        : Value_Vector (Max_Stored_Values); --  Stored values
+      Is_Present : Boolean;              --  Was option provided?
+      Is_Negated : Boolean;              --  For negatable: was --no-X used?
+      Values     : Value_Vector (Max_Stored_Values); --  Stored values
    end record;
 
    ---------------------------------------------------------------------------
@@ -180,9 +184,10 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Post => Make_Flag'Result.Kind = Flag_Standard
-             and then Make_Flag'Result.Short_Name = Short
-             and then Make_Flag'Result.Scope = Scope;
+     Post =>
+       Make_Flag'Result.Kind = Flag_Standard
+       and then Make_Flag'Result.Short_Name = Short
+       and then Make_Flag'Result.Scope = Scope;
 
    --  Create a negatable flag option (--flag/--no-flag)
    function Make_Negatable_Flag
@@ -192,25 +197,19 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
       Default     : Boolean := False;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with
-     Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable
-             and then Make_Negatable_Flag'Result.Short_Name = Short;
+   with Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
 
    --  Create the built-in version flag
    function Make_Version_Flag
-     (Short       : Character := 'V';
-      Long        : String := "version";
-      Description : String := "Display version information") return Extended_Option
-   with
-     Post => Make_Version_Flag'Result.Kind = Flag_Version;
+     (Short : Character := 'V'; Long : String := "version"; Description : String := "Display version information")
+      return Extended_Option
+   with Post => Make_Version_Flag'Result.Kind = Flag_Version;
 
    --  Create the built-in help flag
    function Make_Help_Flag
-     (Short       : Character := 'h';
-      Long        : String := "help";
-      Description : String := "Display help information") return Extended_Option
-   with
-     Post => Make_Help_Flag'Result.Kind = Flag_Help;
+     (Short : Character := 'h'; Long : String := "help"; Description : String := "Display help information")
+      return Extended_Option
+   with Post => Make_Help_Flag'Result.Kind = Flag_Help;
 
    --  Create a single-value option
    function Make_Option
@@ -220,9 +219,7 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
       Default     : String := "";
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with
-     Post => Make_Option'Result.Kind = Option_Single
-             and then Make_Option'Result.Short_Name = Short;
+   with Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
@@ -231,9 +228,7 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
       Default     : String := "";
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with
-     Post => Make_Long_Option'Result.Kind = Option_Single
-             and then Make_Long_Option'Result.Short_Name = No_Short;
+   with Post => Make_Long_Option'Result.Kind = Option_Single and then Make_Long_Option'Result.Short_Name = No_Short;
 
    --  Create a multi-value option (repeatable: --opt a --opt b)
    function Make_Multi_Option
@@ -243,9 +238,7 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
       Value_Arity : Arity.Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with
-     Post => Make_Multi_Option'Result.Kind = Option_Multiple
-             and then Make_Multi_Option'Result.Short_Name = Short;
+   with Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
 
    ---------------------------------------------------------------------------
    --  Option Property Accessors
@@ -308,34 +301,21 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Add a long-form alias
-   procedure Add_Long_Alias
-     (Opt   : in out Extended_Option;
-      Alias : String)
-   with
-     Pre => Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases)) <
-            Max_Option_Aliases;
+   procedure Add_Long_Alias (Opt : in out Extended_Option; Alias : String)
+   with Pre => Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases)) < Max_Option_Aliases;
 
    --  Add a short-form alias
-   procedure Add_Short_Alias
-     (Opt   : in out Extended_Option;
-      Alias : Character)
-   with
-     Pre => Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
+   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character)
+   with Pre => Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
 
    --  Set option as deprecated with message
-   procedure Set_Deprecated
-     (Opt     : in out Extended_Option;
-      Message : String);
+   procedure Set_Deprecated (Opt : in out Extended_Option; Message : String);
 
    --  Set option visibility
-   procedure Set_Visibility
-     (Opt        : in out Extended_Option;
-      Visibility : Option_Visibility);
+   procedure Set_Visibility (Opt : in out Extended_Option; Visibility : Option_Visibility);
 
    --  Set option scope
-   procedure Set_Scope
-     (Opt   : in out Extended_Option;
-      Scope : Option_Scope);
+   procedure Set_Scope (Opt : in out Extended_Option; Scope : Option_Scope);
 
    ---------------------------------------------------------------------------
    --  Option Name Matching
@@ -351,9 +331,7 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    function Matches_Negated (Opt : Extended_Option; Name : String) return Boolean;
 
    --  Check if any form matches (short, long, or alias)
-   function Matches_Any
-     (Opt  : Extended_Option;
-      Name : String) return Boolean;
+   function Matches_Any (Opt : Extended_Option; Name : String) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Option Value State
@@ -388,38 +366,32 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Mark option as present
-   procedure Set_Present
-     (Opt : in out Extended_Option);
+   procedure Set_Present (Opt : in out Extended_Option);
 
    --  Mark negatable option as negated
-   procedure Set_Negated
-     (Opt : in out Extended_Option)
+   procedure Set_Negated (Opt : in out Extended_Option)
    with Pre => Is_Negatable (Opt);
 
    --  Add a value to the option
-   procedure Add_Value
-     (Opt   : in out Extended_Option;
-      Value : String)
-   with Pre => not Is_Flag (Opt)
-               and then Value_Count (Opt) < Max_Stored_Values;
+   procedure Add_Value (Opt : in out Extended_Option; Value : String)
+   with Pre => not Is_Flag (Opt) and then Value_Count (Opt) < Max_Stored_Values;
 
    --  Clear all stored values and state
-   procedure Clear_State
-     (Opt : in out Extended_Option);
+   procedure Clear_State (Opt : in out Extended_Option);
 
    ---------------------------------------------------------------------------
    --  Extended Option Vector Type
    ---------------------------------------------------------------------------
 
    --  Equality for extended options (by long name)
-   function Extended_Options_Equal
-     (Left, Right : Extended_Option) return Boolean;
+   function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean;
 
    --  Bounded vector of extended options
-   package Extended_Option_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Extended_Option,
-      "="          => Extended_Options_Equal);
+   package Extended_Option_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Extended_Option,
+        "="          => Extended_Options_Equal);
 
    subtype Extended_Option_Vector is Extended_Option_Vectors.Vector;
 
@@ -432,30 +404,22 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Find option by short name in collection
-   function Find_By_Short
-     (Opts : Extended_Option_Vector;
-      Name : Character) return Natural;
+   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by long name in collection
-   function Find_By_Long
-     (Opts : Extended_Option_Vector;
-      Name : String) return Natural;
+   function Find_By_Long (Opts : Extended_Option_Vector; Name : String) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by any name in collection
-   function Find_By_Name
-     (Opts : Extended_Option_Vector;
-      Name : String) return Natural;
+   function Find_By_Name (Opts : Extended_Option_Vector; Name : String) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Get all global options from collection
-   function Get_Global_Options
-     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+   function Get_Global_Options (Opts : Extended_Option_Vector) return Extended_Option_Vector;
 
    --  Get all visible options (for help display)
-   function Get_Visible_Options
-     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+   function Get_Visible_Options (Opts : Extended_Option_Vector) return Extended_Option_Vector;
 
    ---------------------------------------------------------------------------
    --  Hierarchical Option Access
@@ -484,36 +448,26 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    --  Get option searching current command and all parents (global propagation)
    --  Searches from leaf to root, returns first match
    function Get_Option
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String; Options : Extended_Option_Vector)
+      return Option_Lookup_Result;
 
    --  Get option from current command only (no parent search)
-   function Get_Local_Option
-     (Options : Extended_Option_Vector;
-      Name    : String) return Option_Lookup_Result;
+   function Get_Local_Option (Options : Extended_Option_Vector; Name : String) return Option_Lookup_Result;
 
    --  Get option from parent command only
    function Get_Parent_Option
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String; Options : Extended_Option_Vector)
+      return Option_Lookup_Result;
 
    --  Get option from root command only
    function Get_Root_Option
-     (Registry : Command_Registry;
-      Name     : String;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Name : String; Options : Extended_Option_Vector) return Option_Lookup_Result;
 
    --  Get all values for an option from root to current command
    --  Useful for options that accumulate values through hierarchy
    function Get_Option_Chain
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String;
-      Options  : Extended_Option_Vector) return Value_Vector;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String; Options : Extended_Option_Vector)
+      return Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Conversion to Basic Option_Def (for parser compatibility)
@@ -523,28 +477,27 @@ package Aclida.CLI.Command.Options with SPARK_Mode is
    function To_Basic_Option (Opt : Extended_Option) return Par.Option_Def;
 
    --  Convert Extended_Option_Vector to basic Option_Vector
-   function To_Basic_Options
-     (Opts : Extended_Option_Vector) return Par.Option_Vector;
+   function To_Basic_Options (Opts : Extended_Option_Vector) return Par.Option_Vector;
 
 private
 
    No_Option_Found : constant Option_Lookup_Result :=
      (Found     => False,
-      Option    => (Short_Name     => No_Short,
-                    Long_Name      => Ops.Null_Unbounded_String,
-                    Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-                    Long_Aliases   => Option_Alias_Vectors.Empty_Vector
-                                        (Max_Option_Aliases),
-                    Kind           => Flag_Standard,
-                    Visibility     => Hidden,
-                    Scope          => Scope_Local,
-                    Value_Arity    => Arity.Optional,
-                    Default_Value  => Ops.Null_Unbounded_String,
-                    Description    => Ops.Null_Unbounded_String,
-                    Deprecated_Msg => Ops.Null_Unbounded_String,
-                    Is_Present     => False,
-                    Is_Negated     => False,
-                    Values         => Value_Vectors.Empty_Vector (Max_Stored_Values)),
+      Option    =>
+        (Short_Name     => No_Short,
+         Long_Name      => Ops.Null_Unbounded_String,
+         Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Long_Aliases   => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Kind           => Flag_Standard,
+         Visibility     => Hidden,
+         Scope          => Scope_Local,
+         Value_Arity    => Arity.Optional,
+         Default_Value  => Ops.Null_Unbounded_String,
+         Description    => Ops.Null_Unbounded_String,
+         Deprecated_Msg => Ops.Null_Unbounded_String,
+         Is_Present     => False,
+         Is_Negated     => False,
+         Values         => Value_Vectors.Empty_Vector (Max_Stored_Values)),
       Source_Id => No_Command);
 
 end Aclida.CLI.Command.Options;

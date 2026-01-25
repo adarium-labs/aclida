@@ -25,19 +25,14 @@ package body Aclida.CLI.Validation is
    --  Aggregate Validation Result Implementation
    ---------------------------------------------------------------------------
 
-   function Create_Aggregate (Max_Errors : Positive := Max_Collected_Errors)
-     return Aggregate_Result
-   is
+   function Create_Aggregate (Max_Errors : Positive := Max_Collected_Errors) return Aggregate_Result is
       Result : Aggregate_Result (Max_Errors);
    begin
       Result.Error_Count := 0;
       return Result;
    end Create_Aggregate;
 
-   procedure Add_Error
-     (Result : in out Aggregate_Result;
-      Error  : Aclida.Errors.String_Error)
-   is
+   procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error) is
    begin
       if Result.Error_Count < Result.Max_Errors then
          Result.Error_Count := Result.Error_Count + 1;
@@ -46,18 +41,12 @@ package body Aclida.CLI.Validation is
       --  Silently ignore if at capacity (could add truncation warning)
    end Add_Error;
 
-   procedure Add_Error
-     (Result  : in out Aggregate_Result;
-      Message : String)
-   is
+   procedure Add_Error (Result : in out Aggregate_Result; Message : String) is
    begin
       Add_Error (Result, Aclida.Errors.Make_Error (Message));
    end Add_Error;
 
-   procedure Add_Result
-     (Aggregate : in out Aggregate_Result;
-      Single    : Validation_Result)
-   is
+   procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result) is
    begin
       if Single_Results.Is_Failure (Single) then
          Add_Error (Aggregate, Single_Results.Get_Error (Single));
@@ -79,9 +68,7 @@ package body Aclida.CLI.Validation is
       return Result.Error_Count;
    end Error_Count;
 
-   function Get_Error (Result : Aggregate_Result; Index : Positive)
-     return Aclida.Errors.String_Error
-   is
+   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error is
    begin
       return Result.Errors (Index);
    end Get_Error;
@@ -98,12 +85,10 @@ package body Aclida.CLI.Validation is
       begin
          for I in 1 .. Result.Error_Count loop
             if I > 1 then
-               Combined := Ops.Concat_Strings (Combined,
-                             Ops.To_Unbounded_String ("; "));
+               Combined := Ops.Concat_Strings (Combined, Ops.To_Unbounded_String ("; "));
             end if;
-            Combined := Ops.Concat_Strings (Combined,
-                          Ops.To_Unbounded_String
-                            (Aclida.Errors.Get_Message (Result.Errors (I))));
+            Combined :=
+              Ops.Concat_Strings (Combined, Ops.To_Unbounded_String (Aclida.Errors.Get_Message (Result.Errors (I))));
          end loop;
          return Ops.To_String (Combined);
       end;
@@ -129,10 +114,7 @@ package body Aclida.CLI.Validation is
       return Chain;
    end Create_Chain;
 
-   procedure Add_String_Validator
-     (Chain     : in out Validator_Chain;
-      Validator : not null String_Validator_Function)
-   is
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function) is
    begin
       if Chain.String_Count < Max_Chain_Validators then
          Chain.String_Count := Chain.String_Count + 1;
@@ -146,10 +128,7 @@ package body Aclida.CLI.Validation is
       return Chain.String_Count;
    end Validator_Count;
 
-   function Validate_All
-     (Chain : Validator_Chain;
-      Value : String) return Aggregate_Result
-   is
+   function Validate_All (Chain : Validator_Chain; Value : String) return Aggregate_Result is
       Result : Aggregate_Result := Create_Aggregate;
    begin
       for I in 1 .. Chain.String_Count loop
@@ -158,10 +137,7 @@ package body Aclida.CLI.Validation is
       return Result;
    end Validate_All;
 
-   function Validate_First_Failure
-     (Chain : Validator_Chain;
-      Value : String) return Validation_Result
-   is
+   function Validate_First_Failure (Chain : Validator_Chain; Value : String) return Validation_Result is
       Single_Result : Validation_Result;
    begin
       for I in 1 .. Chain.String_Count loop
@@ -209,8 +185,7 @@ package body Aclida.CLI.Validation is
    function Max_Length (Value : String; Max : Positive) return Validation_Result is
    begin
       if Value'Length > Max then
-         return Validation_Failure
-           ("Value exceeds maximum length of" & Positive'Image (Max));
+         return Validation_Failure ("Value exceeds maximum length of" & Positive'Image (Max));
       end if;
       return Validation_Success;
    end Max_Length;
@@ -218,8 +193,7 @@ package body Aclida.CLI.Validation is
    function Min_Length (Value : String; Min : Positive) return Validation_Result is
    begin
       if Value'Length < Min then
-         return Validation_Failure
-           ("Value must be at least" & Positive'Image (Min) & " characters");
+         return Validation_Failure ("Value must be at least" & Positive'Image (Min) & " characters");
       end if;
       return Validation_Success;
    end Min_Length;
@@ -227,12 +201,9 @@ package body Aclida.CLI.Validation is
    function Alphanumeric_Only (Value : String) return Validation_Result is
    begin
       for C of Value loop
-         if not ((C >= 'A' and then C <= 'Z') or else
-                 (C >= 'a' and then C <= 'z') or else
-                 (C >= '0' and then C <= '9'))
+         if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z') or else (C >= '0' and then C <= '9'))
          then
-            return Validation_Failure
-              ("Value must contain only alphanumeric characters");
+            return Validation_Failure ("Value must contain only alphanumeric characters");
          end if;
       end loop;
       return Validation_Success;
@@ -270,10 +241,7 @@ package body Aclida.CLI.Validation is
       return C;
    end To_Lower;
 
-   function Matches_Pattern
-     (Value   : String;
-      Pattern : String) return Validation_Result
-   is
+   function Matches_Pattern (Value : String; Pattern : String) return Validation_Result is
       --  Simple pattern matching with '*' (any sequence) and '?' (any char)
       --  Case-insensitive for literal characters
 
@@ -322,8 +290,7 @@ package body Aclida.CLI.Validation is
       if Match (Value'First, Pattern'First) then
          return Validation_Success;
       else
-         return Validation_Failure
-           ("Value does not match pattern: " & Pattern);
+         return Validation_Failure ("Value does not match pattern: " & Pattern);
       end if;
    end Matches_Pattern;
 
@@ -374,18 +341,12 @@ package body Aclida.CLI.Validation is
       return Max_Length (Value, Max_Length_Storage (4));
    end Max_Length_4;
 
-   type Max_Length_Validator_Array is
-     array (1 .. 4) of String_Validator_Function;
+   type Max_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Max_Length_Validators : constant Max_Length_Validator_Array :=
-     (1 => Max_Length_1'Access,
-      2 => Max_Length_2'Access,
-      3 => Max_Length_3'Access,
-      4 => Max_Length_4'Access);
+     (1 => Max_Length_1'Access, 2 => Max_Length_2'Access, 3 => Max_Length_3'Access, 4 => Max_Length_4'Access);
 
-   function Make_Max_Length_Validator (Max : Positive)
-     return String_Validator_Function
-   is
+   function Make_Max_Length_Validator (Max : Positive) return String_Validator_Function is
    begin
       if Max_Length_Count < 4 then
          Max_Length_Count := Max_Length_Count + 1;
@@ -419,18 +380,12 @@ package body Aclida.CLI.Validation is
       return Min_Length (Value, Min_Length_Storage (4));
    end Min_Length_4;
 
-   type Min_Length_Validator_Array is
-     array (1 .. 4) of String_Validator_Function;
+   type Min_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Min_Length_Validators : constant Min_Length_Validator_Array :=
-     (1 => Min_Length_1'Access,
-      2 => Min_Length_2'Access,
-      3 => Min_Length_3'Access,
-      4 => Min_Length_4'Access);
+     (1 => Min_Length_1'Access, 2 => Min_Length_2'Access, 3 => Min_Length_3'Access, 4 => Min_Length_4'Access);
 
-   function Make_Min_Length_Validator (Min : Positive)
-     return String_Validator_Function
-   is
+   function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function is
    begin
       if Min_Length_Count < 4 then
          Min_Length_Count := Min_Length_Count + 1;
@@ -463,23 +418,16 @@ package body Aclida.CLI.Validation is
       return Matches_Pattern (Value, Ops.To_String (Pattern_Storage (4)));
    end Pattern_4;
 
-   type Pattern_Validator_Array is
-     array (1 .. 4) of String_Validator_Function;
+   type Pattern_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Pattern_Validators : constant Pattern_Validator_Array :=
-     (1 => Pattern_1'Access,
-      2 => Pattern_2'Access,
-      3 => Pattern_3'Access,
-      4 => Pattern_4'Access);
+     (1 => Pattern_1'Access, 2 => Pattern_2'Access, 3 => Pattern_3'Access, 4 => Pattern_4'Access);
 
-   function Make_Pattern_Validator (Pattern : String)
-     return String_Validator_Function
-   is
+   function Make_Pattern_Validator (Pattern : String) return String_Validator_Function is
    begin
       if Pattern_Count < 4 then
          Pattern_Count := Pattern_Count + 1;
-         Pattern_Storage (Param_Index (Pattern_Count)) :=
-           Ops.To_Unbounded_String (Pattern);
+         Pattern_Storage (Param_Index (Pattern_Count)) := Ops.To_Unbounded_String (Pattern);
          return Pattern_Validators (Pattern_Count);
       else
          Pattern_Storage (1) := Ops.To_Unbounded_String (Pattern);

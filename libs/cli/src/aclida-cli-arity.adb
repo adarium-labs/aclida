@@ -24,8 +24,7 @@ package body Aclida.CLI.Arity is
 
    function Make_Error (Message : String) return Arity_Result is
    begin
-      return (Is_Valid      => False,
-              Error_Message => To_Unbounded_String (Message));
+      return (Is_Valid => False, Error_Message => To_Unbounded_String (Message));
    end Make_Error;
 
    ---------------------------------------------------------------------------
@@ -76,10 +75,7 @@ package body Aclida.CLI.Arity is
    --  Arity Validation Functions
    ---------------------------------------------------------------------------
 
-   function Satisfies_Arity
-     (Spec        : Arity;
-      Value_Count : Natural) return Boolean
-   is
+   function Satisfies_Arity (Spec : Arity; Value_Count : Natural) return Boolean is
    begin
       case Spec.Kind is
          when Exactly_N =>
@@ -92,8 +88,7 @@ package body Aclida.CLI.Arity is
             return Value_Count <= Spec.Max_Count;
 
          when Range_N_M =>
-            return Value_Count >= Spec.Range_Min
-                   and then Value_Count <= Spec.Range_Max;
+            return Value_Count >= Spec.Range_Min and then Value_Count <= Spec.Range_Max;
 
          when Zero_Or_One =>
             return Value_Count <= 1;
@@ -106,10 +101,7 @@ package body Aclida.CLI.Arity is
       end case;
    end Satisfies_Arity;
 
-   function Validate_Arity
-     (Spec        : Arity;
-      Value_Count : Natural) return Arity_Result
-   is
+   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result is
    begin
       if Satisfies_Arity (Spec, Value_Count) then
          return Valid_Arity;
@@ -119,45 +111,54 @@ package body Aclida.CLI.Arity is
       case Spec.Kind is
          when Exactly_N =>
             if Spec.Exact_Count = 1 then
-               return Make_Error
-                 ("expected exactly 1 value, got " & Natural_Image (Value_Count));
+               return Make_Error ("expected exactly 1 value, got " & Natural_Image (Value_Count));
             else
-               return Make_Error
-                 ("expected exactly " & Natural_Image (Spec.Exact_Count) &
-                  " values, got " & Natural_Image (Value_Count));
+               return
+                 Make_Error
+                   ("expected exactly "
+                    & Natural_Image (Spec.Exact_Count)
+                    & " values, got "
+                    & Natural_Image (Value_Count));
             end if;
 
          when At_Least_N =>
             if Spec.Min_Count = 1 then
                return Make_Error ("requires at least 1 value");
             else
-               return Make_Error
-                 ("requires at least " & Natural_Image (Spec.Min_Count) &
-                  " values, got " & Natural_Image (Value_Count));
+               return
+                 Make_Error
+                   ("requires at least "
+                    & Natural_Image (Spec.Min_Count)
+                    & " values, got "
+                    & Natural_Image (Value_Count));
             end if;
 
          when At_Most_N =>
             if Spec.Max_Count = 0 then
-               return Make_Error
-                 ("accepts no values, got " & Natural_Image (Value_Count));
+               return Make_Error ("accepts no values, got " & Natural_Image (Value_Count));
             elsif Spec.Max_Count = 1 then
-               return Make_Error
-                 ("accepts at most 1 value, got " & Natural_Image (Value_Count));
+               return Make_Error ("accepts at most 1 value, got " & Natural_Image (Value_Count));
             else
-               return Make_Error
-                 ("accepts at most " & Natural_Image (Spec.Max_Count) &
-                  " values, got " & Natural_Image (Value_Count));
+               return
+                 Make_Error
+                   ("accepts at most "
+                    & Natural_Image (Spec.Max_Count)
+                    & " values, got "
+                    & Natural_Image (Value_Count));
             end if;
 
          when Range_N_M =>
-            return Make_Error
-              ("expected " & Natural_Image (Spec.Range_Min) & " to " &
-               Natural_Image (Spec.Range_Max) & " values, got " &
-               Natural_Image (Value_Count));
+            return
+              Make_Error
+                ("expected "
+                 & Natural_Image (Spec.Range_Min)
+                 & " to "
+                 & Natural_Image (Spec.Range_Max)
+                 & " values, got "
+                 & Natural_Image (Value_Count));
 
          when Zero_Or_One =>
-            return Make_Error
-              ("accepts at most 1 value, got " & Natural_Image (Value_Count));
+            return Make_Error ("accepts at most 1 value, got " & Natural_Image (Value_Count));
 
          when Zero_Or_More =>
             --  This case never triggers (always valid)
@@ -173,16 +174,22 @@ package body Aclida.CLI.Arity is
       case Spec.Kind is
          when Exactly_N =>
             return Spec.Exact_Count;
+
          when At_Least_N =>
             return Spec.Min_Count;
+
          when At_Most_N =>
             return 0;
+
          when Range_N_M =>
             return Spec.Range_Min;
+
          when Zero_Or_One =>
             return 0;
+
          when Zero_Or_More =>
             return 0;
+
          when One_Or_More =>
             return 1;
       end case;
@@ -193,16 +200,22 @@ package body Aclida.CLI.Arity is
       case Spec.Kind is
          when Exactly_N =>
             return Spec.Exact_Count;
+
          when At_Least_N =>
             return Natural'Last;
+
          when At_Most_N =>
             return Spec.Max_Count;
+
          when Range_N_M =>
             return Spec.Range_Max;
+
          when Zero_Or_One =>
             return 1;
+
          when Zero_Or_More =>
             return Natural'Last;
+
          when One_Or_More =>
             return Natural'Last;
       end case;
@@ -235,8 +248,7 @@ package body Aclida.CLI.Arity is
             end if;
 
          when Range_N_M =>
-            return Natural_Image (Spec.Range_Min) & " to " &
-                   Natural_Image (Spec.Range_Max);
+            return Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max);
 
          when Zero_Or_One =>
             return "0 or 1";
@@ -253,9 +265,7 @@ package body Aclida.CLI.Arity is
    --  Integration with Validation Framework
    ---------------------------------------------------------------------------
 
-   function To_Validation_Result
-     (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result
-   is
+   function To_Validation_Result (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result is
       use Aclida.CLI.Validation;
    begin
       if Result.Is_Valid then
@@ -265,10 +275,7 @@ package body Aclida.CLI.Arity is
       end if;
    end To_Validation_Result;
 
-   procedure Add_Arity_Result
-     (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result;
-      Result    : Arity_Result)
-   is
+   procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result) is
       use Aclida.CLI.Validation;
    begin
       if not Result.Is_Valid then
@@ -290,14 +297,19 @@ package body Aclida.CLI.Arity is
       case Spec.Kind is
          when No_Delimiter =>
             return ASCII.NUL;
+
          when Comma =>
             return ',';
+
          when Colon =>
             return ':';
+
          when Semicolon =>
             return ';';
+
          when Pipe =>
             return '|';
+
          when Custom =>
             return Spec.Char;
       end case;
@@ -307,10 +319,7 @@ package body Aclida.CLI.Arity is
    --  Delimiter Parsing Implementation
    ---------------------------------------------------------------------------
 
-   function Split_By_Char
-     (Input     : String;
-      Delimiter : Character) return Value_List
-   is
+   function Split_By_Char (Input : String; Delimiter : Character) return Value_List is
       Result : Value_List;
       Start  : Positive := Input'First;
       Pos    : Natural;
@@ -339,9 +348,7 @@ package body Aclida.CLI.Arity is
       --  Add final segment
       if Start <= Input'Last then
          Append (Result, Input (Start .. Input'Last));
-      elsif Start = Input'Last + 1 and then
-            Input (Input'Last) = Delimiter
-      then
+      elsif Start = Input'Last + 1 and then Input (Input'Last) = Delimiter then
          --  Trailing delimiter produces empty segment
          Append (Result, "");
       end if;
@@ -349,10 +356,7 @@ package body Aclida.CLI.Arity is
       return Result;
    end Split_By_Char;
 
-   function Split_By_Delimiter
-     (Input : String;
-      Spec  : Delimiter_Spec) return Value_List
-   is
+   function Split_By_Delimiter (Input : String; Spec : Delimiter_Spec) return Value_List is
       Result : Value_List;
    begin
       if Spec.Kind = No_Delimiter then
@@ -366,10 +370,7 @@ package body Aclida.CLI.Arity is
       return Split_By_Char (Input, Get_Delimiter_Char (Spec));
    end Split_By_Delimiter;
 
-   function Split_By_Delimiter
-     (Input : Unbounded_String;
-      Spec  : Delimiter_Spec) return Value_List
-   is
+   function Split_By_Delimiter (Input : Unbounded_String; Spec : Delimiter_Spec) return Value_List is
    begin
       return Split_By_Delimiter (To_String (Input), Spec);
    end Split_By_Delimiter;
@@ -393,27 +394,18 @@ package body Aclida.CLI.Arity is
       return List.Values (Index);
    end Get_Value;
 
-   procedure Append
-     (List  : in out Value_List;
-      Value : Unbounded_String)
-   is
+   procedure Append (List : in out Value_List; Value : Unbounded_String) is
    begin
       List.Count := List.Count + 1;
       List.Values (List.Count) := Value;
    end Append;
 
-   procedure Append
-     (List  : in out Value_List;
-      Value : String)
-   is
+   procedure Append (List : in out Value_List; Value : String) is
    begin
       Append (List, To_Unbounded_String (Value));
    end Append;
 
-   function Validate_Value_List
-     (List : Value_List;
-      Spec : Arity) return Arity_Result
-   is
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result is
    begin
       return Validate_Arity (Spec, List.Count);
    end Validate_Value_List;
@@ -423,11 +415,7 @@ package body Aclida.CLI.Arity is
    ---------------------------------------------------------------------------
 
    function Parse_And_Validate
-     (Input      : String;
-      Delim      : Delimiter_Spec;
-      Arity_Spec : Arity;
-      Values     : out Value_List) return Arity_Result
-   is
+     (Input : String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result is
    begin
       Values := Split_By_Delimiter (Input, Delim);
       return Validate_Value_List (Values, Arity_Spec);

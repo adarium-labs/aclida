@@ -18,7 +18,9 @@
 
 with Aclida.Standard_String_Operations;
 
-package Aclida.Errors with SPARK_Mode is
+package Aclida.Errors
+  with SPARK_Mode
+is
 
    package Ops renames Aclida.Standard_String_Operations;
 
@@ -49,9 +51,7 @@ package Aclida.Errors with SPARK_Mode is
    with Inline;
 
    --  Appends context to an existing error (for error chaining)
-   function With_Context
-     (Error   : String_Error;
-      Context : String) return String_Error
+   function With_Context (Error : String_Error; Context : String) return String_Error
    with Inline;
 
 end Aclida.Errors;

@@ -60,7 +60,9 @@ with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
 with Aclida.Standard_String_Operations;
 
-package Aclida.CLI.Parsing.Parser with SPARK_Mode is
+package Aclida.CLI.Parsing.Parser
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
 
@@ -93,10 +95,7 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
    --  Initial parser context
    Initial_Context : constant Parser_Context :=
-     (State          => State_Normal,
-      Current_Index  => 1,
-      Pending_Option => Ops.Null_Unbounded_String,
-      Has_Pending    => False);
+     (State => State_Normal, Current_Index => 1, Pending_Option => Ops.Null_Unbounded_String, Has_Pending => False);
 
    ---------------------------------------------------------------------------
    --  Parse Result Type
@@ -138,9 +137,8 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
    --  Postcondition: On success, parse tree is well-formed
    function Parse (Tokens : Tok.Token_Vector) return Parse_Result
    with
-     Pre  => Tok.Length (Tokens) >= 1,
-     Post => (if Is_Success (Parse'Result)
-              then Parse'Result.Status = Parse_Success);
+     Pre => Tok.Length (Tokens) >= 1,
+     Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
 
    --  Parse a string directly (combines lexer and parser).
    --  Convenience function that tokenizes and parses in one call.
@@ -148,8 +146,7 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
    --  @param Input Raw command-line string
    --  @return Parse_Result with AST on success, error info on failure
    function Parse_String (Input : String) return Parse_Result
-   with
-     Pre => Input'Length <= 10_000;
+   with Pre => Input'Length <= 10_000;
 
    ---------------------------------------------------------------------------
    --  Parser Combinator Types (Applicative Pattern - ADR-0002)
@@ -157,10 +154,10 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
    --  Option definition for parser matching
    type Option_Def is record
-      Short_Name  : Character;              --  Short option char (NUL if none)
-      Long_Name   : Ops.Unbounded_String;   --  Long option name (empty if none)
+      Short_Name     : Character;              --  Short option char (NUL if none)
+      Long_Name      : Ops.Unbounded_String;   --  Long option name (empty if none)
       Requires_Value : Boolean;             --  True if option needs a value
-      Description : Ops.Unbounded_String;   --  Help text
+      Description    : Ops.Unbounded_String;   --  Help text
    end record;
 
    --  No short option marker
@@ -168,34 +165,26 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
 
    --  Create an option definition with short and long names
    function Def_Option
-     (Short       : Character;
-      Long        : String;
-      Requires_Value : Boolean := True;
-      Description : String := "") return Option_Def
-   with Post => Def_Option'Result.Short_Name = Short
-                and then Def_Option'Result.Requires_Value = Requires_Value;
+     (Short : Character; Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+   with Post => Def_Option'Result.Short_Name = Short and then Def_Option'Result.Requires_Value = Requires_Value;
 
    --  Create an option definition with long name only
    function Def_Long_Option
-     (Long        : String;
-      Requires_Value : Boolean := True;
-      Description : String := "") return Option_Def
-   with Post => Def_Long_Option'Result.Short_Name = No_Short_Option
-                and then Def_Long_Option'Result.Requires_Value = Requires_Value;
+     (Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+   with
+     Post =>
+       Def_Long_Option'Result.Short_Name = No_Short_Option
+       and then Def_Long_Option'Result.Requires_Value = Requires_Value;
 
    --  Create an option definition with short name only
    function Def_Short_Option
-     (Short       : Character;
-      Requires_Value : Boolean := True;
-      Description : String := "") return Option_Def
-   with Post => Def_Short_Option'Result.Short_Name = Short
-                and then Def_Short_Option'Result.Requires_Value = Requires_Value;
+     (Short : Character; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+   with
+     Post =>
+       Def_Short_Option'Result.Short_Name = Short and then Def_Short_Option'Result.Requires_Value = Requires_Value;
 
    --  Create a flag definition (boolean option, no value)
-   function Def_Flag
-     (Short       : Character;
-      Long        : String;
-      Description : String := "") return Option_Def
+   function Def_Flag (Short : Character; Long : String; Description : String := "") return Option_Def
    with Post => not Def_Flag'Result.Requires_Value;
 
    ---------------------------------------------------------------------------
@@ -209,10 +198,8 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
    function Options_Equal (Left, Right : Option_Def) return Boolean;
 
    --  Bounded vector of option definitions
-   package Option_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Option_Def,
-      "="          => Options_Equal);
+   package Option_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Option_Def, "=" => Options_Equal);
 
    subtype Option_Vector is Option_Vectors.Vector;
 
@@ -229,11 +216,8 @@ package Aclida.CLI.Parsing.Parser with SPARK_Mode is
    --  @param Tokens Token vector from lexer
    --  @param Options Vector of valid option definitions
    --  @return Parse_Result with validated AST
-   function Parse_With_Options
-     (Tokens  : Tok.Token_Vector;
-      Options : Option_Vector) return Parse_Result
-   with
-     Pre => Tok.Length (Tokens) >= 1;
+   function Parse_With_Options (Tokens : Tok.Token_Vector; Options : Option_Vector) return Parse_Result
+   with Pre => Tok.Length (Tokens) >= 1;
 
 private
 
@@ -244,36 +228,26 @@ private
    --  Process a single token and update parse tree
    procedure Process_Token
      (Token   : Tok.Token;
-      Context : in Out Parser_Context;
-      Tree    : in Out AST.Parse_Tree;
+      Context : in out Parser_Context;
+      Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
       Error   : out Ops.Unbounded_String)
-   with
-     Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
+   with Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
 
    --  Check if next token is an option value
-   function Next_Is_Value
-     (Tokens : Tok.Token_Vector;
-      Index  : Tok.Token_Index) return Boolean
-   with
-     Pre => Index >= Tok.First_Index (Tokens);
+   function Next_Is_Value (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean
+   with Pre => Index >= Tok.First_Index (Tokens);
 
    --  Get the next token (lookahead)
-   function Peek_Next
-     (Tokens : Tok.Token_Vector;
-      Index  : Tok.Token_Index) return Tok.Token
-   with
-     Pre => Index >= Tok.First_Index (Tokens)
-            and then Index <= Tok.Last_Index (Tokens);
+   function Peek_Next (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Tok.Token
+   with Pre => Index >= Tok.First_Index (Tokens) and then Index <= Tok.Last_Index (Tokens);
 
    --  Advance to next token
    function Advance (Index : Tok.Token_Index) return Tok.Token_Index
    is (Index + 1);
 
    --  Match token against option definition
-   function Matches_Option
-     (Token : Tok.Token;
-      Opt   : Option_Def) return Boolean;
+   function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean;
 
 end Aclida.CLI.Parsing.Parser;

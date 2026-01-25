@@ -100,7 +100,7 @@ package Aclida.CLI.Errors is
       Got      : Unbounded_String;
 
       --  Suggestions for typo corrections
-      Suggestions     : Suggestion_Storage;
+      Suggestions      : Suggestion_Storage;
       Suggestion_Count : Natural;
 
       --  Custom message override
@@ -119,16 +119,11 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Create a basic error with category and message
-   function Make_Error
-     (Category : Error_Category;
-      Message  : String) return CLI_Error;
+   function Make_Error (Category : Error_Category; Message : String) return CLI_Error;
 
    --  Create error with context
    function Make_Error
-     (Category     : Error_Category;
-      Message      : String;
-      Command_Path : String;
-      Arg_Name     : String := "") return CLI_Error;
+     (Category : Error_Category; Message : String; Command_Path : String; Arg_Name : String := "") return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Error Factory Functions (Convenience Constructors)
@@ -138,71 +133,52 @@ package Aclida.CLI.Errors is
    --  @param Input The unknown command entered by user
    --  @param Valid_Commands Array of valid command names for suggestions
    --  @return CLI_Error with category Unknown_Command and suggestions
-   function Unknown_Command_Error
-     (Input          : String;
-      Valid_Commands : Sug.String_Array) return CLI_Error;
+   function Unknown_Command_Error (Input : String; Valid_Commands : Sug.String_Array) return CLI_Error;
 
    --  Create unknown option error with suggestions
    --  @param Input The unknown option entered by user
    --  @param Valid_Options Array of valid option names for suggestions
    --  @return CLI_Error with category Unknown_Option and suggestions
-   function Unknown_Option_Error
-     (Input         : String;
-      Valid_Options : Sug.String_Array) return CLI_Error;
+   function Unknown_Option_Error (Input : String; Valid_Options : Sug.String_Array) return CLI_Error;
 
    --  Create missing required argument/option error
    --  @param Argument_Name Name of the missing argument/option
    --  @param Is_Option True if this is an option, False for positional argument
    --  @return CLI_Error with category Missing_Required
-   function Missing_Required_Error
-     (Argument_Name : String;
-      Is_Option     : Boolean := False) return CLI_Error;
+   function Missing_Required_Error (Argument_Name : String; Is_Option : Boolean := False) return CLI_Error;
 
    --  Create arity mismatch error
    --  @param Argument_Name Name of the argument with wrong arity
    --  @param Expected Expected number or range description
    --  @param Got Actual number received
    --  @return CLI_Error with category Arity_Mismatch
-   function Arity_Error
-     (Argument_Name : String;
-      Expected      : String;
-      Got           : Natural) return CLI_Error;
+   function Arity_Error (Argument_Name : String; Expected : String; Got : Natural) return CLI_Error;
 
    --  Create validation error
    --  @param Argument_Name Name of the argument that failed validation
    --  @param Value The value that failed
    --  @param Message Validation failure message
    --  @return CLI_Error with category Validation_Error
-   function Validation_Error_Create
-     (Argument_Name : String;
-      Value         : String;
-      Message       : String) return CLI_Error;
+   function Validation_Error_Create (Argument_Name : String; Value : String; Message : String) return CLI_Error;
 
    --  Create invalid value error (type conversion failure)
    --  @param Argument_Name Name of the argument
    --  @param Value The invalid value
    --  @param Expected_Type Description of expected type
    --  @return CLI_Error with category Invalid_Value
-   function Invalid_Value_Error
-     (Argument_Name : String;
-      Value         : String;
-      Expected_Type : String) return CLI_Error;
+   function Invalid_Value_Error (Argument_Name : String; Value : String; Expected_Type : String) return CLI_Error;
 
    --  Create relationship violation error
    --  @param Message Description of the violated relationship
    --  @param Involved_Args Names of arguments involved
    --  @return CLI_Error with category Relationship_Violation
-   function Relationship_Error
-     (Message       : String;
-      Involved_Args : String := "") return CLI_Error;
+   function Relationship_Error (Message : String; Involved_Args : String := "") return CLI_Error;
 
    --  Create parsing error
    --  @param Message Description of the parsing error
    --  @param Position Position in input where error occurred (optional)
    --  @return CLI_Error with category Parsing_Error
-   function Parsing_Error_Create
-     (Message  : String;
-      Position : Natural := 0) return CLI_Error;
+   function Parsing_Error_Create (Message : String; Position : Natural := 0) return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Validation Integration
@@ -214,9 +190,7 @@ package Aclida.CLI.Errors is
    --  @param Value The value that was validated
    --  @return CLI_Error with category Validation_Error
    function From_Validation_Result
-     (Result        : Val.Validation_Result;
-      Argument_Name : String;
-      Value         : String := "") return CLI_Error;
+     (Result : Val.Validation_Result; Argument_Name : String; Value : String := "") return CLI_Error;
 
    --  Convert aggregate validation result to array of CLI_Errors
    --  @param Result The aggregate result containing multiple errors
@@ -226,9 +200,7 @@ package Aclida.CLI.Errors is
    type CLI_Error_Array is array (Positive range <>) of CLI_Error;
 
    function From_Aggregate_Result
-     (Result        : Val.Aggregate_Result;
-      Argument_Name : String;
-      Value         : String := "") return CLI_Error_Array;
+     (Result : Val.Aggregate_Result; Argument_Name : String; Value : String := "") return CLI_Error_Array;
 
    ---------------------------------------------------------------------------
    --  Custom Message Support (FUNC-VAL-005)
@@ -238,9 +210,7 @@ package Aclida.CLI.Errors is
    --  @param Error The error to modify
    --  @param Message Custom message to use
    --  @return Modified error with custom message
-   function Set_Custom_Message
-     (Error   : CLI_Error;
-      Message : String) return CLI_Error;
+   function Set_Custom_Message (Error : CLI_Error; Message : String) return CLI_Error;
 
    --  Template substitution entry
    type Substitution is record
@@ -255,9 +225,7 @@ package Aclida.CLI.Errors is
    --  @param Template Template string with placeholders
    --  @param Subs Array of substitutions to apply
    --  @return Formatted string with substitutions applied
-   function Format_With_Template
-     (Template : String;
-      Subs     : Substitution_Array) return String;
+   function Format_With_Template (Template : String; Subs : Substitution_Array) return String;
 
    --  Create substitution from key-value pair
    function Make_Sub (Key, Value : String) return Substitution;
@@ -281,9 +249,7 @@ package Aclida.CLI.Errors is
    --  @param Suggestions Array of suggestions to format
    --  @param Count Number of valid suggestions
    --  @return Formatted suggestion string, or empty if no suggestions
-   function Format_Suggestions
-     (Suggestions : Suggestion_Storage;
-      Count       : Natural) return String;
+   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String;
 
    ---------------------------------------------------------------------------
    --  Error Inspection
@@ -315,19 +281,13 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Add command path context
-   function With_Command_Path
-     (Error : CLI_Error;
-      Path  : String) return CLI_Error;
+   function With_Command_Path (Error : CLI_Error; Path : String) return CLI_Error;
 
    --  Add argument name context
-   function With_Argument_Name
-     (Error : CLI_Error;
-      Name  : String) return CLI_Error;
+   function With_Argument_Name (Error : CLI_Error; Name : String) return CLI_Error;
 
    --  Enable/disable help hint
-   function With_Help_Hint
-     (Error : CLI_Error;
-      Show  : Boolean) return CLI_Error;
+   function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error;
 
 private
 

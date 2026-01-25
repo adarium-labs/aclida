@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.CLI.Types with SPARK_Mode is
+package body Aclida.CLI.Types
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Validation Result Convenience Functions

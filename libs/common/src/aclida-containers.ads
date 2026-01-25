@@ -20,7 +20,9 @@
 --  The underlying containers are bounded (fixed capacity) which enables
 --  SPARK proof obligations to be discharged without heap analysis.
 
-package Aclida.Containers with SPARK_Mode, Pure is
+package Aclida.Containers
+  with SPARK_Mode, Pure
+is
 
    --  Maximum capacity for bounded containers
    --  This value balances memory usage with practical CLI needs

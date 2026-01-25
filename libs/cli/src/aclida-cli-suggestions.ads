@@ -55,8 +55,7 @@ package Aclida.CLI.Suggestions is
    type String_Array is array (Positive range <>) of Unbounded_String;
 
    --  Empty suggestion constant
-   No_Suggestion : constant Suggestion :=
-     (Name => Null_Unbounded_String, Distance => Natural'Last);
+   No_Suggestion : constant Suggestion := (Name => Null_Unbounded_String, Distance => Natural'Last);
 
    ---------------------------------------------------------------------------
    --  Core Functions
@@ -82,14 +81,10 @@ package Aclida.CLI.Suggestions is
    --  @param Input The misspelled command entered by user
    --  @param Valid_Commands Array of valid command names
    --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Command
-     (Input          : String;
-      Valid_Commands : String_Array) return Suggestion_Array;
+   function Suggest_Command (Input : String; Valid_Commands : String_Array) return Suggestion_Array;
 
    --  Find suggestions for a misspelled command (Unbounded_String variant).
-   function Suggest_Command
-     (Input          : Unbounded_String;
-      Valid_Commands : String_Array) return Suggestion_Array;
+   function Suggest_Command (Input : Unbounded_String; Valid_Commands : String_Array) return Suggestion_Array;
 
    ---------------------------------------------------------------------------
    --  Option Suggestions
@@ -100,14 +95,10 @@ package Aclida.CLI.Suggestions is
    --  @param Input The misspelled option entered by user
    --  @param Valid_Options Array of valid option names (with prefixes)
    --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Option
-     (Input         : String;
-      Valid_Options : String_Array) return Suggestion_Array;
+   function Suggest_Option (Input : String; Valid_Options : String_Array) return Suggestion_Array;
 
    --  Find suggestions for a misspelled option (Unbounded_String variant).
-   function Suggest_Option
-     (Input         : Unbounded_String;
-      Valid_Options : String_Array) return Suggestion_Array;
+   function Suggest_Option (Input : Unbounded_String; Valid_Options : String_Array) return Suggestion_Array;
 
    ---------------------------------------------------------------------------
    --  Utility Functions
@@ -129,7 +120,6 @@ package Aclida.CLI.Suggestions is
    function Best_Suggestion (Suggestions : Suggestion_Array) return Suggestion;
 
    --  Convert String to Unbounded_String (convenience wrapper)
-   function "+" (S : String) return Unbounded_String
-     renames To_Unbounded_String;
+   function "+" (S : String) return Unbounded_String renames To_Unbounded_String;
 
 end Aclida.CLI.Suggestions;

@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.Results with SPARK_Mode is
+package body Aclida.Results
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Extractors

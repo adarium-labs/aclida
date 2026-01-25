@@ -30,7 +30,7 @@ generic
    type String_Type is private;
 
    --  The character type used by this string type
-   type Character_Type is (<>);
+   type Character_Type is(<>);
 
    --  Empty string constant
    Null_String : String_Type;
@@ -46,24 +46,16 @@ generic
    with function Is_Empty (Source : String_Type) return Boolean;
 
    --  Returns the character at the given position (1-indexed)
-   with function Element
-     (Source : String_Type;
-      Index  : Positive) return Character_Type;
+   with function Element (Source : String_Type; Index : Positive) return Character_Type;
 
    --  Concatenation of two strings
-   with function Concat_Strings
-     (Left  : String_Type;
-      Right : String_Type) return String_Type;
+   with function Concat_Strings (Left : String_Type; Right : String_Type) return String_Type;
 
    --  Concatenation of a string and a character
-   with function Concat_String_Character
-     (Left  : String_Type;
-      Right : Character_Type) return String_Type;
+   with function Concat_String_Character (Left : String_Type; Right : Character_Type) return String_Type;
 
    --  Concatenation of a character and a string
-   with function Concat_Character_String
-     (Left  : Character_Type;
-      Right : String_Type) return String_Type;
+   with function Concat_Character_String (Left : Character_Type; Right : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Comparison Operations
@@ -102,37 +94,24 @@ generic
    with function Hash (Key : String_Type) return Ada.Containers.Hash_Type;
 
    --  Slice extraction (returns substring from Low to High, inclusive)
-   with function Slice
-     (Source : String_Type;
-      Low    : Positive;
-      High   : Natural) return String_Type;
+   with function Slice (Source : String_Type; Low : Positive; High : Natural) return String_Type;
 
    --  Index/search operations (returns 0 if not found)
-   with function Index
-     (Source  : String_Type;
-      Pattern : String_Type) return Natural;
+   with function Index (Source : String_Type; Pattern : String_Type) return Natural;
 
    --  Index with Latin-1 pattern
-   with function Index_Latin_1
-     (Source  : String_Type;
-      Pattern : String) return Natural;
+   with function Index_Latin_1 (Source : String_Type; Pattern : String) return Natural;
 
    --  Case conversion
    with function To_Lower (Source : String_Type) return String_Type;
    with function To_Upper (Source : String_Type) return String_Type;
 
    --  Prefix/suffix checking
-   with function Starts_With
-     (Source : String_Type;
-      Prefix : String_Type) return Boolean;
+   with function Starts_With (Source : String_Type; Prefix : String_Type) return Boolean;
 
-   with function Starts_With_Latin_1
-     (Source : String_Type;
-      Prefix : String) return Boolean;
+   with function Starts_With_Latin_1 (Source : String_Type; Prefix : String) return Boolean;
 
-   with function Ends_With
-     (Source : String_Type;
-      Suffix : String_Type) return Boolean;
+   with function Ends_With (Source : String_Type; Suffix : String_Type) return Boolean;
 
    --  Trim whitespace from both ends
    with function Trim (Source : String_Type) return String_Type;
@@ -145,16 +124,13 @@ generic
    ---------------------------------------------------------------------------
 
    --  Concatenation of String_Type and Latin-1 String
-   with function Concat_String_Latin_1
-     (Left  : String_Type;
-      Right : String) return String_Type;
+   with function Concat_String_Latin_1 (Left : String_Type; Right : String) return String_Type;
 
    --  Concatenation of Latin-1 String and String_Type
-   with function Concat_Latin_1_String
-     (Left  : String;
-      Right : String_Type) return String_Type;
+   with function Concat_Latin_1_String (Left : String; Right : String_Type) return String_Type;
 
-package Aclida.Strings with SPARK_Mode is
+package Aclida.Strings with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -178,9 +154,7 @@ package Aclida.Strings with SPARK_Mode is
    with Post => Is_Null_Or_Empty'Result = Is_Empty (Source);
 
    --  Returns the character at the given position
-   function Get_Element
-     (Source : String_Type;
-      Index  : Positive) return Character_Type
+   function Get_Element (Source : String_Type; Index : Positive) return Character_Type
    is (Element (Source, Index))
    with Pre => Index <= Length (Source) and then not Is_Empty (Source);
 
@@ -198,39 +172,27 @@ package Aclida.Strings with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Concatenates two strings
-   function Concat
-     (Left  : String_Type;
-      Right : String_Type) return String_Type
+   function Concat (Left : String_Type; Right : String_Type) return String_Type
    is (Concat_Strings (Left, Right));
 
    --  Appends a character to a string
-   function Append_Character
-     (Left  : String_Type;
-      Right : Character_Type) return String_Type
+   function Append_Character (Left : String_Type; Right : Character_Type) return String_Type
    is (Concat_String_Character (Left, Right));
 
    --  Prepends a character to a string
-   function Prepend_Character
-     (Left  : Character_Type;
-      Right : String_Type) return String_Type
+   function Prepend_Character (Left : Character_Type; Right : String_Type) return String_Type
    is (Concat_Character_String (Left, Right));
 
    --  Standard concatenation operator for two strings
-   function "&"
-     (Left  : String_Type;
-      Right : String_Type) return String_Type
+   function "&" (Left : String_Type; Right : String_Type) return String_Type
    is (Concat_Strings (Left, Right));
 
    --  Standard concatenation operator for string and character
-   function "&"
-     (Left  : String_Type;
-      Right : Character_Type) return String_Type
+   function "&" (Left : String_Type; Right : Character_Type) return String_Type
    is (Concat_String_Character (Left, Right));
 
    --  Standard concatenation operator for character and string
-   function "&"
-     (Left  : Character_Type;
-      Right : String_Type) return String_Type
+   function "&" (Left : Character_Type; Right : String_Type) return String_Type
    is (Concat_Character_String (Left, Right));
 
    ---------------------------------------------------------------------------
@@ -278,22 +240,15 @@ package Aclida.Strings with SPARK_Mode is
    is (Hash (Key));
 
    --  Slice extraction
-   function Get_Slice
-     (Source : String_Type;
-      Low    : Positive;
-      High   : Natural) return String_Type
+   function Get_Slice (Source : String_Type; Low : Positive; High : Natural) return String_Type
    is (Slice (Source, Low, High));
 
    --  Search for pattern in string (returns 0 if not found)
-   function Find_Index
-     (Source  : String_Type;
-      Pattern : String_Type) return Natural
+   function Find_Index (Source : String_Type; Pattern : String_Type) return Natural
    is (Index (Source, Pattern));
 
    --  Search with Latin-1 pattern
-   function Find_Index_Latin_1
-     (Source  : String_Type;
-      Pattern : String) return Natural
+   function Find_Index_Latin_1 (Source : String_Type; Pattern : String) return Natural
    is (Index_Latin_1 (Source, Pattern));
 
    --  Check if Source contains Pattern
@@ -308,20 +263,14 @@ package Aclida.Strings with SPARK_Mode is
    is (To_Upper (Source));
 
    --  Prefix checking
-   function Has_Prefix
-     (Source : String_Type;
-      Prefix : String_Type) return Boolean
+   function Has_Prefix (Source : String_Type; Prefix : String_Type) return Boolean
    is (Starts_With (Source, Prefix));
 
-   function Has_Prefix_Latin_1
-     (Source : String_Type;
-      Prefix : String) return Boolean
+   function Has_Prefix_Latin_1 (Source : String_Type; Prefix : String) return Boolean
    is (Starts_With_Latin_1 (Source, Prefix));
 
    --  Suffix checking
-   function Has_Suffix
-     (Source : String_Type;
-      Suffix : String_Type) return Boolean
+   function Has_Suffix (Source : String_Type; Suffix : String_Type) return Boolean
    is (Ends_With (Source, Suffix));
 
    --  Trim whitespace
@@ -337,14 +286,10 @@ package Aclida.Strings with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Concatenation with Latin-1 String
-   function Concat_With_Latin_1
-     (Left  : String_Type;
-      Right : String) return String_Type
+   function Concat_With_Latin_1 (Left : String_Type; Right : String) return String_Type
    is (Concat_String_Latin_1 (Left, Right));
 
-   function Concat_Latin_1_With
-     (Left  : String;
-      Right : String_Type) return String_Type
+   function Concat_Latin_1_With (Left : String; Right : String_Type) return String_Type
    is (Concat_Latin_1_String (Left, Right));
 
    ---------------------------------------------------------------------------

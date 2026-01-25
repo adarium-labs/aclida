@@ -15,8 +15,8 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Helper: Get Option Name
    ---------------------------------------------------------------------------
 
-   function Get_Option_Name (Option_Ref : Argument_Access) return String is
-     (Ops.To_String (Aclida.CLI.Arguments.Get_Name (Option_Ref)));
+   function Get_Option_Name (Option_Ref : Argument_Access) return String
+   is (Ops.To_String (Aclida.CLI.Arguments.Get_Name (Option_Ref)));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -28,10 +28,10 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  For now, we'll work with the string representation and parse it.
 
    function Try_Get_Value
-      (Option_Ref : Argument_Access;
-       Is_Present : not null Cond_If.Argument_Present_Function;
-       Get_Value  : Cond_If.Argument_Value_Function;
-       Result     : out T) return Boolean
+     (Option_Ref : Argument_Access;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Result     : out T) return Boolean
    is
       pragma Unreferenced (Is_Present, Get_Value);
    begin
@@ -53,28 +53,33 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    function Evaluate
      (Self       : Typed_Comparison_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
    is
       Actual_Value : T;
    begin
       --  First check if option is present and get its typed value
       if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
          return False;  --  Not present means condition is false
+
       end if;
 
       --  Perform the comparison based on comparison kind
       case Self.Comparison is
          when Lt =>
             return Actual_Value < Self.Value;
+
          when Le =>
             return Actual_Value <= Self.Value;
+
          when Gt =>
             return Actual_Value > Self.Value;
+
          when Ge =>
             return Actual_Value >= Self.Value;
+
          when Eq =>
             return Actual_Value = Self.Value;
+
          when Ne =>
             return Actual_Value /= Self.Value;
       end case;
@@ -85,22 +90,19 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Option_Name : constant String := Get_Option_Name (Self.Option_Ref);
       Operator    : constant String :=
         (case Self.Comparison is
-            when Lt => "<",
-            when Le => "<=",
-            when Gt => ">",
-            when Ge => ">=",
-            when Eq => "=",
-            when Ne => "/=");
+           when Lt => "<",
+           when Le => "<=",
+           when Gt => ">",
+           when Ge => ">=",
+           when Eq => "=",
+           when Ne => "/=");
       Value_Str   : constant String := Image (Self.Value);
    begin
-      return Ops.To_Unbounded_String
-        ("option --" & Option_Name & " " & Operator & " " & Value_Str);
+      return Ops.To_Unbounded_String ("option --" & Option_Name & " " & Operator & " " & Value_Str);
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Typed_Comparison_Condition) return String_Type
-   is
+   function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
@@ -113,8 +115,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    function Evaluate
      (Self       : Typed_Range_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function := null)
-      return Boolean
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
    is
       Actual_Value : T;
    begin
@@ -131,14 +132,11 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Min_Str     : constant String := Image (Self.Min_Value);
       Max_Str     : constant String := Image (Self.Max_Value);
    begin
-      return Ops.To_Unbounded_String
-        ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
+      return Ops.To_Unbounded_String ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
    end To_String;
 
    overriding
-   function Get_Primary_Option_Name
-     (Self : Typed_Range_Condition) return String_Type
-   is
+   function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
    end Get_Primary_Option_Name;
@@ -148,75 +146,47 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    ---------------------------------------------------------------------------
 
    function Make_Comparison_Condition
-     (Option_Instance : Argument_Access;
-      Comparison      : Comparison_Kind;
-      Value           : T) return Condition_Interface_Ref
-   is
+     (Option_Instance : Argument_Access; Comparison : Comparison_Kind; Value : T) return Condition_Interface_Ref is
    begin
-      return new Typed_Comparison_Condition'
-        (Option_Ref => Option_Instance,
-         Comparison => Comparison,
-         Value      => Value);
+      return new Typed_Comparison_Condition'(Option_Ref => Option_Instance, Comparison => Comparison, Value => Value);
    end Make_Comparison_Condition;
 
-   function Make_Less_Than_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
-   is
+   function Make_Less_Than_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref is
    begin
       return Make_Comparison_Condition (Option_Instance, Lt, Value);
    end Make_Less_Than_Condition;
 
-   function Make_Less_Or_Equal_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
+   function Make_Less_Or_Equal_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref
    is
    begin
       return Make_Comparison_Condition (Option_Instance, Le, Value);
    end Make_Less_Or_Equal_Condition;
 
-   function Make_Greater_Than_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
-   is
+   function Make_Greater_Than_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref is
    begin
       return Make_Comparison_Condition (Option_Instance, Gt, Value);
    end Make_Greater_Than_Condition;
 
    function Make_Greater_Or_Equal_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
-   is
+     (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref is
    begin
       return Make_Comparison_Condition (Option_Instance, Ge, Value);
    end Make_Greater_Or_Equal_Condition;
 
-   function Make_Equals_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
-   is
+   function Make_Equals_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref is
    begin
       return Make_Comparison_Condition (Option_Instance, Eq, Value);
    end Make_Equals_Condition;
 
-   function Make_Not_Equals_Condition
-     (Option_Instance : Argument_Access;
-      Value           : T) return Condition_Interface_Ref
-   is
+   function Make_Not_Equals_Condition (Option_Instance : Argument_Access; Value : T) return Condition_Interface_Ref is
    begin
       return Make_Comparison_Condition (Option_Instance, Ne, Value);
    end Make_Not_Equals_Condition;
 
    function Make_In_Range_Condition
-     (Option_Instance : Argument_Access;
-      Min_Value       : T;
-      Max_Value       : T) return Condition_Interface_Ref
-   is
+     (Option_Instance : Argument_Access; Min_Value : T; Max_Value : T) return Condition_Interface_Ref is
    begin
-      return new Typed_Range_Condition'
-        (Option_Ref => Option_Instance,
-         Min_Value  => Min_Value,
-         Max_Value  => Max_Value);
+      return new Typed_Range_Condition'(Option_Ref => Option_Instance, Min_Value => Min_Value, Max_Value => Max_Value);
    end Make_In_Range_Condition;
 
 end Aclida.CLI.Validation.Typed_Constraints;

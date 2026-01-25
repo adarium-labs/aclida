@@ -50,38 +50,30 @@ package Aclida.Results with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Creates a successful result containing the given value
-   function Success (Value : Success_Type) return Result
-     renames Impl.Ok;
+   function Success (Value : Success_Type) return Result renames Impl.Ok;
 
    --  Creates a failure result containing the given error
-   function Failure (Error : Error_Type) return Result
-     renames Impl.New_Error;
+   function Failure (Error : Error_Type) return Result renames Impl.New_Error;
 
    --  Alternative names following Rust/Haskell conventions
-   function Ok (Value : Success_Type) return Result
-     renames Impl.Ok;
+   function Ok (Value : Success_Type) return Result renames Impl.Ok;
 
-   function Err (Error : Error_Type) return Result
-     renames Impl.New_Error;
+   function Err (Error : Error_Type) return Result renames Impl.New_Error;
 
    ---------------------------------------------------------------------------
    --  Predicates
    ---------------------------------------------------------------------------
 
    --  Returns True if the result is a success
-   function Is_Success (R : Result) return Boolean
-     renames Impl.Is_Ok;
+   function Is_Success (R : Result) return Boolean renames Impl.Is_Ok;
 
    --  Returns True if the result is a failure
-   function Is_Failure (R : Result) return Boolean
-     renames Impl.Is_Error;
+   function Is_Failure (R : Result) return Boolean renames Impl.Is_Error;
 
    --  Alternative names following Rust/Haskell conventions
-   function Is_Ok (R : Result) return Boolean
-     renames Impl.Is_Ok;
+   function Is_Ok (R : Result) return Boolean renames Impl.Is_Ok;
 
-   function Is_Err (R : Result) return Boolean
-     renames Impl.Is_Error;
+   function Is_Err (R : Result) return Boolean renames Impl.Is_Error;
 
    ---------------------------------------------------------------------------
    --  Extractors
@@ -96,35 +88,29 @@ package Aclida.Results with SPARK_Mode is
    with Pre => Is_Failure (R);
 
    --  Alternative names following Rust/Haskell conventions
-   function Unwrap (R : Result) return Success_Type
-     renames Impl.Value;
+   function Unwrap (R : Result) return Success_Type renames Impl.Value;
 
-   function Unwrap_Err (R : Result) return Error_Type
-     renames Impl.Error;
+   function Unwrap_Err (R : Result) return Error_Type renames Impl.Error;
 
    ---------------------------------------------------------------------------
    --  Default Value Extraction
    ---------------------------------------------------------------------------
 
    --  Returns the success value, or the default if result is a failure
-   function Unwrap_Or (R : Result; Default : Success_Type) return Success_Type
-     renames Impl.Unwrap_Or;
+   function Unwrap_Or (R : Result; Default : Success_Type) return Success_Type renames Impl.Unwrap_Or;
 
    --  Operator alias for Unwrap_Or: Result or Default -> Success_Type
-   function "or" (R : Result; Default : Success_Type) return Success_Type
-     renames Impl.Unwrap_Or;
+   function "or" (R : Result; Default : Success_Type) return Success_Type renames Impl.Unwrap_Or;
 
    ---------------------------------------------------------------------------
    --  Fallback Operations
    ---------------------------------------------------------------------------
 
    --  Returns R if it's a success, otherwise returns Alternative
-   function Fallback (R : Result; Alternative : Result) return Result
-     renames Impl.Fallback;
+   function Fallback (R : Result; Alternative : Result) return Result renames Impl.Fallback;
 
    --  Operator alias for Fallback: Result or Result -> Result
-   function "or" (Left, Right : Result) return Result
-     renames Impl.Fallback;
+   function "or" (Left, Right : Result) return Result renames Impl.Fallback;
 
    ---------------------------------------------------------------------------
    --  Transformation Operations (Generic)

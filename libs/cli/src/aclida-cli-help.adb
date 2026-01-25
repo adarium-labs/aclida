@@ -9,7 +9,9 @@ with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 with Aclida.String_Types;
 
-package body Aclida.CLI.Help with SPARK_Mode is
+package body Aclida.CLI.Help
+  with SPARK_Mode
+is
 
    use Ada.Strings.Unbounded;
 
@@ -22,12 +24,9 @@ package body Aclida.CLI.Help with SPARK_Mode is
    --  Example Entry Creation
    ---------------------------------------------------------------------------
 
-   function Make_Example
-     (Description : String;
-      Command     : String) return Example_Entry is
+   function Make_Example (Description : String; Command : String) return Example_Entry is
    begin
-      return (Description => Ops.To_Unbounded_String (Description),
-              Command     => Ops.To_Unbounded_String (Command));
+      return (Description => Ops.To_Unbounded_String (Description), Command => Ops.To_Unbounded_String (Command));
    end Make_Example;
 
    ---------------------------------------------------------------------------
@@ -39,50 +38,77 @@ package body Aclida.CLI.Help with SPARK_Mode is
    begin
       --  Default section order
       Result.Section_Order := Section_Vectors.Empty_Vector (Max_Sections);
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Name, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Synopsis, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Description, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Usage, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Arguments, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Options, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Subcommands, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_Examples, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
-      Section_Vectors.Append (Result.Section_Order,
-        (Kind => Section_See_Also, Title => Ops.Null_Unbounded_String,
-         Content => Ops.Null_Unbounded_String, Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Name,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Synopsis,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Description,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Usage,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Arguments,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Options,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Subcommands,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_Examples,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
+      Section_Vectors.Append
+        (Result.Section_Order,
+         (Kind    => Section_See_Also,
+          Title   => Ops.Null_Unbounded_String,
+          Content => Ops.Null_Unbounded_String,
+          Visible => True));
 
       --  Display settings
-      Result.Show_Name        := True;
-      Result.Show_Synopsis    := True;
-      Result.Show_Usage       := True;
+      Result.Show_Name := True;
+      Result.Show_Synopsis := True;
+      Result.Show_Usage := True;
       Result.Show_Description := True;
-      Result.Show_Arguments   := True;
-      Result.Show_Options     := True;
+      Result.Show_Arguments := True;
+      Result.Show_Options := True;
       Result.Show_Subcommands := True;
-      Result.Show_Examples    := True;
-      Result.Show_See_Also    := True;
+      Result.Show_Examples := True;
+      Result.Show_See_Also := True;
 
       --  Formatting settings
       Result.Terminal_Width := Default_Terminal_Width;
-      Result.Indent         := Default_Indent;
-      Result.Option_Width   := Default_Option_Width;
-      Result.Use_Colors     := False;
+      Result.Indent := Default_Indent;
+      Result.Option_Width := Default_Option_Width;
+      Result.Use_Colors := False;
 
       return Result;
    end Default_Template;
@@ -90,12 +116,12 @@ package body Aclida.CLI.Help with SPARK_Mode is
    function Minimal_Template return Help_Template is
       Result : Help_Template := Default_Template;
    begin
-      Result.Show_Synopsis    := False;
+      Result.Show_Synopsis := False;
       Result.Show_Description := False;
-      Result.Show_Arguments   := False;
+      Result.Show_Arguments := False;
       Result.Show_Subcommands := False;
-      Result.Show_Examples    := False;
-      Result.Show_See_Also    := False;
+      Result.Show_Examples := False;
+      Result.Show_See_Also := False;
       return Result;
    end Minimal_Template;
 
@@ -105,14 +131,10 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
    function Default_Config return Help_Config is
    begin
-      return (Format   => Format_Terminal,
-              Template => Default_Template);
+      return (Format => Format_Terminal, Template => Default_Template);
    end Default_Config;
 
-   function Make_Config
-     (Format : Help_Format;
-      Width  : Positive := Default_Terminal_Width) return Help_Config
-   is
+   function Make_Config (Format : Help_Format; Width : Positive := Default_Terminal_Width) return Help_Config is
       Template : Help_Template := Default_Template;
    begin
       Template.Terminal_Width := Width;
@@ -128,9 +150,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
    function Empty_Help return Help_Text is
    begin
-      return (Content => Ops.Null_Unbounded_String,
-              Length  => 0,
-              Format  => Format_Terminal);
+      return (Content => Ops.Null_Unbounded_String, Length => 0, Format => Format_Terminal);
    end Empty_Help;
 
    ---------------------------------------------------------------------------
@@ -139,29 +159,23 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
    function Empty_Help_Data return Command_Help_Data is
    begin
-      return (Examples   => Example_Vectors.Empty_Vector (Max_Examples),
-              See_Also   => Cmd.Alias_Vectors.Empty_Vector (Cmd.Max_Aliases),
-              Extra_Desc => Ops.Null_Unbounded_String);
+      return
+        (Examples   => Example_Vectors.Empty_Vector (Max_Examples),
+         See_Also   => Cmd.Alias_Vectors.Empty_Vector (Cmd.Max_Aliases),
+         Extra_Desc => Ops.Null_Unbounded_String);
    end Empty_Help_Data;
 
-   procedure Add_Example
-     (Data        : in out Command_Help_Data;
-      Description : String;
-      Command     : String) is
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String; Command : String) is
    begin
       Example_Vectors.Append (Data.Examples, Make_Example (Description, Command));
    end Add_Example;
 
-   procedure Add_See_Also
-     (Data : in out Command_Help_Data;
-      Name : String) is
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String) is
    begin
       Cmd.Alias_Vectors.Append (Data.See_Also, Ops.To_Unbounded_String (Name));
    end Add_See_Also;
 
-   procedure Set_Extra_Description
-     (Data : in out Command_Help_Data;
-      Desc : String) is
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String) is
    begin
       Data.Extra_Desc := Ops.To_Unbounded_String (Desc);
    end Set_Extra_Description;
@@ -170,18 +184,13 @@ package body Aclida.CLI.Help with SPARK_Mode is
    --  Internal Formatting Helpers
    ---------------------------------------------------------------------------
 
-   function Wrap_Text
-     (Text   : String;
-      Width  : Positive;
-      Indent : Natural := 0) return String
-   is
-      Result       : Unbounded_String := Null_Unbounded_String;
-      Line_Length  : Natural := 0;
-      Word_Start   : Positive := Text'First;
-      In_Word      : Boolean := False;
-      Indent_Str   : constant String (1 .. Indent) := [others => ' '];
-      Effective_Width : constant Positive :=
-        (if Width > Indent then Width - Indent else 1);
+   function Wrap_Text (Text : String; Width : Positive; Indent : Natural := 0) return String is
+      Result          : Unbounded_String := Null_Unbounded_String;
+      Line_Length     : Natural := 0;
+      Word_Start      : Positive := Text'First;
+      In_Word         : Boolean := False;
+      Indent_Str      : constant String (1 .. Indent) := [others => ' '];
+      Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
    begin
       if Text'Length = 0 then
          return "";
@@ -249,10 +258,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return To_String (Result);
    end Wrap_Text;
 
-   function Pad_Right
-     (Text  : String;
-      Width : Positive) return String
-   is
+   function Pad_Right (Text : String; Width : Positive) return String is
       Result : String (1 .. Width) := [others => ' '];
       Len    : constant Natural := Natural'Min (Text'Length, Width);
    begin
@@ -280,16 +286,14 @@ package body Aclida.CLI.Help with SPARK_Mode is
             if Arity.Exact_Count = 1 then
                return "(required)";
             else
-               return "(required, exactly" & Natural'Image (Arity.Exact_Count)
-                      & " values)";
+               return "(required, exactly" & Natural'Image (Arity.Exact_Count) & " values)";
             end if;
 
          when Ari.At_Least_N =>
             if Arity.Min_Count = 1 then
                return "(required, 1 or more values)";
             else
-               return "(required, at least" & Natural'Image (Arity.Min_Count)
-                      & " values)";
+               return "(required, at least" & Natural'Image (Arity.Min_Count) & " values)";
             end if;
 
          when Ari.At_Most_N =>
@@ -298,8 +302,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
             elsif Arity.Max_Count = 1 then
                return "(optional)";
             else
-               return "(optional, up to" & Natural'Image (Arity.Max_Count)
-                      & " values)";
+               return "(optional, up to" & Natural'Image (Arity.Max_Count) & " values)";
             end if;
 
          when Ari.Range_N_M =>
@@ -308,25 +311,20 @@ package body Aclida.CLI.Help with SPARK_Mode is
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return "(required)";
             else
-               return "(required," & Natural'Image (Arity.Range_Min)
-                      & " to" & Natural'Image (Arity.Range_Max) & " values)";
+               return
+                 "(required," & Natural'Image (Arity.Range_Min) & " to" & Natural'Image (Arity.Range_Max) & " values)";
             end if;
       end case;
    end Get_Arity_Description;
 
-   function Format_Argument
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Default_Option_Width) return String
-   is
-      Result : Unbounded_String := Null_Unbounded_String;
-      Name   : constant String := ST.To_Latin_1 (Args.Get_Name (Arg));
-      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
-      Allowed : constant String :=
-        ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String :=
-        ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
-      Arity  : constant Ari.Arity := Args.Get_Arity (Arg);
-      Arity_Desc : constant String := Get_Arity_Description (Arity);
+   function Format_Argument (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String is
+      Result      : Unbounded_String := Null_Unbounded_String;
+      Name        : constant String := ST.To_Latin_1 (Args.Get_Name (Arg));
+      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
+      Allowed     : constant String := ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String := ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
+      Arity_Desc  : constant String := Get_Arity_Description (Arity);
    begin
       --  Build name column
       Append (Result, "  <");
@@ -351,8 +349,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String :=
-              ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
                Append (Result, " (DEPRECATED: ");
@@ -391,26 +388,21 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Format_Argument;
 
    function Format_Option_Or_Flag
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Default_Option_Width) return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String
    is
-      Result : Unbounded_String := Null_Unbounded_String;
-      Short  : constant Character := Args.Get_Short_Name (Arg);
-      Long   : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Arg));
-      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
-      Is_Flg : constant Boolean := Args.Is_Flag (Arg);
-      Allowed : constant String :=
-        ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String :=
-        ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
-      Arity  : constant Ari.Arity := Args.Get_Arity (Arg);
-      Arity_Desc : constant String := Get_Arity_Description (Arity);
+      Result      : Unbounded_String := Null_Unbounded_String;
+      Short       : constant Character := Args.Get_Short_Name (Arg);
+      Long        : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Arg));
+      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
+      Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
+      Allowed     : constant String := ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String := ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
+      Arity_Desc  : constant String := Get_Arity_Description (Arity);
 
       --  Check negation suppression for flags
-      No_Negation : constant Boolean :=
-        (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
-      Hide_Default : constant Boolean :=
-        (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
+      No_Negation  : constant Boolean := (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
+      Hide_Default : constant Boolean := (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
    begin
       --  Build option string: -s, --long or --[no-]long for negatable flags
       Append (Result, "  ");
@@ -457,8 +449,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String :=
-              ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
                Append (Result, " (DEPRECATED: ");
@@ -496,22 +487,16 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return To_String (Result);
    end Format_Option_Or_Flag;
 
-   function Format_Flag
-     (Flag_Arg  : Args.Flag_Access;
-      Opt_Width : Natural := Default_Option_Width) return String
-   is
-      Result : Unbounded_String := Null_Unbounded_String;
-      Short  : constant Character := Args.Get_Short_Name (Flag_Arg);
-      Long   : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
-      Desc   : constant String := ST.To_Latin_1 (Args.Get_Description
-        (Args.Argument_Access (Flag_Arg)));
+   function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String is
+      Result      : Unbounded_String := Null_Unbounded_String;
+      Short       : constant Character := Args.Get_Short_Name (Flag_Arg);
+      Long        : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
+      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
       Default_Val : constant Boolean := Args.Get_Default_Value (Flag_Arg);
 
       --  Check display control fields
-      No_Negation : constant Boolean :=
-        Args.Has_Negation_Suppressed (Flag_Arg);
-      Hide_Default : constant Boolean :=
-        Args.Has_Default_Value_Hidden (Flag_Arg);
+      No_Negation  : constant Boolean := Args.Has_Negation_Suppressed (Flag_Arg);
+      Hide_Default : constant Boolean := Args.Has_Default_Value_Hidden (Flag_Arg);
    begin
       --  Build flag string: -s, --long or --[no-]long for negatable flags
       Append (Result, "  ");
@@ -554,8 +539,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
          declare
             Depr_Msg : constant String :=
-              ST.To_Latin_1 (Args.Get_Deprecation_Message
-                (Args.Argument_Access (Flag_Arg)));
+              ST.To_Latin_1 (Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg)));
          begin
             if Depr_Msg'Length > 0 then
                Append (Result, " (DEPRECATED: ");
@@ -584,12 +568,9 @@ package body Aclida.CLI.Help with SPARK_Mode is
    --  Section Extraction
    ---------------------------------------------------------------------------
 
-   function Build_Synopsis
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id) return String
-   is
-      C        : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result   : Unbounded_String := Null_Unbounded_String;
+   function Build_Synopsis (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return String is
+      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result : Unbounded_String := Null_Unbounded_String;
    begin
       --  Command name
       Append (Result, Cmd.Get_Name (C));
@@ -612,26 +593,21 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return To_String (Result);
    end Build_Synopsis;
 
-   function Build_Usage
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id) return String
-   is
-      C        : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result   : Unbounded_String := Null_Unbounded_String;
-      Path     : Unbounded_String := Null_Unbounded_String;
-      Current  : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd_Id);
+   function Build_Usage (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return String is
+      C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result  : Unbounded_String := Null_Unbounded_String;
+      Path    : Unbounded_String := Null_Unbounded_String;
+      Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd_Id);
    begin
       --  Build command path from root
       while Current /= Cmd.No_Command loop
          declare
-            Curr_Cmd : constant Cmd.Command := Cmd.Get_Command
-              (Registry, Cmd.Command_Id (Current));
+            Curr_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Command_Id (Current));
          begin
             if Length (Path) = 0 then
                Path := To_Unbounded_String (Cmd.Get_Name (Curr_Cmd));
             else
-               Path := To_Unbounded_String
-                 (Cmd.Get_Name (Curr_Cmd) & " " & To_String (Path));
+               Path := To_Unbounded_String (Cmd.Get_Name (Curr_Cmd) & " " & To_String (Path));
             end if;
             Current := Cmd.Get_Parent (Curr_Cmd);
          end;
@@ -657,10 +633,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       end if;
 
       --  Add variadic separator hint when command accepts values
-      if Cmd.Par.Option_Length (C.Options) > 0
-         or else Cmd.Is_Direct_Mode (C)
-         or else Cmd.Is_Hybrid_Mode (C)
-      then
+      if Cmd.Par.Option_Length (C.Options) > 0 or else Cmd.Is_Direct_Mode (C) or else Cmd.Is_Hybrid_Mode (C) then
          Append (Result, String'(1 => LF));
          Append (Result, String'(1 => LF));
          Append (Result, "  Use ++ to terminate variadic values for arguments ");
@@ -673,22 +646,17 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Build_Usage;
 
    function Build_Options_Section
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive;
-      Opt_Width : Natural) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Width : Positive; Opt_Width : Natural) return String
    is
       pragma Unreferenced (Width);
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : Unbounded_String := Null_Unbounded_String;
       Options : constant Cmd.Par.Option_Vector := C.Options;
-      Opt_Col : constant Natural :=
-        (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
+      Opt_Col : constant Natural := (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
          declare
-            O : constant Cmd.Par.Option_Def :=
-              Cmd.Par.Option_Vectors.Element (Options, I);
+            O       : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (Options, I);
             Opt_Str : Unbounded_String := Null_Unbounded_String;
          begin
             --  Build option string: -s, --long
@@ -735,24 +703,20 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Build_Options_Section;
 
    function Build_Subcommands_Section
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Cmd_Width : Natural) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Cmd_Width : Natural) return String
    is
-      C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result  : Unbounded_String := Null_Unbounded_String;
-      Col_W   : constant Natural :=
-        (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
+      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result : Unbounded_String := Null_Unbounded_String;
+      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
-            Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
-            Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
-            Name    : constant String := Cmd.Get_Name (Sub_Cmd);
-            Desc    : constant String := Cmd.Get_Description (Sub_Cmd);
-            Is_Depr : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
-            Depr_Msg : constant String :=
-              (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
+            Sub_Id   : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
+            Sub_Cmd  : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+            Name     : constant String := Cmd.Get_Name (Sub_Cmd);
+            Desc     : constant String := Cmd.Get_Description (Sub_Cmd);
+            Is_Depr  : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
+            Depr_Msg : constant String := (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
          begin
             Append (Result, "  ");
             if Name'Length + 2 < Col_W then
@@ -782,15 +746,12 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return To_String (Result);
    end Build_Subcommands_Section;
 
-   function Build_Examples_Section
-     (Help_Data : Command_Help_Data) return String
-   is
+   function Build_Examples_Section (Help_Data : Command_Help_Data) return String is
       Result : Unbounded_String := Null_Unbounded_String;
    begin
       for I in 1 .. Example_Count (Help_Data.Examples) loop
          declare
-            Ex : constant Example_Entry :=
-              Example_Vectors.Element (Help_Data.Examples, I);
+            Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
          begin
             --  Description
             Append (Result, "  ");
@@ -807,18 +768,14 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return To_String (Result);
    end Build_Examples_Section;
 
-   function Build_See_Also_Section
-     (Help_Data : Command_Help_Data) return String
-   is
+   function Build_See_Also_Section (Help_Data : Command_Help_Data) return String is
       Result : Unbounded_String := Null_Unbounded_String;
-      Count  : constant Natural :=
-        Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also));
+      Count  : constant Natural := Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also));
    begin
       Append (Result, "  ");
       for I in 1 .. Count loop
          declare
-            Name : constant Ops.Unbounded_String :=
-              Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
+            Name : constant Ops.Unbounded_String := Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
          begin
             if I > 1 then
                Append (Result, ", ");
@@ -857,7 +814,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
          when Section_Description =>
             declare
-               Desc : constant String := Cmd.Get_Description (C);
+               Desc  : constant String := Cmd.Get_Description (C);
                Extra : constant String := Ops.To_String (Help_Data.Extra_Desc);
             begin
                if Desc'Length > 0 then
@@ -884,16 +841,14 @@ package body Aclida.CLI.Help with SPARK_Mode is
 
          when Section_Options =>
             if Cmd.Par.Option_Length (C.Options) > 0 then
-               Append (Content, Build_Options_Section
-                 (Registry, Cmd_Id, Default_Terminal_Width, Default_Option_Width));
+               Append (Content, Build_Options_Section (Registry, Cmd_Id, Default_Terminal_Width, Default_Option_Width));
             else
                Visible := False;
             end if;
 
          when Section_Subcommands =>
             if Cmd.Has_Subcommands (C) then
-               Append (Content, Build_Subcommands_Section
-                 (Registry, Cmd_Id, Default_Option_Width));
+               Append (Content, Build_Subcommands_Section (Registry, Cmd_Id, Default_Option_Width));
             else
                Visible := False;
             end if;
@@ -924,31 +879,21 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Extract_Section;
 
    function Extract_Sections
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return Section_Vector
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return Section_Vector
    is
       Result : Section_Vector := Section_Vectors.Empty_Vector (Max_Sections);
    begin
       --  Extract all standard sections
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Name, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Synopsis, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Description, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Usage, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Arguments, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Options, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Subcommands, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_Examples, Help_Data));
-      Section_Vectors.Append (Result,
-        Extract_Section (Registry, Cmd_Id, Section_See_Also, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Name, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Synopsis, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Description, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Usage, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Arguments, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Options, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Subcommands, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_Examples, Help_Data));
+      Section_Vectors.Append (Result, Extract_Section (Registry, Cmd_Id, Section_See_Also, Help_Data));
 
       return Result;
    end Extract_Sections;
@@ -957,10 +902,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
    --  Help Generation
    ---------------------------------------------------------------------------
 
-   function Format_Sections_Terminal
-     (Sections : Section_Vector;
-      Template : Help_Template) return Unbounded_String
-   is
+   function Format_Sections_Terminal (Sections : Section_Vector; Template : Help_Template) return Unbounded_String is
       Result : Unbounded_String := Null_Unbounded_String;
    begin
       for I in 1 .. Section_Count (Sections) loop
@@ -1001,9 +943,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
                         Append (Result, "DESCRIPTION");
                         Append (Result, String'(1 => LF));
                         Append (Result, "  ");
-                        Append (Result, Wrap_Text
-                          (To_String (S.Content),
-                           Template.Terminal_Width, 2));
+                        Append (Result, Wrap_Text (To_String (S.Content), Template.Terminal_Width, 2));
                         Append (Result, String'(1 => LF));
                         Append (Result, String'(1 => LF));
                      end if;
@@ -1066,9 +1006,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Format_Sections_Terminal;
 
    function Format_Sections_Man_Page
-     (Sections : Section_Vector;
-      C        : Cmd.Command;
-      Template : Help_Template) return Unbounded_String
+     (Sections : Section_Vector; C : Cmd.Command; Template : Help_Template) return Unbounded_String
    is
       Result : Unbounded_String := Null_Unbounded_String;
    begin
@@ -1164,10 +1102,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return Result;
    end Format_Sections_Man_Page;
 
-   function Format_Sections_Markdown
-     (Sections : Section_Vector;
-      Template : Help_Template) return Unbounded_String
-   is
+   function Format_Sections_Markdown (Sections : Section_Vector; Template : Help_Template) return Unbounded_String is
       Result : Unbounded_String := Null_Unbounded_String;
    begin
       for I in 1 .. Section_Count (Sections) loop
@@ -1293,18 +1228,13 @@ package body Aclida.CLI.Help with SPARK_Mode is
       return Result;
    end Format_Sections_Markdown;
 
-   function Generate_Help
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id) return Help_Text
-   is
+   function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text is
    begin
       return Generate_Help (Registry, Cmd_Id, Default_Config, Empty_Help_Data);
    end Generate_Help;
 
    function Generate_Help
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id;
-      Format   : Help_Format) return Help_Text
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format) return Help_Text
    is
       Config : constant Help_Config := Make_Config (Format);
    begin
@@ -1312,10 +1242,8 @@ package body Aclida.CLI.Help with SPARK_Mode is
    end Generate_Help;
 
    function Generate_Help
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Format    : Help_Format;
-      Help_Data : Command_Help_Data) return Help_Text
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format; Help_Data : Command_Help_Data)
+      return Help_Text
    is
       Config : constant Help_Config := Make_Config (Format);
    begin
@@ -1328,8 +1256,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
       Config    : Help_Config;
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
    is
-      Sections : constant Section_Vector :=
-        Extract_Sections (Registry, Cmd_Id, Help_Data);
+      Sections : constant Section_Vector := Extract_Sections (Registry, Cmd_Id, Help_Data);
       C        : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Content  : Unbounded_String;
    begin
@@ -1344,9 +1271,7 @@ package body Aclida.CLI.Help with SPARK_Mode is
             Content := Format_Sections_Markdown (Sections, Config.Template);
       end case;
 
-      return (Content => Content,
-              Length  => Length (Content),
-              Format  => Config.Format);
+      return (Content => Content, Length => Length (Content), Format => Config.Format);
    end Generate_Help;
 
 end Aclida.CLI.Help;

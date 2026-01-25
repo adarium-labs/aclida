@@ -49,7 +49,9 @@ with Aclida.Standard_String_Operations;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 
-package Aclida.CLI.Command with SPARK_Mode is
+package Aclida.CLI.Command
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
 
@@ -95,8 +97,8 @@ package Aclida.CLI.Command with SPARK_Mode is
    --    the argument is treated as a positional argument.
    --    Supports both: git status (subcommand) and git ./path (argument)
    --
-   type Command_Mode is (
-      Mode_Normal, -- standard hierarchical mode
+   type Command_Mode is
+     (Mode_Normal, -- standard hierarchical mode
       Mode_Direct, -- all positional arguments are treated as command arguments
       Mode_Hybrid); -- subcommands are checked first, but if no match is found, the argument is treated as a positional argument
 
@@ -118,14 +120,14 @@ package Aclida.CLI.Command with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Equality for unbounded strings (for vector instantiation)
-   function Strings_Equal (Left, Right : Ops.Unbounded_String) return Boolean
-     renames Ops."=";
+   function Strings_Equal (Left, Right : Ops.Unbounded_String) return Boolean renames Ops."=";
 
    --  Bounded vector of aliases
-   package Alias_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Ops.Unbounded_String,
-      "="          => Strings_Equal);
+   package Alias_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Ops.Unbounded_String,
+        "="          => Strings_Equal);
 
    subtype Alias_Vector is Alias_Vectors.Vector;
 
@@ -134,13 +136,12 @@ package Aclida.CLI.Command with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Equality for command IDs
-   function Ids_Equal (Left, Right : Command_Id) return Boolean is (Left = Right);
+   function Ids_Equal (Left, Right : Command_Id) return Boolean
+   is (Left = Right);
 
    --  Bounded vector of subcommand IDs
-   package Subcommand_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Command_Id,
-      "="          => Ids_Equal);
+   package Subcommand_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Command_Id, "=" => Ids_Equal);
 
    subtype Subcommand_Vector is Subcommand_Vectors.Vector;
 
@@ -163,11 +164,11 @@ package Aclida.CLI.Command with SPARK_Mode is
       Subcommands : Subcommand_Vector (Max_Subcommands);  --  Child command IDs
 
       --  Option definitions (for this command)
-      Options     : Par.Option_Vector (Par.Max_Options);
+      Options : Par.Option_Vector (Par.Max_Options);
 
       --  Command state
-      Is_Root     : Boolean;  --  True if this is a root/application command
-      Mode        : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid)
+      Is_Root : Boolean;  --  True if this is a root/application command
+      Mode    : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid)
 
       --  Deprecation state
       Deprecated     : Boolean;  --  True if this command is deprecated
@@ -179,41 +180,31 @@ package Aclida.CLI.Command with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    --  Create a command with name and description (Normal mode)
-   function Make_Command
-     (Name        : String;
-      Description : String := "") return Command
+   function Make_Command (Name : String; Description : String := "") return Command
    with
-     Post => Get_Name (Make_Command'Result) = Name
-             and then Get_Parent (Make_Command'Result) = No_Command
-             and then not Is_Root_Command (Make_Command'Result)
-             and then Get_Mode (Make_Command'Result) = Mode_Normal;
+     Post =>
+       Get_Name (Make_Command'Result) = Name
+       and then Get_Parent (Make_Command'Result) = No_Command
+       and then not Is_Root_Command (Make_Command'Result)
+       and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
    --  Create a root command (application entry point, Normal mode)
-   function Make_Root_Command
-     (Name        : String;
-      Description : String := "") return Command
+   function Make_Root_Command (Name : String; Description : String := "") return Command
    with
-     Post => Get_Name (Make_Root_Command'Result) = Name
-             and then Is_Root_Command (Make_Root_Command'Result)
-             and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
+     Post =>
+       Get_Name (Make_Root_Command'Result) = Name
+       and then Is_Root_Command (Make_Root_Command'Result)
+       and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
 
    --  Create a direct mode command (FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
-   function Make_Direct_Command
-     (Name        : String;
-      Description : String := "") return Command
-   with
-     Post => Get_Name (Make_Direct_Command'Result) = Name
-             and then Is_Direct_Mode (Make_Direct_Command'Result);
+   function Make_Direct_Command (Name : String; Description : String := "") return Command
+   with Post => Get_Name (Make_Direct_Command'Result) = Name and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
-   function Make_Hybrid_Command
-     (Name        : String;
-      Description : String := "") return Command
-   with
-     Post => Get_Name (Make_Hybrid_Command'Result) = Name
-             and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
+   function Make_Hybrid_Command (Name : String; Description : String := "") return Command
+   with Post => Get_Name (Make_Hybrid_Command'Result) = Name and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -281,8 +272,7 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Get subcommand ID by index (1-based)
    function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id
-   with
-     Pre => Index <= Natural (Subcommand_Vectors.Length (Cmd.Subcommands));
+   with Pre => Index <= Natural (Subcommand_Vectors.Length (Cmd.Subcommands));
 
    --  Get number of aliases
    function Alias_Count (Cmd : Command) return Natural
@@ -290,73 +280,52 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Get alias by index (1-based)
    function Get_Alias (Cmd : Command; Index : Positive) return String
-   with
-     Pre => Index <= Natural (Alias_Vectors.Length (Cmd.Aliases));
+   with Pre => Index <= Natural (Alias_Vectors.Length (Cmd.Aliases));
 
    ---------------------------------------------------------------------------
    --  Command Modification
    ---------------------------------------------------------------------------
 
    --  Add an alias to the command
-   procedure Add_Alias
-     (Cmd   : in out Command;
-      Alias : String)
+   procedure Add_Alias (Cmd : in out Command; Alias : String)
    with
-     Pre  => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
+     Pre => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
      Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
 
    --  Add an option definition to the command
-   procedure Add_Option
-     (Cmd : in out Command;
-      Opt : Par.Option_Def)
-   with
-     Pre => Par.Option_Length (Cmd.Options) < Par.Max_Options;
+   procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def)
+   with Pre => Par.Option_Length (Cmd.Options) < Par.Max_Options;
 
    --  Set parent ID (internal use)
-   procedure Set_Parent
-     (Cmd       : in out Command;
-      Parent_Id : Command_Id_Extended);
+   procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended);
 
    --  Set command mode
-   procedure Set_Mode
-     (Cmd  : in out Command;
-      Mode : Command_Mode);
+   procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode);
 
    --  Set direct mode (convenience)
    procedure Set_Direct_Mode (Cmd : in out Command)
-   with
-     Post => Is_Direct_Mode (Cmd);
+   with Post => Is_Direct_Mode (Cmd);
 
    --  Set hybrid mode (convenience)
    procedure Set_Hybrid_Mode (Cmd : in out Command)
-   with
-     Post => Is_Hybrid_Mode (Cmd);
+   with Post => Is_Hybrid_Mode (Cmd);
 
    --  Set long description for detailed help output.
    --  The long description is shown when the command's own help is displayed.
    --  Multi-line descriptions are supported and line breaks are preserved.
-   procedure Set_Long_Description
-     (Cmd              : in Out Command;
-      Long_Description : String)
-   with
-     Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String)
+   with Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
 
    --  Mark command as deprecated with optional message.
    --  Deprecated commands are shown with a (DEPRECATED) marker in help.
-   procedure Set_Deprecated
-     (Cmd     : in Out Command;
-      Message : String := "")
-   with
-     Post => Is_Deprecated (Cmd);
+   procedure Set_Deprecated (Cmd : in out Command; Message : String := "")
+   with Post => Is_Deprecated (Cmd);
 
    --  Set category for help output grouping.
    --  Commands with the same category are grouped together in help output.
    --  Empty string means uncategorized (appears under "Commands:" header).
-   procedure Set_Category
-     (Cmd      : in Out Command;
-      Category : String)
-   with
-     Post => (if Category'Length > 0 then Has_Category (Cmd));
+   procedure Set_Category (Cmd : in out Command; Category : String)
+   with Post => (if Category'Length > 0 then Has_Category (Cmd));
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
@@ -373,10 +342,8 @@ package Aclida.CLI.Command with SPARK_Mode is
    function Commands_Equal (Left, Right : Command) return Boolean;
 
    --  Bounded vector of commands
-   package Command_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Command_Id,
-      Element_Type => Command,
-      "="          => Commands_Equal);
+   package Command_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
 
    subtype Command_Vector is Command_Vectors.Vector;
 
@@ -387,15 +354,13 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  Container for all commands in an application.
    --  Commands reference each other by ID for SPARK-compatible hierarchy.
    type Command_Registry is record
-      Commands    : Command_Vector (Max_Commands);
-      Root_Id     : Command_Id_Extended;  --  ID of root command (0 if none)
+      Commands : Command_Vector (Max_Commands);
+      Root_Id  : Command_Id_Extended;  --  ID of root command (0 if none)
    end record;
 
    --  Create an empty command registry
    function Create_Registry return Command_Registry
-   with
-     Post => Command_Count (Create_Registry'Result) = 0
-             and then Get_Root_Id (Create_Registry'Result) = No_Command;
+   with Post => Command_Count (Create_Registry'Result) = 0 and then Get_Root_Id (Create_Registry'Result) = No_Command;
 
    --  Get number of commands in registry
    function Command_Count (Registry : Command_Registry) return Natural
@@ -411,8 +376,7 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Get command by ID
    function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
-   with
-     Pre => Natural (Id) <= Command_Count (Registry);
+   with Pre => Natural (Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Registry Modification
@@ -420,36 +384,27 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Add a command to the registry, returns its ID.
    --  If this is the first command and it's a root command, sets it as root.
-   procedure Add_Command
-     (Registry : in out Command_Registry;
-      Cmd      : Command;
-      Id       : out Command_Id)
+   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
    with
-     Pre  => Command_Count (Registry) < Max_Commands,
-     Post => Command_Count (Registry) = Command_Count (Registry)'Old + 1
-             and then Natural (Id) = Command_Count (Registry);
+     Pre => Command_Count (Registry) < Max_Commands,
+     Post =>
+       Command_Count (Registry) = Command_Count (Registry)'Old + 1 and then Natural (Id) = Command_Count (Registry);
 
    --  Add a subcommand to an existing command
    procedure Add_Subcommand
-     (Registry  : in out Command_Registry;
-      Parent_Id : Command_Id;
-      Cmd       : in out Command;
-      Child_Id  : out Command_Id)
+     (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    with
-     Pre  => Natural (Parent_Id) <= Command_Count (Registry)
-             and then Command_Count (Registry) < Max_Commands
-             and then Subcommand_Count (Get_Command (Registry, Parent_Id)) <
-                      Max_Subcommands,
-     Post => Command_Count (Registry) = Command_Count (Registry)'Old + 1
-             and then Natural (Child_Id) = Command_Count (Registry);
+     Pre =>
+       Natural (Parent_Id) <= Command_Count (Registry)
+       and then Command_Count (Registry) < Max_Commands
+       and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands,
+     Post =>
+       Command_Count (Registry) = Command_Count (Registry)'Old + 1
+       and then Natural (Child_Id) = Command_Count (Registry);
 
    --  Update a command in the registry
-   procedure Update_Command
-     (Registry : in out Command_Registry;
-      Id       : Command_Id;
-      Cmd      : Command)
-   with
-     Pre => Natural (Id) <= Command_Count (Registry);
+   procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
+   with Pre => Natural (Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Navigation
@@ -457,37 +412,26 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Find a subcommand of given command by name
    function Find_Subcommand
-     (Registry  : Command_Registry;
-      Parent_Id : Command_Id;
-      Name      : String) return Command_Id_Extended
-   with
-     Pre => Natural (Parent_Id) <= Command_Count (Registry);
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String) return Command_Id_Extended
+   with Pre => Natural (Parent_Id) <= Command_Count (Registry);
 
    --  Get parent command (returns No_Command if at root)
-   function Get_Parent_Command
-     (Registry : Command_Registry;
-      Id       : Command_Id) return Command_Id_Extended
-   with
-     Pre => Natural (Id) <= Command_Count (Registry);
+   function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
+   with Pre => Natural (Id) <= Command_Count (Registry);
 
    --  Check for circular dependencies (used during subcommand addition)
    function Has_Circular_Dependency
-     (Registry     : Command_Registry;
-      Parent_Id    : Command_Id;
-      New_Child_Id : Command_Id) return Boolean
+     (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
    with
-     Pre => Natural (Parent_Id) <= Command_Count (Registry)
-            and then Natural (New_Child_Id) <= Command_Count (Registry);
+     Pre => Natural (Parent_Id) <= Command_Count (Registry) and then Natural (New_Child_Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Path Type (for Resolution)
    ---------------------------------------------------------------------------
 
    --  Bounded vector of command IDs representing a resolved path
-   package Path_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Command_Id,
-      "="          => Ids_Equal);
+   package Path_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Command_Id, "=" => Ids_Equal);
 
    subtype Command_Path is Path_Vectors.Vector;
 
@@ -497,13 +441,11 @@ package Aclida.CLI.Command with SPARK_Mode is
 
    --  Get command ID at path index
    function Path_Element (Path : Command_Path; Index : Positive) return Command_Id
-   with
-     Pre => Index <= Path_Length (Path);
+   with Pre => Index <= Path_Length (Path);
 
    --  Get leaf command (last in path)
    function Path_Leaf (Path : Command_Path) return Command_Id
-   with
-     Pre => Path_Length (Path) > 0;
+   with Pre => Path_Length (Path) > 0;
 
    ---------------------------------------------------------------------------
    --  Command Resolution Types
@@ -526,20 +468,13 @@ package Aclida.CLI.Command with SPARK_Mode is
    end record;
 
    --  Create success result
-   function Resolution_Success_Result
-     (Path           : Command_Path;
-      Remaining_Args : Natural) return Resolution_Result
-   with
-     Post => Resolution_Success_Result'Result.Status = Resolution_Success;
+   function Resolution_Success_Result (Path : Command_Path; Remaining_Args : Natural) return Resolution_Result
+   with Post => Resolution_Success_Result'Result.Status = Resolution_Success;
 
    --  Create error result
    function Resolution_Error_Result
-     (Status   : Resolution_Status;
-      Name     : String := "";
-      Position : Natural := 0) return Resolution_Result
-   with
-     Pre  => Status /= Resolution_Success,
-     Post => Resolution_Error_Result'Result.Status = Status;
+     (Status : Resolution_Status; Name : String := ""; Position : Natural := 0) return Resolution_Result
+   with Pre => Status /= Resolution_Success, Post => Resolution_Error_Result'Result.Status = Status;
 
    --  Check if resolution succeeded
    function Is_Resolved (Result : Resolution_Result) return Boolean
@@ -565,29 +500,21 @@ package Aclida.CLI.Command with SPARK_Mode is
    --  @param Implicit_Root If True, skip root matching (root is implicit)
    --  @return Resolution result with path and status
    function Resolve_Command
-     (Registry      : Command_Registry;
-      Tree          : AST.Parse_Tree;
-      Implicit_Root : Boolean := True) return Resolution_Result
-   with
-     Pre => Has_Root (Registry);
+     (Registry : Command_Registry; Tree : AST.Parse_Tree; Implicit_Root : Boolean := True) return Resolution_Result
+   with Pre => Has_Root (Registry);
 
    --  Resolve command path from argument list (convenience)
    --  Arguments are expected as: [cmd [subcmd [subsubcmd ...]]]
    function Resolve_Arguments
-     (Registry      : Command_Registry;
-      Arguments     : Alias_Vector;
-      Implicit_Root : Boolean := True) return Resolution_Result
-   with
-     Pre => Has_Root (Registry);
+     (Registry : Command_Registry; Arguments : Alias_Vector; Implicit_Root : Boolean := True) return Resolution_Result
+   with Pre => Has_Root (Registry);
 
 private
 
    --  Add subcommand ID to parent's subcommand list
-   procedure Link_Subcommand
-     (Parent   : in out Command;
-      Child_Id : Command_Id)
+   procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id)
    with
-     Pre  => Subcommand_Count (Parent) < Max_Subcommands,
+     Pre => Subcommand_Count (Parent) < Max_Subcommands,
      Post => Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1;
 
 end Aclida.CLI.Command;

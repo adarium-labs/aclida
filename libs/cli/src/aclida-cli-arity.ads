@@ -83,13 +83,17 @@ package Aclida.CLI.Arity is
       case Kind is
          when Exactly_N =>
             Exact_Count : Positive;
+
          when At_Least_N =>
             Min_Count : Positive;
+
          when At_Most_N =>
             Max_Count : Natural;
+
          when Range_N_M =>
             Range_Min : Natural;
             Range_Max : Positive;
+
          when Zero_Or_One | Zero_Or_More | One_Or_More =>
             null;
       end case;
@@ -101,25 +105,24 @@ package Aclida.CLI.Arity is
 
    --  Creates an Arity requiring exactly N values
    function Exactly (N : Positive) return Arity
-     with Post => Exactly'Result.Kind = Exactly_N
-                  and then Exactly'Result.Exact_Count = N;
+   with Post => Exactly'Result.Kind = Exactly_N and then Exactly'Result.Exact_Count = N;
 
    --  Creates an Arity requiring at least N values
    function At_Least (N : Positive) return Arity
-     with Post => At_Least'Result.Kind = At_Least_N
-                  and then At_Least'Result.Min_Count = N;
+   with Post => At_Least'Result.Kind = At_Least_N and then At_Least'Result.Min_Count = N;
 
    --  Creates an Arity accepting at most N values
    function At_Most (N : Natural) return Arity
-     with Post => At_Most'Result.Kind = At_Most_N
-                  and then At_Most'Result.Max_Count = N;
+   with Post => At_Most'Result.Kind = At_Most_N and then At_Most'Result.Max_Count = N;
 
    --  Creates an Arity accepting between Min and Max values
    function In_Range (Min : Natural; Max : Positive) return Arity
-     with Pre  => Min <= Max,
-          Post => In_Range'Result.Kind = Range_N_M
-                  and then In_Range'Result.Range_Min = Min
-                  and then In_Range'Result.Range_Max = Max;
+   with
+     Pre => Min <= Max,
+     Post =>
+       In_Range'Result.Kind = Range_N_M
+       and then In_Range'Result.Range_Min = Min
+       and then In_Range'Result.Range_Max = Max;
 
    --  Predefined common arities
    function Optional return Arity;     --  Zero_Or_One (0..1)
@@ -138,8 +141,7 @@ package Aclida.CLI.Arity is
    end record;
 
    --  Successful arity validation
-   Valid_Arity : constant Arity_Result :=
-     (Is_Valid => True, Error_Message => Null_Unbounded_String);
+   Valid_Arity : constant Arity_Result := (Is_Valid => True, Error_Message => Null_Unbounded_String);
 
    ---------------------------------------------------------------------------
    --  Arity Validation Functions
@@ -149,17 +151,13 @@ package Aclida.CLI.Arity is
    --  @param Spec The arity specification to validate against
    --  @param Value_Count The actual number of values provided
    --  @return Arity_Result indicating success or failure with error message
-   function Validate_Arity
-     (Spec        : Arity;
-      Value_Count : Natural) return Arity_Result;
+   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result;
 
    --  Checks if a value count satisfies an arity specification.
    --  @param Spec The arity specification
    --  @param Value_Count The actual number of values
    --  @return True if the count satisfies the arity
-   function Satisfies_Arity
-     (Spec        : Arity;
-      Value_Count : Natural) return Boolean;
+   function Satisfies_Arity (Spec : Arity; Value_Count : Natural) return Boolean;
 
    --  Returns the minimum number of values required by an arity.
    function Minimum_Required (Spec : Arity) return Natural;
@@ -177,13 +175,10 @@ package Aclida.CLI.Arity is
    ---------------------------------------------------------------------------
 
    --  Converts Arity_Result to Validation_Result for framework integration
-   function To_Validation_Result
-     (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result;
+   function To_Validation_Result (Result : Arity_Result) return Aclida.CLI.Validation.Validation_Result;
 
    --  Adds an arity validation result to an aggregate result
-   procedure Add_Arity_Result
-     (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result;
-      Result    : Arity_Result);
+   procedure Add_Arity_Result (Aggregate : in out Aclida.CLI.Validation.Aggregate_Result; Result : Arity_Result);
 
    ---------------------------------------------------------------------------
    --  Delimiter Specification
@@ -202,6 +197,7 @@ package Aclida.CLI.Arity is
       case Kind is
          when Custom =>
             Char : Character;
+
          when others =>
             null;
       end case;
@@ -216,8 +212,7 @@ package Aclida.CLI.Arity is
 
    --  Creates a custom delimiter specification
    function Custom_Delimiter (Char : Character) return Delimiter_Spec
-     with Post => Custom_Delimiter'Result.Kind = Custom
-                  and then Custom_Delimiter'Result.Char = Char;
+   with Post => Custom_Delimiter'Result.Kind = Custom and then Custom_Delimiter'Result.Char = Char;
 
    --  Returns the actual delimiter character for a specification
    --  Returns ASCII.NUL for No_Delimiter
@@ -247,19 +242,13 @@ package Aclida.CLI.Arity is
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values
-   function Split_By_Delimiter
-     (Input : String;
-      Spec  : Delimiter_Spec) return Value_List;
+   function Split_By_Delimiter (Input : String; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits a string by the specified delimiter (Unbounded variant).
-   function Split_By_Delimiter
-     (Input : Unbounded_String;
-      Spec  : Delimiter_Spec) return Value_List;
+   function Split_By_Delimiter (Input : Unbounded_String; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
-   function Split_By_Char
-     (Input     : String;
-      Delimiter : Character) return Value_List;
+   function Split_By_Char (Input : String; Delimiter : Character) return Value_List;
 
    ---------------------------------------------------------------------------
    --  Value List Operations
@@ -267,32 +256,26 @@ package Aclida.CLI.Arity is
 
    --  Returns the number of values in the list.
    function Value_Count (List : Value_List) return Natural
-     with Inline;
+   with Inline;
 
    --  Returns True if the list is empty.
    function Is_Empty (List : Value_List) return Boolean
-     with Inline;
+   with Inline;
 
    --  Returns a specific value by index (1-based).
    function Get_Value (List : Value_List; Index : Positive) return Unbounded_String
-     with Pre => Index <= List.Count;
+   with Pre => Index <= List.Count;
 
    --  Adds a value to the list.
-   procedure Append
-     (List  : in out Value_List;
-      Value : Unbounded_String)
-     with Pre => List.Count < Max_Values;
+   procedure Append (List : in out Value_List; Value : Unbounded_String)
+   with Pre => List.Count < Max_Values;
 
    --  Adds a value to the list (String variant).
-   procedure Append
-     (List  : in out Value_List;
-      Value : String)
-     with Pre => List.Count < Max_Values;
+   procedure Append (List : in out Value_List; Value : String)
+   with Pre => List.Count < Max_Values;
 
    --  Validates a value list against an arity specification.
-   function Validate_Value_List
-     (List : Value_List;
-      Spec : Arity) return Arity_Result;
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result;
 
    ---------------------------------------------------------------------------
    --  Combined Parsing and Validation
@@ -305,15 +288,10 @@ package Aclida.CLI.Arity is
    --  @param Values Output: the parsed values
    --  @return Arity_Result indicating validation success/failure
    function Parse_And_Validate
-     (Input      : String;
-      Delim      : Delimiter_Spec;
-      Arity_Spec : Arity;
-      Values     : out Value_List) return Arity_Result;
+     (Input : String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result;
 
 private
 
-   Empty_Value_List : constant Value_List :=
-     (Values => (others => Null_Unbounded_String),
-      Count  => 0);
+   Empty_Value_List : constant Value_List := (Values => (others => Null_Unbounded_String), Count => 0);
 
 end Aclida.CLI.Arity;

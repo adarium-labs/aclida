@@ -15,11 +15,11 @@ package body Aclida.CLI.Errors is
 
    --  ANSI escape codes for colored output
    package ANSI is
-      Reset     : constant String := Ada.Characters.Latin_1.ESC & "[0m";
-      Bold      : constant String := Ada.Characters.Latin_1.ESC & "[1m";
-      Yellow    : constant String := Ada.Characters.Latin_1.ESC & "[33m";
-      Cyan      : constant String := Ada.Characters.Latin_1.ESC & "[36m";
-      Bold_Red  : constant String := Ada.Characters.Latin_1.ESC & "[1;31m";
+      Reset    : constant String := Ada.Characters.Latin_1.ESC & "[0m";
+      Bold     : constant String := Ada.Characters.Latin_1.ESC & "[1m";
+      Yellow   : constant String := Ada.Characters.Latin_1.ESC & "[33m";
+      Cyan     : constant String := Ada.Characters.Latin_1.ESC & "[36m";
+      Bold_Red : constant String := Ada.Characters.Latin_1.ESC & "[1;31m";
    end ANSI;
 
    ---------------------------------------------------------------------------
@@ -41,10 +41,7 @@ package body Aclida.CLI.Errors is
    --  Error Construction
    ---------------------------------------------------------------------------
 
-   function Make_Error
-     (Category : Error_Category;
-      Message  : String) return CLI_Error
-   is
+   function Make_Error (Category : Error_Category; Message : String) return CLI_Error is
    begin
       return
         (Category         => Category,
@@ -62,10 +59,7 @@ package body Aclida.CLI.Errors is
    end Make_Error;
 
    function Make_Error
-     (Category     : Error_Category;
-      Message      : String;
-      Command_Path : String;
-      Arg_Name     : String := "") return CLI_Error
+     (Category : Error_Category; Message : String; Command_Path : String; Arg_Name : String := "") return CLI_Error
    is
       Result : CLI_Error := Make_Error (Category, Message);
    begin
@@ -78,14 +72,9 @@ package body Aclida.CLI.Errors is
    --  Error Factory Functions
    ---------------------------------------------------------------------------
 
-   function Unknown_Command_Error
-     (Input          : String;
-      Valid_Commands : Sug.String_Array) return CLI_Error
-   is
-      Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Command (Input, Valid_Commands);
-      Result : CLI_Error := Make_Error
-        (Unknown_Command, "'" & Input & "' is not a recognized command");
+   function Unknown_Command_Error (Input : String; Valid_Commands : Sug.String_Array) return CLI_Error is
+      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Input, Valid_Commands);
+      Result      : CLI_Error := Make_Error (Unknown_Command, "'" & Input & "' is not a recognized command");
    begin
       Result.Provided_Value := To_Unbounded_String (Input);
 
@@ -100,14 +89,9 @@ package body Aclida.CLI.Errors is
       return Result;
    end Unknown_Command_Error;
 
-   function Unknown_Option_Error
-     (Input         : String;
-      Valid_Options : Sug.String_Array) return CLI_Error
-   is
-      Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Option (Input, Valid_Options);
-      Result : CLI_Error := Make_Error
-        (Unknown_Option, "'" & Input & "' is not a recognized option");
+   function Unknown_Option_Error (Input : String; Valid_Options : Sug.String_Array) return CLI_Error is
+      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Option (Input, Valid_Options);
+      Result      : CLI_Error := Make_Error (Unknown_Option, "'" & Input & "' is not a recognized option");
    begin
       Result.Provided_Value := To_Unbounded_String (Input);
       Result.Argument_Name := To_Unbounded_String (Input);
@@ -123,28 +107,20 @@ package body Aclida.CLI.Errors is
       return Result;
    end Unknown_Option_Error;
 
-   function Missing_Required_Error
-     (Argument_Name : String;
-      Is_Option     : Boolean := False) return CLI_Error
-   is
-      Kind : constant String := (if Is_Option then "option" else "argument");
-      Result : CLI_Error := Make_Error
-        (Missing_Required,
-         "Required " & Kind & " '" & Argument_Name & "' was not provided");
+   function Missing_Required_Error (Argument_Name : String; Is_Option : Boolean := False) return CLI_Error is
+      Kind   : constant String := (if Is_Option then "option" else "argument");
+      Result : CLI_Error :=
+        Make_Error (Missing_Required, "Required " & Kind & " '" & Argument_Name & "' was not provided");
    begin
       Result.Argument_Name := To_Unbounded_String (Argument_Name);
       return Result;
    end Missing_Required_Error;
 
-   function Arity_Error
-     (Argument_Name : String;
-      Expected      : String;
-      Got           : Natural) return CLI_Error
-   is
-      Result : CLI_Error := Make_Error
-        (Arity_Mismatch,
-         "Argument '" & Argument_Name & "' expects " & Expected &
-         " value(s), but got " & Natural_Image (Got));
+   function Arity_Error (Argument_Name : String; Expected : String; Got : Natural) return CLI_Error is
+      Result : CLI_Error :=
+        Make_Error
+          (Arity_Mismatch,
+           "Argument '" & Argument_Name & "' expects " & Expected & " value(s), but got " & Natural_Image (Got));
    begin
       Result.Argument_Name := To_Unbounded_String (Argument_Name);
       Result.Expected := To_Unbounded_String (Expected);
@@ -152,27 +128,16 @@ package body Aclida.CLI.Errors is
       return Result;
    end Arity_Error;
 
-   function Validation_Error_Create
-     (Argument_Name : String;
-      Value         : String;
-      Message       : String) return CLI_Error
-   is
-      Result : CLI_Error := Make_Error
-        (Validation_Error, Message);
+   function Validation_Error_Create (Argument_Name : String; Value : String; Message : String) return CLI_Error is
+      Result : CLI_Error := Make_Error (Validation_Error, Message);
    begin
       Result.Argument_Name := To_Unbounded_String (Argument_Name);
       Result.Provided_Value := To_Unbounded_String (Value);
       return Result;
    end Validation_Error_Create;
 
-   function Invalid_Value_Error
-     (Argument_Name : String;
-      Value         : String;
-      Expected_Type : String) return CLI_Error
-   is
-      Result : CLI_Error := Make_Error
-        (Invalid_Value,
-         "'" & Value & "' is not a valid " & Expected_Type);
+   function Invalid_Value_Error (Argument_Name : String; Value : String; Expected_Type : String) return CLI_Error is
+      Result : CLI_Error := Make_Error (Invalid_Value, "'" & Value & "' is not a valid " & Expected_Type);
    begin
       Result.Argument_Name := To_Unbounded_String (Argument_Name);
       Result.Provided_Value := To_Unbounded_String (Value);
@@ -180,10 +145,7 @@ package body Aclida.CLI.Errors is
       return Result;
    end Invalid_Value_Error;
 
-   function Relationship_Error
-     (Message       : String;
-      Involved_Args : String := "") return CLI_Error
-   is
+   function Relationship_Error (Message : String; Involved_Args : String := "") return CLI_Error is
       Result : CLI_Error := Make_Error (Relationship_Violation, Message);
    begin
       if Involved_Args'Length > 0 then
@@ -192,14 +154,9 @@ package body Aclida.CLI.Errors is
       return Result;
    end Relationship_Error;
 
-   function Parsing_Error_Create
-     (Message  : String;
-      Position : Natural := 0) return CLI_Error
-   is
+   function Parsing_Error_Create (Message : String; Position : Natural := 0) return CLI_Error is
       Full_Message : constant String :=
-        (if Position > 0
-         then Message & " (at position " & Natural_Image (Position) & ")"
-         else Message);
+        (if Position > 0 then Message & " (at position " & Natural_Image (Position) & ")" else Message);
    begin
       return Make_Error (Parsing_Error, Full_Message);
    end Parsing_Error_Create;
@@ -209,9 +166,7 @@ package body Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    function From_Validation_Result
-     (Result        : Val.Validation_Result;
-      Argument_Name : String;
-      Value         : String := "") return CLI_Error
+     (Result : Val.Validation_Result; Argument_Name : String; Value : String := "") return CLI_Error
    is
       use Val.Single_Results;
    begin
@@ -219,8 +174,7 @@ package body Aclida.CLI.Errors is
          return No_Error;
       else
          declare
-            Err_Msg : constant String :=
-              Aclida.Errors.Get_Message (Get_Error (Result));
+            Err_Msg : constant String := Aclida.Errors.Get_Message (Get_Error (Result));
          begin
             return Validation_Error_Create (Argument_Name, Value, Err_Msg);
          end;
@@ -228,9 +182,7 @@ package body Aclida.CLI.Errors is
    end From_Validation_Result;
 
    function From_Aggregate_Result
-     (Result        : Val.Aggregate_Result;
-      Argument_Name : String;
-      Value         : String := "") return CLI_Error_Array
+     (Result : Val.Aggregate_Result; Argument_Name : String; Value : String := "") return CLI_Error_Array
    is
       Count : constant Natural := Val.Error_Count (Result);
    begin
@@ -243,8 +195,7 @@ package body Aclida.CLI.Errors is
       begin
          for I in 1 .. Count loop
             declare
-               Err : constant Aclida.Errors.String_Error :=
-                 Val.Get_Error (Result, I);
+               Err : constant Aclida.Errors.String_Error := Val.Get_Error (Result, I);
                Msg : constant String := Aclida.Errors.Get_Message (Err);
             begin
                Errors (I) := Validation_Error_Create (Argument_Name, Value, Msg);
@@ -258,10 +209,7 @@ package body Aclida.CLI.Errors is
    --  Custom Message Support
    ---------------------------------------------------------------------------
 
-   function Set_Custom_Message
-     (Error   : CLI_Error;
-      Message : String) return CLI_Error
-   is
+   function Set_Custom_Message (Error : CLI_Error; Message : String) return CLI_Error is
       Result : CLI_Error := Error;
    begin
       Result.Custom_Message := To_Unbounded_String (Message);
@@ -271,14 +219,10 @@ package body Aclida.CLI.Errors is
 
    function Make_Sub (Key, Value : String) return Substitution is
    begin
-      return (Placeholder => To_Unbounded_String (Key),
-              Value       => To_Unbounded_String (Value));
+      return (Placeholder => To_Unbounded_String (Key), Value => To_Unbounded_String (Value));
    end Make_Sub;
 
-   function Format_With_Template
-     (Template : String;
-      Subs     : Substitution_Array) return String
-   is
+   function Format_With_Template (Template : String; Subs : Substitution_Array) return String is
       Result : Unbounded_String := To_Unbounded_String (Template);
    begin
       for Sub of Subs loop
@@ -292,11 +236,11 @@ package body Aclida.CLI.Errors is
                Pos := Index (To_String (Result), Placeholder);
                exit when Pos = 0;
 
-               Result := To_Unbounded_String
-                 (To_String (Result) (1 .. Pos - 1) &
-                  Replacement &
-                  To_String (Result) (Pos + Placeholder'Length ..
-                                      Length (Result)));
+               Result :=
+                 To_Unbounded_String
+                   (To_String (Result) (1 .. Pos - 1)
+                    & Replacement
+                    & To_String (Result) (Pos + Placeholder'Length .. Length (Result)));
             end loop;
          end;
       end loop;
@@ -308,20 +252,15 @@ package body Aclida.CLI.Errors is
    --  Error Formatting
    ---------------------------------------------------------------------------
 
-   function Format_Suggestions
-     (Suggestions : Suggestion_Storage;
-      Count       : Natural) return String
-   is
+   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String is
    begin
       if Count = 0 then
          return "";
       elsif Count = 1 then
-         return "Did you mean '" &
-                To_String (Suggestions (1).Name) & "'?";
+         return "Did you mean '" & To_String (Suggestions (1).Name) & "'?";
       else
          declare
-            Result : Unbounded_String :=
-              To_Unbounded_String ("Did you mean one of: ");
+            Result : Unbounded_String := To_Unbounded_String ("Did you mean one of: ");
          begin
             for I in 1 .. Count loop
                if I > Max_Display_Suggestions then
@@ -360,15 +299,13 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Add argument context for relevant categories
-      if Length (Error.Argument_Name) > 0 and then
-         Error.Category not in Unknown_Command | Unknown_Option
-      then
+      if Length (Error.Argument_Name) > 0 and then Error.Category not in Unknown_Command | Unknown_Option then
          case Error.Category is
-            when Missing_Required | Arity_Mismatch | Invalid_Value |
-                 Validation_Error =>
+            when Missing_Required | Arity_Mismatch | Invalid_Value | Validation_Error =>
                Append (Result, "argument '");
                Append (Result, Error.Argument_Name);
                Append (Result, "': ");
+
             when others =>
                null;
          end case;
@@ -380,8 +317,7 @@ package body Aclida.CLI.Errors is
       --  Add suggestions if available
       if Error.Suggestion_Count > 0 then
          Append (Result, " ");
-         Append (Result, Format_Suggestions
-           (Error.Suggestions, Error.Suggestion_Count));
+         Append (Result, Format_Suggestions (Error.Suggestions, Error.Suggestion_Count));
       end if;
 
       --  Add help hint if enabled
@@ -417,12 +353,9 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Add argument context for relevant categories (yellow)
-      if Length (Error.Argument_Name) > 0 and then
-         Error.Category not in Unknown_Command | Unknown_Option
-      then
+      if Length (Error.Argument_Name) > 0 and then Error.Category not in Unknown_Command | Unknown_Option then
          case Error.Category is
-            when Missing_Required | Arity_Mismatch | Invalid_Value |
-                 Validation_Error =>
+            when Missing_Required | Arity_Mismatch | Invalid_Value | Validation_Error =>
                Append (Result, "argument ");
                Append (Result, ANSI.Yellow);
                Append (Result, "'");
@@ -430,6 +363,7 @@ package body Aclida.CLI.Errors is
                Append (Result, "'");
                Append (Result, ANSI.Reset);
                Append (Result, ": ");
+
             when others =>
                null;
          end case;
@@ -442,8 +376,7 @@ package body Aclida.CLI.Errors is
       if Error.Suggestion_Count > 0 then
          Append (Result, " ");
          Append (Result, ANSI.Bold);
-         Append (Result, Format_Suggestions
-           (Error.Suggestions, Error.Suggestion_Count));
+         Append (Result, Format_Suggestions (Error.Suggestions, Error.Suggestion_Count));
          Append (Result, ANSI.Reset);
       end if;
 
@@ -502,30 +435,21 @@ package body Aclida.CLI.Errors is
    --  Error Modification
    ---------------------------------------------------------------------------
 
-   function With_Command_Path
-     (Error : CLI_Error;
-      Path  : String) return CLI_Error
-   is
+   function With_Command_Path (Error : CLI_Error; Path : String) return CLI_Error is
       Result : CLI_Error := Error;
    begin
       Result.Command_Path := To_Unbounded_String (Path);
       return Result;
    end With_Command_Path;
 
-   function With_Argument_Name
-     (Error : CLI_Error;
-      Name  : String) return CLI_Error
-   is
+   function With_Argument_Name (Error : CLI_Error; Name : String) return CLI_Error is
       Result : CLI_Error := Error;
    begin
       Result.Argument_Name := To_Unbounded_String (Name);
       return Result;
    end With_Argument_Name;
 
-   function With_Help_Hint
-     (Error : CLI_Error;
-      Show  : Boolean) return CLI_Error
-   is
+   function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error is
       Result : CLI_Error := Error;
    begin
       Result.Show_Help_Hint := Show;

@@ -54,7 +54,9 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 
-package Aclida.CLI.Help with SPARK_Mode is
+package Aclida.CLI.Help
+  with SPARK_Mode
+is
 
    use type Ada.Containers.Count_Type;
 
@@ -124,10 +126,8 @@ package Aclida.CLI.Help with SPARK_Mode is
    function Sections_Equal (Left, Right : Help_Section) return Boolean
    is (Left.Kind = Right.Kind);
 
-   package Section_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Help_Section,
-      "="          => Sections_Equal);
+   package Section_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Sections_Equal);
 
    subtype Section_Vector is Section_Vectors.Vector;
 
@@ -148,10 +148,8 @@ package Aclida.CLI.Help with SPARK_Mode is
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
    is (Ops."=" (Left.Command, Right.Command));
 
-   package Example_Vectors is new SPARK.Containers.Formal.Vectors
-     (Index_Type   => Positive,
-      Element_Type => Example_Entry,
-      "="          => Examples_Equal);
+   package Example_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
 
    subtype Example_Vector is Example_Vectors.Vector;
 
@@ -160,12 +158,11 @@ package Aclida.CLI.Help with SPARK_Mode is
    is (Natural (Example_Vectors.Length (Examples)));
 
    --  Create an example entry
-   function Make_Example
-     (Description : String;
-      Command     : String) return Example_Entry
+   function Make_Example (Description : String; Command : String) return Example_Entry
    with
-     Post => Ops.To_String (Make_Example'Result.Description) = Description
-             and then Ops.To_String (Make_Example'Result.Command) = Command;
+     Post =>
+       Ops.To_String (Make_Example'Result.Description) = Description
+       and then Ops.To_String (Make_Example'Result.Command) = Command;
 
    ---------------------------------------------------------------------------
    --  Help Template Type (FUNC-HELP-004)
@@ -191,26 +188,28 @@ package Aclida.CLI.Help with SPARK_Mode is
       Show_See_Also    : Boolean;  --  Include see also section
 
       --  Formatting settings
-      Terminal_Width   : Positive;  --  Width for text wrapping
-      Indent           : Natural;   --  Left indentation for content
-      Option_Width     : Natural;   --  Column width for option names
-      Use_Colors       : Boolean;   --  Enable ANSI colors (terminal only)
+      Terminal_Width : Positive;  --  Width for text wrapping
+      Indent         : Natural;   --  Left indentation for content
+      Option_Width   : Natural;   --  Column width for option names
+      Use_Colors     : Boolean;   --  Enable ANSI colors (terminal only)
    end record;
 
    --  Default template with standard section order
    function Default_Template return Help_Template
    with
-     Post => Default_Template'Result.Show_Name
-             and then Default_Template'Result.Show_Usage
-             and then Default_Template'Result.Show_Options;
+     Post =>
+       Default_Template'Result.Show_Name
+       and then Default_Template'Result.Show_Usage
+       and then Default_Template'Result.Show_Options;
 
    --  Minimal template (name + usage + options only)
    function Minimal_Template return Help_Template
    with
-     Post => Minimal_Template'Result.Show_Name
-             and then Minimal_Template'Result.Show_Usage
-             and then Minimal_Template'Result.Show_Options
-             and then not Minimal_Template'Result.Show_Examples;
+     Post =>
+       Minimal_Template'Result.Show_Name
+       and then Minimal_Template'Result.Show_Usage
+       and then Minimal_Template'Result.Show_Options
+       and then not Minimal_Template'Result.Show_Examples;
 
    ---------------------------------------------------------------------------
    --  Help Configuration Type
@@ -224,13 +223,10 @@ package Aclida.CLI.Help with SPARK_Mode is
 
    --  Default configuration (terminal format, default template)
    function Default_Config return Help_Config
-   with
-     Post => Default_Config'Result.Format = Format_Terminal;
+   with Post => Default_Config'Result.Format = Format_Terminal;
 
    --  Create config for specific format
-   function Make_Config
-     (Format : Help_Format;
-      Width  : Positive := Default_Terminal_Width) return Help_Config;
+   function Make_Config (Format : Help_Format; Width : Positive := Default_Terminal_Width) return Help_Config;
 
    ---------------------------------------------------------------------------
    --  Help Text Storage
@@ -245,8 +241,7 @@ package Aclida.CLI.Help with SPARK_Mode is
 
    --  Create empty help text
    function Empty_Help return Help_Text
-   with
-     Post => Get_Length (Empty_Help'Result) = 0;
+   with Post => Get_Length (Empty_Help'Result) = 0;
 
    --  Get help text as string
    function To_String (Help : Help_Text) return String
@@ -279,44 +274,30 @@ package Aclida.CLI.Help with SPARK_Mode is
    function Empty_Help_Data return Command_Help_Data;
 
    --  Add example to help data
-   procedure Add_Example
-     (Data        : in out Command_Help_Data;
-      Description : String;
-      Command     : String)
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String; Command : String)
    with
-     Pre  => Example_Count (Data.Examples) < Max_Examples,
+     Pre => Example_Count (Data.Examples) < Max_Examples,
      Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
 
    --  Add see also reference
-   procedure Add_See_Also
-     (Data : in out Command_Help_Data;
-      Name : String)
-   with
-     Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String)
+   with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
 
    --  Set extended description
-   procedure Set_Extra_Description
-     (Data : in out Command_Help_Data;
-      Desc : String);
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String);
 
    ---------------------------------------------------------------------------
    --  Help Generation (FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
    --  Generate help for a command using default configuration
-   function Generate_Help
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id) return Help_Text
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Generate help with specific format
    function Generate_Help
-     (Registry : Cmd.Command_Registry;
-      Cmd_Id   : Cmd.Command_Id;
-      Format   : Help_Format) return Help_Text
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format) return Help_Text
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Generate help with full configuration
    function Generate_Help
@@ -324,17 +305,13 @@ package Aclida.CLI.Help with SPARK_Mode is
       Cmd_Id    : Cmd.Command_Id;
       Config    : Help_Config;
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Generate help for command with examples
    function Generate_Help
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Format    : Help_Format;
-      Help_Data : Command_Help_Data) return Help_Text
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format; Help_Data : Command_Help_Data)
+      return Help_Text
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Section Extraction
@@ -342,11 +319,9 @@ package Aclida.CLI.Help with SPARK_Mode is
 
    --  Extract all sections for a command
    function Extract_Sections
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return Section_Vector
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return Section_Vector
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Extract specific section
    function Extract_Section
@@ -354,8 +329,7 @@ package Aclida.CLI.Help with SPARK_Mode is
       Cmd_Id    : Cmd.Command_Id;
       Kind      : Section_Kind;
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Section
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Polymorphic Argument Formatting (FUNC-HELP-005)
@@ -363,37 +337,26 @@ package Aclida.CLI.Help with SPARK_Mode is
 
    --  Returns human-readable arity description.
    --  Examples: "(optional)", "(required)", "(required, 1 or more values)"
-   function Get_Arity_Description
-     (Arity : Ari.Arity) return String;
+   function Get_Arity_Description (Arity : Ari.Arity) return String;
 
    --  Format a polymorphic argument for help display.
    --  Includes: name, description, allowed values, default, arity, deprecation.
-   function Format_Argument
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Default_Option_Width) return String;
+   function Format_Argument (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
    --  Format an option or flag for help display.
    --  Handles negatable flags as --[no-]flag format.
    function Format_Option_Or_Flag
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Default_Option_Width) return String;
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
    --  Format a flag for help display.
    --  Handles negatable flags as --[no-]flag format.
-   function Format_Flag
-     (Flag_Arg  : Args.Flag_Access;
-      Opt_Width : Natural := Default_Option_Width) return String;
+   function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
 private
 
    --  Internal formatting helpers
-   function Wrap_Text
-     (Text  : String;
-      Width : Positive;
-      Indent : Natural := 0) return String;
+   function Wrap_Text (Text : String; Width : Positive; Indent : Natural := 0) return String;
 
-   function Pad_Right
-     (Text  : String;
-      Width : Positive) return String;
+   function Pad_Right (Text : String; Width : Positive) return String;
 
 end Aclida.CLI.Help;

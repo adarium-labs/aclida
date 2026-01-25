@@ -20,10 +20,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  Internal: Apply all validators
    ---------------------------------------------------------------------------
 
-   function Apply_Validators
-     (Arg   : access Modular_Argument'Class;
-      Value : T) return Validation_Result
-   is
+   function Apply_Validators (Arg : access Modular_Argument'Class; Value : T) return Validation_Result is
    begin
       --  First apply the type-level validator if set
       if Arg.Type_Validator /= null then
@@ -39,9 +36,8 @@ package body Aclida.CLI.Types.Constrained.Modular is
       --  Then apply instance validators in order
       for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
          declare
-            Validator : constant Validator_Function :=
-              Validator_Vectors.Element (Arg.Validators, I);
-            Result : constant Validation_Result := Validator (Value);
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
          begin
             if Validation_Results.Is_Failure (Result) then
                return Result;
@@ -52,10 +48,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
       return Validation_Success;
    end Apply_Validators;
 
-   function Apply_Validators_Option
-     (Arg   : access Modular_Option'Class;
-      Value : T) return Validation_Result
-   is
+   function Apply_Validators_Option (Arg : access Modular_Option'Class; Value : T) return Validation_Result is
    begin
       if Arg.Type_Validator /= null then
          declare
@@ -69,9 +62,8 @@ package body Aclida.CLI.Types.Constrained.Modular is
 
       for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
          declare
-            Validator : constant Validator_Function :=
-              Validator_Vectors.Element (Arg.Validators, I);
-            Result : constant Validation_Result := Validator (Value);
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
          begin
             if Validation_Results.Is_Failure (Result) then
                return Result;
@@ -89,8 +81,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
    is
       Result : constant Modular_Argument_Access := new Modular_Argument;
    begin
@@ -103,8 +94,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function Create_Argument
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Required_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
       Default     : T) return Argument_Access
    is
       Result : constant Modular_Argument_Access := new Modular_Argument;
@@ -120,8 +110,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
    is
       Result : constant Modular_Option_Access := new Modular_Option;
    begin
@@ -136,8 +125,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Long_Name   : String_Type;
       Short_Name  : Character := Character'Val (0);
       Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity :=
-        Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Default     : T) return Argument_Access
    is
       Result : constant Modular_Option_Access := new Modular_Option;
@@ -158,19 +146,17 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if Arg.all in Modular_Argument'Class then
          declare
-            Mod_Arg : Modular_Argument'Class renames
-              Modular_Argument'Class (Arg.all);
+            Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Mod_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
+            return
+              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
-            Mod_Opt : Modular_Option'Class renames
-              Modular_Option'Class (Arg.all);
+            Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Mod_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
+            return
+              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
          end;
       else
          return False;
@@ -181,8 +167,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if Arg.all in Modular_Argument'Class then
          declare
-            Mod_Arg : Modular_Argument'Class renames
-              Modular_Argument'Class (Arg.all);
+            Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Mod_Arg.Typed_Values));
@@ -192,8 +177,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
-            Mod_Opt : Modular_Option'Class renames
-              Modular_Option'Class (Arg.all);
+            Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Mod_Opt.Typed_Values));
@@ -210,8 +194,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if Arg.all in Modular_Argument'Class then
          declare
-            Mod_Arg : Modular_Argument'Class renames
-              Modular_Argument'Class (Arg.all);
+            Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Mod_Arg.Typed_Values);
@@ -221,8 +204,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
-            Mod_Opt : Modular_Option'Class renames
-              Modular_Option'Class (Arg.all);
+            Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Mod_Opt.Typed_Values);
@@ -239,8 +221,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if Arg.all in Modular_Argument'Class then
          declare
-            Mod_Arg : Modular_Argument'Class renames
-              Modular_Argument'Class (Arg.all);
+            Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Mod_Arg.Typed_Values;
@@ -250,8 +231,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
-            Mod_Opt : Modular_Option'Class renames
-              Modular_Option'Class (Arg.all);
+            Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Mod_Opt.Typed_Values;
@@ -278,19 +258,17 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if Arg.all in Modular_Argument'Class then
          declare
-            Mod_Arg : Modular_Argument'Class renames
-              Modular_Argument'Class (Arg.all);
+            Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Mod_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
+            return
+              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
-            Mod_Opt : Modular_Option'Class renames
-              Modular_Option'Class (Arg.all);
+            Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
-            return Value_Vectors.Length (Mod_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
+            return
+              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
          end;
       else
          return False;
@@ -306,24 +284,16 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  Validator Registration
    ---------------------------------------------------------------------------
 
-   procedure Add_Validator
-     (Arg       : Argument_Access;
-      Validator : not null Validator_Function)
-   is
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function) is
    begin
       if Arg.all in Modular_Argument'Class then
-         Validator_Vectors.Append
-           (Modular_Argument'Class (Arg.all).Validators, Validator);
+         Validator_Vectors.Append (Modular_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Modular_Option'Class then
-         Validator_Vectors.Append
-           (Modular_Option'Class (Arg.all).Validators, Validator);
+         Validator_Vectors.Append (Modular_Option'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 
-   procedure Set_Type_Validator
-     (Arg       : Argument_Access;
-      Validator : Type_Validator_Access)
-   is
+   procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access) is
    begin
       if Arg.all in Modular_Argument'Class then
          Modular_Argument'Class (Arg.all).Type_Validator := Validator;
@@ -337,8 +307,8 @@ package body Aclida.CLI.Types.Constrained.Modular is
    ---------------------------------------------------------------------------
 
    function Range_Description return String_Type is
-      First_Img : constant String := T'First'Image;
-      Last_Img  : constant String := T'Last'Image;
+      First_Img   : constant String := T'First'Image;
+      Last_Img    : constant String := T'Last'Image;
       First_Start : Natural := First_Img'First;
       Last_Start  : Natural := Last_Img'First;
    begin
@@ -350,10 +320,8 @@ package body Aclida.CLI.Types.Constrained.Modular is
          Last_Start := Last_Img'First + 1;
       end if;
 
-      return To_String_Type
-        (First_Img (First_Start .. First_Img'Last) &
-         " .. " &
-         Last_Img (Last_Start .. Last_Img'Last));
+      return
+        To_String_Type (First_Img (First_Start .. First_Img'Last) & " .. " & Last_Img (Last_Start .. Last_Img'Last));
    end Range_Description;
 
    ---------------------------------------------------------------------------
@@ -367,25 +335,25 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Modular_Argument;
-      Value : String_Type)
-   is
-      Input : constant String := To_Latin_1 (Value);
+   procedure Add_Value_From_String (Arg : in out Modular_Argument; Value : String_Type) is
+      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String
-        (Aclida.CLI.Arguments.Argument (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
       --  Parse the modular value
       begin
          Parsed_Value := T'Value (Input);
       exception
          when Constraint_Error =>
-            raise Constraint_Error with
-              "Invalid modular value: '" & Input & "'. " &
-              "Expected value in range " & To_Latin_1 (Range_Description);
+            raise Constraint_Error
+              with
+                "Invalid modular value: '"
+                & Input
+                & "'. "
+                & "Expected value in range "
+                & To_Latin_1 (Range_Description);
       end;
 
       --  Store typed value
@@ -404,31 +372,26 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
-            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
             Result : constant Validation_Result := Apply_Validators (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error with
-                 "Validation failed: " &
-                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
             end if;
          end;
       end loop;
    end Validate;
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Modular_Argument) return String_Type
-   is
+   function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type is
       pragma Unreferenced (Arg);
    begin
       return To_String_Type ("[") & Range_Description & To_String_Type ("]");
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Modular_Argument) return String_Type
-   is
+   function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          declare
@@ -457,25 +420,25 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String
-     (Arg   : in out Modular_Option;
-      Value : String_Type)
-   is
-      Input : constant String := To_Latin_1 (Value);
+   procedure Add_Value_From_String (Arg : in out Modular_Option; Value : String_Type) is
+      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String
-        (Aclida.CLI.Arguments.Option (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       --  Parse the modular value
       begin
          Parsed_Value := T'Value (Input);
       exception
          when Constraint_Error =>
-            raise Constraint_Error with
-              "Invalid modular value: '" & Input & "'. " &
-              "Expected value in range " & To_Latin_1 (Range_Description);
+            raise Constraint_Error
+              with
+                "Invalid modular value: '"
+                & Input
+                & "'. "
+                & "Expected value in range "
+                & To_Latin_1 (Range_Description);
       end;
 
       --  Store typed value
@@ -494,32 +457,26 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
-            Value : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
-            Result : constant Validation_Result :=
-              Apply_Validators_Option (Arg, Value);
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result := Apply_Validators_Option (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error with
-                 "Validation failed: " &
-                 Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
             end if;
          end;
       end loop;
    end Validate;
 
    overriding
-   function Get_Allowed_Values_Description
-     (Arg : Modular_Option) return String_Type
-   is
+   function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type is
       pragma Unreferenced (Arg);
    begin
       return To_String_Type ("[") & Range_Description & To_String_Type ("]");
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Default_Value_As_String
-     (Arg : access Modular_Option) return String_Type
-   is
+   function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
          declare
@@ -552,89 +509,63 @@ package body Aclida.CLI.Types.Constrained.Modular is
       end if;
    end Image;
 
-   package Modular_Typed_Constraints is new Aclida.CLI.Validation.Typed_Constraints
-     (T               => T,
-      Image           => Image,
-      Has_Typed_Value => Has_Typed_Value,
-      Get_Typed_Value => Get_Typed_Value);
+   package Modular_Typed_Constraints is new
+     Aclida.CLI.Validation.Typed_Constraints
+       (T               => T,
+        Image           => Image,
+        Has_Typed_Value => Has_Typed_Value,
+        Get_Typed_Value => Get_Typed_Value);
 
-   function Constraints
-     (Option_Instance : Argument_Access) return Constraint_Builder
-   is
+   function Constraints (Option_Instance : Argument_Access) return Constraint_Builder is
    begin
       return Constraint_Builder'(Option_Ref => Option_Instance);
    end Constraints;
 
    function Less_Than
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Less_Than_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Modular_Typed_Constraints.Make_Less_Than_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Less_Than;
 
    function Less_Or_Equal
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Less_Or_Equal_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return
+        Modular_Typed_Constraints.Make_Less_Or_Equal_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Less_Or_Equal;
 
    function Greater_Than
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Greater_Than_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Modular_Typed_Constraints.Make_Greater_Than_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Greater_Than;
 
    function Greater_Or_Equal
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Greater_Or_Equal_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return
+        Modular_Typed_Constraints.Make_Greater_Or_Equal_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Greater_Or_Equal;
 
    function Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Equals_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Modular_Typed_Constraints.Make_Equals_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Equals;
 
    function Not_Equals
-     (Self  : Constraint_Builder;
-      Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_Not_Equals_Condition
-        (Option_Instance => Self.Option_Ref,
-         Value           => Value);
+      return Modular_Typed_Constraints.Make_Not_Equals_Condition (Option_Instance => Self.Option_Ref, Value => Value);
    end Not_Equals;
 
    function In_Range
-     (Self      : Constraint_Builder;
-      Min_Value : T;
-      Max_Value : T) return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
-   is
+     (Self : Constraint_Builder; Min_Value : T; Max_Value : T)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
    begin
-      return Modular_Typed_Constraints.Make_In_Range_Condition
-        (Option_Instance => Self.Option_Ref,
-         Min_Value       => Min_Value,
-         Max_Value       => Max_Value);
+      return
+        Modular_Typed_Constraints.Make_In_Range_Condition
+          (Option_Instance => Self.Option_Ref, Min_Value => Min_Value, Max_Value => Max_Value);
    end In_Range;
 
    ---------------------------------------------------------------------------
@@ -642,95 +573,83 @@ package body Aclida.CLI.Types.Constrained.Modular is
    ---------------------------------------------------------------------------
 
    function When_Less_Than_Requires
-     (Option_Instance : Argument_Access;
-      Threshold       : T;
-      Required_Args   : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Threshold : T; Required_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).Less_Than (Threshold),
-         Eff  => Must_Have (Required_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff  => Must_Have (Required_Args));
    end When_Less_Than_Requires;
 
    function When_Less_Than_Forbids
-     (Option_Instance : Argument_Access;
-      Threshold       : T;
-      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Threshold : T; Forbidden_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).Less_Than (Threshold),
-         Eff  => Must_Not_Have (Forbidden_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff  => Must_Not_Have (Forbidden_Args));
    end When_Less_Than_Forbids;
 
    function When_Greater_Than_Requires
-     (Option_Instance : Argument_Access;
-      Threshold       : T;
-      Required_Args   : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Threshold : T; Required_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).Greater_Than (Threshold),
-         Eff  => Must_Have (Required_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff  => Must_Have (Required_Args));
    end When_Greater_Than_Requires;
 
    function When_Greater_Than_Forbids
-     (Option_Instance : Argument_Access;
-      Threshold       : T;
-      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Threshold : T; Forbidden_Args : Argument_Access_Array) return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).Greater_Than (Threshold),
-         Eff  => Must_Not_Have (Forbidden_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff  => Must_Not_Have (Forbidden_Args));
    end When_Greater_Than_Forbids;
 
    function When_In_Range_Requires
-     (Option_Instance : Argument_Access;
-      Min_Value       : T;
-      Max_Value       : T;
-      Required_Args   : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Min_Value : T; Max_Value : T; Required_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-         Eff  => Must_Have (Required_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff  => Must_Have (Required_Args));
    end When_In_Range_Requires;
 
    function When_In_Range_Forbids
-     (Option_Instance : Argument_Access;
-      Min_Value       : T;
-      Max_Value       : T;
-      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+     (Option_Instance : Argument_Access; Min_Value : T; Max_Value : T; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
    is
       use Aclida.CLI.Validation.Typed_Rules;
       use Aclida.CLI.Validation.Concrete_Conditions;
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
-      return Rule
-        (Cond => Present (Option_Instance) and
-                 Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-         Eff  => Must_Not_Have (Forbidden_Args));
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff  => Must_Not_Have (Forbidden_Args));
    end When_In_Range_Forbids;
 
 end Aclida.CLI.Types.Constrained.Modular;

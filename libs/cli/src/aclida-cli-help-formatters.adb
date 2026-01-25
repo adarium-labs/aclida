@@ -8,7 +8,9 @@
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 
-package body Aclida.CLI.Help.Formatters with SPARK_Mode is
+package body Aclida.CLI.Help.Formatters
+  with SPARK_Mode
+is
 
    use Ada.Strings.Unbounded;
 
@@ -22,18 +24,41 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    function ANSI_Code (Color : Terminal_Color) return String is
    begin
       case Color is
-         when Color_Default   => return ESC & "[0m";
-         when Color_Black     => return ESC & "[30m";
-         when Color_Red       => return ESC & "[31m";
-         when Color_Green     => return ESC & "[32m";
-         when Color_Yellow    => return ESC & "[33m";
-         when Color_Blue      => return ESC & "[34m";
-         when Color_Magenta   => return ESC & "[35m";
-         when Color_Cyan      => return ESC & "[36m";
-         when Color_White     => return ESC & "[37m";
-         when Color_Bold      => return ESC & "[1m";
-         when Color_Dim       => return ESC & "[2m";
-         when Color_Underline => return ESC & "[4m";
+         when Color_Default =>
+            return ESC & "[0m";
+
+         when Color_Black =>
+            return ESC & "[30m";
+
+         when Color_Red =>
+            return ESC & "[31m";
+
+         when Color_Green =>
+            return ESC & "[32m";
+
+         when Color_Yellow =>
+            return ESC & "[33m";
+
+         when Color_Blue =>
+            return ESC & "[34m";
+
+         when Color_Magenta =>
+            return ESC & "[35m";
+
+         when Color_Cyan =>
+            return ESC & "[36m";
+
+         when Color_White =>
+            return ESC & "[37m";
+
+         when Color_Bold =>
+            return ESC & "[1m";
+
+         when Color_Dim =>
+            return ESC & "[2m";
+
+         when Color_Underline =>
+            return ESC & "[4m";
       end case;
    end ANSI_Code;
 
@@ -42,9 +67,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
       return ESC & "[0m";
    end ANSI_Reset;
 
-   function Colorize
-     (Text  : String;
-      Color : Terminal_Color) return String is
+   function Colorize (Text : String; Color : Terminal_Color) return String is
    begin
       return ANSI_Code (Color) & Text & ANSI_Reset;
    end Colorize;
@@ -63,9 +86,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    --  Internal Helpers
    ---------------------------------------------------------------------------
 
-   function Build_Option_String_Color
-     (O : Cmd.Par.Option_Def) return String
-   is
+   function Build_Option_String_Color (O : Cmd.Par.Option_Def) return String is
       Result : Unbounded_String := Null_Unbounded_String;
    begin
       Append (Result, "  ");
@@ -92,24 +113,19 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    end Build_Option_String_Color;
 
    function Build_Options_Section_Color
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive;
-      Opt_Width : Natural) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Width : Positive; Opt_Width : Natural) return String
    is
       pragma Unreferenced (Width);
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : Unbounded_String := Null_Unbounded_String;
       Options : constant Cmd.Par.Option_Vector := C.Options;
-      Col_W   : constant Natural :=
-        (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
+      Col_W   : constant Natural := (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
          declare
-            O : constant Cmd.Par.Option_Def :=
-              Cmd.Par.Option_Vectors.Element (Options, I);
-            Opt_Str : constant String := Build_Option_String_Color (O);
-            Desc    : constant String := To_String (O.Description);
+            O         : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (Options, I);
+            Opt_Str   : constant String := Build_Option_String_Color (O);
+            Desc      : constant String := To_String (O.Description);
             --  Approximate visible length (without ANSI codes)
             Plain_Len : Natural := 2;  --  Initial indent
          begin
@@ -117,6 +133,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
                Plain_Len := Plain_Len + 2;  --  -X
                if Length (O.Long_Name) > 0 then
                   Plain_Len := Plain_Len + 2;  --  ", "
+
                end if;
             else
                Plain_Len := Plain_Len + 4;
@@ -126,6 +143,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
             end if;
             if O.Requires_Value then
                Plain_Len := Plain_Len + 8;  --  " <VALUE>"
+
             end if;
 
             Append (Result, Opt_Str);
@@ -146,14 +164,11 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    end Build_Options_Section_Color;
 
    function Build_Subcommands_Section_Color
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Cmd_Width : Natural) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Cmd_Width : Natural) return String
    is
-      C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result  : Unbounded_String := Null_Unbounded_String;
-      Col_W   : constant Natural :=
-        (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
+      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result : Unbounded_String := Null_Unbounded_String;
+      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
@@ -201,9 +216,9 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
       Width     : Positive := Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
-      C        : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result   : Unbounded_String := Null_Unbounded_String;
-      Desc     : constant String := Cmd.Get_Description (C);
+      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result : Unbounded_String := Null_Unbounded_String;
+      Desc   : constant String := Cmd.Get_Description (C);
    begin
       --  NAME section
       Append (Result, Bold ("NAME"));
@@ -246,8 +261,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
          Append (Result, Bold ("DESCRIPTION"));
          Append (Result, String'(1 => LF));
          Append (Result, "  ");
-         Append (Result, Wrap_Text
-           (Ops.To_String (Help_Data.Extra_Desc), Width, 2));
+         Append (Result, Wrap_Text (Ops.To_String (Help_Data.Extra_Desc), Width, 2));
          Append (Result, String'(1 => LF));
          Append (Result, String'(1 => LF));
       end if;
@@ -256,8 +270,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
       if Cmd.Par.Option_Length (C.Options) > 0 then
          Append (Result, Bold ("OPTIONS"));
          Append (Result, String'(1 => LF));
-         Append (Result, Build_Options_Section_Color
-           (Registry, Cmd_Id, Width, Default_Option_Width));
+         Append (Result, Build_Options_Section_Color (Registry, Cmd_Id, Width, Default_Option_Width));
          Append (Result, String'(1 => LF));
       end if;
 
@@ -265,8 +278,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
       if Cmd.Has_Subcommands (C) then
          Append (Result, Bold ("COMMANDS"));
          Append (Result, String'(1 => LF));
-         Append (Result, Build_Subcommands_Section_Color
-           (Registry, Cmd_Id, Default_Option_Width));
+         Append (Result, Build_Subcommands_Section_Color (Registry, Cmd_Id, Default_Option_Width));
          Append (Result, String'(1 => LF));
       end if;
 
@@ -276,15 +288,13 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
          Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry :=
-                 Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
                Append (Result, "  ");
                Append (Result, Dim (Ops.To_String (Ex.Description)));
                Append (Result, String'(1 => LF));
                Append (Result, "    $ ");
-               Append (Result, Colorize
-                 (Ops.To_String (Ex.Command), Color_Green));
+               Append (Result, Colorize (Ops.To_String (Ex.Command), Color_Green));
                Append (Result, String'(1 => LF));
                Append (Result, String'(1 => LF));
             end;
@@ -300,9 +310,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
             if I > 1 then
                Append (Result, ", ");
             end if;
-            Append (Result, Colorize
-              (Ops.To_String (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)),
-               Color_Cyan));
+            Append (Result, Colorize (Ops.To_String (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)), Color_Cyan));
          end loop;
          Append (Result, String'(1 => LF));
       end if;
@@ -330,14 +338,13 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
       --  Convert to uppercase for man page title
       for Char of Name loop
          if Char in 'a' .. 'z' then
-            Append (Result, String'(1 =>
-              Character'Val (Character'Pos (Char) - 32)));
+            Append (Result, String'(1 => Character'Val (Character'Pos (Char) - 32)));
          else
             Append (Result, String'(1 => Char));
          end if;
       end loop;
       Append (Result, " ");
-      Append (Result, Positive'Image (Section)(2 .. Positive'Image (Section)'Last));
+      Append (Result, Positive'Image (Section) (2 .. Positive'Image (Section)'Last));
       Append (Result, String'(1 => LF));
 
       --  NAME section
@@ -387,8 +394,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
          Append (Result, String'(1 => LF));
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
-               O : constant Cmd.Par.Option_Def :=
-                 Cmd.Par.Option_Vectors.Element (C.Options, I);
+               O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
                Append (Result, ".TP");
                Append (Result, String'(1 => LF));
@@ -440,8 +446,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
          Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry :=
-                 Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
                Append (Result, ".PP");
                Append (Result, String'(1 => LF));
@@ -471,8 +476,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
                Append (Result, ", ");
             end if;
             Append (Result, ".BR ");
-            Append (Result, Ops.To_String
-              (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            Append (Result, Ops.To_String (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
             Append (Result, " (1)");
          end loop;
          Append (Result, String'(1 => LF));
@@ -486,9 +490,8 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    ---------------------------------------------------------------------------
 
    function Format_Markdown
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
    is
       Config : constant Help_Config := Make_Config (Format_Markdown);
    begin
@@ -496,9 +499,8 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
    end Format_Markdown;
 
    function Format_Markdown_Tables
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : Unbounded_String := Null_Unbounded_String;
@@ -554,8 +556,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
 
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
-               O : constant Cmd.Par.Option_Def :=
-                 Cmd.Par.Option_Vectors.Element (C.Options, I);
+               O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
                Append (Result, "| `");
                if O.Short_Name /= ASCII.NUL then
@@ -612,8 +613,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
 
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry :=
-                 Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
                Append (Result, "**");
                Append (Result, Ops.To_String (Ex.Description));
@@ -638,8 +638,7 @@ package body Aclida.CLI.Help.Formatters with SPARK_Mode is
          Append (Result, String'(1 => LF));
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
             Append (Result, "- `");
-            Append (Result, Ops.To_String
-              (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            Append (Result, Ops.To_String (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
             Append (Result, "`");
             Append (Result, String'(1 => LF));
          end loop;

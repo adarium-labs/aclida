@@ -38,15 +38,13 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --  @param Argument_Name The name of the argument to check
    --  @return True if the argument was provided by the user
-   type Argument_Present_Function is
-     access function (Argument_Name : String) return Boolean;
+   type Argument_Present_Function is access function (Argument_Name : String) return Boolean;
 
    --  Gets the value of an argument as a string
    --
    --  @param Argument_Name The name of the argument
    --  @return The argument value, or empty string if not present
-   type Argument_Value_Function is
-     access function (Argument_Name : String) return String;
+   type Argument_Value_Function is access function (Argument_Name : String) return String;
 
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface
@@ -79,8 +77,8 @@ package Aclida.CLI.Validation.Condition_Interface is
    function Evaluate
      (Self       : Condition_Interface;
       Is_Present : not null Argument_Present_Function;
-      Get_Value  : Argument_Value_Function := null)
-      return Boolean is abstract;
+      Get_Value  : Argument_Value_Function := null) return Boolean
+   is abstract;
 
    --  Generates a human-readable description of the condition.
    --
@@ -104,7 +102,6 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --  @param Self The condition instance
    --  @return The option name, or empty string for complex conditions
-   function Get_Primary_Option_Name
-     (Self : Condition_Interface) return String_Type is abstract;
+   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is abstract;
 
 end Aclida.CLI.Validation.Condition_Interface;

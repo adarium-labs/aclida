@@ -7,7 +7,9 @@
 
 with Vaton;
 
-package body Aclida.Conversion with SPARK_Mode is
+package body Aclida.Conversion
+  with SPARK_Mode
+is
 
    use type Vaton.Number_Kind;
 
@@ -31,8 +33,7 @@ package body Aclida.Conversion with SPARK_Mode is
       for I in Source'Range loop
          declare
             --  Convert Character to Wide_Character for Vaton API
-            Wide_Char : constant Wide_Character :=
-              Wide_Character'Val (Character'Pos (Source (I)));
+            Wide_Char : constant Wide_Character := Wide_Character'Val (Character'Pos (Source (I)));
          begin
             --  Append the character - Success indicates if it was valid
             Vaton.Append (Pieces, Wide_Char, Success);
@@ -57,22 +58,17 @@ package body Aclida.Conversion with SPARK_Mode is
       if Num.Kind = Vaton.Integer then
          return Integer_Results.Success (Num.Integer);
       elsif Num.Kind = Vaton.NaN then
-         return Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid integer format: '" & Source & "'"));
+         return Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
       else
          --  Number parsed but is too large/small for Integer
          --  or is a floating-point value
-         return Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Integer range or not an integer: '"
-               & Source & "'"));
+         return
+           Integer_Results.Failure
+             (Aclida.Errors.Make_Error ("Value out of Integer range or not an integer: '" & Source & "'"));
       end if;
    end To_Integer;
 
-   function To_Long_Integer
-     (Source : String) return Long_Integer_Results.Result
-   is
+   function To_Long_Integer (Source : String) return Long_Integer_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -81,39 +77,30 @@ package body Aclida.Conversion with SPARK_Mode is
       elsif Num.Kind = Vaton.Long_Integer then
          return Long_Integer_Results.Success (Num.Long_Integer);
       elsif Num.Kind = Vaton.NaN then
-         return Long_Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid integer format: '" & Source & "'"));
+         return Long_Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
       else
-         return Long_Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Long_Integer range or not an integer: '"
-               & Source & "'"));
+         return
+           Long_Integer_Results.Failure
+             (Aclida.Errors.Make_Error ("Value out of Long_Integer range or not an integer: '" & Source & "'"));
       end if;
    end To_Long_Integer;
 
-   function To_Long_Long_Integer
-     (Source : String) return Long_Long_Integer_Results.Result
-   is
+   function To_Long_Long_Integer (Source : String) return Long_Long_Integer_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
-         return Long_Long_Integer_Results.Success
-           (Long_Long_Integer (Num.Integer));
+         return Long_Long_Integer_Results.Success (Long_Long_Integer (Num.Integer));
       elsif Num.Kind = Vaton.Long_Integer then
-         return Long_Long_Integer_Results.Success
-           (Long_Long_Integer (Num.Long_Integer));
+         return Long_Long_Integer_Results.Success (Long_Long_Integer (Num.Long_Integer));
       elsif Num.Kind = Vaton.Long_Long_Integer then
          return Long_Long_Integer_Results.Success (Num.Long_Long_Integer);
       elsif Num.Kind = Vaton.NaN then
-         return Long_Long_Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid integer format: '" & Source & "'"));
+         return
+           Long_Long_Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
       else
-         return Long_Long_Integer_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Long_Long_Integer range or not an integer: '"
-               & Source & "'"));
+         return
+           Long_Long_Integer_Results.Failure
+             (Aclida.Errors.Make_Error ("Value out of Long_Long_Integer range or not an integer: '" & Source & "'"));
       end if;
    end To_Long_Long_Integer;
 
@@ -137,14 +124,10 @@ package body Aclida.Conversion with SPARK_Mode is
          --  Convert from Long_Long_Float (may lose precision)
          return Float_Results.Success (Float (Num.Long_Long_Float));
       elsif Num.Kind = Vaton.NaN then
-         return Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid number format: '" & Source & "'"));
+         return Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
       else
          --  Value is too large for Float or is Big_Integer/Big_Real
-         return Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Float range: '" & Source & "'"));
+         return Float_Results.Failure (Aclida.Errors.Make_Error ("Value out of Float range: '" & Source & "'"));
       end if;
    end To_Float;
 
@@ -163,47 +146,35 @@ package body Aclida.Conversion with SPARK_Mode is
          --  Convert from Long_Long_Float (may lose some precision)
          return Long_Float_Results.Success (Long_Float (Num.Long_Long_Float));
       elsif Num.Kind = Vaton.NaN then
-         return Long_Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid number format: '" & Source & "'"));
+         return Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
       else
-         return Long_Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Long_Float range: '" & Source & "'"));
+         return
+           Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Value out of Long_Float range: '" & Source & "'"));
       end if;
    end To_Long_Float;
 
-   function To_Long_Long_Float
-     (Source : String) return Long_Long_Float_Results.Result
-   is
+   function To_Long_Long_Float (Source : String) return Long_Long_Float_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
-         return Long_Long_Float_Results.Success
-           (Long_Long_Float (Num.Integer));
+         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Integer));
       elsif Num.Kind = Vaton.Long_Integer then
-         return Long_Long_Float_Results.Success
-           (Long_Long_Float (Num.Long_Integer));
+         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Integer));
       elsif Num.Kind = Vaton.Long_Long_Integer then
-         return Long_Long_Float_Results.Success
-           (Long_Long_Float (Num.Long_Long_Integer));
+         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Long_Integer));
       elsif Num.Kind = Vaton.Float then
-         return Long_Long_Float_Results.Success
-           (Long_Long_Float (Num.Float));
+         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Float));
       elsif Num.Kind = Vaton.Long_Float then
-         return Long_Long_Float_Results.Success
-           (Long_Long_Float (Num.Long_Float));
+         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Float));
       elsif Num.Kind = Vaton.Long_Long_Float then
          return Long_Long_Float_Results.Success (Num.Long_Long_Float);
       elsif Num.Kind = Vaton.NaN then
-         return Long_Long_Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Invalid number format: '" & Source & "'"));
+         return Long_Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
       else
          --  Big_Integer or Big_Real - too large
-         return Long_Long_Float_Results.Failure
-           (Aclida.Errors.Make_Error
-              ("Value out of Long_Long_Float range: '" & Source & "'"));
+         return
+           Long_Long_Float_Results.Failure
+             (Aclida.Errors.Make_Error ("Value out of Long_Long_Float range: '" & Source & "'"));
       end if;
    end To_Long_Long_Float;
 
@@ -214,26 +185,20 @@ package body Aclida.Conversion with SPARK_Mode is
    package body Fixed_Point_Conversion is
 
       function To_Fixed (Source : String) return Fixed_Results.Result is
-         Long_Float_Result : constant Long_Float_Results.Result :=
-           To_Long_Float (Source);
+         Long_Float_Result : constant Long_Float_Results.Result := To_Long_Float (Source);
       begin
          if Long_Float_Results.Is_Failure (Long_Float_Result) then
             --  Propagate the parsing error
-            return Fixed_Results.Failure
-              (Long_Float_Results.Get_Error (Long_Float_Result));
+            return Fixed_Results.Failure (Long_Float_Results.Get_Error (Long_Float_Result));
          end if;
 
          declare
-            Float_Value : constant Long_Float :=
-              Long_Float_Results.Get_Value (Long_Float_Result);
+            Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Long_Float_Result);
          begin
             --  Check if value is within fixed-point range
-            if Float_Value < Long_Float (Fixed_Type'First) or else
-               Float_Value > Long_Float (Fixed_Type'Last)
-            then
-               return Fixed_Results.Failure
-                 (Aclida.Errors.Make_Error
-                    ("Value out of fixed-point range: '" & Source & "'"));
+            if Float_Value < Long_Float (Fixed_Type'First) or else Float_Value > Long_Float (Fixed_Type'Last) then
+               return
+                 Fixed_Results.Failure (Aclida.Errors.Make_Error ("Value out of fixed-point range: '" & Source & "'"));
             end if;
 
             --  Convert to fixed-point type

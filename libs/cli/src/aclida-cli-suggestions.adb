@@ -11,11 +11,12 @@ with Distance.Textual.Damerau_Levenshtein;
 package body Aclida.CLI.Suggestions is
 
    --  Instantiate Levenshtein distance for standard strings
-   function String_Levenshtein is new Distance.Textual.Damerau_Levenshtein
-     (Index_Type   => Positive,
-      Element_Type => Character,
-      Text_Type    => String,
-      Max_Length   => Max_String_Length);
+   function String_Levenshtein is new
+     Distance.Textual.Damerau_Levenshtein
+       (Index_Type   => Positive,
+        Element_Type => Character,
+        Text_Type    => String,
+        Max_Length   => Max_String_Length);
 
    ---------------------------------------------------------------------------
    --  Internal Types and Constants
@@ -24,8 +25,7 @@ package body Aclida.CLI.Suggestions is
    --  Internal buffer for collecting and sorting suggestions
    subtype Suggestion_Buffer is Suggestion_Array (1 .. Max_Suggestions);
 
-   Empty_Buffer : constant Suggestion_Buffer :=
-     (others => No_Suggestion);
+   Empty_Buffer : constant Suggestion_Buffer := (others => No_Suggestion);
 
    ---------------------------------------------------------------------------
    --  Internal Procedures
@@ -33,10 +33,7 @@ package body Aclida.CLI.Suggestions is
 
    --  Insert a suggestion into a sorted buffer, maintaining sort order by distance.
    --  Only inserts if the suggestion is better than existing ones.
-   procedure Insert_Sorted
-     (Buffer : in out Suggestion_Buffer;
-      Item   : Suggestion)
-   is
+   procedure Insert_Sorted (Buffer : in out Suggestion_Buffer; Item : Suggestion) is
       Insert_Pos : Natural := 0;
    begin
       --  Skip if distance exceeds threshold
@@ -139,10 +136,7 @@ package body Aclida.CLI.Suggestions is
    --  Command Suggestions Implementation
    ---------------------------------------------------------------------------
 
-   function Suggest_Command
-     (Input          : String;
-      Valid_Commands : String_Array) return Suggestion_Array
-   is
+   function Suggest_Command (Input : String; Valid_Commands : String_Array) return Suggestion_Array is
       Buffer   : Suggestion_Buffer := Empty_Buffer;
       Count    : Natural;
       Distance : Natural;
@@ -155,8 +149,7 @@ package body Aclida.CLI.Suggestions is
             Distance := Edit_Distance_Case_Insensitive (Input, Command_Str);
 
             if Distance <= Max_Distance then
-               Insert_Sorted (Buffer, (Name     => Valid_Commands (I),
-                                       Distance => Distance));
+               Insert_Sorted (Buffer, (Name => Valid_Commands (I), Distance => Distance));
             end if;
          end;
       end loop;
@@ -170,10 +163,7 @@ package body Aclida.CLI.Suggestions is
       end if;
    end Suggest_Command;
 
-   function Suggest_Command
-     (Input          : Unbounded_String;
-      Valid_Commands : String_Array) return Suggestion_Array
-   is
+   function Suggest_Command (Input : Unbounded_String; Valid_Commands : String_Array) return Suggestion_Array is
    begin
       return Suggest_Command (To_String (Input), Valid_Commands);
    end Suggest_Command;
@@ -182,10 +172,7 @@ package body Aclida.CLI.Suggestions is
    --  Option Suggestions Implementation
    ---------------------------------------------------------------------------
 
-   function Suggest_Option
-     (Input         : String;
-      Valid_Options : String_Array) return Suggestion_Array
-   is
+   function Suggest_Option (Input : String; Valid_Options : String_Array) return Suggestion_Array is
       Buffer       : Suggestion_Buffer := Empty_Buffer;
       Count        : Natural;
       Distance     : Natural;
@@ -203,9 +190,7 @@ package body Aclida.CLI.Suggestions is
             Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
 
             --  Prefer same-prefix matches by adding penalty for different prefixes
-            if Input_Prefix /= Option_Prefix and then
-               Input_Prefix'Length > 0 and then Option_Prefix'Length > 0
-            then
+            if Input_Prefix /= Option_Prefix and then Input_Prefix'Length > 0 and then Option_Prefix'Length > 0 then
                --  Add small penalty for prefix mismatch (but still consider it)
                if Distance < Natural'Last then
                   Distance := Distance + 1;
@@ -213,8 +198,7 @@ package body Aclida.CLI.Suggestions is
             end if;
 
             if Distance <= Max_Distance then
-               Insert_Sorted (Buffer, (Name     => Valid_Options (I),
-                                       Distance => Distance));
+               Insert_Sorted (Buffer, (Name => Valid_Options (I), Distance => Distance));
             end if;
          end;
       end loop;
@@ -228,10 +212,7 @@ package body Aclida.CLI.Suggestions is
       end if;
    end Suggest_Option;
 
-   function Suggest_Option
-     (Input         : Unbounded_String;
-      Valid_Options : String_Array) return Suggestion_Array
-   is
+   function Suggest_Option (Input : Unbounded_String; Valid_Options : String_Array) return Suggestion_Array is
    begin
       return Suggest_Option (To_String (Input), Valid_Options);
    end Suggest_Option;
@@ -263,9 +244,7 @@ package body Aclida.CLI.Suggestions is
 
    function Best_Suggestion (Suggestions : Suggestion_Array) return Suggestion is
    begin
-      if Suggestions'Length > 0 and then
-         Suggestions (Suggestions'First).Distance <= Max_Distance
-      then
+      if Suggestions'Length > 0 and then Suggestions (Suggestions'First).Distance <= Max_Distance then
          return Suggestions (Suggestions'First);
       else
          return No_Suggestion;

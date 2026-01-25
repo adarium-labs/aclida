@@ -11,20 +11,14 @@ with Ada.Characters.Handling;
 
 package body Aclida.Standard_String_Operations is
 
-   function Index
-     (Source  : Unbounded_String;
-      Pattern : Unbounded_String) return Natural
-   is
+   function Index (Source : Unbounded_String; Pattern : Unbounded_String) return Natural is
       S : constant String := To_String (Source);
       P : constant String := To_String (Pattern);
    begin
       return Ada.Strings.Fixed.Index (S, P);
    end Index;
 
-   function Index_Latin_1
-     (Source  : Unbounded_String;
-      Pattern : String) return Natural
-   is
+   function Index_Latin_1 (Source : Unbounded_String; Pattern : String) return Natural is
       S : constant String := To_String (Source);
    begin
       return Ada.Strings.Fixed.Index (S, Pattern);
@@ -42,12 +36,9 @@ package body Aclida.Standard_String_Operations is
       return To_Unbounded_String (Ada.Characters.Handling.To_Upper (S));
    end To_Upper;
 
-   function Starts_With
-     (Source : Unbounded_String;
-      Prefix : Unbounded_String) return Boolean
-   is
-      S          : constant String  := To_String (Source);
-      P          : constant String  := To_String (Prefix);
+   function Starts_With (Source : Unbounded_String; Prefix : Unbounded_String) return Boolean is
+      S          : constant String := To_String (Source);
+      P          : constant String := To_String (Prefix);
       Prefix_Len : constant Natural := P'Length;
    begin
       if Prefix_Len = 0 then
@@ -59,11 +50,8 @@ package body Aclida.Standard_String_Operations is
       end if;
    end Starts_With;
 
-   function Starts_With_Latin_1
-     (Source : Unbounded_String;
-      Prefix : String) return Boolean
-   is
-      S          : constant String  := To_String (Source);
+   function Starts_With_Latin_1 (Source : Unbounded_String; Prefix : String) return Boolean is
+      S          : constant String := To_String (Source);
       Prefix_Len : constant Natural := Prefix'Length;
    begin
       if Prefix_Len = 0 then
@@ -75,12 +63,9 @@ package body Aclida.Standard_String_Operations is
       end if;
    end Starts_With_Latin_1;
 
-   function Ends_With
-     (Source : Unbounded_String;
-      Suffix : Unbounded_String) return Boolean
-   is
-      S          : constant String  := To_String (Source);
-      Suf        : constant String  := To_String (Suffix);
+   function Ends_With (Source : Unbounded_String; Suffix : Unbounded_String) return Boolean is
+      S          : constant String := To_String (Source);
+      Suf        : constant String := To_String (Suffix);
       Suffix_Len : constant Natural := Suf'Length;
    begin
       if Suffix_Len = 0 then

@@ -27,45 +27,39 @@
 with Aclida.Results;
 with Aclida.Errors;
 
-package Aclida.Conversion with SPARK_Mode is
+package Aclida.Conversion
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Result Type Instantiations
    ---------------------------------------------------------------------------
 
    --  Result type for Standard.Integer conversions
-   package Integer_Results is new Aclida.Results
-     (Success_Type => Integer,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Integer_Results is new Aclida.Results (Success_Type => Integer, Error_Type => Aclida.Errors.String_Error);
 
    --  Result type for Standard.Long_Integer conversions
-   package Long_Integer_Results is new Aclida.Results
-     (Success_Type => Long_Integer,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Long_Integer_Results is new
+     Aclida.Results (Success_Type => Long_Integer, Error_Type => Aclida.Errors.String_Error);
 
    --  Result type for Standard.Long_Long_Integer conversions
    --  Note: SPARK proofs are partial for Long_Long_Integer
-   package Long_Long_Integer_Results is new Aclida.Results
-     (Success_Type => Long_Long_Integer,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Long_Long_Integer_Results is new
+     Aclida.Results (Success_Type => Long_Long_Integer, Error_Type => Aclida.Errors.String_Error);
 
    --  Result type for Standard.Float conversions
    --  Note: SPARK proofs are partial for Float
-   package Float_Results is new Aclida.Results
-     (Success_Type => Float,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Float_Results is new Aclida.Results (Success_Type => Float, Error_Type => Aclida.Errors.String_Error);
 
    --  Result type for Standard.Long_Float conversions
    --  Note: SPARK proofs are partial for Long_Float
-   package Long_Float_Results is new Aclida.Results
-     (Success_Type => Long_Float,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Long_Float_Results is new
+     Aclida.Results (Success_Type => Long_Float, Error_Type => Aclida.Errors.String_Error);
 
    --  Result type for Standard.Long_Long_Float conversions
    --  Note: SPARK proofs are partial for Long_Long_Float
-   package Long_Long_Float_Results is new Aclida.Results
-     (Success_Type => Long_Long_Float,
-      Error_Type   => Aclida.Errors.String_Error);
+   package Long_Long_Float_Results is new
+     Aclida.Results (Success_Type => Long_Long_Float, Error_Type => Aclida.Errors.String_Error);
 
    ---------------------------------------------------------------------------
    --  Integer Conversion Functions
@@ -83,8 +77,7 @@ package Aclida.Conversion with SPARK_Mode is
    --  Converts a string to Standard.Long_Long_Integer
    --  Returns Success with the value or Failure with error message
    --  Note: SPARK proofs are partial for this type
-   function To_Long_Long_Integer
-     (Source : String) return Long_Long_Integer_Results.Result;
+   function To_Long_Long_Integer (Source : String) return Long_Long_Integer_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Floating-Point Conversion Functions
@@ -104,8 +97,7 @@ package Aclida.Conversion with SPARK_Mode is
    --  Converts a string to Standard.Long_Long_Float
    --  Returns Success with the value or Failure with error message
    --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Long_Float
-     (Source : String) return Long_Long_Float_Results.Result;
+   function To_Long_Long_Float (Source : String) return Long_Long_Float_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Generic Fixed-Point Conversion
@@ -114,13 +106,12 @@ package Aclida.Conversion with SPARK_Mode is
    --  Generic function for converting strings to fixed-point types
    --  Converts via Long_Float and checks range constraints
    generic
-      type Fixed_Type is delta <>;
+      type Fixed_Type is delta <> ;
    package Fixed_Point_Conversion is
 
       --  Result type for fixed-point conversions
-      package Fixed_Results is new Aclida.Results
-        (Success_Type => Fixed_Type,
-         Error_Type   => Aclida.Errors.String_Error);
+      package Fixed_Results is new
+        Aclida.Results (Success_Type => Fixed_Type, Error_Type => Aclida.Errors.String_Error);
 
       --  Converts a string to the specified fixed-point type
       --  Returns Success with the value or Failure with error message

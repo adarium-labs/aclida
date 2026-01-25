@@ -38,7 +38,9 @@
 
 with Aclida.CLI.Command;
 
-package Aclida.CLI.Help.Formatters with SPARK_Mode is
+package Aclida.CLI.Help.Formatters
+  with SPARK_Mode
+is
 
    package Cmd renames Aclida.CLI.Command;
 
@@ -68,9 +70,7 @@ package Aclida.CLI.Help.Formatters with SPARK_Mode is
    function ANSI_Reset return String;
 
    --  Apply color to text (wraps with ANSI codes)
-   function Colorize
-     (Text  : String;
-      Color : Terminal_Color) return String;
+   function Colorize (Text : String; Color : Terminal_Color) return String;
 
    --  Apply bold to text
    function Bold (Text : String) return String;
@@ -88,8 +88,7 @@ package Aclida.CLI.Help.Formatters with SPARK_Mode is
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help with ANSI colors
    function Format_Terminal_Color
@@ -97,8 +96,7 @@ package Aclida.CLI.Help.Formatters with SPARK_Mode is
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Man Page Formatter
@@ -108,10 +106,10 @@ package Aclida.CLI.Help.Formatters with SPARK_Mode is
    function Format_Man_Page
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Section   : Positive := 1;  --  Man section (1 = commands)
+      Section   : Positive := 1;
+      --  Man section (1 = commands)
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Markdown Formatter
@@ -119,18 +117,14 @@ package Aclida.CLI.Help.Formatters with SPARK_Mode is
 
    --  Format help as Markdown
    function Format_Markdown
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help as Markdown with table-based options
    function Format_Markdown_Tables
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
-   with
-     Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
+   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
 end Aclida.CLI.Help.Formatters;

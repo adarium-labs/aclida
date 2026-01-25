@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: MIT OR Apache-2.0
 -------------------------------------------------------------------------------
 
-package body Aclida.Errors with SPARK_Mode is
+package body Aclida.Errors
+  with SPARK_Mode
+is
 
    function Make_Error (Message : String) return String_Error is
    begin
@@ -22,20 +24,14 @@ package body Aclida.Errors with SPARK_Mode is
       return Ops.To_String (Error.Message);
    end Get_Message;
 
-   function Get_Message_Unbounded
-     (Error : String_Error) return Ops.Unbounded_String is
+   function Get_Message_Unbounded (Error : String_Error) return Ops.Unbounded_String is
    begin
       return Error.Message;
    end Get_Message_Unbounded;
 
-   function With_Context
-     (Error   : String_Error;
-      Context : String) return String_Error
-   is
+   function With_Context (Error : String_Error; Context : String) return String_Error is
       Context_With_Separator : constant Ops.Unbounded_String :=
-        Ops.Concat_Strings
-          (Ops.To_Unbounded_String (Context & ": "),
-           Error.Message);
+        Ops.Concat_Strings (Ops.To_Unbounded_String (Context & ": "), Error.Message);
    begin
       return (Message => Context_With_Separator);
    end With_Context;
