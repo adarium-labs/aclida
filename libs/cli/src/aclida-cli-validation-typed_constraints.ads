@@ -38,7 +38,7 @@
 --
 --  External Effects: None (pure generic package)
 --  Thread Safety: Thread-safe (generic package, instantiation-dependent)
---  SPARK Status: Not Applicable (uses access types)
+--  SPARK Status: N/A
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
