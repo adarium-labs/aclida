@@ -36,6 +36,10 @@
 --     -- Message auto-generated:
 --     -- "Option --nightclub is not allowed when --age < 18"
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-014: Rule-based constraint system (condition + effect + message + severity)
+--    - FUNC-VAL-015: Constraint validation execution (order, error messages, short-circuit)
+--
 --  External Effects: None (pure rule construction)
 --  Thread Safety: Thread-safe (stateless)
 --  SPARK Status: N/A

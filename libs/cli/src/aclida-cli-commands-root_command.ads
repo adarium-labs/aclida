@@ -31,7 +31,7 @@
 --    - FUNC-CMD-013: Built-in help subcommand
 --    - FUNC-CMD-014: Built-in version subcommand
 --    - FUNC-CMD-015: Deferred help/version flag conflict resolution
---    - FUNC-CMD-016: Command categories for organized help
+--    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016)
 --    - FUNC-HELP-010: Epilogue text at bottom of help
 --    - FUNC-HELP-011: Long description for commands
 --

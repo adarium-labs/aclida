@@ -20,6 +20,10 @@
 --  All helpers accept Argument_Access_Array (actual flag/option references)
 --  and return Typed_Rule for use with Root.Add_Constraint.
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-003: Relationship validation (mutually exclusive, dependent,
+--                    conflict, co-occurring, at-least-one requirements)
+--
 --  Usage Example:
 --  --------------
 --     Root.Add_Constraint (App,

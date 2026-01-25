@@ -29,6 +29,7 @@
 --  Requirements Coverage:
 --    - FUNC-CMD-001: Hierarchical model with unlimited nesting depth
 --    - FUNC-CMD-002: Command aliases
+--    - FUNC-CMD-003: Command categories for organized help
 --    - FUNC-CMD-008: Subcommand aliases
 --    - FUNC-CMD-006: Direct mode (root command without subcommands)
 --    - FUNC-CMD-007: Hybrid mode (root with arguments AND subcommands)

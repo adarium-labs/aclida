@@ -33,6 +33,11 @@
 --        Description => To_String_Type ("Logging verbosity level"),
 --        Default     => Info);
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-001: Type-based validation (enumeration validation)
+--    - FUNC-VAL-002: Custom validators (type-level and instance-level)
+--    - FUNC-VAL-010: Typed constraint API (Constraint_Builder for Enumeration types)
+--
 --  @see Aclida.CLI.Types for architecture overview
 --  @see Aclida.CLI.Arguments for polymorphic argument types
 

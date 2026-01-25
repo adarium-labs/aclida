@@ -33,6 +33,12 @@
 --        Description => To_String_Type ("Transaction amount"),
 --        Default     => 0.00);
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-001: Type-based validation (automatic range validation)
+--    - FUNC-VAL-002: Custom validators (type-level and instance-level)
+--    - FUNC-VAL-010: Typed constraint API (Constraint_Builder for Fixed_Point types)
+--    - FUNC-VAL-011: Value-based conditional constraints (When_Less_Than_Requires, etc.)
+--
 --  @see Aclida.CLI.Types for architecture overview
 --  @see Aclida.CLI.Arguments for polymorphic argument types
 

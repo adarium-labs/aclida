@@ -19,6 +19,9 @@
 --    associated condition is true. These implementations check argument
 --    presence and generate appropriate error messages.
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-013: Constraint effects (Must_Have, Must_Have_One, Must_Not_Have, Fail)
+--
 --  External Effects: None (pure implementations)
 --  Thread Safety: Thread-safe (stateless implementations)
 --  SPARK Status: N/A
