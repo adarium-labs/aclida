@@ -22,7 +22,9 @@
 --  enabling uniform handling in command definitions and help generation.
 --
 --  Requirements Coverage:
+--    - FUNC-PARSE-002: Positional arguments (required/optional, type validation, defaults)
 --    - FUNC-PARSE-004: Option handling (short/long forms, defaults)
+--    - FUNC-PARSE-010: Negatable flags (automatic --no- counterparts, occurrence counting)
 --    - FUNC-PARSE-016: Polymorphic argument type hierarchy
 --    - FUNC-VAL-007: Default values for options and arguments
 --    - FUNC-HELP-008: Deprecation markers (Is_Deprecated field)

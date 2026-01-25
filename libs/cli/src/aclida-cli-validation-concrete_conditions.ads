@@ -22,6 +22,9 @@
 --    Logical operators allow composition of typed and non-typed conditions:
 --      Present(Age_Option) and Age_Constraints.Less_Than(18)
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-012: Composable constraint conditions (AND, OR, NOT operators)
+--
 --  External Effects: None (pure implementations)
 --  Thread Safety: Thread-safe (stateless implementations)
 --  SPARK Status: N/A

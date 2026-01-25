@@ -36,6 +36,10 @@
 --         (Option_Instance => Port_Option,
 --          Value           => 1024);
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-010: Typed constraint API (compile-time type checking)
+--    - FUNC-VAL-011: Value-based conditional constraints (comparison operations)
+--
 --  External Effects: None (pure generic package)
 --  Thread Safety: Thread-safe (generic package, instantiation-dependent)
 --  SPARK Status: N/A

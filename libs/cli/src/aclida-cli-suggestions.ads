@@ -16,6 +16,9 @@
 --  Per FUNC-VAL-004, suggestions are returned for matches with Levenshtein
 --  distance <= 3, with up to 3 closest matches returned.
 --
+--  Requirements Coverage:
+--    - FUNC-VAL-004: Typo correction using Levenshtein distance (distance <= 3)
+--
 --  Usage example:
 --    Valid_Commands : constant String_Array := ("commit", "status", "push");
 --    Suggestions : constant Suggestion_Array :=

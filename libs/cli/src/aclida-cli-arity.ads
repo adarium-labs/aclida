@@ -39,8 +39,12 @@
 --     Values : Value_List := Split_By_Delimiter ("a.txt,b.txt", Comma);
 --     --  Values contains ["a.txt", "b.txt"]
 --
+--  Requirements Coverage:
+--    - FUNC-PARSE-003: Variadic arguments (exact, min, max, range counts)
+--    - FUNC-PARSE-014: Value arity specifications (fixed, range, optional, unbounded)
+--    - FUNC-PARSE-015: Delimiter-separated values (comma, colon, semicolon, custom)
+--
 --  @see Aclida.CLI.Validation for validation framework integration
---  Reference: FUNC-PARSE-003 (value arity), MVP Tier 3
 
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Aclida.CLI.Validation;
