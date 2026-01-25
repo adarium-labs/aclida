@@ -2,7 +2,7 @@
 --  Aclida_Root_Command_Tests - Unit Tests for Root_Command
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

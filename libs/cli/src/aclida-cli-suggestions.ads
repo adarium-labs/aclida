@@ -2,7 +2,7 @@
 --  Aclida.CLI.Suggestions - Typo Suggestion System for CLI Commands/Options
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

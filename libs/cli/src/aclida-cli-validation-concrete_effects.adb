@@ -2,7 +2,7 @@
 --  Aclida.CLI.Validation.Concrete_Effects - Built-in Effect Types
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 with Aclida.Standard_String_Operations;

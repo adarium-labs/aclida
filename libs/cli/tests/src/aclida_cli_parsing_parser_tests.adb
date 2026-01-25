@@ -2,7 +2,7 @@
 --  Aclida_CLI_Parsing_Parser_Tests - Unit Tests for Parser (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 with AUnit.Assertions;

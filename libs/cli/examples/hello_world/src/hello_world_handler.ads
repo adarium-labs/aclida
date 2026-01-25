@@ -2,7 +2,7 @@
 --  Hello World Handler - Command Handler for Hello World Example
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 --
 --  This package provides the handler for the hello_world example,

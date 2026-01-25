@@ -2,7 +2,7 @@
 --  Git-Like App Handlers - Implementation
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 --
 --  Demonstrates nested subcommand handlers with the new Add_Subcommand API.

@@ -2,7 +2,7 @@
 --  Aclida_Types_Constrained_Modular_Tests - Tests for Modular Type System
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

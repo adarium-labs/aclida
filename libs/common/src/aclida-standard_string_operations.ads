@@ -2,7 +2,7 @@
 --  Aclida.Standard_String_Operations - Operations for Unbounded_String
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

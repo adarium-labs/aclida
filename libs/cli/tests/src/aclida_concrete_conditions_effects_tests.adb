@@ -2,7 +2,7 @@
 --  Aclida_Concrete_Conditions_Effects_Tests - Tests for Conditions & Effects
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;

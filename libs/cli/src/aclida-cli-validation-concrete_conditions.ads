@@ -2,7 +2,7 @@
 --  Aclida.CLI.Validation.Concrete_Conditions - Built-in Condition Types
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Concrete_Conditions

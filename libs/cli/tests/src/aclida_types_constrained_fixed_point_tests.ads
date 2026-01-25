@@ -2,7 +2,7 @@
 --  Aclida_Types_Constrained_Fixed_Point_Tests - Tests for Fixed-Point Type System
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

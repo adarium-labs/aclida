@@ -2,7 +2,7 @@
 --  Aclida.Containers.String_Vectors - Bounded Vector of Unbounded_String
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary

@@ -2,7 +2,7 @@
 --  Hello World Example - Minimal API Usage with Aclida CLI
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates the MINIMAL API pattern:

@@ -2,7 +2,7 @@
 --  Aclida.CLI.Types.Constrained.Floats - Floating-Point Type Arguments
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: MIT OR Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
 --  @summary
