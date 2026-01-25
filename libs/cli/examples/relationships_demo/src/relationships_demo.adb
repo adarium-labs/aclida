@@ -207,10 +207,10 @@ begin
      TR.Co_Occurring ([Args.Argument_Access (Encrypt_Flag),
                        Args.Argument_Access (Sign_Flag)]));
 
-   --  Conflicts: --json and --xml cannot be used together
+   --  Mutually Exclusive: --json and --xml cannot be used together
    Root.Add_Constraint (App,
-     TR.Conflicts (Args.Argument_Access (Json_Flag),
-                   Args.Argument_Access (Xml_Flag)));
+     TR.Mutually_Exclusive ([Args.Argument_Access (Json_Flag),
+                             Args.Argument_Access (Xml_Flag)]));
 
    --  Requires: --compress requires --output-file to be specified
    Root.Add_Constraint (App,

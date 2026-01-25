@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Typed helper functions for common constraint patterns (fully typed, no strings).
+--  Typed helper functions for common constraint patterns.
 --
 --  @description
 --  This package provides ergonomic helpers for common constraint patterns:

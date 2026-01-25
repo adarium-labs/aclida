@@ -38,7 +38,7 @@ package Aclida.CLI.Validation.Concrete_Effects is
    subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;
    subtype Argument_Access is Args.Argument_Access;
 
-   --  Array of argument references (fully typed, no strings!)
+   --  Array of argument references
    type Argument_Access_Array is array (Positive range <>) of Argument_Access;
 
    ---------------------------------------------------------------------------
@@ -120,6 +120,18 @@ package Aclida.CLI.Validation.Concrete_Effects is
      (Left  : Effect_Interface_Ref;
       Right : Effect_Interface_Ref) return Effect_Interface_Ref;
 
+   --  Creates a composite effect requiring at least one effect to be satisfied.
+   --
+   --  Both effects are evaluated. If at least one succeeds, the composite succeeds.
+   --  If both fail, violations from both are collected.
+   --
+   --  @param Left First effect
+   --  @param Right Second effect
+   --  @return A composite effect representing (Left OR Right)
+   function Make_Or_Effect
+     (Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref) return Effect_Interface_Ref;
+
    ---------------------------------------------------------------------------
    --  Effect Operator Overload (for natural syntax)
    ---------------------------------------------------------------------------
@@ -130,6 +142,13 @@ package Aclida.CLI.Validation.Concrete_Effects is
      (Left  : Effect_Interface_Ref;
       Right : Effect_Interface_Ref) return Effect_Interface_Ref
      renames Make_And_Effect;
+
+   --  Operator overload for "or" - enables natural syntax:
+   --    Must_Have(Args("config-file")) or Must_Have(Args("config-url"))
+   function "or"
+     (Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref) return Effect_Interface_Ref
+     renames Make_Or_Effect;
 
 private
 
@@ -238,5 +257,25 @@ private
    overriding
    function Get_Referenced_Arguments
      (Self : And_Effect) return String_Type_Array;
+
+   --  Or effect (at least one effect must be satisfied)
+   type Or_Effect is new Eff_If.Effect_Interface with record
+      Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Or_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result;
+
+   overriding
+   function To_String (Self : Or_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments
+     (Self : Or_Effect) return String_Type_Array;
 
 end Aclida.CLI.Validation.Concrete_Effects;

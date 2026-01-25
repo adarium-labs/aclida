@@ -380,4 +380,70 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return new And_Effect'(Left => Left, Right => Right);
    end Make_And_Effect;
 
+   ---------------------------------------------------------------------------
+   --  Or_Effect Implementation
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Evaluate
+     (Self       : Or_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null)
+      return Validation_Result
+   is
+      use Aclida.CLI.Validation.Single_Results;
+
+      Left_Result  : constant Validation_Result :=
+        Self.Left.Evaluate (Is_Present, Get_Value);
+      Right_Result : constant Validation_Result :=
+        Self.Right.Evaluate (Is_Present, Get_Value);
+   begin
+      --  If either succeeds, return success
+      if Is_Success (Left_Result) or else Is_Success (Right_Result) then
+         return Aclida.CLI.Validation.Validation_Success;
+      end if;
+
+      --  Both failed - combine error messages
+      declare
+         Left_Err  : constant Aclida.Errors.String_Error := Get_Error (Left_Result);
+         Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
+         Left_Msg  : constant String := Ops.To_String (Left_Err.Message);
+         Right_Msg : constant String := Ops.To_String (Right_Err.Message);
+      begin
+         return Aclida.CLI.Validation.Validation_Failure
+           ("At least one of the following must be satisfied: (" &
+            Left_Msg & ") or (" & Right_Msg & ")");
+      end;
+   end Evaluate;
+
+   overriding
+   function To_String (Self : Or_Effect) return String_Type is
+   begin
+      return Ops.To_Unbounded_String
+        ("(" & Ops.To_String (Self.Left.To_String) &
+         ") or (" & Ops.To_String (Self.Right.To_String) & ")");
+   end To_String;
+
+   overriding
+   function Get_Referenced_Arguments
+      (Self : Or_Effect) return String_Type_Array
+   is
+      use type Eff_If.String_Type_Array;
+      Left_Args  : constant String_Type_Array :=
+        Self.Left.Get_Referenced_Arguments;
+      Right_Args : constant String_Type_Array :=
+        Self.Right.Get_Referenced_Arguments;
+   begin
+      --  Combine both arrays
+      return Left_Args & Right_Args;
+   end Get_Referenced_Arguments;
+
+   function Make_Or_Effect
+     (Left  : Effect_Interface_Ref;
+      Right : Effect_Interface_Ref) return Effect_Interface_Ref
+   is
+   begin
+      return new Or_Effect'(Left => Left, Right => Right);
+   end Make_Or_Effect;
+
 end Aclida.CLI.Validation.Concrete_Effects;

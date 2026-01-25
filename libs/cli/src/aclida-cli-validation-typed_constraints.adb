@@ -26,9 +26,6 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Since we can't know the concrete type here, we need the caller
    --  (the typed option package) to provide a way to retrieve typed values.
    --  For now, we'll work with the string representation and parse it.
-   --
-   --  NOTE: This will be improved in Phase 2 when we add constraint builders
-   --  to the option packages themselves.
 
    function Try_Get_Value
       (Option_Ref : Argument_Access;

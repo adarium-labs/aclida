@@ -16,8 +16,7 @@
 --
 --  Design Notes:
 --    This package provides the Rule() constructor that users call to
---    create constraint rules. It bridges our new typed constraint system
---    with the existing validation framework.
+--    create constraint rules.
 --
 --    Auto-message generation:
 --    - If no message provided, generate from condition and effect
@@ -129,7 +128,7 @@ package Aclida.CLI.Validation.Typed_Rules is
 
    --  Sets a custom identifier for the rule.
    --
-   --  Rule IDs can be used for debugging and selective rule disabling.
+   --  Rule IDs can be used for debugging and error reporting.
    --
    --  @param R The rule to customize
    --  @param Id The identifier string

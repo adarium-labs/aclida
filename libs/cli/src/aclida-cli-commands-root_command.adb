@@ -2121,27 +2121,29 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Validate typed constraint rules
                   if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then
                      --  Set module-level context for callbacks
+                     --  Note: Using Unchecked_Access because Context is local to this block
+                     --  but Current_Validation_Context is module-level. This is safe because:
+                     --  1. Context's lifetime covers all validation operations
+                     --  2. We explicitly clear Current_Validation_Context before Context goes
+                     --     out of scope (see line 2147)
+                     --  3. The pointer is only used synchronously within this procedure
+                     --  For full SPARK compatibility, this would need to be refactored to
+                     --  pass Context as a parameter to validation functions.
                      Current_Validation_Context := Context'Unchecked_Access;
 
-                     declare
-                        use Ada.Containers;
-                     begin
-                        for I in 1 .. Natural (Typed_Rule_Vectors.Length (Root_Cmd.Typed_Rules)) loop
-                           declare
-                              TR : constant Aclida.CLI.Validation.Typed_Rules.Typed_Rule :=
-                                Typed_Rule_Vectors.Element (Root_Cmd.Typed_Rules, I);
-                              Typed_Result : constant Val.Validation_Result :=
-                                Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (TR,
-                                   Rel_Is_Option_Present'Access,
-                                   Rel_Get_Option_Value'Access);
-                           begin
-                              if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Val.Add_Result (Validation_Errors, Typed_Result);
-                              end if;
-                           end;
-                        end loop;
-                     end;
+                     for TR of Root_Cmd.Typed_Rules loop
+                        declare
+                           Typed_Result : constant Val.Validation_Result :=
+                             Aclida.CLI.Validation.Typed_Rules.Evaluate
+                               (TR,
+                                Rel_Is_Option_Present'Access,
+                                Rel_Get_Option_Value'Access);
+                        begin
+                           if Val.Single_Results.Is_Failure (Typed_Result) then
+                              Val.Add_Result (Validation_Errors, Typed_Result);
+                           end if;
+                        end;
+                     end loop;
 
                      --  Clear context reference
                      Current_Validation_Context := null;
