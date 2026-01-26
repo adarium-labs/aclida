@@ -85,7 +85,7 @@ package body Aclida.CLI.Validation is
       begin
          for I in 1 .. Result.Error_Count loop
             if I > 1 then
-               Combined := Ops.Concat_Strings (Combined, Ops.To_Unbounded_String ("; "));
+               Combined := Ops.Concat_Strings (Combined, Ops.To_Unbounded_String (ASCII.LF & ""));
             end if;
             Combined :=
               Ops.Concat_Strings (Combined, Ops.To_Unbounded_String (Aclida.Errors.Get_Message (Result.Errors (I))));
