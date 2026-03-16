@@ -1,5 +1,3 @@
-with "sparklib.gpr";
-
 with "config/aclida_cli_config.gpr";
 
 project Aclida_CLI is
