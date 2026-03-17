@@ -63,10 +63,13 @@ package body Package_Manager_Handlers is
    end Handle_Root;
 
    procedure Handle_Install (Context : in out Ctx.Execution_Context) is
-      Verbose   : constant Boolean := Ctx.Get_Flag (Context, "verbose");
-      Quiet     : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+      Verbose   : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Quiet     : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
       Version   : constant String :=
-        Ctx.Get_Option_Or (Context, "version", "");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("version"), To_String_Type (""));
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
       if Arg_Count = 0 then
@@ -129,10 +132,13 @@ package body Package_Manager_Handlers is
    end Handle_Remove;
 
    procedure Handle_Search (Context : in out Ctx.Execution_Context) is
-      Quiet     : constant Boolean := Ctx.Get_Flag (Context, "quiet");
-      Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
+      Quiet     : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
+      Json      : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("json"));
       Limit_S   : constant String :=
-        Ctx.Get_Option_Or (Context, "limit", "10");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("limit"), To_String_Type ("10"));
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
       if Arg_Count = 0 then
@@ -202,8 +208,10 @@ package body Package_Manager_Handlers is
    end Handle_Search;
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
-      Installed : constant Boolean := Ctx.Get_Flag (Context, "installed");
-      Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
+      Installed : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("installed"));
+      Json      : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("json"));
    begin
       if Json then
          IO.Put_Line ("{""packages"": [");
@@ -240,7 +248,8 @@ package body Package_Manager_Handlers is
    end Handle_List;
 
    procedure Handle_Info (Context : in out Ctx.Execution_Context) is
-      Json      : constant Boolean := Ctx.Get_Flag (Context, "json");
+      Json      : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("json"));
       Arg_Count : constant Natural := Ctx.Argument_Count (Context);
    begin
       if Arg_Count = 0 then
@@ -285,8 +294,10 @@ package body Package_Manager_Handlers is
    end Handle_Info;
 
    procedure Handle_Update (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
-      Quiet   : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+      Verbose : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Quiet   : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
    begin
       if not Quiet then
          IO.Put_Line ("Updating package index...");

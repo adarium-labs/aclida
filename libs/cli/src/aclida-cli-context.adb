@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with Ada.Characters.Handling;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Context
   with SPARK_Mode
 is
 
-   use type Ops.Unbounded_String;
    use type Args.Argument_Access;
 
    ---------------------------------------------------------------------------
@@ -19,15 +19,16 @@ is
    ---------------------------------------------------------------------------
 
    --  Case-insensitive string comparison
-   function Equal_Case_Insensitive (Left, Right : String) return Boolean is
+   function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
+      L_Len : constant Natural := Length (Left);
    begin
-      if Left'Length /= Right'Length then
+      if L_Len /= Length (Right) then
          return False;
       end if;
 
-      for I in Left'Range loop
-         if Ada.Characters.Handling.To_Lower (Left (I))
-           /= Ada.Characters.Handling.To_Lower (Right (Right'First + (I - Left'First)))
+      for I in 1 .. L_Len loop
+         if Ada.Characters.Handling.To_Lower (Element (Left, I))
+           /= Ada.Characters.Handling.To_Lower (Element (Right, I))
          then
             return False;
          end if;
@@ -44,13 +45,12 @@ is
    begin
       return
         (Command_Id   => Cmd.No_Command,
-         Command_Name => Ops.Null_Unbounded_String,
+         Command_Name => Empty_String,
          Command_Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
          Arguments    => Argument_Vectors.Empty_Vector (Max_Arguments),
          Options      => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Typed_Args   => (Count => 0, Refs => [others => <>]),
-         State        =>
-           (Phase => Phase_Not_Started, Error_Msg => Ops.Null_Unbounded_String, Exit_Code => 0, Should_Exit => False),
+         State        => (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
          Metadata     => Metadata_Vectors.Empty_Vector (Max_Metadata));
    end Create_Context;
 
@@ -77,16 +77,16 @@ is
 
    function Get_Value (Result : Argument_Result) return String is
    begin
-      return Ops.To_String (Result.Value);
+      return To_Latin_1 (Result.Value);
    end Get_Value;
 
-   function Get_Argument (Ctx : Execution_Context; Name : String) return Argument_Result is
+   function Get_Argument (Ctx : Execution_Context; Name : String_Type) return Argument_Result is
    begin
       for I in 1 .. Natural (Argument_Vectors.Length (Ctx.Arguments)) loop
          declare
             Arg : constant Argument_Entry := Argument_Vectors.Element (Ctx.Arguments, I);
          begin
-            if Equal_Case_Insensitive (Ops.To_String (Arg.Name), Name) then
+            if Equal_Case_Insensitive (Arg.Name, Name) then
                return (Found => True, Value => Arg.Value);
             end if;
          end;
@@ -111,13 +111,13 @@ is
       return No_Argument;
    end Get_Argument;
 
-   function Get_Argument_Or (Ctx : Execution_Context; Name : String; Default : String) return String is
+   function Get_Argument_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String is
       Result : constant Argument_Result := Get_Argument (Ctx, Name);
    begin
       if Result.Found then
-         return Ops.To_String (Result.Value);
+         return To_Latin_1 (Result.Value);
       else
-         return Default;
+         return To_Latin_1 (Default);
       end if;
    end Get_Argument_Or;
 
@@ -127,10 +127,10 @@ is
 
    function Get_Value (Result : Option_Result) return String is
    begin
-      return Ops.To_String (Result.Value);
+      return To_Latin_1 (Result.Value);
    end Get_Value;
 
-   function Get_Option (Ctx : Execution_Context; Name : String) return Option_Result is
+   function Get_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
       Index : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
    begin
       if Index > 0 then
@@ -140,13 +140,13 @@ is
             if Opt.Is_Flag (Opt_Entry) then
                --  For flags, return "true" or "false" as value
                if Opt.Get_Flag_Value (Opt_Entry) then
-                  return (Found => True, Value => Ops.To_Unbounded_String ("true"));
+                  return (Found => True, Value => To_String_Type ("true"));
                else
-                  return (Found => True, Value => Ops.To_Unbounded_String ("false"));
+                  return (Found => True, Value => To_String_Type ("false"));
                end if;
             else
                --  For options, return the value
-               return (Found => True, Value => Ops.To_Unbounded_String (Opt.Get_Value (Opt_Entry)));
+               return (Found => True, Value => To_String_Type (Opt.Get_Value (Opt_Entry)));
             end if;
          end;
       end if;
@@ -154,17 +154,17 @@ is
       return No_Option;
    end Get_Option;
 
-   function Get_Option_Or (Ctx : Execution_Context; Name : String; Default : String) return String is
+   function Get_Option_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String is
       Result : constant Option_Result := Get_Option (Ctx, Name);
    begin
       if Result.Found then
-         return Ops.To_String (Result.Value);
+         return To_Latin_1 (Result.Value);
       else
-         return Default;
+         return To_Latin_1 (Default);
       end if;
    end Get_Option_Or;
 
-   function Get_Option_Values (Ctx : Execution_Context; Name : String) return Opt.Value_Vector is
+   function Get_Option_Values (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector is
       Index  : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
       Result : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
@@ -186,7 +186,7 @@ is
    --  Flag Access
    ---------------------------------------------------------------------------
 
-   function Get_Flag (Ctx : Execution_Context; Name : String) return Boolean is
+   function Get_Flag (Ctx : Execution_Context; Name : String_Type) return Boolean is
       Index : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
    begin
       if Index > 0 then
@@ -206,11 +206,12 @@ is
    --  Typed Argument Access
    ---------------------------------------------------------------------------
 
-   function Get_Argument_Ref (Ctx : Execution_Context; Name : String) return Args.Argument_Access with SPARK_Mode => Off
+   function Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type) return Args.Argument_Access
+   with SPARK_Mode => Off
    is
    begin
       for I in 1 .. Ctx.Typed_Args.Count loop
-         if Equal_Case_Insensitive (Ops.To_String (Ctx.Typed_Args.Refs (I).Name), Name) then
+         if Equal_Case_Insensitive (Ctx.Typed_Args.Refs (I).Name, Name) then
             return Ctx.Typed_Args.Refs (I).Ref;
          end if;
       end loop;
@@ -218,10 +219,10 @@ is
       return null;
    end Get_Argument_Ref;
 
-   function Has_Typed_Arg (Ctx : Execution_Context; Name : String) return Boolean with SPARK_Mode => Off is
+   function Has_Typed_Arg (Ctx : Execution_Context; Name : String_Type) return Boolean with SPARK_Mode => Off is
    begin
       for I in 1 .. Ctx.Typed_Args.Count loop
-         if Equal_Case_Insensitive (Ops.To_String (Ctx.Typed_Args.Refs (I).Name), Name) then
+         if Equal_Case_Insensitive (Ctx.Typed_Args.Refs (I).Name, Name) then
             return True;
          end if;
       end loop;
@@ -233,14 +234,14 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   function Get_Metadata (Ctx : Execution_Context; Key : String) return String is
+   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String is
    begin
       for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
          declare
             Entry_Val : constant Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
          begin
-            if Equal_Case_Insensitive (Ops.To_String (Entry_Val.Key), Key) then
-               return Ops.To_String (Entry_Val.Value);
+            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
+               return To_Latin_1 (Entry_Val.Value);
             end if;
          end;
       end loop;
@@ -248,13 +249,13 @@ is
       return "";
    end Get_Metadata;
 
-   function Has_Metadata (Ctx : Execution_Context; Key : String) return Boolean is
+   function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean is
    begin
       for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
          declare
             Entry_Val : constant Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
          begin
-            if Equal_Case_Insensitive (Ops.To_String (Entry_Val.Key), Key) then
+            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
                return True;
             end if;
          end;
@@ -267,9 +268,8 @@ is
    --  Context Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Argument (Ctx : in out Execution_Context; Name : String; Value : String; Index : Positive) is
-      Entry_Val : constant Argument_Entry :=
-        (Name => Ops.To_Unbounded_String (Name), Value => Ops.To_Unbounded_String (Value), Index => Index);
+   procedure Add_Argument (Ctx : in out Execution_Context; Name : String_Type; Value : String_Type; Index : Positive) is
+      Entry_Val : constant Argument_Entry := (Name => Name, Value => Value, Index => Index);
    begin
       Argument_Vectors.Append (Ctx.Arguments, Entry_Val);
    end Add_Argument;
@@ -279,25 +279,25 @@ is
       Aclida.CLI.Command.Options.Extended_Option_Vectors.Append (Ctx.Options, Opt);
    end Add_Option;
 
-   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String; Ref : Args.Argument_Access)
+   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String_Type; Ref : Args.Argument_Access)
    with SPARK_Mode => Off
    is
    begin
       if Ctx.Typed_Args.Count < Max_Typed_Args and then Ref /= null then
          Ctx.Typed_Args.Count := Ctx.Typed_Args.Count + 1;
-         Ctx.Typed_Args.Refs (Ctx.Typed_Args.Count) := (Name => Ops.To_Unbounded_String (Name), Ref => Ref);
+         Ctx.Typed_Args.Refs (Ctx.Typed_Args.Count) := (Name => Name, Ref => Ref);
       end if;
    end Add_Typed_Arg_Ref;
 
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String; Value : String) is
+   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type) is
    begin
       --  Check if key already exists
       for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
          declare
             Entry_Val : Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
          begin
-            if Equal_Case_Insensitive (Ops.To_String (Entry_Val.Key), Key) then
-               Entry_Val.Value := Ops.To_Unbounded_String (Value);
+            if Equal_Case_Insensitive (Entry_Val.Key, Key) then
+               Entry_Val.Value := Value;
                Metadata_Vectors.Replace_Element (Ctx.Metadata, I, Entry_Val);
                return;
             end if;
@@ -306,8 +306,7 @@ is
 
       --  Add new entry if key doesn't exist
       if Natural (Metadata_Vectors.Length (Ctx.Metadata)) < Max_Metadata then
-         Metadata_Vectors.Append
-           (Ctx.Metadata, (Key => Ops.To_Unbounded_String (Key), Value => Ops.To_Unbounded_String (Value)));
+         Metadata_Vectors.Append (Ctx.Metadata, (Key => Key, Value => Value));
       end if;
    end Set_Metadata;
 
@@ -316,10 +315,10 @@ is
       Ctx.State.Phase := Phase;
    end Set_Phase;
 
-   procedure Set_Error (Ctx : in out Execution_Context; Message : String) is
+   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
    begin
       Ctx.State.Phase := Phase_Error;
-      Ctx.State.Error_Msg := Ops.To_Unbounded_String (Message);
+      Ctx.State.Error_Msg := Message;
       Ctx.State.Should_Exit := True;
       if Ctx.State.Exit_Code = 0 then
          Ctx.State.Exit_Code := 1;  --  Default error exit code
@@ -338,9 +337,9 @@ is
       Ctx.State.Exit_Code := Exit_Code;
    end Set_Exit_Code;
 
-   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String) is
+   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type) is
    begin
-      Ctx.Command_Name := Ops.To_Unbounded_String (Name);
+      Ctx.Command_Name := Name;
    end Set_Command_Name;
 
    procedure Clear_Error (Ctx : in out Execution_Context) is
@@ -348,7 +347,7 @@ is
       if Ctx.State.Phase = Phase_Error then
          Ctx.State.Phase := Phase_Not_Started;
       end if;
-      Ctx.State.Error_Msg := Ops.Null_Unbounded_String;
+      Ctx.State.Error_Msg := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

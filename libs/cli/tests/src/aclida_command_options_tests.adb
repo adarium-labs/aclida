@@ -8,6 +8,7 @@
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
+with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Parsing.Parser;
@@ -28,10 +29,11 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Flag (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Enable verbose output");
+      Flag : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output"));
    begin
       Assert (Opt.Get_Short (Flag) = 'v', "Short name should be 'v'");
-      Assert (Opt.Get_Long (Flag) = "verbose", "Long name should be 'verbose'");
+      Assert (To_Latin_1 (Opt.Get_Long (Flag)) = "verbose", "Long name should be 'verbose'");
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Standard, "Kind should be Flag_Standard");
       Assert (Opt.Is_Flag (Flag), "Should be a flag");
       Assert (not Opt.Is_Negatable (Flag), "Should not be negatable");
@@ -40,10 +42,11 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Negatable_Flag (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Flag : constant Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Enable colors", Default => True);
+      Flag : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Enable colors"), Default => True);
    begin
       Assert (Opt.Get_Short (Flag) = 'c', "Short name should be 'c'");
-      Assert (Opt.Get_Long (Flag) = "color", "Long name should be 'color'");
+      Assert (To_Latin_1 (Opt.Get_Long (Flag)) = "color", "Long name should be 'color'");
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Negatable, "Kind should be Flag_Negatable");
       Assert (Opt.Is_Flag (Flag), "Should be a flag");
       Assert (Opt.Is_Negatable (Flag), "Should be negatable");
@@ -55,7 +58,7 @@ package body Aclida_Command_Options_Tests is
       Flag : constant Opt.Extended_Option := Opt.Make_Version_Flag;
    begin
       Assert (Opt.Get_Short (Flag) = 'V', "Default short should be 'V'");
-      Assert (Opt.Get_Long (Flag) = "version", "Default long should be 'version'");
+      Assert (To_Latin_1 (Opt.Get_Long (Flag)) = "version", "Default long should be 'version'");
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Version, "Kind should be Flag_Version");
       Assert (Opt.Is_Global (Flag), "Version flag should be global");
    end Test_Make_Version_Flag;
@@ -65,17 +68,19 @@ package body Aclida_Command_Options_Tests is
       Flag : constant Opt.Extended_Option := Opt.Make_Help_Flag;
    begin
       Assert (Opt.Get_Short (Flag) = 'h', "Default short should be 'h'");
-      Assert (Opt.Get_Long (Flag) = "help", "Default long should be 'help'");
+      Assert (To_Latin_1 (Opt.Get_Long (Flag)) = "help", "Default long should be 'help'");
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Help, "Kind should be Flag_Help");
       Assert (Opt.Is_Global (Flag), "Help flag should be global");
    end Test_Make_Help_Flag;
 
    procedure Test_Make_Option (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Option ('o', "output", "Output file", Default => "out.txt");
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Option
+          ('o', To_String_Type ("output"), To_String_Type ("Output file"), Default => To_String_Type ("out.txt"));
    begin
       Assert (Opt.Get_Short (O) = 'o', "Short name should be 'o'");
-      Assert (Opt.Get_Long (O) = "output", "Long name should be 'output'");
+      Assert (To_Latin_1 (Opt.Get_Long (O)) = "output", "Long name should be 'output'");
       Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
       Assert (not Opt.Is_Flag (O), "Should not be a flag");
       Assert (Opt.Get_Default (O) = "out.txt", "Default should be 'out.txt'");
@@ -83,17 +88,19 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Long_Option (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Long_Option ("config-file", "Configuration file");
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Long_Option (To_String_Type ("config-file"), To_String_Type ("Configuration file"));
    begin
       Assert (Opt.Get_Short (O) = Opt.No_Short, "Should have no short name");
       Assert (not Opt.Has_Short (O), "Has_Short should be False");
-      Assert (Opt.Get_Long (O) = "config-file", "Long name should match");
+      Assert (To_Latin_1 (Opt.Get_Long (O)) = "config-file", "Long name should match");
       Assert (Opt.Has_Long (O), "Has_Long should be True");
    end Test_Make_Long_Option;
 
    procedure Test_Make_Multi_Option (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Multi_Option ('f', "file", "Input files");
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Input files"));
    begin
       Assert (Opt.Get_Kind (O) = Opt.Option_Multiple, "Kind should be Option_Multiple");
       Assert (Opt.Accepts_Multiple (O), "Should accept multiple values");
@@ -105,21 +112,21 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Add_Long_Alias (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose output");
+      O : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
    begin
-      Opt.Add_Long_Alias (O, "debug");
-      Opt.Add_Long_Alias (O, "trace");
+      Opt.Add_Long_Alias (O, To_String_Type ("debug"));
+      Opt.Add_Long_Alias (O, To_String_Type ("trace"));
 
       --  Verify aliases work for matching
-      Assert (Opt.Matches_Long (O, "verbose"), "Should match primary name");
-      Assert (Opt.Matches_Long (O, "debug"), "Should match first alias");
-      Assert (Opt.Matches_Long (O, "trace"), "Should match second alias");
-      Assert (not Opt.Matches_Long (O, "silent"), "Should not match unknown");
+      Assert (Opt.Matches_Long (O, To_String_Type ("verbose")), "Should match primary name");
+      Assert (Opt.Matches_Long (O, To_String_Type ("debug")), "Should match first alias");
+      Assert (Opt.Matches_Long (O, To_String_Type ("trace")), "Should match second alias");
+      Assert (not Opt.Matches_Long (O, To_String_Type ("silent")), "Should not match unknown");
    end Test_Add_Long_Alias;
 
    procedure Test_Add_Short_Alias (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose output");
+      O : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
    begin
       Opt.Add_Short_Alias (O, 'd');
 
@@ -130,24 +137,24 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Long_Alias (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Option ('o', "output", "Output file");
+      O : Opt.Extended_Option := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
    begin
-      Opt.Add_Long_Alias (O, "out");
-      Opt.Add_Long_Alias (O, "destination");
+      Opt.Add_Long_Alias (O, To_String_Type ("out"));
+      Opt.Add_Long_Alias (O, To_String_Type ("destination"));
 
-      Assert (Opt.Matches_Any (O, "output"), "Should match primary");
-      Assert (Opt.Matches_Any (O, "out"), "Should match 'out' alias");
-      Assert (Opt.Matches_Any (O, "destination"), "Should match 'destination' alias");
+      Assert (Opt.Matches_Any (O, To_String_Type ("output")), "Should match primary");
+      Assert (Opt.Matches_Any (O, To_String_Type ("out")), "Should match 'out' alias");
+      Assert (Opt.Matches_Any (O, To_String_Type ("destination")), "Should match 'destination' alias");
    end Test_Matches_Long_Alias;
 
    procedure Test_Matches_Short_Alias (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Flag ('h', "help", "Show help");
+      O : Opt.Extended_Option := Opt.Make_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help"));
    begin
       Opt.Add_Short_Alias (O, '?');
 
-      Assert (Opt.Matches_Any (O, "h"), "Should match 'h'");
-      Assert (Opt.Matches_Any (O, "?"), "Should match '?' alias");
+      Assert (Opt.Matches_Any (O, To_String_Type ("h")), "Should match 'h'");
+      Assert (Opt.Matches_Any (O, To_String_Type ("?")), "Should match '?' alias");
    end Test_Matches_Short_Alias;
 
    ---------------------------------------------------------------------------
@@ -156,7 +163,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Short (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose");
+      O : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
       Assert (Opt.Matches_Short (O, 'v'), "Should match 'v'");
       Assert (not Opt.Matches_Short (O, 'x'), "Should not match 'x'");
@@ -165,36 +172,38 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Long_Case_Insensitive (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose");
+      O : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
-      Assert (Opt.Matches_Long (O, "verbose"), "Should match lowercase");
-      Assert (Opt.Matches_Long (O, "VERBOSE"), "Should match uppercase");
-      Assert (Opt.Matches_Long (O, "Verbose"), "Should match mixed case");
-      Assert (not Opt.Matches_Long (O, "verb"), "Should not match partial");
+      Assert (Opt.Matches_Long (O, To_String_Type ("verbose")), "Should match lowercase");
+      Assert (Opt.Matches_Long (O, To_String_Type ("VERBOSE")), "Should match uppercase");
+      Assert (Opt.Matches_Long (O, To_String_Type ("Verbose")), "Should match mixed case");
+      Assert (not Opt.Matches_Long (O, To_String_Type ("verb")), "Should not match partial");
    end Test_Matches_Long_Case_Insensitive;
 
    procedure Test_Matches_Negated (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Neg : constant Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Colors");
-      Std : constant Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose");
+      Neg : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"));
+      Std : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
-      Assert (Opt.Matches_Negated (Neg, "no-color"), "Negatable should match 'no-color'");
-      Assert (Opt.Matches_Negated (Neg, "NO-COLOR"), "Should match case-insensitive");
-      Assert (not Opt.Matches_Negated (Neg, "color"), "Should not match non-negated form");
-      Assert (not Opt.Matches_Negated (Std, "no-verbose"), "Standard flag should not match negated form");
+      Assert (Opt.Matches_Negated (Neg, To_String_Type ("no-color")), "Negatable should match 'no-color'");
+      Assert (Opt.Matches_Negated (Neg, To_String_Type ("NO-COLOR")), "Should match case-insensitive");
+      Assert (not Opt.Matches_Negated (Neg, To_String_Type ("color")), "Should not match non-negated form");
+      Assert
+        (not Opt.Matches_Negated (Std, To_String_Type ("no-verbose")), "Standard flag should not match negated form");
    end Test_Matches_Negated;
 
    procedure Test_Matches_Any (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Colors");
+      O : Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"));
    begin
-      Opt.Add_Long_Alias (O, "colours");
+      Opt.Add_Long_Alias (O, To_String_Type ("colours"));
 
-      Assert (Opt.Matches_Any (O, "c"), "Should match short");
-      Assert (Opt.Matches_Any (O, "color"), "Should match long");
-      Assert (Opt.Matches_Any (O, "colours"), "Should match alias");
-      Assert (Opt.Matches_Any (O, "no-color"), "Should match negated");
-      Assert (Opt.Matches_Any (O, "no-colours"), "Should match negated alias");
+      Assert (Opt.Matches_Any (O, To_String_Type ("c")), "Should match short");
+      Assert (Opt.Matches_Any (O, To_String_Type ("color")), "Should match long");
+      Assert (Opt.Matches_Any (O, To_String_Type ("colours")), "Should match alias");
+      Assert (Opt.Matches_Any (O, To_String_Type ("no-color")), "Should match negated");
+      Assert (Opt.Matches_Any (O, To_String_Type ("no-colours")), "Should match negated alias");
    end Test_Matches_Any;
 
    ---------------------------------------------------------------------------
@@ -203,7 +212,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Standard_Flag_Value (T : in out Options_Test) is
       pragma Unreferenced (T);
-      F : Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose");
+      F : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
       Assert (not Opt.Get_Flag_Value (F), "Default should be False");
 
@@ -213,8 +222,10 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Default (T : in out Options_Test) is
       pragma Unreferenced (T);
-      F1 : constant Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Colors", Default => True);
-      F2 : constant Opt.Extended_Option := Opt.Make_Negatable_Flag ('n', "notify", "Notify", Default => False);
+      F1 : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => True);
+      F2 : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('n', To_String_Type ("notify"), To_String_Type ("Notify"), Default => False);
    begin
       Assert (Opt.Get_Flag_Value (F1), "Default True should return True");
       Assert (not Opt.Get_Flag_Value (F2), "Default False should return False");
@@ -222,7 +233,8 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Set (T : in out Options_Test) is
       pragma Unreferenced (T);
-      F : Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Colors", Default => False);
+      F : Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => False);
    begin
       Opt.Set_Present (F);  --  --color used
 
@@ -233,7 +245,8 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Negated (T : in out Options_Test) is
       pragma Unreferenced (T);
-      F : Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', "color", "Colors", Default => True);
+      F : Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => True);
    begin
       Opt.Set_Negated (F);  --  --no-color used
 
@@ -248,9 +261,9 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Single_Option_Value (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Option ('o', "output", "Output");
+      O : Opt.Extended_Option := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output"));
    begin
-      Opt.Add_Value (O, "myfile.txt");
+      Opt.Add_Value (O, To_String_Type ("myfile.txt"));
 
       Assert (Opt.Was_Provided (O), "Should be marked as provided");
       Assert (Opt.Value_Count (O) = 1, "Should have 1 value");
@@ -260,7 +273,9 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Option_Default_Value (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : constant Opt.Extended_Option := Opt.Make_Option ('o', "output", "Output", Default => "default.txt");
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Option
+          ('o', To_String_Type ("output"), To_String_Type ("Output"), Default => To_String_Type ("default.txt"));
    begin
       Assert (not Opt.Was_Provided (O), "Should not be provided yet");
       Assert (Opt.Value_Count (O) = 0, "Should have 0 values");
@@ -269,11 +284,11 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Multiple_Option_Values (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', "file", "Files");
+      O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
-      Opt.Add_Value (O, "file1.txt");
-      Opt.Add_Value (O, "file2.txt");
-      Opt.Add_Value (O, "file3.txt");
+      Opt.Add_Value (O, To_String_Type ("file1.txt"));
+      Opt.Add_Value (O, To_String_Type ("file2.txt"));
+      Opt.Add_Value (O, To_String_Type ("file3.txt"));
 
       Assert (Opt.Value_Count (O) = 3, "Should have 3 values");
       Assert (Opt.Get_Value (O) = "file1.txt", "First value via Get_Value");
@@ -284,10 +299,10 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Clear_State (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', "file", "Files");
+      O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
-      Opt.Add_Value (O, "file1.txt");
-      Opt.Add_Value (O, "file2.txt");
+      Opt.Add_Value (O, To_String_Type ("file1.txt"));
+      Opt.Add_Value (O, To_String_Type ("file2.txt"));
 
       Opt.Clear_State (O);
 
@@ -302,10 +317,11 @@ package body Aclida_Command_Options_Tests is
    procedure Test_Option_Visibility (T : in out Options_Test) is
       pragma Unreferenced (T);
       Visible_Opt  : constant Opt.Extended_Option :=
-        Opt.Make_Flag ('v', "verbose", "Verbose", Visibility => Opt.Visible);
-      Hidden_Opt   : constant Opt.Extended_Option := Opt.Make_Flag ('d', "debug", "Debug", Visibility => Opt.Hidden);
+        Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Visibility => Opt.Visible);
+      Hidden_Opt   : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Visibility => Opt.Hidden);
       Internal_Opt : constant Opt.Extended_Option :=
-        Opt.Make_Flag ('i', "internal", "Internal", Visibility => Opt.Internal);
+        Opt.Make_Flag ('i', To_String_Type ("internal"), To_String_Type ("Internal"), Visibility => Opt.Internal);
    begin
       Assert (not Opt.Is_Hidden (Visible_Opt), "Visible should not be hidden");
       Assert (Opt.Is_Hidden (Hidden_Opt), "Hidden should be hidden");
@@ -314,8 +330,10 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Option_Scope (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Local_Opt  : constant Opt.Extended_Option := Opt.Make_Flag ('l', "local", "Local", Scope => Opt.Scope_Local);
-      Global_Opt : constant Opt.Extended_Option := Opt.Make_Flag ('g', "global", "Global", Scope => Opt.Scope_Global);
+      Local_Opt  : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('l', To_String_Type ("local"), To_String_Type ("Local"), Scope => Opt.Scope_Local);
+      Global_Opt : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('g', To_String_Type ("global"), To_String_Type ("Global"), Scope => Opt.Scope_Global);
    begin
       Assert (not Opt.Is_Global (Local_Opt), "Local should not be global");
       Assert (Opt.Is_Global (Global_Opt), "Global should be global");
@@ -323,11 +341,11 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Deprecated_Option (T : in out Options_Test) is
       pragma Unreferenced (T);
-      O : Opt.Extended_Option := Opt.Make_Flag ('o', "old", "Old option");
+      O : Opt.Extended_Option := Opt.Make_Flag ('o', To_String_Type ("old"), To_String_Type ("Old option"));
    begin
       Assert (not Opt.Is_Deprecated (O), "Should not be deprecated initially");
 
-      Opt.Set_Deprecated (O, "Use --new instead");
+      Opt.Set_Deprecated (O, To_String_Type ("Use --new instead"));
 
       Assert (Opt.Is_Deprecated (O), "Should be deprecated after Set_Deprecated");
    end Test_Deprecated_Option;
@@ -340,9 +358,12 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', "verbose", "Verbose"));
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('q', "quiet", "Quiet"));
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Option ('o', "output", "Output"));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose")));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet")));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output")));
 
       Assert (Opt.Find_By_Short (Opts, 'v') = 1, "Should find 'v' at index 1");
       Assert (Opt.Find_By_Short (Opts, 'q') = 2, "Should find 'q' at index 2");
@@ -354,25 +375,27 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', "verbose", "Verbose"));
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('q', "quiet", "Quiet"));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose")));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet")));
 
-      Assert (Opt.Find_By_Long (Opts, "verbose") = 1, "Should find 'verbose'");
-      Assert (Opt.Find_By_Long (Opts, "QUIET") = 2, "Should find 'QUIET' (case-insensitive)");
-      Assert (Opt.Find_By_Long (Opts, "unknown") = 0, "Should not find 'unknown'");
+      Assert (Opt.Find_By_Long (Opts, To_String_Type ("verbose")) = 1, "Should find 'verbose'");
+      Assert (Opt.Find_By_Long (Opts, To_String_Type ("QUIET")) = 2, "Should find 'QUIET' (case-insensitive)");
+      Assert (Opt.Find_By_Long (Opts, To_String_Type ("unknown")) = 0, "Should not find 'unknown'");
    end Test_Find_By_Long;
 
    procedure Test_Find_By_Name (T : in out Options_Test) is
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
-      O    : Opt.Extended_Option := Opt.Make_Flag ('v', "verbose", "Verbose");
+      O    : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
-      Opt.Add_Long_Alias (O, "debug");
+      Opt.Add_Long_Alias (O, To_String_Type ("debug"));
       Opt.Extended_Option_Vectors.Append (Opts, O);
 
-      Assert (Opt.Find_By_Name (Opts, "v") = 1, "Should find by short");
-      Assert (Opt.Find_By_Name (Opts, "verbose") = 1, "Should find by long");
-      Assert (Opt.Find_By_Name (Opts, "debug") = 1, "Should find by alias");
+      Assert (Opt.Find_By_Name (Opts, To_String_Type ("v")) = 1, "Should find by short");
+      Assert (Opt.Find_By_Name (Opts, To_String_Type ("verbose")) = 1, "Should find by long");
+      Assert (Opt.Find_By_Name (Opts, To_String_Type ("debug")) = 1, "Should find by alias");
    end Test_Find_By_Name;
 
    procedure Test_Get_Global_Options (T : in out Options_Test) is
@@ -380,10 +403,12 @@ package body Aclida_Command_Options_Tests is
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', "verbose", "Verbose", Scope => Opt.Scope_Local));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Scope => Opt.Scope_Local));
       Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Version_Flag);
       Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Help_Flag);
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('q', "quiet", "Quiet", Scope => Opt.Scope_Local));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet"), Scope => Opt.Scope_Local));
 
       Globals := Opt.Get_Global_Options (Opts);
 
@@ -395,9 +420,12 @@ package body Aclida_Command_Options_Tests is
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Visible : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', "verbose", "Verbose", Visibility => Opt.Visible));
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('d', "debug", "Debug", Visibility => Opt.Hidden));
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('i', "internal", "Int", Visibility => Opt.Internal));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Visibility => Opt.Visible));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Visibility => Opt.Hidden));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('i', To_String_Type ("internal"), To_String_Type ("Int"), Visibility => Opt.Internal));
 
       Visible := Opt.Get_Visible_Options (Opts);
 
@@ -413,33 +441,34 @@ package body Aclida_Command_Options_Tests is
       Opts   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Result : Opt.Option_Lookup_Result;
    begin
-      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', "verbose", "Verbose"));
+      Opt.Extended_Option_Vectors.Append
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose")));
 
-      Result := Opt.Get_Local_Option (Opts, "verbose");
+      Result := Opt.Get_Local_Option (Opts, To_String_Type ("verbose"));
 
       Assert (Opt.Has_Option (Result), "Should find 'verbose'");
-      Assert (Opt.Get_Long (Result.Option) = "verbose", "Found option should be 'verbose'");
+      Assert (To_Latin_1 (Opt.Get_Long (Result.Option)) = "verbose", "Found option should be 'verbose'");
 
-      Result := Opt.Get_Local_Option (Opts, "unknown");
+      Result := Opt.Get_Local_Option (Opts, To_String_Type ("unknown"));
       Assert (not Opt.Has_Option (Result), "Should not find 'unknown'");
    end Test_Get_Local_Option;
 
    procedure Test_Get_Option_Chain (T : in out Options_Test) is
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
       Root_Id  : Cmd.Command_Id;
       Opts     : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
-      O        : Opt.Extended_Option := Opt.Make_Multi_Option ('f', "file", "Files");
+      O        : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
       Chain    : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
       Cmd.Add_Command (Registry, Root, Root_Id);
 
-      Opt.Add_Value (O, "file1.txt");
-      Opt.Add_Value (O, "file2.txt");
+      Opt.Add_Value (O, To_String_Type ("file1.txt"));
+      Opt.Add_Value (O, To_String_Type ("file2.txt"));
       Opt.Extended_Option_Vectors.Append (Opts, O);
 
-      Chain := Opt.Get_Option_Chain (Registry, Root_Id, "file", Opts);
+      Chain := Opt.Get_Option_Chain (Registry, Root_Id, To_String_Type ("file"), Opts);
 
       Assert (Natural (Opt.Value_Vectors.Length (Chain)) = 2, "Chain should have 2 values");
    end Test_Get_Option_Chain;
@@ -450,7 +479,8 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_To_Basic_Option (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Ext   : constant Opt.Extended_Option := Opt.Make_Option ('o', "output", "Output file");
+      Ext   : constant Opt.Extended_Option :=
+        Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
       Basic : Par.Option_Def;
    begin
       Basic := Opt.To_Basic_Option (Ext);
@@ -464,8 +494,10 @@ package body Aclida_Command_Options_Tests is
       Ext_Opts   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Basic_Opts : Par.Option_Vector (Par.Max_Options);
    begin
-      Opt.Extended_Option_Vectors.Append (Ext_Opts, Opt.Make_Flag ('v', "verbose", "Verbose"));
-      Opt.Extended_Option_Vectors.Append (Ext_Opts, Opt.Make_Option ('o', "output", "Output"));
+      Opt.Extended_Option_Vectors.Append
+        (Ext_Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose")));
+      Opt.Extended_Option_Vectors.Append
+        (Ext_Opts, Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output")));
 
       Basic_Opts := Opt.To_Basic_Options (Ext_Opts);
 

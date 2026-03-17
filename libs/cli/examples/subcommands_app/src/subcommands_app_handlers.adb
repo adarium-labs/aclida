@@ -96,7 +96,8 @@ package body Subcommands_App_Handlers is
    end Handle_Set;
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
-      Show_All : constant Boolean := Ctx.Get_Flag (Context, "all");
+      Show_All : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       IO.Put_Line ("=== Configuration ===");
       IO.New_Line;

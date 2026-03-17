@@ -12,10 +12,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
+with String_Types;
 
 package Subcommands_App_Handlers is
 
    package Ctx renames Aclida.CLI.Context;
+   use String_Types;
 
    --  Handler for "get <key>"
    procedure Handle_Get (Context : in out Ctx.Execution_Context);

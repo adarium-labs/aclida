@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+with String_Types; use String_Types;
+
 package body Aclida.CLI.Arity is
 
    ---------------------------------------------------------------------------
@@ -22,9 +24,10 @@ package body Aclida.CLI.Arity is
       end if;
    end Natural_Image;
 
+   --  Internal helper: build an Arity_Result from a plain String message
    function Make_Error (Message : String) return Arity_Result is
    begin
-      return (Is_Valid => False, Error_Message => To_Unbounded_String (Message));
+      return (Is_Valid => False, Error_Message => To_String_Type (Message));
    end Make_Error;
 
    ---------------------------------------------------------------------------
@@ -161,7 +164,6 @@ package body Aclida.CLI.Arity is
             return Make_Error ("accepts at most 1 value, got " & Natural_Image (Value_Count));
 
          when Zero_Or_More =>
-            --  This case never triggers (always valid)
             return Valid_Arity;
 
          when One_Or_More =>
@@ -271,7 +273,7 @@ package body Aclida.CLI.Arity is
       if Result.Is_Valid then
          return Validation_Success;
       else
-         return Validation_Failure (To_String (Result.Error_Message));
+         return Validation_Failure (Result.Error_Message);
       end if;
    end To_Validation_Result;
 
@@ -279,7 +281,7 @@ package body Aclida.CLI.Arity is
       use Aclida.CLI.Validation;
    begin
       if not Result.Is_Valid then
-         Add_Error (Aggregate, To_String (Result.Error_Message));
+         Add_Error (Aggregate, Result.Error_Message);
       end if;
    end Add_Arity_Result;
 
@@ -287,16 +289,16 @@ package body Aclida.CLI.Arity is
    --  Delimiter Functions
    ---------------------------------------------------------------------------
 
-   function Custom_Delimiter (Char : Character) return Delimiter_Spec is
+   function Custom_Delimiter (Char : Character_Type) return Delimiter_Spec is
    begin
       return (Kind => Custom, Char => Char);
    end Custom_Delimiter;
 
-   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character is
+   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character_Type is
    begin
       case Spec.Kind is
          when No_Delimiter =>
-            return ASCII.NUL;
+            return Character_Type'Val (0);
 
          when Comma =>
             return ',';
@@ -319,60 +321,50 @@ package body Aclida.CLI.Arity is
    --  Delimiter Parsing Implementation
    ---------------------------------------------------------------------------
 
-   function Split_By_Char (Input : String; Delimiter : Character) return Value_List is
-      Result : Value_List;
-      Start  : Positive := Input'First;
-      Pos    : Natural;
+   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List is
+      Result    : Value_List;
+      Input_Len : constant Natural := Length (Input);
+      Seg_Start : Positive := 1;
+      Pos       : Positive;
    begin
-      --  Handle empty input
-      if Input'Length = 0 then
+      if Input_Len = 0 then
          return Empty_Value_List;
       end if;
 
-      --  Scan for delimiter occurrences
-      Pos := Input'First;
-      while Pos <= Input'Last loop
-         if Input (Pos) = Delimiter then
-            --  Found delimiter, add segment before it
-            if Pos > Start then
-               Append (Result, Input (Start .. Pos - 1));
+      Pos := 1;
+      while Pos <= Input_Len loop
+         if Element (Input, Pos) = Delimiter then
+            if Pos > Seg_Start then
+               Append (Result, Slice (Input, Seg_Start, Pos - 1));
             else
-               --  Empty segment (consecutive delimiters or leading delimiter)
-               Append (Result, "");
+               Append (Result, Empty_String);
             end if;
-            Start := Pos + 1;
+            Seg_Start := Pos + 1;
          end if;
          Pos := Pos + 1;
       end loop;
 
       --  Add final segment
-      if Start <= Input'Last then
-         Append (Result, Input (Start .. Input'Last));
-      elsif Start = Input'Last + 1 and then Input (Input'Last) = Delimiter then
-         --  Trailing delimiter produces empty segment
-         Append (Result, "");
+      if Seg_Start <= Input_Len then
+         Append (Result, Slice (Input, Seg_Start, Input_Len));
+      elsif Seg_Start = Input_Len + 1 and then Element (Input, Input_Len) = Delimiter then
+         Append (Result, Empty_String);
       end if;
 
       return Result;
    end Split_By_Char;
 
-   function Split_By_Delimiter (Input : String; Spec : Delimiter_Spec) return Value_List is
+   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List is
       Result : Value_List;
    begin
       if Spec.Kind = No_Delimiter then
-         --  No splitting, return input as single value
-         if Input'Length > 0 then
+         if Length (Input) > 0 then
             Append (Result, Input);
          end if;
          return Result;
       end if;
 
       return Split_By_Char (Input, Get_Delimiter_Char (Spec));
-   end Split_By_Delimiter;
-
-   function Split_By_Delimiter (Input : Unbounded_String; Spec : Delimiter_Spec) return Value_List is
-   begin
-      return Split_By_Delimiter (To_String (Input), Spec);
    end Split_By_Delimiter;
 
    ---------------------------------------------------------------------------
@@ -389,20 +381,15 @@ package body Aclida.CLI.Arity is
       return List.Count = 0;
    end Is_Empty;
 
-   function Get_Value (List : Value_List; Index : Positive) return Unbounded_String is
+   function Get_Value (List : Value_List; Index : Positive) return String_Type is
    begin
       return List.Values (Index);
    end Get_Value;
 
-   procedure Append (List : in out Value_List; Value : Unbounded_String) is
+   procedure Append (List : in out Value_List; Value : String_Type) is
    begin
       List.Count := List.Count + 1;
       List.Values (List.Count) := Value;
-   end Append;
-
-   procedure Append (List : in out Value_List; Value : String) is
-   begin
-      Append (List, To_Unbounded_String (Value));
    end Append;
 
    function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result is
@@ -415,7 +402,7 @@ package body Aclida.CLI.Arity is
    ---------------------------------------------------------------------------
 
    function Parse_And_Validate
-     (Input : String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result is
+     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result is
    begin
       Values := Split_By_Delimiter (Input, Delim);
       return Validate_Value_List (Values, Arity_Spec);

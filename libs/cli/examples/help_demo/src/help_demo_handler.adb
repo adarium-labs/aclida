@@ -41,28 +41,34 @@ package body Help_Demo_Handler is
    begin
       --  Add comprehensive examples
       Hlp.Add_Example
-        (Help_Data, "Basic file processing", "help_demo --input data.txt");
+        (Help_Data,
+         To_String_Type ("Basic file processing"),
+         To_String_Type ("help_demo --input data.txt"));
 
       Hlp.Add_Example
         (Help_Data,
-         "Process with output file",
-         "help_demo -i input.txt -o output.txt");
+         To_String_Type ("Process with output file"),
+         To_String_Type ("help_demo -i input.txt -o output.txt"));
 
       Hlp.Add_Example
         (Help_Data,
-         "Verbose processing",
-         "help_demo --input data.txt --verbose");
+         To_String_Type ("Verbose processing"),
+         To_String_Type ("help_demo --input data.txt --verbose"));
 
       Hlp.Add_Example
-        (Help_Data, "Get markdown help", "help_demo --format=markdown");
+        (Help_Data,
+         To_String_Type ("Get markdown help"),
+         To_String_Type ("help_demo --format=markdown"));
 
       Hlp.Add_Example
-        (Help_Data, "Get man page help", "help_demo --format=man");
+        (Help_Data,
+         To_String_Type ("Get man page help"),
+         To_String_Type ("help_demo --format=man"));
 
       --  Add see also references
-      Hlp.Add_See_Also (Help_Data, "flags_demo");
-      Hlp.Add_See_Also (Help_Data, "options_demo");
-      Hlp.Add_See_Also (Help_Data, "validation_app");
+      Hlp.Add_See_Also (Help_Data, To_String_Type ("flags_demo"));
+      Hlp.Add_See_Also (Help_Data, To_String_Type ("options_demo"));
+      Hlp.Add_See_Also (Help_Data, To_String_Type ("validation_app"));
 
       --  Generate and return help
       return
@@ -77,11 +83,16 @@ package body Help_Demo_Handler is
    procedure Handle_Demo (Context : in out Ctx.Execution_Context) is
       --  Get option values from context
       Format_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "format", "");
-      Input_Str  : constant String := Ctx.Get_Option_Or (Context, "input", "");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("format"), To_String_Type (""));
+      Input_Str  : constant String :=
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("input"), To_String_Type (""));
       Output_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "output", "");
-      Verbose    : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("output"), To_String_Type (""));
+      Verbose    : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       -------------------------------------------------------------------------
       --  If --format is provided without --input, show custom formatted help

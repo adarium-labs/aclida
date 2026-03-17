@@ -39,7 +39,7 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Arguments is
 
@@ -212,7 +212,7 @@ package Aclida.CLI.Arguments is
    --  Creates a new named option.
    function New_Option
      (Long_Name           : String_Type;
-      Short_Name          : Character := Character'Val (0);
+      Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -232,7 +232,7 @@ package Aclida.CLI.Arguments is
    --  Creates a new boolean flag.
    function New_Flag
      (Long_Name           : String_Type;
-      Short_Name          : Character := Character'Val (0);
+      Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -280,7 +280,7 @@ package Aclida.CLI.Arguments is
    function Get_Short_Name (Argument_Instance : Argument_Access) return Character;
 
    --  Sets the short name for Options (class-wide for derived types).
-   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character);
+   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type);
 
    --  Convenience overloads for Flag_Access
    function Get_Long_Name (Flag_Instance : Flag_Access) return String_Type
@@ -385,7 +385,7 @@ private
 
    type Option is new Argument with record
       --  Short option name (e.g., 'v' for -v)
-      Short_Name : Character := Character'Val (0);
+      Short_Name : Character_Type := Character'Val (0);
    end record;
 
    ---------------------------------------------------------------------------
@@ -394,7 +394,7 @@ private
 
    type Flag is new Abstract_Argument with record
       --  Short flag name (e.g., 'v' for -v)
-      Short_Name : Character := Character'Val (0);
+      Short_Name : Character_Type := Character'Val (0);
 
       --  Whether the flag was explicitly set
       Set : Boolean := False;

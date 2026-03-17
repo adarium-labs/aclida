@@ -8,11 +8,11 @@
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
+with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
-with Aclida.Standard_String_Operations;
 
 package body Aclida_Command_Tests is
 
@@ -47,32 +47,32 @@ package body Aclida_Command_Tests is
       Start_Cmd, Stop_Cmd, Show_Cmd             : Cmd.Command;
    begin
       --  Create root command
-      Root_Cmd := Cmd.Make_Root_Command ("myapp", "My Application");
+      Root_Cmd := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My Application"));
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
 
       --  Create serve subcommand
-      Serve_Cmd := Cmd.Make_Command ("serve", "Server commands");
+      Serve_Cmd := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Server commands"));
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       --  Create start under serve
-      Start_Cmd := Cmd.Make_Command ("start", "Start the server");
+      Start_Cmd := Cmd.Make_Command (To_String_Type ("start"), To_String_Type ("Start the server"));
       Cmd.Add_Subcommand (Registry, Serve_Id, Start_Cmd, Start_Id);
 
       --  Create stop under serve
-      Stop_Cmd := Cmd.Make_Command ("stop", "Stop the server");
+      Stop_Cmd := Cmd.Make_Command (To_String_Type ("stop"), To_String_Type ("Stop the server"));
       Cmd.Add_Subcommand (Registry, Serve_Id, Stop_Cmd, Stop_Id);
 
       --  Create config subcommand
-      Config_Cmd := Cmd.Make_Command ("config", "Configuration commands");
+      Config_Cmd := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Configuration commands"));
       Cmd.Add_Subcommand (Registry, Root_Id, Config_Cmd, Config_Id);
 
       --  Create show under config
-      Show_Cmd := Cmd.Make_Command ("show", "Show configuration");
+      Show_Cmd := Cmd.Make_Command (To_String_Type ("show"), To_String_Type ("Show configuration"));
       Cmd.Add_Subcommand (Registry, Config_Id, Show_Cmd, Show_Id);
 
       --  Create list with alias
-      List_Cmd := Cmd.Make_Command ("list", "List items");
-      Cmd.Add_Alias (List_Cmd, "ls");
+      List_Cmd := Cmd.Make_Command (To_String_Type ("list"), To_String_Type ("List items"));
+      Cmd.Add_Alias (List_Cmd, To_String_Type ("ls"));
       Cmd.Add_Subcommand (Registry, Root_Id, List_Cmd, List_Id);
 
       return Registry;
@@ -80,7 +80,7 @@ package body Aclida_Command_Tests is
 
    --  Parse a string and return the parse tree
    function Parse_String (Input : String) return AST.Parse_Tree is
-      Result : constant Par.Parse_Result := Par.Parse_String (Input);
+      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type (Input));
    begin
       Assert (Par.Is_Success (Result), "Parsing should succeed for: " & Input);
       return Result.Tree;
@@ -92,7 +92,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Make_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Command ("test", "A test command");
+      C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("A test command"));
    begin
       Assert (Cmd.Get_Name (C) = "test", "Name should be 'test'");
       Assert (Cmd.Get_Description (C) = "A test command", "Description should match");
@@ -103,7 +103,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Make_Root_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "My App");
+      C : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
    begin
       Assert (Cmd.Get_Name (C) = "myapp", "Name should be 'myapp'");
       Assert (Cmd.Is_Root_Command (C), "Should be root command");
@@ -111,7 +111,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Command_Accessors (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Command ("example", "Example description");
+      C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("example"), To_String_Type ("Example description"));
    begin
       Assert (Cmd.Get_Name (C) = "example", "Name accessor should work");
       Assert (Cmd.Get_Description (C) = "Example description", "Description accessor should work");
@@ -125,10 +125,10 @@ package body Aclida_Command_Tests is
 
    procedure Test_Command_Aliases (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("remove", "Remove items");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove items"));
    begin
-      Cmd.Add_Alias (C, "rm");
-      Cmd.Add_Alias (C, "delete");
+      Cmd.Add_Alias (C, To_String_Type ("rm"));
+      Cmd.Add_Alias (C, To_String_Type ("delete"));
 
       Assert (Cmd.Alias_Count (C) = 2, "Should have 2 aliases");
       Assert (Cmd.Get_Alias (C, 1) = "rm", "First alias should be 'rm'");
@@ -137,28 +137,28 @@ package body Aclida_Command_Tests is
 
    procedure Test_Matches_Name_With_Aliases (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("remove", "Remove items");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove items"));
    begin
-      Cmd.Add_Alias (C, "rm");
-      Cmd.Add_Alias (C, "delete");
+      Cmd.Add_Alias (C, To_String_Type ("rm"));
+      Cmd.Add_Alias (C, To_String_Type ("delete"));
 
-      Assert (Cmd.Matches_Name (C, "remove"), "Should match primary name");
-      Assert (Cmd.Matches_Name (C, "rm"), "Should match first alias");
-      Assert (Cmd.Matches_Name (C, "delete"), "Should match second alias");
-      Assert (not Cmd.Matches_Name (C, "del"), "Should not match partial alias");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("remove")), "Should match primary name");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("rm")), "Should match first alias");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("delete")), "Should match second alias");
+      Assert (not Cmd.Matches_Name (C, To_String_Type ("del")), "Should not match partial alias");
    end Test_Matches_Name_With_Aliases;
 
    procedure Test_Case_Insensitive_Matching (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("Remove", "Remove items");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("Remove"), To_String_Type ("Remove items"));
    begin
-      Cmd.Add_Alias (C, "RM");
+      Cmd.Add_Alias (C, To_String_Type ("RM"));
 
-      Assert (Cmd.Matches_Name (C, "remove"), "Should match lowercase");
-      Assert (Cmd.Matches_Name (C, "REMOVE"), "Should match uppercase");
-      Assert (Cmd.Matches_Name (C, "ReMoVe"), "Should match mixed case");
-      Assert (Cmd.Matches_Name (C, "rm"), "Should match alias lowercase");
-      Assert (Cmd.Matches_Name (C, "Rm"), "Should match alias mixed case");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("remove")), "Should match lowercase");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("REMOVE")), "Should match uppercase");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("ReMoVe")), "Should match mixed case");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("rm")), "Should match alias lowercase");
+      Assert (Cmd.Matches_Name (C, To_String_Type ("Rm")), "Should match alias mixed case");
    end Test_Case_Insensitive_Matching;
 
    ---------------------------------------------------------------------------
@@ -177,7 +177,7 @@ package body Aclida_Command_Tests is
    procedure Test_Add_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
       R  : Cmd.Command_Registry := Cmd.Create_Registry;
-      C  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "Test app");
+      C  : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test app"));
       Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, C, Id);
@@ -190,7 +190,7 @@ package body Aclida_Command_Tests is
    procedure Test_Get_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
       R         : Cmd.Command_Registry := Cmd.Create_Registry;
-      C         : constant Cmd.Command := Cmd.Make_Root_Command ("myapp", "My App");
+      C         : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
       Id        : Cmd.Command_Id;
       Retrieved : Cmd.Command;
    begin
@@ -204,8 +204,8 @@ package body Aclida_Command_Tests is
    procedure Test_Root_Command_Detection (T : in out Command_Test) is
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Sub             : Cmd.Command := Cmd.Make_Command ("sub", "Subcommand");
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Sub             : Cmd.Command := Cmd.Make_Command (To_String_Type ("sub"), To_String_Type ("Subcommand"));
       Root_Id, Sub_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -223,8 +223,8 @@ package body Aclida_Command_Tests is
    procedure Test_Add_Subcommand (T : in out Command_Test) is
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root            : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Sub             : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Sub             : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
       Root_Id, Sub_Id : Cmd.Command_Id;
       Root_After      : Cmd.Command;
    begin
@@ -240,9 +240,10 @@ package body Aclida_Command_Tests is
    procedure Test_Nested_Subcommands_2_Levels (T : in out Command_Test) is
       pragma Unreferenced (T);
       R                     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root                  : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Level1                : Cmd.Command := Cmd.Make_Command ("config", "Config");
-      Level2                : Cmd.Command := Cmd.Make_Command ("show", "Show");
+      Root                  : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Level1                : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      Level2                : Cmd.Command := Cmd.Make_Command (To_String_Type ("show"), To_String_Type ("Show"));
       Root_Id, L1_Id, L2_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -258,10 +259,13 @@ package body Aclida_Command_Tests is
    procedure Test_Nested_Subcommands_3_Levels (T : in out Command_Test) is
       pragma Unreferenced (T);
       R                            : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root                         : constant Cmd.Command := Cmd.Make_Root_Command ("kubectl", "Kubectl");
-      L1                           : Cmd.Command := Cmd.Make_Command ("config", "Config");
-      L2                           : Cmd.Command := Cmd.Make_Command ("view", "View");
-      L3                           : Cmd.Command := Cmd.Make_Command ("raw", "Raw output");
+      Root                         : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("kubectl"), To_String_Type ("Kubectl"));
+      L1                           : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      L2                           : Cmd.Command := Cmd.Make_Command (To_String_Type ("view"), To_String_Type ("View"));
+      L3                           : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("raw"), To_String_Type ("Raw output"));
       Root_Id, L1_Id, L2_Id, L3_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -309,7 +313,7 @@ package body Aclida_Command_Tests is
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
       Found   : Cmd.Command_Id_Extended;
    begin
-      Found := Cmd.Find_Subcommand (R, Root_Id, "serve");
+      Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("serve"));
       Assert (Found /= Cmd.No_Command, "Should find 'serve' subcommand");
 
       declare
@@ -326,7 +330,7 @@ package body Aclida_Command_Tests is
       Found   : Cmd.Command_Id_Extended;
    begin
       --  "list" has alias "ls"
-      Found := Cmd.Find_Subcommand (R, Root_Id, "ls");
+      Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("ls"));
       Assert (Found /= Cmd.No_Command, "Should find 'list' via alias 'ls'");
 
       declare
@@ -342,7 +346,7 @@ package body Aclida_Command_Tests is
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
       Found   : Cmd.Command_Id_Extended;
    begin
-      Found := Cmd.Find_Subcommand (R, Root_Id, "unknown");
+      Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("unknown"));
       Assert (Found = Cmd.No_Command, "Should not find unknown subcommand");
    end Test_Find_Unknown_Subcommand;
 
@@ -353,11 +357,11 @@ package body Aclida_Command_Tests is
    begin
       --  Find serve -> start and check parent chain
       declare
-         Serve_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (R, Root_Id, "serve");
+         Serve_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("serve"));
          Start_Id : Cmd.Command_Id_Extended;
       begin
          Assert (Serve_Id /= Cmd.No_Command, "Should find serve");
-         Start_Id := Cmd.Find_Subcommand (R, Cmd.Command_Id (Serve_Id), "start");
+         Start_Id := Cmd.Find_Subcommand (R, Cmd.Command_Id (Serve_Id), To_String_Type ("start"));
          Assert (Start_Id /= Cmd.No_Command, "Should find start");
 
          --  Check parent chain
@@ -393,7 +397,7 @@ package body Aclida_Command_Tests is
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -415,8 +419,8 @@ package body Aclida_Command_Tests is
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("start"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -438,8 +442,8 @@ package body Aclida_Command_Tests is
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result : Cmd.Resolution_Result;
    begin
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("unknown"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("unknown"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -456,9 +460,9 @@ package body Aclida_Command_Tests is
       Result : Cmd.Resolution_Result;
    begin
       --  "serve start file.txt" - file.txt is not a command
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("start"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("start"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -474,8 +478,8 @@ package body Aclida_Command_Tests is
       Result : Cmd.Resolution_Result;
    begin
       --  Explicit root: "myapp serve"
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("myapp"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("myapp"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args, Implicit_Root => False);
 
@@ -520,7 +524,7 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       R    : Cmd.Command_Registry := Cmd.Create_Registry;
       --  Add a non-root command
-      C    : constant Cmd.Command := Cmd.Make_Command ("orphan", "Orphan cmd");
+      C    : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("orphan"), To_String_Type ("Orphan cmd"));
       Id   : Cmd.Command_Id;
       Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
    begin
@@ -540,8 +544,9 @@ package body Aclida_Command_Tests is
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test) is
       pragma Unreferenced (T);
       R                 : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root              : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-      Child             : Cmd.Command := Cmd.Make_Command ("child", "Child");
+      Root              : constant Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Child             : Cmd.Command := Cmd.Make_Command (To_String_Type ("child"), To_String_Type ("Child"));
       Root_Id, Child_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, Root, Root_Id);
@@ -564,8 +569,8 @@ package body Aclida_Command_Tests is
 
    procedure Test_Default_Mode_Is_Normal (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C    : constant Cmd.Command := Cmd.Make_Command ("test", "Test");
-      Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
+      C    : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
+      Root : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
    begin
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal, "Default mode should be Normal");
       Assert (Cmd.Get_Mode (Root) = Cmd.Mode_Normal, "Root default mode should be Normal");
@@ -575,7 +580,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Make_Direct_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
+      C : constant Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate"));
    begin
       Assert (Cmd.Get_Name (C) = "cat", "Name should be 'cat'");
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Direct, "Mode should be Direct");
@@ -585,7 +590,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Make_Hybrid_Command (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+      C : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
       Assert (Cmd.Get_Name (C) = "git", "Name should be 'git'");
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Hybrid, "Mode should be Hybrid");
@@ -595,7 +600,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Set_Mode (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
       --  Default is Normal
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Normal, "Initial mode should be Normal");
@@ -615,7 +620,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Set_Direct_Mode (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
       Cmd.Set_Direct_Mode (C);
       Assert (Cmd.Is_Direct_Mode (C), "Should be in direct mode");
@@ -624,7 +629,7 @@ package body Aclida_Command_Tests is
 
    procedure Test_Set_Hybrid_Mode (T : in out Command_Test) is
       pragma Unreferenced (T);
-      C : Cmd.Command := Cmd.Make_Command ("test", "Test");
+      C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
       Cmd.Set_Hybrid_Mode (C);
       Assert (Cmd.Is_Hybrid_Mode (C), "Should be in hybrid mode");
@@ -638,7 +643,8 @@ package body Aclida_Command_Tests is
    procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
       pragma Unreferenced (T);
       R       : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root    : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate");
+      Root    : constant Cmd.Command :=
+        Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate"));
       Root_Id : Cmd.Command_Id;
       Args    : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result  : Cmd.Resolution_Result;
@@ -652,8 +658,8 @@ package body Aclida_Command_Tests is
       end;
 
       --  Add arguments that look like they could be subcommands
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file1.txt"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file2.txt"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("file1.txt"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("file2.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -672,8 +678,8 @@ package body Aclida_Command_Tests is
    begin
       --  Create a direct mode root command WITH subcommands defined
       declare
-         Root : Cmd.Command := Cmd.Make_Direct_Command ("app", "App");
-         Sub  : Cmd.Command := Cmd.Make_Command ("serve", "Serve");
+         Root : Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("app"), To_String_Type ("App"));
+         Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
       begin
          Root.Is_Root := True;
          Cmd.Add_Command (R, Root, Root_Id);
@@ -681,7 +687,7 @@ package body Aclida_Command_Tests is
       end;
 
       --  Try to resolve "serve" - should NOT be matched as subcommand
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("serve"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -700,9 +706,9 @@ package body Aclida_Command_Tests is
    begin
       --  Create: app (normal) -> compile (direct) -> (ignored subcommands)
       declare
-         Root    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-         Compile : Cmd.Command := Cmd.Make_Direct_Command ("compile", "Compile");
-         Output  : Cmd.Command := Cmd.Make_Command ("output", "Output dir");
+         Root    : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+         Compile : Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("compile"), To_String_Type ("Compile"));
+         Output  : Cmd.Command := Cmd.Make_Command (To_String_Type ("output"), To_String_Type ("Output dir"));
       begin
          Cmd.Add_Command (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Compile, Sub1_Id);
@@ -710,9 +716,9 @@ package body Aclida_Command_Tests is
       end;
 
       --  "compile output main.adb" - "output" should be arg, not subcommand
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("compile"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("output"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("main.adb"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("compile"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("output"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("main.adb"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -735,8 +741,8 @@ package body Aclida_Command_Tests is
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root   : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
-         Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+         Root   : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Status : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
       begin
          Root.Is_Root := True;
          Cmd.Add_Command (R, Root, Root_Id);
@@ -744,7 +750,7 @@ package body Aclida_Command_Tests is
       end;
 
       --  "status" should be matched as subcommand
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("status"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("status"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -769,8 +775,8 @@ package body Aclida_Command_Tests is
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root   : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
-         Status : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+         Root   : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Status : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
       begin
          Root.Is_Root := True;
          Cmd.Add_Command (R, Root, Root_Id);
@@ -778,7 +784,7 @@ package body Aclida_Command_Tests is
       end;
 
       --  "./file.txt" should NOT match any subcommand, treated as arg
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("./file.txt"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("./file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -796,9 +802,9 @@ package body Aclida_Command_Tests is
    begin
       --  Create: git (hybrid) -> add (normal) -> (no subcommands)
       declare
-         Root        : Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Git");
-         Add         : Cmd.Command := Cmd.Make_Command ("add", "Add files");
-         Interactive : Cmd.Command := Cmd.Make_Command ("interactive", "Interactive");
+         Root        : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Add         : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add files"));
+         Interactive : Cmd.Command := Cmd.Make_Command (To_String_Type ("interactive"), To_String_Type ("Interactive"));
       begin
          Root.Is_Root := True;
          Cmd.Add_Command (R, Root, Root_Id);
@@ -807,8 +813,8 @@ package body Aclida_Command_Tests is
       end;
 
       --  "add file.txt" - add is subcommand, file.txt is arg
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("add"));
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file.txt"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("add"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("file.txt"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -830,15 +836,15 @@ package body Aclida_Command_Tests is
    begin
       --  Create root with subcommand named "file"
       declare
-         Root    : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-         FileCmd : Cmd.Command := Cmd.Make_Command ("file", "File operations");
+         Root    : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+         FileCmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("file"), To_String_Type ("File operations"));
       begin
          Cmd.Add_Command (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, FileCmd, Sub_Id);
       end;
 
       --  "file" should be resolved as subcommand (priority over positional)
-      Cmd.Alias_Vectors.Append (Args, Aclida.Standard_String_Operations.To_Unbounded_String ("file"));
+      Cmd.Alias_Vectors.Append (Args, To_String_Type ("file"));
 
       Result := Cmd.Resolve_Arguments (R, Args);
 
@@ -863,8 +869,8 @@ package body Aclida_Command_Tests is
    begin
       --  Create root with subcommand that looks like a file path
       declare
-         Root : constant Cmd.Command := Cmd.Make_Root_Command ("app", "App");
-         Src  : Cmd.Command := Cmd.Make_Command ("src", "Source operations");
+         Root : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+         Src  : Cmd.Command := Cmd.Make_Command (To_String_Type ("src"), To_String_Type ("Source operations"));
       begin
          Cmd.Add_Command (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Src, Sub_Id);

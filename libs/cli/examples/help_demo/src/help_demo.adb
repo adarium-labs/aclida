@@ -22,7 +22,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Help_Demo_Handler;
@@ -33,7 +33,7 @@ procedure Help_Demo is
    package Args renames Aclida.CLI.Arguments;
    package Handler renames Help_Demo_Handler;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler

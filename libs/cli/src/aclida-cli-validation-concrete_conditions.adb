@@ -5,11 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
-
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Present_Condition Implementation
@@ -23,13 +21,13 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    is
       pragma Unreferenced (Get_Value);
    begin
-      return Is_Present (Ops.To_String (Self.Option_Name));
+      return Is_Present (Self.Option_Name);
    end Evaluate;
 
    overriding
    function To_String (Self : Present_Condition) return String_Type is
    begin
-      return Ops.To_Unbounded_String ("option --" & Ops.To_String (Self.Option_Name) & " is present");
+      return To_String_Type ("option --") & Self.Option_Name & To_String_Type (" is present");
    end To_String;
 
    overriding
@@ -50,13 +48,13 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    is
       pragma Unreferenced (Get_Value);
    begin
-      return not Is_Present (Ops.To_String (Self.Option_Name));
+      return not Is_Present (Self.Option_Name);
    end Evaluate;
 
    overriding
    function To_String (Self : Absent_Condition) return String_Type is
    begin
-      return Ops.To_Unbounded_String ("option --" & Ops.To_String (Self.Option_Name) & " is absent");
+      return To_String_Type ("option --") & Self.Option_Name & To_String_Type (" is absent");
    end To_String;
 
    overriding
@@ -82,8 +80,11 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : And_Condition) return String_Type is
    begin
       return
-        Ops.To_Unbounded_String
-          ("(" & Ops.To_String (Self.Left.To_String) & ") and (" & Ops.To_String (Self.Right.To_String) & ")");
+        To_String_Type ("(")
+        & Self.Left.To_String
+        & To_String_Type (") and (")
+        & Self.Right.To_String
+        & To_String_Type (")");
    end To_String;
 
    overriding
@@ -110,8 +111,11 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Or_Condition) return String_Type is
    begin
       return
-        Ops.To_Unbounded_String
-          ("(" & Ops.To_String (Self.Left.To_String) & ") or (" & Ops.To_String (Self.Right.To_String) & ")");
+        To_String_Type ("(")
+        & Self.Left.To_String
+        & To_String_Type (") or (")
+        & Self.Right.To_String
+        & To_String_Type (")");
    end To_String;
 
    overriding
@@ -136,7 +140,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function To_String (Self : Not_Condition) return String_Type is
    begin
-      return Ops.To_Unbounded_String ("not (" & Ops.To_String (Self.Inner.To_String) & ")");
+      return To_String_Type ("not (") & Self.Inner.To_String & To_String_Type (")");
    end To_String;
 
    overriding
@@ -164,7 +168,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Always_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return Ops.To_Unbounded_String ("always");
+      return To_String_Type ("always");
    end To_String;
 
    overriding
@@ -193,7 +197,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Never_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return Ops.To_Unbounded_String ("never");
+      return To_String_Type ("never");
    end To_String;
 
    overriding

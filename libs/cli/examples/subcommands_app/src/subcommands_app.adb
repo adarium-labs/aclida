@@ -27,7 +27,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Parsing.Parser;
@@ -40,7 +40,7 @@ procedure Subcommands_App is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Handlers renames Subcommands_App_Handlers;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Main Application Setup
@@ -54,13 +54,16 @@ procedure Subcommands_App is
 
    --  Command definitions with handlers attached directly
    Get_Cmd : Cmd.Command :=
-     Cmd.Make_Command ("get", "Get a configuration value");
+     Cmd.Make_Command
+       (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
 
    Set_Cmd : Cmd.Command :=
-     Cmd.Make_Command ("set", "Set a configuration value");
+     Cmd.Make_Command
+       (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
 
    List_Cmd : Cmd.Command :=
-     Cmd.Make_Command ("list", "List configuration values");
+     Cmd.Make_Command
+       (To_String_Type ("list"), To_String_Type ("List configuration values"));
 
    Exit_Status : Root.Exit_Code;
 
@@ -69,7 +72,10 @@ begin
    --  Add Command-Specific Options
    ---------------------------------------------------------------------------
    --  Add --all flag to list command
-   Cmd.Add_Option (List_Cmd, Par.Def_Flag ('a', "all", "Show all values"));
+   Cmd.Add_Option
+     (List_Cmd,
+      Par.Def_Flag
+        ('a', To_String_Type ("all"), To_String_Type ("Show all values")));
 
    ---------------------------------------------------------------------------
    --  Set Application Metadata

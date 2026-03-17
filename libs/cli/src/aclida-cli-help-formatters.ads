@@ -70,13 +70,13 @@ is
    function ANSI_Reset return String;
 
    --  Apply color to text (wraps with ANSI codes)
-   function Colorize (Text : String; Color : Terminal_Color) return String;
+   function Colorize (Text : String_Type; Color : Terminal_Color) return String;
 
    --  Apply bold to text
-   function Bold (Text : String) return String;
+   function Bold (Text : String_Type) return String;
 
    --  Apply dim to text
-   function Dim (Text : String) return String;
+   function Dim (Text : String_Type) return String;
 
    ---------------------------------------------------------------------------
    --  Terminal Formatter

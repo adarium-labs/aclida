@@ -44,13 +44,11 @@
 
 with Aclida.Errors;
 with Aclida.Results;
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Validation
   with SPARK_Mode
 is
-
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -73,7 +71,7 @@ is
 
    --  Convenience constructors
    function Validation_Success return Validation_Result;
-   function Validation_Failure (Message : String) return Validation_Result;
+   function Validation_Failure (Message : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Aggregate Validation Result
@@ -91,7 +89,7 @@ is
    procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error);
 
    --  Adds an error message to the aggregate result
-   procedure Add_Error (Result : in out Aggregate_Result; Message : String);
+   procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type);
 
    --  Adds a single validation result to the aggregate
    procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result);
@@ -120,7 +118,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Function type for string validators
-   type String_Validator_Function is access function (Value : String) return Validation_Result;
+   type String_Validator_Function is access function (Value : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Validator Chain
@@ -140,41 +138,41 @@ is
 
    --  Validates a string value against all validators in the chain
    --  Collects all errors (does not stop at first failure)
-   function Validate_All (Chain : Validator_Chain; Value : String) return Aggregate_Result;
+   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result;
 
    --  Validates a string value, stopping at first failure
-   function Validate_First_Failure (Chain : Validator_Chain; Value : String) return Validation_Result;
+   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Built-in String Validators
    ---------------------------------------------------------------------------
 
    --  Validates that a string is not empty
-   function Not_Empty (Value : String) return Validation_Result;
+   function Not_Empty (Value : String_Type) return Validation_Result;
 
    --  Validates that a string is not blank (not empty and not all whitespace)
-   function Not_Blank (Value : String) return Validation_Result;
+   function Not_Blank (Value : String_Type) return Validation_Result;
 
    --  Validates maximum string length
-   function Max_Length (Value : String; Max : Positive) return Validation_Result;
+   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result;
 
    --  Validates minimum string length
-   function Min_Length (Value : String; Min : Positive) return Validation_Result;
+   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result;
 
    --  Validates that string contains only alphanumeric characters
-   function Alphanumeric_Only (Value : String) return Validation_Result;
+   function Alphanumeric_Only (Value : String_Type) return Validation_Result;
 
    --  Validates that string contains only ASCII letters
-   function Letters_Only (Value : String) return Validation_Result;
+   function Letters_Only (Value : String_Type) return Validation_Result;
 
    --  Validates that string contains only digits
-   function Digits_Only (Value : String) return Validation_Result;
+   function Digits_Only (Value : String_Type) return Validation_Result;
 
    --  Validates that string matches a simple pattern:
    --  - '*' matches any sequence of characters
    --  - '?' matches any single character
    --  - Other characters match literally (case-insensitive)
-   function Matches_Pattern (Value : String; Pattern : String) return Validation_Result;
+   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Validator Factory Functions (for parameterized validators)
@@ -187,7 +185,7 @@ is
    function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function;
 
    --  Creates a pattern validator with specified pattern
-   function Make_Pattern_Validator (Pattern : String) return String_Validator_Function;
+   function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function;
 
 private
 

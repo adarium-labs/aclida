@@ -7,18 +7,16 @@
 
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Validation.Condition_Interface;
-with Aclida.String_Types; use Aclida.String_Types;
-with Aclida.Standard_String_Operations;
+with String_Types;     use String_Types;
 
 package body Aclida_Typed_Constraints_Tests is
 
    use AUnit.Test_Cases.Registration;
-   package Ops renames Aclida.Standard_String_Operations;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
 
    use type Cond_If.Condition_Interface_Ref;
@@ -158,9 +156,9 @@ package body Aclida_Typed_Constraints_Tests is
       Cond_Lt    : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Less_Than (18);
       Cond_Ge    : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Greater_Or_Equal (65);
       Cond_Range : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).In_Range (18, 65);
-      Str_Lt     : constant String := Ops.To_String (Cond_Lt.To_String);
-      Str_Ge     : constant String := Ops.To_String (Cond_Ge.To_String);
-      Str_Range  : constant String := Ops.To_String (Cond_Range.To_String);
+      Str_Lt     : constant String := To_Latin_1 (Cond_Lt.To_String);
+      Str_Ge     : constant String := To_Latin_1 (Cond_Ge.To_String);
+      Str_Range  : constant String := To_Latin_1 (Cond_Range.To_String);
    begin
       --  Verify string representations contain key information
       Assert (Str_Lt'Length > 0, "Less than condition should have string representation");
@@ -173,7 +171,7 @@ package body Aclida_Typed_Constraints_Tests is
       Age_Option  : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
       Condition   : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Less_Than (18);
-      Option_Name : constant String := Ops.To_String (Condition.Get_Primary_Option_Name);
+      Option_Name : constant String := To_Latin_1 (Condition.Get_Primary_Option_Name);
    begin
       Assert (Option_Name = "age", "Primary option name should be 'age', got: " & Option_Name);
    end Test_Condition_Primary_Option_Name;

@@ -28,7 +28,7 @@ package body Validation_App_Types is
       if Value < 18 then
          return
            Types.Validation_Failure
-             ("Age must be at least 18 for registration");
+             (To_String_Type ("Age must be at least 18 for registration"));
       end if;
       return Types.Validation_Success;
    end Validate_Adult_Age;
@@ -39,7 +39,8 @@ package body Validation_App_Types is
       --  Non-root users cannot bind to privileged ports
       if Value <= 1024 then
          return
-           Types.Validation_Failure ("Ports 1-1024 require root privileges");
+           Types.Validation_Failure
+             (To_String_Type ("Ports 1-1024 require root privileges"));
       end if;
       return Types.Validation_Success;
    end Validate_Non_Privileged_Port;

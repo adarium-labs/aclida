@@ -38,7 +38,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.AST
   with SPARK_Mode
@@ -46,20 +46,18 @@ is
 
    use type Ada.Containers.Count_Type;
 
-   package Ops renames Aclida.Standard_String_Operations;
-
    ---------------------------------------------------------------------------
    --  AST Node Kind Enumeration
    ---------------------------------------------------------------------------
 
    --  Classification of AST nodes.
    type AST_Node_Kind is
-     (Node_Option,       --  Option with value (short or long)
-      Node_Flag,         --  Boolean flag (present/absent)
-      Node_Argument,     --  Positional argument
-      Node_Stdio,        --  Stdin/stdout marker (-)
-      Node_Delimiter,    --  Delimiter marker (--)
-      Node_Variadic_Sep);--  Variadic separator marker (++)
+     (Node_Option,        --  Option with value (short or long)
+      Node_Flag,          --  Boolean flag (present/absent)
+      Node_Argument,      --  Positional argument
+      Node_Stdio,         --  Stdin/stdout marker (-)
+      Node_Delimiter,     --  Delimiter marker (--)
+      Node_Variadic_Sep); --  Variadic separator marker (++)
 
    ---------------------------------------------------------------------------
    --  Parsed Option Type
@@ -68,27 +66,27 @@ is
    --  Represents a parsed option with an associated value.
    --  For short options, Name is single character; for long options, full name.
    type Parsed_Option is record
-      Name      : Ops.Unbounded_String;  --  Option name (without dashes)
-      Value     : Ops.Unbounded_String;  --  Option value
-      Is_Long   : Boolean;               --  True if long option (--name)
-      Has_Value : Boolean;               --  True if value was provided
+      Name      : String_Type;  --  Option name (without dashes)
+      Value     : String_Type;  --  Option value
+      Is_Long   : Boolean;      --  True if long option (--name)
+      Has_Value : Boolean;      --  True if value was provided
    end record;
 
    --  Create a parsed option from name and value
-   function Make_Option (Name : String; Value : String; Is_Long : Boolean := True) return Parsed_Option
-   with Post => Make_Option'Result.Has_Value = (Value'Length > 0);
+   function Make_Option (Name : String_Type; Value : String_Type; Is_Long : Boolean := True) return Parsed_Option
+   with Post => Make_Option'Result.Has_Value = (Length (Value) > 0);
 
    --  Create a parsed option without value
-   function Make_Option_No_Value (Name : String; Is_Long : Boolean := True) return Parsed_Option
+   function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option
    with Post => not Make_Option_No_Value'Result.Has_Value;
 
    --  Get option name as string
    function Get_Name (Opt : Parsed_Option) return String
-   is (Ops.To_String (Opt.Name));
+   is (To_Latin_1 (Opt.Name));
 
    --  Get option value as string (empty if no value)
    function Get_Value (Opt : Parsed_Option) return String
-   is (Ops.To_String (Opt.Value));
+   is (To_Latin_1 (Opt.Value));
 
    ---------------------------------------------------------------------------
    --  Parsed Flag Type
@@ -96,18 +94,18 @@ is
 
    --  Represents a boolean flag (option that is present or absent).
    type Parsed_Flag is record
-      Name    : Ops.Unbounded_String;  --  Flag name (without dashes)
-      Is_Long : Boolean;               --  True if long flag (--name)
-      Present : Boolean;               --  True if flag was present
+      Name    : String_Type;  --  Flag name (without dashes)
+      Is_Long : Boolean;      --  True if long flag (--name)
+      Present : Boolean;      --  True if flag was present
    end record;
 
    --  Create a parsed flag
-   function Make_Flag (Name : String; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag
+   function Make_Flag (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag
    with Post => Make_Flag'Result.Present = Present;
 
    --  Get flag name as string
    function Get_Name (Flag : Parsed_Flag) return String
-   is (Ops.To_String (Flag.Name));
+   is (To_Latin_1 (Flag.Name));
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Type
@@ -115,17 +113,17 @@ is
 
    --  Represents a positional argument with its position index.
    type Parsed_Argument is record
-      Position : Positive;             --  1-based position index
-      Value    : Ops.Unbounded_String; --  Argument value
+      Position : Positive;    --  1-based position index
+      Value    : String_Type; --  Argument value
    end record;
 
    --  Create a parsed argument
-   function Make_Argument (Position : Positive; Value : String) return Parsed_Argument
+   function Make_Argument (Position : Positive; Value : String_Type) return Parsed_Argument
    with Post => Make_Argument'Result.Position = Position;
 
    --  Get argument value as string
    function Get_Value (Arg : Parsed_Argument) return String
-   is (Ops.To_String (Arg.Value));
+   is (To_Latin_1 (Arg.Value));
 
    ---------------------------------------------------------------------------
    --  AST Node (Variant Record)
@@ -248,7 +246,7 @@ is
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
 
    --  Add a positional argument to the parse tree
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String)
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type)
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
 
    --  Mark stdio presence
@@ -268,13 +266,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Check if an option with given name exists
-   function Has_Option (Tree : Parse_Tree; Name : String) return Boolean;
+   function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean;
 
    --  Get option value by name (returns empty string if not found)
-   function Get_Option_Value (Tree : Parse_Tree; Name : String) return String;
+   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String;
 
    --  Check if a flag with given name is present
-   function Has_Flag (Tree : Parse_Tree; Name : String) return Boolean;
+   function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean;
 
    --  Get positional argument by index (1-based)
    function Get_Argument (Tree : Parse_Tree; Index : Positive) return String

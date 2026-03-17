@@ -52,13 +52,14 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Ada.Containers.Indefinite_Vectors;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Validation.Typed_Rules;
 with Ada.Command_Line;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Commands.Root_Command is
 

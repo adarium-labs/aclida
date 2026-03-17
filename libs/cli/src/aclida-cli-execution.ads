@@ -35,9 +35,9 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
+with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
-with Aclida.Standard_String_Operations;
 
 package Aclida.CLI.Execution
   with SPARK_Mode
@@ -49,7 +49,6 @@ is
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -309,7 +308,7 @@ is
    type Execution_Result is record
       Status    : Execution_Status;
       Exit_Code : Integer;
-      Error_Msg : Ops.Unbounded_String;
+      Error_Msg : String_Type;
    end record;
 
    --  Check if execution was successful

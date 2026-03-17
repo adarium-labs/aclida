@@ -16,7 +16,7 @@ package body Aclida.CLI.Validation is
       return Single_Results.Success (True);
    end Validation_Success;
 
-   function Validation_Failure (Message : String) return Validation_Result is
+   function Validation_Failure (Message : String_Type) return Validation_Result is
    begin
       return Single_Results.Failure (Aclida.Errors.Make_Error (Message));
    end Validation_Failure;
@@ -41,7 +41,7 @@ package body Aclida.CLI.Validation is
       --  Silently ignore if at capacity (could add truncation warning)
    end Add_Error;
 
-   procedure Add_Error (Result : in out Aggregate_Result; Message : String) is
+   procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type) is
    begin
       Add_Error (Result, Aclida.Errors.Make_Error (Message));
    end Add_Error;
@@ -74,23 +74,21 @@ package body Aclida.CLI.Validation is
    end Get_Error;
 
    function Get_All_Errors (Result : Aggregate_Result) return String is
-      use Ops;
    begin
       if Result.Error_Count = 0 then
          return "";
       end if;
 
       declare
-         Combined : Ops.Unbounded_String := Ops.To_Unbounded_String ("");
+         Combined : String_Type := Empty_String;
       begin
          for I in 1 .. Result.Error_Count loop
             if I > 1 then
-               Combined := Ops.Concat_Strings (Combined, Ops.To_Unbounded_String (ASCII.LF & ""));
+               Combined := Combined & (ASCII.LF & "");
             end if;
-            Combined :=
-              Ops.Concat_Strings (Combined, Ops.To_Unbounded_String (Aclida.Errors.Get_Message (Result.Errors (I))));
+            Combined := Combined & To_String_Type (Aclida.Errors.Get_Message (Result.Errors (I)));
          end loop;
-         return Ops.To_String (Combined);
+         return To_Latin_1 (Combined);
       end;
    end Get_All_Errors;
 
@@ -128,7 +126,7 @@ package body Aclida.CLI.Validation is
       return Chain.String_Count;
    end Validator_Count;
 
-   function Validate_All (Chain : Validator_Chain; Value : String) return Aggregate_Result is
+   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result is
       Result : Aggregate_Result := Create_Aggregate;
    begin
       for I in 1 .. Chain.String_Count loop
@@ -137,7 +135,7 @@ package body Aclida.CLI.Validation is
       return Result;
    end Validate_All;
 
-   function Validate_First_Failure (Chain : Validator_Chain; Value : String) return Validation_Result is
+   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result is
       Single_Result : Validation_Result;
    begin
       for I in 1 .. Chain.String_Count loop
@@ -153,78 +151,96 @@ package body Aclida.CLI.Validation is
    --  Built-in String Validators
    ---------------------------------------------------------------------------
 
-   function Not_Empty (Value : String) return Validation_Result is
+   function Not_Empty (Value : String_Type) return Validation_Result is
    begin
-      if Value'Length = 0 then
-         return Validation_Failure ("Value cannot be empty");
+      if Length (Value) = 0 then
+         return Validation_Failure (To_String_Type ("Value cannot be empty"));
       end if;
       return Validation_Success;
    end Not_Empty;
 
-   function Not_Blank (Value : String) return Validation_Result is
+   function Not_Blank (Value : String_Type) return Validation_Result is
       Has_Non_Whitespace : Boolean := False;
    begin
-      if Value'Length = 0 then
-         return Validation_Failure ("Value cannot be blank");
+      if Length (Value) = 0 then
+         return Validation_Failure (To_String_Type ("Value cannot be blank"));
       end if;
 
-      for C of Value loop
-         if C /= ' ' and then C /= ASCII.HT and then C /= ASCII.CR and then C /= ASCII.LF then
-            Has_Non_Whitespace := True;
-            exit;
-         end if;
+      for I in 1 .. Length (Value) loop
+         declare
+            C : constant Character_Type := Element (Value, I);
+         begin
+            if C /= ' ' and then C /= ASCII.HT and then C /= ASCII.CR and then C /= ASCII.LF then
+               Has_Non_Whitespace := True;
+               exit;
+            end if;
+         end;
       end loop;
 
       if not Has_Non_Whitespace then
-         return Validation_Failure ("Value cannot be blank (all whitespace)");
+         return Validation_Failure (To_String_Type ("Value cannot be blank (all whitespace)"));
       end if;
 
       return Validation_Success;
    end Not_Blank;
 
-   function Max_Length (Value : String; Max : Positive) return Validation_Result is
+   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result is
    begin
-      if Value'Length > Max then
-         return Validation_Failure ("Value exceeds maximum length of" & Positive'Image (Max));
+      if Length (Value) > Max then
+         return Validation_Failure (To_String_Type ("Value exceeds maximum length of" & Positive'Image (Max)));
       end if;
       return Validation_Success;
    end Max_Length;
 
-   function Min_Length (Value : String; Min : Positive) return Validation_Result is
+   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result is
    begin
-      if Value'Length < Min then
-         return Validation_Failure ("Value must be at least" & Positive'Image (Min) & " characters");
+      if Length (Value) < Min then
+         return Validation_Failure (To_String_Type ("Value must be at least" & Positive'Image (Min) & " characters"));
       end if;
       return Validation_Success;
    end Min_Length;
 
-   function Alphanumeric_Only (Value : String) return Validation_Result is
+   function Alphanumeric_Only (Value : String_Type) return Validation_Result is
    begin
-      for C of Value loop
-         if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z') or else (C >= '0' and then C <= '9'))
-         then
-            return Validation_Failure ("Value must contain only alphanumeric characters");
-         end if;
+      for I in 1 .. Length (Value) loop
+         declare
+            C : constant Character_Type := Element (Value, I);
+         begin
+            if not ((C >= 'A' and then C <= 'Z')
+                    or else (C >= 'a' and then C <= 'z')
+                    or else (C >= '0' and then C <= '9'))
+            then
+               return Validation_Failure (To_String_Type ("Value must contain only alphanumeric characters"));
+            end if;
+         end;
       end loop;
       return Validation_Success;
    end Alphanumeric_Only;
 
-   function Letters_Only (Value : String) return Validation_Result is
+   function Letters_Only (Value : String_Type) return Validation_Result is
    begin
-      for C of Value loop
-         if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
-            return Validation_Failure ("Value must contain only letters");
-         end if;
+      for I in 1 .. Length (Value) loop
+         declare
+            C : constant Character_Type := Element (Value, I);
+         begin
+            if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
+               return Validation_Failure (To_String_Type ("Value must contain only letters"));
+            end if;
+         end;
       end loop;
       return Validation_Success;
    end Letters_Only;
 
-   function Digits_Only (Value : String) return Validation_Result is
+   function Digits_Only (Value : String_Type) return Validation_Result is
    begin
-      for C of Value loop
-         if not (C >= '0' and then C <= '9') then
-            return Validation_Failure ("Value must contain only digits");
-         end if;
+      for I in 1 .. Length (Value) loop
+         declare
+            C : constant Character_Type := Element (Value, I);
+         begin
+            if not (C >= '0' and then C <= '9') then
+               return Validation_Failure (To_String_Type ("Value must contain only digits"));
+            end if;
+         end;
       end loop;
       return Validation_Success;
    end Digits_Only;
@@ -233,7 +249,7 @@ package body Aclida.CLI.Validation is
    --  Pattern Matching Implementation
    ---------------------------------------------------------------------------
 
-   function To_Lower (C : Character) return Character is
+   function To_Lower (C : Character_Type) return Character is
    begin
       if C >= 'A' and then C <= 'Z' then
          return Character'Val (Character'Pos (C) + 32);
@@ -241,26 +257,28 @@ package body Aclida.CLI.Validation is
       return C;
    end To_Lower;
 
-   function Matches_Pattern (Value : String; Pattern : String) return Validation_Result is
+   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result is
       --  Simple pattern matching with '*' (any sequence) and '?' (any char)
       --  Case-insensitive for literal characters
+      V_Len : constant Natural := Length (Value);
+      P_Len : constant Natural := Length (Pattern);
 
       function Match (V_Idx : Natural; P_Idx : Natural) return Boolean is
       begin
          --  Base case: both exhausted
-         if P_Idx > Pattern'Last and then V_Idx > Value'Last then
+         if P_Idx > P_Len and then V_Idx > V_Len then
             return True;
          end if;
 
          --  Pattern exhausted but value remains
-         if P_Idx > Pattern'Last then
+         if P_Idx > P_Len then
             return False;
          end if;
 
          --  Handle '*' wildcard
-         if Pattern (P_Idx) = '*' then
+         if Element (Pattern, P_Idx) = '*' then
             --  Try matching zero or more characters
-            for I in V_Idx .. Value'Last + 1 loop
+            for I in V_Idx .. V_Len + 1 loop
                if Match (I, P_Idx + 1) then
                   return True;
                end if;
@@ -269,17 +287,17 @@ package body Aclida.CLI.Validation is
          end if;
 
          --  Value exhausted but pattern remains (and not '*')
-         if V_Idx > Value'Last then
+         if V_Idx > V_Len then
             return False;
          end if;
 
          --  Handle '?' wildcard (matches any single character)
-         if Pattern (P_Idx) = '?' then
+         if Element (Pattern, P_Idx) = '?' then
             return Match (V_Idx + 1, P_Idx + 1);
          end if;
 
          --  Literal character comparison (case-insensitive)
-         if To_Lower (Value (V_Idx)) = To_Lower (Pattern (P_Idx)) then
+         if To_Lower (Element (Value, V_Idx)) = To_Lower (Element (Pattern, P_Idx)) then
             return Match (V_Idx + 1, P_Idx + 1);
          end if;
 
@@ -287,10 +305,10 @@ package body Aclida.CLI.Validation is
       end Match;
 
    begin
-      if Match (Value'First, Pattern'First) then
+      if Match (1, 1) then
          return Validation_Success;
       else
-         return Validation_Failure ("Value does not match pattern: " & Pattern);
+         return Validation_Failure (To_String_Type ("Value does not match pattern: ") & Pattern);
       end if;
    end Matches_Pattern;
 
@@ -316,27 +334,27 @@ package body Aclida.CLI.Validation is
    Min_Length_Count   : Natural := 0;
 
    --  Pattern validators
-   type Pattern_Params is array (Param_Index) of Ops.Unbounded_String;
+   type Pattern_Params is array (Param_Index) of String_Type;
    Pattern_Storage : Pattern_Params;
    Pattern_Count   : Natural := 0;
 
    --  Max length validator implementations (one for each possible slot)
-   function Max_Length_1 (Value : String) return Validation_Result is
+   function Max_Length_1 (Value : String_Type) return Validation_Result is
    begin
       return Max_Length (Value, Max_Length_Storage (1));
    end Max_Length_1;
 
-   function Max_Length_2 (Value : String) return Validation_Result is
+   function Max_Length_2 (Value : String_Type) return Validation_Result is
    begin
       return Max_Length (Value, Max_Length_Storage (2));
    end Max_Length_2;
 
-   function Max_Length_3 (Value : String) return Validation_Result is
+   function Max_Length_3 (Value : String_Type) return Validation_Result is
    begin
       return Max_Length (Value, Max_Length_Storage (3));
    end Max_Length_3;
 
-   function Max_Length_4 (Value : String) return Validation_Result is
+   function Max_Length_4 (Value : String_Type) return Validation_Result is
    begin
       return Max_Length (Value, Max_Length_Storage (4));
    end Max_Length_4;
@@ -360,22 +378,22 @@ package body Aclida.CLI.Validation is
    end Make_Max_Length_Validator;
 
    --  Min length validator implementations
-   function Min_Length_1 (Value : String) return Validation_Result is
+   function Min_Length_1 (Value : String_Type) return Validation_Result is
    begin
       return Min_Length (Value, Min_Length_Storage (1));
    end Min_Length_1;
 
-   function Min_Length_2 (Value : String) return Validation_Result is
+   function Min_Length_2 (Value : String_Type) return Validation_Result is
    begin
       return Min_Length (Value, Min_Length_Storage (2));
    end Min_Length_2;
 
-   function Min_Length_3 (Value : String) return Validation_Result is
+   function Min_Length_3 (Value : String_Type) return Validation_Result is
    begin
       return Min_Length (Value, Min_Length_Storage (3));
    end Min_Length_3;
 
-   function Min_Length_4 (Value : String) return Validation_Result is
+   function Min_Length_4 (Value : String_Type) return Validation_Result is
    begin
       return Min_Length (Value, Min_Length_Storage (4));
    end Min_Length_4;
@@ -398,24 +416,24 @@ package body Aclida.CLI.Validation is
    end Make_Min_Length_Validator;
 
    --  Pattern validator implementations
-   function Pattern_1 (Value : String) return Validation_Result is
+   function Pattern_1 (Value : String_Type) return Validation_Result is
    begin
-      return Matches_Pattern (Value, Ops.To_String (Pattern_Storage (1)));
+      return Matches_Pattern (Value, Pattern_Storage (1));
    end Pattern_1;
 
-   function Pattern_2 (Value : String) return Validation_Result is
+   function Pattern_2 (Value : String_Type) return Validation_Result is
    begin
-      return Matches_Pattern (Value, Ops.To_String (Pattern_Storage (2)));
+      return Matches_Pattern (Value, Pattern_Storage (2));
    end Pattern_2;
 
-   function Pattern_3 (Value : String) return Validation_Result is
+   function Pattern_3 (Value : String_Type) return Validation_Result is
    begin
-      return Matches_Pattern (Value, Ops.To_String (Pattern_Storage (3)));
+      return Matches_Pattern (Value, Pattern_Storage (3));
    end Pattern_3;
 
-   function Pattern_4 (Value : String) return Validation_Result is
+   function Pattern_4 (Value : String_Type) return Validation_Result is
    begin
-      return Matches_Pattern (Value, Ops.To_String (Pattern_Storage (4)));
+      return Matches_Pattern (Value, Pattern_Storage (4));
    end Pattern_4;
 
    type Pattern_Validator_Array is array (1 .. 4) of String_Validator_Function;
@@ -423,14 +441,14 @@ package body Aclida.CLI.Validation is
    Pattern_Validators : constant Pattern_Validator_Array :=
      (1 => Pattern_1'Access, 2 => Pattern_2'Access, 3 => Pattern_3'Access, 4 => Pattern_4'Access);
 
-   function Make_Pattern_Validator (Pattern : String) return String_Validator_Function is
+   function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function is
    begin
       if Pattern_Count < 4 then
          Pattern_Count := Pattern_Count + 1;
-         Pattern_Storage (Param_Index (Pattern_Count)) := Ops.To_Unbounded_String (Pattern);
+         Pattern_Storage (Param_Index (Pattern_Count)) := Pattern;
          return Pattern_Validators (Pattern_Count);
       else
-         Pattern_Storage (1) := Ops.To_Unbounded_String (Pattern);
+         Pattern_Storage (1) := Pattern;
          return Pattern_Validators (1);
       end if;
    end Make_Pattern_Validator;

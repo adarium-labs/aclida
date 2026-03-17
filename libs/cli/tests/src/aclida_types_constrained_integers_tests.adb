@@ -6,11 +6,11 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Integers_Tests is
 
@@ -195,7 +195,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    function Validate_Non_Privileged (Value : Port_Number) return Validation_Result is
    begin
       if Value < 1024 then
-         return Validation_Failure ("Port must be >= 1024 (non-privileged)");
+         return Validation_Failure (To_String_Type ("Port must be >= 1024 (non-privileged)"));
       end if;
       return Validation_Success;
    end Validate_Non_Privileged;
@@ -204,7 +204,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    function Validate_Not_Dev_Port (Value : Port_Number) return Validation_Result is
    begin
       if Value = 8080 then
-         return Validation_Failure ("Port 8080 is reserved for development");
+         return Validation_Failure (To_String_Type ("Port 8080 is reserved for development"));
       end if;
       return Validation_Success;
    end Validate_Not_Dev_Port;

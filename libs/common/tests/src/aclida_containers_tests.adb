@@ -9,13 +9,13 @@ with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.Containers.Integer_Vectors;
 with Aclida.Containers.String_Vectors;
-with Aclida.Standard_String_Operations;
+with Standard_String_Operations;
 
 package body Aclida_Containers_Tests is
 
    package Int_Vectors renames Aclida.Containers.Integer_Vectors;
    package Str_Vectors renames Aclida.Containers.String_Vectors;
-   package Ops renames Aclida.Standard_String_Operations;
+   package Ops renames Standard_String_Operations;
 
    use AUnit.Test_Cases.Registration;
    use type Int_Vectors.Capacity_Range;

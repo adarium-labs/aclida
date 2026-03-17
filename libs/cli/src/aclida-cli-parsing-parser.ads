@@ -58,7 +58,7 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -68,7 +68,6 @@ is
 
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package AST renames Aclida.CLI.Parsing.AST;
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Parser State
@@ -89,13 +88,13 @@ is
    type Parser_Context is record
       State          : Parser_State;
       Current_Index  : Tok.Token_Index;  --  Current token index
-      Pending_Option : Ops.Unbounded_String;  --  Option awaiting value
+      Pending_Option : String_Type;      --  Option awaiting value
       Has_Pending    : Boolean;          --  True if option awaits value
    end record;
 
    --  Initial parser context
    Initial_Context : constant Parser_Context :=
-     (State => State_Normal, Current_Index => 1, Pending_Option => Ops.Null_Unbounded_String, Has_Pending => False);
+     (State => State_Normal, Current_Index => 1, Pending_Option => Empty_String, Has_Pending => False);
 
    ---------------------------------------------------------------------------
    --  Parse Result Type
@@ -111,7 +110,7 @@ is
    type Parse_Result is record
       Status         : Parse_Status;
       Tree           : AST.Parse_Tree;
-      Error_Message  : Ops.Unbounded_String;
+      Error_Message  : String_Type;
       Error_Position : Natural;  --  Token index where error occurred
    end record;
 
@@ -145,8 +144,8 @@ is
    --
    --  @param Input Raw command-line string
    --  @return Parse_Result with AST on success, error info on failure
-   function Parse_String (Input : String) return Parse_Result
-   with Pre => Input'Length <= 10_000;
+   function Parse_String (Input : String_Type) return Parse_Result
+   with Pre => Length (Input) <= 10_000;
 
    ---------------------------------------------------------------------------
    --  Parser Combinator Types (Applicative Pattern - ADR-0002)
@@ -154,10 +153,10 @@ is
 
    --  Option definition for parser matching
    type Option_Def is record
-      Short_Name     : Character;              --  Short option char (NUL if none)
-      Long_Name      : Ops.Unbounded_String;   --  Long option name (empty if none)
-      Requires_Value : Boolean;             --  True if option needs a value
-      Description    : Ops.Unbounded_String;   --  Help text
+      Short_Name     : Character_Type;  --  Short option char (NUL if none)
+      Long_Name      : String_Type;     --  Long option name (empty if none)
+      Requires_Value : Boolean;         --  True if option needs a value
+      Description    : String_Type;     --  Help text
    end record;
 
    --  No short option marker
@@ -165,12 +164,15 @@ is
 
    --  Create an option definition with short and long names
    function Def_Option
-     (Short : Character; Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+     (Short          : Character_Type;
+      Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String) return Option_Def
    with Post => Def_Option'Result.Short_Name = Short and then Def_Option'Result.Requires_Value = Requires_Value;
 
    --  Create an option definition with long name only
    function Def_Long_Option
-     (Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+     (Long : String_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String) return Option_Def
    with
      Post =>
        Def_Long_Option'Result.Short_Name = No_Short_Option
@@ -178,13 +180,15 @@ is
 
    --  Create an option definition with short name only
    function Def_Short_Option
-     (Short : Character; Requires_Value : Boolean := True; Description : String := "") return Option_Def
+     (Short : Character_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String)
+      return Option_Def
    with
      Post =>
        Def_Short_Option'Result.Short_Name = Short and then Def_Short_Option'Result.Requires_Value = Requires_Value;
 
    --  Create a flag definition (boolean option, no value)
-   function Def_Flag (Short : Character; Long : String; Description : String := "") return Option_Def
+   function Def_Flag
+     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def
    with Post => not Def_Flag'Result.Requires_Value;
 
    ---------------------------------------------------------------------------
@@ -232,7 +236,7 @@ private
       Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
-      Error   : out Ops.Unbounded_String)
+      Error   : out String_Type)
    with Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
 
    --  Check if next token is an option value

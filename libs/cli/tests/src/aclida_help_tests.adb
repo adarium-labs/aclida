@@ -8,14 +8,13 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
 with Ada.Strings.Fixed;
-with Aclida.Standard_String_Operations;
 with Aclida.CLI.Help;            use Aclida.CLI.Help;
 with Aclida.CLI.Help.Formatters; use Aclida.CLI.Help.Formatters;
 with Aclida.CLI.Command;         use Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
-with Aclida.String_Types;
+with String_Types;               use String_Types;
 
 package body Aclida_Help_Tests is
 
@@ -24,7 +23,6 @@ package body Aclida_Help_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Arg renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
-   package ST renames Aclida.String_Types;
 
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -41,18 +39,19 @@ package body Aclida_Help_Tests is
       Root_Id  : Command_Id;
       Sub1_Id  : Command_Id;
       Sub2_Id  : Command_Id;
-      Root_Cmd : Command := Make_Root_Command ("myapp", "My test application");
-      Sub1     : Command := Make_Command ("serve", "Start the server");
-      Sub2     : Command := Make_Command ("config", "Configure settings");
+      Root_Cmd : Command := Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My test application"));
+      Sub1     : Command := Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
+      Sub2     : Command := Make_Command (To_String_Type ("config"), To_String_Type ("Configure settings"));
    begin
       --  Add options to root
-      Add_Option (Root_Cmd, Par.Def_Flag ('v', "verbose", "Enable verbose output"));
-      Add_Option (Root_Cmd, Par.Def_Flag ('h', "help", "Show help"));
-      Add_Option (Root_Cmd, Par.Def_Option ('c', "config", True, "Configuration file"));
+      Add_Option (Root_Cmd, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+      Add_Option (Root_Cmd, Par.Def_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help")));
+      Add_Option
+        (Root_Cmd, Par.Def_Option ('c', To_String_Type ("config"), True, To_String_Type ("Configuration file")));
 
       --  Add options to subcommands
-      Add_Option (Sub1, Par.Def_Option ('p', "port", True, "Port number"));
-      Add_Option (Sub1, Par.Def_Flag ('d', "daemon", "Run as daemon"));
+      Add_Option (Sub1, Par.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Add_Option (Sub1, Par.Def_Flag ('d', To_String_Type ("daemon"), To_String_Type ("Run as daemon")));
 
       --  Build registry
       Add_Command (Registry, Root_Cmd, Root_Id);
@@ -271,7 +270,7 @@ package body Aclida_Help_Tests is
       Data : Command_Help_Data := Empty_Help_Data;
    begin
       Assert (Example_Count (Data.Examples) = 0, "Initial example count should be 0");
-      Add_Example (Data, "Start server on port 8080", "myapp serve --port 8080");
+      Add_Example (Data, To_String_Type ("Start server on port 8080"), To_String_Type ("myapp serve --port 8080"));
       Assert (Example_Count (Data.Examples) = 1, "Example count should be 1 after adding");
    end Test_Add_Example;
 
@@ -282,7 +281,7 @@ package body Aclida_Help_Tests is
       Help_Str : String (1 .. 4096);
       Last     : Natural;
    begin
-      Add_Example (Data, "Start server on port 8080", "myapp serve --port 8080");
+      Add_Example (Data, To_String_Type ("Start server on port 8080"), To_String_Type ("myapp serve --port 8080"));
       declare
          Help : constant String := Format_Terminal (Registry, 1, 80, Data);
       begin
@@ -297,9 +296,9 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Data : Command_Help_Data := Empty_Help_Data;
    begin
-      Add_Example (Data, "Example 1", "cmd1");
-      Add_Example (Data, "Example 2", "cmd2");
-      Add_Example (Data, "Example 3", "cmd3");
+      Add_Example (Data, To_String_Type ("Example 1"), To_String_Type ("cmd1"));
+      Add_Example (Data, To_String_Type ("Example 2"), To_String_Type ("cmd2"));
+      Add_Example (Data, To_String_Type ("Example 3"), To_String_Type ("cmd3"));
       Assert (Example_Count (Data.Examples) = 3, "Should have 3 examples");
    end Test_Multiple_Examples;
 
@@ -308,8 +307,8 @@ package body Aclida_Help_Tests is
       Registry : constant Command_Registry := Create_Test_Registry;
       Data     : Command_Help_Data := Empty_Help_Data;
    begin
-      Add_See_Also (Data, "other-command");
-      Add_See_Also (Data, "related-tool");
+      Add_See_Also (Data, To_String_Type ("other-command"));
+      Add_See_Also (Data, To_String_Type ("related-tool"));
       declare
          Help : constant String := Format_Terminal (Registry, 1, 80, Data);
       begin
@@ -449,9 +448,7 @@ package body Aclida_Help_Tests is
    begin
       Assert (Section.Kind = Section_Name, "Section kind should be Section_Name");
       Assert (Section.Visible, "Name section should be visible");
-      Assert
-        (Contains (Aclida.Standard_String_Operations.To_String (Section.Content), "myapp"),
-         "Name section should contain 'myapp'");
+      Assert (Contains (To_Latin_1 (Section.Content), "myapp"), "Name section should contain 'myapp'");
    end Test_Extract_Name_Section;
 
    procedure Test_Extract_Options_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -461,9 +458,7 @@ package body Aclida_Help_Tests is
    begin
       Assert (Section.Kind = Section_Options, "Section kind should be Section_Options");
       Assert (Section.Visible, "Options section should be visible");
-      Assert
-        (Contains (Aclida.Standard_String_Operations.To_String (Section.Content), "--verbose"),
-         "Options section should contain --verbose");
+      Assert (Contains (To_Latin_1 (Section.Content), "--verbose"), "Options section should contain --verbose");
    end Test_Extract_Options_Section;
 
    procedure Test_Section_Visibility_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -593,8 +588,8 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Test_Arg  : constant Arg.Argument_Access :=
         Arg.New_Argument
-          (Name        => ST.To_String_Type ("source"),
-           Description => ST.To_String_Type ("Source file to process"),
+          (Name        => To_String_Type ("source"),
+           Description => To_String_Type ("Source file to process"),
            Arity_In    => Ari.Exactly (1));
       Formatted : constant String := Format_Argument (Test_Arg);
    begin
@@ -608,9 +603,9 @@ package body Aclida_Help_Tests is
       --  Create a negatable flag (No_Negation = False is default)
       Test_Flag : constant Arg.Flag_Access :=
         Arg.New_Flag
-          (Long_Name   => ST.To_String_Type ("verbose"),
+          (Long_Name   => To_String_Type ("verbose"),
            Short_Name  => 'v',
-           Description => ST.To_String_Type ("Enable verbose output"),
+           Description => To_String_Type ("Enable verbose output"),
            No_Negation => False);  --  Negatable flag
       Formatted : constant String := Format_Flag (Test_Flag);
    begin
@@ -622,11 +617,11 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Deprecated_Arg : constant Arg.Argument_Access :=
         Arg.New_Argument
-          (Name                => ST.To_String_Type ("old-option"),
-           Description         => ST.To_String_Type ("Legacy option"),
+          (Name                => To_String_Type ("old-option"),
+           Description         => To_String_Type ("Legacy option"),
            Arity_In            => Ari.Exactly (1),
            Is_Deprecated       => True,
-           Deprecation_Message => ST.To_String_Type ("Use --new-option instead"));
+           Deprecation_Message => To_String_Type ("Use --new-option instead"));
       Formatted      : constant String := Format_Argument (Deprecated_Arg);
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated argument should show DEPRECATED marker");
@@ -638,8 +633,8 @@ package body Aclida_Help_Tests is
       --  Create a flag with hidden default
       Hidden_Default_Flag : constant Arg.Flag_Access :=
         Arg.New_Flag
-          (Long_Name          => ST.To_String_Type ("quiet"),
-           Description        => ST.To_String_Type ("Quiet mode"),
+          (Long_Name          => To_String_Type ("quiet"),
+           Description        => To_String_Type ("Quiet mode"),
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
@@ -648,8 +643,8 @@ package body Aclida_Help_Tests is
       --  Create a flag with visible default
       Visible_Default_Flag : constant Arg.Flag_Access :=
         Arg.New_Flag
-          (Long_Name          => ST.To_String_Type ("color"),
-           Description        => ST.To_String_Type ("Enable colors"),
+          (Long_Name          => To_String_Type ("color"),
+           Description        => To_String_Type ("Enable colors"),
            Default_Value      => True,
            No_Negation        => True,
            Hide_Default_Value => False);
@@ -702,10 +697,10 @@ package body Aclida_Help_Tests is
       --  Use the same pattern as Create_Test_Registry
       Registry : Command_Registry := Create_Registry;
       Root_Id  : Command_Id;
-      Root_Cmd : Command := Make_Root_Command ("testapp", "Test application");
+      Root_Cmd : Command := Make_Root_Command (To_String_Type ("testapp"), To_String_Type ("Test application"));
    begin
       --  Add an option with description
-      Add_Option (Root_Cmd, Par.Def_Option ('f', "format", True, "Output format"));
+      Add_Option (Root_Cmd, Par.Def_Option ('f', To_String_Type ("format"), True, To_String_Type ("Output format")));
       Add_Command (Registry, Root_Cmd, Root_Id);
 
       --  Generate help and check for option formatting
@@ -724,11 +719,11 @@ package body Aclida_Help_Tests is
       --  Test deprecated argument formatting
       Deprecated_Arg : constant Arg.Argument_Access :=
         Arg.New_Argument
-          (Name                => ST.To_String_Type ("old-opt"),
-           Description         => ST.To_String_Type ("Old option"),
+          (Name                => To_String_Type ("old-opt"),
+           Description         => To_String_Type ("Old option"),
            Arity_In            => Ari.Exactly (1),
            Is_Deprecated       => True,
-           Deprecation_Message => ST.To_String_Type ("use --new-opt"));
+           Deprecation_Message => To_String_Type ("use --new-opt"));
       Formatted      : constant String := Format_Argument (Deprecated_Arg);
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated argument should show DEPRECATED marker");
@@ -740,11 +735,11 @@ package body Aclida_Help_Tests is
       --  Create a deprecated flag
       Deprecated_Flag : constant Arg.Flag_Access :=
         Arg.New_Flag
-          (Long_Name           => ST.To_String_Type ("old-verbose"),
+          (Long_Name           => To_String_Type ("old-verbose"),
            Short_Name          => 'V',
-           Description         => ST.To_String_Type ("Old verbose mode"),
+           Description         => To_String_Type ("Old verbose mode"),
            Is_Deprecated       => True,
-           Deprecation_Message => ST.To_String_Type ("use --verbose instead"));
+           Deprecation_Message => To_String_Type ("use --verbose instead"));
       Formatted       : constant String := Format_Flag (Deprecated_Flag);
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated flag should show DEPRECATED marker");
@@ -757,11 +752,11 @@ package body Aclida_Help_Tests is
       Registry : Command_Registry := Create_Registry;
       Root_Id  : Command_Id;
       Sub_Id   : Command_Id;
-      Root_Cmd : Command := Make_Root_Command ("testapp", "Test application");
-      Sub_Cmd  : Command := Make_Command ("legacy", "Legacy command");
+      Root_Cmd : Command := Make_Root_Command (To_String_Type ("testapp"), To_String_Type ("Test application"));
+      Sub_Cmd  : Command := Make_Command (To_String_Type ("legacy"), To_String_Type ("Legacy command"));
    begin
       --  Mark subcommand as deprecated
-      Set_Deprecated (Sub_Cmd, "use 'new-cmd' instead");
+      Set_Deprecated (Sub_Cmd, To_String_Type ("use 'new-cmd' instead"));
 
       --  Build registry
       Add_Command (Registry, Root_Cmd, Root_Id);

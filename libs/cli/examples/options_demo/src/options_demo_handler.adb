@@ -25,10 +25,11 @@ package body Options_Demo_Handler is
       --  Get typed values directly - no manual string conversion needed!
       --  Type conversion happened during parsing via Add_Value_From_String.
       Port_Value   : constant Types.Port_Number :=
-        Types.Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "port"));
+        Types.Port_Options.Get_Value
+          (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
       Format_Value : constant Types.Output_Format :=
         Types.Format_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, "format"));
+          (Ctx.Get_Argument_Ref (Context, To_String_Type ("format")));
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;

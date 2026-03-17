@@ -87,7 +87,7 @@ package body Aclida.CLI.Arguments is
 
    function Has_Category (Argument_Instance : access Abstract_Argument) return Boolean is
    begin
-      return Aclida.String_Types.Length (Argument_Instance.Category) > 0;
+      return Length (Argument_Instance.Category) > 0;
    end Has_Category;
 
    ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ package body Aclida.CLI.Arguments is
 
    function New_Option
      (Long_Name           : String_Type;
-      Short_Name          : Character := Character'Val (0);
+      Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -216,7 +216,7 @@ package body Aclida.CLI.Arguments is
 
    function New_Flag
      (Long_Name           : String_Type;
-      Short_Name          : Character := Character'Val (0);
+      Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -377,7 +377,7 @@ package body Aclida.CLI.Arguments is
       return Flag_Instance.Short_Name;
    end Get_Short_Name;
 
-   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character) is
+   procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type) is
    begin
       Argument_Instance.Short_Name := Short_Name;
    end Set_Short_Name;

@@ -9,6 +9,7 @@ with AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Ada.Strings.Unbounded;
+with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -16,21 +17,18 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Types.Constrained.Integers;
-with Aclida.Standard_String_Operations;
-with Aclida.String_Types;
 
 package body Aclida_Execution_Tests is
 
    use AUnit.Assertions;
-   use Ada.Strings.Unbounded;
+
+   package UB renames Ada.Strings.Unbounded;
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
-   package Ops renames Aclida.Standard_String_Operations;
-   package Str renames Aclida.String_Types;
 
    use type Args.Argument_Access;
    use type Cmd.Command_Id_Extended;
@@ -43,24 +41,24 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    --  Global state for tracking execution order in tests
-   Execution_Log : Unbounded_String;
+   Execution_Log : UB.Unbounded_String;
 
    procedure Clear_Log is
    begin
-      Execution_Log := Null_Unbounded_String;
+      Execution_Log := UB.Null_Unbounded_String;
    end Clear_Log;
 
    procedure Append_Log (Msg : String) is
    begin
-      if Length (Execution_Log) > 0 then
-         Execution_Log := Execution_Log & ",";
+      if UB.Length (Execution_Log) > 0 then
+         UB.Append (Execution_Log, ",");
       end if;
-      Execution_Log := Execution_Log & To_Unbounded_String (Msg);
+      UB.Append (Execution_Log, Msg);
    end Append_Log;
 
    function Get_Log return String is
    begin
-      return To_String (Execution_Log);
+      return UB.To_String (Execution_Log);
    end Get_Log;
 
    ---------------------------------------------------------------------------
@@ -75,13 +73,13 @@ package body Aclida_Execution_Tests is
 
    procedure Modify_Context_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Metadata (Context, "handler_ran", "true");
+      Ctx.Set_Metadata (Context, To_String_Type ("handler_ran"), To_String_Type ("true"));
       Append_Log ("handler");
    end Modify_Context_Handler;
 
    procedure Error_Handler (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, "Handler error");
+      Ctx.Set_Error (Context, To_String_Type ("Handler error"));
       Append_Log ("handler_error");
    end Error_Handler;
 
@@ -115,7 +113,7 @@ package body Aclida_Execution_Tests is
 
    procedure Pre_Hook_Abort (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, "Pre-hook abort");
+      Ctx.Set_Error (Context, To_String_Type ("Pre-hook abort"));
       Append_Log ("pre_abort");
    end Pre_Hook_Abort;
 
@@ -139,7 +137,7 @@ package body Aclida_Execution_Tests is
 
    procedure Post_Hook_Error (Context : in out Ctx.Execution_Context) is
    begin
-      Ctx.Set_Error (Context, "Post-hook error");
+      Ctx.Set_Error (Context, To_String_Type ("Post-hook error"));
       Append_Log ("post_error");
    end Post_Hook_Error;
 
@@ -178,7 +176,7 @@ package body Aclida_Execution_Tests is
    procedure Middleware_Error (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
       pragma Unreferenced (Next);
    begin
-      Ctx.Set_Error (Context, "Middleware error");
+      Ctx.Set_Error (Context, To_String_Type ("Middleware error"));
       Append_Log ("mw_error");
    end Middleware_Error;
 
@@ -189,7 +187,7 @@ package body Aclida_Execution_Tests is
    --  Create a test registry with one command
    function Create_Test_Registry return Cmd.Command_Registry is
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Cmd : constant Cmd.Command := Cmd.Make_Root_Command ("test", "Test app");
+      Root_Cmd : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("test"), To_String_Type ("Test app"));
       Root_Id  : Cmd.Command_Id;
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
@@ -237,7 +235,7 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "Phase should be Handler");
 
       --  Test error state
-      Ctx.Set_Error (Context, "Test error");
+      Ctx.Set_Error (Context, To_String_Type ("Test error"));
       Assert (Ctx.Has_Error (Context), "Should have error");
       Assert (Ctx.Get_Error_Message (Context) = "Test error", "Error message should match");
       Assert (Ctx.Should_Exit (Context), "Should request exit on error");
@@ -260,11 +258,11 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Get_Command_Name (Context) = "", "Initial command name should be empty");
 
       --  Test set/get command name
-      Ctx.Set_Command_Name (Context, "test-command");
+      Ctx.Set_Command_Name (Context, To_String_Type ("test-command"));
       Assert (Ctx.Get_Command_Name (Context) = "test-command", "Command name should be 'test-command'");
 
       --  Test update
-      Ctx.Set_Command_Name (Context, "new-command");
+      Ctx.Set_Command_Name (Context, To_String_Type ("new-command"));
       Assert (Ctx.Get_Command_Name (Context) = "new-command", "Command name should be updated to 'new-command'");
    end Test_Context_Command_Name;
 
@@ -294,16 +292,16 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Argument_Result;
    begin
-      Ctx.Add_Argument (Context, "file", "test.txt", 1);
-      Ctx.Add_Argument (Context, "output", "out.txt", 2);
+      Ctx.Add_Argument (Context, To_String_Type ("file"), To_String_Type ("test.txt"), 1);
+      Ctx.Add_Argument (Context, To_String_Type ("output"), To_String_Type ("out.txt"), 2);
 
       Assert (Ctx.Argument_Count (Context) = 2, "Should have 2 arguments");
 
-      Result := Ctx.Get_Argument (Context, "file");
+      Result := Ctx.Get_Argument (Context, To_String_Type ("file"));
       Assert (Ctx.Has_Value (Result), "Should find 'file' argument");
       Assert (Ctx.Get_Value (Result) = "test.txt", "Value should be 'test.txt'");
 
-      Result := Ctx.Get_Argument (Context, "output");
+      Result := Ctx.Get_Argument (Context, To_String_Type ("output"));
       Assert (Ctx.Has_Value (Result), "Should find 'output' argument");
       Assert (Ctx.Get_Value (Result) = "out.txt", "Value should be 'out.txt'");
    end Test_Argument_By_Name;
@@ -313,8 +311,8 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Argument_Result;
    begin
-      Ctx.Add_Argument (Context, "first", "value1", 1);
-      Ctx.Add_Argument (Context, "second", "value2", 2);
+      Ctx.Add_Argument (Context, To_String_Type ("first"), To_String_Type ("value1"), 1);
+      Ctx.Add_Argument (Context, To_String_Type ("second"), To_String_Type ("value2"), 2);
 
       Result := Ctx.Get_Argument (Context, 1);
       Assert (Ctx.Has_Value (Result), "Should find argument at index 1");
@@ -330,7 +328,7 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Argument_Result;
    begin
-      Result := Ctx.Get_Argument (Context, "nonexistent");
+      Result := Ctx.Get_Argument (Context, To_String_Type ("nonexistent"));
       Assert (not Ctx.Has_Value (Result), "Should not find nonexistent argument");
    end Test_Argument_Not_Found;
 
@@ -338,16 +336,16 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Add_Argument (Context, "exists", "found", 1);
+      Ctx.Add_Argument (Context, To_String_Type ("exists"), To_String_Type ("found"), 1);
 
       declare
-         V : constant String := Ctx.Get_Argument_Or (Context, "exists", "default");
+         V : constant String := Ctx.Get_Argument_Or (Context, To_String_Type ("exists"), To_String_Type ("default"));
       begin
          Assert (V = "found", "Should return found value");
       end;
 
       declare
-         V : constant String := Ctx.Get_Argument_Or (Context, "missing", "default");
+         V : constant String := Ctx.Get_Argument_Or (Context, To_String_Type ("missing"), To_String_Type ("default"));
       begin
          Assert (V = "default", "Should return default value");
       end;
@@ -363,18 +361,18 @@ package body Aclida_Execution_Tests is
       Test_Opt : Opt.Extended_Option;
       Result   : Ctx.Option_Result;
    begin
-      Test_Opt := Opt.Make_Option ('o', "output", "Output file");
-      Opt.Add_Value (Test_Opt, "result.txt");
+      Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+      Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
       Ctx.Add_Option (Context, Test_Opt);
 
       Assert (Ctx.Option_Count (Context) = 1, "Should have 1 option");
 
-      Result := Ctx.Get_Option (Context, "output");
+      Result := Ctx.Get_Option (Context, To_String_Type ("output"));
       Assert (Ctx.Has_Value (Result), "Should find 'output' option");
       Assert (Ctx.Get_Value (Result) = "result.txt", "Value should match");
 
       --  Test short name lookup
-      Result := Ctx.Get_Option (Context, "o");
+      Result := Ctx.Get_Option (Context, To_String_Type ("o"));
       Assert (Ctx.Has_Value (Result), "Should find option by short name");
    end Test_Option_Access;
 
@@ -383,13 +381,13 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Flag    : Opt.Extended_Option;
    begin
-      Flag := Opt.Make_Flag ('v', "verbose", "Enable verbose mode");
+      Flag := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose mode"));
       Opt.Set_Present (Flag);
       Ctx.Add_Option (Context, Flag);
 
-      Assert (Ctx.Get_Flag (Context, "verbose") = True, "Verbose flag should be true");
-      Assert (Ctx.Get_Flag (Context, "v") = True, "Short flag lookup should work");
-      Assert (Ctx.Get_Flag (Context, "nonexistent") = False, "Nonexistent flag should be false");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("verbose")) = True, "Verbose flag should be true");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("v")) = True, "Short flag lookup should work");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("nonexistent")) = False, "Nonexistent flag should be false");
    end Test_Flag_Access;
 
    procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test) is
@@ -398,12 +396,14 @@ package body Aclida_Execution_Tests is
       Flag    : Opt.Extended_Option;
    begin
       --  Create a flag with both short 'd' and long "debug" names
-      Flag := Opt.Make_Flag ('d', "debug", "Enable debug mode");
+      Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Enable debug mode"));
       Opt.Set_Present (Flag);
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by long name should work
-      Assert (Ctx.Get_Flag (Context, "debug") = True, "Flag lookup by long name 'debug' should return true");
+      Assert
+        (Ctx.Get_Flag (Context, To_String_Type ("debug")) = True,
+         "Flag lookup by long name 'debug' should return true");
    end Test_Short_Flag_Lookup_By_Long_Name;
 
    procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test) is
@@ -412,12 +412,12 @@ package body Aclida_Execution_Tests is
       Flag    : Opt.Extended_Option;
    begin
       --  Create a flag with both short 'd' and long "debug" names
-      Flag := Opt.Make_Flag ('d', "debug", "Enable debug mode");
+      Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Enable debug mode"));
       Opt.Set_Present (Flag);
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by single character short name should work
-      Assert (Ctx.Get_Flag (Context, "d") = True, "Flag lookup by short name 'd' should return true");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("d")) = True, "Flag lookup by short name 'd' should return true");
    end Test_Short_Flag_Lookup_By_Char;
 
    procedure Test_Flag_Long_Name_Only (T : in out Execution_Test) is
@@ -426,15 +426,16 @@ package body Aclida_Execution_Tests is
       Flag    : Opt.Extended_Option;
    begin
       --  Create a flag with only a long name (no short name)
-      Flag := Opt.Make_Flag (Opt.No_Short, "config-file", "Configuration file");
+      Flag := Opt.Make_Flag (Opt.No_Short, To_String_Type ("config-file"), To_String_Type ("Configuration file"));
       Opt.Set_Present (Flag);
       Ctx.Add_Option (Context, Flag);
 
       --  Lookup by long name should work
-      Assert (Ctx.Get_Flag (Context, "config-file") = True, "Flag with only long name should be found");
+      Assert
+        (Ctx.Get_Flag (Context, To_String_Type ("config-file")) = True, "Flag with only long name should be found");
 
       --  Lookup by non-existent short name should not work
-      Assert (Ctx.Get_Flag (Context, "c") = False, "Non-existent short name should return false");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("c")) = False, "Non-existent short name should return false");
    end Test_Flag_Long_Name_Only;
 
    procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test) is
@@ -446,10 +447,10 @@ package body Aclida_Execution_Tests is
       Quiet_Flag   : Opt.Extended_Option;
    begin
       --  Create multiple flags with different short/long combinations
-      Debug_Flag := Opt.Make_Flag ('d', "debug", "Debug mode");
-      Verbose_Flag := Opt.Make_Flag ('v', "verbose", "Verbose mode");
-      Force_Flag := Opt.Make_Flag ('f', "force", "Force operation");
-      Quiet_Flag := Opt.Make_Flag ('q', "quiet", "Quiet mode");
+      Debug_Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug mode"));
+      Verbose_Flag := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose mode"));
+      Force_Flag := Opt.Make_Flag ('f', To_String_Type ("force"), To_String_Type ("Force operation"));
+      Quiet_Flag := Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet mode"));
 
       --  Set some flags as present
       Opt.Set_Present (Debug_Flag);
@@ -462,16 +463,18 @@ package body Aclida_Execution_Tests is
       Ctx.Add_Option (Context, Quiet_Flag);
 
       --  Test lookups by long name
-      Assert (Ctx.Get_Flag (Context, "debug") = True, "Debug flag by long name should be true");
-      Assert (Ctx.Get_Flag (Context, "verbose") = True, "Verbose flag by long name should be true");
-      Assert (Ctx.Get_Flag (Context, "force") = False, "Force flag by long name should be false (not set)");
-      Assert (Ctx.Get_Flag (Context, "quiet") = False, "Quiet flag by long name should be false (not set)");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("debug")) = True, "Debug flag by long name should be true");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("verbose")) = True, "Verbose flag by long name should be true");
+      Assert
+        (Ctx.Get_Flag (Context, To_String_Type ("force")) = False, "Force flag by long name should be false (not set)");
+      Assert
+        (Ctx.Get_Flag (Context, To_String_Type ("quiet")) = False, "Quiet flag by long name should be false (not set)");
 
       --  Test lookups by short name
-      Assert (Ctx.Get_Flag (Context, "d") = True, "Debug flag by short name 'd' should be true");
-      Assert (Ctx.Get_Flag (Context, "v") = True, "Verbose flag by short name 'v' should be true");
-      Assert (Ctx.Get_Flag (Context, "f") = False, "Force flag by short name 'f' should be false");
-      Assert (Ctx.Get_Flag (Context, "q") = False, "Quiet flag by short name 'q' should be false");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("d")) = True, "Debug flag by short name 'd' should be true");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("v")) = True, "Verbose flag by short name 'v' should be true");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("f")) = False, "Force flag by short name 'f' should be false");
+      Assert (Ctx.Get_Flag (Context, To_String_Type ("q")) = False, "Quiet flag by short name 'q' should be false");
    end Test_Multiple_Flags_Short_Long;
 
    procedure Test_Option_Not_Found (T : in out Execution_Test) is
@@ -479,7 +482,7 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Option_Result;
    begin
-      Result := Ctx.Get_Option (Context, "nonexistent");
+      Result := Ctx.Get_Option (Context, To_String_Type ("nonexistent"));
       Assert (not Ctx.Has_Value (Result), "Should not find nonexistent option");
    end Test_Option_Not_Found;
 
@@ -488,18 +491,19 @@ package body Aclida_Execution_Tests is
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
    begin
-      Test_Opt := Opt.Make_Option ('c', "config", "Config file");
-      Opt.Add_Value (Test_Opt, "app.conf");
+      Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
+      Opt.Add_Value (Test_Opt, To_String_Type ("app.conf"));
       Ctx.Add_Option (Context, Test_Opt);
 
       declare
-         V : constant String := Ctx.Get_Option_Or (Context, "config", "default.conf");
+         V : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("config"), To_String_Type ("default.conf"));
       begin
          Assert (V = "app.conf", "Should return option value");
       end;
 
       declare
-         V : constant String := Ctx.Get_Option_Or (Context, "missing", "default.conf");
+         V : constant String :=
+           Ctx.Get_Option_Or (Context, To_String_Type ("missing"), To_String_Type ("default.conf"));
       begin
          Assert (V = "default.conf", "Should return default value");
       end;
@@ -511,13 +515,13 @@ package body Aclida_Execution_Tests is
       Multi_Opt : Opt.Extended_Option;
       Values    : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
-      Multi_Opt := Opt.Make_Multi_Option ('f', "file", "Input files");
-      Opt.Add_Value (Multi_Opt, "file1.txt");
-      Opt.Add_Value (Multi_Opt, "file2.txt");
-      Opt.Add_Value (Multi_Opt, "file3.txt");
+      Multi_Opt := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Input files"));
+      Opt.Add_Value (Multi_Opt, To_String_Type ("file1.txt"));
+      Opt.Add_Value (Multi_Opt, To_String_Type ("file2.txt"));
+      Opt.Add_Value (Multi_Opt, To_String_Type ("file3.txt"));
       Ctx.Add_Option (Context, Multi_Opt);
 
-      Values := Ctx.Get_Option_Values (Context, "file");
+      Values := Ctx.Get_Option_Values (Context, To_String_Type ("file"));
       Assert (Natural (Opt.Value_Vectors.Length (Values)) = 3, "Should have 3 values");
    end Test_Multi_Value_Option;
 
@@ -536,18 +540,18 @@ package body Aclida_Execution_Tests is
       --  Create a typed option
       Port_Opt : constant Args.Argument_Access :=
         Test_Port_Options.Create_Option
-          (Long_Name   => Str.To_String_Type ("port"),
+          (Long_Name   => To_String_Type ("port"),
            Short_Name  => 'p',
-           Description => Str.To_String_Type ("Port number"),
+           Description => To_String_Type ("Port number"),
            Default     => 8080);
 
       Retrieved : Args.Argument_Access;
    begin
       --  Add typed argument reference to context
-      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
 
       --  Retrieve it
-      Retrieved := Ctx.Get_Argument_Ref (Context, "port");
+      Retrieved := Ctx.Get_Argument_Ref (Context, To_String_Type ("port"));
 
       Assert (Retrieved /= null, "Should retrieve typed arg reference");
       Assert (Retrieved = Port_Opt, "Should be the same reference");
@@ -564,18 +568,18 @@ package body Aclida_Execution_Tests is
       --  Create a typed option with default
       Port_Opt : constant Args.Argument_Access :=
         Test_Port_Options.Create_Option
-          (Long_Name   => Str.To_String_Type ("port"),
+          (Long_Name   => To_String_Type ("port"),
            Short_Name  => 'p',
-           Description => Str.To_String_Type ("Port number"),
+           Description => To_String_Type ("Port number"),
            Default     => 3000);
 
       Port_Value : Test_Port;
    begin
       --  Add to context (simulating what Run() does for unparsed options)
-      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
 
       --  Get value through typed accessor - should return default
-      Port_Value := Test_Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "port"));
+      Port_Value := Test_Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
 
       Assert (Port_Value = 3000, "Should get default value 3000");
    end Test_Typed_Arg_Default_Value;
@@ -586,22 +590,22 @@ package body Aclida_Execution_Tests is
 
       Port_Opt : constant Args.Argument_Access :=
         Test_Port_Options.Create_Option
-          (Long_Name   => Str.To_String_Type ("port"),
+          (Long_Name   => To_String_Type ("port"),
            Short_Name  => 'p',
-           Description => Str.To_String_Type ("Port number"),
+           Description => To_String_Type ("Port number"),
            Default     => 8080);
    begin
       --  Initially should not have it
-      Assert (not Ctx.Has_Typed_Arg (Context, "port"), "Should not have 'port' initially");
+      Assert (not Ctx.Has_Typed_Arg (Context, To_String_Type ("port")), "Should not have 'port' initially");
 
       --  Add it
-      Ctx.Add_Typed_Arg_Ref (Context, "port", Port_Opt);
+      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
 
       --  Now should have it
-      Assert (Ctx.Has_Typed_Arg (Context, "port"), "Should have 'port' after adding");
+      Assert (Ctx.Has_Typed_Arg (Context, To_String_Type ("port")), "Should have 'port' after adding");
 
       --  Case-insensitive lookup
-      Assert (Ctx.Has_Typed_Arg (Context, "PORT"), "Should find 'PORT' (case-insensitive)");
+      Assert (Ctx.Has_Typed_Arg (Context, To_String_Type ("PORT")), "Should find 'PORT' (case-insensitive)");
    end Test_Has_Typed_Arg;
 
    procedure Test_Typed_Arg_Not_Found (T : in out Execution_Test) is
@@ -610,7 +614,7 @@ package body Aclida_Execution_Tests is
       Retrieved : Args.Argument_Access;
    begin
       --  Try to get non-existent typed arg
-      Retrieved := Ctx.Get_Argument_Ref (Context, "nonexistent");
+      Retrieved := Ctx.Get_Argument_Ref (Context, To_String_Type ("nonexistent"));
 
       Assert (Retrieved = null, "Should return null for non-existent arg");
    end Test_Typed_Arg_Not_Found;
@@ -623,24 +627,24 @@ package body Aclida_Execution_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Metadata (Context, "version", "1.0.0");
-      Ctx.Set_Metadata (Context, "author", "Test");
+      Ctx.Set_Metadata (Context, To_String_Type ("version"), To_String_Type ("1.0.0"));
+      Ctx.Set_Metadata (Context, To_String_Type ("author"), To_String_Type ("Test"));
 
-      Assert (Ctx.Has_Metadata (Context, "version"), "Should have 'version' metadata");
-      Assert (Ctx.Get_Metadata (Context, "version") = "1.0.0", "Version should be '1.0.0'");
-      Assert (Ctx.Get_Metadata (Context, "author") = "Test", "Author should be 'Test'");
-      Assert (not Ctx.Has_Metadata (Context, "missing"), "Should not have 'missing' metadata");
+      Assert (Ctx.Has_Metadata (Context, To_String_Type ("version")), "Should have 'version' metadata");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("version")) = "1.0.0", "Version should be '1.0.0'");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("author")) = "Test", "Author should be 'Test'");
+      Assert (not Ctx.Has_Metadata (Context, To_String_Type ("missing")), "Should not have 'missing' metadata");
    end Test_Metadata_Access;
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
-      Ctx.Set_Metadata (Context, "key", "value1");
-      Assert (Ctx.Get_Metadata (Context, "key") = "value1", "Initial value");
+      Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value1"));
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = "value1", "Initial value");
 
-      Ctx.Set_Metadata (Context, "key", "value2");
-      Assert (Ctx.Get_Metadata (Context, "key") = "value2", "Updated value");
+      Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value2"));
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = "value2", "Updated value");
    end Test_Metadata_Update;
 
    ---------------------------------------------------------------------------
@@ -720,8 +724,8 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
-      Assert (Ctx.Has_Metadata (Context, "handler_ran"), "Handler should have set metadata");
-      Assert (Ctx.Get_Metadata (Context, "handler_ran") = "true", "Metadata value should be 'true'");
+      Assert (Ctx.Has_Metadata (Context, To_String_Type ("handler_ran")), "Handler should have set metadata");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = "true", "Metadata value should be 'true'");
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is

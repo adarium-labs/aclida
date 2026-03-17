@@ -12,7 +12,6 @@ with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Effect_Interface;
-with Aclida.Standard_String_Operations;
 
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
@@ -110,7 +109,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Create_Option
      (Long_Name   : String_Type;
-      Short_Name  : Character := Character'Val (0);
+      Short_Name  : Character_Type := Character'Val (0);
       Description : String_Type := Empty_String;
       Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
    is
@@ -125,7 +124,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Create_Option
      (Long_Name   : String_Type;
-      Short_Name  : Character := Character'Val (0);
+      Short_Name  : Character_Type := Character'Val (0);
       Description : String_Type := Empty_String;
       Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Default     : T) return Argument_Access

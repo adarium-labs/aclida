@@ -53,7 +53,7 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 generic
    --  The bounded integer type provided by the user.
@@ -126,14 +126,14 @@ package Aclida.CLI.Types.Constrained.Integers is
    --  Creates an integer option (named) with no default value.
    function Create_Option
      (Long_Name   : String_Type;
-      Short_Name  : Character := Character'Val (0);
+      Short_Name  : Character_Type := Character'Val (0);
       Description : String_Type := Empty_String;
       Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access;
 
    --  Creates an integer option with a single default value.
    function Create_Option
      (Long_Name   : String_Type;
-      Short_Name  : Character := Character'Val (0);
+      Short_Name  : Character_Type := Character'Val (0);
       Description : String_Type := Empty_String;
       Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Default     : T) return Argument_Access;

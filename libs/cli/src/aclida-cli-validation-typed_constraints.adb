@@ -5,18 +5,16 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Typed_Constraints is
-
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Helper: Get Option Name
    ---------------------------------------------------------------------------
 
    function Get_Option_Name (Option_Ref : Argument_Access) return String
-   is (Ops.To_String (Aclida.CLI.Arguments.Get_Name (Option_Ref)));
+   is (To_Latin_1 (Aclida.CLI.Arguments.Get_Name (Option_Ref)));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -98,7 +96,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
            when Ne => "/=");
       Value_Str   : constant String := Image (Self.Value);
    begin
-      return Ops.To_Unbounded_String ("option --" & Option_Name & " " & Operator & " " & Value_Str);
+      return To_String_Type ("option --" & Option_Name & " " & Operator & " " & Value_Str);
    end To_String;
 
    overriding
@@ -132,7 +130,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Min_Str     : constant String := Image (Self.Min_Value);
       Max_Str     : constant String := Image (Self.Max_Value);
    begin
-      return Ops.To_Unbounded_String ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
+      return To_String_Type ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
    end To_String;
 
    overriding

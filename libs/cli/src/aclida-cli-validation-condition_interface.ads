@@ -26,7 +26,7 @@
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Condition_Interface is
 
@@ -38,13 +38,13 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --  @param Argument_Name The name of the argument to check
    --  @return True if the argument was provided by the user
-   type Argument_Present_Function is access function (Argument_Name : String) return Boolean;
+   type Argument_Present_Function is access function (Argument_Name : String_Type) return Boolean;
 
    --  Gets the value of an argument as a string
    --
    --  @param Argument_Name The name of the argument
    --  @return The argument value, or empty string if not present
-   type Argument_Value_Function is access function (Argument_Name : String) return String;
+   type Argument_Value_Function is access function (Argument_Name : String_Type) return String;
 
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface

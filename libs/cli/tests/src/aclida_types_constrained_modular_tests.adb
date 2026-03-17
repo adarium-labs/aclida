@@ -6,11 +6,11 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Modular_Tests is
 
@@ -206,7 +206,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    function Validate_Not_Reserved (Value : Byte) return Validation_Result is
    begin
       if Value = 255 then
-         return Validation_Failure ("Byte value 255 (0xFF) is reserved");
+         return Validation_Failure (To_String_Type ("Byte value 255 (0xFF) is reserved"));
       end if;
       return Validation_Success;
    end Validate_Not_Reserved;

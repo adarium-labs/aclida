@@ -13,7 +13,7 @@ with Ada.Strings.Unbounded;
 use Ada.Strings.Unbounded;
 
 --  Core CLI packages
-with Aclida.Standard_String_Operations;
+with String_Types;         use String_Types;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
@@ -35,7 +35,6 @@ package body Aclida_Integration_Tests is
    use AUnit.Test_Cases.Registration;
    use type Ada.Containers.Count_Type;
 
-   package Ops renames Aclida.Standard_String_Operations;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Tok renames Aclida.CLI.Parsing.Tokens;
@@ -113,13 +112,13 @@ package body Aclida_Integration_Tests is
 
    --  Handler that checks for option and flag
    procedure Option_Checking_Handler (Context : in out Ctx.Execution_Context) is
-      Opt_Result : constant Ctx.Option_Result := Ctx.Get_Option (Context, "output");
+      Opt_Result : constant Ctx.Option_Result := Ctx.Get_Option (Context, To_String_Type ("output"));
    begin
       Handler_Called := True;
       if Ctx.Has_Value (Opt_Result) then
          Handler_Option_Value := +Ctx.Get_Value (Opt_Result);
       end if;
-      Handler_Flag_Value := Ctx.Get_Flag (Context, "verbose");
+      Handler_Flag_Value := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    end Option_Checking_Handler;
 
    --  Pre-hook that records execution
@@ -160,30 +159,35 @@ package body Aclida_Integration_Tests is
       Serve_Id      : Cmd.Command_Id;
       Config_Id     : Cmd.Command_Id;
       Config_Set_Id : Cmd.Command_Id;
-      Root_Cmd      : Cmd.Command := Cmd.Make_Root_Command ("myapp", "Integration test app");
-      Serve         : Cmd.Command := Cmd.Make_Command ("serve", "Start the server");
-      Config        : Cmd.Command := Cmd.Make_Command ("config", "Manage configuration");
-      Config_Set    : Cmd.Command := Cmd.Make_Command ("set", "Set a config value");
+      Root_Cmd      : Cmd.Command :=
+        Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("Integration test app"));
+      Serve         : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
+      Config        : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Manage configuration"));
+      Config_Set    : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a config value"));
    begin
       --  Add options to root
-      Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('v', "verbose", "Enable verbose output"));
-      Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('h', "help", "Show help"));
-      Cmd.Add_Option (Root_Cmd, Par.Def_Option ('c', "config", True, "Config file path"));
+      Cmd.Add_Option
+        (Root_Cmd, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+      Cmd.Add_Option (Root_Cmd, Par.Def_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help")));
+      Cmd.Add_Option
+        (Root_Cmd, Par.Def_Option ('c', To_String_Type ("config"), True, To_String_Type ("Config file path")));
 
       --  Add alias to root
-      Cmd.Add_Alias (Root_Cmd, "app");
+      Cmd.Add_Alias (Root_Cmd, To_String_Type ("app"));
 
       --  Add options to serve
-      Cmd.Add_Option (Serve, Par.Def_Option ('p', "port", True, "Port number"));
-      Cmd.Add_Option (Serve, Par.Def_Flag ('d', "daemon", "Run as daemon"));
-      Cmd.Add_Option (Serve, Par.Def_Option ('o', "output", True, "Output file"));
+      Cmd.Add_Option (Serve, Par.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+      Cmd.Add_Option (Serve, Par.Def_Flag ('d', To_String_Type ("daemon"), To_String_Type ("Run as daemon")));
+      Cmd.Add_Option (Serve, Par.Def_Option ('o', To_String_Type ("output"), True, To_String_Type ("Output file")));
 
       --  Add alias to serve
-      Cmd.Add_Alias (Serve, "s");
+      Cmd.Add_Alias (Serve, To_String_Type ("s"));
 
       --  Add options to config set
-      Cmd.Add_Option (Config_Set, Par.Def_Option ('k', "key", True, "Config key"));
-      Cmd.Add_Option (Config_Set, Par.Def_Option ('V', "value", True, "Config value"));
+      Cmd.Add_Option (Config_Set, Par.Def_Option ('k', To_String_Type ("key"), True, To_String_Type ("Config key")));
+      Cmd.Add_Option
+        (Config_Set, Par.Def_Option ('V', To_String_Type ("value"), True, To_String_Type ("Config value")));
 
       --  Build registry with hierarchy
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
@@ -238,7 +242,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Step 1: Parse command line
-      Parse_Res := Par.Parse_String ("serve --port 8080");
+      Parse_Res := Par.Parse_String (To_String_Type ("serve --port 8080"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Step 2: Resolve command
@@ -271,7 +275,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Parse with options and flags
-      Parse_Res := Par.Parse_String ("serve --output result.txt --verbose");
+      Parse_Res := Par.Parse_String (To_String_Type ("serve --output result.txt --verbose"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolve
@@ -284,13 +288,13 @@ package body Aclida_Integration_Tests is
          Ext_Opt : Opt.Extended_Option;
       begin
          --  Add parsed option to context
-         Ext_Opt := Opt.Make_Option ('o', "output", "Output file");
+         Ext_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
          Opt.Set_Present (Ext_Opt);
-         Opt.Add_Value (Ext_Opt, "result.txt");
+         Opt.Add_Value (Ext_Opt, To_String_Type ("result.txt"));
          Ctx.Add_Option (Ctx_Obj, Ext_Opt);
 
          --  Add flag
-         Ext_Opt := Opt.Make_Flag ('v', "verbose", "Verbose output");
+         Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
          Opt.Set_Present (Ext_Opt);
          Ctx.Add_Option (Ctx_Obj, Ext_Opt);
 
@@ -320,7 +324,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Parse with positional argument
-      Parse_Res := Par.Parse_String ("serve input.txt");
+      Parse_Res := Par.Parse_String (To_String_Type ("serve input.txt"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolve
@@ -331,7 +335,7 @@ package body Aclida_Integration_Tests is
       declare
          Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
       begin
-         Ctx.Add_Argument (Ctx_Obj, "file", "input.txt", 1);
+         Ctx.Add_Argument (Ctx_Obj, To_String_Type ("file"), To_String_Type ("input.txt"), 1);
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);
 
@@ -354,7 +358,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Parse input with unknown first argument (interpreted as subcommand)
-      Parse_Res := Par.Parse_String ("unknowncmd --opt value");
+      Parse_Res := Par.Parse_String (To_String_Type ("unknowncmd --opt value"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed (parse is lenient)");
 
       --  Resolution result depends on command mode; verify we get a result
@@ -404,7 +408,7 @@ package body Aclida_Integration_Tests is
       Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String ("serve");
+      Parse_Res := Par.Parse_String (To_String_Type ("serve"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -425,7 +429,7 @@ package body Aclida_Integration_Tests is
       Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String ("config set --key foo --value bar");
+      Parse_Res := Par.Parse_String (To_String_Type ("config set --key foo --value bar"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -447,7 +451,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Mixed options before and after subcommand
-      Parse_Res := Par.Parse_String ("--verbose serve --port 8080 --daemon");
+      Parse_Res := Par.Parse_String (To_String_Type ("--verbose serve --port 8080 --daemon"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -461,7 +465,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res : Cmd.Resolution_Result;
    begin
       --  Use alias 's' for 'serve'
-      Parse_Res := Par.Parse_String ("s --port 9000");
+      Parse_Res := Par.Parse_String (To_String_Type ("s --port 9000"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -481,7 +485,7 @@ package body Aclida_Integration_Tests is
       Parse_Res   : Par.Parse_Result;
       Resolve_Res : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String ("unknownsub");
+      Parse_Res := Par.Parse_String (To_String_Type ("unknownsub"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolution with unknown subcommand
@@ -534,7 +538,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-p 8080");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-p 8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
       Assert (AST.Length (Parse_Res.Tree.Nodes) >= 1, "Should have parsed nodes");
@@ -542,35 +546,35 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--port 8080");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port 8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Long_Option_With_Value;
 
    procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--verbose --daemon");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --daemon"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Boolean_Flag;
 
    procedure Test_Combined_Short_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-vd");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-vd"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Combined_Short_Options;
 
    procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--port=8080");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port=8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Option_With_Equals_Sign;
 
    procedure Test_Multiple_Same_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--file a.txt --file b.txt");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--file a.txt --file b.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Multiple_Same_Option;
@@ -612,13 +616,14 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command := Cmd.Make_Direct_Command ("cat", "Concatenate files");
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate files"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
 
       --  In direct mode, all positional args go to handler
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("file.txt");
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("file.txt"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Verify direct mode command exists in registry
@@ -631,8 +636,9 @@ package body Aclida_Integration_Tests is
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
       Sub_Id   : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
-      Status   : Cmd.Command := Cmd.Make_Command ("status", "Show status");
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
+      Status   : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
@@ -645,12 +651,13 @@ package body Aclida_Integration_Tests is
 
       --  Parse and verify subcommand exists
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("status");
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("status"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Subcommand lookup should work
          Assert
-           (Cmd.Find_Subcommand (Registry, Root_Id, "status") /= Cmd.No_Command, "Should find 'status' subcommand");
+           (Cmd.Find_Subcommand (Registry, Root_Id, To_String_Type ("status")) /= Cmd.No_Command,
+            "Should find 'status' subcommand");
       end;
    end Test_Hybrid_Mode_Subcommand_Priority;
 
@@ -658,7 +665,8 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command := Cmd.Make_Hybrid_Command ("git", "Version control");
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
 
@@ -668,7 +676,7 @@ package body Aclida_Integration_Tests is
 
       --  Parse and verify the input parses correctly
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String ("./path");
+         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("./path"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
       end;
@@ -677,7 +685,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry  : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("notacommand");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("notacommand"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
@@ -686,7 +694,8 @@ package body Aclida_Integration_Tests is
 
       --  Verify subcommand lookup for unknown command fails
       Assert
-        (Cmd.Find_Subcommand (Registry, 1, "notacommand") = Cmd.No_Command, "Unknown subcommand should not be found");
+        (Cmd.Find_Subcommand (Registry, 1, To_String_Type ("notacommand")) = Cmd.No_Command,
+         "Unknown subcommand should not be found");
    end Test_Normal_Mode_Strict_Resolution;
 
    ---------------------------------------------------------------------------
@@ -754,8 +763,8 @@ package body Aclida_Integration_Tests is
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
       Data     : Hlp.Command_Help_Data := Hlp.Empty_Help_Data;
    begin
-      Hlp.Add_Example (Data, "Start server on default port", "myapp serve");
-      Hlp.Add_Example (Data, "Start on custom port", "myapp serve --port 9000");
+      Hlp.Add_Example (Data, To_String_Type ("Start server on default port"), To_String_Type ("myapp serve"));
+      Hlp.Add_Example (Data, To_String_Type ("Start on custom port"), To_String_Type ("myapp serve --port 9000"));
 
       declare
          Help_Str : constant String := Fmt.Format_Terminal (Registry, 1, 80, Data);
@@ -854,7 +863,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Valid_Commands : constant Sug.String_Array := [1 => +"serve", 2 => +"config", 3 => +"help"];
-      Error          : constant Err.CLI_Error := Err.Unknown_Command_Error ("serv", Valid_Commands);
+      Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (To_String_Type ("serv"), Valid_Commands);
       Formatted      : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Command, "Category should be Unknown_Command");
@@ -866,7 +875,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Valid_Options : constant Sug.String_Array := [1 => +"--port", 2 => +"--daemon", 3 => +"--output"];
-      Error         : constant Err.CLI_Error := Err.Unknown_Option_Error ("--por", Valid_Options);
+      Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (To_String_Type ("--por"), Valid_Options);
       Formatted     : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Option, "Category should be Unknown_Option");
@@ -875,7 +884,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Error     : constant Err.CLI_Error := Err.Missing_Required_Error ("--output", True);
+      Error     : constant Err.CLI_Error := Err.Missing_Required_Error (To_String_Type ("--output"), True);
       Formatted : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Missing_Required, "Category should be Missing_Required");
@@ -890,8 +899,10 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Val_Result : constant Val.Validation_Result := Val.Validation_Failure ("Port must be between 1 and 65_535");
-      Error      : constant Err.CLI_Error := Err.From_Validation_Result (Val_Result, "--port", "70000");
+      Val_Result : constant Val.Validation_Result :=
+        Val.Validation_Failure (To_String_Type ("Port must be between 1 and 65_535"));
+      Error      : constant Err.CLI_Error :=
+        Err.From_Validation_Result (Val_Result, To_String_Type ("--port"), To_String_Type ("70000"));
       Formatted  : constant String := Err.Format_Error (Error);
    begin
       Assert (Err.Get_Category (Error) = Err.Validation_Error, "Category should be Validation_Error");
@@ -900,7 +911,12 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Error_Color_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Error   : constant Err.CLI_Error := Err.Make_Error (Err.Invalid_Value, "Invalid value", "myapp serve", "--port");
+      Error   : constant Err.CLI_Error :=
+        Err.Make_Error
+          (Err.Invalid_Value,
+           To_String_Type ("Invalid value"),
+           To_String_Type ("myapp serve"),
+           To_String_Type ("--port"));
       Colored : constant String := Err.Format_Error_Color (Error);
       ESC     : constant Character := Character'Val (27);
    begin
@@ -910,7 +926,11 @@ package body Aclida_Integration_Tests is
    procedure Test_Error_Context_Information (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error :=
-        Err.Make_Error (Err.Invalid_Value, "Must be a number", "myapp serve", "--port");
+        Err.Make_Error
+          (Err.Invalid_Value,
+           To_String_Type ("Must be a number"),
+           To_String_Type ("myapp serve"),
+           To_String_Type ("--port"));
       Formatted : constant String := Err.Format_Error (Error);
    begin
       Assert (Contains (Formatted, "myapp serve"), "Should contain command path context");
@@ -961,14 +981,14 @@ package body Aclida_Integration_Tests is
 
       --  Test valid input
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "valid123");
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, To_String_Type ("valid123"));
       begin
          Assert (Val.Is_Valid (Result), "Valid input should pass");
       end;
 
       --  Test invalid input (empty)
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "");
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, Empty_String);
       begin
          Assert (Val.Has_Errors (Result), "Empty input should fail");
       end;
@@ -983,7 +1003,7 @@ package body Aclida_Integration_Tests is
 
       --  Test input that fails multiple validators
       declare
-         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, "abc");
+         Result : constant Val.Aggregate_Result := Val.Validate_All (Chain, To_String_Type ("abc"));
       begin
          Assert (Val.Has_Errors (Result), "Should have errors");
          Assert (Val.Error_Count (Result) >= 1, "Should collect at least one error");
@@ -995,14 +1015,16 @@ package body Aclida_Integration_Tests is
    begin
       --  Test pattern with wildcard
       declare
-         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.txt", "*.txt");
+         Result : constant Val.Validation_Result :=
+           Val.Matches_Pattern (To_String_Type ("hello.txt"), To_String_Type ("*.txt"));
       begin
          Assert (Val.Single_Results.Is_Success (Result), "Pattern *.txt should match hello.txt");
       end;
 
       --  Test pattern mismatch
       declare
-         Result : constant Val.Validation_Result := Val.Matches_Pattern ("hello.doc", "*.txt");
+         Result : constant Val.Validation_Result :=
+           Val.Matches_Pattern (To_String_Type ("hello.doc"), To_String_Type ("*.txt"));
       begin
          Assert (not Val.Single_Results.Is_Success (Result), "Pattern *.txt should not match hello.doc");
       end;
@@ -1013,21 +1035,21 @@ package body Aclida_Integration_Tests is
    begin
       --  Test max length
       declare
-         Result : constant Val.Validation_Result := Val.Max_Length ("abc", 5);
+         Result : constant Val.Validation_Result := Val.Max_Length (To_String_Type ("abc"), 5);
       begin
          Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass max 5");
       end;
 
       --  Test max length exceeded
       declare
-         Result : constant Val.Validation_Result := Val.Max_Length ("abcdef", 5);
+         Result : constant Val.Validation_Result := Val.Max_Length (To_String_Type ("abcdef"), 5);
       begin
          Assert (not Val.Single_Results.Is_Success (Result), "6 chars should fail max 5");
       end;
 
       --  Test min length
       declare
-         Result : constant Val.Validation_Result := Val.Min_Length ("abc", 3);
+         Result : constant Val.Validation_Result := Val.Min_Length (To_String_Type ("abc"), 3);
       begin
          Assert (Val.Single_Results.Is_Success (Result), "3 chars should pass min 3");
       end;
@@ -1256,7 +1278,7 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (Empty_String);
    begin
       --  Empty input should still parse (produces empty tree)
       Assert (Par.Is_Success (Parse_Res), "Empty input should parse");
@@ -1264,14 +1286,14 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Only_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--verbose --debug");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --debug"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Options only should parse");
    end Test_Only_Options;
 
    procedure Test_Double_Dash_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("-- --not-an-option file.txt");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Double dash should parse");
       --  After --, everything should be positional
@@ -1280,28 +1302,28 @@ package body Aclida_Integration_Tests is
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--value " & Long_Str);
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--value " & Long_Str));
    begin
       Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
    end Test_Very_Long_Argument;
 
    procedure Test_Special_Characters_In_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--path /usr/local/bin");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--path /usr/local/bin"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Path with slashes should parse");
    end Test_Special_Characters_In_Value;
 
    procedure Test_Stdio_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("- file.txt");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("- file.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Stdio marker should parse as positional");
    end Test_Stdio_Marker;
 
    procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String ("--message ""hello world""");
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--message ""hello world"""));
    begin
       Assert (Par.Is_Success (Parse_Res), "Quoted value should parse");
    end Test_Quoted_Values;
@@ -1346,32 +1368,32 @@ package body Aclida_Integration_Tests is
       Result : Lex.Tokenize_Result;
    begin
       --  Short option
-      Result := Lex.Tokenize ("-v");
+      Result := Lex.Tokenize (To_String_Type ("-v"));
       Assert (Lex.Is_Success (Result), "Short option should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Long option
-      Result := Lex.Tokenize ("--verbose");
+      Result := Lex.Tokenize (To_String_Type ("--verbose"));
       Assert (Lex.Is_Success (Result), "Long option should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Option with value
-      Result := Lex.Tokenize ("--port=8080");
+      Result := Lex.Tokenize (To_String_Type ("--port=8080"));
       Assert (Lex.Is_Success (Result), "Option with value should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Positional argument
-      Result := Lex.Tokenize ("filename.txt");
+      Result := Lex.Tokenize (To_String_Type ("filename.txt"));
       Assert (Lex.Is_Success (Result), "Positional argument should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Delimiter
-      Result := Lex.Tokenize ("--");
+      Result := Lex.Tokenize (To_String_Type ("--"));
       Assert (Lex.Is_Success (Result), "Delimiter should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Stdio marker
-      Result := Lex.Tokenize ("-");
+      Result := Lex.Tokenize (To_String_Type ("-"));
       Assert (Lex.Is_Success (Result), "Stdio marker should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
    end Test_Lexer_All_Token_Types;
@@ -1381,7 +1403,7 @@ package body Aclida_Integration_Tests is
    begin
       --  Parser should handle malformed input gracefully
       declare
-         Result : constant Par.Parse_Result := Par.Parse_String ("---invalid");
+         Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
       begin
          --  Either succeeds or fails gracefully
          null;

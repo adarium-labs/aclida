@@ -8,17 +8,14 @@
 with Ada.Containers;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
-with Aclida.String_Types;
-with Aclida.Standard_String_Operations;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package body Aclida_Arguments_Tests is
 
    use AUnit.Test_Cases.Registration;
-   use Aclida.String_Types;
-   package Ops renames Aclida.Standard_String_Operations;
    package Args renames Aclida.CLI.Arguments;
 
    use type Ada.Containers.Count_Type;
@@ -76,40 +73,40 @@ package body Aclida_Arguments_Tests is
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
-        Args.New_Argument (Name => Ops.To_Unbounded_String ("test"), Group_ID => Ops.To_Unbounded_String ("mygroup"));
+        Args.New_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
    begin
-      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
+      Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
 
-      Args.Set_Group_ID (Arg.all, Ops.To_Unbounded_String ("newgroup"));
-      Assert (Ops.To_String (Args.Get_Group_ID (Arg)) = "newgroup", "Group ID should be updated to 'newgroup'");
+      Args.Set_Group_ID (Arg.all, To_String_Type ("newgroup"));
+      Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "newgroup", "Group ID should be updated to 'newgroup'");
    end Test_Group_Support;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : Args.Argument_Access :=
-        Args.New_Argument (Name => Ops.To_Unbounded_String ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
+        Args.New_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
-      Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value1"));
-      Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value2"));
-      Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value3"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("value1"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("value2"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("value3"));
 
       declare
          Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Arg);
       begin
          Assert (Args.String_Type_Vectors.Length (Values) = 3, "Should have 3 values");
          Assert
-           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 1)) = "value1", "First value should be 'value1'");
+           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 1)) = "value1", "First value should be 'value1'");
          Assert
-           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 2)) = "value2", "Second value should be 'value2'");
+           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 2)) = "value2", "Second value should be 'value2'");
          Assert
-           (Ops.To_String (Args.String_Type_Vectors.Element (Values, 3)) = "value3", "Third value should be 'value3'");
+           (To_Latin_1 (Args.String_Type_Vectors.Element (Values, 3)) = "value3", "Third value should be 'value3'");
       end;
    end Test_Get_Values;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
@@ -127,9 +124,9 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("flag1"), Default_Value => False);
+        Args.New_Flag (Long_Name => To_String_Type ("flag1"), Default_Value => False);
       Flag_True  : constant Args.Flag_Access :=
-        Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("flag2"), Default_Value => True);
+        Args.New_Flag (Long_Name => To_String_Type ("flag2"), Default_Value => True);
    begin
       Assert (not Args.Get_Default_Value (Flag_False), "Flag with default false should return false");
       Assert (Args.Get_Default_Value (Flag_True), "Flag with default true should return true");
@@ -137,7 +134,7 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("test"), Default_Value => False);
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
    begin
       Assert (not Args.Get_Flag (Flag), "Flag should initially be false (default)");
 
@@ -153,13 +150,13 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg  : Args.Argument_Access := Args.New_Argument (Name => Ops.To_Unbounded_String ("test"));
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => Ops.To_Unbounded_String ("verbose"));
+      Arg  : Args.Argument_Access := Args.New_Argument (Name => To_String_Type ("test"));
+      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
-      Args.Add_Value_From_String (Arg.all, Ops.To_Unbounded_String ("value"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("value"));
       Assert (Args.Is_Set (Arg), "Argument should be set after adding value");
 
       Args.Add_Value_From_String (Flag.all, Empty_String);

@@ -46,8 +46,8 @@
 --
 --  @see Aclida.CLI.Validation for validation framework integration
 
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Aclida.CLI.Validation;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Arity is
 
@@ -59,7 +59,7 @@ package Aclida.CLI.Arity is
    Max_Values : constant := 256;
 
    --  Default delimiter character
-   Default_Delimiter : constant Character := ',';
+   Default_Delimiter : constant Character_Type := ',';
 
    ---------------------------------------------------------------------------
    --  Arity Kind Enumeration
@@ -137,11 +137,11 @@ package Aclida.CLI.Arity is
    --  Result of arity validation
    type Arity_Result is record
       Is_Valid      : Boolean := True;
-      Error_Message : Unbounded_String := Null_Unbounded_String;
+      Error_Message : String_Type := Empty_String;
    end record;
 
    --  Successful arity validation
-   Valid_Arity : constant Arity_Result := (Is_Valid => True, Error_Message => Null_Unbounded_String);
+   Valid_Arity : constant Arity_Result := (Is_Valid => True, Error_Message => Empty_String);
 
    ---------------------------------------------------------------------------
    --  Arity Validation Functions
@@ -196,7 +196,7 @@ package Aclida.CLI.Arity is
    type Delimiter_Spec (Kind : Delimiter_Kind := No_Delimiter) is record
       case Kind is
          when Custom =>
-            Char : Character;
+            Char : Character_Type;
 
          when others =>
             null;
@@ -211,19 +211,19 @@ package Aclida.CLI.Arity is
    Pipe_Delimiter  : constant Delimiter_Spec := (Kind => Pipe);
 
    --  Creates a custom delimiter specification
-   function Custom_Delimiter (Char : Character) return Delimiter_Spec
+   function Custom_Delimiter (Char : Character_Type) return Delimiter_Spec
    with Post => Custom_Delimiter'Result.Kind = Custom and then Custom_Delimiter'Result.Char = Char;
 
    --  Returns the actual delimiter character for a specification
    --  Returns ASCII.NUL for No_Delimiter
-   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character;
+   function Get_Delimiter_Char (Spec : Delimiter_Spec) return Character_Type;
 
    ---------------------------------------------------------------------------
    --  Value List Type
    ---------------------------------------------------------------------------
 
    --  Array of values after parsing/splitting
-   type Value_Array is array (Positive range <>) of Unbounded_String;
+   type Value_Array is array (Positive range <>) of String_Type;
 
    --  Fixed-size value list with count
    type Value_List is record
@@ -242,13 +242,10 @@ package Aclida.CLI.Arity is
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values
-   function Split_By_Delimiter (Input : String; Spec : Delimiter_Spec) return Value_List;
-
-   --  Splits a string by the specified delimiter (Unbounded variant).
-   function Split_By_Delimiter (Input : Unbounded_String; Spec : Delimiter_Spec) return Value_List;
+   function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
-   function Split_By_Char (Input : String; Delimiter : Character) return Value_List;
+   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List;
 
    ---------------------------------------------------------------------------
    --  Value List Operations
@@ -263,15 +260,11 @@ package Aclida.CLI.Arity is
    with Inline;
 
    --  Returns a specific value by index (1-based).
-   function Get_Value (List : Value_List; Index : Positive) return Unbounded_String
+   function Get_Value (List : Value_List; Index : Positive) return String_Type
    with Pre => Index <= List.Count;
 
    --  Adds a value to the list.
-   procedure Append (List : in out Value_List; Value : Unbounded_String)
-   with Pre => List.Count < Max_Values;
-
-   --  Adds a value to the list (String variant).
-   procedure Append (List : in out Value_List; Value : String)
+   procedure Append (List : in out Value_List; Value : String_Type)
    with Pre => List.Count < Max_Values;
 
    --  Validates a value list against an arity specification.
@@ -288,10 +281,10 @@ package Aclida.CLI.Arity is
    --  @param Values Output: the parsed values
    --  @return Arity_Result indicating validation success/failure
    function Parse_And_Validate
-     (Input : String; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result;
+     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result;
 
 private
 
-   Empty_Value_List : constant Value_List := (Values => (others => Null_Unbounded_String), Count => 0);
+   Empty_Value_List : constant Value_List := (Values => (others => Empty_String), Count => 0);
 
 end Aclida.CLI.Arity;

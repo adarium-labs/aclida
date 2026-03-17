@@ -7,6 +7,7 @@
 
 with Ada.Characters.Handling;
 with Distance.Textual.Damerau_Levenshtein;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Suggestions is
 
@@ -59,34 +60,37 @@ package body Aclida.CLI.Suggestions is
       end if;
    end Insert_Sorted;
 
-   --  Convert string to lowercase for case-insensitive comparison
-   function To_Lower (S : String) return String is
-      Result : String := S;
+   --  Convert String_Type to lowercase String for distance calculation
+   function To_Lower (S : String_Type) return String is
+      S_Str  : constant String := To_Latin_1 (S);
+      Result : String (S_Str'Range);
    begin
-      for I in Result'Range loop
-         Result (I) := Ada.Characters.Handling.To_Lower (Result (I));
+      for I in S_Str'Range loop
+         Result (I) := Ada.Characters.Handling.To_Lower (S_Str (I));
       end loop;
       return Result;
    end To_Lower;
 
    --  Strip option prefix (-- or -) from an option string
-   function Strip_Prefix (Option : String) return String is
+   function Strip_Prefix (Option : String_Type) return String is
+      Len : constant Natural := Length (Option);
    begin
-      if Option'Length >= 2 and then Option (Option'First .. Option'First + 1) = "--" then
-         return Option (Option'First + 2 .. Option'Last);
-      elsif Option'Length >= 1 and then Option (Option'First) = '-' then
-         return Option (Option'First + 1 .. Option'Last);
+      if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
+         return To_Latin_1 (Slice (Option, 3, Len));
+      elsif Len >= 1 and then Element (Option, 1) = '-' then
+         return To_Latin_1 (Slice (Option, 2, Len));
       else
-         return Option;
+         return To_Latin_1 (Option);
       end if;
    end Strip_Prefix;
 
    --  Get prefix (-- or -) from an option string
-   function Get_Prefix (Option : String) return String is
+   function Get_Prefix (Option : String_Type) return String is
+      Len : constant Natural := Length (Option);
    begin
-      if Option'Length >= 2 and then Option (Option'First .. Option'First + 1) = "--" then
+      if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
          return "--";
-      elsif Option'Length >= 1 and then Option (Option'First) = '-' then
+      elsif Len >= 1 and then Element (Option, 1) = '-' then
          return "-";
       else
          return "";
@@ -109,49 +113,47 @@ package body Aclida.CLI.Suggestions is
    --  Core Functions Implementation
    ---------------------------------------------------------------------------
 
-   function Edit_Distance (Left, Right : String) return Natural is
+   function Edit_Distance (Left, Right : String_Type) return Natural is
+      L_Len : constant Natural := Length (Left);
+      R_Len : constant Natural := Length (Right);
    begin
       --  Handle edge cases
-      if Left'Length = 0 then
-         return Right'Length;
-      elsif Right'Length = 0 then
-         return Left'Length;
-      elsif Left'Length > Max_String_Length or else Right'Length > Max_String_Length then
+      if L_Len = 0 then
+         return R_Len;
+      elsif R_Len = 0 then
+         return L_Len;
+      elsif L_Len > Max_String_Length or else R_Len > Max_String_Length then
          --  Return maximum for strings exceeding our limit
          return Natural'Last;
-      elsif abs (Left'Length - Right'Length) > Max_Distance then
+      elsif abs (L_Len - R_Len) > Max_Distance then
          --  Length difference alone exceeds max distance, skip expensive calculation
          return Natural'Last;
       end if;
 
-      return String_Levenshtein (Left, Right);
+      return String_Levenshtein (To_Latin_1 (Left), To_Latin_1 (Right));
    end Edit_Distance;
 
-   function Edit_Distance_Case_Insensitive (Left, Right : String) return Natural is
+   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural is
    begin
-      return Edit_Distance (To_Lower (Left), To_Lower (Right));
+      return String_Levenshtein (To_Lower (Left), To_Lower (Right));
    end Edit_Distance_Case_Insensitive;
 
    ---------------------------------------------------------------------------
    --  Command Suggestions Implementation
    ---------------------------------------------------------------------------
 
-   function Suggest_Command (Input : String; Valid_Commands : String_Array) return Suggestion_Array is
+   function Suggest_Command (Input : String_Type; Valid_Commands : String_Array) return Suggestion_Array is
       Buffer   : Suggestion_Buffer := Empty_Buffer;
       Count    : Natural;
       Distance : Natural;
    begin
       --  Compare input against each valid command (case-insensitive)
       for I in Valid_Commands'Range loop
-         declare
-            Command_Str : constant String := To_String (Valid_Commands (I));
-         begin
-            Distance := Edit_Distance_Case_Insensitive (Input, Command_Str);
+         Distance := Edit_Distance_Case_Insensitive (Input, Valid_Commands (I));
 
-            if Distance <= Max_Distance then
-               Insert_Sorted (Buffer, (Name => Valid_Commands (I), Distance => Distance));
-            end if;
-         end;
+         if Distance <= Max_Distance then
+            Insert_Sorted (Buffer, (Name => Valid_Commands (I), Distance => Distance));
+         end if;
       end loop;
 
       --  Return only valid suggestions
@@ -163,16 +165,11 @@ package body Aclida.CLI.Suggestions is
       end if;
    end Suggest_Command;
 
-   function Suggest_Command (Input : Unbounded_String; Valid_Commands : String_Array) return Suggestion_Array is
-   begin
-      return Suggest_Command (To_String (Input), Valid_Commands);
-   end Suggest_Command;
-
    ---------------------------------------------------------------------------
    --  Option Suggestions Implementation
    ---------------------------------------------------------------------------
 
-   function Suggest_Option (Input : String; Valid_Options : String_Array) return Suggestion_Array is
+   function Suggest_Option (Input : String_Type; Valid_Options : String_Array) return Suggestion_Array is
       Buffer       : Suggestion_Buffer := Empty_Buffer;
       Count        : Natural;
       Distance     : Natural;
@@ -182,12 +179,12 @@ package body Aclida.CLI.Suggestions is
       --  Compare input against each valid option
       for I in Valid_Options'Range loop
          declare
-            Option_Str    : constant String := To_String (Valid_Options (I));
-            Option_Bare   : constant String := Strip_Prefix (Option_Str);
-            Option_Prefix : constant String := Get_Prefix (Option_Str);
+            Option_Bare   : constant String := Strip_Prefix (Valid_Options (I));
+            Option_Prefix : constant String := Get_Prefix (Valid_Options (I));
          begin
             --  Compare the bare option names (without prefixes), case-insensitive
-            Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
+            Distance :=
+              String_Levenshtein (To_Lower (To_String_Type (Input_Bare)), To_Lower (To_String_Type (Option_Bare)));
 
             --  Prefer same-prefix matches by adding penalty for different prefixes
             if Input_Prefix /= Option_Prefix and then Input_Prefix'Length > 0 and then Option_Prefix'Length > 0 then
@@ -210,11 +207,6 @@ package body Aclida.CLI.Suggestions is
       else
          return Buffer (1 .. Count);
       end if;
-   end Suggest_Option;
-
-   function Suggest_Option (Input : Unbounded_String; Valid_Options : String_Array) return Suggestion_Array is
-   begin
-      return Suggest_Option (To_String (Input), Valid_Options);
    end Suggest_Option;
 
    ---------------------------------------------------------------------------

@@ -35,15 +35,12 @@
 --    [Argument("files"), Argument("a"), Argument("b"), Argument("c"),
 --     Variadic_Sep("++"), Long_Option("output"), Option_Value("result.txt")]
 
-with Ada.Strings.Unbounded;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Tokens
   with SPARK_Mode
 is
-
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Token Kind Enumeration
@@ -80,63 +77,63 @@ is
    --    - End_Of_Input: empty string
    type Token is record
       Kind  : Token_Kind;
-      Value : Ops.Unbounded_String;
+      Value : String_Type;
    end record;
 
    --  Equality comparison for tokens (declared before vector instantiation)
    function Tokens_Equal (Left, Right : Token) return Boolean
-   is (Left.Kind = Right.Kind and then Ada.Strings.Unbounded."=" (Left.Value, Right.Value));
+   is (Left.Kind = Right.Kind and then Left.Value = Right.Value);
 
    --  Default token value (End_Of_Input with empty value)
-   Null_Token : constant Token := (Kind => End_Of_Input, Value => Ops.Null_Unbounded_String);
+   Null_Token : constant Token := (Kind => End_Of_Input, Value => Empty_String);
 
    ---------------------------------------------------------------------------
    --  Token Constructors
    ---------------------------------------------------------------------------
 
    --  Create an Argument token from a string value
-   function Make_Argument (Value : String) return Token
-   is ((Kind => Argument, Value => Ops.To_Unbounded_String (Value)))
+   function Make_Argument (Value : String_Type) return Token
+   is ((Kind => Argument, Value => Value))
    with Post => Make_Argument'Result.Kind = Argument;
 
    --  Create a Short_Option token from an option character
-   function Make_Short_Option (Opt : Character) return Token
-   is ((Kind => Short_Option, Value => Ops.To_Unbounded_String ([1 => Opt])))
+   function Make_Short_Option (Opt : Character_Type) return Token
+   is ((Kind => Short_Option, Value => From_Character (Opt)))
    with Post => Make_Short_Option'Result.Kind = Short_Option;
 
    --  Create a Long_Option token from an option name (without dashes)
-   function Make_Long_Option (Name : String) return Token
-   is ((Kind => Long_Option, Value => Ops.To_Unbounded_String (Name)))
+   function Make_Long_Option (Name : String_Type) return Token
+   is ((Kind => Long_Option, Value => Name))
    with Post => Make_Long_Option'Result.Kind = Long_Option;
 
    --  Create an Option_Value token
-   function Make_Option_Value (Value : String) return Token
-   is ((Kind => Option_Value, Value => Ops.To_Unbounded_String (Value)))
+   function Make_Option_Value (Value : String_Type) return Token
+   is ((Kind => Option_Value, Value => Value))
    with Post => Make_Option_Value'Result.Kind = Option_Value;
 
    --  Create a Flag token from an option name
-   function Make_Flag (Name : String) return Token
-   is ((Kind => Flag, Value => Ops.To_Unbounded_String (Name)))
+   function Make_Flag (Name : String_Type) return Token
+   is ((Kind => Flag, Value => Name))
    with Post => Make_Flag'Result.Kind = Flag;
 
    --  Create the Delimiter token ("--")
    function Make_Delimiter return Token
-   is ((Kind => Delimiter, Value => Ops.To_Unbounded_String ("--")))
+   is ((Kind => Delimiter, Value => To_String_Type ("--")))
    with Post => Make_Delimiter'Result.Kind = Delimiter;
 
    --  Create the Variadic_Sep token ("++")
    function Make_Variadic_Sep return Token
-   is ((Kind => Variadic_Sep, Value => Ops.To_Unbounded_String ("++")))
+   is ((Kind => Variadic_Sep, Value => To_String_Type ("++")))
    with Post => Make_Variadic_Sep'Result.Kind = Variadic_Sep;
 
    --  Create the Stdio token ("-")
    function Make_Stdio return Token
-   is ((Kind => Stdio, Value => Ops.To_Unbounded_String ("-")))
+   is ((Kind => Stdio, Value => To_String_Type ("-")))
    with Post => Make_Stdio'Result.Kind = Stdio;
 
    --  Create the End_Of_Input sentinel token
    function Make_End_Of_Input return Token
-   is ((Kind => End_Of_Input, Value => Ops.Null_Unbounded_String))
+   is ((Kind => End_Of_Input, Value => Empty_String))
    with Post => Make_End_Of_Input'Result.Kind = End_Of_Input;
 
    ---------------------------------------------------------------------------
@@ -165,11 +162,11 @@ is
 
    --  Get the token value as a standard String
    function Get_Value (T : Token) return String
-   is (Ops.To_String (T.Value));
+   is (To_Latin_1 (T.Value));
 
    --  Get the token value length
    function Value_Length (T : Token) return Natural
-   is (Ops.Length (T.Value));
+   is (Length (T.Value));
 
    ---------------------------------------------------------------------------
    --  Token Vector Type

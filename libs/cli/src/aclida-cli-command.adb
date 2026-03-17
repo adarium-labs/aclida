@@ -6,27 +6,27 @@
 -------------------------------------------------------------------------------
 
 with Ada.Characters.Handling;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Command
   with SPARK_Mode
 is
-
-   use type Ops.Unbounded_String;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
 
    --  Case-insensitive string comparison
-   function Equal_Case_Insensitive (Left, Right : String) return Boolean is
+   function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
+      L_Len : constant Natural := Length (Left);
    begin
-      if Left'Length /= Right'Length then
+      if L_Len /= Length (Right) then
          return False;
       end if;
 
-      for I in Left'Range loop
-         if Ada.Characters.Handling.To_Lower (Left (I))
-           /= Ada.Characters.Handling.To_Lower (Right (Left'First + I - Left'First))
+      for I in 1 .. L_Len loop
+         if Ada.Characters.Handling.To_Lower (Element (Left, I))
+           /= Ada.Characters.Handling.To_Lower (Element (Right, I))
          then
             return False;
          end if;
@@ -39,38 +39,38 @@ is
    --  Command Creation
    ---------------------------------------------------------------------------
 
-   function Make_Command (Name : String; Description : String := "") return Command is
+   function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
    begin
       return
-        (Name             => Ops.To_Unbounded_String (Name),
-         Description      => Ops.To_Unbounded_String (Description),
-         Long_Description => Ops.Null_Unbounded_String,
+        (Name             => Name,
+         Description      => Description,
+         Long_Description => Empty_String,
          Aliases          => Alias_Vectors.Empty_Vector (Max_Aliases),
-         Category         => Ops.Null_Unbounded_String,
+         Category         => Empty_String,
          Parent_Id        => No_Command,
          Subcommands      => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options          => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Is_Root          => False,
          Mode             => Mode_Normal,
          Deprecated       => False,
-         Deprecated_Msg   => Ops.Null_Unbounded_String);
+         Deprecated_Msg   => Empty_String);
    end Make_Command;
 
-   function Make_Root_Command (Name : String; Description : String := "") return Command is
+   function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Is_Root := True;
       return Cmd;
    end Make_Root_Command;
 
-   function Make_Direct_Command (Name : String; Description : String := "") return Command is
+   function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Direct;
       return Cmd;
    end Make_Direct_Command;
 
-   function Make_Hybrid_Command (Name : String; Description : String := "") return Command is
+   function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Mode := Mode_Hybrid;
@@ -88,16 +88,16 @@ is
 
    function Get_Alias (Cmd : Command; Index : Positive) return String is
    begin
-      return Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, Index));
+      return To_Latin_1 (Alias_Vectors.Element (Cmd.Aliases, Index));
    end Get_Alias;
 
    ---------------------------------------------------------------------------
    --  Command Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Alias (Cmd : in out Command; Alias : String) is
+   procedure Add_Alias (Cmd : in out Command; Alias : String_Type) is
    begin
-      Alias_Vectors.Append (Cmd.Aliases, Ops.To_Unbounded_String (Alias));
+      Alias_Vectors.Append (Cmd.Aliases, Alias);
    end Add_Alias;
 
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def) is
@@ -125,36 +125,36 @@ is
       Cmd.Mode := Mode_Hybrid;
    end Set_Hybrid_Mode;
 
-   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String) is
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type) is
    begin
-      Cmd.Long_Description := Ops.To_Unbounded_String (Long_Description);
+      Cmd.Long_Description := Long_Description;
    end Set_Long_Description;
 
-   procedure Set_Deprecated (Cmd : in out Command; Message : String := "") is
+   procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String) is
    begin
       Cmd.Deprecated := True;
-      Cmd.Deprecated_Msg := Ops.To_Unbounded_String (Message);
+      Cmd.Deprecated_Msg := Message;
    end Set_Deprecated;
 
-   procedure Set_Category (Cmd : in out Command; Category : String) is
+   procedure Set_Category (Cmd : in out Command; Category : String_Type) is
    begin
-      Cmd.Category := Ops.To_Unbounded_String (Category);
+      Cmd.Category := Category;
    end Set_Category;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
    ---------------------------------------------------------------------------
 
-   function Matches_Name (Cmd : Command; Name : String) return Boolean is
+   function Matches_Name (Cmd : Command; Name : String_Type) return Boolean is
    begin
       --  Check primary name (case-insensitive)
-      if Equal_Case_Insensitive (Ops.To_String (Cmd.Name), Name) then
+      if Equal_Case_Insensitive (Cmd.Name, Name) then
          return True;
       end if;
 
       --  Check aliases
       for I in 1 .. Natural (Alias_Vectors.Length (Cmd.Aliases)) loop
-         if Equal_Case_Insensitive (Ops.To_String (Alias_Vectors.Element (Cmd.Aliases, I)), Name) then
+         if Equal_Case_Insensitive (Alias_Vectors.Element (Cmd.Aliases, I), Name) then
             return True;
          end if;
       end loop;
@@ -234,7 +234,7 @@ is
    ---------------------------------------------------------------------------
 
    function Find_Subcommand
-     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String) return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
    is
       Parent : constant Command := Get_Command (Registry, Parent_Id);
       Sub_Id : Command_Id;
@@ -302,18 +302,19 @@ is
         (Status         => Resolution_Success,
          Path           => Path,
          Remaining_Args => Remaining_Args,
-         Error_Name     => Ops.Null_Unbounded_String,
+         Error_Name     => Empty_String,
          Error_Position => 0);
    end Resolution_Success_Result;
 
    function Resolution_Error_Result
-     (Status : Resolution_Status; Name : String := ""; Position : Natural := 0) return Resolution_Result is
+     (Status : Resolution_Status; Name : String_Type := Empty_String; Position : Natural := 0) return Resolution_Result
+   is
    begin
       return
         (Status         => Status,
          Path           => Path_Vectors.Empty_Vector (Max_Path_Depth),
          Remaining_Args => 0,
-         Error_Name     => Ops.To_Unbounded_String (Name),
+         Error_Name     => Name,
          Error_Position => Position);
    end Resolution_Error_Result;
 
@@ -327,8 +328,6 @@ is
       Path        : Command_Path (Max_Path_Depth);
       Current_Id  : Command_Id_Extended := Registry.Root_Id;
       Arg_Index   : Positive := 1;
-      Arg_Name    : String (1 .. 256);
-      Arg_Len     : Natural;
       Found_Id    : Command_Id_Extended;
       Current_Cmd : Command;
    begin
@@ -348,7 +347,7 @@ is
       --  If not implicit root, first argument must match root name
       if not Implicit_Root then
          declare
-            First_Arg : constant String := AST.Get_Argument (Tree, 1);
+            First_Arg : constant String_Type := To_String_Type (AST.Get_Argument (Tree, 1));
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
             if not Matches_Name (Root_Cmd, First_Arg) then
@@ -367,20 +366,13 @@ is
 
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
       while Arg_Index <= Tree.Argument_Count and then Path_Vectors.Length (Path) < Max_Path_Depth loop
-         --  Get argument value
+         --  Get argument value and convert to String_Type
          declare
-            Arg : constant String := AST.Get_Argument (Tree, Arg_Index);
+            Arg_Str  : constant String := AST.Get_Argument (Tree, Arg_Index);
+            Arg_Name : constant String_Type := To_String_Type (Arg_Str);
          begin
-            --  Check length to avoid constraint error
-            if Arg'Length > 256 then
-               Arg_Len := 256;
-            else
-               Arg_Len := Arg'Length;
-            end if;
-            Arg_Name (1 .. Arg_Len) := Arg (Arg'First .. Arg'First + Arg_Len - 1);
-
             --  Try to find matching subcommand
-            Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg_Name (1 .. Arg_Len));
+            Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg_Name);
 
             if Found_Id = No_Command then
                --  No matching subcommand - this argument is not a command
@@ -434,7 +426,7 @@ is
          --  If not implicit root, first argument must match root name
          if not Implicit_Root then
             declare
-               First_Arg : constant String := Ops.To_String (Alias_Vectors.Element (Arguments, 1));
+               First_Arg : constant String_Type := Alias_Vectors.Element (Arguments, 1);
                Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
             begin
                if not Matches_Name (Root_Cmd, First_Arg) then
@@ -455,7 +447,7 @@ is
             exit when Path_Vectors.Length (Path) >= Max_Path_Depth;
 
             declare
-               Arg : constant String := Ops.To_String (Alias_Vectors.Element (Arguments, I));
+               Arg : constant String_Type := Alias_Vectors.Element (Arguments, I);
             begin
                --  Try to find matching subcommand
                Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg);

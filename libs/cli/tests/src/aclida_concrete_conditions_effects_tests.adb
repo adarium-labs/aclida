@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -14,13 +14,11 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
-with Aclida.Standard_String_Operations;
+with String_Types;     use String_Types;
 
 package body Aclida_Concrete_Conditions_Effects_Tests is
 
    use AUnit.Test_Cases.Registration;
-   package Ops renames Aclida.Standard_String_Operations;
    package Val renames Aclida.CLI.Validation;
    package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
    package Eff renames Aclida.CLI.Validation.Concrete_Effects;
@@ -41,75 +39,63 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    Verbose_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("verbose"),
-           Description => Ops.To_Unbounded_String ("Verbose output")));
+       (Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Verbose output")));
 
    Debug_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => Ops.To_Unbounded_String ("debug"), Description => Ops.To_Unbounded_String ("Debug mode")));
+       (Args.New_Flag (Long_Name => To_String_Type ("debug"), Description => To_String_Type ("Debug mode")));
 
    Output_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => Ops.To_Unbounded_String ("output"), Description => Ops.To_Unbounded_String ("Output file")));
+       (Args.New_Flag (Long_Name => To_String_Type ("output"), Description => To_String_Type ("Output file")));
 
    --  Mock arguments for "missing" cases (not recognized by Is_Present)
    Nonexistent_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
        (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("nonexistent"),
-           Description => Ops.To_Unbounded_String ("Nonexistent option")));
+          (Long_Name => To_String_Type ("nonexistent"), Description => To_String_Type ("Nonexistent option")));
 
    Missing_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("missing"),
-           Description => Ops.To_Unbounded_String ("Missing option")));
+       (Args.New_Flag (Long_Name => To_String_Type ("missing"), Description => To_String_Type ("Missing option")));
 
    Missing1_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("missing1"),
-           Description => Ops.To_Unbounded_String ("Missing option 1")));
+       (Args.New_Flag (Long_Name => To_String_Type ("missing1"), Description => To_String_Type ("Missing option 1")));
 
    Missing2_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("missing2"),
-           Description => Ops.To_Unbounded_String ("Missing option 2")));
+       (Args.New_Flag (Long_Name => To_String_Type ("missing2"), Description => To_String_Type ("Missing option 2")));
 
    Missing3_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name   => Ops.To_Unbounded_String ("missing3"),
-           Description => Ops.To_Unbounded_String ("Missing option 3")));
+       (Args.New_Flag (Long_Name => To_String_Type ("missing3"), Description => To_String_Type ("Missing option 3")));
 
    None1_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => Ops.To_Unbounded_String ("none1"), Description => Ops.To_Unbounded_String ("None option 1")));
+       (Args.New_Flag (Long_Name => To_String_Type ("none1"), Description => To_String_Type ("None option 1")));
 
    None2_Arg : constant Args.Argument_Access :=
      Args.Argument_Access
-       (Args.New_Flag
-          (Long_Name => Ops.To_Unbounded_String ("none2"), Description => Ops.To_Unbounded_String ("None option 2")));
+       (Args.New_Flag (Long_Name => To_String_Type ("none2"), Description => To_String_Type ("None option 2")));
 
    ---------------------------------------------------------------------------
    --  Test Helper Functions
    ---------------------------------------------------------------------------
 
-   function Is_Present (Option_Name : String) return Boolean is
+   function Is_Present (Option_Name : String_Type) return Boolean is
    begin
-      return Option_Name = "verbose" or else Option_Name = "debug" or else Option_Name = "output";
+      return
+        To_Latin_1 (Option_Name) = "verbose"
+        or else To_Latin_1 (Option_Name) = "debug"
+        or else To_Latin_1 (Option_Name) = "output";
    end Is_Present;
 
-   function Get_Value (Option_Name : String) return String is
+   function Get_Value (Option_Name : String_Type) return String is
    begin
-      if Option_Name = "output" then
+      if To_Latin_1 (Option_Name) = "output" then
          return "file.txt";
-      elsif Option_Name = "verbose" then
+      elsif To_Latin_1 (Option_Name) = "verbose" then
          return "true";
       else
          return "";
@@ -280,13 +266,13 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Or_Cond      : constant Cond_If.Condition_Interface_Ref := Cond.Make_Or_Condition (Present_Cond, Absent_Cond);
       Not_Cond     : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Present_Cond);
    begin
-      Assert (Ops.Length (Present_Cond.To_String) > 0, "Present condition should have string representation");
-      Assert (Ops.Length (Absent_Cond.To_String) > 0, "Absent condition should have string representation");
-      Assert (Ops.Length (Always_Cond.To_String) > 0, "Always condition should have string representation");
-      Assert (Ops.Length (Never_Cond.To_String) > 0, "Never condition should have string representation");
-      Assert (Ops.Length (And_Cond.To_String) > 0, "AND condition should have string representation");
-      Assert (Ops.Length (Or_Cond.To_String) > 0, "OR condition should have string representation");
-      Assert (Ops.Length (Not_Cond.To_String) > 0, "NOT condition should have string representation");
+      Assert (Length (Present_Cond.To_String) > 0, "Present condition should have string representation");
+      Assert (Length (Absent_Cond.To_String) > 0, "Absent condition should have string representation");
+      Assert (Length (Always_Cond.To_String) > 0, "Always condition should have string representation");
+      Assert (Length (Never_Cond.To_String) > 0, "Never condition should have string representation");
+      Assert (Length (And_Cond.To_String) > 0, "AND condition should have string representation");
+      Assert (Length (Or_Cond.To_String) > 0, "OR condition should have string representation");
+      Assert (Length (Not_Cond.To_String) > 0, "NOT condition should have string representation");
    end Test_Condition_To_String;
 
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -300,19 +286,18 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Not_Cond     : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Present_Cond);
    begin
       Assert
-        (Ops.To_String (Present_Cond.Get_Primary_Option_Name) = "verbose",
+        (To_Latin_1 (Present_Cond.Get_Primary_Option_Name) = "verbose",
          "Present condition should return correct option name");
       Assert
-        (Ops.To_String (Absent_Cond.Get_Primary_Option_Name) = "debug",
+        (To_Latin_1 (Absent_Cond.Get_Primary_Option_Name) = "debug",
          "Absent condition should return correct option name");
-      Assert (Ops.Length (Always_Cond.Get_Primary_Option_Name) = 0, "Always condition should return empty string");
-      Assert (Ops.Length (Never_Cond.Get_Primary_Option_Name) = 0, "Never condition should return empty string");
+      Assert (Length (Always_Cond.Get_Primary_Option_Name) = 0, "Always condition should return empty string");
+      Assert (Length (Never_Cond.Get_Primary_Option_Name) = 0, "Never condition should return empty string");
       Assert
-        (Ops.To_String (And_Cond.Get_Primary_Option_Name) = "verbose", "AND condition should return left option name");
+        (To_Latin_1 (And_Cond.Get_Primary_Option_Name) = "verbose", "AND condition should return left option name");
+      Assert (To_Latin_1 (Or_Cond.Get_Primary_Option_Name) = "verbose", "OR condition should return left option name");
       Assert
-        (Ops.To_String (Or_Cond.Get_Primary_Option_Name) = "verbose", "OR condition should return left option name");
-      Assert
-        (Ops.To_String (Not_Cond.Get_Primary_Option_Name) = "verbose", "NOT condition should return inner option name");
+        (To_Latin_1 (Not_Cond.Get_Primary_Option_Name) = "verbose", "NOT condition should return inner option name");
    end Test_Condition_Get_Primary_Option;
 
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -327,7 +312,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (Absent_Cond.Evaluate (Is_Present'Access, Get_Value'Access),
          "Absent condition from Argument_Access should work (nonexistent is absent)");
       Assert
-        (Ops.To_String (Present_Cond.Get_Primary_Option_Name) = "verbose",
+        (To_Latin_1 (Present_Cond.Get_Primary_Option_Name) = "verbose",
          "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
 
@@ -484,7 +469,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Fail_With_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message ("Custom failure message");
+      Effect : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Fail_With_Message (To_String_Type ("Custom failure message"));
       Result : constant Val.Validation_Result := Effect.Evaluate (Is_Present'Access, Get_Value'Access);
    begin
       Assert (Val.Single_Results.Is_Failure (Result), "Fail effect with message should always fail");
@@ -516,8 +502,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Fail_Eff      : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
    begin
-      Assert (Ops.Length (Must_Have_Eff.To_String) > 0, "Must have effect should have string representation");
-      Assert (Ops.Length (Fail_Eff.To_String) > 0, "Fail effect should have string representation");
+      Assert (Length (Must_Have_Eff.To_String) > 0, "Must have effect should have string representation");
+      Assert (Length (Fail_Eff.To_String) > 0, "Fail effect should have string representation");
    end Test_Effect_To_String;
 
    procedure Test_Effect_Get_Referenced_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -591,19 +577,17 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Multi_Args : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Multi_Args);
-      Str        : constant String := Ops.To_String (Effect.To_String);
+      Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Must have To_String with multiple args should produce output");
-      Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("verbose")) > 0,
-         "To_String should contain argument name");
+      Assert (Index (To_String_Type (Str), To_String_Type ("verbose")) > 0, "To_String should contain argument name");
    end Test_Must_Have_To_String_Multi;
 
    procedure Test_Must_Have_One_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Args_Array);
-      Str        : constant String := Ops.To_String (Effect.To_String);
+      Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Must have one To_String should produce output");
    end Test_Must_Have_One_To_String;
@@ -612,7 +596,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Args_Array);
-      Str        : constant String := Ops.To_String (Effect.To_String);
+      Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Must not have To_String should produce output");
    end Test_Must_Not_Have_To_String;
@@ -622,12 +606,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       And_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (Left, Right);
-      Str     : constant String := Ops.To_String (And_Eff.To_String);
+      Str     : constant String := To_Latin_1 (And_Eff.To_String);
    begin
       Assert (Str'Length > 0, "AND effect To_String should produce output");
-      Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("and")) > 0,
-         "AND effect To_String should contain 'and'");
+      Assert (Index (To_String_Type (Str), To_String_Type ("and")) > 0, "AND effect To_String should contain 'and'");
    end Test_And_Effect_To_String;
 
    procedure Test_And_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -652,12 +634,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    procedure Test_Fail_Effect_To_String_Custom (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message ("Custom failure");
-      Str    : constant String := Ops.To_String (Effect.To_String);
+      Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message (To_String_Type ("Custom failure"));
+      Str    : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Fail effect To_String with custom message should produce output");
       Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("Custom failure")) > 0,
+        (Index (To_String_Type (Str), To_String_Type ("Custom failure")) > 0,
          "Fail effect To_String should contain custom message");
    end Test_Fail_Effect_To_String_Custom;
 
@@ -674,11 +656,11 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Empty_Args : constant Eff.Argument_Access_Array (1 .. 0) := (others => Verbose_Arg);
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Empty_Args);
-      Str        : constant String := Ops.To_String (Effect.To_String);
+      Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Must have To_String with empty args should produce output");
       Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("no requirements")) > 0,
+        (Index (To_String_Type (Str), To_String_Type ("no requirements")) > 0,
          "To_String should contain 'no requirements' for empty args");
    end Test_Must_Have_To_String_Empty;
 
@@ -686,11 +668,11 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Single_Arg : constant Eff.Argument_Access_Array := [1 => Verbose_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Single_Arg);
-      Str        : constant String := Ops.To_String (Effect.To_String);
+      Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
       Assert (Str'Length > 0, "Must not have To_String with single arg should produce output");
       Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("must not be present")) > 0,
+        (Index (To_String_Type (Str), To_String_Type ("must not be present")) > 0,
          "To_String should contain 'must not be present'");
    end Test_Must_Not_Have_To_String_Single;
 
@@ -739,12 +721,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
       Or_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, Right);
-      Str    : constant String := Ops.To_String (Or_Eff.To_String);
+      Str    : constant String := To_Latin_1 (Or_Eff.To_String);
    begin
       Assert (Str'Length > 0, "OR effect To_String should produce output");
-      Assert
-        (Ops.Index (Ops.To_Unbounded_String (Str), Ops.To_Unbounded_String ("or")) > 0,
-         "OR effect To_String should contain 'or'");
+      Assert (Index (To_String_Type (Str), To_String_Type ("or")) > 0, "OR effect To_String should contain 'or'");
    end Test_Or_Effect_To_String;
 
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -843,7 +823,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Custom error message");
+      R         : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Custom error message"));
       Result    : constant Val.Validation_Result := Rules.Evaluate (R, Is_Present'Access, Get_Value'Access);
    begin
       Assert (Val.Single_Results.Is_Failure (Result), "Rule with custom message should fail");
@@ -853,9 +833,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule := Rules.With_Id (Rules.Rule (Condition, Effect), "rule-001");
+      R         : constant Rules.Typed_Rule :=
+        Rules.With_Id (Rules.Rule (Condition, Effect), To_String_Type ("rule-001"));
    begin
-      Assert (Ops.To_String (R.Id) = "rule-001", "Rule should have ID 'rule-001'");
+      Assert (To_Latin_1 (R.Id) = "rule-001", "Rule should have ID 'rule-001'");
    end Test_Rule_With_Id;
 
    procedure Test_Rule_As_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -929,18 +910,19 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R         : constant Rules.Typed_Rule := Rules.With_Message (Rules.Rule (Condition, Effect), "Updated message");
+      R         : constant Rules.Typed_Rule :=
+        Rules.With_Message (Rules.Rule (Condition, Effect), To_String_Type ("Updated message"));
    begin
-      Assert (Ops.To_String (R.Message) = "Updated message", "With_Message should update message");
+      Assert (To_Latin_1 (R.Message) = "Updated message", "With_Message should update message");
    end Test_Rule_With_Message_Method;
 
    procedure Test_Rule_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
-      R1        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
-      R2        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Test");
-      R3        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, "Different");
+      R1        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Test"));
+      R2        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Test"));
+      R3        : constant Rules.Typed_Rule := Rules.Rule (Condition, Effect, To_String_Type ("Different"));
    begin
       Assert (R1 = R2, "Equal rules should be equal");
       Assert (not (R1 = R3), "Different rules should not be equal");

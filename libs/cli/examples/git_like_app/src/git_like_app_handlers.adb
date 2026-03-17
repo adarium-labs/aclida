@@ -40,7 +40,8 @@ package body Git_Like_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+      Verbose : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       if Verbose then
          IO.Put_Line ("[verbose] Checking repository status...");
@@ -57,8 +58,10 @@ package body Git_Like_App_Handlers is
 
    procedure Handle_Commit (Context : in out Ctx.Execution_Context) is
       Message_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "message", "");
-      All_Flag    : constant Boolean := Ctx.Get_Flag (Context, "all");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("message"), To_String_Type (""));
+      All_Flag    : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       if Message_Str = "" then
          IO.Put_Line ("error: no commit message provided");
@@ -80,7 +83,8 @@ package body Git_Like_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Branch (Context : in out Ctx.Execution_Context) is
-      All_Flag : constant Boolean := Ctx.Get_Flag (Context, "all");
+      All_Flag : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       IO.Put_Line ("* main");
       IO.Put_Line ("  develop");
@@ -97,7 +101,8 @@ package body Git_Like_App_Handlers is
 
    --  mygit remote - lists remotes (when no subcommand given)
    procedure Handle_Remote (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+      Verbose : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       IO.Put_Line
         ("origin"
@@ -157,7 +162,8 @@ package body Git_Like_App_Handlers is
 
    --  mygit remote list
    procedure Handle_Remote_List (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Ctx.Get_Flag (Context, "verbose");
+      Verbose : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       IO.Put_Line
         ("origin"
@@ -192,7 +198,8 @@ package body Git_Like_App_Handlers is
    --  mygit stash push [-m <message>]
    procedure Handle_Stash_Push (Context : in out Ctx.Execution_Context) is
       Message_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "message", "");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("message"), To_String_Type (""));
    begin
       IO.Put_Line ("Saved working directory and index state");
       if Message_Str /= "" then

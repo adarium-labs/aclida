@@ -7,16 +7,16 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with Aclida.Standard_Strings;
-with Aclida.Standard_String_Operations;
-with Aclida.String_Types;
+with Standard_Strings;
+with Standard_String_Operations;
+with String_Types;
 with Ada.Containers;
 
 package body Aclida_Strings_Tests is
 
-   package Strings renames Aclida.Standard_Strings;
-   package Ops renames Aclida.Standard_String_Operations;
-   package Types renames Aclida.String_Types;
+   package Strings renames Standard_Strings;
+   package Ops renames Standard_String_Operations;
+   package Types renames String_Types;
 
    use AUnit.Test_Cases.Registration;
 
@@ -148,7 +148,7 @@ package body Aclida_Strings_Tests is
 
    procedure Test_Ampersand (T : in Out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      use Strings;
+      use String_Types;
    begin
       Assert (Ops.To_String (U ("Hello") & U (" World")) = "Hello World",
               "& operator for strings");

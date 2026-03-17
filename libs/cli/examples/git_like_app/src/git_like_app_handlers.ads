@@ -16,10 +16,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
+with String_Types;
 
 package Git_Like_App_Handlers is
 
    package Ctx renames Aclida.CLI.Context;
+   use String_Types;
 
    --  Root command handler (when no subcommand is given)
    procedure Handle_Root (Context : in out Ctx.Execution_Context);

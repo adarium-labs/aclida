@@ -43,6 +43,7 @@ with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Constraints is
 
@@ -109,7 +110,7 @@ package Aclida.CLI.Validation.Constraints is
    function Fail return Effect_Interface_Ref renames Aclida.CLI.Validation.Concrete_Effects.Fail;
 
    --  Unconditional failure with custom message
-   function Fail_With_Message (Message : String) return Effect_Interface_Ref
+   function Fail_With_Message (Message : String_Type) return Effect_Interface_Ref
    renames Aclida.CLI.Validation.Concrete_Effects.Fail_With_Message;
 
    ---------------------------------------------------------------------------
@@ -126,17 +127,19 @@ package Aclida.CLI.Validation.Constraints is
    subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
 
    --  Creates a rule: if condition is true, effect must be satisfied
-   function Rule (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule
-   renames Aclida.CLI.Validation.Typed_Rules.Rule;
+   function Rule
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+      return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.Rule;
 
    --  Creates a rule with an always-true condition
-   function Rule (Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule
+   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.Rule;
 
    --  Rule customization
-   function With_Id (R : Typed_Rule; Id : String) return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.With_Id;
+   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule
+   renames Aclida.CLI.Validation.Typed_Rules.With_Id;
 
-   function With_Message (R : Typed_Rule; Msg : String) return Typed_Rule
+   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule
    renames Aclida.CLI.Validation.Typed_Rules.With_Message;
 
    function As_Warning (R : Typed_Rule) return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.As_Warning;

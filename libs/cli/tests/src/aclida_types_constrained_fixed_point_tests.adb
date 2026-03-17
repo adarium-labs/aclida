@@ -6,11 +6,11 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
@@ -195,7 +195,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    function Validate_Min_Transaction (Value : Currency) return Validation_Result is
    begin
       if Value < 1.00 then
-         return Validation_Failure ("Minimum transaction amount is 1.00");
+         return Validation_Failure (To_String_Type ("Minimum transaction amount is 1.00"));
       end if;
       return Validation_Success;
    end Validate_Min_Transaction;

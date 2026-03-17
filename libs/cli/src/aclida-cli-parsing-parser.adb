@@ -5,14 +5,13 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-with Ada.Strings.Unbounded;
 with Aclida.CLI.Parsing.Lexer;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode
 is
 
-   use Ada.Strings.Unbounded;
    use type Tok.Token_Kind;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
@@ -22,43 +21,37 @@ is
    ---------------------------------------------------------------------------
 
    function Def_Option
-     (Short : Character; Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def
-   is
+     (Short          : Character_Type;
+      Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String) return Option_Def is
    begin
-      return
-        (Short_Name     => Short,
-         Long_Name      => Ops.To_Unbounded_String (Long),
-         Requires_Value => Requires_Value,
-         Description    => Ops.To_Unbounded_String (Description));
+      return (Short_Name => Short, Long_Name => Long, Requires_Value => Requires_Value, Description => Description);
    end Def_Option;
 
    function Def_Long_Option
-     (Long : String; Requires_Value : Boolean := True; Description : String := "") return Option_Def is
+     (Long : String_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String) return Option_Def
+   is
    begin
       return
         (Short_Name     => No_Short_Option,
-         Long_Name      => Ops.To_Unbounded_String (Long),
+         Long_Name      => Long,
          Requires_Value => Requires_Value,
-         Description    => Ops.To_Unbounded_String (Description));
+         Description    => Description);
    end Def_Long_Option;
 
    function Def_Short_Option
-     (Short : Character; Requires_Value : Boolean := True; Description : String := "") return Option_Def is
+     (Short : Character_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String)
+      return Option_Def is
    begin
       return
-        (Short_Name     => Short,
-         Long_Name      => Ops.Null_Unbounded_String,
-         Requires_Value => Requires_Value,
-         Description    => Ops.To_Unbounded_String (Description));
+        (Short_Name => Short, Long_Name => Empty_String, Requires_Value => Requires_Value, Description => Description);
    end Def_Short_Option;
 
-   function Def_Flag (Short : Character; Long : String; Description : String := "") return Option_Def is
+   function Def_Flag
+     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def is
    begin
-      return
-        (Short_Name     => Short,
-         Long_Name      => Ops.To_Unbounded_String (Long),
-         Requires_Value => False,
-         Description    => Ops.To_Unbounded_String (Description));
+      return (Short_Name => Short, Long_Name => Long, Requires_Value => False, Description => Description);
    end Def_Flag;
 
    function Options_Equal (Left, Right : Option_Def) return Boolean is
@@ -97,14 +90,14 @@ is
    end Peek_Next;
 
    function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean is
-      Token_Value : constant String := Tok.Get_Value (Token);
+      Token_Value : constant String_Type := Token.Value;
    begin
       case Token.Kind is
          when Tok.Short_Option =>
-            return Token_Value'Length = 1 and then Token_Value (Token_Value'First) = Opt.Short_Name;
+            return Length (Token_Value) = 1 and then Element (Token_Value, 1) = Opt.Short_Name;
 
          when Tok.Long_Option =>
-            return Token_Value = Ops.To_String (Opt.Long_Name);
+            return Token_Value = Opt.Long_Name;
 
          when others =>
             return False;
@@ -121,12 +114,12 @@ is
       Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
-      Error   : out Ops.Unbounded_String)
+      Error   : out String_Type)
    is
-      Token_Value : constant String := Tok.Get_Value (Token);
+      Token_Value : constant String_Type := Token.Value;
    begin
       Success := True;
-      Error := Ops.Null_Unbounded_String;
+      Error := Empty_String;
 
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
@@ -135,7 +128,7 @@ is
                AST.Add_Argument (Tree, Token_Value);
 
             when Tok.Stdio =>
-               AST.Add_Argument (Tree, "-");
+               AST.Add_Argument (Tree, To_String_Type ("-"));
 
             when Tok.End_Of_Input =>
                Context.State := State_Done;
@@ -155,7 +148,7 @@ is
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long => False);
+                    AST.Make_Option (Token_Value, Value_Token.Value, Is_Long => False);
                begin
                   AST.Add_Option (Tree, Opt);
                   --  Skip the value token (will be advanced in main loop)
@@ -173,7 +166,7 @@ is
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long => True);
+                    AST.Make_Option (Token_Value, Value_Token.Value, Is_Long => True);
                begin
                   AST.Add_Option (Tree, Opt);
                   Context.Current_Index := Context.Current_Index + 1;
@@ -219,11 +212,11 @@ is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
-      Error   : Ops.Unbounded_String;
+      Error   : String_Type;
    begin
       Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Ops.Null_Unbounded_String;
+      Result.Error_Message := Empty_String;
       Result.Error_Position := 0;
 
       --  Process all tokens
@@ -262,7 +255,7 @@ is
    --  Parse_String Implementation
    ---------------------------------------------------------------------------
 
-   function Parse_String (Input : String) return Parse_Result is
+   function Parse_String (Input : String_Type) return Parse_Result is
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
    begin
       if not Lex.Is_Success (Lex_Result) then
@@ -284,7 +277,7 @@ is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
-      Error   : Ops.Unbounded_String;
+      Error   : String_Type;
 
       --  Check if token matches any defined option
       function Is_Known_Option (Token : Tok.Token) return Boolean is
@@ -306,13 +299,13 @@ is
             end if;
          end loop;
          --  Return a dummy definition (shouldn't reach here with proper use)
-         return Def_Flag (ASCII.NUL, "", "");
+         return Def_Flag (ASCII.NUL, Empty_String, Empty_String);
       end Get_Option_Def;
 
    begin
       Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Ops.Null_Unbounded_String;
+      Result.Error_Message := Empty_String;
       Result.Error_Position := 0;
 
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
@@ -323,7 +316,7 @@ is
       loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
-            Token_Value   : constant String := Tok.Get_Value (Current_Token);
+            Token_Value   : constant String_Type := Current_Token.Value;
          begin
             --  After delimiter, everything is positional
             if Context.State = State_After_Delimiter then
@@ -332,7 +325,7 @@ is
                      AST.Add_Argument (Result.Tree, Token_Value);
 
                   when Tok.Stdio =>
-                     AST.Add_Argument (Result.Tree, "-");
+                     AST.Add_Argument (Result.Tree, To_String_Type ("-"));
 
                   when Tok.End_Of_Input =>
                      Context.State := State_Done;
@@ -355,8 +348,7 @@ is
                            declare
                               Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
-                              AST.Add_Option
-                                (Result.Tree, AST.Make_Option (Token_Value, Tok.Get_Value (Value_Token), Is_Long));
+                              AST.Add_Option (Result.Tree, AST.Make_Option (Token_Value, Value_Token.Value, Is_Long));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         else
@@ -368,14 +360,13 @@ is
                            begin
                               if Next_Tok.Kind = Tok.Argument then
                                  --  Consume argument as option value
-                                 AST.Add_Option
-                                   (Result.Tree, AST.Make_Option (Token_Value, Tok.Get_Value (Next_Tok), Is_Long));
+                                 AST.Add_Option (Result.Tree, AST.Make_Option (Token_Value, Next_Tok.Value, Is_Long));
                                  Context.Current_Index := Context.Current_Index + 1;
                               else
                                  --  Missing required value
                                  Result.Status := Parse_Error;
                                  Result.Error_Message :=
-                                   Ops.To_Unbounded_String ("Option '" & Token_Value & "' requires a value");
+                                   To_String_Type ("Option '") & Token_Value & To_String_Type ("' requires a value");
                                  Result.Error_Position := Natural (Context.Current_Index);
                                  return Result;
                               end if;
@@ -389,7 +380,7 @@ is
                else
                   --  Unknown option - report error
                   Result.Status := Parse_Error;
-                  Result.Error_Message := Ops.To_Unbounded_String ("Unknown option: " & Token_Value);
+                  Result.Error_Message := To_String_Type ("Unknown option: ") & Token_Value;
                   Result.Error_Position := Natural (Context.Current_Index);
                   return Result;
                end if;

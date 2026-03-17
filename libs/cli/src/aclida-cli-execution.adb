@@ -373,7 +373,7 @@ is
          Result :=
            (Status    => Exec_No_Handler,
             Exit_Code => 1,
-            Error_Msg => Ops.To_Unbounded_String ("No handler registered for command"));
+            Error_Msg => To_String_Type ("No handler registered for command"));
          return;
       end if;
 
@@ -385,14 +385,13 @@ is
          Result :=
            (Status    => Exec_Pre_Hook_Error,
             Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
+            Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result :=
-           (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Ops.Null_Unbounded_String);
+         Result := (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Empty_String);
          return;
       end if;
 
@@ -422,7 +421,7 @@ is
             Result :=
               (Status    => Exec_Post_Hook_Error,
                Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
+               Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
             return;
          end if;
 
@@ -434,13 +433,13 @@ is
                Result :=
                  (Status    => Exec_Middleware_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
                return;
             else
                Result :=
                  (Status    => Exec_Handler_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ops.To_Unbounded_String (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
                return;
             end if;
          end if;
@@ -448,8 +447,7 @@ is
 
       --  Success
       Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-      Result :=
-        (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Ops.Null_Unbounded_String);
+      Result := (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Empty_String);
    end Execute_Command;
 
    --  Convenience function version (SPARK_Mode => Off)

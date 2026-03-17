@@ -29,7 +29,7 @@
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Concrete_Effects is
 
@@ -103,7 +103,7 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --
    --  @param Message The custom error message to use
    --  @return An effect that always produces a validation error
-   function Fail_With_Message (Message : String) return Effect_Interface_Ref;
+   function Fail_With_Message (Message : String_Type) return Effect_Interface_Ref;
 
    ---------------------------------------------------------------------------
    --  Effect Composition

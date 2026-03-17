@@ -18,7 +18,7 @@ is
       return Validation_Results.Success (True);
    end Validation_Success;
 
-   function Validation_Failure (Message : String) return Validation_Result is
+   function Validation_Failure (Message : String_Type) return Validation_Result is
    begin
       return Validation_Results.Failure (Aclida.Errors.Make_Error (Message));
    end Validation_Failure;
@@ -29,7 +29,7 @@ is
 
    package body Parse_Results is
 
-      function Failure (Message : String) return Result is
+      function Failure (Message : String_Type) return Result is
       begin
          return Impl.Failure (Aclida.Errors.Make_Error (Message));
       end Failure;

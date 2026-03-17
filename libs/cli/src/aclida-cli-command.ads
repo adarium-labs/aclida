@@ -45,9 +45,9 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Standard_String_Operations;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Command
   with SPARK_Mode
@@ -55,7 +55,6 @@ is
 
    use type Ada.Containers.Count_Type;
 
-   package Ops renames Aclida.Standard_String_Operations;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
 
@@ -80,23 +79,6 @@ is
    ---------------------------------------------------------------------------
 
    --  Command execution mode determines how arguments are resolved.
-   --
-   --  Mode_Normal (default):
-   --    Standard hierarchical mode. First positional arguments are matched
-   --    against subcommands. When no subcommand matches, remaining args
-   --    become positional arguments.
-   --
-   --  Mode_Direct (FUNC-CMD-006):
-   --    Direct execution mode. No subcommand resolution is performed.
-   --    All positional arguments are treated as command arguments.
-   --    Use for simple commands like: cat file.txt, echo hello
-   --
-   --  Mode_Hybrid (FUNC-CMD-007):
-   --    Hybrid mode with priority-based resolution.
-   --    Subcommands are checked first, but if no match is found,
-   --    the argument is treated as a positional argument.
-   --    Supports both: git status (subcommand) and git ./path (argument)
-   --
    type Command_Mode is
      (Mode_Normal, -- standard hierarchical mode
       Mode_Direct, -- all positional arguments are treated as command arguments
@@ -119,15 +101,13 @@ is
    --  Alias Vector Type
    ---------------------------------------------------------------------------
 
-   --  Equality for unbounded strings (for vector instantiation)
-   function Strings_Equal (Left, Right : Ops.Unbounded_String) return Boolean renames Ops."=";
+   --  Equality for string types (for vector instantiation)
+   function Strings_Equal (Left, Right : String_Type) return Boolean
+   is (Left = Right);
 
    --  Bounded vector of aliases
    package Alias_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Ops.Unbounded_String,
-        "="          => Strings_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
 
    subtype Alias_Vector is Alias_Vectors.Vector;
 
@@ -153,11 +133,11 @@ is
    --  Commands can have subcommands (referenced by ID) forming a hierarchy.
    type Command is record
       --  Command identity
-      Name             : Ops.Unbounded_String;  --  Primary command name
-      Description      : Ops.Unbounded_String;  --  Short description (for listings)
-      Long_Description : Ops.Unbounded_String;  --  Extended description (for own help)
+      Name             : String_Type;  --  Primary command name
+      Description      : String_Type;  --  Short description (for listings)
+      Long_Description : String_Type;  --  Extended description (for own help)
       Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
-      Category         : Ops.Unbounded_String;  --  Category for help grouping (empty = uncategorized)
+      Category         : String_Type;  --  Category for help grouping (empty = uncategorized)
 
       --  Hierarchy references (IDs into registry)
       Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
@@ -172,7 +152,7 @@ is
 
       --  Deprecation state
       Deprecated     : Boolean;  --  True if this command is deprecated
-      Deprecated_Msg : Ops.Unbounded_String;  --  Message explaining deprecation
+      Deprecated_Msg : String_Type;  --  Message explaining deprecation
    end record;
 
    ---------------------------------------------------------------------------
@@ -180,31 +160,35 @@ is
    ---------------------------------------------------------------------------
 
    --  Create a command with name and description (Normal mode)
-   function Make_Command (Name : String; Description : String := "") return Command
+   function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Command'Result) = Name
+       Get_Name (Make_Command'Result) = To_Latin_1 (Name)
        and then Get_Parent (Make_Command'Result) = No_Command
        and then not Is_Root_Command (Make_Command'Result)
        and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
    --  Create a root command (application entry point, Normal mode)
-   function Make_Root_Command (Name : String; Description : String := "") return Command
+   function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Root_Command'Result) = Name
+       Get_Name (Make_Root_Command'Result) = To_Latin_1 (Name)
        and then Is_Root_Command (Make_Root_Command'Result)
        and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
 
    --  Create a direct mode command (FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
-   function Make_Direct_Command (Name : String; Description : String := "") return Command
-   with Post => Get_Name (Make_Direct_Command'Result) = Name and then Is_Direct_Mode (Make_Direct_Command'Result);
+   function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   with
+     Post =>
+       Get_Name (Make_Direct_Command'Result) = To_Latin_1 (Name) and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
-   function Make_Hybrid_Command (Name : String; Description : String := "") return Command
-   with Post => Get_Name (Make_Hybrid_Command'Result) = Name and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
+   function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
+   with
+     Post =>
+       Get_Name (Make_Hybrid_Command'Result) = To_Latin_1 (Name) and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -212,19 +196,19 @@ is
 
    --  Get command name as string
    function Get_Name (Cmd : Command) return String
-   is (Ops.To_String (Cmd.Name));
+   is (To_Latin_1 (Cmd.Name));
 
    --  Get command short description as string
    function Get_Description (Cmd : Command) return String
-   is (Ops.To_String (Cmd.Description));
+   is (To_Latin_1 (Cmd.Description));
 
    --  Get command long description as string (empty if not set)
    function Get_Long_Description (Cmd : Command) return String
-   is (Ops.To_String (Cmd.Long_Description));
+   is (To_Latin_1 (Cmd.Long_Description));
 
    --  Check if command has a long description set
    function Has_Long_Description (Cmd : Command) return Boolean
-   is (Ops.Length (Cmd.Long_Description) > 0);
+   is (not Is_Empty (Cmd.Long_Description));
 
    --  Get parent command ID (No_Command if root)
    function Get_Parent (Cmd : Command) return Command_Id_Extended
@@ -252,15 +236,15 @@ is
 
    --  Get deprecation message (empty if not deprecated or no message)
    function Get_Deprecation_Message (Cmd : Command) return String
-   is (Ops.To_String (Cmd.Deprecated_Msg));
+   is (To_Latin_1 (Cmd.Deprecated_Msg));
 
    --  Get command category (empty string = uncategorized)
    function Get_Category (Cmd : Command) return String
-   is (Ops.To_String (Cmd.Category));
+   is (To_Latin_1 (Cmd.Category));
 
    --  Check if command has a category set
    function Has_Category (Cmd : Command) return Boolean
-   is (Ops.Length (Cmd.Category) > 0);
+   is (not Is_Empty (Cmd.Category));
 
    --  Check if command has subcommands
    function Has_Subcommands (Cmd : Command) return Boolean
@@ -287,7 +271,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Add an alias to the command
-   procedure Add_Alias (Cmd : in out Command; Alias : String)
+   procedure Add_Alias (Cmd : in out Command; Alias : String_Type)
    with
      Pre => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
      Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
@@ -311,28 +295,23 @@ is
    with Post => Is_Hybrid_Mode (Cmd);
 
    --  Set long description for detailed help output.
-   --  The long description is shown when the command's own help is displayed.
-   --  Multi-line descriptions are supported and line breaks are preserved.
-   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String)
-   with Post => Has_Long_Description (Cmd) or else Long_Description'Length = 0;
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type)
+   with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description);
 
    --  Mark command as deprecated with optional message.
-   --  Deprecated commands are shown with a (DEPRECATED) marker in help.
-   procedure Set_Deprecated (Cmd : in out Command; Message : String := "")
+   procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String)
    with Post => Is_Deprecated (Cmd);
 
    --  Set category for help output grouping.
-   --  Commands with the same category are grouped together in help output.
-   --  Empty string means uncategorized (appears under "Commands:" header).
-   procedure Set_Category (Cmd : in out Command; Category : String)
-   with Post => (if Category'Length > 0 then Has_Category (Cmd));
+   procedure Set_Category (Cmd : in out Command; Category : String_Type)
+   with Post => (if not Is_Empty (Category) then Has_Category (Cmd));
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
    ---------------------------------------------------------------------------
 
    --  Check if a name matches this command (name or any alias)
-   function Matches_Name (Cmd : Command; Name : String) return Boolean;
+   function Matches_Name (Cmd : Command; Name : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Command Vector Type (for Registry)
@@ -412,7 +391,7 @@ is
 
    --  Find a subcommand of given command by name
    function Find_Subcommand
-     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String) return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
    with Pre => Natural (Parent_Id) <= Command_Count (Registry);
 
    --  Get parent command (returns No_Command if at root)
@@ -463,7 +442,7 @@ is
       Status         : Resolution_Status;
       Path           : Command_Path (Max_Path_Depth);
       Remaining_Args : Natural;  --  Index of first non-command argument
-      Error_Name     : Ops.Unbounded_String;  --  Name of unknown command (if error)
+      Error_Name     : String_Type;  --  Name of unknown command (if error)
       Error_Position : Natural;  --  Position where error occurred
    end record;
 
@@ -473,7 +452,7 @@ is
 
    --  Create error result
    function Resolution_Error_Result
-     (Status : Resolution_Status; Name : String := ""; Position : Natural := 0) return Resolution_Result
+     (Status : Resolution_Status; Name : String_Type := Empty_String; Position : Natural := 0) return Resolution_Result
    with Pre => Status /= Resolution_Success, Post => Resolution_Error_Result'Result.Status = Status;
 
    --  Check if resolution succeeded
@@ -485,26 +464,11 @@ is
    ---------------------------------------------------------------------------
 
    --  Resolve command path from parsed arguments.
-   --
-   --  Takes positional arguments from a Parse_Tree and resolves them
-   --  against the command hierarchy. The first positional argument should
-   --  match the root command (or be omitted if using implicit root mode).
-   --
-   --  Resolution continues until:
-   --    - A positional argument doesn't match any subcommand (strict mode: error)
-   --    - No more positional arguments
-   --    - Maximum depth reached
-   --
-   --  @param Registry Command registry to resolve against
-   --  @param Tree Parse tree containing positional arguments
-   --  @param Implicit_Root If True, skip root matching (root is implicit)
-   --  @return Resolution result with path and status
    function Resolve_Command
      (Registry : Command_Registry; Tree : AST.Parse_Tree; Implicit_Root : Boolean := True) return Resolution_Result
    with Pre => Has_Root (Registry);
 
    --  Resolve command path from argument list (convenience)
-   --  Arguments are expected as: [cmd [subcmd [subsubcmd ...]]]
    function Resolve_Arguments
      (Registry : Command_Registry; Arguments : Alias_Vector; Implicit_Root : Boolean := True) return Resolution_Result
    with Pre => Has_Root (Registry);

@@ -7,15 +7,13 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
-with Aclida.String_Types;
 
 package body Aclida.CLI.Help
   with SPARK_Mode
 is
 
-   use Ada.Strings.Unbounded;
+   package UB renames Ada.Strings.Unbounded;
 
-   package ST renames Aclida.String_Types;
    use type Cmd.Command_Id_Extended;
 
    LF : constant Character := Ada.Characters.Latin_1.LF;
@@ -24,9 +22,9 @@ is
    --  Example Entry Creation
    ---------------------------------------------------------------------------
 
-   function Make_Example (Description : String; Command : String) return Example_Entry is
+   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry is
    begin
-      return (Description => Ops.To_Unbounded_String (Description), Command => Ops.To_Unbounded_String (Command));
+      return (Description => Description, Command => Command);
    end Make_Example;
 
    ---------------------------------------------------------------------------
@@ -39,59 +37,31 @@ is
       --  Default section order
       Result.Section_Order := Section_Vectors.Empty_Vector (Max_Sections);
       Section_Vectors.Append
-        (Result.Section_Order,
-         (Kind    => Section_Name,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+        (Result.Section_Order, (Kind => Section_Name, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Synopsis,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Synopsis, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Description,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Description, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Usage,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Usage, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Arguments,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Arguments, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Options,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Options, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Subcommands,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Subcommands, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_Examples,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_Examples, Title => Empty_String, Content => Empty_String, Visible => True));
       Section_Vectors.Append
         (Result.Section_Order,
-         (Kind    => Section_See_Also,
-          Title   => Ops.Null_Unbounded_String,
-          Content => Ops.Null_Unbounded_String,
-          Visible => True));
+         (Kind => Section_See_Also, Title => Empty_String, Content => Empty_String, Visible => True));
 
       --  Display settings
       Result.Show_Name := True;
@@ -150,7 +120,7 @@ is
 
    function Empty_Help return Help_Text is
    begin
-      return (Content => Ops.Null_Unbounded_String, Length => 0, Format => Format_Terminal);
+      return (Content => Empty_String, Length => 0, Format => Format_Terminal);
    end Empty_Help;
 
    ---------------------------------------------------------------------------
@@ -162,70 +132,70 @@ is
       return
         (Examples   => Example_Vectors.Empty_Vector (Max_Examples),
          See_Also   => Cmd.Alias_Vectors.Empty_Vector (Cmd.Max_Aliases),
-         Extra_Desc => Ops.Null_Unbounded_String);
+         Extra_Desc => Empty_String);
    end Empty_Help_Data;
 
-   procedure Add_Example (Data : in out Command_Help_Data; Description : String; Command : String) is
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type) is
    begin
       Example_Vectors.Append (Data.Examples, Make_Example (Description, Command));
    end Add_Example;
 
-   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String) is
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type) is
    begin
-      Cmd.Alias_Vectors.Append (Data.See_Also, Ops.To_Unbounded_String (Name));
+      Cmd.Alias_Vectors.Append (Data.See_Also, Name);
    end Add_See_Also;
 
-   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String) is
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type) is
    begin
-      Data.Extra_Desc := Ops.To_Unbounded_String (Desc);
+      Data.Extra_Desc := Desc;
    end Set_Extra_Description;
 
    ---------------------------------------------------------------------------
    --  Internal Formatting Helpers
    ---------------------------------------------------------------------------
 
-   function Wrap_Text (Text : String; Width : Positive; Indent : Natural := 0) return String is
-      Result          : Unbounded_String := Null_Unbounded_String;
+   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String is
+      Result          : UB.Unbounded_String := UB.Null_Unbounded_String;
       Line_Length     : Natural := 0;
-      Word_Start      : Positive := Text'First;
+      Word_Start      : Positive := 1;
       In_Word         : Boolean := False;
       Indent_Str      : constant String (1 .. Indent) := [others => ' '];
       Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
    begin
-      if Text'Length = 0 then
+      if Is_Empty (Text) then
          return "";
       end if;
 
-      for I in Text'Range loop
-         if Text (I) = ' ' or else Text (I) = LF then
+      for I in 1 .. Length (Text) loop
+         if Element (Text, I) = ' ' or else Element (Text, I) = LF then
             if In_Word then
                --  End of word
                declare
-                  Word : constant String := Text (Word_Start .. I - 1);
+                  Word : constant String := To_Latin_1 (Slice (Text, Word_Start, I - 1));
                begin
                   if Line_Length = 0 then
                      --  First word on line
-                     Append (Result, Indent_Str);
-                     Append (Result, Word);
+                     UB.Append (Result, Indent_Str);
+                     UB.Append (Result, Word);
                      Line_Length := Word'Length;
                   elsif Line_Length + 1 + Word'Length <= Effective_Width then
                      --  Word fits on current line
-                     Append (Result, " ");
-                     Append (Result, Word);
+                     UB.Append (Result, " ");
+                     UB.Append (Result, Word);
                      Line_Length := Line_Length + 1 + Word'Length;
                   else
                      --  Start new line
-                     Append (Result, String'(1 => LF));
-                     Append (Result, Indent_Str);
-                     Append (Result, Word);
+                     UB.Append (Result, String'(1 => LF));
+                     UB.Append (Result, Indent_Str);
+                     UB.Append (Result, Word);
                      Line_Length := Word'Length;
                   end if;
                end;
                In_Word := False;
             end if;
-            if Text (I) = LF then
+            if Element (Text, I) = LF then
                --  Explicit line break
-               Append (Result, String'(1 => LF));
+               UB.Append (Result, String'(1 => LF));
                Line_Length := 0;
             end if;
          else
@@ -239,30 +209,30 @@ is
       --  Handle final word
       if In_Word then
          declare
-            Word : constant String := Text (Word_Start .. Text'Last);
+            Word : constant String := To_Latin_1 (Slice (Text, Word_Start, Length (Text)));
          begin
             if Line_Length = 0 then
-               Append (Result, Indent_Str);
-               Append (Result, Word);
+               UB.Append (Result, Indent_Str);
+               UB.Append (Result, Word);
             elsif Line_Length + 1 + Word'Length <= Effective_Width then
-               Append (Result, " ");
-               Append (Result, Word);
+               UB.Append (Result, " ");
+               UB.Append (Result, Word);
             else
-               Append (Result, String'(1 => LF));
-               Append (Result, Indent_Str);
-               Append (Result, Word);
+               UB.Append (Result, String'(1 => LF));
+               UB.Append (Result, Indent_Str);
+               UB.Append (Result, Word);
             end if;
          end;
       end if;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Wrap_Text;
 
    function Pad_Right (Text : String; Width : Positive) return String is
       Result : String (1 .. Width) := [others => ' '];
       Len    : constant Natural := Natural'Min (Text'Length, Width);
    begin
-      Result (1 .. Len) := Text (Text'First .. Text'First + Len - 1);
+      Result (1 .. Len) := Text (1 .. Len);
       return Result;
    end Pad_Right;
 
@@ -318,85 +288,85 @@ is
    end Get_Arity_Description;
 
    function Format_Argument (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String is
-      Result      : Unbounded_String := Null_Unbounded_String;
-      Name        : constant String := ST.To_Latin_1 (Args.Get_Name (Arg));
-      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
-      Allowed     : constant String := ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String := ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
+      Name        : constant String := To_Latin_1 (Args.Get_Name (Arg));
+      Desc        : constant String := To_Latin_1 (Args.Get_Description (Arg));
+      Allowed     : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc  : constant String := Get_Arity_Description (Arity);
    begin
       --  Build name column
-      Append (Result, "  <");
-      Append (Result, Name);
-      Append (Result, ">");
+      UB.Append (Result, "  <");
+      UB.Append (Result, Name);
+      UB.Append (Result, ">");
 
       --  Pad and add description
       declare
-         Name_Text : constant String := To_String (Result);
+         Name_Text : constant String := UB.To_String (Result);
       begin
          if Name_Text'Length < Opt_Width then
-            Result := To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
+            Result := UB.To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
          else
-            Append (Result, String'(1 => LF));
-            Append (Result, String'(1 .. Opt_Width => ' '));
+            UB.Append (Result, String'(1 => LF));
+            UB.Append (Result, String'(1 .. Opt_Width => ' '));
          end if;
       end;
 
       --  Add description
-      Append (Result, Desc);
+      UB.Append (Result, Desc);
 
       --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String := ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, " (DEPRECATED: ");
-               Append (Result, Depr_Msg);
-               Append (Result, ")");
+               UB.Append (Result, " (DEPRECATED: ");
+               UB.Append (Result, Depr_Msg);
+               UB.Append (Result, ")");
             else
-               Append (Result, " (DEPRECATED)");
+               UB.Append (Result, " (DEPRECATED)");
             end if;
          end;
       end if;
 
       --  Add arity description
       if Arity_Desc'Length > 0 then
-         Append (Result, " ");
-         Append (Result, Arity_Desc);
+         UB.Append (Result, " ");
+         UB.Append (Result, Arity_Desc);
       end if;
 
       --  Add default value
       if Default_Val'Length > 0 then
-         Append (Result, " [default: ");
-         Append (Result, Default_Val);
-         Append (Result, "]");
+         UB.Append (Result, " [default: ");
+         UB.Append (Result, Default_Val);
+         UB.Append (Result, "]");
       end if;
 
-      Append (Result, String'(1 => LF));
+      UB.Append (Result, String'(1 => LF));
 
       --  Add allowed values on separate line when present
       if Allowed'Length > 0 then
-         Append (Result, String'(1 .. Opt_Width => ' '));
-         Append (Result, "Allowed: ");
-         Append (Result, Allowed);
-         Append (Result, String'(1 => LF));
+         UB.Append (Result, String'(1 .. Opt_Width => ' '));
+         UB.Append (Result, "Allowed: ");
+         UB.Append (Result, Allowed);
+         UB.Append (Result, String'(1 => LF));
       end if;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Format_Argument;
 
    function Format_Option_Or_Flag
      (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String
    is
-      Result      : Unbounded_String := Null_Unbounded_String;
+      Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short       : constant Character := Args.Get_Short_Name (Arg);
-      Long        : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Arg));
-      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Arg));
+      Long        : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
+      Desc        : constant String := To_Latin_1 (Args.Get_Description (Arg));
       Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
-      Allowed     : constant String := ST.To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String := ST.To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Allowed     : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc  : constant String := Get_Arity_Description (Arity);
 
@@ -405,93 +375,93 @@ is
       Hide_Default : constant Boolean := (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
    begin
       --  Build option string: -s, --long or --[no-]long for negatable flags
-      Append (Result, "  ");
+      UB.Append (Result, "  ");
       if Short /= Character'Val (0) then
-         Append (Result, "-");
-         Append (Result, String'(1 => Short));
+         UB.Append (Result, "-");
+         UB.Append (Result, String'(1 => Short));
          if Long'Length > 0 then
-            Append (Result, ", ");
+            UB.Append (Result, ", ");
          end if;
       else
-         Append (Result, "    ");
+         UB.Append (Result, "    ");
       end if;
 
       if Long'Length > 0 then
          if Is_Flg and then not No_Negation then
             --  Negatable flag: --[no-]verbose
-            Append (Result, "--[no-]");
+            UB.Append (Result, "--[no-]");
          else
-            Append (Result, "--");
+            UB.Append (Result, "--");
          end if;
-         Append (Result, Long);
+         UB.Append (Result, Long);
       end if;
 
       --  Add value placeholder if not a flag
       if not Is_Flg then
-         Append (Result, " <VALUE>");
+         UB.Append (Result, " <VALUE>");
       end if;
 
       --  Pad and add description
       declare
-         Opt_Text : constant String := To_String (Result);
+         Opt_Text : constant String := UB.To_String (Result);
       begin
          if Opt_Text'Length < Opt_Width then
-            Result := To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
+            Result := UB.To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
          else
-            Append (Result, String'(1 => LF));
-            Append (Result, String'(1 .. Opt_Width => ' '));
+            UB.Append (Result, String'(1 => LF));
+            UB.Append (Result, String'(1 .. Opt_Width => ' '));
          end if;
       end;
 
       --  Add description
-      Append (Result, Desc);
+      UB.Append (Result, Desc);
 
       --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String := ST.To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, " (DEPRECATED: ");
-               Append (Result, Depr_Msg);
-               Append (Result, ")");
+               UB.Append (Result, " (DEPRECATED: ");
+               UB.Append (Result, Depr_Msg);
+               UB.Append (Result, ")");
             else
-               Append (Result, " (DEPRECATED)");
+               UB.Append (Result, " (DEPRECATED)");
             end if;
          end;
       end if;
 
       --  Add arity description (not for flags)
       if not Is_Flg and then Arity_Desc'Length > 0 then
-         Append (Result, " ");
-         Append (Result, Arity_Desc);
+         UB.Append (Result, " ");
+         UB.Append (Result, Arity_Desc);
       end if;
 
       --  Add default value (unless hidden for flags)
       if Default_Val'Length > 0 and then not Hide_Default then
-         Append (Result, " [default: ");
-         Append (Result, Default_Val);
-         Append (Result, "]");
+         UB.Append (Result, " [default: ");
+         UB.Append (Result, Default_Val);
+         UB.Append (Result, "]");
       end if;
 
-      Append (Result, String'(1 => LF));
+      UB.Append (Result, String'(1 => LF));
 
       --  Add allowed values on separate line (for options only)
       if Allowed'Length > 0 then
-         Append (Result, String'(1 .. Opt_Width => ' '));
-         Append (Result, "Allowed: ");
-         Append (Result, Allowed);
-         Append (Result, String'(1 => LF));
+         UB.Append (Result, String'(1 .. Opt_Width => ' '));
+         UB.Append (Result, "Allowed: ");
+         UB.Append (Result, Allowed);
+         UB.Append (Result, String'(1 => LF));
       end if;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Format_Option_Or_Flag;
 
    function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String is
-      Result      : Unbounded_String := Null_Unbounded_String;
+      Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short       : constant Character := Args.Get_Short_Name (Flag_Arg);
-      Long        : constant String := ST.To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
-      Desc        : constant String := ST.To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
+      Long        : constant String := To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
+      Desc        : constant String := To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
       Default_Val : constant Boolean := Args.Get_Default_Value (Flag_Arg);
 
       --  Check display control fields
@@ -499,54 +469,53 @@ is
       Hide_Default : constant Boolean := Args.Has_Default_Value_Hidden (Flag_Arg);
    begin
       --  Build flag string: -s, --long or --[no-]long for negatable flags
-      Append (Result, "  ");
+      UB.Append (Result, "  ");
       if Short /= Character'Val (0) then
-         Append (Result, "-");
-         Append (Result, String'(1 => Short));
+         UB.Append (Result, "-");
+         UB.Append (Result, String'(1 => Short));
          if Long'Length > 0 then
-            Append (Result, ", ");
+            UB.Append (Result, ", ");
          end if;
       else
-         Append (Result, "    ");
+         UB.Append (Result, "    ");
       end if;
 
       if Long'Length > 0 then
          if not No_Negation then
             --  Negatable flag: --[no-]verbose
-            Append (Result, "--[no-]");
+            UB.Append (Result, "--[no-]");
          else
-            Append (Result, "--");
+            UB.Append (Result, "--");
          end if;
-         Append (Result, Long);
+         UB.Append (Result, Long);
       end if;
 
       --  Pad and add description
       declare
-         Opt_Text : constant String := To_String (Result);
+         Opt_Text : constant String := UB.To_String (Result);
       begin
          if Opt_Text'Length < Opt_Width then
-            Result := To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
+            Result := UB.To_Unbounded_String (Pad_Right (Opt_Text, Opt_Width));
          else
-            Append (Result, String'(1 => LF));
-            Append (Result, String'(1 .. Opt_Width => ' '));
+            UB.Append (Result, String'(1 => LF));
+            UB.Append (Result, String'(1 .. Opt_Width => ' '));
          end if;
       end;
 
       --  Add description
-      Append (Result, Desc);
+      UB.Append (Result, Desc);
 
       --  Add deprecation marker (inline with message)
       if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
          declare
-            Depr_Msg : constant String :=
-              ST.To_Latin_1 (Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg)));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg)));
          begin
             if Depr_Msg'Length > 0 then
-               Append (Result, " (DEPRECATED: ");
-               Append (Result, Depr_Msg);
-               Append (Result, ")");
+               UB.Append (Result, " (DEPRECATED: ");
+               UB.Append (Result, Depr_Msg);
+               UB.Append (Result, ")");
             else
-               Append (Result, " (DEPRECATED)");
+               UB.Append (Result, " (DEPRECATED)");
             end if;
          end;
       end if;
@@ -554,14 +523,14 @@ is
       --  Add default value (unless hidden)
       if not Hide_Default then
          if Default_Val then
-            Append (Result, " [default: enabled]");
+            UB.Append (Result, " [default: enabled]");
          else
-            Append (Result, " [default: disabled]");
+            UB.Append (Result, " [default: disabled]");
          end if;
       end if;
 
-      Append (Result, String'(1 => LF));
-      return To_String (Result);
+      UB.Append (Result, String'(1 => LF));
+      return UB.To_String (Result);
    end Format_Flag;
 
    ---------------------------------------------------------------------------
@@ -570,33 +539,33 @@ is
 
    function Build_Synopsis (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return String is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result : Unbounded_String := Null_Unbounded_String;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       --  Command name
-      Append (Result, Cmd.Get_Name (C));
+      UB.Append (Result, Cmd.Get_Name (C));
 
       --  Show [OPTIONS] if command has options
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         Append (Result, " [OPTIONS]");
+         UB.Append (Result, " [OPTIONS]");
       end if;
 
       --  Show [COMMAND] if has subcommands
       if Cmd.Has_Subcommands (C) then
-         Append (Result, " [COMMAND]");
+         UB.Append (Result, " [COMMAND]");
       end if;
 
       --  Show [ARGS] for hybrid/direct mode
       if Cmd.Is_Hybrid_Mode (C) or else Cmd.Is_Direct_Mode (C) then
-         Append (Result, " [ARGS]");
+         UB.Append (Result, " [ARGS]");
       end if;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_Synopsis;
 
    function Build_Usage (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return String is
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result  : Unbounded_String := Null_Unbounded_String;
-      Path    : Unbounded_String := Null_Unbounded_String;
+      Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
+      Path    : UB.Unbounded_String := UB.Null_Unbounded_String;
       Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd_Id);
    begin
       --  Build command path from root
@@ -604,45 +573,45 @@ is
          declare
             Curr_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Command_Id (Current));
          begin
-            if Length (Path) = 0 then
-               Path := To_Unbounded_String (Cmd.Get_Name (Curr_Cmd));
+            if UB.Length (Path) = 0 then
+               Path := UB.To_Unbounded_String (Cmd.Get_Name (Curr_Cmd));
             else
-               Path := To_Unbounded_String (Cmd.Get_Name (Curr_Cmd) & " " & To_String (Path));
+               Path := UB.To_Unbounded_String (Cmd.Get_Name (Curr_Cmd) & " " & UB.To_String (Path));
             end if;
             Current := Cmd.Get_Parent (Curr_Cmd);
          end;
       end loop;
 
-      Append (Result, "Usage: ");
-      Append (Result, To_String (Path));
+      UB.Append (Result, "Usage: ");
+      UB.Append (Result, UB.To_String (Path));
 
       --  Options placeholder
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         Append (Result, " [OPTIONS]");
+         UB.Append (Result, " [OPTIONS]");
       end if;
 
       --  Subcommands or arguments
       if Cmd.Has_Subcommands (C) then
          if Cmd.Is_Hybrid_Mode (C) then
-            Append (Result, " [COMMAND | ARGS...]");
+            UB.Append (Result, " [COMMAND | ARGS...]");
          else
-            Append (Result, " <COMMAND>");
+            UB.Append (Result, " <COMMAND>");
          end if;
       elsif Cmd.Is_Direct_Mode (C) then
-         Append (Result, " [ARGS...]");
+         UB.Append (Result, " [ARGS...]");
       end if;
 
       --  Add variadic separator hint when command accepts values
       if Cmd.Par.Option_Length (C.Options) > 0 or else Cmd.Is_Direct_Mode (C) or else Cmd.Is_Hybrid_Mode (C) then
-         Append (Result, String'(1 => LF));
-         Append (Result, String'(1 => LF));
-         Append (Result, "  Use ++ to terminate variadic values for arguments ");
-         Append (Result, "or options.");
-         Append (Result, String'(1 => LF));
-         Append (Result, "  Example: command --files a.txt b.txt ++ --output out.txt");
+         UB.Append (Result, String'(1 => LF));
+         UB.Append (Result, String'(1 => LF));
+         UB.Append (Result, "  Use ++ to terminate variadic values for arguments ");
+         UB.Append (Result, "or options.");
+         UB.Append (Result, String'(1 => LF));
+         UB.Append (Result, "  Example: command --files a.txt b.txt ++ --output out.txt");
       end if;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_Usage;
 
    function Build_Options_Section
@@ -650,63 +619,63 @@ is
    is
       pragma Unreferenced (Width);
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result  : Unbounded_String := Null_Unbounded_String;
+      Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
       Options : constant Cmd.Par.Option_Vector := C.Options;
       Opt_Col : constant Natural := (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
          declare
             O       : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (Options, I);
-            Opt_Str : Unbounded_String := Null_Unbounded_String;
+            Opt_Str : UB.Unbounded_String := UB.Null_Unbounded_String;
          begin
             --  Build option string: -s, --long
-            Append (Opt_Str, "  ");
+            UB.Append (Opt_Str, "  ");
             if O.Short_Name /= ASCII.NUL then
-               Append (Opt_Str, "-");
-               Append (Opt_Str, String'(1 => O.Short_Name));
+               UB.Append (Opt_Str, "-");
+               UB.Append (Opt_Str, String'(1 => O.Short_Name));
                if Length (O.Long_Name) > 0 then
-                  Append (Opt_Str, ", ");
+                  UB.Append (Opt_Str, ", ");
                end if;
             else
-               Append (Opt_Str, "    ");
+               UB.Append (Opt_Str, "    ");
             end if;
 
             if Length (O.Long_Name) > 0 then
-               Append (Opt_Str, "--");
-               Append (Opt_Str, To_String (O.Long_Name));
+               UB.Append (Opt_Str, "--");
+               UB.Append (Opt_Str, To_Latin_1 (O.Long_Name));
             end if;
 
             --  Add value placeholder if not a flag
             if O.Requires_Value then
-               Append (Opt_Str, " <VALUE>");
+               UB.Append (Opt_Str, " <VALUE>");
             end if;
 
             --  Pad and add description
             declare
-               Opt_Text : constant String := To_String (Opt_Str);
-               Desc     : constant String := To_String (O.Description);
+               Opt_Text : constant String := UB.To_String (Opt_Str);
+               Desc     : constant String := To_Latin_1 (O.Description);
             begin
                if Opt_Text'Length < Opt_Col then
-                  Append (Result, Pad_Right (Opt_Text, Opt_Col));
+                  UB.Append (Result, Pad_Right (Opt_Text, Opt_Col));
                else
-                  Append (Result, Opt_Text);
-                  Append (Result, String'(1 => LF));
-                  Append (Result, String'(1 .. Opt_Col => ' '));
+                  UB.Append (Result, Opt_Text);
+                  UB.Append (Result, String'(1 => LF));
+                  UB.Append (Result, String'(1 .. Opt_Col => ' '));
                end if;
-               Append (Result, Desc);
-               Append (Result, String'(1 => LF));
+               UB.Append (Result, Desc);
+               UB.Append (Result, String'(1 => LF));
             end;
          end;
       end loop;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_Options_Section;
 
    function Build_Subcommands_Section
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Cmd_Width : Natural) return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result : Unbounded_String := Null_Unbounded_String;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
       Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
@@ -718,74 +687,74 @@ is
             Is_Depr  : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
             Depr_Msg : constant String := (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
          begin
-            Append (Result, "  ");
+            UB.Append (Result, "  ");
             if Name'Length + 2 < Col_W then
-               Append (Result, Pad_Right (Name, Col_W - 2));
+               UB.Append (Result, Pad_Right (Name, Col_W - 2));
             else
-               Append (Result, Name);
-               Append (Result, String'(1 => LF));
-               Append (Result, String'(1 .. Col_W => ' '));
+               UB.Append (Result, Name);
+               UB.Append (Result, String'(1 => LF));
+               UB.Append (Result, String'(1 .. Col_W => ' '));
             end if;
-            Append (Result, Desc);
+            UB.Append (Result, Desc);
 
             --  Add deprecation marker for commands
             if Is_Depr then
                if Depr_Msg'Length > 0 then
-                  Append (Result, " (DEPRECATED: ");
-                  Append (Result, Depr_Msg);
-                  Append (Result, ")");
+                  UB.Append (Result, " (DEPRECATED: ");
+                  UB.Append (Result, Depr_Msg);
+                  UB.Append (Result, ")");
                else
-                  Append (Result, " (DEPRECATED)");
+                  UB.Append (Result, " (DEPRECATED)");
                end if;
             end if;
 
-            Append (Result, String'(1 => LF));
+            UB.Append (Result, String'(1 => LF));
          end;
       end loop;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_Subcommands_Section;
 
    function Build_Examples_Section (Help_Data : Command_Help_Data) return String is
-      Result : Unbounded_String := Null_Unbounded_String;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       for I in 1 .. Example_Count (Help_Data.Examples) loop
          declare
             Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
          begin
             --  Description
-            Append (Result, "  ");
-            Append (Result, To_String (Ex.Description));
-            Append (Result, String'(1 => LF));
+            UB.Append (Result, "  ");
+            UB.Append (Result, To_Latin_1 (Ex.Description));
+            UB.Append (Result, String'(1 => LF));
             --  Command
-            Append (Result, "    $ ");
-            Append (Result, To_String (Ex.Command));
-            Append (Result, String'(1 => LF));
-            Append (Result, String'(1 => LF));
+            UB.Append (Result, "    $ ");
+            UB.Append (Result, To_Latin_1 (Ex.Command));
+            UB.Append (Result, String'(1 => LF));
+            UB.Append (Result, String'(1 => LF));
          end;
       end loop;
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_Examples_Section;
 
    function Build_See_Also_Section (Help_Data : Command_Help_Data) return String is
-      Result : Unbounded_String := Null_Unbounded_String;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
       Count  : constant Natural := Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also));
    begin
-      Append (Result, "  ");
+      UB.Append (Result, "  ");
       for I in 1 .. Count loop
          declare
-            Name : constant Ops.Unbounded_String := Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
+            Name : constant String_Type := Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
          begin
             if I > 1 then
-               Append (Result, ", ");
+               UB.Append (Result, ", ");
             end if;
-            Append (Result, To_String (Name));
+            UB.Append (Result, To_Latin_1 (Name));
          end;
       end loop;
-      Append (Result, String'(1 => LF));
+      UB.Append (Result, String'(1 => LF));
 
-      return To_String (Result);
+      return UB.To_String (Result);
    end Build_See_Also_Section;
 
    function Extract_Section
@@ -796,36 +765,36 @@ is
    is
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : Help_Section;
-      Content : Unbounded_String := Null_Unbounded_String;
+      Content : UB.Unbounded_String := UB.Null_Unbounded_String;
       Visible : Boolean := True;
    begin
       Result.Kind := Kind;
-      Result.Title := Ops.Null_Unbounded_String;
+      Result.Title := Empty_String;
 
       case Kind is
          when Section_Name =>
-            Append (Content, Cmd.Get_Name (C));
+            UB.Append (Content, Cmd.Get_Name (C));
 
          when Section_Synopsis =>
-            Append (Content, Build_Synopsis (Registry, Cmd_Id));
+            UB.Append (Content, Build_Synopsis (Registry, Cmd_Id));
 
          when Section_Usage =>
-            Append (Content, Build_Usage (Registry, Cmd_Id));
+            UB.Append (Content, Build_Usage (Registry, Cmd_Id));
 
          when Section_Description =>
             declare
                Desc  : constant String := Cmd.Get_Description (C);
-               Extra : constant String := Ops.To_String (Help_Data.Extra_Desc);
+               Extra : constant String := To_Latin_1 (Help_Data.Extra_Desc);
             begin
                if Desc'Length > 0 then
-                  Append (Content, Desc);
+                  UB.Append (Content, Desc);
                   if Extra'Length > 0 then
-                     Append (Content, String'(1 => LF));
-                     Append (Content, String'(1 => LF));
+                     UB.Append (Content, String'(1 => LF));
+                     UB.Append (Content, String'(1 => LF));
                   end if;
                end if;
                if Extra'Length > 0 then
-                  Append (Content, Extra);
+                  UB.Append (Content, Extra);
                end if;
                Visible := Desc'Length > 0 or else Extra'Length > 0;
             end;
@@ -834,35 +803,36 @@ is
             --  Arguments would come from parsed context
             --  For now, indicate if direct/hybrid mode accepts args
             if Cmd.Is_Direct_Mode (C) or else Cmd.Is_Hybrid_Mode (C) then
-               Append (Content, "  <ARGS>  Command arguments");
+               UB.Append (Content, "  <ARGS>  Command arguments");
             else
                Visible := False;
             end if;
 
          when Section_Options =>
             if Cmd.Par.Option_Length (C.Options) > 0 then
-               Append (Content, Build_Options_Section (Registry, Cmd_Id, Default_Terminal_Width, Default_Option_Width));
+               UB.Append
+                 (Content, Build_Options_Section (Registry, Cmd_Id, Default_Terminal_Width, Default_Option_Width));
             else
                Visible := False;
             end if;
 
          when Section_Subcommands =>
             if Cmd.Has_Subcommands (C) then
-               Append (Content, Build_Subcommands_Section (Registry, Cmd_Id, Default_Option_Width));
+               UB.Append (Content, Build_Subcommands_Section (Registry, Cmd_Id, Default_Option_Width));
             else
                Visible := False;
             end if;
 
          when Section_Examples =>
             if Example_Count (Help_Data.Examples) > 0 then
-               Append (Content, Build_Examples_Section (Help_Data));
+               UB.Append (Content, Build_Examples_Section (Help_Data));
             else
                Visible := False;
             end if;
 
          when Section_See_Also =>
             if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-               Append (Content, Build_See_Also_Section (Help_Data));
+               UB.Append (Content, Build_See_Also_Section (Help_Data));
             else
                Visible := False;
             end if;
@@ -872,7 +842,7 @@ is
             Visible := False;
       end case;
 
-      Result.Content := Content;
+      Result.Content := To_String_Type (UB.To_String (Content));
       Result.Visible := Visible;
 
       return Result;
@@ -902,8 +872,8 @@ is
    --  Help Generation
    ---------------------------------------------------------------------------
 
-   function Format_Sections_Terminal (Sections : Section_Vector; Template : Help_Template) return Unbounded_String is
-      Result : Unbounded_String := Null_Unbounded_String;
+   function Format_Sections_Terminal (Sections : Section_Vector; Template : Help_Template) return UB.Unbounded_String is
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       for I in 1 .. Section_Count (Sections) loop
          declare
@@ -913,89 +883,89 @@ is
                case S.Kind is
                   when Section_Name =>
                      if Template.Show_Name then
-                        Append (Result, "NAME");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "  ");
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "NAME");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "  ");
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Synopsis =>
                      if Template.Show_Synopsis then
-                        Append (Result, "SYNOPSIS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "  ");
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "SYNOPSIS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "  ");
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Usage =>
                      if Template.Show_Usage then
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Description =>
                      if Template.Show_Description then
-                        Append (Result, "DESCRIPTION");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "  ");
-                        Append (Result, Wrap_Text (To_String (S.Content), Template.Terminal_Width, 2));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "DESCRIPTION");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "  ");
+                        UB.Append (Result, Wrap_Text (S.Content, Template.Terminal_Width, 2));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Arguments =>
                      if Template.Show_Arguments then
-                        Append (Result, "ARGUMENTS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "ARGUMENTS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Options =>
                      if Template.Show_Options then
-                        Append (Result, "OPTIONS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "OPTIONS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Subcommands =>
                      if Template.Show_Subcommands then
-                        Append (Result, "COMMANDS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "COMMANDS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Examples =>
                      if Template.Show_Examples then
-                        Append (Result, "EXAMPLES");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, "EXAMPLES");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_See_Also =>
                      if Template.Show_See_Also then
-                        Append (Result, "SEE ALSO");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "SEE ALSO");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Custom =>
                      --  Use custom title if provided
-                     if Ops.Length (S.Title) > 0 then
-                        Append (Result, Ops.To_String (S.Title));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                     if not Is_Empty (S.Title) then
+                        UB.Append (Result, To_Latin_1 (S.Title));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
                end case;
             end if;
@@ -1006,15 +976,15 @@ is
    end Format_Sections_Terminal;
 
    function Format_Sections_Man_Page
-     (Sections : Section_Vector; C : Cmd.Command; Template : Help_Template) return Unbounded_String
+     (Sections : Section_Vector; C : Cmd.Command; Template : Help_Template) return UB.Unbounded_String
    is
-      Result : Unbounded_String := Null_Unbounded_String;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       --  Man page header
-      Append (Result, ".TH ");
-      Append (Result, Cmd.Get_Name (C));
-      Append (Result, " 1");
-      Append (Result, String'(1 => LF));
+      UB.Append (Result, ".TH ");
+      UB.Append (Result, Cmd.Get_Name (C));
+      UB.Append (Result, " 1");
+      UB.Append (Result, String'(1 => LF));
 
       for I in 1 .. Section_Count (Sections) loop
          declare
@@ -1024,19 +994,19 @@ is
                case S.Kind is
                   when Section_Name =>
                      if Template.Show_Name then
-                        Append (Result, ".SH NAME");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, ".SH NAME");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Synopsis =>
                      if Template.Show_Synopsis then
-                        Append (Result, ".SH SYNOPSIS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, ".B ");
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, ".SH SYNOPSIS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, ".B ");
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Usage =>
@@ -1044,55 +1014,55 @@ is
 
                   when Section_Description =>
                      if Template.Show_Description then
-                        Append (Result, ".SH DESCRIPTION");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, ".SH DESCRIPTION");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Arguments =>
                      if Template.Show_Arguments then
-                        Append (Result, ".SH ARGUMENTS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, ".SH ARGUMENTS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Options =>
                      if Template.Show_Options then
-                        Append (Result, ".SH OPTIONS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, ".SH OPTIONS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_Subcommands =>
                      if Template.Show_Subcommands then
-                        Append (Result, ".SH COMMANDS");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, ".SH COMMANDS");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_Examples =>
                      if Template.Show_Examples then
-                        Append (Result, ".SH EXAMPLES");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, ".SH EXAMPLES");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_See_Also =>
                      if Template.Show_See_Also then
-                        Append (Result, ".SH SEE ALSO");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, ".SH SEE ALSO");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_Custom =>
-                     if Ops.Length (S.Title) > 0 then
-                        Append (Result, ".SH ");
-                        Append (Result, Ops.To_String (S.Title));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                     if not Is_Empty (S.Title) then
+                        UB.Append (Result, ".SH ");
+                        UB.Append (Result, To_Latin_1 (S.Title));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
                end case;
             end if;
@@ -1102,8 +1072,8 @@ is
       return Result;
    end Format_Sections_Man_Page;
 
-   function Format_Sections_Markdown (Sections : Section_Vector; Template : Help_Template) return Unbounded_String is
-      Result : Unbounded_String := Null_Unbounded_String;
+   function Format_Sections_Markdown (Sections : Section_Vector; Template : Help_Template) return UB.Unbounded_String is
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       for I in 1 .. Section_Count (Sections) loop
          declare
@@ -1113,112 +1083,112 @@ is
                case S.Kind is
                   when Section_Name =>
                      if Template.Show_Name then
-                        Append (Result, "# ");
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "# ");
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Synopsis =>
                      if Template.Show_Synopsis then
-                        Append (Result, "## Synopsis");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Synopsis");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Usage =>
                      if Template.Show_Usage then
-                        Append (Result, "## Usage");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Usage");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Description =>
                      if Template.Show_Description then
-                        Append (Result, "## Description");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Description");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Arguments =>
                      if Template.Show_Arguments then
-                        Append (Result, "## Arguments");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Arguments");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Options =>
                      if Template.Show_Options then
-                        Append (Result, "## Options");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, "```");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Options");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, "```");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Subcommands =>
                      if Template.Show_Subcommands then
-                        Append (Result, "## Commands");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "| Command | Description |");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, "|---------|-------------|");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## Commands");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "| Command | Description |");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, "|---------|-------------|");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Examples =>
                      if Template.Show_Examples then
-                        Append (Result, "## Examples");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
+                        UB.Append (Result, "## Examples");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
                   when Section_See_Also =>
                      if Template.Show_See_Also then
-                        Append (Result, "## See Also");
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
+                        UB.Append (Result, "## See Also");
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
 
                   when Section_Custom =>
-                     if Ops.Length (S.Title) > 0 then
-                        Append (Result, "## ");
-                        Append (Result, Ops.To_String (S.Title));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, To_String (S.Content));
-                        Append (Result, String'(1 => LF));
-                        Append (Result, String'(1 => LF));
+                     if not Is_Empty (S.Title) then
+                        UB.Append (Result, "## ");
+                        UB.Append (Result, To_Latin_1 (S.Title));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, To_Latin_1 (S.Content));
+                        UB.Append (Result, String'(1 => LF));
+                        UB.Append (Result, String'(1 => LF));
                      end if;
                end case;
             end if;
@@ -1258,19 +1228,21 @@ is
    is
       Sections : constant Section_Vector := Extract_Sections (Registry, Cmd_Id, Help_Data);
       C        : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Content  : Unbounded_String;
+      Raw      : UB.Unbounded_String;
+      Content  : String_Type;
    begin
       case Config.Format is
          when Format_Terminal | Format_Terminal_Color =>
-            Content := Format_Sections_Terminal (Sections, Config.Template);
+            Raw := Format_Sections_Terminal (Sections, Config.Template);
 
          when Format_Man_Page =>
-            Content := Format_Sections_Man_Page (Sections, C, Config.Template);
+            Raw := Format_Sections_Man_Page (Sections, C, Config.Template);
 
          when Format_Markdown =>
-            Content := Format_Sections_Markdown (Sections, Config.Template);
+            Raw := Format_Sections_Markdown (Sections, Config.Template);
       end case;
 
+      Content := To_String_Type (UB.To_String (Raw));
       return (Content => Content, Length => Length (Content), Format => Config.Format);
    end Generate_Help;
 

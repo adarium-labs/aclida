@@ -10,7 +10,7 @@ with AUnit.Test_Caller;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 
 package body Aclida_CLI_Parsing_Lexer_Tests is
 
@@ -19,7 +19,6 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    package Tok renames Aclida.CLI.Parsing.Tokens;
    use type Tok.Token_Kind;
-   package Ops renames Aclida.Standard_String_Operations;
    package SV renames Aclida.Containers.String_Vectors;
 
    ---------------------------------------------------------------------------
@@ -66,7 +65,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Single_Positional_Argument (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("hello");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("hello"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single positional");
@@ -76,7 +75,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt file3.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt file3.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Three positional args");
@@ -87,7 +86,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Positional_With_Special_Chars (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("file@name.txt path/to/file");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("file@name.txt path/to/file"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 2, "Two positional args");
@@ -101,7 +100,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Single_Short_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-v");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single short option");
@@ -110,7 +109,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Multiple_Short_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-v -f -o");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v -f -o"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Three short options");
@@ -121,7 +120,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Combined_Short_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-vfo");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-vfo"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Combined expands to three");
@@ -132,7 +131,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-ooutput.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-ooutput.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 2, "Option and value");
@@ -142,7 +141,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-o=output.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-o=output.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 2, "Option and value");
@@ -156,7 +155,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Single_Long_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--verbose");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single long option");
@@ -165,7 +164,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Long_Option_With_Equals_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--file=test.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--file=test.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 2, "Option and value");
@@ -175,7 +174,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Long_Option_With_Empty_Value (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--file=");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--file="));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 2, "Option and empty value");
@@ -185,7 +184,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Multiple_Long_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--verbose --debug --quiet");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose --debug --quiet"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Three long options");
@@ -200,7 +199,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Options_With_Positional_Args (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--verbose input.txt -o output.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose input.txt -o output.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 4, "Mixed tokens");
@@ -212,7 +211,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Complex_Command_Line (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("cmd --config=app.cfg -vf file1.txt file2.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("cmd --config=app.cfg -vf file1.txt file2.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       --  cmd, --config, app.cfg, -v, -f, file1.txt, file2.txt = 7 tokens
@@ -232,7 +231,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Delimiter_Forces_Positional (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--verbose -- --not-an-option -v");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose -- --not-an-option -v"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 4, "Delimiter plus args");
@@ -244,7 +243,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Stdio_Marker (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("cat - output.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("cat - output.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "With stdio marker");
@@ -255,7 +254,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Options_After_Delimiter (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-- -a --bee -cee");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-- -a --bee -cee"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 4, "All positional after delimiter");
@@ -271,7 +270,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_Simple (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("++");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("++"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single variadic separator");
@@ -280,7 +279,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_With_Args (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++ file3.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++ file3.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 4, "Args with variadic separator");
@@ -292,7 +291,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_With_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++ --output result.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++ --output result.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 5, "Args, separator, then options");
@@ -305,7 +304,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_Multiple (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("a b ++ c d ++ e f");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("a b ++ c d ++ e f"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 8, "Multiple variadic separators");
@@ -321,7 +320,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_At_End (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("file1.txt file2.txt ++");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Args ending with separator");
@@ -332,7 +331,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("++ --verbose -o output.txt");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("++ --verbose -o output.txt"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       --  Unlike --, ++ does NOT force following tokens as positional
@@ -349,7 +348,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Double_Quoted_Argument (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("""hello""");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello"""));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single quoted arg");
@@ -358,7 +357,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Single_Quoted_Argument (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("'hello'");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("'hello'"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single quoted arg");
@@ -367,7 +366,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Quoted_With_Spaces (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("""hello world""");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello world"""));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Quoted with spaces");
@@ -376,7 +375,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Escaped_Characters (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("""hello\nworld""");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello\nworld"""));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       Assert_Token_Count (Result.Tokens, 1, "With escape");
@@ -392,7 +391,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Empty_Input (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type (""));
    begin
       Assert (Is_Success (Result), "Empty input should succeed");
       Assert_Token_Count (Result.Tokens, 0, "No tokens except end marker");
@@ -401,7 +400,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Whitespace_Only (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("   ");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("   "));
    begin
       Assert (Is_Success (Result), "Whitespace should succeed");
       Assert_Token_Count (Result.Tokens, 0, "No tokens except end marker");
@@ -409,7 +408,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Multiple_Spaces (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("arg1    arg2     arg3");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("arg1    arg2     arg3"));
    begin
       Assert (Is_Success (Result), "Multiple spaces should succeed");
       Assert_Token_Count (Result.Tokens, 3, "Three args despite spaces");
@@ -420,7 +419,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Long_Option_With_Hyphens (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--my-long-option");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--my-long-option"));
    begin
       Assert (Is_Success (Result), "Hyphenated option should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -429,7 +428,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    procedure Test_Long_Option_With_Underscores (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--my_long_option");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--my_long_option"));
    begin
       Assert (Is_Success (Result), "Underscored option should succeed");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -609,7 +608,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -? as valid short option (critical for help fallback)
    procedure Test_Question_Mark_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-?");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-?"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -?");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -619,7 +618,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -? combined with other flags
    procedure Test_Question_Mark_Combined (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-v?");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v?"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -v?");
       Assert_Token_Count (Result.Tokens, 2, "Two combined options");
@@ -647,7 +646,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -@ (at sign - file list convention)
    procedure Test_At_Sign_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-@");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-@"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -@");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -657,7 +656,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -+ (plus - increment mode convention)
    procedure Test_Plus_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-+");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-+"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -+");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -667,7 +666,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -# (hash - numbered output convention)
    procedure Test_Hash_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-#");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-#"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -#");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -677,7 +676,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -! (exclamation - negate/invert convention)
    procedure Test_Exclamation_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-!");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-!"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -!");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -687,7 +686,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -= (equals sign - valid POSIX option char)
    procedure Test_Equals_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-=");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-="));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -=");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -697,7 +696,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test combined special chars (-?@+)
    procedure Test_Combined_Special_Chars (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-?@+");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-?@+"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -?@+");
       Assert_Token_Count (Result.Tokens, 3, "Three combined special options");
@@ -731,7 +730,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Verify -a (lowercase letter) still works
    procedure Test_Regression_Lowercase_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-a");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-a"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -a");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -741,7 +740,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Verify -Z (uppercase letter) still works
    procedure Test_Regression_Uppercase_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-Z");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-Z"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -Z");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -751,7 +750,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Verify -9 (digit) still works per POSIX
    procedure Test_Regression_Digit_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-9");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-9"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -9");
       Assert_Token_Count (Result.Tokens, 1, "Single option");
@@ -761,7 +760,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Verify mixed alphanumeric and special (-v?h) works
    procedure Test_Regression_Mixed_Options (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-v?h");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v?h"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for -v?h");
       Assert_Token_Count (Result.Tokens, 3, "Three combined options");
@@ -777,7 +776,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test that -- is NOT a short option (it's delimiter)
    procedure Test_Double_Dash_Not_Short_Option (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("--");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("--"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed for --");
       Assert_Token_Count (Result.Tokens, 1, "Single delimiter token");
@@ -787,7 +786,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -; (semicolon - prohibited per POSIX)
    procedure Test_Semicolon_Not_Valid (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-;");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-;"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       --  -; should be treated as option value, not short option
@@ -797,7 +796,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  Test -: (colon - prohibited per POSIX)
    procedure Test_Colon_Not_Valid (T : in out Lexer_Test) is
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize ("-:");
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-:"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
       --  -: should be treated as option value, not short option

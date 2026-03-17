@@ -46,7 +46,7 @@
 
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Typed_Rules is
 
@@ -108,7 +108,9 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Eff The effect to apply when condition is true
    --  @param Message Optional custom error message
    --  @return A typed rule
-   function Rule (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule;
+   function Rule
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+      return Typed_Rule;
 
    --  Creates a rule with an always-true condition.
    --
@@ -117,7 +119,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param Eff The effect that must always be satisfied
    --  @param Message Optional custom error message
    --  @return A typed rule
-   function Rule (Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule;
+   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule;
 
    ---------------------------------------------------------------------------
    --  Rule Customization (Fluent API)
@@ -130,7 +132,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @param Id The identifier string
    --  @return Modified rule
-   function With_Id (R : Typed_Rule; Id : String) return Typed_Rule;
+   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule;
 
    --  Sets or updates the error message.
    --
@@ -139,7 +141,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @param Msg The custom error message
    --  @return Modified rule
-   function With_Message (R : Typed_Rule; Msg : String) return Typed_Rule;
+   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule;
 
    --  Marks the rule as a warning instead of an error.
    --

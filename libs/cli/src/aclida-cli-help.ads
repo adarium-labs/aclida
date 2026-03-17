@@ -48,11 +48,11 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Standard_String_Operations;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Help
   with SPARK_Mode
@@ -60,7 +60,6 @@ is
 
    use type Ada.Containers.Count_Type;
 
-   package Ops renames Aclida.Standard_String_Operations;
    package Args renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
    package Cmd renames Aclida.CLI.Command;
@@ -118,9 +117,9 @@ is
    --  Section content holder
    type Help_Section is record
       Kind    : Section_Kind;
-      Title   : Ops.Unbounded_String;  --  Section title (for custom)
-      Content : Ops.Unbounded_String;  --  Section text content
-      Visible : Boolean;               --  Whether to include in output
+      Title   : String_Type;  --  Section title (for custom)
+      Content : String_Type;  --  Section text content
+      Visible : Boolean;      --  Whether to include in output
    end record;
 
    function Sections_Equal (Left, Right : Help_Section) return Boolean
@@ -141,12 +140,12 @@ is
 
    --  Usage example for a command
    type Example_Entry is record
-      Description : Ops.Unbounded_String;  --  What the example does
-      Command     : Ops.Unbounded_String;  --  The command line
+      Description : String_Type;  --  What the example does
+      Command     : String_Type;  --  The command line
    end record;
 
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
-   is (Ops."=" (Left.Command, Right.Command));
+   is (Left.Command = Right.Command);
 
    package Example_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
@@ -158,11 +157,11 @@ is
    is (Natural (Example_Vectors.Length (Examples)));
 
    --  Create an example entry
-   function Make_Example (Description : String; Command : String) return Example_Entry
+   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry
    with
      Post =>
-       Ops.To_String (Make_Example'Result.Description) = Description
-       and then Ops.To_String (Make_Example'Result.Command) = Command;
+       To_Latin_1 (Make_Example'Result.Description) = To_Latin_1 (Description)
+       and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
 
    ---------------------------------------------------------------------------
    --  Help Template Type (FUNC-HELP-004)
@@ -234,7 +233,7 @@ is
 
    --  Generated help text container
    type Help_Text is record
-      Content : Ops.Unbounded_String;
+      Content : String_Type;
       Length  : Natural;
       Format  : Help_Format;
    end record;
@@ -245,7 +244,7 @@ is
 
    --  Get help text as string
    function To_String (Help : Help_Text) return String
-   is (Ops.To_String (Help.Content));
+   is (To_Latin_1 (Help.Content));
 
    --  Get help text length
    function Get_Length (Help : Help_Text) return Natural
@@ -267,24 +266,24 @@ is
    type Command_Help_Data is record
       Examples   : Example_Vector (Max_Examples);
       See_Also   : Cmd.Alias_Vector (Cmd.Max_Aliases);  --  Related commands
-      Extra_Desc : Ops.Unbounded_String;  --  Additional description text
+      Extra_Desc : String_Type;  --  Additional description text
    end record;
 
    --  Create empty help data
    function Empty_Help_Data return Command_Help_Data;
 
    --  Add example to help data
-   procedure Add_Example (Data : in out Command_Help_Data; Description : String; Command : String)
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
    with
      Pre => Example_Count (Data.Examples) < Max_Examples,
      Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
 
    --  Add see also reference
-   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String)
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
    with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
 
    --  Set extended description
-   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String);
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
 
    ---------------------------------------------------------------------------
    --  Help Generation (FUNC-HELP-001)
@@ -355,7 +354,7 @@ is
 private
 
    --  Internal formatting helpers
-   function Wrap_Text (Text : String; Width : Positive; Indent : Natural := 0) return String;
+   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String;
 
    function Pad_Right (Text : String; Width : Positive) return String;
 

@@ -11,10 +11,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
+with String_Types;
 
 package Flags_Demo_Handler is
 
    package Ctx renames Aclida.CLI.Context;
+   use String_Types;
 
    --  Handler for the root command
    --  Displays the state of various flags based on command-line input

@@ -8,12 +8,14 @@
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
+with String_Types;
 
 package Help_Demo_Handler is
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
    package Hlp renames Aclida.CLI.Help;
+   use String_Types;
 
    --  Handler that demonstrates help customization
    procedure Handle_Demo (Context : in out Ctx.Execution_Context);

@@ -17,7 +17,7 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Validation_App_Types is
 
@@ -72,8 +72,10 @@ package Validation_App_Types is
         Short_Name  => 'a',
         Description => To_String_Type ("User age (must be 18+)"));
 
-   --  Port option with range validation and custom validator for privileged ports
-   --  Note: Custom validator (Validate_Non_Privileged_Port) is registered in body
+   --  Port option with range validation and custom validator
+   --  for privileged ports.
+   --  Note: Custom validator (Validate_Non_Privileged_Port)
+   --  is registered in body
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option
        (Long_Name   => To_String_Type ("port"),

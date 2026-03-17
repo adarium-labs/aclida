@@ -5,12 +5,10 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-with Aclida.Standard_String_Operations;
+with String_Types; use String_Types;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
-
-   package Ops renames Aclida.Standard_String_Operations;
 
    ---------------------------------------------------------------------------
    --  Helper: Generate Automatic Error Message
@@ -19,8 +17,8 @@ package body Aclida.CLI.Validation.Typed_Rules is
    function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
-      Cond_Desc : constant String := (if Cond /= null then Ops.To_String (Cond.To_String) else "always");
-      Eff_Desc  : constant String := (if Eff /= null then Ops.To_String (Eff.To_String) else "no effect");
+      Cond_Desc : constant String := (if Cond /= null then To_Latin_1 (Cond.To_String) else "always");
+      Eff_Desc  : constant String := (if Eff /= null then To_Latin_1 (Eff.To_String) else "no effect");
    begin
       --  Generate a message based on the condition and effect
       --  Format: "Effect_Description when Condition_Description"
@@ -50,10 +48,10 @@ package body Aclida.CLI.Validation.Typed_Rules is
       --  Compare all components
       --  Note: Access type comparisons check pointer equality
       return
-        Aclida.String_Types."=" (Left.Id, Right.Id)
+        Left.Id = Right.Id
         and then Left.Condition = Right.Condition
         and then Left.Effect = Right.Effect
-        and then Aclida.String_Types."=" (Left.Message, Right.Message)
+        and then Left.Message = Right.Message
         and then Left.Severity = Right.Severity;
    end "=";
 
@@ -61,19 +59,20 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Rule Constructors
    ---------------------------------------------------------------------------
 
-   function Rule (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule
-   is
+   function Rule
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
+      return Typed_Rule is
    begin
       return
         Typed_Rule'
           (Id        => Empty_String,
            Condition => Cond,
            Effect    => Eff,
-           Message   => (if Message'Length > 0 then Ops.To_Unbounded_String (Message) else Empty_String),
+           Message   => (if Length (Message) > 0 then Message else Empty_String),
            Severity  => Error);
    end Rule;
 
-   function Rule (Eff : Effect_Interface_Ref; Message : String := "") return Typed_Rule is
+   function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule is
    begin
       --  Always condition
       return Rule (Cond => Aclida.CLI.Validation.Concrete_Conditions.Always, Eff => Eff, Message => Message);
@@ -83,17 +82,17 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Rule Customization
    ---------------------------------------------------------------------------
 
-   function With_Id (R : Typed_Rule; Id : String) return Typed_Rule is
+   function With_Id (R : Typed_Rule; Id : String_Type) return Typed_Rule is
       Result : Typed_Rule := R;
    begin
-      Result.Id := Ops.To_Unbounded_String (Id);
+      Result.Id := Id;
       return Result;
    end With_Id;
 
-   function With_Message (R : Typed_Rule; Msg : String) return Typed_Rule is
+   function With_Message (R : Typed_Rule; Msg : String_Type) return Typed_Rule is
       Result : Typed_Rule := R;
    begin
-      Result.Message := Ops.To_Unbounded_String (Msg);
+      Result.Message := Msg;
       return Result;
    end With_Message;
 
@@ -147,23 +146,25 @@ package body Aclida.CLI.Validation.Typed_Rules is
          end if;
 
          --  Effect failed - generate appropriate error message
-         if Ops.Length (R.Message) > 0 then
+         if Length (R.Message) > 0 then
             --  Use custom message if provided
-            return Validation_Failure (Ops.To_String (R.Message));
+            return Validation_Failure (R.Message);
          else
             --  Use effect's own error message, or generate one
             declare
                use Single_Results;
                Effect_Error : constant String :=
-                 (if Is_Failure (Effect_Result) then Ops.To_String (Get_Error (Effect_Result).Message) else "");
+                 (if Is_Failure (Effect_Result) then To_Latin_1 (Get_Error (Effect_Result).Message) else "");
             begin
                if Effect_Error'Length > 0 then
                   --  Effect generated its own message - use it
                   --  But enhance it with condition context if useful
-                  return Validation_Failure (Effect_Error & " [when " & Ops.To_String (R.Condition.To_String) & "]");
+                  return
+                    Validation_Failure
+                      (To_String_Type (Effect_Error & " [when ") & R.Condition.To_String & To_String_Type ("]"));
                else
                   --  Generate message from condition and effect
-                  return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));
+                  return Validation_Failure (To_String_Type (Generate_Auto_Message (R.Condition, R.Effect)));
                end if;
             end;
          end if;

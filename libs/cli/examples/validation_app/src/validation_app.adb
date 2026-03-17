@@ -29,7 +29,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Validation_App_Types;
 with Validation_App_Handler;
@@ -40,7 +40,7 @@ procedure Validation_App is
    package Types renames Validation_App_Types;
    package Handler renames Validation_App_Handler;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler

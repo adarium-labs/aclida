@@ -43,6 +43,7 @@
 
 with Aclida.Errors;
 with Aclida.Results;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Types
   with SPARK_Mode
@@ -72,7 +73,7 @@ is
    function Validation_Success return Validation_Result;
    --  Returns a successful validation result
 
-   function Validation_Failure (Message : String) return Validation_Result;
+   function Validation_Failure (Message : String_Type) return Validation_Result;
    --  Returns a failed validation result with the given error message
 
    ---------------------------------------------------------------------------
@@ -91,7 +92,7 @@ is
 
       function Success (Value : Value_Type) return Result renames Impl.Success;
 
-      function Failure (Message : String) return Result;
+      function Failure (Message : String_Type) return Result;
       --  Creates a failure result with the given error message
 
       function Is_Success (R : Result) return Boolean renames Impl.Is_Success;

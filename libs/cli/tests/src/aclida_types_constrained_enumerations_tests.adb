@@ -6,11 +6,11 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
 
@@ -181,7 +181,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    function Validate_Production_Safe (Value : Log_Level) return Validation_Result is
    begin
       if Value = Debug then
-         return Validation_Failure ("Debug level not allowed in production");
+         return Validation_Failure (To_String_Type ("Debug level not allowed in production"));
       end if;
       return Validation_Success;
    end Validate_Production_Safe;

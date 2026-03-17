@@ -7,13 +7,13 @@
 
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
-with AUnit.Assertions;    use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Typed_Relationships_Tests is
 

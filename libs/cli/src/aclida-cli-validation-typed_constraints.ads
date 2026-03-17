@@ -46,7 +46,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 generic
    type T is private;  --  The constraint value type (Integer, Enum, Float, etc.)

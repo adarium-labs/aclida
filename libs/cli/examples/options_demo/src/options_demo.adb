@@ -36,7 +36,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Options_Demo_Types;
 with Options_Demo_Handler;
@@ -47,7 +47,7 @@ procedure Options_Demo is
    package Types renames Options_Demo_Types;
    package Handler renames Options_Demo_Handler;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler

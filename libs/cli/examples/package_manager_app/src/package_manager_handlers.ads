@@ -6,10 +6,12 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;
+with String_Types;
 
 package Package_Manager_Handlers is
 
    package Ctx renames Aclida.CLI.Context;
+   use String_Types;
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context);
    procedure Handle_Install (Context : in out Ctx.Execution_Context);

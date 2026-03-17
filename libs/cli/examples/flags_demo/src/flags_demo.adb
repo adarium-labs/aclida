@@ -30,7 +30,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Flags_Demo_Handler;
@@ -41,7 +41,7 @@ procedure Flags_Demo is
    package Args renames Aclida.CLI.Arguments;
    package Handler renames Flags_Demo_Handler;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler

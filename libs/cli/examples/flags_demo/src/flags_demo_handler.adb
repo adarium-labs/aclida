@@ -13,10 +13,14 @@ package body Flags_Demo_Handler is
 
    procedure Handle_Flags (Context : in out Ctx.Execution_Context) is
       --  Access flags from the execution context
-      Verbose_Set : constant Boolean := Ctx.Get_Flag (Context, "verbose");
-      Debug_Set   : constant Boolean := Ctx.Get_Flag (Context, "debug");
-      Force_Set   : constant Boolean := Ctx.Get_Flag (Context, "force");
-      Quiet_Set   : constant Boolean := Ctx.Get_Flag (Context, "quiet");
+      Verbose_Set : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Debug_Set   : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("debug"));
+      Force_Set   : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("force"));
+      Quiet_Set   : constant Boolean :=
+        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
    begin
       IO.Put_Line ("=== Flags Demo Output ===");
       IO.New_Line;

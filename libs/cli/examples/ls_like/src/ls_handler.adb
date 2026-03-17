@@ -1,11 +1,14 @@
 with Aclida.CLI.Context; use Aclida.CLI.Context;
+with String_Types;       use String_Types;
 with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Directories;    use Ada.Directories;
 with Ada.Text_IO;        use Ada.Text_IO;
 
 procedure Ls_Handler (Context : in out Execution_Context) is
-   All_Entries  : constant Boolean := Get_Flag (Context, "all");
-   One_Per_Line : constant Boolean := Get_Flag (Context, "one-per-line");
+   All_Entries  : constant Boolean :=
+     Get_Flag (Context, To_String_Type ("all"));
+   One_Per_Line : constant Boolean :=
+     Get_Flag (Context, To_String_Type ("one-per-line"));
    Arg_Count    : constant Natural := Argument_Count (Context);
 
    package Entries_P is new Ada.Containers.Indefinite_Ordered_Sets (String);
@@ -58,8 +61,7 @@ begin
       declare
          Arg_Result : constant Argument_Result := Get_Argument (Context, I);
          Dir_Path   : constant String :=
-            (if Has_Value (Arg_Result)
-            then Get_Value (Arg_Result)
+           (if Has_Value (Arg_Result) then Get_Value (Arg_Result)
             else Current_Directory);
       begin
          if Arg_Count > 1 then

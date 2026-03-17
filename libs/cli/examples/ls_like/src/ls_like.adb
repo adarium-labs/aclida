@@ -1,6 +1,6 @@
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
@@ -11,26 +11,32 @@ procedure Ls_Like is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   App : constant Root.Root_Command_Access := Root.New_Root_Command
-     (Name        => To_String_Type ("ls_like"),
-      Description => To_String_Type ("An ls-like command in Ada"),
-      Handler     => Ls_Handler'Access);
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("ls_like"),
+        Description => To_String_Type ("An ls-like command in Ada"),
+        Handler     => Ls_Handler'Access);
 
-   All_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name   => To_String_Type ("all"),
-      Short_Name  => 'a',
-      Description => To_String_Type ("Include directory entries whose names begin with a dot (`.`)"));
+   All_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("all"),
+        Short_Name  => 'a',
+        Description =>
+          To_String_Type
+            ("Include directory entries whose names begin with a dot (`.`)"));
 
-   List_Flag : constant Args.Flag_Access := Args.New_Flag
-     (Long_Name   => To_String_Type ("one-per-line"),
-      Short_Name  => '1',
-      Description => To_String_Type ("Force output to be one entry per line"));
+   List_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("one-per-line"),
+        Short_Name  => '1',
+        Description =>
+          To_String_Type ("Force output to be one entry per line"));
 
    Exit_Status : Root.Exit_Code;
 begin

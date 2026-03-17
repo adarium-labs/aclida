@@ -6,9 +6,9 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;      use AUnit.Assertions;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Aclida.CLI.Arity;      use Aclida.CLI.Arity;
+with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
+with Aclida.CLI.Arity; use Aclida.CLI.Arity;
 with Aclida.CLI.Validation;
 
 package body Aclida_Arity_Tests is
@@ -488,33 +488,34 @@ package body Aclida_Arity_Tests is
 
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("a.txt,b.txt,c.txt", Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a.txt,b.txt,c.txt"), Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 values");
-      Assert (To_String (Get_Value (Result, 1)) = "a.txt", "First = a.txt");
-      Assert (To_String (Get_Value (Result, 2)) = "b.txt", "Second = b.txt");
-      Assert (To_String (Get_Value (Result, 3)) = "c.txt", "Third = c.txt");
+      Assert (To_Latin_1 (Get_Value (Result, 1)) = "a.txt", "First = a.txt");
+      Assert (To_Latin_1 (Get_Value (Result, 2)) = "b.txt", "Second = b.txt");
+      Assert (To_Latin_1 (Get_Value (Result, 3)) = "c.txt", "Third = c.txt");
    end Test_Comma_Delimiter;
 
    procedure Test_Colon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("/usr/bin:/bin:/usr/local/bin", Colon_Delimiter);
+      Result : constant Value_List :=
+        Split_By_Delimiter (To_String_Type ("/usr/bin:/bin:/usr/local/bin"), Colon_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 paths");
-      Assert (To_String (Get_Value (Result, 1)) = "/usr/bin", "First path");
-      Assert (To_String (Get_Value (Result, 2)) = "/bin", "Second path");
+      Assert (To_Latin_1 (Get_Value (Result, 1)) = "/usr/bin", "First path");
+      Assert (To_Latin_1 (Get_Value (Result, 2)) = "/bin", "Second path");
    end Test_Colon_Delimiter;
 
    procedure Test_Semicolon_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("red;green;blue", Semi_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("red;green;blue"), Semi_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 colors");
    end Test_Semicolon_Delimiter;
 
    procedure Test_Pipe_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("opt1|opt2", Pipe_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("opt1|opt2"), Pipe_Delimiter);
    begin
       Assert (Value_Count (Result) = 2, "Should have 2 options");
    end Test_Pipe_Delimiter;
@@ -522,31 +523,31 @@ package body Aclida_Arity_Tests is
    procedure Test_Custom_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Custom : constant Delimiter_Spec := Custom_Delimiter ('#');
-      Result : constant Value_List := Split_By_Delimiter ("a#b#c#d", Custom);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a#b#c#d"), Custom);
    begin
       Assert (Value_Count (Result) = 4, "Should have 4 values");
-      Assert (To_String (Get_Value (Result, 4)) = "d", "Fourth = d");
+      Assert (To_Latin_1 (Get_Value (Result, 4)) = "d", "Fourth = d");
    end Test_Custom_Delimiter;
 
    procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("single,value", No_Split);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("single,value"), No_Split);
    begin
       Assert (Value_Count (Result) = 1, "Should have 1 value (no splitting)");
-      Assert (To_String (Get_Value (Result, 1)) = "single,value", "Keep original");
+      Assert (To_Latin_1 (Get_Value (Result, 1)) = "single,value", "Keep original");
    end Test_No_Delimiter;
 
    procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("a,,b", Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter (To_String_Type ("a,,b"), Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 3, "Should have 3 values including empty");
-      Assert (To_String (Get_Value (Result, 2)) = "", "Middle is empty");
+      Assert (To_Latin_1 (Get_Value (Result, 2)) = "", "Middle is empty");
    end Test_Empty_Segments;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Value_List := Split_By_Delimiter ("", Comma_Delimiter);
+      Result : constant Value_List := Split_By_Delimiter (Empty_String, Comma_Delimiter);
    begin
       Assert (Value_Count (Result) = 0, "Empty input produces empty list");
       Assert (Is_Empty (Result), "Is_Empty should be True");
@@ -591,7 +592,7 @@ package body Aclida_Arity_Tests is
    begin
       Result :=
         Parse_And_Validate
-          (Input      => "file1.txt,file2.txt,file3.txt",
+          (Input      => To_String_Type ("file1.txt,file2.txt,file3.txt"),
            Delim      => Comma_Delimiter,
            Arity_Spec => In_Range (1, 5),
            Values     => Values);
@@ -606,9 +607,12 @@ package body Aclida_Arity_Tests is
    begin
       Result :=
         Parse_And_Validate
-          (Input => "a,b,c,d,e,f", Delim => Comma_Delimiter, Arity_Spec => At_Most (3), Values => Values);
+          (Input      => To_String_Type ("a,b,c,d,e,f"),
+           Delim      => Comma_Delimiter,
+           Arity_Spec => At_Most (3),
+           Values     => Values);
       Assert (not Result.Is_Valid, "Should fail validation");
-      Assert (Index (Result.Error_Message, "at most 3") > 0, "Error should mention limit");
+      Assert (Index (Result.Error_Message, To_String_Type ("at most 3")) > 0, "Error should mention limit");
    end Test_Parse_And_Validate_Failure;
 
    procedure Test_Value_List_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -616,8 +620,8 @@ package body Aclida_Arity_Tests is
       Values : Value_List := Empty_Value_List;
       Result : Arity_Result;
    begin
-      Append (Values, "item1");
-      Append (Values, "item2");
+      Append (Values, To_String_Type ("item1"));
+      Append (Values, To_String_Type ("item2"));
       Result := Validate_Value_List (Values, Exactly (2));
       Assert (Result.Is_Valid, "List with 2 items should match Exactly(2)");
 

@@ -16,7 +16,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with Aclida.String_Types; use Aclida.String_Types;
+with String_Types; use String_Types;
 
 package Relationships_Demo_Types is
 
@@ -41,16 +41,16 @@ package Relationships_Demo_Types is
    ---------------------------------------------------------------------------
 
    --  Enumeration option package for Login_Method
-   package Login_Method_Options is new Aclida.CLI.Types.Constrained.Enumerations
-     (T => Login_Method);
+   package Login_Method_Options is new
+     Aclida.CLI.Types.Constrained.Enumerations (T => Login_Method);
 
    --  Enumeration option package for Access_Mode
-   package Access_Mode_Options is new Aclida.CLI.Types.Constrained.Enumerations
-     (T => Access_Mode);
+   package Access_Mode_Options is new
+     Aclida.CLI.Types.Constrained.Enumerations (T => Access_Mode);
 
    --  Integer option package for Age
-   package Age_Options is new Aclida.CLI.Types.Constrained.Integers
-     (T => Age_Range);
+   package Age_Options is new
+     Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
 
    ---------------------------------------------------------------------------
    --  Option Definitions (shared between main and handler)
@@ -68,11 +68,11 @@ package Relationships_Demo_Types is
    --  Mode option for Conflicts_If demo
    --  If --mode=Restricted, then --admin is forbidden
    Mode_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Access_Mode_Options.Create_Option
-        (Long_Name   => To_String_Type ("mode"),
-         Short_Name  => 'm',
-         Description => To_String_Type ("Access mode"),
-         Default     => Normal);
+     Access_Mode_Options.Create_Option
+       (Long_Name   => To_String_Type ("mode"),
+        Short_Name  => 'm',
+        Description => To_String_Type ("Access mode"),
+        Default     => Normal);
 
    --  Age option for custom validator demo
    --  If age < 18, --nightclub is forbidden
@@ -80,7 +80,8 @@ package Relationships_Demo_Types is
      Age_Options.Create_Option
        (Long_Name   => To_String_Type ("age"),
         Short_Name  => 'a',
-        Description => To_String_Type ("User age (for age-restricted features)"),
+        Description =>
+          To_String_Type ("User age (for age-restricted features)"),
         Default     => 0);
 
 end Relationships_Demo_Types;

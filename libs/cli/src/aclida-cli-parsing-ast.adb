@@ -5,52 +5,42 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
-with Ada.Strings.Unbounded;
+with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.AST
   with SPARK_Mode
 is
 
-   use Ada.Strings.Unbounded;
-
    ---------------------------------------------------------------------------
    --  Parsed Option Implementation
    ---------------------------------------------------------------------------
 
-   function Make_Option (Name : String; Value : String; Is_Long : Boolean := True) return Parsed_Option is
+   function Make_Option (Name : String_Type; Value : String_Type; Is_Long : Boolean := True) return Parsed_Option is
    begin
-      return
-        (Name      => Ops.To_Unbounded_String (Name),
-         Value     => Ops.To_Unbounded_String (Value),
-         Is_Long   => Is_Long,
-         Has_Value => Value'Length > 0);
+      return (Name => Name, Value => Value, Is_Long => Is_Long, Has_Value => Length (Value) > 0);
    end Make_Option;
 
-   function Make_Option_No_Value (Name : String; Is_Long : Boolean := True) return Parsed_Option is
+   function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option is
    begin
-      return
-        (Name      => Ops.To_Unbounded_String (Name),
-         Value     => Ops.Null_Unbounded_String,
-         Is_Long   => Is_Long,
-         Has_Value => False);
+      return (Name => Name, Value => Empty_String, Is_Long => Is_Long, Has_Value => False);
    end Make_Option_No_Value;
 
    ---------------------------------------------------------------------------
    --  Parsed Flag Implementation
    ---------------------------------------------------------------------------
 
-   function Make_Flag (Name : String; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag is
+   function Make_Flag (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag is
    begin
-      return (Name => Ops.To_Unbounded_String (Name), Is_Long => Is_Long, Present => Present);
+      return (Name => Name, Is_Long => Is_Long, Present => Present);
    end Make_Flag;
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Implementation
    ---------------------------------------------------------------------------
 
-   function Make_Argument (Position : Positive; Value : String) return Parsed_Argument is
+   function Make_Argument (Position : Positive; Value : String_Type) return Parsed_Argument is
    begin
-      return (Position => Position, Value => Ops.To_Unbounded_String (Value));
+      return (Position => Position, Value => Value);
    end Make_Argument;
 
    ---------------------------------------------------------------------------
@@ -113,7 +103,7 @@ is
       Tree.Flag_Count := Tree.Flag_Count + 1;
    end Add_Flag;
 
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String) is
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type) is
    begin
       Tree.Argument_Count := Tree.Argument_Count + 1;
       Append (Tree.Nodes, Make_Argument_Node (Make_Argument (Tree.Argument_Count, Value)));
@@ -138,7 +128,6 @@ is
    procedure Mark_Variadic_Sep (Tree : in out Parse_Tree) is
    begin
       --  Unlike delimiter, variadic sep can appear multiple times
-      --  (for multiple variadic arguments), so always append
       Append (Tree.Nodes, Make_Variadic_Sep_Node);
       Tree.Has_Variadic_Sep := True;
    end Mark_Variadic_Sep;
@@ -147,14 +136,13 @@ is
    --  Parse Tree Query Operations
    ---------------------------------------------------------------------------
 
-   function Has_Option (Tree : Parse_Tree; Name : String) return Boolean is
-      Target : constant Ops.Unbounded_String := Ops.To_Unbounded_String (Name);
+   function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
-            if Node.Kind = Node_Option and then Node.Option_Data.Name = Target then
+            if Node.Kind = Node_Option and then Node.Option_Data.Name = Name then
                return True;
             end if;
          end;
@@ -162,29 +150,27 @@ is
       return False;
    end Has_Option;
 
-   function Get_Option_Value (Tree : Parse_Tree; Name : String) return String is
-      Target : constant Ops.Unbounded_String := Ops.To_Unbounded_String (Name);
+   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
-            if Node.Kind = Node_Option and then Node.Option_Data.Name = Target then
-               return Ops.To_String (Node.Option_Data.Value);
+            if Node.Kind = Node_Option and then Node.Option_Data.Name = Name then
+               return To_Latin_1 (Node.Option_Data.Value);
             end if;
          end;
       end loop;
       return "";
    end Get_Option_Value;
 
-   function Has_Flag (Tree : Parse_Tree; Name : String) return Boolean is
-      Target : constant Ops.Unbounded_String := Ops.To_Unbounded_String (Name);
+   function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
-            if Node.Kind = Node_Flag and then Node.Flag_Data.Name = Target and then Node.Flag_Data.Present then
+            if Node.Kind = Node_Flag and then Node.Flag_Data.Name = Name and then Node.Flag_Data.Present then
                return True;
             end if;
          end;
@@ -199,7 +185,7 @@ is
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
             if Node.Kind = Node_Argument and then Node.Arg_Data.Position = Index then
-               return Ops.To_String (Node.Arg_Data.Value);
+               return To_Latin_1 (Node.Arg_Data.Value);
             end if;
          end;
       end loop;

@@ -32,10 +32,10 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Standard_String_Operations;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
+with String_Types; use String_Types;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -44,7 +44,6 @@ is
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Command.Command_Id_Extended;
 
-   package Ops renames Aclida.Standard_String_Operations;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Args renames Aclida.CLI.Arguments;
@@ -71,13 +70,13 @@ is
 
    --  Named argument with its parsed value
    type Argument_Entry is record
-      Name  : Ops.Unbounded_String;  --  Argument name (for named args)
-      Value : Ops.Unbounded_String;  --  Parsed string value
-      Index : Positive;              --  Position index (1-based)
+      Name  : String_Type;  --  Argument name (for named args)
+      Value : String_Type;  --  Parsed string value
+      Index : Positive;     --  Position index (1-based)
    end record;
 
    function Arguments_Equal (Left, Right : Argument_Entry) return Boolean
-   is (Ops."=" (Left.Name, Right.Name));
+   is (Left.Name = Right.Name);
 
    package Argument_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Argument_Entry, "=" => Arguments_Equal);
@@ -90,12 +89,12 @@ is
 
    --  Key-value metadata for execution
    type Metadata_Entry is record
-      Key   : Ops.Unbounded_String;
-      Value : Ops.Unbounded_String;
+      Key   : String_Type;
+      Value : String_Type;
    end record;
 
    function Metadata_Equal (Left, Right : Metadata_Entry) return Boolean
-   is (Ops."=" (Left.Key, Right.Key));
+   is (Left.Key = Right.Key);
 
    package Metadata_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => Metadata_Equal);
@@ -119,9 +118,9 @@ is
    --  Execution state record
    type Execution_State is record
       Phase       : Execution_Phase;
-      Error_Msg   : Ops.Unbounded_String;  --  Error message if Phase = Phase_Error
-      Exit_Code   : Integer;               --  Requested exit code (0 = success)
-      Should_Exit : Boolean;               --  True if execution should terminate
+      Error_Msg   : String_Type;  --  Error message if Phase = Phase_Error
+      Exit_Code   : Integer;      --  Requested exit code (0 = success)
+      Should_Exit : Boolean;      --  True if execution should terminate
    end record;
 
    ---------------------------------------------------------------------------
@@ -132,8 +131,8 @@ is
    --  declarations since they involve class-wide access types.
 
    type Typed_Arg_Entry is record
-      Name : Ops.Unbounded_String;         --  Argument/option name for lookup
-      Ref  : Args.Argument_Access := null; --  Reference to typed argument
+      Name : String_Type;              --  Argument/option name for lookup
+      Ref  : Args.Argument_Access := null;  --  Reference to typed argument
    end record;
 
    type Typed_Arg_Array is array (1 .. Max_Typed_Args) of Typed_Arg_Entry;
@@ -150,9 +149,9 @@ is
    --  Full execution context passed to handlers
    type Execution_Context is record
       --  Command reference
-      Command_Id   : Cmd.Command_Id_Extended;  --  Resolved command ID
-      Command_Name : Ops.Unbounded_String;     --  Resolved command name
-      Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full path
+      Command_Id   : Cmd.Command_Id_Extended;                   --  Resolved command ID
+      Command_Name : String_Type;                               --  Resolved command name
+      Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);    --  Full path
 
       --  Parsed values
       Arguments : Argument_Vector (Max_Arguments);  --  Positional args
@@ -197,7 +196,7 @@ is
 
    --  Get the resolved command name
    function Get_Command_Name (Ctx : Execution_Context) return String
-   is (Ops.To_String (Ctx.Command_Name));
+   is (To_Latin_1 (Ctx.Command_Name));
 
    --  Check if context has a command
    function Has_Command (Ctx : Execution_Context) return Boolean
@@ -230,7 +229,7 @@ is
 
    --  Get error message
    function Get_Error_Message (Ctx : Execution_Context) return String
-   is (Ops.To_String (Ctx.State.Error_Msg));
+   is (To_Latin_1 (Ctx.State.Error_Msg));
 
    --  Check if execution had error
    function Has_Error (Ctx : Execution_Context) return Boolean
@@ -243,10 +242,10 @@ is
    --  Argument lookup result
    type Argument_Result is record
       Found : Boolean;
-      Value : Ops.Unbounded_String;
+      Value : String_Type;
    end record;
 
-   No_Argument : constant Argument_Result := (Found => False, Value => Ops.Null_Unbounded_String);
+   No_Argument : constant Argument_Result := (Found => False, Value => Empty_String);
 
    --  Check if lookup found an argument
    function Has_Value (Result : Argument_Result) return Boolean
@@ -261,14 +260,14 @@ is
    is (Natural (Argument_Vectors.Length (Ctx.Arguments)));
 
    --  Get argument by name
-   function Get_Argument (Ctx : Execution_Context; Name : String) return Argument_Result;
+   function Get_Argument (Ctx : Execution_Context; Name : String_Type) return Argument_Result;
 
    --  Get argument by position (1-based)
    function Get_Argument (Ctx : Execution_Context; Index : Positive) return Argument_Result
    with Pre => Index <= Argument_Count (Ctx);
 
    --  Get argument value or default
-   function Get_Argument_Or (Ctx : Execution_Context; Name : String; Default : String) return String;
+   function Get_Argument_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String;
 
    ---------------------------------------------------------------------------
    --  Option Access
@@ -277,10 +276,10 @@ is
    --  Option lookup result
    type Option_Result is record
       Found : Boolean;
-      Value : Ops.Unbounded_String;
+      Value : String_Type;
    end record;
 
-   No_Option : constant Option_Result := (Found => False, Value => Ops.Null_Unbounded_String);
+   No_Option : constant Option_Result := (Found => False, Value => Empty_String);
 
    --  Check if lookup found an option
    function Has_Value (Result : Option_Result) return Boolean
@@ -295,20 +294,20 @@ is
    is (Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)));
 
    --  Get option by name (short or long)
-   function Get_Option (Ctx : Execution_Context; Name : String) return Option_Result;
+   function Get_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
 
    --  Get option value or default
-   function Get_Option_Or (Ctx : Execution_Context; Name : String; Default : String) return String;
+   function Get_Option_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String;
 
    --  Get all values for multi-value option
-   function Get_Option_Values (Ctx : Execution_Context; Name : String) return Opt.Value_Vector;
+   function Get_Option_Values (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Flag Access
    ---------------------------------------------------------------------------
 
    --  Get flag state (False if not found)
-   function Get_Flag (Ctx : Execution_Context; Name : String) return Boolean;
+   function Get_Flag (Ctx : Execution_Context; Name : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Typed Argument Access
@@ -317,11 +316,11 @@ is
    --  Handlers use the appropriate typed package's Get_Value function.
 
    --  Get typed argument reference by name (returns null if not found)
-   function Get_Argument_Ref (Ctx : Execution_Context; Name : String) return Args.Argument_Access
+   function Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type) return Args.Argument_Access
    with SPARK_Mode => Off;
 
    --  Check if a typed argument reference exists
-   function Has_Typed_Arg (Ctx : Execution_Context; Name : String) return Boolean
+   function Has_Typed_Arg (Ctx : Execution_Context; Name : String_Type) return Boolean
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
@@ -329,17 +328,17 @@ is
    ---------------------------------------------------------------------------
 
    --  Get metadata by key
-   function Get_Metadata (Ctx : Execution_Context; Key : String) return String;
+   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String;
 
    --  Check if metadata key exists
-   function Has_Metadata (Ctx : Execution_Context; Key : String) return Boolean;
+   function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Context Modification
    ---------------------------------------------------------------------------
 
    --  Add a positional argument
-   procedure Add_Argument (Ctx : in out Execution_Context; Name : String; Value : String; Index : Positive)
+   procedure Add_Argument (Ctx : in out Execution_Context; Name : String_Type; Value : String_Type; Index : Positive)
    with Pre => Argument_Count (Ctx) < Max_Arguments, Post => Argument_Count (Ctx) = Argument_Count (Ctx)'Old + 1;
 
    --  Add an option (copies from Extended_Option)
@@ -348,17 +347,17 @@ is
 
    --  Add a typed argument reference for type-safe handler access.
    --  The Argument_Access must remain valid for the lifetime of the context.
-   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String; Ref : Args.Argument_Access)
+   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String_Type; Ref : Args.Argument_Access)
    with SPARK_Mode => Off;
 
    --  Set metadata value
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String; Value : String);
+   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
 
    --  Set execution phase
    procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase);
 
    --  Set error state
-   procedure Set_Error (Ctx : in out Execution_Context; Message : String);
+   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
 
    --  Request exit with code (sets Should_Exit = True)
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
@@ -368,7 +367,7 @@ is
    procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
 
    --  Set the command name (for context population)
-   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String);
+   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type);
 
    --  Clear error state
    procedure Clear_Error (Ctx : in out Execution_Context);

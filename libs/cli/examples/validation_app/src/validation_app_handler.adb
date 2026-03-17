@@ -30,11 +30,15 @@ package body Validation_App_Handler is
 
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
       --  Get option values from context
-      Age_Str  : constant String := Ctx.Get_Option_Or (Context, "age", "");
+      Age_Str  : constant String :=
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("age"), To_String_Type (""));
       Port_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "port", "8080");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("port"), To_String_Type ("8080"));
       Role_Str : constant String :=
-        Ctx.Get_Option_Or (Context, "role", "user");
+        Ctx.Get_Option_Or
+          (Context, To_String_Type ("role"), To_String_Type ("user"));
 
       --  Parsed typed values
       Age_Value  : Types.Age_Type;

@@ -35,7 +35,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
@@ -50,7 +50,7 @@ procedure Package_Manager_App is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Handler renames Package_Manager_Handlers;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
@@ -68,22 +68,33 @@ procedure Package_Manager_App is
 
    Install_Cmd : Cmd.Command :=
      Cmd.Make_Direct_Command
-       ("install", "Install a package and its dependencies");
+       (To_String_Type ("install"),
+        To_String_Type ("Install a package and its dependencies"));
 
    Remove_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command ("remove", "Remove an installed package");
+     Cmd.Make_Direct_Command
+       (To_String_Type ("remove"),
+        To_String_Type ("Remove an installed package"));
 
    Search_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command ("search", "Search for packages in the index");
+     Cmd.Make_Direct_Command
+       (To_String_Type ("search"),
+        To_String_Type ("Search for packages in the index"));
 
    List_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command ("list", "List available or installed packages");
+     Cmd.Make_Direct_Command
+       (To_String_Type ("list"),
+        To_String_Type ("List available or installed packages"));
 
    Info_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command ("info", "Display detailed package information");
+     Cmd.Make_Direct_Command
+       (To_String_Type ("info"),
+        To_String_Type ("Display detailed package information"));
 
    Update_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command ("update", "Update the package index");
+     Cmd.Make_Direct_Command
+       (To_String_Type ("update"),
+        To_String_Type ("Update the package index"));
 
    --  Command IDs for setting categories
    Install_Id, Remove_Id, Update_Id : Cmd.Command_Id;
@@ -106,7 +117,8 @@ begin
          & ASCII.LF
          & "Use 'pkg install' to add packages, 'pkg search' to find packages,"
          & ASCII.LF
-         & "and 'pkg list' to see what's installed. Run 'pkg update' to refresh"
+         & "and 'pkg list' to see what's installed."
+         & " Run 'pkg update' to refresh"
          & ASCII.LF
          & "the package index."));
 
@@ -165,17 +177,24 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Install_Cmd,
-      "Install a package and all its dependencies from the package index."
-      & ASCII.LF
-      & "Use --version to install a specific version. The package will be"
-      & ASCII.LF
-      & "added to your project's dependencies.");
+      To_String_Type
+        ("Install a package and all its dependencies from the package index."
+         & ASCII.LF
+         & "Use --version to install a specific version. The package will be"
+         & ASCII.LF
+         & "added to your project's dependencies."));
    Cmd.Add_Option
      (Install_Cmd,
-      Par.Def_Long_Option ("version", True, "Specific version to install"));
+      Par.Def_Long_Option
+        (To_String_Type ("version"),
+         True,
+         To_String_Type ("Specific version to install")));
    Cmd.Add_Option
      (Install_Cmd,
-      Par.Def_Long_Option ("dev", False, "Install as dev dependency"));
+      Par.Def_Long_Option
+        (To_String_Type ("dev"),
+         False,
+         To_String_Type ("Install as dev dependency")));
    Root.Add_Subcommand
      (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
 
@@ -190,13 +209,17 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Search_Cmd,
-      "Search for packages in the index by name or description."
-      & ASCII.LF
-      & "Use --limit to control the number of results returned.");
+      To_String_Type
+        ("Search for packages in the index by name or description."
+         & ASCII.LF
+         & "Use --limit to control the number of results returned."));
    Cmd.Add_Option
      (Search_Cmd,
       Par.Def_Option
-        ('l', "limit", True, "Maximum results to show (default: 10)"));
+        ('l',
+         To_String_Type ("limit"),
+         True,
+         To_String_Type ("Maximum results to show (default: 10)")));
    Root.Add_Subcommand
      (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
 
@@ -205,10 +228,16 @@ begin
    ---------------------------------------------------------------------------
    Cmd.Add_Option
      (List_Cmd,
-      Par.Def_Flag ('i', "installed", "Show only installed packages"));
+      Par.Def_Flag
+        ('i',
+         To_String_Type ("installed"),
+         To_String_Type ("Show only installed packages")));
    Cmd.Add_Option
      (List_Cmd,
-      Par.Def_Flag ('a', "available", "Show all available packages"));
+      Par.Def_Flag
+        ('a',
+         To_String_Type ("available"),
+         To_String_Type ("Show all available packages")));
    Root.Add_Subcommand (App, List_Cmd, List_Id, Handler.Handle_List'Access);
 
    ---------------------------------------------------------------------------

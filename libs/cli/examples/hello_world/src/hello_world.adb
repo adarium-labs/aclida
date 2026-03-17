@@ -26,7 +26,7 @@
 
 with Ada.Command_Line;
 
-with Aclida.String_Types;
+with String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Hello_World_Handler;
 
@@ -35,7 +35,7 @@ procedure Hello_World is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Handler renames Hello_World_Handler;
 
-   use Aclida.String_Types;
+   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler
