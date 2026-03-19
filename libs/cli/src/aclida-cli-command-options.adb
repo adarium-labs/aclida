@@ -80,7 +80,7 @@ is
 
    function Make_Flag
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
@@ -99,7 +99,7 @@ is
 
    function Make_Negatable_Flag
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Default     : Boolean := False;
       Scope       : Option_Scope := Scope_Local;
@@ -159,7 +159,7 @@ is
 
    function Make_Option
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Default     : String_Type := Empty_String;
       Scope       : Option_Scope := Scope_Local;
@@ -200,7 +200,7 @@ is
 
    function Make_Multi_Option
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Value_Arity : Arity.Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
@@ -276,6 +276,11 @@ is
 
    function Matches_Long (Opt : Extended_Option; Name : String_Type) return Boolean is
    begin
+      --  Short-only option never matches a long name
+      if Is_Empty (Opt.Long_Name) then
+         return False;
+      end if;
+
       --  Check primary long name
       if Equal_Case_Insensitive (Opt.Long_Name, Name) then
          return True;
@@ -388,7 +393,11 @@ is
 
    function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean is
    begin
-      return Left.Long_Name = Right.Long_Name;
+      if not Is_Empty (Left.Long_Name) or else not Is_Empty (Right.Long_Name) then
+         return Left.Long_Name = Right.Long_Name;
+      end if;
+      --  Both are short-only: compare by short name
+      return Left.Short_Name = Right.Short_Name;
    end Extended_Options_Equal;
 
    ---------------------------------------------------------------------------

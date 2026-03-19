@@ -185,7 +185,7 @@ package body Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    function New_Option
-     (Long_Name           : String_Type;
+     (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
@@ -215,7 +215,7 @@ package body Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    function New_Flag
-     (Long_Name           : String_Type;
+     (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;

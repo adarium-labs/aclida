@@ -9,6 +9,7 @@
 --    - Negatable flags: --[no-]verbose, --[no-]debug (default behavior)
 --    - Non-negatable flags: --force (No_Negation => True)
 --    - Hidden default flags: --quiet (Hide_Default_Value => True)
+--    - Short-only flags: -S (no long name)
 --    - Automatic --help and --version from Root_Command
 --
 --  Usage:
@@ -16,6 +17,7 @@
 --    flags_demo --verbose            -> Enable verbose mode
 --    flags_demo --no-verbose         -> Explicitly disable verbose
 --    flags_demo --debug --force      -> Enable multiple flags
+--    flags_demo -S                   -> Enable short-only flag
 --    flags_demo --help               -> Shows help with flag descriptions
 --    flags_demo --version            -> Shows version
 --
@@ -23,6 +25,7 @@
 --    - New_Flag with negation support (default)
 --    - New_Flag with No_Negation => True
 --    - New_Flag with Hide_Default_Value => True
+--    - New_Flag with Short_Name only (no Long_Name)
 --    - Add_Flag to register flags on Root_Command
 --    - Get_Flag to access flag values in handler
 --
@@ -88,6 +91,15 @@ procedure Flags_Demo is
         Description        => To_String_Type ("Suppress non-essential output"),
         Hide_Default_Value => True);
 
+   --  Short-only flag: only -S (no long name like --something)
+   --  Useful for single-letter flags that don't need a long form.
+   --  Looked up by single character: Get_Flag(Context, "S")
+   Short_Only_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Short_Name  => 'S',
+        Description => To_String_Type ("Enable special mode (short-only)"),
+        No_Negation => True);
+
    Exit_Status : Root.Exit_Code;
 
 begin
@@ -104,6 +116,7 @@ begin
    Root.Add_Flag (App, Debug_Flag);
    Root.Add_Flag (App, Force_Flag);
    Root.Add_Flag (App, Quiet_Flag);
+   Root.Add_Flag (App, Short_Only_Flag);
 
    ---------------------------------------------------------------------------
    --  Run Application

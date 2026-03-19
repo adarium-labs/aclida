@@ -97,7 +97,7 @@ is
             return Length (Token_Value) = 1 and then Element (Token_Value, 1) = Opt.Short_Name;
 
          when Tok.Long_Option =>
-            return Token_Value = Opt.Long_Name;
+            return not Is_Empty (Opt.Long_Name) and then Token_Value = Opt.Long_Name;
 
          when others =>
             return False;

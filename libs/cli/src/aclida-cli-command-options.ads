@@ -169,28 +169,33 @@ is
    --  Extended Option Constructors
    ---------------------------------------------------------------------------
 
-   --  Create a standard flag option
+   --  Create a standard flag option.
+   --  At least one of Short or Long must be provided.
    function Make_Flag
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
+     Pre => Length (Long) > 0 or else Short /= No_Short,
      Post =>
        Make_Flag'Result.Kind = Flag_Standard
        and then Make_Flag'Result.Short_Name = Short
        and then Make_Flag'Result.Scope = Scope;
 
-   --  Create a negatable flag option (--flag/--no-flag)
+   --  Create a negatable flag option (--flag/--no-flag).
+   --  At least one of Short or Long must be provided.
    function Make_Negatable_Flag
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Default     : Boolean := False;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
+   with
+     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
 
    --  Create the built-in version flag
    function Make_Version_Flag
@@ -206,15 +211,18 @@ is
       Description : String_Type := To_String_Type ("Display help information")) return Extended_Option
    with Post => Make_Help_Flag'Result.Kind = Flag_Help;
 
-   --  Create a single-value option
+   --  Create a single-value option.
+   --  At least one of Short or Long must be provided.
    function Make_Option
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Default     : String_Type := Empty_String;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
+   with
+     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
@@ -225,15 +233,18 @@ is
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with Post => Make_Long_Option'Result.Kind = Option_Single and then Make_Long_Option'Result.Short_Name = No_Short;
 
-   --  Create a multi-value option (repeatable: --opt a --opt b)
+   --  Create a multi-value option (repeatable: --opt a --opt b).
+   --  At least one of Short or Long must be provided.
    function Make_Multi_Option
      (Short       : Character_Type;
-      Long        : String_Type;
+      Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
       Value_Arity : Arity.Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
+   with
+     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
 
    ---------------------------------------------------------------------------
    --  Option Property Accessors

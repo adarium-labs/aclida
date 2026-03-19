@@ -944,22 +944,26 @@ package body Aclida.CLI.Commands.Root_Command is
             Name_Part      : Unbounded_String := Null_Unbounded_String;
             Opt_Width      : constant Natural := 24;
          begin
-            --  Build the name display (e.g., "-v, --verbose" or "--verbose")
+            --  Build the name display (e.g., "-v, --verbose" or "--verbose" or "-v")
             if Short_Name /= Character'Val (0) then
                Append (Name_Part, "-");
                Append (Name_Part, Short_Name);
-               Append (Name_Part, ", ");
+               if Long_Name'Length > 0 then
+                  Append (Name_Part, ", ");
+               end if;
             else
                Append (Name_Part, "    ");
             end if;
 
-            --  Check for negatable flag
-            if Is_Flag_Arg and then not Args.Has_Negation_Suppressed (Arg) then
-               Append (Name_Part, "--[no-]");
-               Append (Name_Part, Long_Name);
-            else
-               Append (Name_Part, "--");
-               Append (Name_Part, Long_Name);
+            if Long_Name'Length > 0 then
+               --  Check for negatable flag
+               if Is_Flag_Arg and then not Args.Has_Negation_Suppressed (Arg) then
+                  Append (Name_Part, "--[no-]");
+                  Append (Name_Part, Long_Name);
+               else
+                  Append (Name_Part, "--");
+                  Append (Name_Part, Long_Name);
+               end if;
             end if;
 
             --  Add value placeholder for options (non-flags)

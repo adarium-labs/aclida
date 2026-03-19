@@ -260,10 +260,10 @@ package Aclida.CLI.Arguments is
    --  Positional argument with value storage
    type Argument is new Abstract_Argument with private;
 
-   --  Named option (extends Argument with short/long names)
+   --  Named option (extends Argument with short and/or long names)
    type Option is new Argument with private;
 
-   --  Boolean flag with negation support
+   --  Boolean flag with negation support (short and/or long name)
    type Flag is new Abstract_Argument with private;
 
    --  Common operations (dispatching)

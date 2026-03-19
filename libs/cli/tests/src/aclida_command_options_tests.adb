@@ -107,6 +107,80 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Multi_Option;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Short-Only Options and Flags
+   ---------------------------------------------------------------------------
+
+   procedure Test_Make_Short_Only_Flag (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose output"));
+   begin
+      Assert (Opt.Get_Short (Flag) = 'v', "Short name should be 'v'");
+      Assert (not Opt.Has_Long (Flag), "Should not have a long name");
+      Assert (Opt.Has_Short (Flag), "Should have a short name");
+      Assert (Opt.Get_Kind (Flag) = Opt.Flag_Standard, "Kind should be Flag_Standard");
+      Assert (Opt.Is_Flag (Flag), "Should be a flag");
+   end Test_Make_Short_Only_Flag;
+
+   procedure Test_Make_Short_Only_Option (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Option ('o', Description => To_String_Type ("Output file"), Default => To_String_Type ("out.txt"));
+   begin
+      Assert (Opt.Get_Short (O) = 'o', "Short name should be 'o'");
+      Assert (not Opt.Has_Long (O), "Should not have a long name");
+      Assert (Opt.Has_Short (O), "Should have a short name");
+      Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
+      Assert (Opt.Get_Default (O) = "out.txt", "Default should be 'out.txt'");
+   end Test_Make_Short_Only_Option;
+
+   procedure Test_Make_Short_Only_Multi_Option (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', Description => To_String_Type ("Input files"));
+   begin
+      Assert (Opt.Get_Kind (O) = Opt.Option_Multiple, "Kind should be Option_Multiple");
+      Assert (Opt.Accepts_Multiple (O), "Should accept multiple values");
+      Assert (not Opt.Has_Long (O), "Should not have a long name");
+
+      Opt.Add_Value (O, To_String_Type ("file1.txt"));
+      Opt.Add_Value (O, To_String_Type ("file2.txt"));
+      Assert (Opt.Value_Count (O) = 2, "Should have 2 values");
+   end Test_Make_Short_Only_Multi_Option;
+
+   procedure Test_Short_Only_No_Long_Match (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose"));
+   begin
+      Assert (Opt.Matches_Short (Flag, 'v'), "Should match short name");
+      Assert (not Opt.Matches_Long (Flag, To_String_Type ("")), "Should not match empty long name");
+      Assert (not Opt.Matches_Long (Flag, To_String_Type ("verbose")), "Should not match any long name");
+      Assert (Opt.Matches_Any (Flag, To_String_Type ("v")), "Matches_Any should find by short");
+      Assert (not Opt.Matches_Any (Flag, To_String_Type ("verbose")), "Matches_Any should not find by long");
+   end Test_Short_Only_No_Long_Match;
+
+   procedure Test_Short_Only_Equality (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag_V  : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose"));
+      Flag_Q  : constant Opt.Extended_Option := Opt.Make_Flag ('q', Description => To_String_Type ("Quiet"));
+      Flag_V2 : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose copy"));
+   begin
+      Assert (not Opt.Extended_Options_Equal (Flag_V, Flag_Q), "Different short-only flags should not be equal");
+      Assert (Opt.Extended_Options_Equal (Flag_V, Flag_V2), "Same short-only flags should be equal");
+   end Test_Short_Only_Equality;
+
+   procedure Test_Find_Short_Only_By_Name (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+   begin
+      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Flag ('v', Description => To_String_Type ("Verbose")));
+      Opt.Extended_Option_Vectors.Append (Opts, Opt.Make_Option ('o', Description => To_String_Type ("Output")));
+
+      Assert (Opt.Find_By_Name (Opts, To_String_Type ("v")) = 1, "Should find short-only flag by short name");
+      Assert (Opt.Find_By_Name (Opts, To_String_Type ("o")) = 2, "Should find short-only option by short name");
+      Assert (Opt.Find_By_Short (Opts, 'v') = 1, "Find_By_Short should find short-only flag");
+      Assert (Opt.Find_By_Long (Opts, To_String_Type ("v")) = 0, "Find_By_Long should not find short-only flag");
+   end Test_Find_Short_Only_By_Name;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Option Aliases
    ---------------------------------------------------------------------------
 
@@ -521,6 +595,14 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test (Caller.Create ("Test_Make_Option", Test_Make_Option'Access));
       S.Add_Test (Caller.Create ("Test_Make_Long_Option", Test_Make_Long_Option'Access));
       S.Add_Test (Caller.Create ("Test_Make_Multi_Option", Test_Make_Multi_Option'Access));
+
+      --  Short-only tests
+      S.Add_Test (Caller.Create ("Test_Make_Short_Only_Flag", Test_Make_Short_Only_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Short_Only_Option", Test_Make_Short_Only_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Short_Only_Multi_Option", Test_Make_Short_Only_Multi_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Short_Only_No_Long_Match", Test_Short_Only_No_Long_Match'Access));
+      S.Add_Test (Caller.Create ("Test_Short_Only_Equality", Test_Short_Only_Equality'Access));
+      S.Add_Test (Caller.Create ("Test_Find_Short_Only_By_Name", Test_Find_Short_Only_By_Name'Access));
 
       --  Alias tests
       S.Add_Test (Caller.Create ("Test_Add_Long_Alias", Test_Add_Long_Alias'Access));

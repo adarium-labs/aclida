@@ -51,6 +51,28 @@ package Aclida_Command_Options_Tests is
    procedure Test_Make_Multi_Option (T : in out Options_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Short-Only Options and Flags
+   ---------------------------------------------------------------------------
+
+   --  Test creating short-only flag (no long name)
+   procedure Test_Make_Short_Only_Flag (T : in out Options_Test);
+
+   --  Test creating short-only option (no long name)
+   procedure Test_Make_Short_Only_Option (T : in out Options_Test);
+
+   --  Test creating short-only multi-value option
+   procedure Test_Make_Short_Only_Multi_Option (T : in out Options_Test);
+
+   --  Test that short-only flag does not match any long name
+   procedure Test_Short_Only_No_Long_Match (T : in out Options_Test);
+
+   --  Test that two short-only options are distinguished by short name
+   procedure Test_Short_Only_Equality (T : in out Options_Test);
+
+   --  Test find by name with short-only options
+   procedure Test_Find_Short_Only_By_Name (T : in out Options_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Option Aliases
    ---------------------------------------------------------------------------
 

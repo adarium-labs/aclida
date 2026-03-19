@@ -280,6 +280,10 @@ The framework SHALL support:
 * Value options (key-value like ``--output=file.txt``)
 * Default values for options
 * Short and long forms for the same option (``-o``, ``--output``)
+* Short-only options/flags (``-v`` with no long form)
+* Long-only options/flags (``--config-file`` with no short form)
+
+At least one of short name or long name must be provided for each option or flag.
 <<<
 
 [REQUIREMENT]
@@ -461,11 +465,12 @@ The framework SHALL provide a polymorphic argument type hierarchy:
 
 * Abstract base type for all argument kinds
 * Positional arguments with string storage
-* Options with short/long name support
-* Boolean flags with negation and occurrence counting
+* Options with short and/or long name support (either or both)
+* Boolean flags with short and/or long name, negation and occurrence counting
 
 All argument types can be stored and handled uniformly in command
-definitions and help generation.
+definitions and help generation. A precondition ensures that at least
+one of short name or long name is provided for options and flags.
 <<<
 
 [REQUIREMENT]

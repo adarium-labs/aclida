@@ -57,9 +57,23 @@ package body Flags_Demo_Handler is
          IO.Put_Line ("disabled");
       end if;
 
+      --  Show short-only flag state (no long name, looked up by "S")
+      declare
+         Special_Set : constant Boolean :=
+           Ctx.Get_Flag (Context, To_String_Type ("S"));
+      begin
+         IO.Put ("Special mode: ");
+         if Special_Set then
+            IO.Put_Line ("ENABLED");
+         else
+            IO.Put_Line ("disabled");
+         end if;
+      end;
+
       IO.New_Line;
       IO.Put_Line ("Try: flags_demo --verbose --debug");
       IO.Put_Line ("Try: flags_demo --no-verbose --force");
+      IO.Put_Line ("Try: flags_demo -S (short-only flag, no long form)");
       IO.Put_Line ("Try: flags_demo --help (to see flag definitions)");
 
    end Handle_Flags;

@@ -69,15 +69,18 @@ Concrete type for positional arguments:
 ### Option
 
 Extends Argument with named option support:
-- Short name (single character, e.g., `-o`)
-- Long name (string, e.g., `--output`)
+- Short name (single character, e.g., `-o`) — optional
+- Long name (string, e.g., `--output`) — optional
+- At least one of short or long name must be provided (enforced by precondition)
+- Supports short-only (`-o`), long-only (`--output`), or both (`-o`/`--output`)
 - Inherits value storage from Argument
 
 ### Flag
 
 Boolean flags with special features:
+- Short name and/or long name (same flexibility as Option)
 - Default value support
-- Negation support (`--no-verbose`)
+- Negation support (`--no-verbose`) — only for flags with a long name
 - Occurrence counting for repeated flags (`-vvv`)
 - No value storage (boolean state only)
 
@@ -89,8 +92,10 @@ type Argument_Access is access all Abstract_Argument'Class;
 --  Store mixed parameters uniformly
 Args : array (1 .. 10) of Argument_Access;
 Args (1) := New_Argument ("file", "Input file");
-Args (2) := New_Option ("output", 'o', "Output file");
-Args (3) := New_Flag ("verbose", 'v', "Enable verbose output");
+Args (2) := New_Option ("output", 'o', "Output file");       --  Both short and long
+Args (3) := New_Flag ("verbose", 'v', "Enable verbose output"); --  Both short and long
+Args (4) := New_Flag (Short_Name => 'S', Description => "Special mode"); --  Short-only
+Args (5) := New_Option ("config-file", Description => "Config path");    --  Long-only
 
 --  Generate help polymorphically
 for Arg of Args loop

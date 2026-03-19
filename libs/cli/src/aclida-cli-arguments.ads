@@ -210,8 +210,9 @@ package Aclida.CLI.Arguments is
    type Option is new Argument with private;
 
    --  Creates a new named option.
+   --  At least one of Long_Name or Short_Name must be provided.
    function New_Option
-     (Long_Name           : String_Type;
+     (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
@@ -219,7 +220,8 @@ package Aclida.CLI.Arguments is
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False) return Argument_Access;
+      Hidden              : Boolean := False) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
    --  Concrete Flag Type (Boolean Flags)
@@ -230,8 +232,9 @@ package Aclida.CLI.Arguments is
    type Flag_Access is access all Flag;
 
    --  Creates a new boolean flag.
+   --  At least one of Long_Name or Short_Name must be provided.
    function New_Flag
-     (Long_Name           : String_Type;
+     (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
@@ -241,7 +244,8 @@ package Aclida.CLI.Arguments is
       Category            : String_Type := Empty_String;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
-      Hidden              : Boolean := False) return Flag_Access;
+      Hidden              : Boolean := False) return Flag_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
    --  Value Accessors for Argument/Option
