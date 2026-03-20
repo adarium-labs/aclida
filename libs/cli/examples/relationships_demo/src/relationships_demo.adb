@@ -12,21 +12,21 @@
 --    - Mutually_Exclusive: --verbose XOR --quiet
 --    - At_Least_One: --from-file OR --from-stdin required
 --    - Co_Occurring: --encrypt IFF --sign (both or neither)
---    - Requires: --compress â --output-file
---    - Conflicts: --json â¥ --xml
---    - When_Value_Requires: login-method=Basic â username â§ password
---    - When_Value_Forbids: mode=Restricted â Â¬admin
---    - When_Less_Than_Forbids: age < 18 â Â¬nightclub
+--    - Requires: --compress Ã¢ÂÂ --output-file
+--    - Conflicts: --json Ã¢ÂÂ¥ --xml
+--    - When_Value_Requires: login-method=Basic Ã¢ÂÂ username Ã¢ÂÂ§ password
+--    - When_Value_Forbids: mode=Restricted Ã¢ÂÂ ÃÂ¬admin
+--    - When_Less_Than_Forbids: age < 18 Ã¢ÂÂ ÃÂ¬nightclub
 --
 --  USAGE EXAMPLES:
---    â relationships_demo --verbose --from-file
---    â relationships_demo --verbose --quiet --from-file
---    â relationships_demo --json --xml --from-file
---    â relationships_demo --encrypt --from-file
---    â relationships_demo --compress --from-file
---    â relationships_demo --login-method=basic --from-file
---    â relationships_demo --mode=restricted --admin --from-file
---    â relationships_demo --age=15 --nightclub --from-file
+--    Ã¢ÂÂ relationships_demo --verbose --from-file
+--    Ã¢ÂÂ relationships_demo --verbose --quiet --from-file
+--    Ã¢ÂÂ relationships_demo --json --xml --from-file
+--    Ã¢ÂÂ relationships_demo --encrypt --from-file
+--    Ã¢ÂÂ relationships_demo --compress --from-file
+--    Ã¢ÂÂ relationships_demo --login-method=basic --from-file
+--    Ã¢ÂÂ relationships_demo --mode=restricted --admin --from-file
+--    Ã¢ÂÂ relationships_demo --age=15 --nightclub --from-file
 --
 -------------------------------------------------------------------------------
 

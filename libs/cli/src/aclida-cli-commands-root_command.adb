@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Aclida.Containers.String_Vectors;
@@ -541,11 +542,21 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Category Management
    ---------------------------------------------------------------------------
 
-   procedure Set_Category (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Category : String_Type) is
+   procedure Set_Category
+     (Root        : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Category    : String_Type;
+      Description : String_Type := Empty_String)
+   is
       Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
       Cmd.Set_Category (Command, Category);
       Cmd.Update_Command (Root.Registry, Command_Id, Command);
+
+      --  Store description if provided (FUNC-HELP-012)
+      if String_Types.Length (Description) > 0 then
+         Set_Command_Category_Description (Root, Category, Description);
+      end if;
    end Set_Category;
 
    function Get_Category (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return String_Type is
@@ -553,6 +564,48 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return To_String_Type (Cmd.Get_Category (Command));
    end Get_Category;
+
+   ---------------------------------------------------------------------------
+   --  Category Descriptions @relation(FUNC-HELP-012)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Command_Category_Description
+     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
+   begin
+      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
+         Category_Description_Maps.Replace (Root.Command_Category_Descriptions, Category, Description);
+      else
+         Category_Description_Maps.Insert (Root.Command_Category_Descriptions, Category, Description);
+      end if;
+   end Set_Command_Category_Description;
+
+   procedure Set_Option_Category_Description
+     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
+   begin
+      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
+         Category_Description_Maps.Replace (Root.Option_Category_Descriptions, Category, Description);
+      else
+         Category_Description_Maps.Insert (Root.Option_Category_Descriptions, Category, Description);
+      end if;
+   end Set_Option_Category_Description;
+
+   function Get_Command_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
+   begin
+      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
+         return Category_Description_Maps.Element (Root.Command_Category_Descriptions, Category);
+      else
+         return Empty_String;
+      end if;
+   end Get_Command_Category_Description;
+
+   function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
+   begin
+      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
+         return Category_Description_Maps.Element (Root.Option_Category_Descriptions, Category);
+      else
+         return Empty_String;
+      end if;
+   end Get_Option_Category_Description;
 
    ---------------------------------------------------------------------------
    --  Version Metadata
@@ -1107,8 +1160,51 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Output categorized options first
             for Cat_Idx in 1 .. Opt_Category_Count loop
                Append (Result, LF);
-               Append (Result, To_String (Opt_Categories (Cat_Idx).Name));
-               Append (Result, LF);
+
+               --  Render category header with optional description (FUNC-HELP-012)
+               declare
+                  Cat_Name_Str : constant String := To_String (Opt_Categories (Cat_Idx).Name);
+                  Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
+                  Cat_Desc     : constant String_Type := Get_Option_Category_Description (Root_Cmd, Cat_Name_ST);
+                  Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
+               begin
+                  Append (Result, Cat_Name_Str);
+
+                  if Cat_Desc_Str'Length > 0 then
+                     if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
+                       and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
+                     then
+                        --  Short description: same line
+                        Append (Result, ' ');
+                        Append (Result, Cat_Desc_Str);
+                        Append (Result, LF);
+                     else
+                        --  Long/multi-line description: next line, indented
+                        Append (Result, LF);
+                        declare
+                           Desc  : constant String := Cat_Desc_Str;
+                           Start : Positive := Desc'First;
+                           Pos   : Natural;
+                        begin
+                           loop
+                              Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
+                              if Pos = 0 then
+                                 Append (Result, "  " & Desc (Start .. Desc'Last));
+                                 Append (Result, LF);
+                                 exit;
+                              else
+                                 Append (Result, "  " & Desc (Start .. Pos - 1));
+                                 Append (Result, LF);
+                                 Start := Pos + 1;
+                                 exit when Start > Desc'Last;
+                              end if;
+                           end loop;
+                        end;
+                     end if;
+                  else
+                     Append (Result, LF);
+                  end if;
+               end;
 
                --  Output all options in this category
                for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -1251,8 +1347,51 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Output categorized commands first
             for Cat_Idx in 1 .. Category_Count loop
                Append (Result, LF);
-               Append (Result, To_String (Categories (Cat_Idx).Name));
-               Append (Result, LF);
+
+               --  Render category header with optional description (FUNC-HELP-012)
+               declare
+                  Cat_Name_Str : constant String := To_String (Categories (Cat_Idx).Name);
+                  Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
+                  Cat_Desc     : constant String_Type := Get_Command_Category_Description (Root_Cmd, Cat_Name_ST);
+                  Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
+               begin
+                  Append (Result, Cat_Name_Str);
+
+                  if Cat_Desc_Str'Length > 0 then
+                     if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
+                       and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
+                     then
+                        --  Short description: same line
+                        Append (Result, ' ');
+                        Append (Result, Cat_Desc_Str);
+                        Append (Result, LF);
+                     else
+                        --  Long/multi-line description: next line, indented
+                        Append (Result, LF);
+                        declare
+                           Desc  : constant String := Cat_Desc_Str;
+                           Start : Positive := Desc'First;
+                           Pos   : Natural;
+                        begin
+                           loop
+                              Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
+                              if Pos = 0 then
+                                 Append (Result, "  " & Desc (Start .. Desc'Last));
+                                 Append (Result, LF);
+                                 exit;
+                              else
+                                 Append (Result, "  " & Desc (Start .. Pos - 1));
+                                 Append (Result, LF);
+                                 Start := Pos + 1;
+                                 exit when Start > Desc'Last;
+                              end if;
+                           end loop;
+                        end;
+                     end if;
+                  else
+                     Append (Result, LF);
+                  end if;
+               end;
 
                --  Output all commands in this category
                for I in 1 .. Cmd.Subcommand_Count (The_Command) loop

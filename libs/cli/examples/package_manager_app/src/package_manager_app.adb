@@ -12,6 +12,7 @@
 --    - Root_Command with Handler pattern
 --    - Command categories for organized help output
 --    - Option categories for organized help output
+--    - Category descriptions (short and multi-line)
 --
 --  Command Structure:
 --    pkg
@@ -254,15 +255,28 @@ begin
    ---------------------------------------------------------------------------
    --  Set Command Categories
    ---------------------------------------------------------------------------
-   --  Package Commands: operations that modify installed packages
-   Root.Set_Category (App, Install_Id, To_String_Type ("Package Commands:"));
+   --  Package Commands: with a short description (displayed on same line)
+   Root.Set_Category
+     (App, Install_Id, To_String_Type ("Package Commands:"),
+      Description => To_String_Type ("modify your installed packages"));
    Root.Set_Category (App, Remove_Id, To_String_Type ("Package Commands:"));
    Root.Set_Category (App, Update_Id, To_String_Type ("Package Commands:"));
 
-   --  Discovery Commands: operations that query package information
+   --  Discovery Commands: with a multi-line description (displayed below header)
    Root.Set_Category (App, Search_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Category (App, List_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Category (App, Info_Id, To_String_Type ("Discovery Commands:"));
+   Root.Set_Command_Category_Description
+     (App, To_String_Type ("Discovery Commands:"),
+      To_String_Type
+        ("query the package index and inspect metadata"
+         & ASCII.LF
+         & "(see also: pkg help <command>)"));
+
+   --  Option category description
+   Root.Set_Option_Category_Description
+     (App, To_String_Type ("Output Options:"),
+      To_String_Type ("control verbosity and output level"));
 
    ---------------------------------------------------------------------------
    --  Run Application

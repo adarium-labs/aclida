@@ -938,6 +938,43 @@ The framework SHALL support both short and long descriptions for commands:
 * Set via ``Set_Long_Description`` on Command or Root_Command
 <<<
 
+[REQUIREMENT]
+UID: FUNC-HELP-012
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Category Descriptions
+STATEMENT: >>>
+The framework SHALL support optional descriptions for command categories
+and option categories in help output:
+
+* Each category may have an associated description string
+* Short descriptions are displayed on the same line after the category header
+* Long or multi-line descriptions are displayed on the line below the category header, indented by the framework
+* The framework manages indentation and line wrapping of the description; the user provides plain text only
+* Categories without a description continue to display as a simple header
+* This applies to both command categories (FUNC-CMD-003) and option categories (FUNC-HELP-009)
+
+Example output with short description::
+
+  Package Commands: manage your installed packages
+    install    Install a package and its dependencies
+    remove     Remove an installed package
+
+Example output with long/multi-line description::
+
+  Package Commands:
+    manage your installed packages, resolve dependencies,
+    and handle version conflicts
+    install    Install a package and its dependencies
+    remove     Remove an installed package
+
+  Discovery Commands:
+    search     Search for packages in the index
+    list       List available or installed packages
+
+"Discovery Commands:" has no description and renders as before.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]
