@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-VAL-004)
+
 with Ada.Characters.Handling;
 with Distance.Textual.Damerau_Levenshtein;
 with String_Types; use String_Types;

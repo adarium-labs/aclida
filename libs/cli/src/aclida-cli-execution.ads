@@ -29,9 +29,9 @@
 --    - Use cases: authentication, logging, error wrapping
 --
 --  Requirements Coverage:
---    - FUNC-CMD-004: Pre/post-run hooks
---    - FUNC-CMD-005: Middleware support
---    - FUNC-CMD-009: Command callbacks
+--    - FUNC-CMD-004: Pre/post-run hooks @relation(FUNC-CMD-004)
+--    - FUNC-CMD-005: Middleware support @relation(FUNC-CMD-005)
+--    - FUNC-CMD-009: Command callbacks @relation(FUNC-CMD-009)
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;

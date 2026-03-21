@@ -5,6 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-PARSE-003)
+--    @relation(FUNC-PARSE-014)
+--    @relation(FUNC-PARSE-015)
+
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Arity is

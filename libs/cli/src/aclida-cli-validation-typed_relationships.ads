@@ -22,7 +22,7 @@
 --
 --  Requirements Coverage:
 --    - FUNC-VAL-003: Relationship validation (mutually exclusive, dependent,
---                    conflict, co-occurring, at-least-one requirements)
+--                    conflict, co-occurring, at-least-one requirements) @relation(FUNC-VAL-003)
 --
 --  Usage Example:
 --  --------------

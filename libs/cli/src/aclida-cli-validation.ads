@@ -35,9 +35,9 @@
 --     end if;
 --
 --  Requirements Coverage:
---    - FUNC-VAL-001: Type-based validation (via Constrained types)
---    - FUNC-VAL-002: Custom validators (Add_Validator, Validator_Chain)
---    - FUNC-VAL-006: Value validation (pattern, range, choice)
+--    - FUNC-VAL-001: Type-based validation (via Constrained types) @relation(FUNC-VAL-001)
+--    - FUNC-VAL-002: Custom validators (Add_Validator, Validator_Chain) @relation(FUNC-VAL-002)
+--    - FUNC-VAL-006: Value validation (pattern, range, choice) @relation(FUNC-VAL-006)
 --
 --  @see Aclida.CLI.Types for type-based validation
 --  @see Aclida.CLI.Validation.Relationships for inter-argument validation

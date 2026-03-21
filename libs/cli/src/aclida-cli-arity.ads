@@ -40,9 +40,9 @@
 --     --  Values contains ["a.txt", "b.txt"]
 --
 --  Requirements Coverage:
---    - FUNC-PARSE-003: Variadic arguments (exact, min, max, range counts)
---    - FUNC-PARSE-014: Value arity specifications (fixed, range, optional, unbounded)
---    - FUNC-PARSE-015: Delimiter-separated values (comma, colon, semicolon, custom)
+--    - FUNC-PARSE-003: Variadic arguments (exact, min, max, range counts) @relation(FUNC-PARSE-003)
+--    - FUNC-PARSE-014: Value arity specifications (fixed, range, optional, unbounded) @relation(FUNC-PARSE-014)
+--    - FUNC-PARSE-015: Delimiter-separated values (comma, colon, semicolon, custom) @relation(FUNC-PARSE-015)
 --
 --  @see Aclida.CLI.Validation for validation framework integration
 

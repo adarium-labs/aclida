@@ -5,6 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-VAL-001)
+--    @relation(FUNC-VAL-002)
+--    @relation(FUNC-VAL-010)
+
 with Ada.Characters.Handling;
 with Ada.Containers;
 with Aclida.Errors;

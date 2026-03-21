@@ -32,15 +32,15 @@
 --    - Width wrapping for terminal display
 --
 --  Requirements Coverage:
---    - FUNC-HELP-001: Auto-generate help from metadata
---    - FUNC-HELP-002: Multi-format export (terminal, man page, markdown)
---    - FUNC-HELP-003: Usage examples support
---    - FUNC-HELP-004: Custom template support
---    - FUNC-HELP-005: Arity display in help (Get_Arity_Description)
---    - FUNC-HELP-006: Allowed values display (Get_Allowed_Values_Description)
---    - FUNC-HELP-007: Default value display (Get_Default_Value_As_String)
---    - FUNC-HELP-008: Deprecation markers in help
---    - FUNC-HELP-009: Option categories for organized help
+--    - FUNC-HELP-001: Auto-generate help from metadata @relation(FUNC-HELP-001)
+--    - FUNC-HELP-002: Multi-format export (terminal, man page, markdown) @relation(FUNC-HELP-002)
+--    - FUNC-HELP-003: Usage examples support @relation(FUNC-HELP-003)
+--    - FUNC-HELP-004: Custom template support @relation(FUNC-HELP-004)
+--    - FUNC-HELP-005: Arity display in help (Get_Arity_Description) @relation(FUNC-HELP-005)
+--    - FUNC-HELP-006: Allowed values display (Get_Allowed_Values_Description) @relation(FUNC-HELP-006)
+--    - FUNC-HELP-007: Default value display (Get_Default_Value_As_String) @relation(FUNC-HELP-007)
+--    - FUNC-HELP-008: Deprecation markers in help @relation(FUNC-HELP-008)
+--    - FUNC-HELP-009: Option categories for organized help @relation(FUNC-HELP-009)
 --
 --  Example:
 --    Help_Text : constant String := Generate_Help

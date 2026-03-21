@@ -28,7 +28,7 @@
 --    - Optional ANSI color support for terminal output
 --
 --  Requirements Coverage:
---    - FUNC-VAL-005: Contextual error messages with actionable suggestions
+--    - FUNC-VAL-005: Contextual error messages with actionable suggestions @relation(FUNC-VAL-005)
 --
 --  Example:
 --    Error : constant CLI_Error := Unknown_Command_Error

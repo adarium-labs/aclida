@@ -24,11 +24,11 @@
 --    - Get_Flag(Name) returns Boolean (False if not found)
 --
 --  Requirements Coverage:
---    - FUNC-CMD-004: Pre/post-run hooks (context for handlers)
---    - FUNC-CMD-005: Middleware (context threading)
---    - FUNC-CMD-009: Command callbacks (handler context)
---    - FUNC-VAL-008: Type-safe handler value access (Get_Argument_Ref)
---    - FUNC-VAL-009: Validation before handler invocation (context populated after validation)
+--    - FUNC-CMD-004: Pre/post-run hooks (context for handlers) @relation(FUNC-CMD-004)
+--    - FUNC-CMD-005: Middleware (context threading) @relation(FUNC-CMD-005)
+--    - FUNC-CMD-009: Command callbacks (handler context) @relation(FUNC-CMD-009)
+--    - FUNC-VAL-008: Type-safe handler value access (Get_Argument_Ref) @relation(FUNC-VAL-008)
+--    - FUNC-VAL-009: Validation before handler invocation (context populated after validation) @relation(FUNC-VAL-009)
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;

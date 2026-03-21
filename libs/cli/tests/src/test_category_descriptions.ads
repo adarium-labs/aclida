@@ -5,8 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Verification:
+--    @relation(FUNC-HELP-012)
+
 --  @summary
---  TDD test suite for category descriptions in help output. @relation(FUNC-HELP-012)
+--  TDD test suite for category descriptions in help output.
 --
 --  @description
 --  This package provides unit tests covering:

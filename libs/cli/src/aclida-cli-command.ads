@@ -27,13 +27,13 @@
 --    - Supports strict mode (error on unknown subcommand) by default
 --
 --  Requirements Coverage:
---    - FUNC-CMD-001: Hierarchical model with unlimited nesting depth
---    - FUNC-CMD-002: Command aliases
---    - FUNC-CMD-003: Command categories for organized help
---    - FUNC-CMD-008: Subcommand aliases
---    - FUNC-CMD-006: Direct mode (root command without subcommands)
---    - FUNC-CMD-007: Hybrid mode (root with arguments AND subcommands)
---    - FUNC-PARSE-006: Ambiguity resolution (subcommand vs argument)
+--    - FUNC-CMD-001: Hierarchical model with unlimited nesting depth @relation(FUNC-CMD-001)
+--    - FUNC-CMD-002: Command aliases @relation(FUNC-CMD-002)
+--    - FUNC-CMD-003: Command categories for organized help @relation(FUNC-CMD-003)
+--    - FUNC-CMD-008: Subcommand aliases @relation(FUNC-CMD-008)
+--    - FUNC-CMD-006: Direct mode (root command without subcommands) @relation(FUNC-CMD-006)
+--    - FUNC-CMD-007: Hybrid mode (root with arguments AND subcommands) @relation(FUNC-CMD-007)
+--    - FUNC-PARSE-006: Ambiguity resolution (subcommand vs argument) @relation(FUNC-PARSE-006)
 --
 --  Example:
 --    Registry : Command_Registry := Create_Registry;

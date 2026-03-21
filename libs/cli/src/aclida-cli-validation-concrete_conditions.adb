@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-VAL-012)
+
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is

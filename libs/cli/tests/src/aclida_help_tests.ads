@@ -5,6 +5,15 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Verification:
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-002)
+--    @relation(FUNC-HELP-003)
+--    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-005)
+--    @relation(FUNC-HELP-006)
+--    @relation(FUNC-HELP-007)
+
 with AUnit.Test_Suites;
 
 package Aclida_Help_Tests is

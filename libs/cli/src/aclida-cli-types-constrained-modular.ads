@@ -32,10 +32,10 @@
 --        Description => To_String_Type ("Hash value (0 to 2^32-1)"));
 --
 --  Requirements Coverage:
---    - FUNC-VAL-001: Type-based validation (automatic range validation)
---    - FUNC-VAL-002: Custom validators (type-level and instance-level)
---    - FUNC-VAL-010: Typed constraint API (Constraint_Builder for Modular types)
---    - FUNC-VAL-011: Value-based conditional constraints (When_Less_Than_Requires, etc.)
+--    - FUNC-VAL-001: Type-based validation (automatic range validation) @relation(FUNC-VAL-001)
+--    - FUNC-VAL-002: Custom validators (type-level and instance-level) @relation(FUNC-VAL-002)
+--    - FUNC-VAL-010: Typed constraint API (Constraint_Builder for Modular types) @relation(FUNC-VAL-010)
+--    - FUNC-VAL-011: Value-based conditional constraints (When_Less_Than_Requires, etc.) @relation(FUNC-VAL-011)
 --
 --  @see Aclida.CLI.Types for architecture overview
 --  @see Aclida.CLI.Arguments for polymorphic argument types

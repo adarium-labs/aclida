@@ -5,6 +5,18 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-CMD-010)
+--    @relation(FUNC-CMD-011)
+--    @relation(FUNC-CMD-012)
+--    @relation(FUNC-CMD-013)
+--    @relation(FUNC-CMD-014)
+--    @relation(FUNC-CMD-015)
+--    @relation(FUNC-CMD-003)
+--    @relation(FUNC-HELP-010)
+--    @relation(FUNC-HELP-011)
+--    @relation(FUNC-HELP-012)
+
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;

@@ -5,6 +5,10 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-PARSE-021)
+--    @relation(FUNC-PARSE-022)
+
 with Aclida.CLI.Parsing.Lexer;
 with String_Types; use String_Types;
 

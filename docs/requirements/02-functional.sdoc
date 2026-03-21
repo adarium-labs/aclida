@@ -652,7 +652,7 @@ to suggest corrections for misspelled commands or flags/options.
 
 [REQUIREMENT]
 UID: FUNC-VAL-005
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Error Messages
 STATEMENT: >>>
@@ -808,7 +808,7 @@ command structure and descriptions.
 
 [REQUIREMENT]
 UID: FUNC-HELP-002
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Multi-Format Export
 STATEMENT: >>>
@@ -821,7 +821,7 @@ The framework SHALL support exporting help in multiple formats:
 
 [REQUIREMENT]
 UID: FUNC-HELP-003
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Usage Examples
 STATEMENT: >>>
@@ -831,7 +831,7 @@ rendered in the help output.
 
 [REQUIREMENT]
 UID: FUNC-HELP-004
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Could
 TITLE: Custom Templates
 STATEMENT: >>>

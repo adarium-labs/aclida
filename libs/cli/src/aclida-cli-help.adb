@@ -5,6 +5,17 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-002)
+--    @relation(FUNC-HELP-003)
+--    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-005)
+--    @relation(FUNC-HELP-006)
+--    @relation(FUNC-HELP-007)
+--    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-009)
+
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 

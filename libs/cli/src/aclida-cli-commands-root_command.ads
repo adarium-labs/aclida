@@ -25,15 +25,15 @@
 --  to ensure clean help text without --no-help or (default: False) displays.
 --
 --  Requirements Coverage:
---    - FUNC-CMD-010: Version flag (--version/-V)
---    - FUNC-CMD-011: Root command entry point with Run()
---    - FUNC-CMD-012: Built-in help and version flags
---    - FUNC-CMD-013: Built-in help subcommand
---    - FUNC-CMD-014: Built-in version subcommand
---    - FUNC-CMD-015: Deferred help/version flag conflict resolution
---    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016)
---    - FUNC-HELP-010: Epilogue text at bottom of help
---    - FUNC-HELP-011: Long description for commands
+--    - FUNC-CMD-010: Version flag (--version/-V) @relation(FUNC-CMD-010)
+--    - FUNC-CMD-011: Root command entry point with Run() @relation(FUNC-CMD-011)
+--    - FUNC-CMD-012: Built-in help and version flags @relation(FUNC-CMD-012)
+--    - FUNC-CMD-013: Built-in help subcommand @relation(FUNC-CMD-013)
+--    - FUNC-CMD-014: Built-in version subcommand @relation(FUNC-CMD-014)
+--    - FUNC-CMD-015: Deferred help/version flag conflict resolution @relation(FUNC-CMD-015)
+--    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016) @relation(FUNC-CMD-003)
+--    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
+--    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
 --
 --  Architecture:

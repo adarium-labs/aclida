@@ -5,6 +5,15 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-PARSE-002)
+--    @relation(FUNC-PARSE-004)
+--    @relation(FUNC-PARSE-010)
+--    @relation(FUNC-PARSE-016)
+--    @relation(FUNC-VAL-007)
+--    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-009)
+
 with Ada.Containers;
 
 package body Aclida.CLI.Arguments is

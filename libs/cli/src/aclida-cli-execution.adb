@@ -5,6 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-CMD-004)
+--    @relation(FUNC-CMD-005)
+--    @relation(FUNC-CMD-009)
+
 package body Aclida.CLI.Execution
   with SPARK_Mode
 is

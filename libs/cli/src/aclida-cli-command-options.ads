@@ -36,14 +36,14 @@
 --    - Integration with arity system for validation
 --
 --  Requirements Coverage:
---    - FUNC-CMD-002: Command and option aliases
---    - FUNC-CMD-010: Version flag
---    - FUNC-PARSE-003: Multiple values (repeated options)
---    - FUNC-PARSE-008: Global flags and option access
---    - FUNC-PARSE-009: Option aliases (multiple aliases for single option)
---    - FUNC-PARSE-011: Multiple values for options (repeated specification)
---    - FUNC-PARSE-012: Hidden options (visibility levels)
---    - FUNC-PARSE-013: Global and persistent flags (propagation to subcommands)
+--    - FUNC-CMD-002: Command and option aliases @relation(FUNC-CMD-002)
+--    - FUNC-CMD-010: Version flag @relation(FUNC-CMD-010)
+--    - FUNC-PARSE-003: Multiple values (repeated options) @relation(FUNC-PARSE-003)
+--    - FUNC-PARSE-008: Global flags and option access @relation(FUNC-PARSE-008)
+--    - FUNC-PARSE-009: Option aliases (multiple aliases for single option) @relation(FUNC-PARSE-009)
+--    - FUNC-PARSE-011: Multiple values for options (repeated specification) @relation(FUNC-PARSE-011)
+--    - FUNC-PARSE-012: Hidden options (visibility levels) @relation(FUNC-PARSE-012)
+--    - FUNC-PARSE-013: Global and persistent flags (propagation to subcommands) @relation(FUNC-PARSE-013)
 --
 --  Example:
 --    Verbose_Opt : Extended_Option := Make_Option

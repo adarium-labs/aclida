@@ -36,8 +36,8 @@
 --    - Recoverable errors allow partial parsing
 --
 --  Requirements Coverage:
---    - FUNC-PARSE-021: Space-separated option values (--port 3000)
---    - FUNC-PARSE-022: Nested subcommand resolution
+--    - FUNC-PARSE-021: Space-separated option values (--port 3000) @relation(FUNC-PARSE-021)
+--    - FUNC-PARSE-022: Nested subcommand resolution @relation(FUNC-PARSE-022)
 --
 --  Architecture:
 --    - ADR-0007: Lexer-Parser Architecture

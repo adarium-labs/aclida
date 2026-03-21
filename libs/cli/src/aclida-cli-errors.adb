@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-VAL-005)
+
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Characters.Latin_1;

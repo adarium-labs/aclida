@@ -30,7 +30,7 @@
 --    - Tables for options/commands
 --
 --  Requirements Coverage:
---    - FUNC-HELP-002: Multi-format export
+--    - FUNC-HELP-002: Multi-format export @relation(FUNC-HELP-002)
 --
 --  Example:
 --    Colored_Help : constant String :=

@@ -20,7 +20,7 @@
 --    presence and generate appropriate error messages.
 --
 --  Requirements Coverage:
---    - FUNC-VAL-013: Constraint effects (Must_Have, Must_Have_One, Must_Not_Have, Fail)
+--    - FUNC-VAL-013: Constraint effects (Must_Have, Must_Have_One, Must_Not_Have, Fail) @relation(FUNC-VAL-013)
 --
 --  External Effects: None (pure implementations)
 --  Thread Safety: Thread-safe (stateless implementations)

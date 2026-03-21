@@ -5,6 +5,15 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Implementation:
+--    @relation(FUNC-CMD-001)
+--    @relation(FUNC-CMD-002)
+--    @relation(FUNC-CMD-003)
+--    @relation(FUNC-CMD-008)
+--    @relation(FUNC-CMD-006)
+--    @relation(FUNC-CMD-007)
+--    @relation(FUNC-PARSE-006)
+
 with Ada.Characters.Handling;
 with String_Types; use String_Types;
 

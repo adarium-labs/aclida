@@ -37,6 +37,32 @@
 --    - FUNC-VAL-001 through FUNC-VAL-005
 --    - FUNC-HELP-001 through FUNC-HELP-004
 
+--  Requirements Verification:
+--    @relation(FUNC-CMD-001)
+--    @relation(FUNC-CMD-002)
+--    @relation(FUNC-CMD-003)
+--    @relation(FUNC-CMD-004)
+--    @relation(FUNC-CMD-005)
+--    @relation(FUNC-CMD-006)
+--    @relation(FUNC-CMD-007)
+--    @relation(FUNC-CMD-008)
+--    @relation(FUNC-CMD-009)
+--    @relation(FUNC-PARSE-001)
+--    @relation(FUNC-PARSE-002)
+--    @relation(FUNC-PARSE-003)
+--    @relation(FUNC-PARSE-004)
+--    @relation(FUNC-PARSE-005)
+--    @relation(FUNC-PARSE-006)
+--    @relation(FUNC-VAL-001)
+--    @relation(FUNC-VAL-002)
+--    @relation(FUNC-VAL-003)
+--    @relation(FUNC-VAL-004)
+--    @relation(FUNC-VAL-005)
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-002)
+--    @relation(FUNC-HELP-003)
+--    @relation(FUNC-HELP-004)
+
 with AUnit.Test_Suites;
 
 package Aclida_Integration_Tests is
