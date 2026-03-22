@@ -114,10 +114,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get the root command short description
    function Get_Description (Root : Root_Command_Access) return String_Type;
 
-   --  Get the root command long description (empty if not set)
+   --  Get the root command long description (empty if not set) @relation(FUNC-HELP-011)
    function Get_Long_Description (Root : Root_Command_Access) return String_Type;
 
-   --  Set the root command long description for detailed help output.
+   --  Set the root command long description for detailed help output. @relation(FUNC-HELP-011)
    --  The long description is shown when the root command's own help is displayed.
    --  Multi-line descriptions are supported and line breaks are preserved.
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
@@ -413,10 +413,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  Version Metadata
    ---------------------------------------------------------------------------
 
-   --  Set the application version string
+   --  Set the application version string @relation(FUNC-CMD-010)
    procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
 
-   --  Get the application version string
+   --  Get the application version string @relation(FUNC-CMD-010)
    function Get_Version (Root : Root_Command_Access) return String_Type;
 
    ---------------------------------------------------------------------------
@@ -463,9 +463,9 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Epilogue The epilogue text (empty string to disable)
-   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);
+   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);  --  @relation(FUNC-HELP-010)
 
-   --  Get the epilogue text for help output.
+   --  Get the epilogue text for help output. @relation(FUNC-HELP-010)
    --  Returns empty string if no epilogue is set.
    --
    --  @param Root The root command
@@ -489,7 +489,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root_Cmd The root command for the application
    --  @return Exit code (0 for success, non-zero for errors)
-   function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code;  --  @relation(FUNC-CMD-011)
 
    ---------------------------------------------------------------------------
    --  Command Path Utilities

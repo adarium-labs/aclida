@@ -4,6 +4,9 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-VAL-008) @relation(FUNC-VAL-009)
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;

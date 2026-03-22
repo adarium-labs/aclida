@@ -95,11 +95,13 @@ is
    --  Main Tokenization Interface
    ---------------------------------------------------------------------------
 
+   --  @relation(FUNC-PARSE-001)
    function Tokenize (Input : String_Type) return Tokenize_Result
    with
      Pre => Length (Input) <= 10_000,
      Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
 
+   --  @relation(FUNC-PARSE-001)
    function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
    with Post => (if Is_Success (Tokenize_Args'Result) then Tok.Length (Tokenize_Args'Result.Tokens) >= 1);
 
@@ -152,6 +154,7 @@ is
 
    No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (ASCII.NUL, False));
 
+   --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
    function Tokenize_Args_With_Options
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
    with
@@ -190,6 +193,7 @@ private
        and then Starts_With (Arg, To_String_Type ("--"))
        and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5;
 
+   --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
      (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    with
@@ -199,6 +203,7 @@ private
        and then Element (Arg, 2) /= '-'
        and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50;
 
+   --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options_With_Defs
      (Arg           : String_Type;
       Context       : in out Lexer_Context;

@@ -18,6 +18,9 @@
 --    - Stdio marker
 --    - Option definitions and validation
 --    - Error handling
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-021) @relation(FUNC-PARSE-022)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;

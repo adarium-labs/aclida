@@ -16,6 +16,10 @@
 --    - Global flag propagation
 --    - Hidden options
 --    - Option matching and resolution
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-008) @relation(FUNC-PARSE-009)
+--    @relation(FUNC-PARSE-011) @relation(FUNC-PARSE-012)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;

@@ -16,6 +16,9 @@
 --    - Hook execution order and chaining
 --    - Middleware wrapping and chaining
 --    - Error propagation through the execution chain
+--
+--  Requirements Verification:
+--    @relation(FUNC-VAL-008) @relation(FUNC-VAL-009)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;

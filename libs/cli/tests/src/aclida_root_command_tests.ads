@@ -17,6 +17,12 @@
 --    - Help generation with version/authors at top
 --    - Automatic flag addition to subcommands
 --    - Error handling
+--
+--  Requirements Verification:
+--    @relation(FUNC-CMD-010) @relation(FUNC-CMD-012)
+--    @relation(FUNC-CMD-013) @relation(FUNC-CMD-014)
+--    @relation(FUNC-CMD-015) @relation(FUNC-HELP-010)
+--    @relation(FUNC-HELP-011)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;

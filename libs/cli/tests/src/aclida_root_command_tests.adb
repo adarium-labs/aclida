@@ -4,6 +4,12 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-CMD-010) @relation(FUNC-CMD-012)
+--    @relation(FUNC-CMD-013) @relation(FUNC-CMD-014)
+--    @relation(FUNC-CMD-015) @relation(FUNC-HELP-010)
+--    @relation(FUNC-HELP-011)
 
 with Ada.Command_Line;
 with Ada.Strings.Fixed;

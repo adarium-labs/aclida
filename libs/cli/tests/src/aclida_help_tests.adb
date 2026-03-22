@@ -13,6 +13,7 @@
 --    @relation(FUNC-HELP-005)
 --    @relation(FUNC-HELP-006)
 --    @relation(FUNC-HELP-007)
+--    @relation(FUNC-HELP-008)
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;

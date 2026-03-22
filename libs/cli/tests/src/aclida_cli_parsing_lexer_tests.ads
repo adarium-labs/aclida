@@ -19,6 +19,11 @@
 --    - Delimiter "--" handling
 --    - Stdio "-" marker
 --    - Edge cases: empty input, special characters, quoted strings
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
+--    @relation(FUNC-PARSE-019) @relation(FUNC-PARSE-020)
+--    @relation(FUNC-PARSE-021) @relation(FUNC-PARSE-022)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
