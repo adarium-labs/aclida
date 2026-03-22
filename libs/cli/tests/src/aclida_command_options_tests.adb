@@ -7,7 +7,8 @@
 --
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-008) @relation(FUNC-PARSE-009)
---    @relation(FUNC-PARSE-011) @relation(FUNC-PARSE-012)
+--    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-011)
+--    @relation(FUNC-PARSE-012) @relation(FUNC-PARSE-013)
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -26,6 +27,7 @@ package body Aclida_Command_Options_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
 
    use type Opt.Flag_Kind;
+   use type Opt.Option_Scope;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Option Creation
@@ -56,6 +58,54 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Is_Negatable (Flag), "Should be negatable");
       Assert (Opt.Get_Default (Flag) = "true", "Default should be 'true'");
    end Test_Make_Negatable_Flag;
+
+   --  @relation(FUNC-PARSE-010)
+   procedure Test_Negatable_Flag_Default_Value (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag_True  : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag
+          ('t', To_String_Type ("timestamps"), To_String_Type ("Show timestamps"), Default => True);
+      Flag_False : constant Opt.Extended_Option :=
+        Opt.Make_Negatable_Flag
+          ('n', To_String_Type ("notify"), To_String_Type ("Enable notifications"), Default => False);
+   begin
+      --  Verify kind is negatable for both
+      Assert (Opt.Get_Kind (Flag_True) = Opt.Flag_Negatable, "Flag with default True should be Flag_Negatable");
+      Assert (Opt.Get_Kind (Flag_False) = Opt.Flag_Negatable, "Flag with default False should be Flag_Negatable");
+
+      --  Verify default values
+      Assert (Opt.Get_Default (Flag_True) = "true", "Default should be 'true' for Flag_True");
+      Assert (Opt.Get_Default (Flag_False) = "false", "Default should be 'false' for Flag_False");
+
+      --  Verify flag value reflects default when not provided
+      Assert (Opt.Get_Flag_Value (Flag_True), "Flag with default True should return True when not provided");
+      Assert (not Opt.Get_Flag_Value (Flag_False), "Flag with default False should return False when not provided");
+
+      --  Verify negatable property
+      Assert (Opt.Is_Negatable (Flag_True), "Flag_True should be negatable");
+      Assert (Opt.Is_Negatable (Flag_False), "Flag_False should be negatable");
+   end Test_Negatable_Flag_Default_Value;
+
+   --  @relation(FUNC-PARSE-010)
+   procedure Test_Non_Negatable_Flag (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Standard_Flag : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet mode"));
+   begin
+      --  Standard flag should not be negatable
+      Assert (Opt.Get_Kind (Standard_Flag) = Opt.Flag_Standard, "Kind should be Flag_Standard");
+      Assert (not Opt.Is_Negatable (Standard_Flag), "Standard flag should not be negatable");
+      Assert (Opt.Is_Flag (Standard_Flag), "Should be a flag");
+
+      --  Standard flag should not match negated form
+      Assert
+        (not Opt.Matches_Negated (Standard_Flag, To_String_Type ("no-quiet")),
+         "Standard flag should not match negated form 'no-quiet'");
+
+      --  Verify it still matches normal forms
+      Assert (Opt.Matches_Short (Standard_Flag, 'q'), "Should match short name 'q'");
+      Assert (Opt.Matches_Long (Standard_Flag, To_String_Type ("quiet")), "Should match long name 'quiet'");
+   end Test_Non_Negatable_Flag;
 
    procedure Test_Make_Version_Flag (T : in out Options_Test) is
       pragma Unreferenced (T);
@@ -583,6 +633,145 @@ package body Aclida_Command_Options_Tests is
    end Test_To_Basic_Options;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Global and Persistent Flags (FUNC-PARSE-013)
+   ---------------------------------------------------------------------------
+   --  @relation(FUNC-PARSE-013)
+
+   procedure Test_Make_Global_Flag (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag : constant Opt.Extended_Option :=
+        Opt.Make_Flag
+          ('g', To_String_Type ("global-flag"), To_String_Type ("A global flag"),
+           Scope => Opt.Scope_Global);
+   begin
+      Assert (Opt.Is_Global (Flag), "Flag with Scope_Global should be global");
+      Assert (Flag.Scope = Opt.Scope_Global, "Scope field should be Scope_Global");
+      Assert (Opt.Get_Kind (Flag) = Opt.Flag_Standard, "Kind should still be Flag_Standard");
+      Assert (Opt.Get_Short (Flag) = 'g', "Short name should be 'g'");
+      Assert (To_Latin_1 (Opt.Get_Long (Flag)) = "global-flag", "Long name should match");
+   end Test_Make_Global_Flag;
+
+   procedure Test_Make_Local_Flag (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Flag_Default : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('l', To_String_Type ("local-flag"), To_String_Type ("A local flag"));
+      Flag_Explicit : constant Opt.Extended_Option :=
+        Opt.Make_Flag ('e', To_String_Type ("explicit"), To_String_Type ("Explicit local"), Scope => Opt.Scope_Local);
+   begin
+      --  Default scope should be Scope_Local
+      Assert (not Opt.Is_Global (Flag_Default), "Default scope should not be global");
+      Assert (Flag_Default.Scope = Opt.Scope_Local, "Default scope should be Scope_Local");
+
+      --  Explicit Scope_Local should also be local
+      Assert (not Opt.Is_Global (Flag_Explicit), "Explicit Scope_Local should not be global");
+      Assert (Flag_Explicit.Scope = Opt.Scope_Local, "Explicit scope should be Scope_Local");
+   end Test_Make_Local_Flag;
+
+   procedure Test_Get_Global_Options_Mixed (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+   begin
+      --  Add a mix of local and global options
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Scope => Opt.Scope_Local));
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Global));
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Option
+           ('o', To_String_Type ("output"), To_String_Type ("Output"), Scope => Opt.Scope_Local));
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet"), Scope => Opt.Scope_Global));
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Option
+           ('c', To_String_Type ("config"), To_String_Type ("Config"), Scope => Opt.Scope_Global));
+
+      Globals := Opt.Get_Global_Options (Opts);
+
+      --  Should have exactly 3 global options: debug, quiet, config
+      Assert (Opt.Option_Count (Globals) = 3, "Should have 3 global options from mixed collection");
+
+      --  Verify all returned options are global
+      for I in 1 .. Opt.Option_Count (Globals) loop
+         Assert
+           (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Globals, I)),
+            "All returned options should be global");
+      end loop;
+   end Test_Get_Global_Options_Mixed;
+
+   procedure Test_Make_Global_Option (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      O : constant Opt.Extended_Option :=
+        Opt.Make_Option
+          ('c', To_String_Type ("config"), To_String_Type ("Config file"),
+           Default => To_String_Type ("app.conf"), Scope => Opt.Scope_Global);
+   begin
+      Assert (Opt.Is_Global (O), "Option with Scope_Global should be global");
+      Assert (O.Scope = Opt.Scope_Global, "Scope field should be Scope_Global");
+      Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
+      Assert (Opt.Get_Short (O) = 'c', "Short name should be 'c'");
+      Assert (To_Latin_1 (Opt.Get_Long (O)) = "config", "Long name should be 'config'");
+      Assert (Opt.Get_Default (O) = "app.conf", "Default should be 'app.conf'");
+   end Test_Make_Global_Option;
+
+   --  @relation(FUNC-PARSE-013)
+   procedure Test_Global_Flag_Propagation (T : in out Options_Test) is
+      pragma Unreferenced (T);
+      --  Simulate root-level options: some global, some local
+      Root_Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Sub_Opts  : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Globals   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Idx       : Natural;
+   begin
+      --  Root command defines a global verbose flag and a local output option
+      Opt.Extended_Option_Vectors.Append
+        (Root_Opts,
+         Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Scope => Opt.Scope_Global));
+      Opt.Extended_Option_Vectors.Append
+        (Root_Opts,
+         Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output"), Scope => Opt.Scope_Local));
+
+      --  Extract global options that would propagate to subcommands
+      Globals := Opt.Get_Global_Options (Root_Opts);
+
+      --  Only the global flag should propagate
+      Assert (Opt.Option_Count (Globals) = 1, "Only 1 global option should propagate");
+      Assert
+        (To_Latin_1 (Opt.Get_Long (Opt.Extended_Option_Vectors.Element (Globals, 1))) = "verbose",
+         "Propagated option should be 'verbose'");
+
+      --  Subcommand has its own local option
+      Opt.Extended_Option_Vectors.Append
+        (Sub_Opts,
+         Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Local));
+
+      --  Merge propagated globals into subcommand options (simulating propagation)
+      for I in 1 .. Opt.Option_Count (Globals) loop
+         Opt.Extended_Option_Vectors.Append (Sub_Opts, Opt.Extended_Option_Vectors.Element (Globals, I));
+      end loop;
+
+      --  Subcommand should now see both its own option and the propagated global
+      Assert (Opt.Option_Count (Sub_Opts) = 2, "Subcommand should have 2 options after propagation");
+
+      --  Verify the global flag is findable by name in the subcommand
+      Idx := Opt.Find_By_Long (Sub_Opts, To_String_Type ("verbose"));
+      Assert (Idx > 0, "Global 'verbose' should be findable in subcommand options");
+      Assert (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)),
+         "Found 'verbose' should still be marked global");
+
+      --  Local option should not be global
+      Idx := Opt.Find_By_Long (Sub_Opts, To_String_Type ("debug"));
+      Assert (Idx > 0, "Local 'debug' should be findable");
+      Assert (not Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)),
+         "Local 'debug' should not be global");
+   end Test_Global_Flag_Propagation;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -594,6 +783,8 @@ package body Aclida_Command_Options_Tests is
       --  Option creation tests
       S.Add_Test (Caller.Create ("Test_Make_Flag", Test_Make_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Make_Negatable_Flag", Test_Make_Negatable_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Negatable_Flag_Default_Value", Test_Negatable_Flag_Default_Value'Access));
+      S.Add_Test (Caller.Create ("Test_Non_Negatable_Flag", Test_Non_Negatable_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Make_Version_Flag", Test_Make_Version_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Make_Help_Flag", Test_Make_Help_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Make_Option", Test_Make_Option'Access));
@@ -651,6 +842,13 @@ package body Aclida_Command_Options_Tests is
       --  Conversion tests
       S.Add_Test (Caller.Create ("Test_To_Basic_Option", Test_To_Basic_Option'Access));
       S.Add_Test (Caller.Create ("Test_To_Basic_Options", Test_To_Basic_Options'Access));
+
+      --  Global and persistent flags tests (FUNC-PARSE-013)
+      S.Add_Test (Caller.Create ("Test_Make_Global_Flag", Test_Make_Global_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Local_Flag", Test_Make_Local_Flag'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Global_Options_Mixed", Test_Get_Global_Options_Mixed'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Global_Option", Test_Make_Global_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Global_Flag_Propagation", Test_Global_Flag_Propagation'Access));
 
       return S;
    end Suite;

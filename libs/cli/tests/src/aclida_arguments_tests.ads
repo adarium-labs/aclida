@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-016) @relation(FUNC-VAL-007)
+
 with AUnit;
 with AUnit.Test_Suites;
 

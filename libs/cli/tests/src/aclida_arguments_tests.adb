@@ -5,6 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-016) @relation(FUNC-VAL-007)
+
 with Ada.Containers;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -19,6 +22,7 @@ package body Aclida_Arguments_Tests is
    package Args renames Aclida.CLI.Arguments;
 
    use type Ada.Containers.Count_Type;
+   use type Args.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Test Case Type
@@ -43,6 +47,11 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Polymorphic_Argument_Storage (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -64,6 +73,21 @@ package body Aclida_Arguments_Tests is
       Register_Routine (T, Test_Get_Default_Value'Access, "Test Get_Default_Value");
       Register_Routine (T, Test_Set_Flag_Value'Access, "Test Set_Flag_Value");
       Register_Routine (T, Test_Is_Set'Access, "Test Is_Set");
+      Register_Routine
+        (T, Test_Default_Value_As_String'Access,
+         "Test Default_Value_As_String"); --  @relation(FUNC-VAL-007)
+      Register_Routine
+        (T, Test_Flag_Occurrence_Counting'Access,
+         "Test Flag Occurrence Counting"); --  @relation(FUNC-PARSE-010)
+      Register_Routine
+        (T, Test_Polymorphic_Argument_Storage'Access,
+         "Test Polymorphic Argument Storage"); --  @relation(FUNC-PARSE-016)
+      Register_Routine
+        (T, Test_Argument_Kind_Identification'Access,
+         "Test Argument Kind Identification"); --  @relation(FUNC-PARSE-016)
+      Register_Routine
+        (T, Test_Uniform_Handling'Access,
+         "Test Uniform Handling"); --  @relation(FUNC-PARSE-016)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -121,6 +145,7 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Get_Flag_Count (Flag) = 3, "Flag count should be 3 after third set");
    end Test_Get_Flag_Count;
 
+   --  @relation(FUNC-VAL-007)
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
@@ -162,6 +187,199 @@ package body Aclida_Arguments_Tests is
       Args.Add_Value_From_String (Flag.all, Empty_String);
       Assert (Args.Is_Set (Flag), "Flag should be set after adding value");
    end Test_Is_Set;
+
+   --  @relation(FUNC-VAL-007)
+   procedure Test_Default_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Flag with default False
+      Flag_False : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Default_Value => False);
+      --  Flag with default True
+      Flag_True  : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("color"), Default_Value => True);
+      --  Argument (positional) has no default value by default
+      Positional : constant Args.Argument_Access :=
+        Args.New_Argument (Name => To_String_Type ("input"));
+   begin
+      --  Flags should return their default value as a string
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_False)) /= "",
+         "Flag with default False should have non-empty default value string");
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_True)) /= "",
+         "Flag with default True should have non-empty default value string");
+
+      --  Positional argument should return empty default value string
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value_As_String (Positional)) = "",
+         "Positional argument should have empty default value string");
+
+      --  Verify the actual default value strings match expected values
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_False)) = "false",
+         "Flag with default False should return 'false'");
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value_As_String (Flag_True)) = "true",
+         "Flag with default True should return 'true'");
+   end Test_Default_Value_As_String;
+
+   --  @relation(FUNC-PARSE-010)
+   procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Flag : Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
+   begin
+      --  Initial count should be 0
+      Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
+      Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
+
+      --  Simulate -v (first occurrence)
+      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Assert (Args.Get_Flag_Count (Flag) = 1, "Count should be 1 after -v");
+      Assert (Args.Is_Set (Flag), "Flag should be set after first occurrence");
+
+      --  Simulate -vv (second occurrence)
+      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Assert (Args.Get_Flag_Count (Flag) = 2, "Count should be 2 after -vv");
+
+      --  Simulate -vvv (third occurrence)
+      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Assert (Args.Get_Flag_Count (Flag) = 3, "Count should be 3 after -vvv");
+
+      --  Reset should clear the count
+      Args.Reset (Flag.all);
+      Assert (Args.Get_Flag_Count (Flag) = 0, "Count should be 0 after reset");
+      Assert (not Args.Is_Set (Flag), "Flag should not be set after reset");
+   end Test_Flag_Occurrence_Counting;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Polymorphic Argument Type Hierarchy (FUNC-PARSE-016)
+   ---------------------------------------------------------------------------
+   --  @relation(FUNC-PARSE-016)
+
+   procedure Test_Polymorphic_Argument_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      --  Create different argument types.
+      --  Note: New_Option has a known bug so we use New_Argument and New_Flag
+      --  which are the two main branches of the type hierarchy.
+      Positional : constant Args.Argument_Access :=
+        Args.New_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+      Flag_1 : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v',
+           Description => To_String_Type ("Verbose mode"));
+      Flag_2 : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("debug"), Short_Name => 'd',
+           Description => To_String_Type ("Debug mode"));
+
+      --  Store all in a uniform array of Argument_Access
+      type Arg_Array is array (1 .. 3) of Args.Argument_Access;
+      Storage : constant Arg_Array :=
+        (Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2));
+   begin
+      --  All three should be stored successfully via Argument_Access
+      for I in Storage'Range loop
+         Assert (Storage (I) /= null, "Stored argument at index" & I'Image & " should not be null");
+      end loop;
+
+      --  Verify they retain their type-specific properties after polymorphic storage
+      Assert (Args.Is_Argument (Storage (1)), "First element should be a positional argument");
+      Assert (Args.Is_Flag (Storage (2)), "Second element should be a flag");
+      Assert (Args.Is_Flag (Storage (3)), "Third element should be a flag");
+
+      --  Verify names are preserved through polymorphic storage
+      Assert (To_Latin_1 (Args.Get_Name (Storage (1))) = "input", "Positional name preserved");
+      Assert (To_Latin_1 (Args.Get_Long_Name (Storage (2))) = "verbose", "Flag 1 long name preserved");
+      Assert (To_Latin_1 (Args.Get_Long_Name (Storage (3))) = "debug", "Flag 2 long name preserved");
+
+      --  Verify descriptions are preserved through polymorphic storage
+      Assert (To_Latin_1 (Args.Get_Description (Storage (1))) = "Input file", "Positional desc preserved");
+      Assert (To_Latin_1 (Args.Get_Description (Storage (2))) = "Verbose mode", "Flag 1 desc preserved");
+      Assert (To_Latin_1 (Args.Get_Description (Storage (3))) = "Debug mode", "Flag 2 desc preserved");
+   end Test_Polymorphic_Argument_Storage;
+
+   procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      Positional : constant Args.Argument_Access :=
+        Args.New_Argument (Name => To_String_Type ("file"));
+      Flag : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("debug"), Short_Name => 'd');
+      Flag_As_Arg : constant Args.Argument_Access := Args.To_Argument_Access (Flag);
+
+      type Arg_Array is array (1 .. 2) of Args.Argument_Access;
+      Mixed : constant Arg_Array := (Positional, Flag_As_Arg);
+   begin
+      --  Positional: Is_Argument = True, Is_Flag = False
+      Assert (Args.Is_Argument (Positional), "Positional should be identified as argument");
+      Assert (not Args.Is_Flag (Positional), "Positional should not be identified as flag");
+
+      --  Flag via Argument_Access: Is_Flag = True, Is_Argument = False
+      Assert (Args.Is_Flag (Flag_As_Arg), "Flag should be identified as flag");
+      Assert (not Args.Is_Argument (Flag_As_Arg), "Flag should not be identified as argument");
+
+      --  Flag_Access overload always returns True
+      Assert (Args.Is_Flag (Flag), "Flag_Access Is_Flag should always return True");
+
+      --  Verify different argument kinds are distinguished when stored together
+      Assert (Args.Is_Argument (Mixed (1)) and then not Args.Is_Flag (Mixed (1)),
+         "First is argument, not flag");
+      Assert (Args.Is_Flag (Mixed (2)) and then not Args.Is_Argument (Mixed (2)),
+         "Second is flag, not argument");
+   end Test_Argument_Kind_Identification;
+
+   procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      --  Note: New_Option has a known bug, so we test uniform handling with
+      --  New_Argument (positional) and New_Flag which are the two main branches.
+      Positional : constant Args.Argument_Access :=
+        Args.New_Argument
+          (Name        => To_String_Type ("source"),
+           Description => To_String_Type ("Source file path"));
+      Flag_1 : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name   => To_String_Type ("force"),
+           Short_Name  => 'f',
+           Description => To_String_Type ("Force overwrite"));
+      Flag_2 : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name   => To_String_Type ("recursive"),
+           Short_Name  => 'r',
+           Description => To_String_Type ("Recursive mode"));
+
+      --  Store uniformly via Argument_Access
+      type Arg_Array is array (1 .. 3) of Args.Argument_Access;
+      All_Args : constant Arg_Array :=
+        (Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2));
+   begin
+      --  Get_Name works on positional; Get_Long_Name works on flags
+      Assert (To_Latin_1 (Args.Get_Name (All_Args (1))) = "source", "Get_Name on positional");
+      Assert (To_Latin_1 (Args.Get_Long_Name (All_Args (2))) = "force", "Get_Long_Name on flag 1");
+      Assert (To_Latin_1 (Args.Get_Long_Name (All_Args (3))) = "recursive", "Get_Long_Name on flag 2");
+
+      --  Get_Description works uniformly on all argument types
+      Assert
+        (To_Latin_1 (Args.Get_Description (All_Args (1))) = "Source file path",
+         "Get_Description on positional");
+      Assert
+        (To_Latin_1 (Args.Get_Description (All_Args (2))) = "Force overwrite",
+         "Get_Description on flag 1");
+      Assert
+        (To_Latin_1 (Args.Get_Description (All_Args (3))) = "Recursive mode",
+         "Get_Description on flag 2");
+
+      --  Is_Required works uniformly (positional with default arity is required,
+      --  flags are never required)
+      Assert (Args.Is_Required (All_Args (1)), "Positional with default arity should be required");
+      Assert (not Args.Is_Required (All_Args (2)), "Flag should not be required");
+      Assert (not Args.Is_Required (All_Args (3)), "Flag should not be required");
+
+      --  Is_Set works uniformly (all should initially be not set)
+      for I in All_Args'Range loop
+         Assert (not Args.Is_Set (All_Args (I)), "Argument at index" & I'Image & " should not be set initially");
+      end loop;
+   end Test_Uniform_Handling;
 
    ---------------------------------------------------------------------------
    --  Suite Function

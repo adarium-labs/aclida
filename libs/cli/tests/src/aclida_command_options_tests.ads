@@ -19,7 +19,8 @@
 --
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-008) @relation(FUNC-PARSE-009)
---    @relation(FUNC-PARSE-011) @relation(FUNC-PARSE-012)
+--    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-011)
+--    @relation(FUNC-PARSE-012) @relation(FUNC-PARSE-013)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
@@ -38,6 +39,12 @@ package Aclida_Command_Options_Tests is
 
    --  Test creating negatable flag
    procedure Test_Make_Negatable_Flag (T : in out Options_Test);
+
+   --  Test negatable flag default value  @relation(FUNC-PARSE-010)
+   procedure Test_Negatable_Flag_Default_Value (T : in out Options_Test);
+
+   --  Test non-negatable flag  @relation(FUNC-PARSE-010)
+   procedure Test_Non_Negatable_Flag (T : in out Options_Test);
 
    --  Test creating version flag
    procedure Test_Make_Version_Flag (T : in out Options_Test);
@@ -147,7 +154,7 @@ package Aclida_Command_Options_Tests is
    --  Test option visibility
    procedure Test_Option_Visibility (T : in out Options_Test);
 
-   --  Test option scope (local/global)
+   --  Test option scope (local/global) @relation(FUNC-PARSE-013)
    procedure Test_Option_Scope (T : in out Options_Test);
 
    --  Test deprecated options
@@ -166,7 +173,7 @@ package Aclida_Command_Options_Tests is
    --  Test find by any name
    procedure Test_Find_By_Name (T : in out Options_Test);
 
-   --  Test get global options
+   --  Test get global options @relation(FUNC-PARSE-013)
    procedure Test_Get_Global_Options (T : in out Options_Test);
 
    --  Test get visible options
@@ -191,6 +198,25 @@ package Aclida_Command_Options_Tests is
 
    --  Test conversion of option vector
    procedure Test_To_Basic_Options (T : in out Options_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Global and Persistent Flags (FUNC-PARSE-013)
+   ---------------------------------------------------------------------------
+
+   --  Test creating a flag with global scope @relation(FUNC-PARSE-013)
+   procedure Test_Make_Global_Flag (T : in out Options_Test);
+
+   --  Test creating a flag with default (local) scope @relation(FUNC-PARSE-013)
+   procedure Test_Make_Local_Flag (T : in out Options_Test);
+
+   --  Test filtering global options from mixed collection @relation(FUNC-PARSE-013)
+   procedure Test_Get_Global_Options_Mixed (T : in out Options_Test);
+
+   --  Test creating an option with global scope @relation(FUNC-PARSE-013)
+   procedure Test_Make_Global_Option (T : in out Options_Test);
+
+   --  Test global flag propagation via hierarchical access @relation(FUNC-PARSE-013)
+   procedure Test_Global_Flag_Propagation (T : in out Options_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite

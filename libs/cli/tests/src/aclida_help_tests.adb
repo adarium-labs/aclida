@@ -14,6 +14,8 @@
 --    @relation(FUNC-HELP-006)
 --    @relation(FUNC-HELP-007)
 --    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-009)
+--    @relation(FUNC-VAL-007)
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
@@ -784,6 +786,220 @@ package body Aclida_Help_Tests is
    end Test_Deprecated_Command_Display;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Option Categories (FUNC-HELP-009) @relation(FUNC-HELP-009)
+   ---------------------------------------------------------------------------
+   type Category_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Category_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Category_Test_Case);
+
+   procedure Test_Help_Option_Categories (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Uncategorized_Options_Default_Header (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Help_Category_Reassignment (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Category_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Option Categories Tests (FUNC-HELP-009)"); --  @relation(FUNC-HELP-009)
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Category_Test_Case) is
+   begin
+      Register_Routine
+        (T, Test_Help_Option_Categories'Access,
+         "Options with categories have category set"); --  @relation(FUNC-HELP-009)
+      Register_Routine
+        (T, Test_Help_Uncategorized_Options_Default_Header'Access,
+         "Uncategorized options have no category"); --  @relation(FUNC-HELP-009)
+      Register_Routine
+        (T, Test_Help_Category_Reassignment'Access,
+         "Category can be reassigned or cleared"); --  @relation(FUNC-HELP-009)
+   end Register_Tests;
+
+   --  @relation(FUNC-HELP-009)
+   procedure Test_Help_Option_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Create options and assign categories via Set_Category
+      Conn_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("host"),
+           Short_Name  => 'H',
+           Description => To_String_Type ("Server host"));
+      Port_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("port"),
+           Short_Name  => 'p',
+           Description => To_String_Type ("Server port"));
+      Out_Opt  : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("format"),
+           Short_Name  => 'f',
+           Description => To_String_Type ("Output format"));
+   begin
+      --  Assign categories via Set_Category
+      Arg.Set_Category (Conn_Opt.all, To_String_Type ("Connection Options"));
+      Arg.Set_Category (Port_Opt.all, To_String_Type ("Connection Options"));
+      Arg.Set_Category (Out_Opt.all, To_String_Type ("Output Options"));
+
+      --  Verify categories are set correctly
+      Assert (Arg.Has_Category (Conn_Opt), "Host option should have a category");
+      Assert (Arg.Has_Category (Port_Opt), "Port option should have a category");
+      Assert (Arg.Has_Category (Out_Opt), "Format option should have a category");
+
+      --  Verify category values
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Conn_Opt)) = "Connection Options",
+         "Host option category should be 'Connection Options'");
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Port_Opt)) = "Connection Options",
+         "Port option category should be 'Connection Options'");
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Out_Opt)) = "Output Options",
+         "Format option category should be 'Output Options'");
+
+      --  Verify same-category options share the same category string
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Conn_Opt)) = To_Latin_1 (Arg.Get_Category (Port_Opt)),
+         "Options in same category should have equal category strings");
+   end Test_Help_Option_Categories;
+
+   --  @relation(FUNC-HELP-009)
+   procedure Test_Help_Uncategorized_Options_Default_Header (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Create a mix of categorized and uncategorized options
+      Categorized_Opt   : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("host"),
+           Short_Name  => 'H',
+           Description => To_String_Type ("Server host"));
+      Uncategorized_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("verbose"),
+           Short_Name  => 'v',
+           Description => To_String_Type ("Enable verbose output"));
+      Uncategorized_Flg : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name   => To_String_Type ("debug"),
+           Short_Name  => 'd',
+           Description => To_String_Type ("Enable debug mode"));
+   begin
+      --  Assign category to one option via Set_Category
+      Arg.Set_Category (Categorized_Opt.all, To_String_Type ("Connection Options"));
+
+      --  Categorized option should have a category
+      Assert (Arg.Has_Category (Categorized_Opt), "Categorized option should have a category");
+
+      --  Uncategorized options should not have a category
+      Assert
+        (not Arg.Has_Category (Uncategorized_Opt),
+         "Uncategorized option should not have a category");
+      Assert
+        (not Arg.Has_Category (Arg.To_Argument_Access (Uncategorized_Flg)),
+         "Uncategorized flag should not have a category");
+
+      --  Uncategorized options should return empty category
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "",
+         "Uncategorized option category should be empty");
+
+      --  Verify Set_Category can change category
+      Arg.Set_Category (Uncategorized_Opt.all, To_String_Type ("New Category"));
+      Assert
+        (Arg.Has_Category (Uncategorized_Opt),
+         "Option should have category after Set_Category");
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "New Category",
+         "Category should be 'New Category' after Set_Category");
+   end Test_Help_Uncategorized_Options_Default_Header;
+
+   --  @relation(FUNC-HELP-009)
+   procedure Test_Help_Category_Reassignment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Opt_1 : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("host"),
+           Short_Name  => 'H',
+           Description => To_String_Type ("Server host"));
+   begin
+      --  Initially no category
+      Assert (not Arg.Has_Category (Opt_1), "Option should start without category");
+
+      --  Assign a category
+      Arg.Set_Category (Opt_1.all, To_String_Type ("Network"));
+      Assert (Arg.Has_Category (Opt_1), "Option should have category after assignment");
+      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Network", "Category should be 'Network'");
+
+      --  Reassign to a different category
+      Arg.Set_Category (Opt_1.all, To_String_Type ("Connection"));
+      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Connection",
+         "Category should be 'Connection' after reassignment");
+
+      --  Clear category by setting empty string
+      Arg.Set_Category (Opt_1.all, Empty_String);
+      Assert (not Arg.Has_Category (Opt_1),
+         "Option should have no category after clearing with empty string");
+      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "",
+         "Cleared category should return empty string");
+   end Test_Help_Category_Reassignment;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Default Value Display in Help (FUNC-VAL-007) @relation(FUNC-VAL-007)
+   ---------------------------------------------------------------------------
+   type Default_Value_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Default_Value_Help_Test_Case);
+
+   procedure Test_Default_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Default Value Display in Help (FUNC-VAL-007)"); --  @relation(FUNC-VAL-007)
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Default_Value_Help_Test_Case) is
+   begin
+      Register_Routine
+        (T, Test_Default_Value_In_Help'Access,
+         "Flag default value appears in formatted help"); --  @relation(FUNC-VAL-007)
+   end Register_Tests;
+
+   --  @relation(FUNC-VAL-007)
+   procedure Test_Default_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Flag with default True and visible default
+      Flag_With_Default : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name          => To_String_Type ("color"),
+           Short_Name         => 'c',
+           Description        => To_String_Type ("Enable colors"),
+           Default_Value      => True,
+           No_Negation        => True,
+           Hide_Default_Value => False);
+      Formatted         : constant String := Format_Flag (Flag_With_Default);
+   begin
+      --  The default value string should be available
+      Assert
+        (To_Latin_1 (Arg.Get_Default_Value_As_String (Flag_With_Default)) /= "",
+         "Default value as string should not be empty for flag with default True");
+
+      --  The formatted help should contain the option name and default value
+      Assert (Contains (Formatted, "color"), "Formatted flag should contain option name");
+      Assert (Contains (Formatted, "default"), "Formatted flag should show default indicator");
+   end Test_Default_Value_In_Help;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -798,6 +1014,8 @@ package body Aclida_Help_Tests is
       Result.Add_Test (new Subcommand_Help_Test_Case);
       Result.Add_Test (new Polymorphic_Format_Test_Case);
       Result.Add_Test (new Allowed_Deprecation_Test_Case);
+      Result.Add_Test (new Category_Test_Case);
+      Result.Add_Test (new Default_Value_Help_Test_Case);
       return Result;
    end Suite;
 

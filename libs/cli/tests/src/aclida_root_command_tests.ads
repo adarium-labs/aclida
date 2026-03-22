@@ -19,10 +19,10 @@
 --    - Error handling
 --
 --  Requirements Verification:
---    @relation(FUNC-CMD-010) @relation(FUNC-CMD-012)
---    @relation(FUNC-CMD-013) @relation(FUNC-CMD-014)
---    @relation(FUNC-CMD-015) @relation(FUNC-HELP-010)
---    @relation(FUNC-HELP-011)
+--    @relation(FUNC-CMD-010) @relation(FUNC-CMD-011)
+--    @relation(FUNC-CMD-012) @relation(FUNC-CMD-013)
+--    @relation(FUNC-CMD-014) @relation(FUNC-CMD-015)
+--    @relation(FUNC-HELP-010) @relation(FUNC-HELP-011)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
@@ -176,7 +176,7 @@ package Aclida_Root_Command_Tests is
    --  Test Cases - Handler Registration
    ---------------------------------------------------------------------------
 
-   --  Test setting handler on root command
+   --  Test setting handler on root command @relation(FUNC-CMD-011)
    procedure Test_Set_Root_Handler (T : in out Root_Command_Test);
 
    --  Test setting handler on subcommand
@@ -186,14 +186,14 @@ package Aclida_Root_Command_Tests is
    --  Test Cases - Exit Codes
    ---------------------------------------------------------------------------
 
-   --  Test exit code constants
+   --  Test exit code constants @relation(FUNC-CMD-011)
    procedure Test_Exit_Code_Constants (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Built-in Subcommands and Deferred Flags
    ---------------------------------------------------------------------------
 
-   --  Test that built-in subcommands are NOT added until Run() time
+   --  Test that built-in subcommands are NOT added until Run() time @relation(FUNC-CMD-011)
    procedure Test_Builtin_Subcommands_Deferred (T : in out Root_Command_Test);
 
    --  Test that help text includes help/version flags
@@ -264,6 +264,28 @@ package Aclida_Root_Command_Tests is
 
    --  Test empty epilogue adds nothing to help output
    procedure Test_Empty_Epilogue_No_Output (T : in out Root_Command_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Run() Entry Point (FUNC-CMD-011)
+   ---------------------------------------------------------------------------
+   --
+   --  Note: Run() itself cannot be directly unit tested because it reads from
+   --  Ada.Command_Line which cannot be mocked in Ada. The following tests
+   --  verify the sub-components that Run() orchestrates (creation, handler
+   --  registration, exit codes, built-in flags, subcommand management).
+   --  The existing tests above already cover these lifecycle pieces:
+   --    - Test_New_Root_Command (creation)
+   --    - Test_Set_Root_Handler / Test_Set_Subcommand_Handler (handler reg.)
+   --    - Test_Exit_Code_Constants (exit codes)
+   --    - Test_Builtin_Help_Flag / Test_Builtin_Version_Flag (built-in flags)
+   --    - Test_Builtin_Subcommands_Deferred (deferred setup at Run() time)
+   --
+   --  The test below verifies that a root command created with a handler
+   --  can be fully configured and is ready for Run() dispatch.
+   --  @relation(FUNC-CMD-011)
+
+   --  Test that a root command with handler is ready for Run() lifecycle
+   procedure Test_Run_Lifecycle_Ready (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite
