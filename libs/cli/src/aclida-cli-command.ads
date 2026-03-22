@@ -75,7 +75,7 @@ is
    Max_Path_Depth : constant := 16;
 
    ---------------------------------------------------------------------------
-   --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007)
+   --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
 
    --  Command execution mode determines how arguments are resolved.
@@ -176,14 +176,14 @@ is
        and then Is_Root_Command (Make_Root_Command'Result)
        and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
 
-   --  Create a direct mode command (FUNC-CMD-006)
+   --  Create a direct mode command (FUNC-CMD-006) @relation(FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
    function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
        Get_Name (Make_Direct_Command'Result) = To_Latin_1 (Name) and then Is_Direct_Mode (Make_Direct_Command'Result);
 
-   --  Create a hybrid mode command (FUNC-CMD-007)
+   --  Create a hybrid mode command (FUNC-CMD-007) @relation(FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
    function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with

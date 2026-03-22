@@ -211,7 +211,7 @@ package body Aclida.CLI.Commands.Root_Command is
    Current_Root : Root_Command_Access := null;
 
    ---------------------------------------------------------------------------
-   --  Module-Level State for Relationship Validation (FUNC-VAL-003)
+   --  Module-Level State for Relationship Validation (FUNC-VAL-003) @relation(FUNC-VAL-003)
    ---------------------------------------------------------------------------
 
    --  Current context being validated (set during Run, used by callbacks)
@@ -565,7 +565,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Set_Category (Command, Category);
       Cmd.Update_Command (Root.Registry, Command_Id, Command);
 
-      --  Store description if provided (FUNC-HELP-012)
+      --  Store description if provided (FUNC-HELP-012) @relation(FUNC-HELP-012)
       if String_Types.Length (Description) > 0 then
          Set_Command_Category_Description (Root, Category, Description);
       end if;
@@ -1173,7 +1173,7 @@ package body Aclida.CLI.Commands.Root_Command is
             for Cat_Idx in 1 .. Opt_Category_Count loop
                Append (Result, LF);
 
-               --  Render category header with optional description (FUNC-HELP-012)
+               --  Render category header with optional description (FUNC-HELP-012) @relation(FUNC-HELP-012)
                declare
                   Cat_Name_Str : constant String := To_String (Opt_Categories (Cat_Idx).Name);
                   Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
@@ -1360,7 +1360,7 @@ package body Aclida.CLI.Commands.Root_Command is
             for Cat_Idx in 1 .. Category_Count loop
                Append (Result, LF);
 
-               --  Render category header with optional description (FUNC-HELP-012)
+               --  Render category header with optional description (FUNC-HELP-012) @relation(FUNC-HELP-012)
                declare
                   Cat_Name_Str : constant String := To_String (Categories (Cat_Idx).Name);
                   Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
@@ -1713,7 +1713,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Step 6.5: Check for potential unknown command at root
                   --  If resolution succeeded to root but there are remaining args
                   --  that look like command names (not options), suggest corrections.
-                  --  Skip this check in Direct Mode (FUNC-CMD-006) where all args
+                  --  Skip this check in Direct Mode (FUNC-CMD-006) @relation(FUNC-CMD-006) where all args
                   --  are treated as positional arguments, not subcommands.
                   declare
                      Resolved_Id        : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
@@ -1994,7 +1994,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
                      end loop;
 
-                     --  Step 7.7: Validate option relationships (FUNC-VAL-003)
+                     --  Step 7.7: Validate option relationships (FUNC-VAL-003) @relation(FUNC-VAL-003)
                      --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
                      --  Validate typed constraint rules
                      if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then

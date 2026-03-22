@@ -88,7 +88,7 @@ is
    Default_Option_Width : constant := 24;
 
    ---------------------------------------------------------------------------
-   --  Help Format Enumeration (FUNC-HELP-002)
+   --  Help Format Enumeration (FUNC-HELP-002) @relation(FUNC-HELP-002)
    ---------------------------------------------------------------------------
 
    type Help_Format is
@@ -135,7 +135,7 @@ is
    is (Natural (Section_Vectors.Length (Sections)));
 
    ---------------------------------------------------------------------------
-   --  Example Entry Type (FUNC-HELP-003)
+   --  Example Entry Type (FUNC-HELP-003) @relation(FUNC-HELP-003)
    ---------------------------------------------------------------------------
 
    --  Usage example for a command
@@ -164,7 +164,7 @@ is
        and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
 
    ---------------------------------------------------------------------------
-   --  Help Template Type (FUNC-HELP-004)
+   --  Help Template Type (FUNC-HELP-004) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
    --  Section order array
@@ -286,7 +286,7 @@ is
    procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
 
    ---------------------------------------------------------------------------
-   --  Help Generation (FUNC-HELP-001)
+   --  Help Generation (FUNC-HELP-001) @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
    --  Generate help for a command using default configuration
@@ -331,7 +331,7 @@ is
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
-   --  Polymorphic Argument Formatting (FUNC-HELP-005)
+   --  Polymorphic Argument Formatting (FUNC-HELP-005) @relation(FUNC-HELP-005)
    ---------------------------------------------------------------------------
 
    --  Returns human-readable arity description.

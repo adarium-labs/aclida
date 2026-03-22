@@ -31,7 +31,7 @@
 --    - FUNC-CMD-013: Built-in help subcommand @relation(FUNC-CMD-013)
 --    - FUNC-CMD-014: Built-in version subcommand @relation(FUNC-CMD-014)
 --    - FUNC-CMD-015: Deferred help/version flag conflict resolution @relation(FUNC-CMD-015)
---    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016) @relation(FUNC-CMD-003)
+--    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016) @relation(FUNC-CMD-003) @relation(FUNC-CMD-016)
 --    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
 --    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
@@ -122,17 +122,17 @@ package Aclida.CLI.Commands.Root_Command is
    --  Multi-line descriptions are supported and line breaks are preserved.
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
 
-   --  Set the execution mode for the root command (FUNC-CMD-006, FUNC-CMD-007).
+   --  Set the execution mode for the root command (FUNC-CMD-006, FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    --  This determines how arguments are resolved.
    --  See Command_Mode for details.
    procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
 
-   --  Set direct mode for the root command (FUNC-CMD-006).
+   --  Set direct mode for the root command (FUNC-CMD-006). @relation(FUNC-CMD-006)
    --  In direct mode, all positional arguments are treated as command arguments,
    --  not as potential subcommands. Use for simple commands like: ls dir1 dir2
    procedure Set_Direct_Mode (Root : Root_Command_Access);
 
-   --  Set hybrid mode for the root command (FUNC-CMD-007).
+   --  Set hybrid mode for the root command (FUNC-CMD-007). @relation(FUNC-CMD-007)
    --  In hybrid mode, subcommands are checked first, but if no match is found,
    --  the argument is treated as a positional argument.
    --  Supports both: git status (subcommand) and git ./path (argument)
@@ -176,7 +176,7 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
 
    ---------------------------------------------------------------------------
-   --  Option Relationship Constraints (FUNC-VAL-003)
+   --  Option Relationship Constraints (FUNC-VAL-003) @relation(FUNC-VAL-003)
    ---------------------------------------------------------------------------
    --
    --  CONSTRAINT SYSTEM OVERVIEW:
@@ -369,7 +369,7 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Category (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return String_Type;
 
    ---------------------------------------------------------------------------
-   --  Category Descriptions (FUNC-HELP-012)
+   --  Category Descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
    ---------------------------------------------------------------------------
 
    --  Set the description for a command category.
@@ -581,7 +581,7 @@ private
      SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
-   --  Category Description Maps (FUNC-HELP-012)
+   --  Category Description Maps (FUNC-HELP-012) @relation(FUNC-HELP-012)
    ---------------------------------------------------------------------------
 
    Default_Category_Map_Capacity : constant := 32;
@@ -630,7 +630,7 @@ private
       --  Epilogue text displayed at bottom of help output
       Epilogue : String_Type := Empty_String;
 
-      --  Category descriptions (FUNC-HELP-012)
+      --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
       Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
    end record;

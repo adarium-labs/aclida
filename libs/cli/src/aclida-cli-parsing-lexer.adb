@@ -281,6 +281,7 @@ is
 
    ---------------------------------------------------------------------------
    --  Process_Short_Options Implementation
+   --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
@@ -326,6 +327,7 @@ is
 
    ---------------------------------------------------------------------------
    --  Process_Short_Options_With_Defs Implementation
+   --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options_With_Defs
@@ -461,7 +463,7 @@ is
       if Is_Delimiter_String (Arg) then
          Tok.Append (Result_Tokens, Tok.Make_Delimiter);
          Context.State := State_After_Delimiter;
-      elsif Is_Variadic_Sep_String (Arg) then
+      elsif Is_Variadic_Sep_String (Arg) then  --  @relation(FUNC-PARSE-020)
          Tok.Append (Result_Tokens, Tok.Make_Variadic_Sep);
       elsif Is_Stdio_String (Arg) then
          Tok.Append (Result_Tokens, Tok.Make_Stdio);

@@ -13,7 +13,7 @@
 --  edit distance. When a user enters an unknown command or option, this
 --  module finds close matches from the valid set and suggests corrections.
 --
---  Per FUNC-VAL-004, suggestions are returned for matches with Levenshtein
+--  Per FUNC-VAL-004, suggestions are returned for matches with Levenshtein @relation(FUNC-VAL-004)
 --  distance <= 3, with up to 3 closest matches returned.
 --
 --  Requirements Coverage:

@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Test_Category_Descriptions - Tests for FUNC-HELP-012 Category Descriptions
+--  Test_Category_Descriptions - Tests for FUNC-HELP-012 Category Descriptions @relation(FUNC-HELP-012)
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0

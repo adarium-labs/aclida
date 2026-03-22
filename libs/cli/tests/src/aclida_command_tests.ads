@@ -147,7 +147,7 @@ package Aclida_Command_Tests is
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007)
+   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
 
    --  Test default command mode is Normal
@@ -169,7 +169,7 @@ package Aclida_Command_Tests is
    procedure Test_Set_Hybrid_Mode (T : in out Command_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006)
+   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006) @relation(FUNC-CMD-006)
    ---------------------------------------------------------------------------
 
    --  Test direct mode skips subcommand resolution
@@ -182,7 +182,7 @@ package Aclida_Command_Tests is
    procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007)
+   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
 
    --  Test hybrid mode matches subcommand first
@@ -195,7 +195,7 @@ package Aclida_Command_Tests is
    procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Conflict Resolution (FUNC-PARSE-006)
+   --  Test Cases - Conflict Resolution (FUNC-PARSE-006) @relation(FUNC-PARSE-006)
    ---------------------------------------------------------------------------
 
    --  Test subcommand wins over positional argument

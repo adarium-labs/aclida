@@ -210,7 +210,7 @@ package Aclida.CLI.Errors is
       return CLI_Error_Array;
 
    ---------------------------------------------------------------------------
-   --  Custom Message Support (FUNC-VAL-005)
+   --  Custom Message Support (FUNC-VAL-005) @relation(FUNC-VAL-005)
    ---------------------------------------------------------------------------
 
    --  Set custom message on an error (overrides default formatting)

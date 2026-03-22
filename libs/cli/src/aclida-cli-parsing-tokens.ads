@@ -55,7 +55,7 @@ is
       Option_Value,   --  Value for an option: "file.txt" in "--output=file.txt"
       Flag,           --  Boolean flag (set if present, typically long form)
       Delimiter,      --  The "--" separator (all following are positional)
-      Variadic_Sep,   --  The "++" separator (terminates variadic argument values)
+      Variadic_Sep,   --  The "++" separator (terminates variadic argument values) @relation(FUNC-PARSE-020)
       Stdio,          --  Single "-" indicating stdin/stdout
       End_Of_Input);  --  Sentinel token marking sequence end
 

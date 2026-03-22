@@ -531,7 +531,7 @@ package body Aclida_Help_Tests is
    end Test_Subcommand_Options;
 
    ---------------------------------------------------------------------------
-   --  Test Case: Polymorphic Argument Formatting (FUNC-HELP-005)
+   --  Test Case: Polymorphic Argument Formatting (FUNC-HELP-005) @relation(FUNC-HELP-005)
    ---------------------------------------------------------------------------
    type Polymorphic_Format_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -553,7 +553,7 @@ package body Aclida_Help_Tests is
    function Name (T : Polymorphic_Format_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Polymorphic Argument Formatting Tests (FUNC-HELP-005)");
+      return AUnit.Format ("Polymorphic Argument Formatting Tests (FUNC-HELP-005)"); --  @relation(FUNC-HELP-005)
    end Name;
 
    overriding
@@ -669,7 +669,7 @@ package body Aclida_Help_Tests is
    end Test_Format_Flag_With_Default;
 
    ---------------------------------------------------------------------------
-   --  Test Case: Allowed Values and Deprecation Display (FUNC-HELP-006)
+   --  Test Case: Allowed Values and Deprecation Display (FUNC-HELP-006) @relation(FUNC-HELP-006)
    ---------------------------------------------------------------------------
    type Allowed_Deprecation_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -688,7 +688,7 @@ package body Aclida_Help_Tests is
    function Name (T : Allowed_Deprecation_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Allowed Values and Deprecation Display (FUNC-HELP-006)");
+      return AUnit.Format ("Allowed Values and Deprecation Display (FUNC-HELP-006)"); --  @relation(FUNC-HELP-006)
    end Name;
 
    overriding

@@ -366,7 +366,7 @@ is
          end;
       end if;
 
-      --  Check if current command is in direct mode (FUNC-CMD-006)
+      --  Check if current command is in direct mode (FUNC-CMD-006) @relation(FUNC-CMD-006)
       --  Direct mode: skip all subcommand resolution, treat args as positional
       Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
       if Current_Cmd.Mode = Mode_Direct then
@@ -445,7 +445,7 @@ is
             end;
          end if;
 
-         --  Check if current command is in direct mode (FUNC-CMD-006)
+         --  Check if current command is in direct mode (FUNC-CMD-006) @relation(FUNC-CMD-006)
          Current_Cmd := Get_Command (Registry, Command_Id (Current_Id));
          if Current_Cmd.Mode = Mode_Direct then
             return Resolution_Success_Result (Path, Start_Index);

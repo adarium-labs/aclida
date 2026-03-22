@@ -32,10 +32,10 @@
 --    - Hooks/Middleware: execution order, chaining
 --
 --  Requirements Coverage:
---    - FUNC-CMD-001 through FUNC-CMD-009
---    - FUNC-PARSE-001 through FUNC-PARSE-006
---    - FUNC-VAL-001 through FUNC-VAL-005
---    - FUNC-HELP-001 through FUNC-HELP-004
+--    - FUNC-CMD-001 through FUNC-CMD-009 @relation(FUNC-CMD-001) @relation(FUNC-CMD-009)
+--    - FUNC-PARSE-001 through FUNC-PARSE-006 @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-006)
+--    - FUNC-VAL-001 through FUNC-VAL-005 @relation(FUNC-VAL-001) @relation(FUNC-VAL-005)
+--    - FUNC-HELP-001 through FUNC-HELP-004 @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
 
 --  Requirements Verification:
 --    @relation(FUNC-CMD-001)

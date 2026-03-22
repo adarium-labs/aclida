@@ -569,7 +569,7 @@ package body Aclida_Command_Tests is
    end Test_Circular_Dependency_Detection;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007)
+   --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
 
    procedure Test_Default_Mode_Is_Normal (T : in out Command_Test) is
@@ -642,7 +642,7 @@ package body Aclida_Command_Tests is
    end Test_Set_Hybrid_Mode;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006)
+   --  Test Cases - Direct Mode Resolution (FUNC-CMD-006) @relation(FUNC-CMD-006)
    ---------------------------------------------------------------------------
 
    procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
@@ -734,7 +734,7 @@ package body Aclida_Command_Tests is
    end Test_Direct_Mode_In_Nested_Command;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007)
+   --  Test Cases - Hybrid Mode Resolution (FUNC-CMD-007) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
 
    procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test) is
@@ -829,7 +829,7 @@ package body Aclida_Command_Tests is
    end Test_Hybrid_Mode_Mixed_Resolution;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Conflict Resolution (FUNC-PARSE-006)
+   --  Test Cases - Conflict Resolution (FUNC-PARSE-006) @relation(FUNC-PARSE-006)
    ---------------------------------------------------------------------------
 
    procedure Test_Subcommand_Priority (T : in out Command_Test) is

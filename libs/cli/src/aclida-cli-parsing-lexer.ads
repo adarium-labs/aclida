@@ -118,6 +118,7 @@ is
    function Is_Delimiter_String (S : String_Type) return Boolean
    is (Length (S) = 2 and then Element (S, 1) = '-' and then Element (S, 2) = '-');
 
+   --  @relation(FUNC-PARSE-020)
    function Is_Variadic_Sep_String (S : String_Type) return Boolean
    is (Length (S) = 2 and then Element (S, 1) = '+' and then Element (S, 2) = '+');
 
@@ -129,6 +130,7 @@ is
    function Is_Option_Char (C : Character_Type) return Boolean
    is (C in 'a' .. 'z' or else C in 'A' .. 'Z' or else C in '0' .. '9' or else C = '-' or else C = '_');
 
+   --  @relation(FUNC-PARSE-019)
    function Is_Valid_Short_Option_Char (C : Character_Type) return Boolean
    is (C in '!' .. '~' and then C /= '-' and then C /= ':' and then C /= ';');
 

@@ -16,13 +16,13 @@
 --    - Attach_Handler to associate handler with command
 --    - Execute_Command to run handler with fully populated context
 --
---  **Lifecycle Hooks** (FUNC-CMD-004):
+--  **Lifecycle Hooks** (FUNC-CMD-004): @relation(FUNC-CMD-004)
 --    - Pre_Run_Hook: validation, logging, setup before handler
 --    - Post_Run_Hook: cleanup, telemetry, finalization after handler
 --    - Hook chaining: multiple hooks per command execute in order
 --    - Execution order: pre-hooks -> handler -> post-hooks
 --
---  **Middleware** (FUNC-CMD-005):
+--  **Middleware** (FUNC-CMD-005): @relation(FUNC-CMD-005)
 --    - Middleware_Procedure type for execution interception
 --    - Global middleware (all commands) or per-command middleware
 --    - Next callback pattern for middleware chaining
