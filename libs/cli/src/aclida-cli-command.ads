@@ -153,6 +153,11 @@ is
       --  Deprecation state
       Deprecated     : Boolean;  --  True if this command is deprecated
       Deprecated_Msg : String_Type;  --  Message explaining deprecation
+
+      --  Unknown parameter handling mode @relation(FUNC-PARSE-007)
+      Unknown_Mode          : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
+      --  True if Unknown_Mode was explicitly set on this command @relation(FUNC-PARSE-007)
+      Unknown_Mode_Override : Boolean := False;
    end record;
 
    ---------------------------------------------------------------------------

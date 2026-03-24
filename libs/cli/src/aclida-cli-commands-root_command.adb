@@ -2064,4 +2064,32 @@ package body Aclida.CLI.Commands.Root_Command is
          return Exit_Internal;
    end Run;
 
+   ---------------------------------------------------------------------------
+   --  Unknown Parameter Mode (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Unknown_Parameter_Mode
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode) is
+   begin
+      Root.Unknown_Mode := Mode;
+   end Set_Unknown_Parameter_Mode;
+
+   function Get_Unknown_Parameter_Mode
+     (Root : Root_Command_Access) return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode is
+   begin
+      return Root.Unknown_Mode;
+   end Get_Unknown_Parameter_Mode;
+
+   procedure Set_Unknown_Parameter_Mode
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Mode       : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      Target_Cmd.Unknown_Mode := Mode;
+      Target_Cmd.Unknown_Mode_Override := True;
+      Cmd.Update_Command (Root.Registry, Command_Id, Target_Cmd);
+   end Set_Unknown_Parameter_Mode;
+
 end Aclida.CLI.Commands.Root_Command;

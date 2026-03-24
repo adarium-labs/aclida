@@ -47,6 +47,39 @@ is
    use type Ada.Containers.Count_Type;
 
    ---------------------------------------------------------------------------
+   --  Unknown Parameter Types (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   --  A single unknown parameter captured in Collector mode.
+   --  @relation(FUNC-PARSE-007)
+   type Unknown_Parameter is record
+      Name     : String_Type;   --  Option name (without leading dashes)
+      Value    : String_Type;   --  Associated value (Empty_String if flag)
+      Is_Long  : Boolean;       --  True if --long-form, False if -x short
+      Position : Natural;       --  Token index where it appeared
+   end record;
+
+   --  Maximum number of unknown parameters in Collector mode
+   --  @relation(FUNC-PARSE-007)
+   MAX_UNKNOWN_PARAMETERS : constant := 64;
+
+   --  Equality for unknown parameter records
+   --  @relation(FUNC-PARSE-007)
+   function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean;
+
+   --  Bounded vector of unknown parameters
+   --  @relation(FUNC-PARSE-007)
+   package Unknown_Parameter_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Unknown_Parameter,
+        "="          => Unknown_Params_Equal);
+
+   --  Subtype for unknown parameter vector
+   --  @relation(FUNC-PARSE-007)
+   subtype Unknown_Parameter_Vector is Unknown_Parameter_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
    --  AST Node Kind Enumeration
    ---------------------------------------------------------------------------
 
@@ -227,6 +260,8 @@ is
       Has_Delimiter    : Boolean;                  --  True if -- was present
       Has_Variadic_Sep : Boolean;                  --  True if ++ was present
       Has_Stdio        : Boolean;                  --  True if - was present
+      --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
+      Unknown_Params   : Unknown_Parameter_Vector (MAX_UNKNOWN_PARAMETERS);
    end record;
 
    --  Create an empty parse tree
@@ -260,6 +295,31 @@ is
    --  Mark variadic separator presence
    procedure Mark_Variadic_Sep (Tree : in out Parse_Tree)
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Variadic_Sep;
+
+   --  Add an unknown parameter to the parse tree (Collector mode).
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Tree The parse tree to add to
+   --  @param Param The unknown parameter to add
+   procedure Add_Unknown (Tree : in out Parse_Tree; Param : Unknown_Parameter)
+   with Pre => Natural (Unknown_Parameter_Vectors.Length (Tree.Unknown_Params)) < MAX_UNKNOWN_PARAMETERS;
+
+   --  Get the number of unknown parameters collected.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Tree The parse tree
+   --  @return Number of unknown parameters
+   function Unknown_Count (Tree : Parse_Tree) return Natural
+   is (Natural (Unknown_Parameter_Vectors.Length (Tree.Unknown_Params)));
+
+   --  Get an unknown parameter by index (1-based).
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Tree The parse tree
+   --  @param Index The 1-based index
+   --  @return The unknown parameter record
+   function Get_Unknown (Tree : Parse_Tree; Index : Positive) return Unknown_Parameter
+   with Pre => Index <= Unknown_Count (Tree);
 
    ---------------------------------------------------------------------------
    --  Parse Tree Query Operations

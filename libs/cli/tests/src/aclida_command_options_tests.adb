@@ -641,8 +641,7 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option :=
         Opt.Make_Flag
-          ('g', To_String_Type ("global-flag"), To_String_Type ("A global flag"),
-           Scope => Opt.Scope_Global);
+          ('g', To_String_Type ("global-flag"), To_String_Type ("A global flag"), Scope => Opt.Scope_Global);
    begin
       Assert (Opt.Is_Global (Flag), "Flag with Scope_Global should be global");
       Assert (Flag.Scope = Opt.Scope_Global, "Scope field should be Scope_Global");
@@ -653,7 +652,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Local_Flag (T : in out Options_Test) is
       pragma Unreferenced (T);
-      Flag_Default : constant Opt.Extended_Option :=
+      Flag_Default  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('l', To_String_Type ("local-flag"), To_String_Type ("A local flag"));
       Flag_Explicit : constant Opt.Extended_Option :=
         Opt.Make_Flag ('e', To_String_Type ("explicit"), To_String_Type ("Explicit local"), Scope => Opt.Scope_Local);
@@ -674,22 +673,15 @@ package body Aclida_Command_Options_Tests is
    begin
       --  Add a mix of local and global options
       Opt.Extended_Option_Vectors.Append
-        (Opts,
-         Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Scope => Opt.Scope_Local));
+        (Opts, Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Scope => Opt.Scope_Local));
       Opt.Extended_Option_Vectors.Append
-        (Opts,
-         Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Global));
+        (Opts, Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Global));
       Opt.Extended_Option_Vectors.Append
-        (Opts,
-         Opt.Make_Option
-           ('o', To_String_Type ("output"), To_String_Type ("Output"), Scope => Opt.Scope_Local));
+        (Opts, Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output"), Scope => Opt.Scope_Local));
       Opt.Extended_Option_Vectors.Append
-        (Opts,
-         Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet"), Scope => Opt.Scope_Global));
+        (Opts, Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet"), Scope => Opt.Scope_Global));
       Opt.Extended_Option_Vectors.Append
-        (Opts,
-         Opt.Make_Option
-           ('c', To_String_Type ("config"), To_String_Type ("Config"), Scope => Opt.Scope_Global));
+        (Opts, Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config"), Scope => Opt.Scope_Global));
 
       Globals := Opt.Get_Global_Options (Opts);
 
@@ -699,8 +691,7 @@ package body Aclida_Command_Options_Tests is
       --  Verify all returned options are global
       for I in 1 .. Opt.Option_Count (Globals) loop
          Assert
-           (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Globals, I)),
-            "All returned options should be global");
+           (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Globals, I)), "All returned options should be global");
       end loop;
    end Test_Get_Global_Options_Mixed;
 
@@ -708,8 +699,11 @@ package body Aclida_Command_Options_Tests is
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
-          ('c', To_String_Type ("config"), To_String_Type ("Config file"),
-           Default => To_String_Type ("app.conf"), Scope => Opt.Scope_Global);
+          ('c',
+           To_String_Type ("config"),
+           To_String_Type ("Config file"),
+           Default => To_String_Type ("app.conf"),
+           Scope   => Opt.Scope_Global);
    begin
       Assert (Opt.Is_Global (O), "Option with Scope_Global should be global");
       Assert (O.Scope = Opt.Scope_Global, "Scope field should be Scope_Global");
@@ -747,8 +741,7 @@ package body Aclida_Command_Options_Tests is
 
       --  Subcommand has its own local option
       Opt.Extended_Option_Vectors.Append
-        (Sub_Opts,
-         Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Local));
+        (Sub_Opts, Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug"), Scope => Opt.Scope_Local));
 
       --  Merge propagated globals into subcommand options (simulating propagation)
       for I in 1 .. Opt.Option_Count (Globals) loop
@@ -761,14 +754,15 @@ package body Aclida_Command_Options_Tests is
       --  Verify the global flag is findable by name in the subcommand
       Idx := Opt.Find_By_Long (Sub_Opts, To_String_Type ("verbose"));
       Assert (Idx > 0, "Global 'verbose' should be findable in subcommand options");
-      Assert (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)),
+      Assert
+        (Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)),
          "Found 'verbose' should still be marked global");
 
       --  Local option should not be global
       Idx := Opt.Find_By_Long (Sub_Opts, To_String_Type ("debug"));
       Assert (Idx > 0, "Local 'debug' should be findable");
-      Assert (not Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)),
-         "Local 'debug' should not be global");
+      Assert
+        (not Opt.Is_Global (Opt.Extended_Option_Vectors.Element (Sub_Opts, Idx)), "Local 'debug' should not be global");
    end Test_Global_Flag_Propagation;
 
    ---------------------------------------------------------------------------

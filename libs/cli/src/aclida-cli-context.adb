@@ -51,14 +51,16 @@ is
    function Create_Context return Execution_Context is
    begin
       return
-        (Command_Id   => Cmd.No_Command,
-         Command_Name => Empty_String,
-         Command_Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Arguments    => Argument_Vectors.Empty_Vector (Max_Arguments),
-         Options      => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
-         Typed_Args   => (Count => 0, Refs => [others => <>]),
-         State        => (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
-         Metadata     => Metadata_Vectors.Empty_Vector (Max_Metadata));
+        (Command_Id     => Cmd.No_Command,
+         Command_Name   => Empty_String,
+         Command_Path   => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+         Arguments      => Argument_Vectors.Empty_Vector (Max_Arguments),
+         Options        => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
+         Unknown_Params => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
+         Typed_Args     => (Count => 0, Refs => [others => <>]),
+         State          =>
+           (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
+         Metadata       => Metadata_Vectors.Empty_Vector (Max_Metadata));
    end Create_Context;
 
    function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context is
@@ -358,5 +360,19 @@ is
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;
+
+   ---------------------------------------------------------------------------
+   --  Unknown Parameter Access (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   function Get_Unknown_Parameter (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter is
+   begin
+      return AST.Unknown_Parameter_Vectors.Element (Ctx.Unknown_Params, Index);
+   end Get_Unknown_Parameter;
+
+   procedure Add_Unknown_Parameter (Ctx : in out Execution_Context; Param : AST.Unknown_Parameter) is
+   begin
+      AST.Unknown_Parameter_Vectors.Append (Ctx.Unknown_Params, Param);
+   end Add_Unknown_Parameter;
 
 end Aclida.CLI.Context;

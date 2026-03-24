@@ -51,18 +51,20 @@ is
    function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
    begin
       return
-        (Name             => Name,
-         Description      => Description,
-         Long_Description => Empty_String,
-         Aliases          => Alias_Vectors.Empty_Vector (Max_Aliases),
-         Category         => Empty_String,
-         Parent_Id        => No_Command,
-         Subcommands      => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
-         Options          => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
-         Is_Root          => False,
-         Mode             => Mode_Normal,
-         Deprecated       => False,
-         Deprecated_Msg   => Empty_String);
+        (Name                  => Name,
+         Description           => Description,
+         Long_Description      => Empty_String,
+         Aliases               => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Category              => Empty_String,
+         Parent_Id             => No_Command,
+         Subcommands           => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
+         Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Is_Root               => False,
+         Mode                  => Mode_Normal,
+         Deprecated            => False,
+         Deprecated_Msg        => Empty_String,
+         Unknown_Mode          => Par.Mode_Strict,
+         Unknown_Mode_Override => False);
    end Make_Command;
 
    function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is

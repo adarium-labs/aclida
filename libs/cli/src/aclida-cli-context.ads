@@ -35,6 +35,8 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Parser;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Context
@@ -47,6 +49,8 @@ is
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Args renames Aclida.CLI.Arguments;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package AST renames Aclida.CLI.Parsing.AST;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -159,6 +163,9 @@ is
 
       --  Typed argument references (for type-safe handler access)
       Typed_Args : Typed_Args_Storage;
+
+      --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
+      Unknown_Params : AST.Unknown_Parameter_Vector (AST.MAX_UNKNOWN_PARAMETERS);
 
       --  Execution state
       State : Execution_State;
@@ -308,6 +315,44 @@ is
 
    --  Get flag state (False if not found)
    function Get_Flag (Ctx : Execution_Context; Name : String_Type) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Unknown Parameter Access (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   --  Get the number of unknown parameters collected during parsing.
+   --  Returns 0 unless the command uses Collector mode.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Ctx The execution context
+   --  @return Number of unknown parameters
+   function Unknown_Parameter_Count (Ctx : Execution_Context) return Natural
+   is (Natural (AST.Unknown_Parameter_Vectors.Length (Ctx.Unknown_Params)));
+
+   --  Get unknown parameter by index (1-based).
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Ctx The execution context
+   --  @param Index The 1-based index
+   --  @return The unknown parameter record
+   function Get_Unknown_Parameter (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter
+   with Pre => Index <= Unknown_Parameter_Count (Ctx);
+
+   --  Check if any unknown parameters were collected.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Ctx The execution context
+   --  @return True if at least one unknown parameter was collected
+   function Has_Unknown_Parameters (Ctx : Execution_Context) return Boolean
+   is (Unknown_Parameter_Count (Ctx) > 0);
+
+   --  Add an unknown parameter to the context (called by Run during parsing).
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Ctx The execution context
+   --  @param Param The unknown parameter to add
+   procedure Add_Unknown_Parameter (Ctx : in out Execution_Context; Param : AST.Unknown_Parameter)
+   with Pre => Unknown_Parameter_Count (Ctx) < AST.MAX_UNKNOWN_PARAMETERS;
 
    ---------------------------------------------------------------------------
    --  Typed Argument Access

@@ -811,13 +811,16 @@ package body Aclida_Help_Tests is
    procedure Register_Tests (T : in out Category_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Help_Option_Categories'Access,
+        (T,
+         Test_Help_Option_Categories'Access,
          "Options with categories have category set"); --  @relation(FUNC-HELP-009)
       Register_Routine
-        (T, Test_Help_Uncategorized_Options_Default_Header'Access,
+        (T,
+         Test_Help_Uncategorized_Options_Default_Header'Access,
          "Uncategorized options have no category"); --  @relation(FUNC-HELP-009)
       Register_Routine
-        (T, Test_Help_Category_Reassignment'Access,
+        (T,
+         Test_Help_Category_Reassignment'Access,
          "Category can be reassigned or cleared"); --  @relation(FUNC-HELP-009)
    end Register_Tests;
 
@@ -827,19 +830,13 @@ package body Aclida_Help_Tests is
       --  Create options and assign categories via Set_Category
       Conn_Opt : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("host"),
-           Short_Name  => 'H',
-           Description => To_String_Type ("Server host"));
+          (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
       Port_Opt : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("port"),
-           Short_Name  => 'p',
-           Description => To_String_Type ("Server port"));
+          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
       Out_Opt  : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("format"),
-           Short_Name  => 'f',
-           Description => To_String_Type ("Output format"));
+          (Long_Name => To_String_Type ("format"), Short_Name => 'f', Description => To_String_Type ("Output format"));
    begin
       --  Assign categories via Set_Category
       Arg.Set_Category (Conn_Opt.all, To_String_Type ("Connection Options"));
@@ -874,9 +871,7 @@ package body Aclida_Help_Tests is
       --  Create a mix of categorized and uncategorized options
       Categorized_Opt   : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("host"),
-           Short_Name  => 'H',
-           Description => To_String_Type ("Server host"));
+          (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
       Uncategorized_Opt : constant Arg.Argument_Access :=
         Arg.New_Option
           (Long_Name   => To_String_Type ("verbose"),
@@ -895,23 +890,17 @@ package body Aclida_Help_Tests is
       Assert (Arg.Has_Category (Categorized_Opt), "Categorized option should have a category");
 
       --  Uncategorized options should not have a category
-      Assert
-        (not Arg.Has_Category (Uncategorized_Opt),
-         "Uncategorized option should not have a category");
+      Assert (not Arg.Has_Category (Uncategorized_Opt), "Uncategorized option should not have a category");
       Assert
         (not Arg.Has_Category (Arg.To_Argument_Access (Uncategorized_Flg)),
          "Uncategorized flag should not have a category");
 
       --  Uncategorized options should return empty category
-      Assert
-        (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "",
-         "Uncategorized option category should be empty");
+      Assert (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "", "Uncategorized option category should be empty");
 
       --  Verify Set_Category can change category
       Arg.Set_Category (Uncategorized_Opt.all, To_String_Type ("New Category"));
-      Assert
-        (Arg.Has_Category (Uncategorized_Opt),
-         "Option should have category after Set_Category");
+      Assert (Arg.Has_Category (Uncategorized_Opt), "Option should have category after Set_Category");
       Assert
         (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "New Category",
          "Category should be 'New Category' after Set_Category");
@@ -922,9 +911,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Opt_1 : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("host"),
-           Short_Name  => 'H',
-           Description => To_String_Type ("Server host"));
+          (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
    begin
       --  Initially no category
       Assert (not Arg.Has_Category (Opt_1), "Option should start without category");
@@ -936,15 +923,13 @@ package body Aclida_Help_Tests is
 
       --  Reassign to a different category
       Arg.Set_Category (Opt_1.all, To_String_Type ("Connection"));
-      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Connection",
-         "Category should be 'Connection' after reassignment");
+      Assert
+        (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Connection", "Category should be 'Connection' after reassignment");
 
       --  Clear category by setting empty string
       Arg.Set_Category (Opt_1.all, Empty_String);
-      Assert (not Arg.Has_Category (Opt_1),
-         "Option should have no category after clearing with empty string");
-      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "",
-         "Cleared category should return empty string");
+      Assert (not Arg.Has_Category (Opt_1), "Option should have no category after clearing with empty string");
+      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "", "Cleared category should return empty string");
    end Test_Help_Category_Reassignment;
 
    ---------------------------------------------------------------------------
@@ -971,7 +956,8 @@ package body Aclida_Help_Tests is
    procedure Register_Tests (T : in out Default_Value_Help_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Default_Value_In_Help'Access,
+        (T,
+         Test_Default_Value_In_Help'Access,
          "Flag default value appears in formatted help"); --  @relation(FUNC-VAL-007)
    end Register_Tests;
 

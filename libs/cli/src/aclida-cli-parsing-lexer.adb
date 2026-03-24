@@ -463,7 +463,8 @@ is
       if Is_Delimiter_String (Arg) then
          Tok.Append (Result_Tokens, Tok.Make_Delimiter);
          Context.State := State_After_Delimiter;
-      elsif Is_Variadic_Sep_String (Arg) then  --  @relation(FUNC-PARSE-020)
+      elsif Is_Variadic_Sep_String (Arg) then
+         --  @relation(FUNC-PARSE-020)
          Tok.Append (Result_Tokens, Tok.Make_Variadic_Sep);
       elsif Is_Stdio_String (Arg) then
          Tok.Append (Result_Tokens, Tok.Make_Stdio);

@@ -277,7 +277,10 @@ is
    --  Parse_With_Options Implementation
    ---------------------------------------------------------------------------
 
-   function Parse_With_Options (Tokens : Tok.Token_Vector; Options : Option_Vector) return Parse_Result is
+   function Parse_With_Options
+     (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
+      return Parse_Result
+   is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
@@ -382,11 +385,46 @@ is
                      end if;
                   end;
                else
-                  --  Unknown option - report error
-                  Result.Status := Parse_Error;
-                  Result.Error_Message := To_String_Type ("Unknown option: ") & Token_Value;
-                  Result.Error_Position := Natural (Context.Current_Index);
-                  return Result;
+                  --  Unknown option - handle based on mode @relation(FUNC-PARSE-007)
+                  case Mode is
+                     when Mode_Strict =>
+                        --  Error on unknown (default behavior)
+                        Result.Status := Parse_Error;
+                        Result.Error_Message := To_String_Type ("Unknown option: ") & Token_Value;
+                        Result.Error_Position := Natural (Context.Current_Index);
+                        return Result;
+
+                     when Mode_Permissive =>
+                        --  Silently skip the unknown option @relation(FUNC-PARSE-007)
+                        --  If followed by =value (Option_Value token), skip that too
+                        if Next_Is_Value (Tokens, Context.Current_Index) then
+                           Context.Current_Index := Context.Current_Index + 1;
+                        end if;
+
+                     when Mode_Collector =>
+                        --  Collect the unknown parameter for later retrieval @relation(FUNC-PARSE-007)
+                        declare
+                           Collected : AST.Unknown_Parameter;
+                        begin
+                           Collected.Name := Token_Value;
+                           Collected.Is_Long := Current_Token.Kind = Tok.Long_Option;
+                           Collected.Position := Natural (Context.Current_Index);
+
+                           --  Capture =value if present (Option_Value token from lexer split)
+                           if Next_Is_Value (Tokens, Context.Current_Index) then
+                              declare
+                                 Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
+                              begin
+                                 Collected.Value := Value_Token.Value;
+                              end;
+                              Context.Current_Index := Context.Current_Index + 1;
+                           else
+                              Collected.Value := Empty_String;
+                           end if;
+
+                           AST.Add_Unknown (Result.Tree, Collected);
+                        end;
+                  end case;
                end if;
 
             else

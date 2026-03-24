@@ -88,7 +88,8 @@ is
          Flag_Count       => 0,
          Has_Delimiter    => False,
          Has_Variadic_Sep => False,
-         Has_Stdio        => False);
+         Has_Stdio        => False,
+         Unknown_Params   => Unknown_Parameter_Vectors.Empty_Vector (MAX_UNKNOWN_PARAMETERS));
    end Empty_Tree;
 
    procedure Add_Option (Tree : in out Parse_Tree; Opt : Parsed_Option) is
@@ -191,5 +192,28 @@ is
       end loop;
       return "";  --  Should not happen with precondition
    end Get_Argument;
+
+   ---------------------------------------------------------------------------
+   --  Unknown Parameter Operations (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean is
+   begin
+      return
+        Left.Name = Right.Name
+        and then Left.Value = Right.Value
+        and then Left.Is_Long = Right.Is_Long
+        and then Left.Position = Right.Position;
+   end Unknown_Params_Equal;
+
+   procedure Add_Unknown (Tree : in out Parse_Tree; Param : Unknown_Parameter) is
+   begin
+      Unknown_Parameter_Vectors.Append (Tree.Unknown_Params, Param);
+   end Add_Unknown;
+
+   function Get_Unknown (Tree : Parse_Tree; Index : Positive) return Unknown_Parameter is
+   begin
+      return Unknown_Parameter_Vectors.Element (Tree.Unknown_Params, Index);
+   end Get_Unknown;
 
 end Aclida.CLI.Parsing.AST;

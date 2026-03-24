@@ -57,6 +57,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Validation.Typed_Rules;
 with Ada.Command_Line;
@@ -137,6 +138,43 @@ package Aclida.CLI.Commands.Root_Command is
    --  the argument is treated as a positional argument.
    --  Supports both: git status (subcommand) and git ./path (argument)
    procedure Set_Hybrid_Mode (Root : Root_Command_Access);
+
+   ---------------------------------------------------------------------------
+   --  Unknown Parameter Mode (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   --  Set the unknown parameter handling mode for the root command.
+   --  This mode is inherited by all subcommands unless overridden.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Root The root command
+   --  @param Mode The unknown parameter mode to use
+   procedure Set_Unknown_Parameter_Mode
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
+
+   --  Get the unknown parameter handling mode for the root command.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Root The root command
+   --  @return The current unknown parameter mode
+   function Get_Unknown_Parameter_Mode
+     (Root : Root_Command_Access) return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode;
+
+   --  Override the unknown parameter mode for a specific subcommand.
+   --  This overrides the root-level default for this command only.
+   --  @relation(FUNC-PARSE-007)
+   --
+   --  @param Root The root command (provides registry access)
+   --  @param Command_Id The command to override
+   --  @param Mode The unknown parameter mode for this command
+   procedure Set_Unknown_Parameter_Mode
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Mode       : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
+
+   ---------------------------------------------------------------------------
+   --  Command Infrastructure Accessors
+   ---------------------------------------------------------------------------
 
    --  Get the command ID in the registry
    function Get_Command_Id (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
@@ -629,6 +667,9 @@ private
 
       --  Epilogue text displayed at bottom of help output
       Epilogue : String_Type := Empty_String;
+
+      --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
+      Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
 
       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);

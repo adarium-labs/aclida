@@ -428,7 +428,7 @@ subsequent tokens as arguments.
 
 [REQUIREMENT]
 UID: FUNC-PARSE-007
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Unknown Parameter Handling
 STATEMENT: >>>

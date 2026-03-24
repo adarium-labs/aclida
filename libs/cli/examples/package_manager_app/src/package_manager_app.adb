@@ -257,7 +257,9 @@ begin
    ---------------------------------------------------------------------------
    --  Package Commands: with a short description (displayed on same line)
    Root.Set_Category
-     (App, Install_Id, To_String_Type ("Package Commands:"),
+     (App,
+      Install_Id,
+      To_String_Type ("Package Commands:"),
       Description => To_String_Type ("modify your installed packages"));
    Root.Set_Category (App, Remove_Id, To_String_Type ("Package Commands:"));
    Root.Set_Category (App, Update_Id, To_String_Type ("Package Commands:"));
@@ -267,7 +269,8 @@ begin
    Root.Set_Category (App, List_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Category (App, Info_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Command_Category_Description
-     (App, To_String_Type ("Discovery Commands:"),
+     (App,
+      To_String_Type ("Discovery Commands:"),
       To_String_Type
         ("query the package index and inspect metadata"
          & ASCII.LF
@@ -275,7 +278,8 @@ begin
 
    --  Option category description
    Root.Set_Option_Category_Description
-     (App, To_String_Type ("Output Options:"),
+     (App,
+      To_String_Type ("Output Options:"),
       To_String_Type ("control verbosity and output level"));
 
    ---------------------------------------------------------------------------

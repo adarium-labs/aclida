@@ -70,6 +70,17 @@ is
    package AST renames Aclida.CLI.Parsing.AST;
 
    ---------------------------------------------------------------------------
+   --  Unknown Parameter Handling Mode (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
+   ---------------------------------------------------------------------------
+
+   --  Determines parser behavior when encountering an unregistered option/flag.
+   --  @relation(FUNC-PARSE-007)
+   type Unknown_Parameter_Mode is
+     (Mode_Strict,      --  Error on unknown (default, current behavior)
+      Mode_Permissive,  --  Silently ignore unknown options
+      Mode_Collector);  --  Store unknown options for later retrieval
+
+   ---------------------------------------------------------------------------
    --  Parser State
    ---------------------------------------------------------------------------
 
@@ -220,7 +231,9 @@ is
    --  @param Tokens Token vector from lexer
    --  @param Options Vector of valid option definitions
    --  @return Parse_Result with validated AST
-   function Parse_With_Options (Tokens : Tok.Token_Vector; Options : Option_Vector) return Parse_Result
+   function Parse_With_Options
+     (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
+      return Parse_Result
    with Pre => Tok.Length (Tokens) >= 1;
 
 private
