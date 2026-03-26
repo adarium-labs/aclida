@@ -56,6 +56,7 @@ with Ada.Containers.Indefinite_Vectors;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
@@ -212,6 +213,73 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Opt The option to add (from Arguments.New_Option or typed options)
    procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
+
+   ---------------------------------------------------------------------------
+   --  Per-Command Flag and Option Registration (FUNC-PARSE-005)
+   --  @relation(FUNC-PARSE-005)
+   ---------------------------------------------------------------------------
+
+   --  Add a flag to a specific command in the hierarchy.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Root The root command
+   --  @param Command_Id The command to register the flag on
+   --  @param Flag The flag to add
+   procedure Add_Flag
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Flag : Aclida.CLI.Arguments.Flag_Access);
+
+   --  Add an option to a specific command in the hierarchy.
+   --  Accepts any Argument_Access, including typed constrained options
+   --  from generic packages (Integers, Enumerations, Floats, etc.).
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Root The root command
+   --  @param Command_Id The command to register the option on
+   --  @param Opt The option to add
+   procedure Add_Option
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Opt        : Aclida.CLI.Arguments.Argument_Access);
+
+   ---------------------------------------------------------------------------
+   --  Conflict Resolution Strategy (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
+   ---------------------------------------------------------------------------
+
+   --  Set the conflict resolution strategy for option name collisions.
+   --  Applies to all Get_Option calls on the execution context.
+   --  Default: Local_Priority (subcommand overrides parent).
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Root The root command
+   --  @param Strategy The conflict resolution strategy
+   procedure Set_Conflict_Strategy
+     (Root : Root_Command_Access; Strategy : Aclida.CLI.Command.Options.Conflict_Strategy);
+
+   --  Get the current conflict resolution strategy.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Root The root command
+   --  @return The configured conflict strategy
+   function Get_Conflict_Strategy (Root : Root_Command_Access) return Aclida.CLI.Command.Options.Conflict_Strategy;
+
+   ---------------------------------------------------------------------------
+   --  Inherited Options Display
+   ---------------------------------------------------------------------------
+
+   --  Enable or disable display of ancestor options in subcommand help.
+   --  When enabled (default: True), subcommand help shows a separate
+   --  "Inherited Options:" section listing options from parent/root commands.
+   --  When disabled, only the subcommand's own options are shown.
+   --
+   --  @param Root The root command
+   --  @param Enabled True to show inherited options, False to hide them
+   procedure Set_Show_Inherited_Options (Root : Root_Command_Access; Enabled : Boolean);
+
+   --  Check whether inherited options are shown in subcommand help.
+   --
+   --  @param Root The root command
+   --  @return True if inherited options are displayed in subcommand help
+   function Has_Show_Inherited_Options (Root : Root_Command_Access) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Option Relationship Constraints (FUNC-VAL-003) @relation(FUNC-VAL-003)
@@ -633,10 +701,17 @@ private
 
    Max_Custom_Args : constant := 64;
 
-   type Argument_Access_Array is array (Positive range <>) of Aclida.CLI.Arguments.Argument_Access;
+   --  Entry pairing an argument with its owning command.
+   --  @relation(FUNC-PARSE-005)
+   type Custom_Arg_Entry is record
+      Arg        : Aclida.CLI.Arguments.Argument_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+   end record;
+
+   type Custom_Arg_Array is array (Positive range <>) of Custom_Arg_Entry;
 
    type Custom_Args_Record is record
-      Args  : Argument_Access_Array (1 .. Max_Custom_Args);
+      Args  : Custom_Arg_Array (1 .. Max_Custom_Args);
       Count : Natural := 0;
    end record;
 
@@ -670,6 +745,12 @@ private
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
+
+      --  Conflict resolution strategy (default: Local_Priority) @relation(FUNC-PARSE-005)
+      Conflict : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
+
+      --  Whether to display ancestor options in subcommand help (default: True)
+      Show_Inherited_Options : Boolean := True;
 
       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);

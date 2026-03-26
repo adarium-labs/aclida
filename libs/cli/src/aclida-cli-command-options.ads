@@ -83,6 +83,19 @@ is
    No_Short : constant Character_Type := ASCII.NUL;
 
    ---------------------------------------------------------------------------
+   --  Conflict Resolution Strategy
+   ---------------------------------------------------------------------------
+
+   --  Strategy for resolving option conflicts when the same option name
+   --  appears at multiple levels of the command hierarchy.
+   --  @relation(FUNC-PARSE-005)
+   type Conflict_Strategy is
+     (Local_Priority,   --  Default: local (subcommand) overrides parent/root
+      Global_Priority,  --  Parent/root overrides local
+      Strict_Error,     --  Raise error on any conflict
+      Merge_Values);    --  Combine values into list
+
+   ---------------------------------------------------------------------------
    --  Flag Kind Enumeration
    ---------------------------------------------------------------------------
 
@@ -163,6 +176,12 @@ is
       Is_Present : Boolean;                          --  Was option provided?
       Is_Negated : Boolean;                          --  For negatable: was --no-X used?
       Values     : Value_Vector (Max_Stored_Values); --  Stored values
+
+      --  Origin tracking: which command defined/parsed this option.
+      --  Set during option resolution in Run().
+      --  No_Command means "unknown origin" (backward compat).
+      --  @relation(FUNC-PARSE-005)
+      Origin_Command_Id : Command_Id_Extended := No_Command;
    end record;
 
    ---------------------------------------------------------------------------
@@ -490,20 +509,21 @@ private
    No_Option_Found : constant Option_Lookup_Result :=
      (Found     => False,
       Option    =>
-        (Short_Name     => No_Short,
-         Long_Name      => Empty_String,
-         Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Long_Aliases   => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Kind           => Flag_Standard,
-         Visibility     => Hidden,
-         Scope          => Scope_Local,
-         Value_Arity    => Arity.Optional,
-         Default_Value  => Empty_String,
-         Description    => Empty_String,
-         Deprecated_Msg => Empty_String,
-         Is_Present     => False,
-         Is_Negated     => False,
-         Values         => Value_Vectors.Empty_Vector (Max_Stored_Values)),
+        (Short_Name        => No_Short,
+         Long_Name         => Empty_String,
+         Short_Aliases     => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Long_Aliases      => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Kind              => Flag_Standard,
+         Visibility        => Hidden,
+         Scope             => Scope_Local,
+         Value_Arity       => Arity.Optional,
+         Default_Value     => Empty_String,
+         Description       => Empty_String,
+         Deprecated_Msg    => Empty_String,
+         Is_Present        => False,
+         Is_Negated        => False,
+         Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
+         Origin_Command_Id => No_Command),
       Source_Id => No_Command);
 
 end Aclida.CLI.Command.Options;

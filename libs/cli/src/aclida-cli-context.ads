@@ -172,6 +172,10 @@ is
 
       --  Metadata
       Metadata : Metadata_Vector (Max_Metadata);
+
+      --  Conflict resolution strategy (copied from Root_Command at Run time)
+      --  @relation(FUNC-PARSE-005)
+      Conflict_Strategy : Opt.Conflict_Strategy := Opt.Local_Priority;
    end record;
 
    ---------------------------------------------------------------------------
@@ -308,6 +312,55 @@ is
 
    --  Get all values for multi-value option
    function Get_Option_Values (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
+
+   ---------------------------------------------------------------------------
+   --  Level-Aware Option Access (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
+   ---------------------------------------------------------------------------
+
+   --  Get option using the configured conflict resolution strategy.
+   --  Searches the command hierarchy according to the active strategy.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Ctx The execution context
+   --  @param Name Option name (short or long)
+   --  @param Strategy The conflict resolution strategy to apply
+   --  @return Option_Result with the resolved value
+   function Get_Option
+     (Ctx : Execution_Context; Name : String_Type; Strategy : Opt.Conflict_Strategy) return Option_Result;
+
+   --  Get option from the local (leaf) command only.
+   --  Ignores options from parent commands.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Ctx The execution context
+   --  @param Name Option name (short or long)
+   --  @return Option_Result with value if found at local level
+   function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+
+   --  Get option from the immediate parent command only.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Ctx The execution context
+   --  @param Name Option name (short or long)
+   --  @return Option_Result with value if found at parent level
+   function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+
+   --  Get option from the root command only.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Ctx The execution context
+   --  @param Name Option name (short or long)
+   --  @return Option_Result with value if found at root level
+   function Get_Root_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+
+   --  Get all values for an option from every level in the command path,
+   --  ordered from root to leaf. Useful for merge scenarios or debugging.
+   --  @relation(FUNC-PARSE-005)
+   --
+   --  @param Ctx The execution context
+   --  @param Name Option name (short or long)
+   --  @return Value vector containing all values from root to leaf
+   function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Flag Access

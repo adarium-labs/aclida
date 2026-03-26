@@ -106,7 +106,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Add custom args
          for I in 1 .. Root.Custom_Args.Count loop
             declare
-               Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I)));
+               Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
             begin
                Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
                Idx := Idx + 1;
@@ -175,7 +175,8 @@ package body Aclida.CLI.Commands.Root_Command is
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
-           Hide_Default_Value => True);
+           Hide_Default_Value => True,
+           Inheritable        => False);
    end Create_Version_Flag;
 
    function Create_Help_Flag_Fallback return Args.Flag_Access is
@@ -200,7 +201,8 @@ package body Aclida.CLI.Commands.Root_Command is
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
-           Hide_Default_Value => True);
+           Hide_Default_Value => True,
+           Inheritable        => False);
    end Create_Version_Flag_Long_Only;
 
    ---------------------------------------------------------------------------
@@ -255,7 +257,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Has_Short_Name_Conflict (Root : Root_Command_Access; Short_Name : Character_Type) return Boolean is
    begin
       for I in 1 .. Root.Custom_Args.Count loop
-         if Args.Get_Short_Name (Root.Custom_Args.Args (I)) = Short_Name then
+         if Args.Get_Short_Name (Root.Custom_Args.Args (I).Arg) = Short_Name then
             return True;
          end if;
       end loop;
@@ -411,7 +413,8 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) := Args.Argument_Access (Flag);
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
       end if;
    end Add_Flag;
 
@@ -419,9 +422,57 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) := Opt;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
       end if;
    end Add_Option;
+
+   --  Per-command flag registration @relation(FUNC-PARSE-005)
+   procedure Add_Flag (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Flag : Args.Flag_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Command_Id));
+      end if;
+   end Add_Flag;
+
+   --  Per-command option registration @relation(FUNC-PARSE-005)
+   procedure Add_Option (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Opt : Args.Argument_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Command_Id));
+      end if;
+   end Add_Option;
+
+   --  @relation(FUNC-PARSE-005)
+   procedure Set_Conflict_Strategy (Root : Root_Command_Access; Strategy : Aclida.CLI.Command.Options.Conflict_Strategy)
+   is
+   begin
+      Root.Conflict := Strategy;
+   end Set_Conflict_Strategy;
+
+   --  @relation(FUNC-PARSE-005)
+   function Get_Conflict_Strategy (Root : Root_Command_Access) return Aclida.CLI.Command.Options.Conflict_Strategy is
+   begin
+      return Root.Conflict;
+   end Get_Conflict_Strategy;
+
+   ---------------------------------------------------------------------------
+   --  Inherited Options Display
+   ---------------------------------------------------------------------------
+
+   procedure Set_Show_Inherited_Options (Root : Root_Command_Access; Enabled : Boolean) is
+   begin
+      Root.Show_Inherited_Options := Enabled;
+   end Set_Show_Inherited_Options;
+
+   function Has_Show_Inherited_Options (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Show_Inherited_Options;
+   end Has_Show_Inherited_Options;
 
    ---------------------------------------------------------------------------
    --  Typed Constraint API Implementation
@@ -1117,7 +1168,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Append (Result, LF);
          end Append_Version_Flag;
 
-         --  Category tracking for options (only for root command with custom args)
+         --  Category tracking for options
          Max_Opt_Categories : constant := 32;
 
          type Opt_Category_Entry is record
@@ -1125,146 +1176,224 @@ package body Aclida.CLI.Commands.Root_Command is
             Used : Boolean := False;
          end record;
 
-         Opt_Categories     : array (1 .. Max_Opt_Categories) of Opt_Category_Entry;
-         Opt_Category_Count : Natural := 0;
-      begin
-         if Is_Root and then Root_Cmd.Custom_Args.Count > 0 then
-            --  First pass: collect unique categories from custom args
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Arg   : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I);
-                  Cat   : constant String := To_Latin_1 (Args.Get_Category (Arg));
-                  Found : Boolean := False;
-               begin
-                  if Cat'Length > 0 then
-                     --  Check if category already exists
-                     for J in 1 .. Opt_Category_Count loop
-                        if To_String (Opt_Categories (J).Name) = Cat then
-                           Found := True;
+         --  Helper: check if Target_Id is an ancestor of the current command
+         function Is_Ancestor_Of_Current (Target_Id : Cmd.Command_Id_Extended) return Boolean is
+            Current : Cmd.Command_Id_Extended := Command_Id;
+         begin
+            if Target_Id = Cmd.No_Command then
+               return False;
+            end if;
+            loop
+               Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
+               exit when Current = Cmd.No_Command;
+               if Current = Target_Id then
+                  return True;
+               end if;
+            end loop;
+            return False;
+         end Is_Ancestor_Of_Current;
+
+         --  Helper: check if a Custom_Arg entry belongs to this command
+         function Is_Own_Option (Entry_Cmd_Id : Cmd.Command_Id_Extended) return Boolean is
+         begin
+            return Entry_Cmd_Id = Cmd.Command_Id_Extended (Command_Id);
+         end Is_Own_Option;
+
+         --  Helper: check if a Custom_Arg entry is from an ancestor command
+         function Is_Inherited_Option (Entry_Cmd_Id : Cmd.Command_Id_Extended) return Boolean is
+         begin
+            return Entry_Cmd_Id /= Cmd.Command_Id_Extended (Command_Id) and then Is_Ancestor_Of_Current (Entry_Cmd_Id);
+         end Is_Inherited_Option;
+
+         --  Helper: render category header with optional description
+         procedure Append_Category_Header (Cat_Name_Str : String) is
+            Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
+            Cat_Desc     : constant String_Type := Get_Option_Category_Description (Root_Cmd, Cat_Name_ST);
+            Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
+         begin
+            Append (Result, Cat_Name_Str);
+
+            if Cat_Desc_Str'Length > 0 then
+               if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
+                 and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
+               then
+                  Append (Result, ' ');
+                  Append (Result, Cat_Desc_Str);
+                  Append (Result, LF);
+               else
+                  Append (Result, LF);
+                  declare
+                     Desc  : constant String := Cat_Desc_Str;
+                     Start : Positive := Desc'First;
+                     Pos   : Natural;
+                  begin
+                     loop
+                        Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
+                        if Pos = 0 then
+                           Append (Result, "  " & Desc (Start .. Desc'Last));
+                           Append (Result, LF);
                            exit;
+                        else
+                           Append (Result, "  " & Desc (Start .. Pos - 1));
+                           Append (Result, LF);
+                           Start := Pos + 1;
+                           exit when Start > Desc'Last;
                         end if;
                      end loop;
+                  end;
+               end if;
+            else
+               Append (Result, LF);
+            end if;
+         end Append_Category_Header;
 
-                     --  Add new category if not found
-                     if not Found and then Opt_Category_Count < Max_Opt_Categories then
-                        Opt_Category_Count := Opt_Category_Count + 1;
-                        Opt_Categories (Opt_Category_Count).Name := To_Unbounded_String (Cat);
-                        Opt_Categories (Opt_Category_Count).Used := True;
+         --  Helper: collect unique categories from matching options and output them
+         --  Filter is a function that decides which Custom_Arg entries to include
+         procedure Append_Filtered_Options
+           (Filter_Own               : Boolean;
+            Filter_Inherited         : Boolean;
+            Include_Built_In_Help    : Boolean;
+            Include_Built_In_Version : Boolean)
+         is
+            Local_Categories     : array (1 .. Max_Opt_Categories) of Opt_Category_Entry;
+            Local_Category_Count : Natural := 0;
+            Has_Options          : Boolean := False;
+         begin
+            --  First pass: collect unique categories from matching args
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
+               declare
+                  Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
+                  Matches      : constant Boolean :=
+                    (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
+                    or else (Filter_Inherited
+                             and then Is_Inherited_Option (Entry_Cmd_Id)
+                             and then Args.Is_Inheritable (Root_Cmd.Custom_Args.Args (I).Arg));
+                  Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+                  Cat          : constant String := (if Matches then To_Latin_1 (Args.Get_Category (Arg)) else "");
+                  Found        : Boolean := False;
+               begin
+                  if Matches then
+                     Has_Options := True;
+                     if Cat'Length > 0 then
+                        for J in 1 .. Local_Category_Count loop
+                           if To_String (Local_Categories (J).Name) = Cat then
+                              Found := True;
+                              exit;
+                           end if;
+                        end loop;
+
+                        if not Found and then Local_Category_Count < Max_Opt_Categories then
+                           Local_Category_Count := Local_Category_Count + 1;
+                           Local_Categories (Local_Category_Count).Name := To_Unbounded_String (Cat);
+                           Local_Categories (Local_Category_Count).Used := True;
+                        end if;
                      end if;
                   end if;
                end;
             end loop;
 
+            --  Nothing to show if no matching options and no built-in flags requested
+            if not Has_Options and then not Include_Built_In_Help and then not Include_Built_In_Version then
+               return;
+            end if;
+
             --  Sort categories alphabetically (simple insertion sort)
-            for I in 2 .. Opt_Category_Count loop
+            for I in 2 .. Local_Category_Count loop
                declare
-                  Key : constant Opt_Category_Entry := Opt_Categories (I);
+                  Key : constant Opt_Category_Entry := Local_Categories (I);
                   J   : Natural := I - 1;
                begin
-                  while J >= 1 and then To_String (Opt_Categories (J).Name) > To_String (Key.Name) loop
-                     Opt_Categories (J + 1) := Opt_Categories (J);
+                  while J >= 1 and then To_String (Local_Categories (J).Name) > To_String (Key.Name) loop
+                     Local_Categories (J + 1) := Local_Categories (J);
                      J := J - 1;
                   end loop;
-                  Opt_Categories (J + 1) := Key;
+                  Local_Categories (J + 1) := Key;
                end;
             end loop;
 
             --  Output categorized options first
-            for Cat_Idx in 1 .. Opt_Category_Count loop
+            for Cat_Idx in 1 .. Local_Category_Count loop
                Append (Result, LF);
+               Append_Category_Header (To_String (Local_Categories (Cat_Idx).Name));
 
-               --  Render category header with optional description (FUNC-HELP-012) @relation(FUNC-HELP-012)
-               declare
-                  Cat_Name_Str : constant String := To_String (Opt_Categories (Cat_Idx).Name);
-                  Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
-                  Cat_Desc     : constant String_Type := Get_Option_Category_Description (Root_Cmd, Cat_Name_ST);
-                  Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
-               begin
-                  Append (Result, Cat_Name_Str);
-
-                  if Cat_Desc_Str'Length > 0 then
-                     if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
-                       and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
-                     then
-                        --  Short description: same line
-                        Append (Result, ' ');
-                        Append (Result, Cat_Desc_Str);
-                        Append (Result, LF);
-                     else
-                        --  Long/multi-line description: next line, indented
-                        Append (Result, LF);
-                        declare
-                           Desc  : constant String := Cat_Desc_Str;
-                           Start : Positive := Desc'First;
-                           Pos   : Natural;
-                        begin
-                           loop
-                              Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
-                              if Pos = 0 then
-                                 Append (Result, "  " & Desc (Start .. Desc'Last));
-                                 Append (Result, LF);
-                                 exit;
-                              else
-                                 Append (Result, "  " & Desc (Start .. Pos - 1));
-                                 Append (Result, LF);
-                                 Start := Pos + 1;
-                                 exit when Start > Desc'Last;
-                              end if;
-                           end loop;
-                        end;
-                     end if;
-                  else
-                     Append (Result, LF);
-                  end if;
-               end;
-
-               --  Output all options in this category
                for I in 1 .. Root_Cmd.Custom_Args.Count loop
                   declare
-                     Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I);
-                     Cat : constant String := To_Latin_1 (Args.Get_Category (Arg));
+                     Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
+                     Matches      : constant Boolean :=
+                       (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
+                       or else (Filter_Inherited and then Is_Inherited_Option (Entry_Cmd_Id));
+                     Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+                     Cat          : constant String := To_Latin_1 (Args.Get_Category (Arg));
                   begin
-                     if Cat = To_String (Opt_Categories (Cat_Idx).Name) then
+                     if Matches and then Cat = To_String (Local_Categories (Cat_Idx).Name) then
                         Append_Option_Entry (Arg);
                      end if;
                   end;
                end loop;
             end loop;
 
-            --  Output uncategorized options under "Options:" header
-            --  (includes built-in flags and any custom args without category)
+            --  Output uncategorized options
             Append (Result, LF);
-            Append (Result, "Options:");
+            if Filter_Inherited and then not Filter_Own then
+               Append (Result, "Inherited Options:");
+            else
+               Append (Result, "Options:");
+            end if;
             Append (Result, LF);
 
-            --  Uncategorized custom args first
+            --  Uncategorized matching args
             for I in 1 .. Root_Cmd.Custom_Args.Count loop
                declare
-                  Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I);
-                  Cat : constant String := To_Latin_1 (Args.Get_Category (Arg));
+                  Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
+                  Matches      : constant Boolean :=
+                    (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
+                    or else (Filter_Inherited
+                             and then Is_Inherited_Option (Entry_Cmd_Id)
+                             and then Args.Is_Inheritable (Root_Cmd.Custom_Args.Args (I).Arg));
+                  Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+                  Cat          : constant String := To_Latin_1 (Args.Get_Category (Arg));
                begin
-                  if Cat'Length = 0 then
+                  if Matches and then Cat'Length = 0 then
                      Append_Option_Entry (Arg);
                   end if;
                end;
             end loop;
 
             --  Built-in flags (always uncategorized)
-            Append_Help_Flag;
-            Append_Version_Flag;
+            if Include_Built_In_Help then
+               Append_Help_Flag;
+            end if;
+            if Include_Built_In_Version then
+               Append_Version_Flag;
+            end if;
+         end Append_Filtered_Options;
 
-         elsif Is_Root then
-            --  Root command with no custom args - just show built-in flags
-            Append (Result, "Options:");
-            Append (Result, LF);
-            Append_Help_Flag;
-            Append_Version_Flag;
+      begin
+         if Is_Root then
+            --  Root command: show own options + built-in help & version flags
+            Append_Filtered_Options
+              (Filter_Own               => True,
+               Filter_Inherited         => False,
+               Include_Built_In_Help    => True,
+               Include_Built_In_Version => True);
 
          else
-            --  Non-root command - just show help flag
-            Append (Result, "Options:");
-            Append (Result, LF);
-            Append_Help_Flag;
+            --  Non-root command: show own options + help flag
+            Append_Filtered_Options
+              (Filter_Own               => True,
+               Filter_Inherited         => False,
+               Include_Built_In_Help    => True,
+               Include_Built_In_Version => False);
+
+            --  Show inherited options from ancestor commands if enabled.
+            --  Built-in --version is root-specific and not inherited.
+            if Root_Cmd.Show_Inherited_Options then
+               Append_Filtered_Options
+                 (Filter_Own               => False,
+                  Filter_Inherited         => True,
+                  Include_Built_In_Help    => False,
+                  Include_Built_In_Version => False);
+            end if;
          end if;
       end;
 
@@ -1605,7 +1734,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Build both lexer and parser option definitions from custom args
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
             declare
-               Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I);
+               Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
                Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
                Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
                Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
@@ -1637,7 +1766,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
             --  Step 6: Parse tokens with option definitions
             declare
-               Parse_Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs);
+               --  Pass the configured unknown parameter mode @relation(FUNC-PARSE-007)
+               Parse_Result : constant Par.Parse_Result :=
+                 Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
             begin
                if not Par.Is_Success (Parse_Result) then
                   declare
@@ -1769,6 +1900,9 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Set command name in context
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
 
+                     --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
+                     Context.Conflict_Strategy := Root_Cmd.Conflict;
+
                      --  Step 7.3: Populate positional arguments from parse tree
                      --  Remaining_Args is the index of the first non-command arg
                      --  in the parse tree. We add these to the context for handlers.
@@ -1797,50 +1931,50 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
                                  Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
                                  Resolved_Short : Character_Type := ASCII.NUL;
+                                 Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                               begin
                                  --  For short flags, look up the registered
                                  --  custom flag to find the corresponding
-                                 --  long name
+                                 --  long name and origin command
                                  if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
                                     declare
                                        Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
                                     begin
-                                       --  Search custom flags for matching
-                                       --  short name
                                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
                                           declare
-                                             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                                             Reg_Arg : constant Args.Argument_Access :=
+                                               Root_Cmd.Custom_Args.Args (J).Arg;
                                           begin
                                              if Args.Is_Flag (Reg_Arg)
                                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
                                              then
-                                                --  Found matching registered flag
                                                 Resolved_Long :=
                                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                                 Resolved_Short := Short_Char;
+                                                Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                                 exit;
                                              end if;
                                           end;
                                        end loop;
                                     end;
                                  else
-                                    --  For long flags, try to find short name
-                                    --  from registration
+                                    --  For long flags, find short name and origin
                                     for J in 1 .. Root_Cmd.Custom_Args.Count loop
                                        declare
-                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                                        begin
                                           if Args.Is_Flag (Reg_Arg)
                                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
                                           then
                                              Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                                             Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                              exit;
                                           end if;
                                        end;
                                     end loop;
                                  end if;
 
-                                 --  Create Extended_Option with resolved names
+                                 --  Create Extended_Option with resolved names and origin
                                  declare
                                     Ext_Opt : Opt.Extended_Option :=
                                       Opt.Make_Flag
@@ -1849,6 +1983,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                          Description => Empty_String);
                                  begin
                                     Opt.Set_Present (Ext_Opt);
+                                    Ext_Opt.Origin_Command_Id := Origin_Id;
                                     Ctx.Add_Option (Context, Ext_Opt);
                                  end;
                               end;
@@ -1861,16 +1996,17 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
                                  Resolved_Short : Character_Type := ASCII.NUL;
                                  Matched_Arg    : Args.Argument_Access := null;
+                                 Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                               begin
-                                 --  Resolve short option names to long names
+                                 --  Resolve short option names to long names and origin
                                  if not Is_Long_Opt and then Opt_Name'Length = 1 then
                                     declare
                                        Short_Char : constant Character_Type := Opt_Name (Opt_Name'First);
                                     begin
-                                       --  Search custom args for matching short
                                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
                                           declare
-                                             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                                             Reg_Arg : constant Args.Argument_Access :=
+                                               Root_Cmd.Custom_Args.Args (J).Arg;
                                           begin
                                              if not Args.Is_Flag (Reg_Arg)
                                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
@@ -1879,22 +2015,24 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                                 Resolved_Short := Short_Char;
                                                 Matched_Arg := Reg_Arg;
+                                                Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                                 exit;
                                              end if;
                                           end;
                                        end loop;
                                     end;
                                  else
-                                    --  For long options, find short name
+                                    --  For long options, find short name and origin
                                     for J in 1 .. Root_Cmd.Custom_Args.Count loop
                                        declare
-                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                                        begin
                                           if not Args.Is_Flag (Reg_Arg)
                                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name
                                           then
                                              Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                                              Matched_Arg := Reg_Arg;
+                                             Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                              exit;
                                           end if;
                                        end;
@@ -1931,6 +2069,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     Opt.Set_Present (Ext_Opt);
                                     Opt.Add_Value (Ext_Opt, To_String_Type (Opt_Value));
+                                    Ext_Opt.Origin_Command_Id := Origin_Id;
                                     Ctx.Add_Option (Context, Ext_Opt);
                                  end;
                               end;
@@ -1942,7 +2081,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  in context (for default value access when option not provided)
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                            Arg_Name : constant String_Type := Args.Get_Name (Reg_Arg);
                         begin
                            --  Only add if not already present (wasn't parsed)
@@ -1951,6 +2090,13 @@ package body Aclida.CLI.Commands.Root_Command is
                            end if;
                         end;
                      end loop;
+
+                     --  Step 7.4.2: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
+                     if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
+                        for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
+                           Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
+                        end loop;
+                     end if;
 
                      --  Step 7.5: Check if --help flag is set for this command
                      --  (Skip this check if we're at root - already handled above)
@@ -1977,7 +2123,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Also runs custom validators registered via Add_Validator
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J);
+                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                            Arg_Name : constant String_Type := Args.Get_Name (Reg_Arg);
                         begin
                            --  Call Validate and catch any validation errors

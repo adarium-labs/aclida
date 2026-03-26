@@ -10,6 +10,7 @@ aggregate project Aclida_Cli_Examples is
       "git_like_app/git_like_app.gpr",
       "package_manager_app/package_manager_app.gpr",
       "ls_like/ls_like.gpr",
-      "relationships_demo/relationships_demo.gpr");
+      "relationships_demo/relationships_demo.gpr",
+      "advanced_parsing/advanced_parsing.gpr");
 
 end Aclida_Cli_Examples;

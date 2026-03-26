@@ -51,16 +51,17 @@ is
    function Create_Context return Execution_Context is
    begin
       return
-        (Command_Id     => Cmd.No_Command,
-         Command_Name   => Empty_String,
-         Command_Path   => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Arguments      => Argument_Vectors.Empty_Vector (Max_Arguments),
-         Options        => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
-         Unknown_Params => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
-         Typed_Args     => (Count => 0, Refs => [others => <>]),
-         State          =>
+        (Command_Id        => Cmd.No_Command,
+         Command_Name      => Empty_String,
+         Command_Path      => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+         Arguments         => Argument_Vectors.Empty_Vector (Max_Arguments),
+         Options           => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
+         Unknown_Params    => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
+         Typed_Args        => (Count => 0, Refs => [others => <>]),
+         State             =>
            (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
-         Metadata       => Metadata_Vectors.Empty_Vector (Max_Metadata));
+         Metadata          => Metadata_Vectors.Empty_Vector (Max_Metadata),
+         Conflict_Strategy => Opt.Local_Priority);
    end Create_Context;
 
    function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context is
@@ -190,6 +191,215 @@ is
 
       return Result;
    end Get_Option_Values;
+
+   ---------------------------------------------------------------------------
+   --  Level-Aware Option Access (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
+   ---------------------------------------------------------------------------
+
+   --  Helper: convert an Extended_Option to Option_Result
+   function To_Option_Result (Opt_Entry : Opt.Extended_Option) return Option_Result is
+   begin
+      if Opt.Is_Flag (Opt_Entry) then
+         if Opt.Get_Flag_Value (Opt_Entry) then
+            return (Found => True, Value => To_String_Type ("true"));
+         else
+            return (Found => True, Value => To_String_Type ("false"));
+         end if;
+      else
+         return (Found => True, Value => To_String_Type (Opt.Get_Value (Opt_Entry)));
+      end if;
+   end To_Option_Result;
+
+   --  Helper: find an option matching Name with a specific Origin_Command_Id.
+   --  Returns the Option_Result if found, No_Option otherwise.
+   --  @relation(FUNC-PARSE-005)
+   function Find_Option_At_Level
+     (Ctx : Execution_Context; Name : String_Type; Level_Id : Cmd.Command_Id_Extended) return Option_Result is
+   begin
+      for I in 1 .. Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)) loop
+         declare
+            Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, I);
+         begin
+            if Opt.Matches_Any (Opt_Entry, Name) and then Opt_Entry.Origin_Command_Id = Level_Id then
+               return To_Option_Result (Opt_Entry);
+            end if;
+         end;
+      end loop;
+
+      return No_Option;
+   end Find_Option_At_Level;
+
+   --  Strategy-aware option resolution.
+   --  Searches the command hierarchy according to the given strategy.
+   --  @relation(FUNC-PARSE-005)
+   function Get_Option
+     (Ctx : Execution_Context; Name : String_Type; Strategy : Opt.Conflict_Strategy) return Option_Result
+   is
+      Depth : constant Natural := Get_Path_Depth (Ctx);
+   begin
+      case Strategy is
+         when Opt.Local_Priority =>
+            --  Walk from leaf (deepest) toward root, return first match
+            for Idx in reverse 1 .. Depth loop
+               declare
+                  Level_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Idx);
+                  Result   : constant Option_Result :=
+                    Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Level_Id));
+               begin
+                  if Result.Found then
+                     return Result;
+                  end if;
+               end;
+            end loop;
+
+            --  Fallback: try untagged options (Origin = No_Command) for backward compat
+            return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
+
+         when Opt.Global_Priority =>
+            --  Walk from root toward leaf, return first match
+            for Idx in 1 .. Depth loop
+               declare
+                  Level_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Idx);
+                  Result   : constant Option_Result :=
+                    Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Level_Id));
+               begin
+                  if Result.Found then
+                     return Result;
+                  end if;
+               end;
+            end loop;
+
+            --  Fallback: try untagged options for backward compat
+            return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
+
+         when Opt.Strict_Error =>
+            --  Find all matches across levels; if exactly one, return it.
+            --  If more than one with different origins, return No_Option.
+            declare
+               Found_Result : Option_Result := No_Option;
+               Found_Origin : Cmd.Command_Id_Extended := Cmd.No_Command;
+               Conflict     : Boolean := False;
+            begin
+               for I in 1 .. Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)) loop
+                  declare
+                     Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, I);
+                  begin
+                     if Opt.Matches_Any (Opt_Entry, Name) then
+                        if not Found_Result.Found then
+                           Found_Result := To_Option_Result (Opt_Entry);
+                           Found_Origin := Opt_Entry.Origin_Command_Id;
+                        elsif Opt_Entry.Origin_Command_Id /= Found_Origin then
+                           Conflict := True;
+                        end if;
+                     end if;
+                  end;
+               end loop;
+
+               if Conflict then
+                  return No_Option;
+               end if;
+
+               return Found_Result;
+            end;
+
+         when Opt.Merge_Values =>
+            --  For primary accessor, return leaf value (same as Local_Priority).
+            --  Use Get_Option_Chain for the full merged list.
+            for Idx in reverse 1 .. Depth loop
+               declare
+                  Level_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Idx);
+                  Result   : constant Option_Result :=
+                    Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Level_Id));
+               begin
+                  if Result.Found then
+                     return Result;
+                  end if;
+               end;
+            end loop;
+
+            --  Fallback: try untagged options for backward compat
+            return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
+      end case;
+   end Get_Option;
+
+   --  Get option from the local (leaf) command only.
+   --  @relation(FUNC-PARSE-005)
+   function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   begin
+      --  Search for option whose origin matches the leaf command (Ctx.Command_Id)
+      return Find_Option_At_Level (Ctx, Name, Ctx.Command_Id);
+   end Get_Local_Option;
+
+   function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   begin
+      --  Stub: need at least 2 levels for a parent to exist
+      if Get_Path_Depth (Ctx) < 2 then
+         return No_Option;
+      end if;
+
+      declare
+         Parent_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Get_Path_Depth (Ctx) - 1);
+      begin
+         for I in 1 .. Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)) loop
+            declare
+               Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, I);
+            begin
+               if Opt.Matches_Any (Opt_Entry, Name)
+                 and then Opt_Entry.Origin_Command_Id = Cmd.Command_Id_Extended (Parent_Id)
+               then
+                  return To_Option_Result (Opt_Entry);
+               end if;
+            end;
+         end loop;
+      end;
+
+      return No_Option;
+   end Get_Parent_Option;
+
+   --  Get option from the root command only.
+   --  @relation(FUNC-PARSE-005)
+   function Get_Root_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+   begin
+      if Get_Path_Depth (Ctx) < 1 then
+         return No_Option;
+      end if;
+
+      declare
+         Root_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, 1);
+      begin
+         return Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Root_Id));
+      end;
+   end Get_Root_Option;
+
+   function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector is
+      Result : Opt.Value_Vector (Opt.Max_Stored_Values);
+   begin
+      --  Stub: collect all values for matching options, ordered root to leaf
+      --  Walk the command path from root (index 1) to leaf
+      for Path_Idx in 1 .. Get_Path_Depth (Ctx) loop
+         declare
+            Path_Cmd_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Path_Idx);
+         begin
+            for I in 1 .. Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)) loop
+               declare
+                  Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, I);
+               begin
+                  if Opt.Matches_Any (Opt_Entry, Name)
+                    and then Opt_Entry.Origin_Command_Id = Cmd.Command_Id_Extended (Path_Cmd_Id)
+                  then
+                     for V in 1 .. Opt.Value_Count (Opt_Entry) loop
+                        if Natural (Opt.Value_Vectors.Length (Result)) < Opt.Max_Stored_Values then
+                           Opt.Value_Vectors.Append (Result, Opt.Value_Vectors.Element (Opt_Entry.Values, V));
+                        end if;
+                     end loop;
+                  end if;
+               end;
+            end loop;
+         end;
+      end loop;
+
+      return Result;
+   end Get_Option_Chain;
 
    ---------------------------------------------------------------------------
    --  Flag Access

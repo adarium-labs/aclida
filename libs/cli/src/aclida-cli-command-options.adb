@@ -68,20 +68,21 @@ is
    function Empty_Option return Extended_Option is
    begin
       return
-        (Short_Name     => No_Short,
-         Long_Name      => Empty_String,
-         Short_Aliases  => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Long_Aliases   => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Kind           => Flag_Standard,
-         Visibility     => Visible,
-         Scope          => Scope_Local,
-         Value_Arity    => Arity.Optional,
-         Default_Value  => Empty_String,
-         Description    => Empty_String,
-         Deprecated_Msg => Empty_String,
-         Is_Present     => False,
-         Is_Negated     => False,
-         Values         => Value_Vectors.Empty_Vector (Max_Stored_Values));
+        (Short_Name        => No_Short,
+         Long_Name         => Empty_String,
+         Short_Aliases     => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Long_Aliases      => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Kind              => Flag_Standard,
+         Visibility        => Visible,
+         Scope             => Scope_Local,
+         Value_Arity       => Arity.Optional,
+         Default_Value     => Empty_String,
+         Description       => Empty_String,
+         Deprecated_Msg    => Empty_String,
+         Is_Present        => False,
+         Is_Negated        => False,
+         Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
+         Origin_Command_Id => No_Command);
    end Empty_Option;
 
    ---------------------------------------------------------------------------

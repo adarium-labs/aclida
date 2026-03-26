@@ -122,6 +122,28 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Hidden;
    end Is_Hidden;
 
+   function Is_Inheritable (Argument_Instance : Argument_Access) return Boolean is
+   begin
+      if Argument_Instance.all in Option'Class then
+         return Option'Class (Argument_Instance.all).Inheritable;
+      elsif Argument_Instance.all in Flag'Class then
+         return Flag'Class (Argument_Instance.all).Inheritable;
+      else
+         --  Positional arguments: always inheritable (no-op for help filtering)
+         return True;
+      end if;
+   end Is_Inheritable;
+
+   procedure Set_Inheritable (Argument_Instance : Argument_Access; Inheritable : Boolean) is
+   begin
+      if Argument_Instance.all in Option'Class then
+         Option'Class (Argument_Instance.all).Inheritable := Inheritable;
+      elsif Argument_Instance.all in Flag'Class then
+         Flag'Class (Argument_Instance.all).Inheritable := Inheritable;
+      end if;
+      --  No-op for positional arguments
+   end Set_Inheritable;
+
    ---------------------------------------------------------------------------
    --  Help Generation Primitives
    ---------------------------------------------------------------------------
@@ -202,19 +224,21 @@ package body Aclida.CLI.Arguments is
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False) return Argument_Access
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True) return Argument_Access
    is
-      type Option_Access is access all Option;
-      Result : constant Option_Access := new Option;
+      Result : constant Option_Ptr := new Option;
    begin
-      Result.Name := Long_Name;
-      Result.Description := Description;
-      Result.Argument_Arity := Arity_In;
+      --  Use class-wide setters (consistent with typed Create_Option pattern)
+      Set_Name (Result.all, Long_Name);
+      Set_Description (Result.all, Description);
+      Set_Arity (Result.all, Arity_In);
       Result.Is_Deprecated := Is_Deprecated;
       Result.Deprecation_Message := Deprecation_Message;
       Result.Group_ID := Group_ID;
       Result.Category := Category;
       Result.Hidden := Hidden;
+      Result.Inheritable := Inheritable;
       Result.Short_Name := Short_Name;
       return Argument_Access (Result);
    end New_Option;
@@ -234,7 +258,8 @@ package body Aclida.CLI.Arguments is
       Category            : String_Type := Empty_String;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
-      Hidden              : Boolean := False) return Flag_Access
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True) return Flag_Access
    is
       Result : constant Flag_Access := new Flag;
    begin
@@ -246,6 +271,7 @@ package body Aclida.CLI.Arguments is
       Result.Group_ID := Group_ID;
       Result.Category := Category;
       Result.Hidden := Hidden;
+      Result.Inheritable := Inheritable;
       Result.Short_Name := Short_Name;
       Result.Default_Value := Default_Value;
       Result.No_Negation := No_Negation;

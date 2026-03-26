@@ -157,6 +157,27 @@ package Aclida.CLI.Arguments is
    function Is_Hidden (Argument_Instance : access Abstract_Argument) return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Inheritance Control (Option and Flag only)
+   ---------------------------------------------------------------------------
+
+   --  Returns True if this option/flag can be inherited by subcommands.
+   --  When True (default), the option appears in the "Inherited Options:"
+   --  section of subcommand help. Set to False for options that should
+   --  only appear on the command where they are registered.
+   --  For positional arguments (not Option or Flag), always returns True.
+   --
+   --  @param Argument_Instance The argument to check
+   --  @return True if the option can be inherited
+   function Is_Inheritable (Argument_Instance : Argument_Access) return Boolean;
+
+   --  Set whether this option/flag can be inherited by subcommands.
+   --  Only meaningful for Option and Flag types; no-op for positional arguments.
+   --
+   --  @param Argument_Instance The option or flag to modify
+   --  @param Inheritable True to allow inheritance, False to prevent it
+   procedure Set_Inheritable (Argument_Instance : Argument_Access; Inheritable : Boolean);
+
+   ---------------------------------------------------------------------------
    --  Abstract Primitives (Must Be Overridden)
    ---------------------------------------------------------------------------
 
@@ -220,7 +241,8 @@ package Aclida.CLI.Arguments is
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False) return Argument_Access
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True) return Argument_Access
    with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
@@ -244,7 +266,8 @@ package Aclida.CLI.Arguments is
       Category            : String_Type := Empty_String;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
-      Hidden              : Boolean := False) return Flag_Access
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True) return Flag_Access
    with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
@@ -390,7 +413,15 @@ private
    type Option is new Argument with record
       --  Short option name (e.g., 'v' for -v)
       Short_Name : Character_Type := Character'Val (0);
+
+      --  Whether this option can be inherited by subcommands in help
+      Inheritable : Boolean := True;
    end record;
+
+   --  Package-level access type for Option allocation.
+   --  Using a local access type in New_Option caused field clobbering with
+   --  SPARK container initialization; package-level avoids collection issues.
+   type Option_Ptr is access all Option;
 
    ---------------------------------------------------------------------------
    --  Flag Type - Private Part
@@ -414,6 +445,9 @@ private
 
       --  Number of times flag was specified (-v -v -v = 3)
       Occurrence_Count : Natural := 0;
+
+      --  Whether this flag can be inherited by subcommands in help
+      Inheritable : Boolean := True;
    end record;
 
    --  Override abstract primitives for Flag

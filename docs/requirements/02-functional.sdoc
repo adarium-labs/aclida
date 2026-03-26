@@ -400,7 +400,7 @@ to specify multiple values in a single option instance
 
 [REQUIREMENT]
 UID: FUNC-PARSE-005
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Conflict Resolution Strategy
 STATEMENT: >>>

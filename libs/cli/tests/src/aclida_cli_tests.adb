@@ -32,6 +32,7 @@ with Aclida_Concrete_Conditions_Effects_Tests;
 with Aclida_Arguments_Tests;
 with Test_Category_Descriptions;
 with Aclida_Unknown_Parameter_Tests;
+with Aclida_Conflict_Resolution_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -64,6 +65,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Arguments_Tests.Suite);
       Result.Add_Test (Test_Category_Descriptions.Suite);
       Result.Add_Test (Aclida_Unknown_Parameter_Tests.Suite);
+      Result.Add_Test (Aclida_Conflict_Resolution_Tests.Suite);
       return Result;
    end All_Tests;
 

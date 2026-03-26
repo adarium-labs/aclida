@@ -44,7 +44,6 @@ with String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Parsing.Parser;
 with Git_Like_App_Handlers;
 
 procedure Git_Like_App is
@@ -52,7 +51,6 @@ procedure Git_Like_App is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
    package Args renames Aclida.CLI.Arguments;
-   package Par renames Aclida.CLI.Parsing.Parser;
    package Handler renames Git_Like_App_Handlers;
 
    use String_Types;
@@ -146,11 +144,16 @@ procedure Git_Like_App is
        (To_String_Type ("list"), To_String_Type ("List all stash entries"));
 
    ---------------------------------------------------------------------------
-   --  Command IDs for nested registration
+   --  Command IDs for per-command option registration and nesting
    ---------------------------------------------------------------------------
 
-   Remote_Id : Cmd.Command_Id;
-   Stash_Id  : Cmd.Command_Id;
+   Status_Id      : Cmd.Command_Id;
+   Commit_Id      : Cmd.Command_Id;
+   Branch_Id      : Cmd.Command_Id;
+   Remote_Id      : Cmd.Command_Id;
+   Remote_List_Id : Cmd.Command_Id;
+   Stash_Id       : Cmd.Command_Id;
+   Stash_Push_Id  : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
@@ -198,64 +201,78 @@ begin
    ---------------------------------------------------------------------------
    --  Configure Status Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option
-     (Status_Cmd,
-      Par.Def_Flag
-        ('s',
-         To_String_Type ("short"),
-         To_String_Type ("Give output in short format")));
-   Cmd.Add_Option
-     (Status_Cmd,
-      Par.Def_Flag
-        ('b',
-         To_String_Type ("branch"),
-         To_String_Type ("Show branch information")));
-   Root.Add_Subcommand (App, Status_Cmd, Handler.Handle_Status'Access);
+   Root.Add_Subcommand
+     (App, Status_Cmd, Status_Id, Handler.Handle_Status'Access);
+   Root.Add_Flag
+     (App,
+      Status_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("short"),
+         Short_Name  => 's',
+         Description => To_String_Type ("Give output in short format")));
+   Root.Add_Flag
+     (App,
+      Status_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("branch"),
+         Short_Name  => 'b',
+         Description => To_String_Type ("Show branch information")));
 
    ---------------------------------------------------------------------------
    --  Configure Commit Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option
-     (Commit_Cmd,
-      Par.Def_Option
-        ('m',
-         To_String_Type ("message"),
-         True,
-         To_String_Type ("Use the given message as the commit message")));
-   Cmd.Add_Option
-     (Commit_Cmd,
-      Par.Def_Flag
-        ('a',
-         To_String_Type ("all"),
-         To_String_Type ("Automatically stage modified and deleted files")));
-   Cmd.Add_Option
-     (Commit_Cmd,
-      Par.Def_Long_Option
-        (To_String_Type ("amend"),
-         False,
-         To_String_Type ("Amend the previous commit")));
-   Root.Add_Subcommand (App, Commit_Cmd, Handler.Handle_Commit'Access);
+   Root.Add_Subcommand
+     (App, Commit_Cmd, Commit_Id, Handler.Handle_Commit'Access);
+   Root.Add_Option
+     (App,
+      Commit_Id,
+      Args.New_Option
+        (Long_Name   => To_String_Type ("message"),
+         Short_Name  => 'm',
+         Description =>
+           To_String_Type ("Use the given message as the commit message")));
+   Root.Add_Flag
+     (App,
+      Commit_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("all"),
+         Short_Name  => 'a',
+         Description =>
+           To_String_Type ("Automatically stage modified and deleted files")));
+   Root.Add_Flag
+     (App,
+      Commit_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("amend"),
+         Description => To_String_Type ("Amend the previous commit")));
 
    ---------------------------------------------------------------------------
    --  Configure Branch Command
    ---------------------------------------------------------------------------
-   Cmd.Add_Option
-     (Branch_Cmd,
-      Par.Def_Flag
-        ('a',
-         To_String_Type ("all"),
-         To_String_Type ("List both remote and local branches")));
-   Cmd.Add_Option
-     (Branch_Cmd,
-      Par.Def_Flag
-        ('d', To_String_Type ("delete"), To_String_Type ("Delete a branch")));
-   Cmd.Add_Option
-     (Branch_Cmd,
-      Par.Def_Flag
-        ('r',
-         To_String_Type ("remote"),
-         To_String_Type ("List remote-tracking branches")));
-   Root.Add_Subcommand (App, Branch_Cmd, Handler.Handle_Branch'Access);
+   Root.Add_Subcommand
+     (App, Branch_Cmd, Branch_Id, Handler.Handle_Branch'Access);
+   Root.Add_Flag
+     (App,
+      Branch_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("all"),
+         Short_Name  => 'a',
+         Description =>
+           To_String_Type ("List both remote and local branches")));
+   Root.Add_Flag
+     (App,
+      Branch_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("delete"),
+         Short_Name  => 'd',
+         Description => To_String_Type ("Delete a branch")));
+   Root.Add_Flag
+     (App,
+      Branch_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("remote"),
+         Short_Name  => 'r',
+         Description => To_String_Type ("List remote-tracking branches")));
 
    ---------------------------------------------------------------------------
    --  Configure Deprecated Checkout Command
@@ -276,16 +293,16 @@ begin
          & "You can add, remove, and list remote repositories. When invoked"
          & ASCII.LF
          & "without a subcommand, displays a list of existing remotes."));
-   Cmd.Add_Option
-     (Remote_Cmd,
-      Par.Def_Flag
-        ('v',
-         To_String_Type ("verbose"),
-         To_String_Type ("Show remote URL after name")));
-
    --  Add remote to root and get its ID for nesting
    Root.Add_Subcommand
      (App, Remote_Cmd, Remote_Id, Handler.Handle_Remote'Access);
+   Root.Add_Flag
+     (App,
+      Remote_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => To_String_Type ("Show remote URL after name")));
 
    --  Add nested subcommands to remote
    Root.Add_Subcommand
@@ -293,14 +310,19 @@ begin
    Root.Add_Subcommand
      (App, Remote_Id, Remote_Remove_Cmd, Handler.Handle_Remote_Remove'Access);
 
-   Cmd.Add_Option
-     (Remote_List_Cmd,
-      Par.Def_Flag
-        ('v',
-         To_String_Type ("verbose"),
-         To_String_Type ("Show remote URLs")));
    Root.Add_Subcommand
-     (App, Remote_Id, Remote_List_Cmd, Handler.Handle_Remote_List'Access);
+     (App,
+      Remote_Id,
+      Remote_List_Cmd,
+      Remote_List_Id,
+      Handler.Handle_Remote_List'Access);
+   Root.Add_Flag
+     (App,
+      Remote_List_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("verbose"),
+         Short_Name  => 'v',
+         Description => To_String_Type ("Show remote URLs")));
 
    ---------------------------------------------------------------------------
    --  Configure Stash Command with Nested Subcommands
@@ -318,21 +340,26 @@ begin
    Root.Add_Subcommand (App, Stash_Cmd, Stash_Id, Handler.Handle_Stash'Access);
 
    --  Add nested subcommands to stash
-   Cmd.Add_Option
-     (Stash_Push_Cmd,
-      Par.Def_Option
-        ('m',
-         To_String_Type ("message"),
-         True,
-         To_String_Type ("Stash message")));
-   Cmd.Add_Option
-     (Stash_Push_Cmd,
-      Par.Def_Flag
-        ('k',
-         To_String_Type ("keep-index"),
-         To_String_Type ("Keep changes in the index")));
    Root.Add_Subcommand
-     (App, Stash_Id, Stash_Push_Cmd, Handler.Handle_Stash_Push'Access);
+     (App,
+      Stash_Id,
+      Stash_Push_Cmd,
+      Stash_Push_Id,
+      Handler.Handle_Stash_Push'Access);
+   Root.Add_Option
+     (App,
+      Stash_Push_Id,
+      Args.New_Option
+        (Long_Name   => To_String_Type ("message"),
+         Short_Name  => 'm',
+         Description => To_String_Type ("Stash message")));
+   Root.Add_Flag
+     (App,
+      Stash_Push_Id,
+      Args.New_Flag
+        (Long_Name   => To_String_Type ("keep-index"),
+         Short_Name  => 'k',
+         Description => To_String_Type ("Keep changes in the index")));
 
    Root.Add_Subcommand
      (App, Stash_Id, Stash_Pop_Cmd, Handler.Handle_Stash_Pop'Access);

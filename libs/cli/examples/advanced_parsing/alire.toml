@@ -1,0 +1,32 @@
+# Advanced Parsing Example - Unknown Parameters and Conflict Resolution
+#
+# Demonstrates:
+#   - Unknown parameter handling (Mode_Collector) for passthrough options
+#   - Conflict resolution strategy (Local_Priority) for overlapping option names
+#   - Per-command option registration via Root.Add_Flag / Root.Add_Option
+#   - Typed integer options (port range validation)
+#   - Level-aware option access (Get_Local_Option, Get_Root_Option, Get_Option_Chain)
+#
+# Usage:
+#   alr build && ./bin/advanced_parsing build --env staging --output dist/
+#   alr build && ./bin/advanced_parsing push --force --docker-tag=v2.0
+#   alr build && ./bin/advanced_parsing run --port 3000
+
+name = "advanced_parsing"
+description = "Advanced parsing demo: unknown parameters, conflict resolution"
+version = "0.1.0-dev"
+
+authors = ["Heziode"]
+maintainers = ["Heziode <heziode@protonmail.com>"]
+maintainers-logins = ["heziode"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+executables = ["advanced_parsing"]
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }
