@@ -16,3 +16,8 @@ functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 vaton = "~0.1.0"
+
+[[pins]]
+
+anystrings = { path = "../anystrings" }
+functional = { path = "/tmp/functional_clone" }

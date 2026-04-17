@@ -30,7 +30,7 @@ generic
    type String_Type is private;
 
    --  The character type used by this string type
-   type Character_Type is(<>);
+   type Character_Type is (<>);
 
    --  Empty string constant
    Null_String : String_Type;

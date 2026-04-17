@@ -1,0 +1,7 @@
+name = "anystrings"
+version = "0.1.0"
+description = "Universal string abstraction for Ada - compile-time selectable"
+authors = ["Heziode"]
+maintainers = ["heziode <heziode@protonmail.com>"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+tags = ["string", "abstraction", "generic", "unbounded", "wide-string"]
