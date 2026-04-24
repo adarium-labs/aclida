@@ -6,8 +6,11 @@
 -------------------------------------------------------------------------------
 
 with Ada.Strings.Fixed;
+with Ada.Directories;
+with Ada.Text_IO;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with GNAT.OS_Lib;
 with String_Types; use String_Types;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
@@ -1496,6 +1499,160 @@ package body Aclida_Completion_Tests is
    end Test_Generate_Script_Does_Not_Expose_Complete_Command;
 
    ---------------------------------------------------------------------------
+   --  Handle_Complete Error Resilience (documented, not unit-testable)
+   --
+   --  Handle_Complete is declared in the PRIVATE part of
+   --  Aclida.CLI.Commands.Root_Command, so it cannot be invoked directly
+   --  from a test harness. Its `when others => null` exception handler
+   --  (added per F1) guarantees TAB completion never crashes the user's
+   --  shell. This contract is verified indirectly via:
+   --    1. Source inspection (the handler is present in root_command.adb).
+   --    2. Bash shell integration evidence under .sisyphus/evidence/task-12-*
+   --       where malformed inputs never produce shell-visible crashes.
+   --
+   --  We intentionally do NOT expose Handle_Complete publicly to enable
+   --  unit testing — that would violate the scope guardrails of the
+   --  completion rework plan (no new public API surface).
+   ---------------------------------------------------------------------------
+
+   ---------------------------------------------------------------------------
+   --  Shell Integration (Automated Bash Syntax Validation)
+   --
+   --  Automates Task 11 verification: generated bash completion scripts must
+   --  pass `bash -n` (syntax-only) parsing. The test skips gracefully when
+   --  bash is not available on the host (e.g., non-POSIX CI agents).
+   ---------------------------------------------------------------------------
+
+   type Shell_Integration_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Shell_Integration_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Integration_Test_Case);
+
+   procedure Test_Bash_Generated_Script_Passes_Syntax_Check
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Declares_Completion_Function
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Registers_Complete_Builtin
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Shell_Integration_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Shell Integration (bash)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Integration_Test_Case) is
+   begin
+      Register_Routine
+        (T,
+         Test_Bash_Generated_Script_Passes_Syntax_Check'Access,
+         "Generated bash script passes `bash -n` syntax check");
+      Register_Routine
+        (T,
+         Test_Bash_Script_Declares_Completion_Function'Access,
+         "Generated bash script declares completion function");
+      Register_Routine
+        (T,
+         Test_Bash_Script_Registers_Complete_Builtin'Access,
+         "Generated bash script registers via `complete` builtin");
+   end Register_Tests;
+
+   function Find_Bash_Executable return String is
+      Candidates : constant array (Positive range <>) of access constant String :=
+        (new String'("/usr/bin/bash"),
+         new String'("/bin/bash"),
+         new String'("/usr/local/bin/bash"));
+   begin
+      for C of Candidates loop
+         if Ada.Directories.Exists (C.all) then
+            return C.all;
+         end if;
+      end loop;
+      return "";
+   end Find_Bash_Executable;
+
+   procedure Write_String_To_File (Path : String; Content : String) is
+      File : Ada.Text_IO.File_Type;
+   begin
+      Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Path);
+      Ada.Text_IO.Put (File, Content);
+      Ada.Text_IO.Close (File);
+   end Write_String_To_File;
+
+   procedure Test_Bash_Generated_Script_Passes_Syntax_Check
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Bash   : constant String := Find_Bash_Executable;
+      Script : constant String :=
+        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Tmp_Path : constant String := "obj/completion_bash_syntax.sh";
+   begin
+      if Bash = "" then
+         --  No bash on this host — skip gracefully (still counts as pass).
+         return;
+      end if;
+
+      --  Ensure the output directory exists (tests cd into libs/cli/tests,
+      --  which already has obj/).
+      if not Ada.Directories.Exists ("obj") then
+         Ada.Directories.Create_Directory ("obj");
+      end if;
+
+      Write_String_To_File (Tmp_Path, Script);
+
+      declare
+         Args    : GNAT.OS_Lib.Argument_List :=
+           (1 => new String'("-n"),
+            2 => new String'(Tmp_Path));
+         Status  : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
+      begin
+         for A of Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+         Assert (Status = 0,
+                 "Generated bash script failed `bash -n` syntax check (exit "
+                 & Integer'Image (Status) & ")");
+      end;
+   end Test_Bash_Generated_Script_Passes_Syntax_Check;
+
+   procedure Test_Bash_Script_Declares_Completion_Function
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Script : constant String :=
+        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+   begin
+      --  The bash backend names the completion function _<app>_completions
+      --  and the shell invokes it via `complete -F`. Ensure the function is
+      --  actually declared in the generated script.
+      Assert (Contains (Script, "_myapp_completions"),
+              "Generated bash script must declare _myapp_completions function");
+      Assert (Contains (Script, "COMPREPLY"),
+              "Generated bash script must populate COMPREPLY array");
+   end Test_Bash_Script_Declares_Completion_Function;
+
+   procedure Test_Bash_Script_Registers_Complete_Builtin
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Script : constant String :=
+        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+   begin
+      Assert (Contains (Script, "complete "),
+              "Generated bash script must invoke `complete` builtin");
+      Assert (Contains (Script, "-F _myapp_completions"),
+              "Generated bash script must register function via `complete -F`");
+      Assert (Contains (Script, " myapp"),
+              "Generated bash script must bind completion to the target command name");
+   end Test_Bash_Script_Registers_Complete_Builtin;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -1512,6 +1669,7 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (new Early_Exit_Test_Case);
       Result.Add_Test (new Cursor_Position_Test_Case);
       Result.Add_Test (new Completion_End_To_End_Test_Case);
+      Result.Add_Test (new Shell_Integration_Test_Case);
       return Result;
    end Suite;
 
