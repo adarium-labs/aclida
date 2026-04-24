@@ -1537,6 +1537,12 @@ package body Aclida_Completion_Tests is
       (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Script_Registers_Complete_Builtin
       (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Completion_Function_Populates_COMPREPLY
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Passes_Shellcheck
+      (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Shell_Integration_Test_Case) return AUnit.Message_String is
@@ -1560,6 +1566,18 @@ package body Aclida_Completion_Tests is
         (T,
          Test_Bash_Script_Registers_Complete_Builtin'Access,
          "Generated bash script registers via `complete` builtin");
+      Register_Routine
+        (T,
+         Test_Bash_Completion_Function_Populates_COMPREPLY'Access,
+         "Sourcing bash script and invoking function populates COMPREPLY");
+      Register_Routine
+        (T,
+         Test_Zsh_Generated_Script_Passes_Syntax_Check'Access,
+         "Generated zsh script passes `zsh -n` syntax check (skipped if absent)");
+      Register_Routine
+        (T,
+         Test_Bash_Script_Passes_Shellcheck'Access,
+         "Generated bash script passes shellcheck (skipped if absent)");
    end Register_Tests;
 
    function Find_Bash_Executable return String is
@@ -1651,6 +1669,244 @@ package body Aclida_Completion_Tests is
       Assert (Contains (Script, " myapp"),
               "Generated bash script must bind completion to the target command name");
    end Test_Bash_Script_Registers_Complete_Builtin;
+
+   ---------------------------------------------------------------------------
+   --  Real Bash Execution (Task 12 automation)
+   --
+   --  Sources the generated bash completion script inside a fresh
+   --  `bash --norc` subshell, simulates a TAB press by setting COMP_WORDS /
+   --  COMP_CWORD, invokes the completion function, and asserts that
+   --  COMPREPLY is populated from a stub `__complete` producer on PATH.
+   --  Skips gracefully when bash is unavailable on the host.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Bash_Completion_Function_Populates_COMPREPLY
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Bash   : constant String := Find_Bash_Executable;
+      Script : constant String :=
+        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+
+      Obj_Dir       : constant String := "obj";
+      Script_Path   : constant String := Obj_Dir & "/comp_script.sh";
+      Stub_App_Path : constant String := Obj_Dir & "/myapp";
+      Driver_Path   : constant String := Obj_Dir & "/comp_driver.sh";
+      Output_Path   : constant String := Obj_Dir & "/comp_output.txt";
+
+      --  Stub `myapp` binary: responds to `__complete --` by emitting the
+      --  directive line first (Aclida/Cobra convention), then two completion
+      --  candidates. The bash backend reads `head -n 1` as directive and
+      --  `tail -n +2` as completions.
+      Stub_App : constant String :=
+        "#!/usr/bin/env bash" & ASCII.LF
+        & "if [[ ""$1"" == ""__complete"" ]]; then" & ASCII.LF
+        & "  printf ':0\n'" & ASCII.LF
+        & "  printf '%s\n' serve" & ASCII.LF
+        & "  printf '%s\n' status" & ASCII.LF
+        & "fi" & ASCII.LF;
+
+      --  Driver: sets up stubs required by the generated script and invokes
+      --  the completion function with an empty cursor word, then writes the
+      --  COMPREPLY contents to a file the Ada test can read. We intentionally
+      --  do NOT enable `set -u` because bash completion functions rely on
+      --  many implicitly-unset programmable-completion variables.
+      Driver : constant String :=
+        "#!/usr/bin/env bash" & ASCII.LF
+        & "export PATH=""$PWD/" & Obj_Dir & ":$PATH""" & ASCII.LF
+        & "_init_completion() { cur=""${COMP_WORDS[$COMP_CWORD]}""; "
+        & "prev=""${COMP_WORDS[$COMP_CWORD-1]:-}""; return 0; }"
+        & ASCII.LF
+        & "__ltrim_colon_completions() { :; }" & ASCII.LF
+        & "compopt() { :; }" & ASCII.LF
+        & "source " & Script_Path & ASCII.LF
+        & "COMP_WORDS=(myapp """")" & ASCII.LF
+        & "COMP_CWORD=1" & ASCII.LF
+        & "COMP_LINE=""myapp """ & ASCII.LF
+        & "COMP_POINT=6" & ASCII.LF
+        & "COMPREPLY=()" & ASCII.LF
+        & "_myapp_completions 2>/dev/null || true" & ASCII.LF
+        & "printf '%s\n' ""${COMPREPLY[@]}"" > " & Output_Path & ASCII.LF
+        & "exit 0" & ASCII.LF;
+   begin
+      if Bash = "" then
+         return;  --  Skip gracefully when bash is not on this host.
+      end if;
+
+      if not Ada.Directories.Exists (Obj_Dir) then
+         Ada.Directories.Create_Directory (Obj_Dir);
+      end if;
+
+      Write_String_To_File (Script_Path, Script);
+      Write_String_To_File (Stub_App_Path, Stub_App);
+      Write_String_To_File (Driver_Path, Driver);
+
+      --  Mark stub app executable (chmod +x) via a small shell call.
+      declare
+         Chmod_Args : GNAT.OS_Lib.Argument_List :=
+           (1 => new String'("+x"),
+            2 => new String'(Stub_App_Path));
+         Unused : Integer;
+      begin
+         Unused := GNAT.OS_Lib.Spawn ("/bin/chmod", Chmod_Args);
+         for A of Chmod_Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+      end;
+
+      declare
+         Args   : GNAT.OS_Lib.Argument_List :=
+           (1 => new String'(Driver_Path));
+         Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
+      begin
+         for A of Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+         Assert (Status = 0,
+                 "Bash driver script failed (exit " & Integer'Image (Status) & ")");
+      end;
+
+      --  Read captured COMPREPLY contents and assert expected values.
+      declare
+         File    : Ada.Text_IO.File_Type;
+         Found_Serve  : Boolean := False;
+         Found_Status : Boolean := False;
+      begin
+         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Output_Path);
+         while not Ada.Text_IO.End_Of_File (File) loop
+            declare
+               Line : constant String := Ada.Text_IO.Get_Line (File);
+            begin
+               if Line = "serve" then
+                  Found_Serve := True;
+               elsif Line = "status" then
+                  Found_Status := True;
+               end if;
+            end;
+         end loop;
+         Ada.Text_IO.Close (File);
+
+         Assert (Found_Serve,
+                 "COMPREPLY must contain 'serve' after invoking completion function");
+         Assert (Found_Status,
+                 "COMPREPLY must contain 'status' after invoking completion function");
+      end;
+   end Test_Bash_Completion_Function_Populates_COMPREPLY;
+
+   ---------------------------------------------------------------------------
+   --  Zsh Syntax Validation (Task 13 automation)
+   --
+   --  Runs `zsh -n` on the generated zsh completion script. Skips gracefully
+   --  when zsh is not installed on the host.
+   ---------------------------------------------------------------------------
+
+   function Find_Zsh_Executable return String is
+      Candidates : constant array (Positive range <>) of access constant String :=
+        (new String'("/usr/bin/zsh"),
+         new String'("/bin/zsh"),
+         new String'("/usr/local/bin/zsh"));
+   begin
+      for C of Candidates loop
+         if Ada.Directories.Exists (C.all) then
+            return C.all;
+         end if;
+      end loop;
+      return "";
+   end Find_Zsh_Executable;
+
+   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Zsh      : constant String := Find_Zsh_Executable;
+      Script   : constant String :=
+        To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
+      Tmp_Path : constant String := "obj/completion_zsh_syntax.zsh";
+   begin
+      if Zsh = "" then
+         return;  --  Skip gracefully when zsh is not installed.
+      end if;
+
+      if not Ada.Directories.Exists ("obj") then
+         Ada.Directories.Create_Directory ("obj");
+      end if;
+
+      Write_String_To_File (Tmp_Path, Script);
+
+      declare
+         Args   : GNAT.OS_Lib.Argument_List :=
+           (1 => new String'("-n"),
+            2 => new String'(Tmp_Path));
+         Status : constant Integer := GNAT.OS_Lib.Spawn (Zsh, Args);
+      begin
+         for A of Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+         Assert (Status = 0,
+                 "Generated zsh script failed `zsh -n` syntax check (exit "
+                 & Integer'Image (Status) & ")");
+      end;
+   end Test_Zsh_Generated_Script_Passes_Syntax_Check;
+
+   ---------------------------------------------------------------------------
+   --  Shellcheck Validation (Task 11 lint automation)
+   --
+   --  Runs `shellcheck` on the generated bash completion script. Skips
+   --  gracefully when shellcheck is not installed.
+   ---------------------------------------------------------------------------
+
+   function Find_Shellcheck_Executable return String is
+      Candidates : constant array (Positive range <>) of access constant String :=
+        (new String'("/usr/bin/shellcheck"),
+         new String'("/usr/local/bin/shellcheck"),
+         new String'("/opt/homebrew/bin/shellcheck"));
+   begin
+      for C of Candidates loop
+         if Ada.Directories.Exists (C.all) then
+            return C.all;
+         end if;
+      end loop;
+      return "";
+   end Find_Shellcheck_Executable;
+
+   procedure Test_Bash_Script_Passes_Shellcheck
+      (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Shellcheck : constant String := Find_Shellcheck_Executable;
+      Script     : constant String :=
+        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Tmp_Path   : constant String := "obj/completion_bash_shellcheck.sh";
+   begin
+      if Shellcheck = "" then
+         return;  --  Skip gracefully when shellcheck is not installed.
+      end if;
+
+      if not Ada.Directories.Exists ("obj") then
+         Ada.Directories.Create_Directory ("obj");
+      end if;
+
+      Write_String_To_File (Tmp_Path, Script);
+
+      declare
+         --  -s bash: force bash dialect.
+         --  -S error: only fail on errors, not style suggestions.
+         Args   : GNAT.OS_Lib.Argument_List :=
+           (1 => new String'("-s"),
+            2 => new String'("bash"),
+            3 => new String'("-S"),
+            4 => new String'("error"),
+            5 => new String'(Tmp_Path));
+         Status : constant Integer := GNAT.OS_Lib.Spawn (Shellcheck, Args);
+      begin
+         for A of Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+         Assert (Status = 0,
+                 "Generated bash script failed shellcheck (exit "
+                 & Integer'Image (Status) & ")");
+      end;
+   end Test_Bash_Script_Passes_Shellcheck;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
