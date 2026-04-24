@@ -1,0 +1,175 @@
+# Shell Completion Architecture
+
+* Status: proposed
+* Deciders: Project maintainers
+* Date: 2026-04-17
+
+## Context and Problem Statement
+
+CLI applications benefit greatly from shell auto-completion, which provides TAB-completion for commands, options, and arguments. Aclida needs a shell completion system that supports Bash, Zsh, Fish, and PowerShell while fitting into the existing command model architecture. How should Aclida generate and serve completion scripts, and how should custom completion logic integrate with the argument hierarchy?
+
+## Decision Drivers
+
+* All major frameworks (Cobra, Clap, Click, Picocli, optparse-applicative) provide shell completion
+* Completions must work with Aclida's existing command model and argument hierarchy (ADR-0011)
+* The architecture must support both static completions (commands, options) and dynamic completions (custom providers)
+* Ada's compiled nature favors a runtime callback model over build-time code generation
+* SPARK compatibility for core completion logic is desirable (ADR-0003)
+* The system must integrate with the Root_Command entry point (ADR-0013)
+* Related requirements: FUNC-SHELL-001, FUNC-SHELL-004 through FUNC-SHELL-010
+
+## Considered Options
+
+* Static script generation only (Picocli approach)
+* Runtime callback via built-in completion subcommand (Cobra approach)
+* Environment variable trigger with runtime callback (Click approach)
+* Hybrid: AOT static scripts + runtime dynamic engine (Clap approach)
+
+## Decision Outcome
+
+Chosen option: "Runtime callback via built-in completion subcommand", because it provides the best balance of simplicity, dynamic capability, and Ada compatibility while following the most widely adopted pattern (Cobra, optparse-applicative).
+
+### Positive Consequences
+
+* Single mechanism: one architecture serves all four shells
+* Dynamic completions: custom providers evaluated at completion time with current context
+* No build step: users generate scripts by running `app completion <shell>`
+* Leverages existing command model: completions derived from registered commands and arguments
+* Integrates naturally with Root_Command (ADR-0013) as a built-in subcommand
+* Extensible: new shells can be added by implementing the shell backend interface
+
+### Negative Consequences
+
+* Requires binary execution on each TAB press (mitigated by fast Ada startup)
+* Internal completion arguments add hidden complexity
+* Shell-specific script templates must be maintained for each supported shell
+* Completion subcommand adds a visible command to every application
+
+## Architecture Overview
+
+### Three-Layer Design
+
+```
+┌─────────────────────────────────────────────────────┐
+│ Layer 1: Shell Scripts (generated, shell-specific)  │
+│  Bash / Zsh / Fish / PowerShell script templates    │
+│  Invoke binary with internal __complete arguments   │
+├─────────────────────────────────────────────────────┤
+│ Layer 2: Completion Engine (Ada, shell-agnostic)    │
+│  Parse partial command line → determine context →   │
+│  query command model → invoke custom providers →    │
+│  return candidates with directives                  │
+├─────────────────────────────────────────────────────┤
+│ Layer 3: Completion Providers (Ada, user-defined)   │
+│  Custom callbacks attached to arguments/options     │
+│  Value hints for shell-native completion            │
+│  Default providers from command model               │
+└─────────────────────────────────────────────────────┘
+```
+
+### Completion Flow
+
+1. User presses TAB in shell
+2. Shell script calls: `app __complete -- <words...> <cursor_index>`
+3. Completion engine parses partial command line using existing lexer (ADR-0007)
+4. Engine determines context: expecting subcommand, option name, option value, or positional argument
+5. Engine queries command model for candidates or invokes custom completion provider
+6. Engine formats output: one candidate per line, with directive prefix
+7. Shell script parses output and presents candidates to user
+
+### Built-in Completion Subcommand
+
+Integrated into Root_Command (ADR-0013) alongside existing `help` and `version` subcommands:
+
+```
+app completion bash        → outputs Bash completion script
+app completion zsh         → outputs Zsh completion script
+app completion fish        → outputs Fish completion script
+app completion powershell  → outputs PowerShell completion script
+app completion             → shows usage with installation instructions
+```
+
+### Shell Backend Interface
+
+Each shell backend provides two capabilities:
+
+1. **Script generation**: Produce the shell-specific completion script that sources into the user's shell
+2. **Output formatting**: Format completion candidates in the format expected by the shell script
+
+The interface is designed for extensibility — new shells can be added by implementing the backend and registering it.
+
+### Custom Completion Providers
+
+Attached to arguments and options in the polymorphic hierarchy (ADR-0011):
+
+```ada
+--  On an option:
+Add_Option (Long ("format")
+   .Description ("Output format")
+   .Completion_Provider (Format_Completer'Access));
+
+--  On a positional argument:
+Add_Argument (Named ("file")
+   .Value_Hint (File_Path));
+```
+
+Completion providers receive the incomplete input and return a list of candidates. Value hints provide a simpler alternative for common cases (file paths, directories).
+
+### Internal Completion Protocol
+
+The binary recognizes a hidden `__complete` command with:
+
+* `--words`: The full command-line words as the shell sees them
+* `--cursor`: Index of the word being completed
+* Output format: `directive_code\nvalue\tdescription\nvalue\tdescription\n...`
+
+The `__complete` command is hidden from help and the completion subcommand listing.
+
+## Pros and Cons of the Options
+
+### Static script generation only (Picocli)
+
+Generate a complete shell script that contains all completion logic statically.
+
+* Good, because no runtime dependency on the binary for completions
+* Good, because works even if binary is not in PATH
+* Bad, because cannot support dynamic/custom completion providers
+* Bad, because generated scripts grow very large for complex CLIs
+* Bad, because limited to Bash/Zsh (Picocli has no Fish/PowerShell)
+
+### Runtime callback via built-in subcommand (Cobra)
+
+Shell scripts call back into the binary for completion candidates.
+
+* Good, because completions always reflect current command model
+* Good, because supports dynamic custom providers
+* Good, because script templates are small and stable
+* Good, because most widely adopted pattern (Cobra, optparse-applicative)
+* Good, because supports all four shells uniformly
+* Bad, because requires binary execution on each TAB press
+
+### Environment variable trigger (Click)
+
+Use environment variables to switch the binary into completion mode.
+
+* Good, because no separate completion command needed
+* Bad, because environment variable mechanism is confusing for users
+* Bad, because less discoverable than a subcommand
+* Bad, because pollutes the application's environment variable namespace
+
+### Hybrid AOT + runtime (Clap)
+
+Offer both static script generation and a dynamic completion engine.
+
+* Good, because maximum flexibility
+* Bad, because significantly more complex to implement and maintain
+* Bad, because two code paths to test and debug
+* Bad, because dynamic engine is still marked unstable in Clap after years
+
+## Links
+
+* Related to: ADR-0007 (Lexer-Parser Architecture) — reuses lexer for partial command line parsing
+* Related to: ADR-0011 (Polymorphic Argument Hierarchy) — completion providers on arguments/options
+* Related to: ADR-0013 (Root Command Entry Point) — completion subcommand alongside help/version
+* Implements: FUNC-SHELL-001, FUNC-SHELL-004, FUNC-SHELL-005, FUNC-SHELL-006, FUNC-SHELL-007, FUNC-SHELL-008, FUNC-SHELL-009, FUNC-SHELL-010
+* Inspired by: Cobra (Go), optparse-applicative (Haskell), Clap (Rust)

@@ -61,9 +61,10 @@ is
          Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Is_Root               => False,
          Mode                  => Mode_Normal,
-         Deprecated            => False,
-         Deprecated_Msg        => Empty_String,
-         Unknown_Mode          => Par.Mode_Strict,
+          Deprecated            => False,
+          Deprecated_Msg        => Empty_String,
+          Hidden                => False,
+          Unknown_Mode          => Par.Mode_Strict,
          Unknown_Mode_Override => False);
    end Make_Command;
 
@@ -146,6 +147,11 @@ is
       Cmd.Deprecated := True;
       Cmd.Deprecated_Msg := Message;
    end Set_Deprecated;
+
+   procedure Set_Hidden (Cmd : in out Command; Hidden : Boolean := True) is
+   begin
+      Cmd.Hidden := Hidden;
+   end Set_Hidden;
 
    procedure Set_Category (Cmd : in out Command; Category : String_Type) is
    begin

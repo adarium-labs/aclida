@@ -42,3 +42,4 @@ Each ADR has a status:
 | [0011](0011-polymorphic-argument-hierarchy.md) | Polymorphic Argument Type Hierarchy | accepted |
 | [0012](0012-posix-short-option-compliance.md) | POSIX Short Option Syntax Compliance | accepted |
 | [0013](0013-root-command-entry-point.md) | Root Command Entry Point Pattern | accepted |
+| [0014](0014-shell-completion-architecture.md) | Shell Completion Architecture | proposed |

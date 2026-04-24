@@ -88,6 +88,16 @@ cd package_manager_app && alr build && ./bin/pkg install aunit
 ./bin/pkg list --installed
 ```
 
+### 9. completion_demo
+**Shell completion integration**
+
+- Demonstrates: `Value_Hint`, `Completion_Provider`, shell completion setup
+- Features: File path hints, custom provider callbacks, Bash/Zsh/Fish/PowerShell
+
+```bash
+cd completion_demo && alr build && ./bin/completion_demo --help
+```
+
 ## API Patterns Demonstrated
 
 ### Root_Command Pattern

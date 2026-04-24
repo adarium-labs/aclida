@@ -1,0 +1,206 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Completion.Engine - Shell-Agnostic Completion Engine
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Shell-agnostic completion engine for generating TAB-completion candidates.
+--
+--  @description
+--  This package provides the core logic for computing completion candidates
+--  given a partial command line. It is shell-agnostic: it works with the
+--  command registry, execution engine, and argument definitions to determine
+--  what the user might be trying to type.
+--
+--  **Key operations:**
+--    - Generate_Completions: Main entry point — takes partial words and
+--      cursor position, returns candidates with directives
+--    - Resolve_Partial_Command: Walk words to find the deepest matching
+--      command in the registry
+--    - Get_Option_Completions: List available options for a command
+--    - Get_Subcommand_Completions: List available subcommands
+--
+--  This package depends on Arguments and Command (unlike the parent
+--  Aclida.CLI.Completion which is types-only). The separation avoids
+--  circular dependencies: Arguments withs Completion (types), and this
+--  Engine child withs Arguments back.
+--
+--  Requirements Coverage:
+--    - FUNC-SHELL-004: Script generation (engine supports __complete) @relation(FUNC-SHELL-004)
+--    - FUNC-SHELL-005: Runtime completion candidates @relation(FUNC-SHELL-005)
+--    - FUNC-SHELL-006: Custom completion providers @relation(FUNC-SHELL-006)
+--    - FUNC-SHELL-007: Value hints @relation(FUNC-SHELL-007)
+--
+--  Architecture:
+--    - ADR-0014: Shell Completion Architecture
+--
+--  External Effects: None (pure computation, no I/O)
+--  Thread Safety: Thread-safe (no mutable state)
+--  SPARK Status: Not SPARK (uses access types from Arguments)
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with String_Types; use String_Types;
+
+package Aclida.CLI.Completion.Engine is
+
+   ---------------------------------------------------------------------------
+   --  Argument Lookup Callback
+   ---------------------------------------------------------------------------
+
+   --  Callback type for resolving option long names to rich Argument_Access
+   --  metadata. The completion engine uses this to access completion providers
+   --  and value hints stored on argument objects in Root_Command.Custom_Args.
+   --
+   --  @param Long_Name The option's long name (without "--" prefix)
+   --  @return The Argument_Access for the option, or null if not found
+   type Argument_Lookup_Access is access function
+     (Long_Name : String_Type) return Aclida.CLI.Arguments.Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Main Completion Function
+   ---------------------------------------------------------------------------
+
+   --  Generate completion candidates for a partial command line.
+   --
+   --  This is the main engine entry point, called by Handle_Complete
+   --  (the __complete hidden subcommand handler). It walks the partial
+   --  command line, determines context, and returns matching candidates.
+   --
+   --  Algorithm:
+   --  1. Walk Words(1..Cursor-1) to resolve the deepest matching command
+   --  2. Analyze context: what is the cursor word expecting?
+   --  3. Generate candidates based on context (subcommands, options, values)
+   --  4. Filter candidates by prefix match against Words(Cursor)
+   --  5. Return Completion_Result with candidates and directive
+   --
+   --  @param Registry The command registry containing all commands
+   --  @param Root_Id The root command ID
+   --  @param Words The partial command line split into words
+   --  @param Cursor The 1-based index of the word being completed
+   --  @param Argument_Lookup Optional callback to resolve option names to
+   --    rich Argument_Access metadata (providers, hints). If null, the engine
+   --    cannot invoke custom completion providers or value hints.
+   --  @return Completion candidates with shell directives
+   function Generate_Completions
+     (Registry        : Aclida.CLI.Command.Command_Registry;
+      Root_Id         : Aclida.CLI.Command.Command_Id;
+      Words           : Aclida.CLI.Arguments.String_Type_Array;
+      Cursor          : Positive;
+      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Result
+   with Pre => Cursor <= Words'Length;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Completion State
+   ---------------------------------------------------------------------------
+
+   --  Describes what the cursor position is expecting next.
+   --  Used internally to determine which candidates to generate.
+   type Completion_State is
+     (Expecting_Subcommand,    --  Next word could be a subcommand name
+      Expecting_Option_Value,  --  Next word is the value for the previous option
+      Expecting_Positional,    --  Next word is a positional argument
+      Expecting_Any);          --  Could be option or positional (e.g., after --)
+
+   ---------------------------------------------------------------------------
+   --  Completion Context
+   ---------------------------------------------------------------------------
+
+   --  Internal context representing the state of completion analysis.
+   --  Produced by Analyze_Context, consumed by candidate generators.
+   type Completion_Context is record
+      State          : Completion_State;
+      Command_Id     : Aclida.CLI.Command.Command_Id;
+      Current_Option : Aclida.CLI.Arguments.Argument_Access;  --  null if not mid-option
+      Position_Index : Natural;  --  positional arguments consumed so far
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Command Resolution
+   ---------------------------------------------------------------------------
+
+   --  Resolve a partial command line to the deepest matching command.
+   --  Stops at the first word that doesn't match a subcommand name.
+   --  Unlike the normal parser, this is lenient: unknown words are not errors.
+   --
+   --  @param Registry The command registry
+   --  @param Root_Id The root command ID to start resolution from
+   --  @param Words The partial command line words
+   --  @param Consumed Output: number of words consumed as command path
+   --  @return The deepest resolved command ID
+   function Resolve_Partial_Command
+     (Registry : Aclida.CLI.Command.Command_Registry;
+      Root_Id  : Aclida.CLI.Command.Command_Id;
+      Words    : Aclida.CLI.Arguments.String_Type_Array;
+      Consumed : out Natural) return Aclida.CLI.Command.Command_Id;
+
+   ---------------------------------------------------------------------------
+   --  Candidate Generators
+   ---------------------------------------------------------------------------
+
+   --  Get option/flag name completions for a command.
+   --  Returns long-form names (--option) and short-form names (-o) that
+   --  match the given prefix. Includes descriptions from argument metadata.
+   --
+   --  @param Registry The command registry
+   --  @param Target_Command_Id The command to get options for
+   --  @param Prefix Filter prefix (e.g., "--ver" to match "--verbose")
+   --  @param Argument_Lookup Optional callback to resolve option metadata for
+   --    hidden/deprecated filtering. If null, options cannot be filtered using
+   --    argument metadata.
+   --  @return Completion candidates for matching options
+   function Get_Option_Completions
+      (Registry          : Aclida.CLI.Command.Command_Registry;
+       Target_Command_Id : Aclida.CLI.Command.Command_Id;
+       Prefix            : String_Type;
+       Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
+
+   --  Get subcommand name completions for a command.
+   --  Returns names and descriptions of all subcommands that match
+   --  the given prefix. Hidden and deprecated commands are excluded.
+   --
+   --  @param Registry The command registry
+   --  @param Target_Command_Id The parent command to list subcommands for
+   --  @param Prefix Filter prefix (e.g., "ser" to match "serve")
+   --  @return Completion candidates for matching subcommands
+   function Get_Subcommand_Completions
+     (Registry          : Aclida.CLI.Command.Command_Registry;
+      Target_Command_Id : Aclida.CLI.Command.Command_Id;
+      Prefix            : String_Type) return Completion_Result;
+
+   ---------------------------------------------------------------------------
+   --  Internal Analysis
+   ---------------------------------------------------------------------------
+
+   --  Analyze the partial command line to determine completion context.
+   --  Examines words before the cursor to determine what kind of completion
+   --  is expected at the cursor position.
+   --
+   --  @param Registry The command registry
+   --  @param Resolved_Id The command resolved from the partial line
+   --  @param Words The full word array
+   --  @param Consumed Number of words consumed by command resolution
+   --  @param Cursor The cursor position (word being completed)
+   --  @return The completion context describing what to complete
+   function Analyze_Context
+     (Registry        : Aclida.CLI.Command.Command_Registry;
+      Resolved_Id     : Aclida.CLI.Command.Command_Id;
+      Words           : Aclida.CLI.Arguments.String_Type_Array;
+      Consumed        : Natural;
+      Cursor          : Positive;
+      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Context;
+
+   --  Filter completion candidates by prefix match.
+   --  Removes items from Result whose Value does not start with Prefix.
+   --
+   --  @param Result The candidates to filter (modified in place)
+   --  @param Prefix The prefix to match against
+   procedure Filter_By_Prefix
+     (Result : in out Completion_Result;
+      Prefix : String_Type);
+
+end Aclida.CLI.Completion.Engine;

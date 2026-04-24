@@ -693,33 +693,43 @@ is
          declare
             Sub_Id   : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
             Sub_Cmd  : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
-            Name     : constant String := Cmd.Get_Name (Sub_Cmd);
-            Desc     : constant String := Cmd.Get_Description (Sub_Cmd);
-            Is_Depr  : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
-            Depr_Msg : constant String := (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
          begin
-            UB.Append (Result, "  ");
-            if Name'Length + 2 < Col_W then
-               UB.Append (Result, Pad_Right (Name, Col_W - 2));
-            else
-               UB.Append (Result, Name);
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 .. Col_W => ' '));
+            --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-001)
+            if Cmd.Is_Hidden (Sub_Cmd) then
+               goto Continue_Subcommand;
             end if;
-            UB.Append (Result, Desc);
 
-            --  Add deprecation marker for commands
-            if Is_Depr then
-               if Depr_Msg'Length > 0 then
-                  UB.Append (Result, " (DEPRECATED: ");
-                  UB.Append (Result, Depr_Msg);
-                  UB.Append (Result, ")");
+            declare
+               Name     : constant String := Cmd.Get_Name (Sub_Cmd);
+               Desc     : constant String := Cmd.Get_Description (Sub_Cmd);
+               Is_Depr  : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
+               Depr_Msg : constant String := (if Is_Depr then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
+            begin
+               UB.Append (Result, "  ");
+               if Name'Length + 2 < Col_W then
+                  UB.Append (Result, Pad_Right (Name, Col_W - 2));
                else
-                  UB.Append (Result, " (DEPRECATED)");
+                  UB.Append (Result, Name);
+                  UB.Append (Result, String'(1 => LF));
+                  UB.Append (Result, String'(1 .. Col_W => ' '));
                end if;
-            end if;
+               UB.Append (Result, Desc);
 
-            UB.Append (Result, String'(1 => LF));
+               --  Add deprecation marker for commands
+               if Is_Depr then
+                  if Depr_Msg'Length > 0 then
+                     UB.Append (Result, " (DEPRECATED: ");
+                     UB.Append (Result, Depr_Msg);
+                     UB.Append (Result, ")");
+                  else
+                     UB.Append (Result, " (DEPRECATED)");
+                  end if;
+               end if;
+
+               UB.Append (Result, String'(1 => LF));
+            end;
+
+            <<Continue_Subcommand>>
          end;
       end loop;
 

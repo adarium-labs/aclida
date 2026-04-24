@@ -11,6 +11,7 @@ This directory contains architecture documentation for Aclida following arc42 (l
 | [03-building-blocks.md](03-building-blocks.md) | Section 5 | Static structure, modules, packages, layer architecture |
 | [04-runtime-view.md](04-runtime-view.md) | Section 6 | Runtime behavior, parsing flow, SPARK boundaries |
 | [05-deployment-view.md](05-deployment-view.md) | Section 7 | Alire packages, build system, CI/CD |
+| [06-shell-completion.md](06-shell-completion.md) | Technical Spec | Shell completion architecture (ADR-0014) |
 
 ## About arc42
 

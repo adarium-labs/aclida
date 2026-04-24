@@ -154,6 +154,9 @@ is
       Deprecated     : Boolean;  --  True if this command is deprecated
       Deprecated_Msg : String_Type;  --  Message explaining deprecation
 
+      --  Hidden state (hidden commands are excluded from help output)
+      Hidden : Boolean := False;
+
       --  Unknown parameter handling mode @relation(FUNC-PARSE-007)
       Unknown_Mode          : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
       --  True if Unknown_Mode was explicitly set on this command @relation(FUNC-PARSE-007)
@@ -239,6 +242,10 @@ is
    function Is_Deprecated (Cmd : Command) return Boolean
    is (Cmd.Deprecated);
 
+   --  Check if command is hidden from help output
+   function Is_Hidden (Cmd : Command) return Boolean
+   is (Cmd.Hidden);
+
    --  Get deprecation message (empty if not deprecated or no message)
    function Get_Deprecation_Message (Cmd : Command) return String
    is (To_Latin_1 (Cmd.Deprecated_Msg));
@@ -306,6 +313,10 @@ is
    --  Mark command as deprecated with optional message.
    procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String)
    with Post => Is_Deprecated (Cmd);
+
+   --  Mark command as hidden (excluded from help output).
+   procedure Set_Hidden (Cmd : in out Command; Hidden : Boolean := True)
+   with Post => Is_Hidden (Cmd) = Hidden;
 
    --  Set category for help output grouping.
    procedure Set_Category (Cmd : in out Command; Category : String_Type)

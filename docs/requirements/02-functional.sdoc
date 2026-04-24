@@ -980,6 +980,9 @@ Example output with long/multi-line description::
 [[SECTION]]
 TITLE: Shell Integration
 
+[[SECTION]]
+TITLE: Completion
+
 [REQUIREMENT]
 UID: FUNC-SHELL-001
 STATUS: Draft
@@ -988,11 +991,184 @@ TITLE: Completion Scripts
 STATEMENT: >>>
 The framework SHALL generate auto-completion scripts for major shells:
 
-* Bash
-* Zsh
-* Fish
-* PowerShell
+* Bash (4.4+)
+* Zsh (5.0+)
+* Fish (3.0+)
+* PowerShell (5.1+)
+
+Completion scripts SHALL be generated from the command model at runtime
+by invoking the application with a built-in completion subcommand.
+The generated scripts, once sourced by the user, SHALL provide TAB-completion
+for commands, subcommands, options, flags, and positional arguments.
 <<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-004
+STATUS: Draft
+PRIORITY: Should
+TITLE: Built-in Completion Subcommand
+STATEMENT: >>>
+The framework SHALL provide a built-in ``completion`` subcommand on the
+root command that generates shell completion scripts:
+
+* ``app completion bash`` outputs a Bash completion script to stdout
+* ``app completion zsh`` outputs a Zsh completion script to stdout
+* ``app completion fish`` outputs a Fish completion script to stdout
+* ``app completion powershell`` outputs a PowerShell completion script to stdout
+
+The subcommand SHALL accept the target shell as a required positional argument.
+When invoked without argument, it SHALL display usage instructions with
+installation examples for each supported shell.
+
+Installation examples::
+
+  # Bash
+  source <(app completion bash)
+  # or persist:
+  app completion bash > ~/.local/share/bash-completion/completions/app
+
+  # Zsh
+  app completion zsh > "${fpath[1]}/_app"
+
+  # Fish
+  app completion fish > ~/.config/fish/completions/app.fish
+
+  # PowerShell
+  app completion powershell >> $PROFILE
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-005
+STATUS: Draft
+PRIORITY: Should
+TITLE: Runtime Completion Callback
+STATEMENT: >>>
+The framework SHALL support a runtime callback architecture for completions.
+Shell completion scripts SHALL call back into the application binary with
+special internal arguments to obtain context-sensitive completion candidates.
+
+The callback mechanism SHALL:
+
+* Accept the current command-line words and cursor position
+* Parse the partial command line to determine completion context
+* Return completion candidates with optional descriptions
+* Use a machine-readable output format (one candidate per line)
+* Support a directive system to control shell behavior
+
+The internal completion arguments SHALL be hidden from help output
+and not conflict with user-defined arguments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-006
+STATUS: Draft
+PRIORITY: Should
+TITLE: Custom Completion Providers
+STATEMENT: >>>
+The framework SHALL allow developers to attach custom completion logic
+to arguments and options via completion provider callbacks:
+
+* Completion providers receive the current partial input and context
+* Completion providers return a list of completion candidates
+* Each candidate has a value and an optional description
+* Completion providers can perform dynamic logic (e.g., query filesystem,
+  list database entries, call external APIs)
+
+Custom providers SHALL override the default completion behavior
+for the argument or option they are attached to.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-007
+STATUS: Draft
+PRIORITY: Should
+TITLE: Value Hints
+STATEMENT: >>>
+The framework SHALL support value hints that provide semantic type information
+to the completion system for arguments and options:
+
+* ``File_Path``: Complete file paths
+* ``Dir_Path``: Complete directory paths
+* ``Username``: Complete system usernames (where supported)
+* ``Hostname``: Complete known hostnames (where supported)
+* ``Url``: No shell-native completion, but hint is available for custom providers
+* ``None``: Explicitly disable file completion for this argument
+
+Value hints SHALL be used by the generated shell scripts to invoke
+shell-native completion functions (e.g., ``compgen -f`` for files in Bash,
+``_files`` in Zsh, ``__fish_complete_path`` in Fish).
+
+Value hints are optional. When no hint is specified, the default behavior
+depends on the argument type: options with choices complete from the choice
+list, others default to no completion.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-008
+STATUS: Draft
+PRIORITY: Should
+TITLE: Completion Directives
+STATEMENT: >>>
+The framework SHALL support completion directives that control how the shell
+processes completion results:
+
+* ``No_Space``: Do not append a space after the completed value
+  (useful for path completions where the user may continue typing)
+* ``No_File_Completion``: Do not fall back to file completion
+  when no candidates are returned
+* ``Filter_File_Extension``: Filter file completion by extension
+  (e.g., only show ``.json`` files)
+* ``Keep_Order``: Preserve the order of candidates as returned
+  (do not sort alphabetically)
+
+Directives SHALL be combinable (e.g., ``No_Space`` + ``No_File_Completion``).
+Custom completion providers SHALL be able to return directives
+alongside their candidates.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-009
+STATUS: Draft
+PRIORITY: Could
+TITLE: Extensible Shell Backend
+STATEMENT: >>>
+The framework SHALL provide an extensible shell backend architecture
+allowing developers to add support for additional shells beyond the
+four built-in ones:
+
+* A shell backend interface defines the contract for script generation
+* Each shell backend generates its shell-specific completion script
+* Each shell backend formats completion output for its shell's expectations
+* New shells can be registered at application setup time
+* The ``completion`` subcommand dynamically lists all registered shells
+
+This enables community-contributed support for shells like Elvish, Nushell,
+or custom shell environments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-010
+STATUS: Draft
+PRIORITY: Should
+TITLE: Description-Aware Completions
+STATEMENT: >>>
+The framework SHALL support completion candidates with descriptions
+for shells that display them:
+
+* Zsh: Displays descriptions alongside candidates via ``_describe``
+* Fish: Displays descriptions alongside candidates via ``-d`` flag
+* Bash: Descriptions are omitted (Bash does not natively support them)
+* PowerShell: Displays descriptions via ``ToolTip`` property
+
+Descriptions SHALL be sourced from:
+
+* Command and subcommand descriptions
+* Option and flag help text
+* Enumeration value descriptions (when available)
+* Custom completion provider descriptions
+<<<
+
+[[/SECTION]]
 
 [REQUIREMENT]
 UID: FUNC-SHELL-002

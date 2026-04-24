@@ -651,7 +651,48 @@ package Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Path       : Aclida.CLI.Command.Command_Path) return String;
+       Path       : Aclida.CLI.Command.Command_Path) return String;
+
+   ---------------------------------------------------------------------------
+   --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
+   ---------------------------------------------------------------------------
+
+   --  Disable the built-in completion subcommands.
+   --  By default, root commands include a 'completion' subcommand (for
+   --  generating shell scripts) and a hidden '__complete' subcommand (for
+   --  runtime completion). Call this before Run to remove both.
+   --
+   --  @param Root The root command
+   procedure Disable_Completion (Root : Root_Command_Access);
+
+   --  Returns True if built-in completion subcommands are enabled
+   --
+   --  @param Root The root command
+   --  @return True if completion is enabled
+   function Has_Completion (Root : Root_Command_Access) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Early Exit Detection (testable helper for Run)
+   ---------------------------------------------------------------------------
+
+   --  Result of scanning arguments for early-exit flags.
+   type Early_Exit_Kind is (Show_Help, Show_Version, Continue);
+
+   --  Scan an explicit argument array for --help/--version early-exit
+   --  conditions. Returns Continue if no early exit is needed, or if the
+   --  first argument is "__complete" (completion mode bypasses early exit).
+   --
+   --  This is extracted from Run for unit testability — Ada.Command_Line
+   --  cannot be mocked in AUnit tests.
+   --
+   --  @param Arguments The argument array to scan (without program name)
+   --  @param Help_Short Short character for help flag (e.g., 'h')
+   --  @param Version_Short Short character for version flag (e.g., 'V')
+   --  @return The early exit kind
+   function Should_Early_Exit
+     (Arguments     : Aclida.CLI.Arguments.String_Type_Array;
+      Help_Short    : Character;
+      Version_Short : Character) return Early_Exit_Kind;
 
 private
 
@@ -752,9 +793,12 @@ private
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;
 
-      --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
+       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
       Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
+
+      --  Shell completion enabled (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
+      Completion_Enabled : Boolean := True;
    end record;
 
    ---------------------------------------------------------------------------
@@ -786,6 +830,12 @@ private
    --  ID of the built-in version subcommand (0 if not yet added)
    Version_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
 
+   --  ID of the built-in 'completion' subcommand (0 if not yet added)
+   Completion_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
+
+   --  ID of the built-in '__complete' hidden subcommand (0 if not yet added)
+   Complete_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
+
    ---------------------------------------------------------------------------
    --  Built-in Handlers
    ---------------------------------------------------------------------------
@@ -805,5 +855,20 @@ private
 
    --  Add built-in version subcommand to root
    procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access);
+
+   --  Add built-in completion subcommands to root.
+   --  Adds both 'completion' (visible) and '__complete' (hidden).
+   procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access);
+
+   --  Handler for the built-in 'completion' subcommand.
+   --  Takes optional positional argument: shell name (bash, zsh, fish, powershell).
+   --  Outputs the shell completion script to stdout.
+   --  Without argument: shows usage with installation instructions.
+   procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   --  Handler for the built-in '__complete' hidden subcommand.
+   --  Called by shell scripts during TAB completion.
+   --  Accepts partial command line words after -- and returns candidates.
+   procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context);
 
 end Aclida.CLI.Commands.Root_Command;

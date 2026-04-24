@@ -1,0 +1,16 @@
+# Shell Completion Demo
+#
+# Demonstrates value hints, custom completion providers, and the built-in
+# completion script generation support.
+
+name = "completion_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Shell completion demo"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

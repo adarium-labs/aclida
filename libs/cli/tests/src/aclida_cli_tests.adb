@@ -19,6 +19,7 @@ with Aclida_Validation_Tests;
 with Aclida_Typed_Constraints_Tests;
 with Aclida_Typed_Relationships_Tests;
 with Aclida_Suggestions_Tests;
+with Aclida_Completion_Tests;
 with Aclida_Arity_Tests;
 with Aclida_Command_Tests;
 with Aclida_Command_Options_Tests;
@@ -52,6 +53,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Typed_Constraints_Tests.Suite);
       Result.Add_Test (Aclida_Typed_Relationships_Tests.Suite);
       Result.Add_Test (Aclida_Suggestions_Tests.Suite);
+      Result.Add_Test (Aclida_Completion_Tests.Suite);
       Result.Add_Test (Aclida_Arity_Tests.Suite);
       Result.Add_Test (Aclida_Command_Tests.Suite);
       Result.Add_Test (Aclida_Command_Options_Tests.Suite);

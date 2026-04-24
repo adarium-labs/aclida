@@ -555,7 +555,10 @@ is
          declare
             Arg_Str : constant String := Get_String (Args, I);
          begin
-            if Arg_Str'Length > 0 then
+            if Context.State = State_After_Delimiter then
+               --  After --, all args (including empty strings) are positional
+               Tok.Append (Result.Tokens, Tok.Make_Argument (To_String_Type (Arg_Str)));
+            elsif Arg_Str'Length > 0 then
                Process_Argument
                  (Arg           => To_String_Type (Arg_Str),
                   Context       => Context,
@@ -602,10 +605,11 @@ is
             Arg_Str : constant String := Get_String (Args, I);
             Arg     : constant String_Type := To_String_Type (Arg_Str);
          begin
-            if Arg_Str'Length > 0 then
-               if Context.State = State_After_Delimiter then
-                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
-               elsif Is_Delimiter_String (Arg) then
+            if Context.State = State_After_Delimiter then
+               --  After --, all args (including empty strings) are positional
+               Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
+            elsif Arg_Str'Length > 0 then
+               if Is_Delimiter_String (Arg) then
                   Tok.Append (Result.Tokens, Tok.Make_Delimiter);
                   Context.State := State_After_Delimiter;
                elsif Is_Variadic_Sep_String (Arg) then

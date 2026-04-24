@@ -177,20 +177,30 @@ is
          declare
             Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
             Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
-            Name    : constant String := Cmd.Get_Name (Sub_Cmd);
-            Desc    : constant String := Cmd.Get_Description (Sub_Cmd);
          begin
-            UB.Append (Result, "  ");
-            UB.Append (Result, Colorize (To_String_Type (Name), Color_Cyan));
-
-            if Name'Length + 2 < Col_W then
-               UB.Append (Result, String'(1 .. Col_W - 2 - Name'Length => ' '));
-            else
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 .. Col_W => ' '));
+            --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-001)
+            if Cmd.Is_Hidden (Sub_Cmd) then
+               goto Continue_Subcommand_Color;
             end if;
-            UB.Append (Result, Desc);
-            UB.Append (Result, String'(1 => LF));
+
+            declare
+               Name : constant String := Cmd.Get_Name (Sub_Cmd);
+               Desc : constant String := Cmd.Get_Description (Sub_Cmd);
+            begin
+               UB.Append (Result, "  ");
+               UB.Append (Result, Colorize (To_String_Type (Name), Color_Cyan));
+
+               if Name'Length + 2 < Col_W then
+                  UB.Append (Result, String'(1 .. Col_W - 2 - Name'Length => ' '));
+               else
+                  UB.Append (Result, String'(1 => LF));
+                  UB.Append (Result, String'(1 .. Col_W => ' '));
+               end if;
+               UB.Append (Result, Desc);
+               UB.Append (Result, String'(1 => LF));
+            end;
+
+            <<Continue_Subcommand_Color>>
          end;
       end loop;
 

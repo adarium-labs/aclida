@@ -39,6 +39,7 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Completion;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Arguments is
@@ -157,6 +158,40 @@ package Aclida.CLI.Arguments is
    function Is_Hidden (Argument_Instance : access Abstract_Argument) return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Completion Support
+   ---------------------------------------------------------------------------
+
+   --  Sets the value hint for shell-native completion behavior.
+   --  Value hints provide a simpler alternative to custom completion providers
+   --  for common cases (e.g., file paths, directories, hostnames).
+   --
+   --  @param Argument_Instance The argument to set hint for
+   --  @param Hint The value hint kind
+   --  @relation(FUNC-SHELL-007)
+   procedure Set_Value_Hint
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Hint              : Aclida.CLI.Completion.Value_Hint_Kind);
+
+   --  Returns the value hint for this argument
+   function Get_Value_Hint
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind;
+
+   --  Sets a custom completion provider callback.
+   --  The provider is called during TAB-completion to generate candidates
+   --  dynamically. Takes precedence over value hints when both are set.
+   --
+   --  @param Argument_Instance The argument to set provider for
+   --  @param Provider The completion callback (null to clear)
+   --  @relation(FUNC-SHELL-006)
+   procedure Set_Completion_Provider
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Provider          : Aclida.CLI.Completion.Completion_Provider_Access);
+
+   --  Returns the custom completion provider (null if none)
+   function Get_Completion_Provider
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Completion_Provider_Access;
+
+   ---------------------------------------------------------------------------
    --  Inheritance Control (Option and Flag only)
    ---------------------------------------------------------------------------
 
@@ -221,7 +256,9 @@ package Aclida.CLI.Arguments is
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False) return Argument_Access;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Concrete Option Type (Named Options)
@@ -242,7 +279,9 @@ package Aclida.CLI.Arguments is
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
       Hidden              : Boolean := False;
-      Inheritable         : Boolean := True) return Argument_Access
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
    with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
@@ -382,6 +421,12 @@ private
 
       --  Hidden from help text
       Hidden : Boolean := False;
+
+      --  Shell completion value hint (FUNC-SHELL-007) @relation(FUNC-SHELL-007)
+      Value_Hint : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+
+      --  Custom completion provider callback (FUNC-SHELL-006) @relation(FUNC-SHELL-006)
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
    end record;
 
    ---------------------------------------------------------------------------

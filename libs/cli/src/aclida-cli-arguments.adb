@@ -145,6 +145,36 @@ package body Aclida.CLI.Arguments is
    end Set_Inheritable;
 
    ---------------------------------------------------------------------------
+   --  Completion Support
+   ---------------------------------------------------------------------------
+
+   procedure Set_Value_Hint
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Hint              : Aclida.CLI.Completion.Value_Hint_Kind) is
+   begin
+      Argument_Instance.Value_Hint := Hint;
+   end Set_Value_Hint;
+
+   function Get_Value_Hint
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind is
+   begin
+      return Argument_Instance.Value_Hint;
+   end Get_Value_Hint;
+
+   procedure Set_Completion_Provider
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Provider          : Aclida.CLI.Completion.Completion_Provider_Access) is
+   begin
+      Argument_Instance.Completion_Provider := Provider;
+   end Set_Completion_Provider;
+
+   function Get_Completion_Provider
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Completion_Provider_Access is
+   begin
+      return Argument_Instance.Completion_Provider;
+   end Get_Completion_Provider;
+
+   ---------------------------------------------------------------------------
    --  Help Generation Primitives
    ---------------------------------------------------------------------------
 
@@ -168,7 +198,9 @@ package body Aclida.CLI.Arguments is
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False) return Argument_Access
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
    is
       Result : constant Argument_Access := new Argument;
    begin
@@ -180,6 +212,8 @@ package body Aclida.CLI.Arguments is
       Result.Group_ID := Group_ID;
       Result.Category := Category;
       Result.Hidden := Hidden;
+      Result.Value_Hint := Value_Hint;
+      Result.Completion_Provider := Completion_Provider;
       return Result;
    end New_Argument;
 
@@ -225,11 +259,12 @@ package body Aclida.CLI.Arguments is
       Group_ID            : String_Type := Empty_String;
       Category            : String_Type := Empty_String;
       Hidden              : Boolean := False;
-      Inheritable         : Boolean := True) return Argument_Access
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
    is
       Result : constant Option_Ptr := new Option;
    begin
-      --  Use class-wide setters (consistent with typed Create_Option pattern)
       Set_Name (Result.all, Long_Name);
       Set_Description (Result.all, Description);
       Set_Arity (Result.all, Arity_In);
@@ -240,6 +275,8 @@ package body Aclida.CLI.Arguments is
       Result.Hidden := Hidden;
       Result.Inheritable := Inheritable;
       Result.Short_Name := Short_Name;
+      Result.Value_Hint := Value_Hint;
+      Result.Completion_Provider := Completion_Provider;
       return Argument_Access (Result);
    end New_Option;
 
