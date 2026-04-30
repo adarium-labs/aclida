@@ -435,6 +435,28 @@ package body Aclida_Root_Command_Tests is
       end;
    end Test_Help_Subcommands_List;
 
+   procedure Test_Help_Hides_Hidden_Subcommands (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      Visible : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Start server"));
+      Secret  : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("__complete"), To_String_Type ("Internal: handle TAB completion"));
+   begin
+      Cmd.Set_Hidden (Secret);
+      Root.Add_Subcommand (R, Visible);
+      Root.Add_Subcommand (R, Secret);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (R);
+      begin
+         Assert (Contains (Help_Text, "serve"), "Help should list visible 'serve' command");
+         Assert
+           (not Contains (Help_Text, "__complete"),
+            "Help MUST NOT list hidden '__complete' command (FUNC-SHELL-005)");
+      end;
+   end Test_Help_Hides_Hidden_Subcommands;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Subcommand Management
    ---------------------------------------------------------------------------
@@ -1290,6 +1312,8 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Help_Options_Section", Test_Help_Options_Section'Access));
       S.Add_Test (Caller.Create ("Test_Help_For_Subcommand", Test_Help_For_Subcommand'Access));
       S.Add_Test (Caller.Create ("Test_Help_Subcommands_List", Test_Help_Subcommands_List'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Help_Hides_Hidden_Subcommands", Test_Help_Hides_Hidden_Subcommands'Access));
 
       --  Subcommand management tests
       S.Add_Test (Caller.Create ("Test_Add_Subcommand", Test_Add_Subcommand'Access));

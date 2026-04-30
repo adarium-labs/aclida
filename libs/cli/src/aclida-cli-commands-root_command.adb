@@ -1545,6 +1545,11 @@ package body Aclida.CLI.Commands.Root_Command is
                  (if Sub_Deprecated then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
                Padding        : constant Natural := (if Sub_Name'Length < 18 then 18 - Sub_Name'Length else 2);
             begin
+               --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-005)
+               if Cmd.Is_Hidden (Sub_Cmd) then
+                  return;
+               end if;
+
                Append (Result, "  ");
                Append (Result, Sub_Name);
                Append (Result, String'(1 .. Padding => ' '));
@@ -1585,7 +1590,10 @@ package body Aclida.CLI.Commands.Root_Command is
                   Cat     : constant String := Cmd.Get_Category (Sub_Cmd);
                   Found   : Boolean := False;
                begin
-                  if Cat'Length = 0 then
+                  --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-005)
+                  if Cmd.Is_Hidden (Sub_Cmd) then
+                     null;
+                  elsif Cat'Length = 0 then
                      Has_Uncategorized := True;
                   else
                      --  Check if category already exists

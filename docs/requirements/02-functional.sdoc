@@ -985,7 +985,7 @@ TITLE: Completion
 
 [REQUIREMENT]
 UID: FUNC-SHELL-001
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Completion Scripts
 STATEMENT: >>>
@@ -1004,7 +1004,7 @@ for commands, subcommands, options, flags, and positional arguments.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-004
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Built-in Completion Subcommand
 STATEMENT: >>>
@@ -1039,7 +1039,7 @@ Installation examples::
 
 [REQUIREMENT]
 UID: FUNC-SHELL-005
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Runtime Completion Callback
 STATEMENT: >>>
@@ -1061,7 +1061,7 @@ and not conflict with user-defined arguments.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-006
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Custom Completion Providers
 STATEMENT: >>>
@@ -1080,7 +1080,7 @@ for the argument or option they are attached to.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-007
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Value Hints
 STATEMENT: >>>
@@ -1105,7 +1105,7 @@ list, others default to no completion.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-008
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Completion Directives
 STATEMENT: >>>
@@ -1128,7 +1128,7 @@ alongside their candidates.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-009
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Could
 TITLE: Extensible Shell Backend
 STATEMENT: >>>
@@ -1148,7 +1148,7 @@ or custom shell environments.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-010
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Description-Aware Completions
 STATEMENT: >>>

@@ -134,6 +134,9 @@ package Aclida_Root_Command_Tests is
    --  Test help shows subcommands list
    procedure Test_Help_Subcommands_List (T : in out Root_Command_Test);
 
+   --  Test help hides subcommands marked Hidden (e.g. __complete) @relation(FUNC-SHELL-005)
+   procedure Test_Help_Hides_Hidden_Subcommands (T : in out Root_Command_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Subcommand Management
    ---------------------------------------------------------------------------
