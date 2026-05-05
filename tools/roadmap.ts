@@ -4,9 +4,18 @@
  *
  * Designed for LLM use: terse output, stable exit codes, no decorative whitespace.
  * Pretty mode (`--pretty`) is opt-in for human inspection.
+ * This script is the canonical non-interactive interface for reading and editing
+ * the roadmap used by development workflows.
  *
  * Usage:
  *   deno run -A tools/roadmap.ts <command> [args]
+ *
+ * Common commands:
+ *   deno run -A tools/roadmap.ts next
+ *   deno run -A tools/roadmap.ts show HELP-PIPELINE-REDESIGN --pretty
+ *   deno run -A tools/roadmap.ts add --tier 3 --id EXAMPLE ...
+ *   deno run -A tools/roadmap.ts update HELP-PIPELINE-REDESIGN --add-doc-ref "file:section:1"
+ *   deno run -A tools/roadmap.ts deps
  *
  * Run `deno run -A tools/roadmap.ts --help` for the full command list.
  */
@@ -154,6 +163,47 @@ function parseDocRef(raw: string): DocRef {
     fail(`invalid --doc-ref '${raw}'; expected 'file:section:line'`, 8);
   }
   return { file, section, approx_line };
+}
+
+function docRefKey(ref: DocRef): string {
+  return `${ref.file}:${ref.section}:${ref.approx_line}`;
+}
+
+function uniqueDocRefs(refs: DocRef[]): DocRef[] {
+  const seen = new Set<string>();
+  const out: DocRef[] = [];
+  for (const ref of refs) {
+    const key = docRefKey(ref);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(ref);
+    }
+  }
+  return out;
+}
+
+function parseBooleanValue(raw: string, flagName: string): boolean {
+  const normalized = raw.trim().toLowerCase();
+  if (["true", "1", "yes", "y", "on"].includes(normalized)) return true;
+  if (["false", "0", "no", "n", "off"].includes(normalized)) return false;
+  fail(
+    `invalid value '${raw}' for ${flagName}; expected true/false`,
+    8,
+  );
+}
+
+function validateDependsOn(rm: Roadmap, id: string, deps: string[]): void {
+  for (const dep of deps) {
+    if (dep === id) fail(`feature cannot depend on itself: ${id}`, 12);
+    if (!findFeature(rm, dep)) {
+      const sug = suggest(rm, dep);
+      fail(
+        `unknown dependency ${dep}` +
+          (sug.length ? `; did you mean: ${sug.join(", ")}?` : ""),
+        13,
+      );
+    }
+  }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -736,17 +786,7 @@ cli.command("add")
     }
 
     const dependsOn = splitList(o.dependsOn).map((d) => d.toUpperCase());
-    for (const dep of dependsOn) {
-      if (dep === id) fail(`feature cannot depend on itself: ${id}`, 12);
-      if (!findFeature(rm, dep)) {
-        const sug = suggest(rm, dep);
-        fail(
-          `unknown dependency ${dep}` +
-            (sug.length ? `; did you mean: ${sug.join(", ")}?` : ""),
-          13,
-        );
-      }
-    }
+    validateDependsOn(rm, id, dependsOn);
 
     let insertAt = tier.features.length;
     if (o.before) {
@@ -791,6 +831,236 @@ cli.command("add")
     await saveRoadmap(file, rm);
     emit({ tier: tier.tier, position: insertAt, ...feature }, !!pretty);
   });
+
+// ── update ─────────────────────────────────────────────────────────────────
+cli.command("update <id:string>")
+  .description(
+    "Update fields on an existing feature non-interactively. " +
+      "Supports scalar replacement and doc-ref add/remove/set operations.",
+  )
+  .option("--name <s:string>", "Replace feature name")
+  .option("--summary <s:string>", "Replace feature summary")
+  .option(
+    "--status <s:string>",
+    `Replace feature status. One of: ${VALID_STATUSES.join(", ")}`,
+  )
+  .option("--spark-level <s:string>", "Replace SPARK proof level tag")
+  .option("--ffi <b:string>", "Replace ffi flag with true/false")
+  .option(
+    "--reqs <list:string>",
+    "Replace requirement UIDs with a comma-separated list",
+  )
+  .option(
+    "--source-files <list:string>",
+    "Replace source file paths with a comma-separated list",
+  )
+  .option(
+    "--depends-on <list:string>",
+    "Replace dependencies with a comma-separated list of feature IDs",
+  )
+  .option("--rationale <s:string>", "Replace rationale text")
+  .option("--clear-rationale", "Remove rationale field")
+  .option("--target-crate <s:string>", "Replace target crate")
+  .option("--clear-target-crate", "Remove target crate field")
+  .option(
+    "--set-doc-ref <ref:string>",
+    "Replace doc_refs with these 'file:section:line' refs (repeatable)",
+    { collect: true },
+  )
+  .option(
+    "--add-doc-ref <ref:string>",
+    "Append doc_refs in 'file:section:line' form (repeatable)",
+    { collect: true },
+  )
+  .option(
+    "--remove-doc-ref <ref:string>",
+    "Remove matching doc_refs in 'file:section:line' form (repeatable)",
+    { collect: true },
+  )
+  .option("--clear-doc-refs", "Remove all doc_refs")
+  .option("--dry-run", "Print the updated feature without writing")
+  .action(async (opts, id) => {
+    const o = opts as {
+      file: string;
+      pretty?: boolean;
+      name?: string;
+      summary?: string;
+      status?: string;
+      sparkLevel?: string;
+      ffi?: string;
+      reqs?: string;
+      sourceFiles?: string;
+      dependsOn?: string;
+      rationale?: string;
+      clearRationale?: boolean;
+      targetCrate?: string;
+      clearTargetCrate?: boolean;
+      setDocRef?: string[];
+      addDocRef?: string[];
+      removeDocRef?: string[];
+      clearDocRefs?: boolean;
+      dryRun?: boolean;
+    };
+    const { file, pretty } = o;
+
+    if (o.clearRationale && o.rationale !== undefined) {
+      fail("--rationale and --clear-rationale are mutually exclusive", 8);
+    }
+    if (o.clearTargetCrate && o.targetCrate !== undefined) {
+      fail("--target-crate and --clear-target-crate are mutually exclusive", 8);
+    }
+    if ((o.setDocRef?.length ?? 0) > 0 && ((o.addDocRef?.length ?? 0) > 0 || (o.removeDocRef?.length ?? 0) > 0 || o.clearDocRefs)) {
+      fail(
+        "--set-doc-ref is mutually exclusive with --add-doc-ref, --remove-doc-ref, and --clear-doc-refs",
+        8,
+      );
+    }
+    if (o.clearDocRefs && (o.addDocRef?.length ?? 0) > 0) {
+      fail("--clear-doc-refs and --add-doc-ref are mutually exclusive", 8);
+    }
+
+    const requestedChanges = [
+      o.name !== undefined,
+      o.summary !== undefined,
+      o.status !== undefined,
+      o.sparkLevel !== undefined,
+      o.ffi !== undefined,
+      o.reqs !== undefined,
+      o.sourceFiles !== undefined,
+      o.dependsOn !== undefined,
+      o.rationale !== undefined,
+      !!o.clearRationale,
+      o.targetCrate !== undefined,
+      !!o.clearTargetCrate,
+      (o.setDocRef?.length ?? 0) > 0,
+      (o.addDocRef?.length ?? 0) > 0,
+      (o.removeDocRef?.length ?? 0) > 0,
+      !!o.clearDocRefs,
+    ].some(Boolean);
+
+    if (!requestedChanges) {
+      fail("no update flags provided", 8);
+    }
+
+    if (o.status !== undefined && !VALID_STATUSES.includes(o.status as Status)) {
+      fail(
+        `invalid status '${o.status}'; expected one of ${VALID_STATUSES.join(", ")}`,
+        5,
+      );
+    }
+
+    const rm = await loadRoadmap(file);
+    const hit = findFeature(rm, id);
+    if (!hit) {
+      const sug = suggest(rm, id);
+      fail(
+        `unknown feature ${id}` +
+          (sug.length ? `; did you mean: ${sug.join(", ")}?` : ""),
+        4,
+      );
+    }
+
+    const feature = hit.feature;
+    const changedFields: string[] = [];
+
+    if (o.name !== undefined && o.name !== feature.name) {
+      feature.name = o.name;
+      changedFields.push("name");
+    }
+    if (o.summary !== undefined && o.summary !== feature.summary) {
+      feature.summary = o.summary;
+      changedFields.push("summary");
+    }
+    if (o.status !== undefined && o.status !== feature.status) {
+      feature.status = o.status as Status;
+      changedFields.push("status");
+    }
+    if (o.sparkLevel !== undefined && o.sparkLevel !== feature.spark_level) {
+      feature.spark_level = o.sparkLevel;
+      changedFields.push("spark_level");
+    }
+    if (o.ffi !== undefined) {
+      const nextFfi = parseBooleanValue(o.ffi, "--ffi");
+      if (nextFfi !== feature.ffi) {
+        feature.ffi = nextFfi;
+        changedFields.push("ffi");
+      }
+    }
+    if (o.reqs !== undefined) {
+      feature.requirement_uids = splitList(o.reqs);
+      changedFields.push("requirement_uids");
+    }
+    if (o.sourceFiles !== undefined) {
+      feature.source_files = splitList(o.sourceFiles);
+      changedFields.push("source_files");
+    }
+    if (o.dependsOn !== undefined) {
+      const nextDependsOn = splitList(o.dependsOn).map((d) => d.toUpperCase());
+      validateDependsOn(rm, feature.id, nextDependsOn);
+      if (nextDependsOn.length > 0) {
+        feature.depends_on = nextDependsOn;
+      } else {
+        delete feature.depends_on;
+      }
+      changedFields.push("depends_on");
+    }
+    if (o.rationale !== undefined) {
+      feature.rationale = o.rationale;
+      changedFields.push("rationale");
+    } else if (o.clearRationale && feature.rationale !== undefined) {
+      delete feature.rationale;
+      changedFields.push("rationale");
+    }
+    if (o.targetCrate !== undefined) {
+      feature.target_crate = o.targetCrate;
+      changedFields.push("target_crate");
+    } else if (o.clearTargetCrate && feature.target_crate !== undefined) {
+      delete feature.target_crate;
+      changedFields.push("target_crate");
+    }
+
+    const setDocRefs = (o.setDocRef ?? []).map(parseDocRef);
+    const addDocRefs = (o.addDocRef ?? []).map(parseDocRef);
+    const removeDocRefs = (o.removeDocRef ?? []).map(parseDocRef);
+    if (setDocRefs.length > 0) {
+      feature.doc_refs = uniqueDocRefs(setDocRefs);
+      changedFields.push("doc_refs");
+    } else if (o.clearDocRefs) {
+      feature.doc_refs = [];
+      changedFields.push("doc_refs");
+    } else if (addDocRefs.length > 0 || removeDocRefs.length > 0) {
+      const removeKeys = new Set(removeDocRefs.map(docRefKey));
+      const kept = uniqueDocRefs(feature.doc_refs).filter((ref) => !removeKeys.has(docRefKey(ref)));
+      feature.doc_refs = uniqueDocRefs([...kept, ...addDocRefs]);
+      changedFields.push("doc_refs");
+    }
+
+    if (!o.dryRun) {
+      await saveRoadmap(file, rm);
+    }
+
+    emit(
+      {
+        tier: hit.tier.tier,
+        dry_run: !!o.dryRun,
+        changed_fields: [...new Set(changedFields)],
+        ...feature,
+      },
+      !!pretty,
+    );
+  });
+
+// Examples for LLM/tooling workflows:
+//   roadmap update HELP-PIPELINE-REDESIGN \
+//     --add-doc-ref "existing/frameworks-analysis/08_help_pipeline_redesign_execution_breakdown.md:Help Pipeline Redesign Execution Breakdown:1"
+//
+//   roadmap update CONFIG-FILES-TOML \
+//     --status next \
+//     --rationale "Ready once help redesign/export work is complete"
+//
+//   roadmap update MAN-PAGE-GEN \
+//     --set-doc-ref "existing/frameworks-analysis/prompt-part2-doc-generation.md:Help Export and Documentation Generation Preparation:1" \
+//     --dry-run
 
 // ── deps (validate) ────────────────────────────────────────────────────────
 cli.command("deps")

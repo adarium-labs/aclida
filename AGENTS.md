@@ -46,6 +46,8 @@ aclida/
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
 | Reference impl | `existing/{cobra,clap,click,picocli}` | Compare patterns |
 | Coding standards | `existing/CODING_STYLE.md` | Ada naming/doc rules |
+| Roadmap state | `existing/frameworks-analysis/roadmap.json` | Canonical machine-readable roadmap |
+| Roadmap tooling | `tools/roadmap.ts` | Canonical non-interactive interface for roadmap queries and updates |
 
 ## CONVENTIONS
 
@@ -70,6 +72,16 @@ aclida/
 - **Build modes**: debug (default), release — `ACLIDA_BUILD_MODE` env var
 - **Coverage**: `ACLIDA_COVERAGE=enabled` adds gcov flags
 - Each example/test has own `.gpr` + `alire.toml`
+
+### Workflow Tooling
+- **Roadmap management**: use `tools/roadmap.ts` as the canonical interface for reading and updating `existing/frameworks-analysis/roadmap.json`
+- Prefer the script over hand-editing the JSON when changing status, order, dependencies, or `doc_refs`
+- Typical usage:
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts next`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts show HELP-PIPELINE-REDESIGN --pretty`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts update HELP-PIPELINE-REDESIGN --add-doc-ref "file:section:line"`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts deps`
+- The script is designed for LLM-driven workflows: terse output, stable exit codes, and non-interactive mutations
 
 ## ANTI-PATTERNS (THIS PROJECT)
 - Do NOT use exceptions for control flow — use `Aclida.Results`
@@ -99,3 +111,4 @@ cd libs/cli && alr gnatprove
 - `existing/` contains shallow clones of reference libs — do NOT modify
 - `meta/aclida/` is a virtual meta-package, not built directly
 - Dual licensed: MIT OR Apache-2.0
+- When roadmap work is involved, update roadmap entries through `tools/roadmap.ts` and validate with the script's `deps` command
