@@ -100,10 +100,10 @@ is
          when Tok.Short_Option =>
             return Length (Token_Value) = 1 and then Element (Token_Value, 1) = Opt.Short_Name;
 
-         when Tok.Long_Option =>
+         when Tok.Long_Option  =>
             return not Is_Empty (Opt.Long_Name) and then Token_Value = Opt.Long_Name;
 
-         when others =>
+         when others           =>
             return False;
       end case;
    end Matches_Option;
@@ -131,13 +131,13 @@ is
             when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
                AST.Add_Argument (Tree, Token_Value);
 
-            when Tok.Stdio =>
+            when Tok.Stdio                                                            =>
                AST.Add_Argument (Tree, To_String_Type ("-"));
 
-            when Tok.End_Of_Input =>
+            when Tok.End_Of_Input                                                     =>
                Context.State := State_Done;
 
-            when others =>
+            when others                                                               =>
                null;  --  Ignore delimiters after delimiter
          end case;
          return;
@@ -163,7 +163,7 @@ is
                AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True));
             end if;
 
-         when Tok.Long_Option =>
+         when Tok.Long_Option  =>
             --  Check if next token is a value
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
@@ -184,17 +184,17 @@ is
             --  Standalone value (shouldn't happen in normal flow, treat as arg)
             AST.Add_Argument (Tree, Token_Value);
 
-         when Tok.Argument =>
+         when Tok.Argument     =>
             AST.Add_Argument (Tree, Token_Value);
 
-         when Tok.Delimiter =>
+         when Tok.Delimiter    =>
             AST.Mark_Delimiter (Tree);
             Context.State := State_After_Delimiter;
 
-         when Tok.Stdio =>
+         when Tok.Stdio        =>
             AST.Mark_Stdio (Tree);
 
-         when Tok.Flag =>
+         when Tok.Flag         =>
             --  Explicit flag token
             AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
 
@@ -331,13 +331,13 @@ is
                   when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
                      AST.Add_Argument (Result.Tree, Token_Value);
 
-                  when Tok.Stdio =>
+                  when Tok.Stdio                                                            =>
                      AST.Add_Argument (Result.Tree, To_String_Type ("-"));
 
-                  when Tok.End_Of_Input =>
+                  when Tok.End_Of_Input                                                     =>
                      Context.State := State_Done;
 
-                  when others =>
+                  when others                                                               =>
                      null;
                end case;
 
@@ -387,7 +387,7 @@ is
                else
                   --  Unknown option - handle based on mode @relation(FUNC-PARSE-007)
                   case Mode is
-                     when Mode_Strict =>
+                     when Mode_Strict     =>
                         --  Error on unknown (default behavior)
                         Result.Status := Parse_Error;
                         Result.Error_Message := To_String_Type ("Unknown option: ") & Token_Value;
@@ -401,7 +401,7 @@ is
                            Context.Current_Index := Context.Current_Index + 1;
                         end if;
 
-                     when Mode_Collector =>
+                     when Mode_Collector  =>
                         --  Collect the unknown parameter for later retrieval @relation(FUNC-PARSE-007)
                         declare
                            Collected : AST.Unknown_Parameter;

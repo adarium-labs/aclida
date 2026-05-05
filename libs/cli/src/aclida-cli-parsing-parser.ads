@@ -147,7 +147,7 @@ is
    --  Postcondition: On success, parse tree is well-formed
    function Parse (Tokens : Tok.Token_Vector) return Parse_Result
    with
-     Pre => Tok.Length (Tokens) >= 1,
+     Pre  => Tok.Length (Tokens) >= 1,
      Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
 
    --  Parse a string directly (combines lexer and parser).

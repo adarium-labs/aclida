@@ -229,9 +229,8 @@ package Aclida.CLI.Errors is
    --  @return CLI_Error with category Missing_Required_With_Env_Hint.
    --  @relation(FUNC-SHELL-002-F)
    function Missing_Required_With_Env_Hint_Error
-     (Argument_Name      : String_Type;
-      Is_Option          : Boolean := False;
-      Effective_Env_Name : String_Type := Empty_String) return CLI_Error;
+     (Argument_Name : String_Type; Is_Option : Boolean := False; Effective_Env_Name : String_Type := Empty_String)
+      return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Validation Integration

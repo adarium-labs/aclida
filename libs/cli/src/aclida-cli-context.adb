@@ -238,7 +238,7 @@ is
       Depth : constant Natural := Get_Path_Depth (Ctx);
    begin
       case Strategy is
-         when Opt.Local_Priority =>
+         when Opt.Local_Priority  =>
             --  Walk from leaf (deepest) toward root, return first match
             for Idx in reverse 1 .. Depth loop
                declare
@@ -272,7 +272,7 @@ is
             --  Fallback: try untagged options for backward compat
             return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
 
-         when Opt.Strict_Error =>
+         when Opt.Strict_Error    =>
             --  Find all matches across levels; if exactly one, return it.
             --  If more than one with different origins, return No_Option.
             declare
@@ -302,7 +302,7 @@ is
                return Found_Result;
             end;
 
-         when Opt.Merge_Values =>
+         when Opt.Merge_Values    =>
             --  For primary accessor, return leaf value (same as Local_Priority).
             --  Use Get_Option_Chain for the full merged list.
             for Idx in reverse 1 .. Depth loop

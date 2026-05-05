@@ -141,13 +141,13 @@ is
 
          if Escaped then
             case C is
-               when 'n' =>
+               when 'n'    =>
                   Result := Result & LF;
 
-               when 't' =>
+               when 't'    =>
                   Result := Result & HT;
 
-               when 'r' =>
+               when 'r'    =>
                   Result := Result & CR;
 
                when others =>
@@ -207,13 +207,13 @@ is
 
          if Escaped then
             case C is
-               when 'n' =>
+               when 'n'    =>
                   Result := Result & LF;
 
-               when 't' =>
+               when 't'    =>
                   Result := Result & HT;
 
-               when 'r' =>
+               when 'r'    =>
                   Result := Result & CR;
 
                when others =>

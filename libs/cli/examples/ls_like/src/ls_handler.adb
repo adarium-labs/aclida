@@ -5,10 +5,8 @@ with Ada.Directories;    use Ada.Directories;
 with Ada.Text_IO;        use Ada.Text_IO;
 
 procedure Ls_Handler (Context : in out Execution_Context) is
-   All_Entries  : constant Boolean :=
-     Get_Flag (Context, To_String_Type ("all"));
-   One_Per_Line : constant Boolean :=
-     Get_Flag (Context, To_String_Type ("one-per-line"));
+   All_Entries  : constant Boolean := Get_Flag (Context, To_String_Type ("all"));
+   One_Per_Line : constant Boolean := Get_Flag (Context, To_String_Type ("one-per-line"));
    Arg_Count    : constant Natural := Argument_Count (Context);
 
    package Entries_P is new Ada.Containers.Indefinite_Ordered_Sets (String);
@@ -23,16 +21,10 @@ procedure Ls_Handler (Context : in out Execution_Context) is
       end Process_File_Entry;
 
    begin
-      Search
-        (Directory => Dir_Path,
-         Pattern   => "",
-         Process   => Process_File_Entry'Access);
+      Search (Directory => Dir_Path, Pattern => "", Process => Process_File_Entry'Access);
 
       for Dir_Entry of Entries loop
-         if Dir_Entry'Length > 0
-           and then Dir_Entry (1) = '.'
-           and then not All_Entries
-         then
+         if Dir_Entry'Length > 0 and then Dir_Entry (1) = '.' and then not All_Entries then
             goto Continue;
          end if;
          Put (Dir_Entry);
@@ -60,9 +52,7 @@ begin
    for I in 1 .. Arg_Count loop
       declare
          Arg_Result : constant Argument_Result := Get_Argument (Context, I);
-         Dir_Path   : constant String :=
-           (if Has_Value (Arg_Result) then Get_Value (Arg_Result)
-            else Current_Directory);
+         Dir_Path   : constant String := (if Has_Value (Arg_Result) then Get_Value (Arg_Result) else Current_Directory);
       begin
          if Arg_Count > 1 then
             Put_Line (Dir_Path & ":");

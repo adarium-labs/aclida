@@ -28,12 +28,8 @@ package body Aclida.CLI.Completion.Shells is
    --  Shell Name Parsing
    ---------------------------------------------------------------------------
 
-   function Parse_Shell_Name
-     (Name  : String_Type;
-      Shell : out Shell_Kind) return Boolean
-   is
-      Lower : constant String :=
-        Ada.Characters.Handling.To_Lower (To_Latin_1 (Name));
+   function Parse_Shell_Name (Name : String_Type; Shell : out Shell_Kind) return Boolean is
+      Lower : constant String := Ada.Characters.Handling.To_Lower (To_Latin_1 (Name));
    begin
       if Lower = "bash" then
          Shell := Bash;
@@ -57,15 +53,20 @@ package body Aclida.CLI.Completion.Shells is
    --  Script Generation (dispatches to backend)
    ---------------------------------------------------------------------------
 
-   function Generate_Script
-     (Shell    : Shell_Kind;
-      App_Name : String_Type) return String_Type is
+   function Generate_Script (Shell : Shell_Kind; App_Name : String_Type) return String_Type is
    begin
       case Shell is
-         when Bash       => return Shells.Bash_Backend.Generate_Script (App_Name);
-         when Zsh        => return Shells.Zsh_Backend.Generate_Script (App_Name);
-         when Fish       => return Shells.Fish_Backend.Generate_Script (App_Name);
-         when Powershell => return Shells.Powershell_Backend.Generate_Script (App_Name);
+         when Bash       =>
+            return Shells.Bash_Backend.Generate_Script (App_Name);
+
+         when Zsh        =>
+            return Shells.Zsh_Backend.Generate_Script (App_Name);
+
+         when Fish       =>
+            return Shells.Fish_Backend.Generate_Script (App_Name);
+
+         when Powershell =>
+            return Shells.Powershell_Backend.Generate_Script (App_Name);
       end case;
    end Generate_Script;
 
@@ -73,15 +74,20 @@ package body Aclida.CLI.Completion.Shells is
    --  Output Formatting (dispatches to backend)
    ---------------------------------------------------------------------------
 
-   function Format_Output
-     (Shell  : Shell_Kind;
-      Result : Completion_Result) return String_Type is
+   function Format_Output (Shell : Shell_Kind; Result : Completion_Result) return String_Type is
    begin
       case Shell is
-         when Bash       => return Shells.Bash_Backend.Format_Output (Result);
-         when Zsh        => return Shells.Zsh_Backend.Format_Output (Result);
-         when Fish       => return Shells.Fish_Backend.Format_Output (Result);
-         when Powershell => return Shells.Powershell_Backend.Format_Output (Result);
+         when Bash       =>
+            return Shells.Bash_Backend.Format_Output (Result);
+
+         when Zsh        =>
+            return Shells.Zsh_Backend.Format_Output (Result);
+
+         when Fish       =>
+            return Shells.Fish_Backend.Format_Output (Result);
+
+         when Powershell =>
+            return Shells.Powershell_Backend.Format_Output (Result);
       end case;
    end Format_Output;
 
@@ -89,15 +95,20 @@ package body Aclida.CLI.Completion.Shells is
    --  Installation Instructions (dispatches to backend)
    ---------------------------------------------------------------------------
 
-   function Generate_Install_Instructions
-     (Shell    : Shell_Kind;
-      App_Name : String_Type) return String_Type is
+   function Generate_Install_Instructions (Shell : Shell_Kind; App_Name : String_Type) return String_Type is
    begin
       case Shell is
-         when Bash       => return Shells.Bash_Backend.Generate_Install_Instructions (App_Name);
-         when Zsh        => return Shells.Zsh_Backend.Generate_Install_Instructions (App_Name);
-         when Fish       => return Shells.Fish_Backend.Generate_Install_Instructions (App_Name);
-         when Powershell => return Shells.Powershell_Backend.Generate_Install_Instructions (App_Name);
+         when Bash       =>
+            return Shells.Bash_Backend.Generate_Install_Instructions (App_Name);
+
+         when Zsh        =>
+            return Shells.Zsh_Backend.Generate_Install_Instructions (App_Name);
+
+         when Fish       =>
+            return Shells.Fish_Backend.Generate_Install_Instructions (App_Name);
+
+         when Powershell =>
+            return Shells.Powershell_Backend.Generate_Install_Instructions (App_Name);
       end case;
    end Generate_Install_Instructions;
 
@@ -105,9 +116,7 @@ package body Aclida.CLI.Completion.Shells is
    --  Usage Text
    ---------------------------------------------------------------------------
 
-   function Generate_Usage
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Usage (App_Name : String_Type) return String_Type is
       App : constant String := To_Latin_1 (App_Name);
       Buf : UB.Unbounded_String;
    begin

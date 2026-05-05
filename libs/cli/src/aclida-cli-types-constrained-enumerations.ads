@@ -51,7 +51,7 @@ with String_Types; use String_Types;
 
 generic
    --  The enumeration type provided by the user.
-   type T is(<>);
+   type T is (<>);
 package Aclida.CLI.Types.Constrained.Enumerations is
 
    ---------------------------------------------------------------------------

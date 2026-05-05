@@ -318,7 +318,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Valid_Values_Description return String_Type is
       --  Build a comma-separated list of valid enumeration values
-      Max_Enum_Values : constant := 256;
+      Max_Enum_Values   : constant := 256;
       Max_Result_Length : constant := Max_Enum_Values * 68;
 
       Result : String (1 .. Max_Result_Length);
@@ -371,8 +371,6 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
    --  Type-Safe Rule Procedures
    ---------------------------------------------------------------------------
-
-
 
    ---------------------------------------------------------------------------
    --  Enum_Argument Overrides

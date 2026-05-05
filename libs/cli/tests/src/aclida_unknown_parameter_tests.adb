@@ -129,8 +129,8 @@ package body Aclida_Unknown_Parameter_Tests is
       --  Root should still be Permissive
       Assert (Root.Get_Unknown_Parameter_Mode (App) = Par.Mode_Permissive, "Root mode should remain Mode_Permissive");
 
-      --  Note: Per-command mode is stored on the command record and verified
-      --  at integration time through Run(). We verify the root mode is unchanged.
+   --  Note: Per-command mode is stored on the command record and verified
+   --  at integration time through Run(). We verify the root mode is unchanged.
    end Test_Set_Per_Command_Mode;
 
    ---------------------------------------------------------------------------

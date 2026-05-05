@@ -564,8 +564,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Enabled True to render the environment-variable section
    procedure Set_Env_Section_In_Help
-     (Root    : Root_Command_Access;
-      Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
+     (Root : Root_Command_Access; Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
 
    --  Get whether help output includes the generated environment-variable
    --  section. @relation(FUNC-HELP-010)
@@ -711,7 +710,7 @@ package Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-       Path       : Aclida.CLI.Command.Command_Path) return String;
+      Path       : Aclida.CLI.Command.Command_Path) return String;
 
    ---------------------------------------------------------------------------
    --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
@@ -750,9 +749,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments     : Aclida.CLI.Arguments.String_Type_Array;
-      Help_Short    : Character;
-      Version_Short : Character) return Early_Exit_Kind;
+     (Arguments : Aclida.CLI.Arguments.String_Type_Array; Help_Short : Character; Version_Short : Character)
+      return Early_Exit_Kind;
 
 private
 

@@ -30,15 +30,9 @@ package body Validation_App_Handler is
 
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
       --  Get option values from context
-      Age_Str  : constant String :=
-        Ctx.Get_Option_Or
-          (Context, To_String_Type ("age"), To_String_Type (""));
-      Port_Str : constant String :=
-        Ctx.Get_Option_Or
-          (Context, To_String_Type ("port"), To_String_Type ("8080"));
-      Role_Str : constant String :=
-        Ctx.Get_Option_Or
-          (Context, To_String_Type ("role"), To_String_Type ("user"));
+      Age_Str  : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("age"), To_String_Type (""));
+      Port_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("port"), To_String_Type ("8080"));
+      Role_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("role"), To_String_Type ("user"));
 
       --  Parsed typed values
       Age_Value  : Types.Age_Type;
@@ -60,29 +54,20 @@ package body Validation_App_Handler is
       else
          begin
             Age_Value := Types.Age_Type'Value (Age_Str);
-            IO.Put_Line
-              ("Age:  "
-               & Types.Age_Type'Image (Age_Value)
-               & " (valid, range 0..150)");
+            IO.Put_Line ("Age:  " & Types.Age_Type'Image (Age_Value) & " (valid, range 0..150)");
 
             --  Apply custom validator for age >= 18
             declare
-               Result : constant CLI_Types.Validation_Result :=
-                 Types.Validate_Adult_Age (Age_Value);
+               Result : constant CLI_Types.Validation_Result := Types.Validate_Adult_Age (Age_Value);
             begin
                if CLI_Types.Validation_Results.Is_Failure (Result) then
                   IO.Put_Line
-                    ("  WARNING: "
-                     & Aclida.Errors.Get_Message
-                         (CLI_Types.Validation_Results.Get_Error (Result)));
+                    ("  WARNING: " & Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result)));
                end if;
             end;
          exception
             when Constraint_Error =>
-               IO.Put_Line
-                 ("ERROR: --age '"
-                  & Age_Str
-                  & "' is invalid (must be 0..150)");
+               IO.Put_Line ("ERROR: --age '" & Age_Str & "' is invalid (must be 0..150)");
                Has_Errors := True;
          end;
       end if;
@@ -92,29 +77,20 @@ package body Validation_App_Handler is
       -------------------------------------------------------------------------
       begin
          Port_Value := Types.Port_Number'Value (Port_Str);
-         IO.Put_Line
-           ("Port: "
-            & Types.Port_Number'Image (Port_Value)
-            & " (valid, range 1..65_535)");
+         IO.Put_Line ("Port: " & Types.Port_Number'Image (Port_Value) & " (valid, range 1..65_535)");
 
          --  Apply custom validator for non-privileged ports
          declare
-            Result : constant CLI_Types.Validation_Result :=
-              Types.Validate_Non_Privileged_Port (Port_Value);
+            Result : constant CLI_Types.Validation_Result := Types.Validate_Non_Privileged_Port (Port_Value);
          begin
             if CLI_Types.Validation_Results.Is_Failure (Result) then
                IO.Put_Line
-                 ("  WARNING: "
-                  & Aclida.Errors.Get_Message
-                      (CLI_Types.Validation_Results.Get_Error (Result)));
+                 ("  WARNING: " & Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result)));
             end if;
          end;
       exception
          when Constraint_Error =>
-            IO.Put_Line
-              ("ERROR: --port '"
-               & Port_Str
-               & "' is invalid (must be 1..65_535)");
+            IO.Put_Line ("ERROR: --port '" & Port_Str & "' is invalid (must be 1..65_535)");
             Has_Errors := True;
       end;
 
@@ -122,10 +98,7 @@ package body Validation_App_Handler is
       --  Validate Role (enum: user, admin, guest)
       -------------------------------------------------------------------------
       Role_Value := To_Role (Role_Str);
-      IO.Put_Line
-        ("Role: "
-         & Types.User_Role'Image (Role_Value)
-         & " (valid, allowed: user, admin, guest)");
+      IO.Put_Line ("Role: " & Types.User_Role'Image (Role_Value) & " (valid, allowed: user, admin, guest)");
       IO.New_Line;
 
       -------------------------------------------------------------------------

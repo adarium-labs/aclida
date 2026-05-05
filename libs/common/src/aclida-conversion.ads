@@ -106,7 +106,7 @@ is
    --  Generic function for converting strings to fixed-point types
    --  Converts via Long_Float and checks range constraints
    generic
-      type Fixed_Type is delta <> ;
+      type Fixed_Type is delta <>;
    package Fixed_Point_Conversion is
 
       --  Result type for fixed-point conversions

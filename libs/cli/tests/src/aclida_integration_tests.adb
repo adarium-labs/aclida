@@ -35,8 +35,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Ada.Containers;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
-use Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
 --  Core CLI packages
 with String_Types;         use String_Types;
@@ -1322,7 +1321,7 @@ package body Aclida_Integration_Tests is
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Double dash should parse");
-      --  After --, everything should be positional
+   --  After --, everything should be positional
    end Test_Double_Dash_Delimiter;
 
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is

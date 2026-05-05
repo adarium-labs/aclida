@@ -33,8 +33,7 @@ package body Subcommands_App_Handlers is
 
    procedure Handle_Get (Context : in out Ctx.Execution_Context) is
       --  For this demo, we get the first positional argument by index
-      Key_Result : constant Ctx.Argument_Result :=
-        Ctx.Get_Argument (Context, 1);
+      Key_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
    begin
       if not Ctx.Has_Value (Key_Result) then
          IO.Put_Line ("Error: Missing key argument");
@@ -59,10 +58,8 @@ package body Subcommands_App_Handlers is
    end Handle_Get;
 
    procedure Handle_Set (Context : in out Ctx.Execution_Context) is
-      Key_Result   : constant Ctx.Argument_Result :=
-        Ctx.Get_Argument (Context, 1);
-      Value_Result : constant Ctx.Argument_Result :=
-        Ctx.Get_Argument (Context, 2);
+      Key_Result   : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
+      Value_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 2);
    begin
       if not Ctx.Has_Value (Key_Result) then
          IO.Put_Line ("Error: Missing key argument");
@@ -96,8 +93,7 @@ package body Subcommands_App_Handlers is
    end Handle_Set;
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
-      Show_All : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("all"));
+      Show_All : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       IO.Put_Line ("=== Configuration ===");
       IO.New_Line;

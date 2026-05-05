@@ -43,7 +43,7 @@ package body Aclida.CLI.Validation is
          Result.Error_Count := Result.Error_Count + 1;
          Result.Errors (Result.Error_Count) := Error;
       end if;
-      --  Silently ignore if at capacity (could add truncation warning)
+   --  Silently ignore if at capacity (could add truncation warning)
    end Add_Error;
 
    procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type) is
@@ -123,7 +123,7 @@ package body Aclida.CLI.Validation is
          Chain.String_Count := Chain.String_Count + 1;
          Chain.String_Validators (Chain.String_Count) := Validator;
       end if;
-      --  Silently ignore if at capacity
+   --  Silently ignore if at capacity
    end Add_String_Validator;
 
    function Validator_Count (Chain : Validator_Chain) return Natural is

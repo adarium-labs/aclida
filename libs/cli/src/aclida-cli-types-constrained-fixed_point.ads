@@ -53,7 +53,7 @@ with String_Types; use String_Types;
 generic
    --  The fixed-point type provided by the user.
    --  Range constraints are automatically used for validation.
-   type T is delta <> ;
+   type T is delta <>;
 package Aclida.CLI.Types.Constrained.Fixed_Point is
 
    ---------------------------------------------------------------------------

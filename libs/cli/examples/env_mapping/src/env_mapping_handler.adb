@@ -64,16 +64,13 @@ package body Env_Mapping_Handler is
       IO.Put_Line ("--search-path  (env: MYAPP_SEARCH_PATH, multi-value ':'):");
       declare
          package OV renames Aclida.CLI.Command.Options.Value_Vectors;
-         Count : constant Natural :=
-           Natural (OV.Length (Search_Path_Values));
+         Count : constant Natural := Natural (OV.Length (Search_Path_Values));
       begin
          if Count = 0 then
             IO.Put_Line ("  (no paths)");
          else
             for Index in 1 .. Count loop
-               IO.Put_Line
-                 ("  [" & Index'Image & "] "
-                  & To_Latin_1 (OV.Element (Search_Path_Values, Index)));
+               IO.Put_Line ("  [" & Index'Image & "] " & To_Latin_1 (OV.Element (Search_Path_Values, Index)));
             end loop;
          end if;
       end;

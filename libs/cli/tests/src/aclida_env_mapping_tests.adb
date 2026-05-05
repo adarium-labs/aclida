@@ -27,10 +27,10 @@ with Aclida.CLI.Commands.Root_Command;
 package body Aclida_Env_Mapping_Tests is
 
    use AUnit.Test_Cases.Registration;
-   package Args  renames Aclida.CLI.Arguments;
-   package VS    renames Aclida.CLI.Value_Source;
-   package Errs  renames Aclida.CLI.Errors;
-   package RC    renames Aclida.CLI.Commands.Root_Command;
+   package Args renames Aclida.CLI.Arguments;
+   package VS renames Aclida.CLI.Value_Source;
+   package Errs renames Aclida.CLI.Errors;
+   package RC renames Aclida.CLI.Commands.Root_Command;
    use type VS.Value_Source;
    use type Errs.Error_Category;
 
@@ -55,32 +55,25 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Argument_Env_Fields_Test);
 
    --  @relation(FUNC-SHELL-002-A)
-   procedure Test_Set_Env_Name_Stores_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Set_Env_Name_Sets_Explicit_Flag
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Default_Env_Is_Not_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Env_Is_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-G)
-   procedure Test_Default_Sensitive_Is_False
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-G)
-   procedure Test_Set_Sensitive_True
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Sensitive_True (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Default_Allow_Empty_Env_Is_False
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Set_Allow_Empty_Env_True
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Argument_Env_Fields_Test) return AUnit.Message_String is
@@ -93,36 +86,40 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Argument_Env_Fields_Test) is
    begin
       Register_Routine
-        (T, Test_Set_Env_Name_Stores_Name'Access,
+        (T,
+         Test_Set_Env_Name_Stores_Name'Access,
          "Set_Env_Name: stored name is retrievable"); --  @relation(FUNC-SHELL-002-A)
       Register_Routine
-        (T, Test_Set_Env_Name_Sets_Explicit_Flag'Access,
+        (T,
+         Test_Set_Env_Name_Sets_Explicit_Flag'Access,
          "Set_Env_Name: marks Env_Is_Explicit as True"); --  @relation(FUNC-SHELL-002-B)
       Register_Routine
-        (T, Test_Default_Env_Is_Not_Explicit'Access,
+        (T,
+         Test_Default_Env_Is_Not_Explicit'Access,
          "New argument: Is_Env_Explicit defaults to False"); --  @relation(FUNC-SHELL-002-B)
       Register_Routine
-        (T, Test_Default_Sensitive_Is_False'Access,
+        (T,
+         Test_Default_Sensitive_Is_False'Access,
          "New argument: Is_Sensitive defaults to False"); --  @relation(FUNC-SHELL-002-G)
       Register_Routine
-        (T, Test_Set_Sensitive_True'Access,
+        (T,
+         Test_Set_Sensitive_True'Access,
          "Set_Sensitive True: Is_Sensitive returns True"); --  @relation(FUNC-SHELL-002-G)
       Register_Routine
-        (T, Test_Default_Allow_Empty_Env_Is_False'Access,
+        (T,
+         Test_Default_Allow_Empty_Env_Is_False'Access,
          "New argument: Has_Allow_Empty_Env defaults to False"); --  @relation(FUNC-SHELL-002-F)
       Register_Routine
-        (T, Test_Set_Allow_Empty_Env_True'Access,
+        (T,
+         Test_Set_Allow_Empty_Env_True'Access,
          "Set_Allow_Empty_Env True: Has_Allow_Empty_Env returns True"); --  @relation(FUNC-SHELL-002-F)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Env_Name_Stores_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"token", Description => +"API token");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"token", Description => +"API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
       Assert
@@ -132,55 +129,37 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Env_Name_Sets_Explicit_Flag
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"token", Description => +"API token");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"token", Description => +"API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
-      Assert
-        (Args.Is_Env_Explicit (Opt),
-         "Is_Env_Explicit must be True after calling Set_Env_Name");
+      Assert (Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must be True after calling Set_Env_Name");
    end Test_Set_Env_Name_Sets_Explicit_Flag;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Default_Env_Is_Not_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Env_Is_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"port", Description => +"Port number");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port number");
    begin
-      Assert
-        (not Args.Is_Env_Explicit (Opt),
-         "Is_Env_Explicit must default to False for newly created options");
+      Assert (not Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must default to False for newly created options");
    end Test_Default_Env_Is_Not_Explicit;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Default_Sensitive_Is_False
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"password", Description => +"Password");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"password", Description => +"Password");
    begin
-      Assert
-        (not Args.Is_Sensitive (Opt),
-         "Is_Sensitive must default to False for newly created options");
+      Assert (not Args.Is_Sensitive (Opt), "Is_Sensitive must default to False for newly created options");
    end Test_Default_Sensitive_Is_False;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Sensitive_True
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Sensitive_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"password", Description => +"Password");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"password", Description => +"Password");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -188,31 +167,21 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Default_Allow_Empty_Env_Is_False
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
    begin
-      Assert
-        (not Args.Has_Allow_Empty_Env (Opt),
-         "Has_Allow_Empty_Env must default to False");
+      Assert (not Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must default to False");
    end Test_Default_Allow_Empty_Env_Is_False;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Allow_Empty_Env_True
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
    begin
       Args.Set_Allow_Empty_Env (Opt.all, True);
-      Assert
-        (Args.Has_Allow_Empty_Env (Opt),
-         "Has_Allow_Empty_Env must be True after Set_Allow_Empty_Env (True)");
+      Assert (Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must be True after Set_Allow_Empty_Env (True)");
    end Test_Set_Allow_Empty_Env_True;
 
    ---------------------------------------------------------------------------
@@ -228,24 +197,19 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Value_Source_Test);
 
    --  @relation(FUNC-SHELL-002-C)
-   procedure Test_Default_Value_Source_Is_Unset
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Value_Source_Is_Unset (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-C)
-   procedure Test_Set_Value_Source_CLI
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-C)
-   procedure Test_Set_Value_Source_Environment
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-C)
-   procedure Test_Set_Value_Source_Default
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-C)
-   procedure Test_CLI_Enum_Ordinal_Before_Environment
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_CLI_Enum_Ordinal_Before_Environment (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Value_Source_Test) return AUnit.Message_String is
@@ -258,59 +222,47 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Value_Source_Test) is
    begin
       Register_Routine
-        (T, Test_Default_Value_Source_Is_Unset'Access,
-         "Default Value_Source is Unset"); --  @relation(FUNC-SHELL-002-C)
+        (T, Test_Default_Value_Source_Is_Unset'Access, "Default Value_Source is Unset"); --  @relation(FUNC-SHELL-002-C)
       Register_Routine
-        (T, Test_Set_Value_Source_CLI'Access,
-         "Set_Value_Source: CLI is stored"); --  @relation(FUNC-SHELL-002-C)
+        (T, Test_Set_Value_Source_CLI'Access, "Set_Value_Source: CLI is stored"); --  @relation(FUNC-SHELL-002-C)
       Register_Routine
-        (T, Test_Set_Value_Source_Environment'Access,
+        (T,
+         Test_Set_Value_Source_Environment'Access,
          "Set_Value_Source: Environment is stored"); --  @relation(FUNC-SHELL-002-C)
       Register_Routine
-        (T, Test_Set_Value_Source_Default'Access,
+        (T,
+         Test_Set_Value_Source_Default'Access,
          "Set_Value_Source: Default is stored"); --  @relation(FUNC-SHELL-002-C)
       Register_Routine
-        (T, Test_CLI_Enum_Ordinal_Before_Environment'Access,
+        (T,
+         Test_CLI_Enum_Ordinal_Before_Environment'Access,
          "CLI enum literal precedes Environment in precedence order"); --  @relation(FUNC-SHELL-002-C)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Default_Value_Source_Is_Unset
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Value_Source_Is_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
    begin
-      Assert
-        (Args.Get_Value_Source (Opt) = VS.Unset,
-         "Freshly created option must have Value_Source = Unset");
+      Assert (Args.Get_Value_Source (Opt) = VS.Unset, "Freshly created option must have Value_Source = Unset");
    end Test_Default_Value_Source_Is_Unset;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Value_Source_CLI
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.CLI);
-      Assert
-        (Args.Get_Value_Source (Opt) = VS.CLI,
-         "Value_Source must be CLI after Set_Value_Source (CLI)");
+      Assert (Args.Get_Value_Source (Opt) = VS.CLI, "Value_Source must be CLI after Set_Value_Source (CLI)");
    end Test_Set_Value_Source_CLI;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Value_Source_Environment
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Environment);
       Assert
@@ -320,17 +272,13 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Value_Source_Default
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Default);
       Assert
-        (Args.Get_Value_Source (Opt) = VS.Default,
-         "Value_Source must be Default after Set_Value_Source (Default)");
+        (Args.Get_Value_Source (Opt) = VS.Default, "Value_Source must be Default after Set_Value_Source (Default)");
    end Test_Set_Value_Source_Default;
 
    --  -------------------------------------------------------------------------
@@ -338,9 +286,7 @@ package body Aclida_Env_Mapping_Tests is
    --  Verifies the enumeration order in Value_Source (FUNC-SHELL-002-C requires
    --  CLI > Environment > Default in precedence, which maps to CLI < Environment
    --  in Ada enumeration order — lower position = higher priority).
-   procedure Test_CLI_Enum_Ordinal_Before_Environment
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_CLI_Enum_Ordinal_Before_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert
@@ -364,24 +310,19 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Env_Error_Test);
 
    --  @relation(FUNC-SHELL-002-D)
-   procedure Test_Invalid_Env_Value_Error_Has_Correct_Category
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Invalid_Env_Value_Error_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
-   procedure Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-D)
-   procedure Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Missing_Required_With_Env_Hint_Includes_Env_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Missing_Required_With_Env_Hint_Includes_Env_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
    procedure Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully
@@ -398,33 +339,37 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Env_Error_Test) is
    begin
       Register_Routine
-        (T, Test_Invalid_Env_Value_Error_Has_Correct_Category'Access,
+        (T,
+         Test_Invalid_Env_Value_Error_Has_Correct_Category'Access,
          "Invalid_Env_Value_Error: category is Invalid_Env_Value"); --  @relation(FUNC-SHELL-002-D)
       Register_Routine
-        (T, Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value'Access,
+        (T,
+         Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value'Access,
          "Invalid_Env_Value_Error: Sensitive=True redacts the value"); --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
       Register_Routine
-        (T, Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value'Access,
+        (T,
+         Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value'Access,
          "Invalid_Env_Value_Error: Sensitive=False shows the value"); --  @relation(FUNC-SHELL-002-D)
       Register_Routine
-        (T, Test_Missing_Required_With_Env_Hint_Has_Correct_Category'Access,
+        (T,
+         Test_Missing_Required_With_Env_Hint_Has_Correct_Category'Access,
          "Missing_Required_With_Env_Hint: category is Missing_Required_With_Env_Hint");
-         --  @relation(FUNC-SHELL-002-F)
+      --  @relation(FUNC-SHELL-002-F)
       Register_Routine
-        (T, Test_Missing_Required_With_Env_Hint_Includes_Env_Name'Access,
+        (T,
+         Test_Missing_Required_With_Env_Hint_Includes_Env_Name'Access,
          "Missing_Required_With_Env_Hint: formatted message contains env name");
-         --  @relation(FUNC-SHELL-002-F)
+      --  @relation(FUNC-SHELL-002-F)
       Register_Routine
-        (T, Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully'Access,
+        (T,
+         Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully'Access,
          "Missing_Required_With_Env_Hint: empty env name degrades to basic message");
-         --  @relation(FUNC-SHELL-002-F)
+   --  @relation(FUNC-SHELL-002-F)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Invalid_Env_Value_Error_Has_Correct_Category
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Invalid_Env_Value_Error_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
@@ -434,18 +379,14 @@ package body Aclida_Env_Mapping_Tests is
            Expected_Type => +"integer",
            Sensitive     => False);
    begin
-      Assert
-        (Errs.Get_Category (Err) = Errs.Invalid_Env_Value,
-         "Category must be Invalid_Env_Value");
+      Assert (Errs.Get_Category (Err) = Errs.Invalid_Env_Value, "Category must be Invalid_Env_Value");
    end Test_Invalid_Env_Value_Error_Has_Correct_Category;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Err : constant Errs.CLI_Error :=
+      Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
           (Argument_Name => +"token",
            Env_Name      => +"MYAPP_TOKEN",
@@ -464,11 +405,9 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Err : constant Errs.CLI_Error :=
+      Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
           (Argument_Name => +"port",
            Env_Name      => +"MYAPP_PORT",
@@ -478,22 +417,16 @@ package body Aclida_Env_Mapping_Tests is
       Formatted : constant String := Errs.Format_Error (Err);
    begin
       --  The error must reference the env var name as source
-      Assert
-        (Contains (Formatted, "MYAPP_PORT"),
-         "Non-sensitive error must contain the env var name 'MYAPP_PORT'");
+      Assert (Contains (Formatted, "MYAPP_PORT"), "Non-sensitive error must contain the env var name 'MYAPP_PORT'");
    end Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name      => +"token",
-           Is_Option          => True,
-           Effective_Env_Name => +"MYAPP_TOKEN");
+          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"MYAPP_TOKEN");
    begin
       Assert
         (Errs.Get_Category (Err) = Errs.Missing_Required_With_Env_Hint,
@@ -502,15 +435,11 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Missing_Required_With_Env_Hint_Includes_Env_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Missing_Required_With_Env_Hint_Includes_Env_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Err : constant Errs.CLI_Error :=
+      Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name      => +"token",
-           Is_Option          => True,
-           Effective_Env_Name => +"MYAPP_TOKEN");
+          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"MYAPP_TOKEN");
       Formatted : constant String := Errs.Format_Error (Err);
    begin
       Assert
@@ -520,21 +449,17 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
-      Err : constant Errs.CLI_Error :=
+      Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
-          (Argument_Name      => +"token",
-           Is_Option          => True,
-           Effective_Env_Name => Empty_String);
+          (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => Empty_String);
       Formatted : constant String := Errs.Format_Error (Err);
    begin
       --  Must not crash; must still mention the argument name
       Assert
-        (Contains (Formatted, "token"),
-         "Degraded missing-required error must still mention argument name 'token'");
+        (Contains (Formatted, "token"), "Degraded missing-required error must still mention argument name 'token'");
    end Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully;
 
    ---------------------------------------------------------------------------
@@ -550,16 +475,13 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Root_Prefix_Test);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Default_Env_Prefix_Is_Empty
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Env_Prefix_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Set_Env_Prefix_Is_Retrievable
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Env_Prefix_Is_Retrievable (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Root_Prefix_Test) return AUnit.Message_String is
@@ -572,60 +494,50 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Root_Prefix_Test) is
    begin
       Register_Routine
-        (T, Test_Default_Env_Prefix_Is_Empty'Access,
+        (T,
+         Test_Default_Env_Prefix_Is_Empty'Access,
          "Root_Command: Env_Prefix defaults to empty string"); --  @relation(FUNC-SHELL-002-B)
       Register_Routine
-        (T, Test_Set_Env_Prefix_Is_Retrievable'Access,
+        (T,
+         Test_Set_Env_Prefix_Is_Retrievable'Access,
          "Root_Command: Set_Env_Prefix value is returned by Get_Env_Prefix"); --  @relation(FUNC-SHELL-002-B)
       Register_Routine
-        (T, Test_Set_Env_Prefix_Empty_Disables_Auto_Naming'Access,
+        (T,
+         Test_Set_Env_Prefix_Empty_Disables_Auto_Naming'Access,
          "Root_Command: empty prefix disables auto naming (Get_Env_Prefix = empty)");
-         --  @relation(FUNC-SHELL-002-B)
+   --  @relation(FUNC-SHELL-002-B)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Default_Env_Prefix_Is_Empty
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Env_Prefix_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access :=
-        RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
-      Assert
-        (Length (RC.Get_Env_Prefix (Root)) = 0,
-         "Env_Prefix must default to empty string on a new Root_Command");
+      Assert (Length (RC.Get_Env_Prefix (Root)) = 0, "Env_Prefix must default to empty string on a new Root_Command");
    end Test_Default_Env_Prefix_Is_Empty;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Env_Prefix_Is_Retrievable
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Env_Prefix_Is_Retrievable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access :=
-        RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
       RC.Set_Env_Prefix (Root, +"MYAPP");
       Assert
-        (To_Latin_1 (RC.Get_Env_Prefix (Root)) = "MYAPP",
-         "Get_Env_Prefix should return 'MYAPP' after Set_Env_Prefix");
+        (To_Latin_1 (RC.Get_Env_Prefix (Root)) = "MYAPP", "Get_Env_Prefix should return 'MYAPP' after Set_Env_Prefix");
    end Test_Set_Env_Prefix_Is_Retrievable;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant RC.Root_Command_Access :=
-        RC.New_Root_Command (Name => +"myapp", Description => +"test app");
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
       RC.Set_Env_Prefix (Root, +"MYAPP");
       RC.Set_Env_Prefix (Root, Empty_String);
       Assert
-        (Length (RC.Get_Env_Prefix (Root)) = 0,
-         "Setting prefix to empty string must return empty from Get_Env_Prefix");
+        (Length (RC.Get_Env_Prefix (Root)) = 0, "Setting prefix to empty string must return empty from Get_Env_Prefix");
    end Test_Set_Env_Prefix_Empty_Disables_Auto_Naming;
 
    ---------------------------------------------------------------------------
@@ -641,16 +553,13 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Sensitive_Value_Test);
 
    --  @relation(FUNC-SHELL-002-G)
-   procedure Test_Sensitive_Flag_On_Argument
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-G)
-   procedure Test_Non_Sensitive_Flag_On_Argument
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-G)
-   procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Sensitive_Value_Test) return AUnit.Message_String is
@@ -663,24 +572,24 @@ package body Aclida_Env_Mapping_Tests is
    procedure Register_Tests (T : in out Sensitive_Value_Test) is
    begin
       Register_Routine
-        (T, Test_Sensitive_Flag_On_Argument'Access,
+        (T,
+         Test_Sensitive_Flag_On_Argument'Access,
          "Is_Sensitive returns True after Set_Sensitive(True)"); --  @relation(FUNC-SHELL-002-G)
       Register_Routine
-        (T, Test_Non_Sensitive_Flag_On_Argument'Access,
+        (T,
+         Test_Non_Sensitive_Flag_On_Argument'Access,
          "Is_Sensitive returns False after Set_Sensitive(False)"); --  @relation(FUNC-SHELL-002-G)
       Register_Routine
-        (T, Test_Sensitive_Does_Not_Affect_Env_Name_Storage'Access,
+        (T,
+         Test_Sensitive_Does_Not_Affect_Env_Name_Storage'Access,
          "Sensitive flag does not affect Env_Name storage"); --  @relation(FUNC-SHELL-002-G)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Sensitive_Flag_On_Argument
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"api-key", Description => +"API key");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"api-key", Description => +"API key");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -688,12 +597,9 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Non_Sensitive_Flag_On_Argument
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Args.Set_Sensitive (Opt.all, False);
@@ -702,12 +608,9 @@ package body Aclida_Env_Mapping_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option (Long_Name => +"api-key", Description => +"API key");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"api-key", Description => +"API key");
    begin
       Args.Set_Env_Name (Opt.all, +"MYAPP_API_KEY");
       Args.Set_Sensitive (Opt.all, True);

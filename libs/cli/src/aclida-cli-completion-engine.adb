@@ -52,10 +52,8 @@ package body Aclida.CLI.Completion.Engine is
    ---------------------------------------------------------------------------
 
    function Resolve_Partial_Command
-     (Registry : Cmd.Command_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Words    : Args.String_Type_Array;
-      Consumed : out Natural) return Cmd.Command_Id
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Words : Args.String_Type_Array; Consumed : out Natural)
+      return Cmd.Command_Id
    is
       Current_Id : Cmd.Command_Id := Root_Id;
    begin
@@ -64,8 +62,7 @@ package body Aclida.CLI.Completion.Engine is
       for I in Words'Range loop
          declare
             Word     : constant String_Type := Words (I);
-            Found_Id : constant Cmd.Command_Id_Extended :=
-              Cmd.Find_Subcommand (Registry, Current_Id, Word);
+            Found_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (Registry, Current_Id, Word);
          begin
             if Found_Id = Cmd.No_Command then
                --  Word doesn't match any subcommand; stop here
@@ -104,8 +101,7 @@ package body Aclida.CLI.Completion.Engine is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt : constant Par.Option_Def :=
-                 Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
                if To_Latin_1 (Opt.Long_Name) = Long_Name then
                   return Opt.Requires_Value;
@@ -114,14 +110,13 @@ package body Aclida.CLI.Completion.Engine is
          end loop;
 
          return False;
-       end Find_Option_Requires_Value;
+      end Find_Option_Requires_Value;
 
       function Find_Short_Option_Requires_Value (Short : Character) return Boolean is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt : constant Par.Option_Def :=
-                 Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
                if Opt.Short_Name = Short then
                   return Opt.Requires_Value;
@@ -136,8 +131,7 @@ package body Aclida.CLI.Completion.Engine is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt : constant Par.Option_Def :=
-                 Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
                if Opt.Short_Name = Short then
                   return Opt.Long_Name;
@@ -157,12 +151,9 @@ package body Aclida.CLI.Completion.Engine is
                if Last_Requires_Value then
                   Last_Requires_Value := False;
                   Last_Long_Name := Empty_String;
-                elsif Word = "--" then
+               elsif Word = "--" then
                   Options_Terminated := True;
-               elsif not Options_Terminated
-                 and then Word'Length >= 2
-                 and then Starts_With_Str (Word, "--")
-               then
+               elsif not Options_Terminated and then Word'Length >= 2 and then Starts_With_Str (Word, "--") then
                   for J in Word'Range loop
                      if Word (J) = '=' then
                         Equal_Pos := J;
@@ -181,10 +172,7 @@ package body Aclida.CLI.Completion.Engine is
                         Last_Long_Name := Empty_String;
                      end if;
                   end if;
-               elsif not Options_Terminated
-                 and then Word'Length > 1
-                 and then Word (Word'First) = '-'
-               then
+               elsif not Options_Terminated and then Word'Length > 1 and then Word (Word'First) = '-' then
                   Last_Requires_Value := Find_Short_Option_Requires_Value (Word (Word'Last));
                   if Last_Requires_Value then
                      Last_Long_Name := Find_Short_Option_Long_Name (Word (Word'Last));
@@ -205,26 +193,26 @@ package body Aclida.CLI.Completion.Engine is
             if Argument_Lookup /= null and then Length (Last_Long_Name) > 0 then
                Resolved_Arg := Argument_Lookup (Last_Long_Name);
             end if;
-            return (State          => Expecting_Option_Value,
-                    Command_Id     => Resolved_Id,
-                    Current_Option => Resolved_Arg,
-                    Position_Index => Position_Count);
+            return
+              (State          => Expecting_Option_Value,
+               Command_Id     => Resolved_Id,
+               Current_Option => Resolved_Arg,
+               Position_Index => Position_Count);
          end;
       elsif Options_Terminated then
-         return (State          => Expecting_Positional,
-                 Command_Id     => Resolved_Id,
-                 Current_Option => null,
-                 Position_Index => Position_Count);
+         return
+           (State          => Expecting_Positional,
+            Command_Id     => Resolved_Id,
+            Current_Option => null,
+            Position_Index => Position_Count);
       elsif Cmd.Has_Subcommands (Cmd_Rec) and then Position_Count = 0 then
-         return (State          => Expecting_Subcommand,
-                 Command_Id     => Resolved_Id,
-                 Current_Option => null,
-                 Position_Index => 0);
+         return (State => Expecting_Subcommand, Command_Id => Resolved_Id, Current_Option => null, Position_Index => 0);
       else
-         return (State          => Expecting_Any,
-                 Command_Id     => Resolved_Id,
-                 Current_Option => null,
-                 Position_Index => Position_Count);
+         return
+           (State          => Expecting_Any,
+            Command_Id     => Resolved_Id,
+            Current_Option => null,
+            Position_Index => Position_Count);
       end if;
    end Analyze_Context;
 
@@ -233,21 +221,18 @@ package body Aclida.CLI.Completion.Engine is
    ---------------------------------------------------------------------------
 
    function Get_Option_Completions
-      (Registry          : Cmd.Command_Registry;
-       Target_Command_Id : Cmd.Command_Id;
-       Prefix            : String_Type;
-       Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
+     (Registry          : Cmd.Command_Registry;
+      Target_Command_Id : Cmd.Command_Id;
+      Prefix            : String_Type;
+      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
    is
-      Result     : Completion_Result := Empty_Result;
-      Current_Id : Cmd.Command_Id_Extended := Target_Command_Id;
-      Prefix_Str : constant String := To_Latin_1 (Prefix);
-      Seen_Longs : Args.String_Type_Vectors.Vector;
+      Result      : Completion_Result := Empty_Result;
+      Current_Id  : Cmd.Command_Id_Extended := Target_Command_Id;
+      Prefix_Str  : constant String := To_Latin_1 (Prefix);
+      Seen_Longs  : Args.String_Type_Vectors.Vector;
       Seen_Shorts : Args.String_Type_Vectors.Vector;
 
-      function Contains_String
-        (Items : Args.String_Type_Vectors.Vector;
-         Item  : String_Type) return Boolean
-      is
+      function Contains_String (Items : Args.String_Type_Vectors.Vector; Item : String_Type) return Boolean is
       begin
          for I in 1 .. Natural (Args.String_Type_Vectors.Length (Items)) loop
             if Args.String_Type_Vectors.Element (Items, I) = Item then
@@ -278,8 +263,7 @@ package body Aclida.CLI.Completion.Engine is
 
          Arg := Argument_Lookup (Long_Name);
 
-         return Arg /= null
-           and then (Args.Is_Hidden (Arg) or else Args.Is_Deprecated (Arg));
+         return Arg /= null and then (Args.Is_Hidden (Arg) or else Args.Is_Deprecated (Arg));
       end Is_Filtered_Out;
 
       procedure Append_If_New (Value : String; Description : String) is
@@ -294,15 +278,14 @@ package body Aclida.CLI.Completion.Engine is
       begin
          for I in 1 .. Aclida.CLI.Parsing.Parser.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt : constant Aclida.CLI.Parsing.Parser.Option_Def :=
+               Opt          : constant Aclida.CLI.Parsing.Parser.Option_Def :=
                  Aclida.CLI.Parsing.Parser.Option_Vectors.Element (Cmd_Rec.Options, I);
                Long         : constant String := To_Latin_1 (Opt.Long_Name);
                Short        : constant Character := Opt.Short_Name;
                Desc         : constant String := To_Latin_1 (Opt.Description);
                Short_String : constant String_Type :=
                  (if Short = Character'Val (0) then Empty_String else To_String_Type ((1 => Short)));
-               Long_Seen    : constant Boolean :=
-                 Long'Length > 0 and then Contains_String (Seen_Longs, Opt.Long_Name);
+               Long_Seen    : constant Boolean := Long'Length > 0 and then Contains_String (Seen_Longs, Opt.Long_Name);
                Short_Seen   : constant Boolean :=
                  Short /= Character'Val (0) and then Contains_String (Seen_Shorts, Short_String);
             begin
@@ -329,7 +312,7 @@ package body Aclida.CLI.Completion.Engine is
             end;
          end loop;
       end Append_Command_Options;
-    begin
+   begin
       while Current_Id /= Cmd.No_Command loop
          Append_Command_Options (Cmd.Command_Id (Current_Id));
          Current_Id := Cmd.Get_Parent_Command (Registry, Cmd.Command_Id (Current_Id));
@@ -350,13 +333,11 @@ package body Aclida.CLI.Completion.Engine is
    ---------------------------------------------------------------------------
 
    function Get_Subcommand_Completions
-     (Registry          : Cmd.Command_Registry;
-      Target_Command_Id : Cmd.Command_Id;
-      Prefix            : String_Type) return Completion_Result
+     (Registry : Cmd.Command_Registry; Target_Command_Id : Cmd.Command_Id; Prefix : String_Type)
+      return Completion_Result
    is
-      Result  : Completion_Result := Empty_Result;
-      Cmd_Rec : constant Cmd.Command :=
-        Cmd.Get_Command (Registry, Target_Command_Id);
+      Result     : Completion_Result := Empty_Result;
+      Cmd_Rec    : constant Cmd.Command := Cmd.Get_Command (Registry, Target_Command_Id);
       Prefix_Str : constant String := To_Latin_1 (Prefix);
    begin
       for I in 1 .. Cmd.Subcommand_Count (Cmd_Rec) loop
@@ -371,9 +352,7 @@ package body Aclida.CLI.Completion.Engine is
               and then not Cmd.Is_Hidden (Sub_Cmd)
               and then Starts_With_Str (Name, Prefix_Str)
             then
-               Append (Result,
-                       To_String_Type (Name),
-                       To_String_Type (Desc));
+               Append (Result, To_String_Type (Name), To_String_Type (Desc));
             end if;
          end;
       end loop;
@@ -385,21 +364,18 @@ package body Aclida.CLI.Completion.Engine is
    --  Filter_By_Prefix
    ---------------------------------------------------------------------------
 
-   procedure Filter_By_Prefix
-     (Result : in out Completion_Result;
-      Prefix : String_Type)
-   is
-      Filtered : Completion_Result := Empty_Result;
+   procedure Filter_By_Prefix (Result : in out Completion_Result; Prefix : String_Type) is
+      Filtered           : Completion_Result := Empty_Result;
       Filtered_Directive : constant Completion_Directive := Result.Directive;
    begin
       if Length (Prefix) = 0 then
          return;  --  Empty prefix matches everything
+
       end if;
 
       for I in 1 .. Item_Count (Result) loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
             if Starts_With (Item.Value, Prefix) then
                Completion_Item_Vectors.Append (Filtered.Items, Item);
@@ -430,33 +406,26 @@ package body Aclida.CLI.Completion.Engine is
 
       --  Words before cursor (for command resolution)
       --  Skip first word (binary name) and resolve from remaining
-      subtype Pre_Cursor_Range is Positive range
-        Words'First + 1 .. Positive'Max (Words'First, Cursor - 1);
+      subtype Pre_Cursor_Range is Positive range Words'First + 1 .. Positive'Max (Words'First, Cursor - 1);
       Pre_Words : constant Args.String_Type_Array := Words (Pre_Cursor_Range);
    begin
       --  Step 1: Resolve the deepest matching command from pre-cursor words
-      Resolved_Id := Resolve_Partial_Command
-        (Registry, Root_Id, Pre_Words, Consumed);
+      Resolved_Id := Resolve_Partial_Command (Registry, Root_Id, Pre_Words, Consumed);
 
       --  Step 2: Analyze what kind of completion the cursor expects
-      Context := Analyze_Context
-        (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
+      Context := Analyze_Context (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
 
       --  Step 3: Generate candidates based on context
       case Context.State is
-         when Expecting_Subcommand =>
+         when Expecting_Subcommand   =>
             --  Offer both subcommands and options
-            Result := Get_Subcommand_Completions
-              (Registry, Context.Command_Id, Cursor_Word);
+            Result := Get_Subcommand_Completions (Registry, Context.Command_Id, Cursor_Word);
             declare
                Opt_Result : constant Completion_Result :=
-                  Get_Option_Completions
-                    (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
-             begin
+                 Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
+            begin
                for I in 1 .. Item_Count (Opt_Result) loop
-                  Completion_Item_Vectors.Append
-                    (Result.Items,
-                     Completion_Item_Vectors.Element (Opt_Result.Items, I));
+                  Completion_Item_Vectors.Append (Result.Items, Completion_Item_Vectors.Element (Opt_Result.Items, I));
                end loop;
             end;
 
@@ -466,8 +435,7 @@ package body Aclida.CLI.Completion.Engine is
                declare
                   Provider : constant Completion_Provider_Access :=
                     Args.Get_Completion_Provider (Context.Current_Option);
-                  Hint : constant Value_Hint_Kind :=
-                    Args.Get_Value_Hint (Context.Current_Option);
+                  Hint     : constant Value_Hint_Kind := Args.Get_Value_Hint (Context.Current_Option);
                begin
                   if Provider /= null then
                      Result := Provider (Cursor_Word);
@@ -481,14 +449,13 @@ package body Aclida.CLI.Completion.Engine is
                Result := Empty_Result;
             end if;
 
-         when Expecting_Positional =>
+         when Expecting_Positional   =>
             --  Positional argument — try value hint or provider if available
             Result := Empty_Result;
 
-         when Expecting_Any =>
-             --  Could be option or positional; offer options
-             Result := Get_Option_Completions
-               (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
+         when Expecting_Any          =>
+            --  Could be option or positional; offer options
+            Result := Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
       end case;
 
       --  Step 4: Filter by prefix (already partially done in generators

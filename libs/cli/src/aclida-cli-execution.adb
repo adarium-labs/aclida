@@ -469,7 +469,7 @@ is
       Result : Execution_Result;
    begin
       Execute_Command (Engine, Context, Result);
-      --  Context already modified by Execute_Command
+   --  Context already modified by Execute_Command
    end Execute;
 
 end Aclida.CLI.Execution;

@@ -25,8 +25,6 @@ package Help_Demo_Handler is
 
    --  Generate custom help with examples and see_also references
    function Generate_Custom_Help
-     (Registry : Cmd.Command_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Format   : Hlp.Help_Format) return String;
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Format : Hlp.Help_Format) return String;
 
 end Help_Demo_Handler;

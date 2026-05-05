@@ -98,7 +98,7 @@ is
    --  @relation(FUNC-PARSE-001)
    function Tokenize (Input : String_Type) return Tokenize_Result
    with
-     Pre => Length (Input) <= 10_000,
+     Pre  => Length (Input) <= 10_000,
      Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
 
    --  @relation(FUNC-PARSE-001)
@@ -170,7 +170,7 @@ is
 
    procedure Split_Value (Value : String_Type; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector)
    with
-     Pre => Length (Value) > 0 and then Natural (Tok.Length (Result)) < Tok.Max_Tokens - 100,
+     Pre  => Length (Value) > 0 and then Natural (Tok.Length (Result)) < Tok.Max_Tokens - 100,
      Post => Tok.Length (Result) >= Tok.Length (Result'Old);
 
 private
@@ -182,7 +182,7 @@ private
       Success       : out Boolean;
       Error_Msg     : out String_Type)
    with
-     Pre => Length (Arg) > 0 and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
+     Pre  => Length (Arg) > 0 and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
      Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
    procedure Process_Long_Option
@@ -226,7 +226,7 @@ private
 
    function Skip_Whitespace (Input : String_Type; Start : Positive) return Natural
    with
-     Pre => Start >= 1,
+     Pre  => Start >= 1,
      Post =>
        Skip_Whitespace'Result = 0
        or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Length (Input));

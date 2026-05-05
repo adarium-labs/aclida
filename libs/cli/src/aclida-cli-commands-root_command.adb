@@ -242,9 +242,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
-   function Lookup_Argument_By_Long_Name
-     (Long_Name : String_Type) return Args.Argument_Access
-   is
+   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Current_Root = null then
@@ -269,9 +267,7 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments     : Args.String_Type_Array;
-      Help_Short    : Character;
-      Version_Short : Character) return Early_Exit_Kind
+     (Arguments : Args.String_Type_Array; Help_Short : Character; Version_Short : Character) return Early_Exit_Kind
    is
       function Matches_Short_Char (Arg : String_Type; Short : Character) return Boolean is
       begin
@@ -283,9 +279,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end Matches_Short_Char;
    begin
       --  If first argument is __complete, bypass early exit entirely
-      if Arguments'Length > 0
-        and then To_Latin_1 (Arguments (Arguments'First)) = "__complete"
-      then
+      if Arguments'Length > 0 and then To_Latin_1 (Arguments (Arguments'First)) = "__complete" then
          return Continue;
       end if;
 
@@ -294,9 +288,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg_Str : constant String := To_Latin_1 (Arguments (I));
          begin
-            if Arg_Str = "--version"
-              or else Matches_Short_Char (Arguments (I), Version_Short)
-            then
+            if Arg_Str = "--version" or else Matches_Short_Char (Arguments (I), Version_Short) then
                return Show_Version;
             end if;
          end;
@@ -307,9 +299,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg_Str : constant String := To_Latin_1 (Arguments (I));
          begin
-            if Arg_Str = "--help"
-              or else Matches_Short_Char (Arguments (I), Help_Short)
-            then
+            if Arg_Str = "--help" or else Matches_Short_Char (Arguments (I), Help_Short) then
                return Show_Help;
             end if;
 
@@ -523,9 +513,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Sync an argument into the command's Option_Vector so that the completion
    --  engine (which reads Cmd.Options) can see user-defined flags and options.
    procedure Sync_Option_To_Command
-     (Registry   : in out Cmd.Command_Registry;
-      Command_Id : Cmd.Command_Id;
-      Arg        : Args.Argument_Access)
+     (Registry : in out Cmd.Command_Registry; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access)
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Short       : constant Character := Args.Get_Short_Name (Arg);
@@ -1184,12 +1172,13 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          function Effective_Env_Name (Arg : Args.Argument_Access) return String is
          begin
-            return To_Latin_1
-              (Env.Resolve_Effective_Name
-                 (Long_Name       => Args.Get_Long_Name (Arg),
-                  Prefix          => Root_Cmd.Env_Prefix,
-                  Env_Name        => Args.Get_Env_Name (Arg),
-                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
+            return
+              To_Latin_1
+                (Env.Resolve_Effective_Name
+                   (Long_Name       => Args.Get_Long_Name (Arg),
+                    Prefix          => Root_Cmd.Env_Prefix,
+                    Env_Name        => Args.Get_Env_Name (Arg),
+                    Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
          end Effective_Env_Name;
 
          function Env_Modifier_Text (Arg : Args.Argument_Access) return String is
@@ -1257,11 +1246,11 @@ package body Aclida.CLI.Commands.Root_Command is
             for I in 1 .. Root_Cmd.Custom_Args.Count loop
                declare
                   Arg_Entry : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
-                  Env_Name : constant String :=
+                  Env_Name  : constant String :=
                     (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
                      then Effective_Env_Name (Arg_Entry.Arg)
                      else "");
-                  Target   : constant String :=
+                  Target    : constant String :=
                     (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
                      then Env_Target (Arg_Entry.Arg)
                      else "");
@@ -1288,7 +1277,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             for I in 1 .. Root_Cmd.Custom_Args.Count loop
                declare
-                  Arg_Entry  : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
+                  Arg_Entry : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
                   Env_Name  : constant String :=
                     (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
                      then Effective_Env_Name (Arg_Entry.Arg)
@@ -1424,7 +1413,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Helper to append built-in help flag
          procedure Append_Help_Flag is
             Help_Short : constant Character :=
-              (if Root_Cmd.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
+              (if Root_Cmd.Help_Flag /= null
+               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
                else 'h');
          begin
             if Help_Short /= ASCII.NUL then
@@ -1440,7 +1430,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Helper to append built-in version flag
          procedure Append_Version_Flag is
             Version_Short : constant Character :=
-              (if Root_Cmd.Version_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
+              (if Root_Cmd.Version_Flag /= null
+               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
                else 'V');
          begin
             if Version_Short /= ASCII.NUL then
@@ -1951,7 +1942,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Help_Short :=
         (if Root_Cmd.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag)) else 'h');
       Version_Short :=
-        (if Root_Cmd.Version_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
+        (if Root_Cmd.Version_Flag /= null
+         then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
          else 'V');
 
       --  Step 1-2: Check for --version and --help early exit before full parsing
@@ -1978,11 +1970,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   end;
                   return Exit_Success;
 
-               when Show_Help =>
+               when Show_Help    =>
                   Ada.Text_IO.Put (Generate_Help (Root_Cmd));
                   return Exit_Success;
 
-               when Continue =>
+               when Continue     =>
                   null;  --  Proceed to full parsing
             end case;
          end;
@@ -2107,7 +2099,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Get parent command for suggestion lookup
                               --  Use last resolved command or root if none resolved
                               Parent_Id    : constant Cmd.Command_Id :=
-                                (if Cmd.Path_Length (Resolution.Path) > 0 then Cmd.Path_Leaf (Resolution.Path)
+                                (if Cmd.Path_Length (Resolution.Path) > 0
+                                 then Cmd.Path_Leaf (Resolution.Path)
                                  else Root_Cmd.Root_Id);
                               Available    : constant Sug.String_Array :=
                                 Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
@@ -2119,7 +2112,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  "Error: Unknown command '" & Unknown_Name & "'." & Format_Suggestions (Suggestions));
                            end;
 
-                        when Cmd.Resolution_No_Root =>
+                        when Cmd.Resolution_No_Root     =>
                            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command configured");
 
                         when Cmd.Resolution_Empty_Input =>
@@ -2127,7 +2120,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Ada.Text_IO.Put (Generate_Help (Root_Cmd));
                            return Exit_Success;
 
-                        when Cmd.Resolution_Success =>
+                        when Cmd.Resolution_Success     =>
                            null;  --  Won't reach here
                      end case;
                      return Exit_Usage_Error;
@@ -2484,7 +2477,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Ada.Text_IO.Put (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path));
                               return Exit_Success;
 
-                           when others =>
+                           when others               =>
                               Ada.Text_IO.Put_Line
                                 (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
@@ -2546,14 +2539,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access) is
       Completion_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command
-          (To_String_Type ("completion"),
-           To_String_Type ("Generate shell completion scripts"));
+        Cmd.Make_Direct_Command (To_String_Type ("completion"), To_String_Type ("Generate shell completion scripts"));
       Complete_Cmd   : Cmd.Command :=
-        Cmd.Make_Direct_Command
-          (To_String_Type ("__complete"),
-           To_String_Type ("Internal: handle TAB completion"));
-      Child_Id : Cmd.Command_Id;
+        Cmd.Make_Direct_Command (To_String_Type ("__complete"), To_String_Type ("Internal: handle TAB completion"));
+      Child_Id       : Cmd.Command_Id;
    begin
       --  Set long description for the completion command
       Cmd.Set_Long_Description
@@ -2576,20 +2565,14 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Add the visible completion subcommand
       Cmd.Add_Subcommand
-        (Registry  => Root.Registry,
-         Parent_Id => Root.Root_Id,
-         Cmd       => Completion_Cmd,
-         Child_Id  => Child_Id);
+        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Completion_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
       Completion_Subcommand_Id := Child_Id;
 
       --  Add the hidden __complete subcommand (called by shell scripts)
       Cmd.Set_Hidden (Complete_Cmd);
       Cmd.Add_Subcommand
-        (Registry  => Root.Registry,
-         Parent_Id => Root.Root_Id,
-         Cmd       => Complete_Cmd,
-         Child_Id  => Child_Id);
+        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Complete_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Complete'Access);
       Complete_Subcommand_Id := Child_Id;
    end Add_Builtin_Completion_Subcommand;
@@ -2614,8 +2597,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Parse the shell name from the first positional argument
          declare
             Arg_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
-            Arg_Value  : constant String :=
-              (if Ctx.Has_Value (Arg_Result) then Ctx.Get_Value (Arg_Result) else "");
+            Arg_Value  : constant String := (if Ctx.Has_Value (Arg_Result) then Ctx.Get_Value (Arg_Result) else "");
             Shell      : Shell_Kind;
          begin
             if Arg_Value'Length = 0 then
@@ -2671,8 +2653,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Cursor := Arg_Count;
          if Ada.Environment_Variables.Exists ("ACLIDA_COMP_CWORD") then
             declare
-               Cword_Str : constant String :=
-                 Ada.Environment_Variables.Value ("ACLIDA_COMP_CWORD");
+               Cword_Str : constant String := Ada.Environment_Variables.Value ("ACLIDA_COMP_CWORD");
             begin
                declare
                   Cword_Val : constant Natural := Natural'Value (Cword_Str);
@@ -2690,12 +2671,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
 
          --  Generate completions
-         Result := Generate_Completions
-           (Registry        => Current_Root.Registry,
-            Root_Id         => Current_Root.Root_Id,
-            Words           => Words,
-            Cursor          => Cursor,
-            Argument_Lookup => Lookup_Argument_By_Long_Name'Access);
+         Result :=
+           Generate_Completions
+             (Registry        => Current_Root.Registry,
+              Root_Id         => Current_Root.Root_Id,
+              Words           => Words,
+              Cursor          => Cursor,
+              Argument_Lookup => Lookup_Argument_By_Long_Name'Access);
 
          --  Detect shell from environment variable, default to Bash
          if Ada.Environment_Variables.Exists ("ACLIDA_COMPLETE_SHELL") then
@@ -2732,10 +2714,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Env_Prefix;
    end Get_Env_Prefix;
 
-   procedure Set_Env_Section_In_Help
-     (Root    : Root_Command_Access;
-      Enabled : Boolean := True)
-   is
+   procedure Set_Env_Section_In_Help (Root : Root_Command_Access; Enabled : Boolean := True) is
    begin
       Root.Env_Section_In_Help := Enabled;
    end Set_Env_Section_In_Help;

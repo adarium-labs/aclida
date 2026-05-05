@@ -16,8 +16,7 @@ package body Hello_World_Handler is
       --  Check if a name argument was provided
       if Ctx.Argument_Count (Context) >= 1 then
          declare
-            Name_Result : constant Ctx.Argument_Result :=
-              Ctx.Get_Argument (Context, 1);
+            Name_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
          begin
             IO.Put_Line ("Hello, " & Ctx.Get_Value (Name_Result) & "!");
          end;

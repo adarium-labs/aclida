@@ -20,7 +20,6 @@ package Completion_Demo_Handler is
    procedure Handle_Generate (Context : in out Ctx.Execution_Context);
    procedure Handle_Inspect (Context : in out Ctx.Execution_Context);
 
-   function Provide_Format_Completions
-     (Incomplete : String_Type) return Completion.Completion_Result;
+   function Provide_Format_Completions (Incomplete : String_Type) return Completion.Completion_Result;
 
 end Completion_Demo_Handler;

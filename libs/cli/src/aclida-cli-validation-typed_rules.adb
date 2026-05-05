@@ -141,7 +141,8 @@ package body Aclida.CLI.Validation.Typed_Rules is
       declare
          use type Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function;
          Effect_Get_Value : constant Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function :=
-           (if Get_Value /= null then Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function (Get_Value)
+           (if Get_Value /= null
+            then Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function (Get_Value)
             else null);
          Effect_Result    : constant Validation_Result := R.Effect.Evaluate (Is_Present, Effect_Get_Value);
       begin

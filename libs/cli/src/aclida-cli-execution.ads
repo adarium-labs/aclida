@@ -228,7 +228,7 @@ is
    --  The handler will be invoked when the command is executed.
    procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
    with
-     Pre => Handler /= null and then Handler_Count (Engine) < Max_Handlers,
+     Pre  => Handler /= null and then Handler_Count (Engine) < Max_Handlers,
      Post => Handler_Count (Engine) >= Handler_Count (Engine)'Old;
 
    --  Check if a command has a handler attached
@@ -246,27 +246,27 @@ is
    procedure Register_Pre_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    --  Register a global pre-run hook (runs for all commands).
    procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    --  Register a post-run hook for a specific command.
    procedure Register_Post_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    --  Register a global post-run hook (runs for all commands).
    procedure Register_Global_Post_Hook
      (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -281,14 +281,14 @@ is
       Mw         : Middleware_Procedure;
       Priority   : Natural := 100)
    with
-     Pre => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
+     Pre  => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    --  Register global middleware (wraps all commands).
    procedure Register_Global_Middleware
      (Engine : in out Execution_Engine; Mw : Middleware_Procedure; Priority : Natural := 100)
    with
-     Pre => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
+     Pre  => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------

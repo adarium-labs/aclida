@@ -8,15 +8,13 @@
 with Ada.Text_IO;
 
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
-with String_Types; use String_Types;
+with String_Types;          use String_Types;
 
 package body Completion_Demo_Handler is
 
    package IO renames Ada.Text_IO;
 
-   function Provide_Format_Completions
-     (Incomplete : String_Type) return Completion.Completion_Result
-   is
+   function Provide_Format_Completions (Incomplete : String_Type) return Completion.Completion_Result is
       pragma Unreferenced (Incomplete);
       Result : Completion_Result := Empty_Result;
    begin
@@ -43,8 +41,7 @@ package body Completion_Demo_Handler is
    procedure Handle_Generate (Context : in out Ctx.Execution_Context) is
       Output_Path : constant String :=
         Ctx.Get_Option_Or (Context, To_String_Type ("output"), To_String_Type ("stdout"));
-      Format_Name : constant String :=
-        Ctx.Get_Option_Or (Context, To_String_Type ("format"), To_String_Type ("text"));
+      Format_Name : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("format"), To_String_Type ("text"));
    begin
       IO.Put_Line ("=== Completion Generate Demo ===");
       IO.Put_Line ("Command: " & Ctx.Get_Command_Name (Context));

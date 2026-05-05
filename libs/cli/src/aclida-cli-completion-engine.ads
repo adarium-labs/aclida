@@ -56,8 +56,7 @@ package Aclida.CLI.Completion.Engine is
    --
    --  @param Long_Name The option's long name (without "--" prefix)
    --  @return The Argument_Access for the option, or null if not found
-   type Argument_Lookup_Access is access function
-     (Long_Name : String_Type) return Aclida.CLI.Arguments.Argument_Access;
+   type Argument_Lookup_Access is access function (Long_Name : String_Type) return Aclida.CLI.Arguments.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Main Completion Function
@@ -154,10 +153,10 @@ private
    --    argument metadata.
    --  @return Completion candidates for matching options
    function Get_Option_Completions
-      (Registry          : Aclida.CLI.Command.Command_Registry;
-       Target_Command_Id : Aclida.CLI.Command.Command_Id;
-       Prefix            : String_Type;
-       Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
+     (Registry          : Aclida.CLI.Command.Command_Registry;
+      Target_Command_Id : Aclida.CLI.Command.Command_Id;
+      Prefix            : String_Type;
+      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
 
    --  Get subcommand name completions for a command.
    --  Returns names and descriptions of all subcommands that match
@@ -199,8 +198,6 @@ private
    --
    --  @param Result The candidates to filter (modified in place)
    --  @param Prefix The prefix to match against
-   procedure Filter_By_Prefix
-     (Result : in out Completion_Result;
-      Prefix : String_Type);
+   procedure Filter_By_Prefix (Result : in out Completion_Result; Prefix : String_Type);
 
 end Aclida.CLI.Completion.Engine;

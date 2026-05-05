@@ -9,9 +9,9 @@ with Ada.Strings.Fixed;
 with Ada.Directories;
 with Ada.Text_IO;
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with GNAT.OS_Lib;
-with String_Types; use String_Types;
+with String_Types;          use String_Types;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
@@ -80,20 +80,15 @@ package body Aclida_Completion_Tests is
       return False;
    end Has_Item;
 
-   function Static_Completion_Provider
-     (Incomplete : String_Type) return Completion_Result;
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
-   function Static_Completion_Provider
-     (Incomplete : String_Type) return Completion_Result
-   is
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
       pragma Unreferenced (Incomplete);
    begin
       return Single_Result (+"json", +"JSON output");
    end Static_Completion_Provider;
 
-   function Sample_Result
-     (Directive : Completion_Directive := Directive_Default) return Completion_Result
-   is
+   function Sample_Result (Directive : Completion_Directive := Directive_Default) return Completion_Result is
       Result : Completion_Result := Empty_Result;
    begin
       Result.Directive := Directive;
@@ -189,12 +184,11 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Completion_Item_Creation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Item : constant Completion_Item :=
-        (Value => +"yaml",
-         Description => +"YAML output");
+      Item : constant Completion_Item := (Value => +"yaml", Description => +"YAML output");
    begin
       Assert (To_Latin_1 (Item.Value) = "yaml", "Completion item value should match constructor value");
-      Assert (To_Latin_1 (Item.Description) = "YAML output", "Completion item description should match constructor value");
+      Assert
+        (To_Latin_1 (Item.Description) = "YAML output", "Completion item description should match constructor value");
    end Test_Completion_Item_Creation;
 
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -253,8 +247,10 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Completion_Provider_Test_Case) is
    begin
-      Register_Routine (T, Test_Completion_Provider_Access_Type'Access, "Completion_Provider_Access type can be declared");
-      Register_Routine (T, Test_Completion_Provider_Assignment'Access, "Completion_Provider_Access accepts matching function");
+      Register_Routine
+        (T, Test_Completion_Provider_Access_Type'Access, "Completion_Provider_Access type can be declared");
+      Register_Routine
+        (T, Test_Completion_Provider_Assignment'Access, "Completion_Provider_Access accepts matching function");
    end Register_Tests;
 
    procedure Test_Completion_Provider_Access_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -364,20 +360,21 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Argument_Completion_Test_Case) is
    begin
       Register_Routine (T, Test_New_Argument_With_Value_Hint'Access, "New_Argument supports Value_Hint");
-      Register_Routine (T, Test_New_Argument_With_Completion_Provider'Access, "New_Argument supports Completion_Provider");
+      Register_Routine
+        (T, Test_New_Argument_With_Completion_Provider'Access, "New_Argument supports Completion_Provider");
       Register_Routine (T, Test_New_Option_With_Value_Hint'Access, "New_Option supports Value_Hint");
       Register_Routine (T, Test_Set_And_Get_Value_Hint'Access, "Set_Value_Hint and Get_Value_Hint roundtrip");
-      Register_Routine (T, Test_Set_And_Get_Completion_Provider'Access, "Set_Completion_Provider and Get_Completion_Provider roundtrip");
+      Register_Routine
+        (T,
+         Test_Set_And_Get_Completion_Provider'Access,
+         "Set_Completion_Provider and Get_Completion_Provider roundtrip");
       Register_Routine (T, Test_Default_Completion_Metadata'Access, "Arguments default to No_Hint and null provider");
    end Register_Tests;
 
    procedure Test_New_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
-        Args.New_Argument
-          (Name => +"output",
-           Description => +"Output file",
-           Value_Hint => File_Path);
+        Args.New_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
    begin
       Assert (Args.Get_Value_Hint (Positional) = File_Path, "New_Argument should store Value_Hint");
    end Test_New_Argument_With_Value_Hint;
@@ -386,8 +383,8 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         Args.New_Argument
-          (Name => +"format",
-           Description => +"Output format",
+          (Name                => +"format",
+           Description         => +"Output format",
            Completion_Provider => Static_Completion_Provider'Access);
    begin
       Assert
@@ -399,20 +396,14 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Args.New_Option
-          (Long_Name => +"output",
-           Short_Name => 'o',
-           Description => +"Output file",
-           Value_Hint => File_Path);
+          (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
    begin
       Assert (Args.Get_Value_Hint (Opt) = File_Path, "New_Option should store Value_Hint");
    end Test_New_Option_With_Value_Hint;
 
    procedure Test_Set_And_Get_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option
-          (Long_Name => +"host",
-           Description => +"Target host");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"host", Description => +"Target host");
    begin
       Args.Set_Value_Hint (Opt.all, Hostname);
       Assert (Args.Get_Value_Hint (Opt) = Hostname, "Set_Value_Hint should update the stored hint");
@@ -420,10 +411,7 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Set_And_Get_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access :=
-        Args.New_Option
-          (Long_Name => +"format",
-           Description => +"Output format");
+      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"format", Description => +"Output format");
    begin
       Args.Set_Completion_Provider (Opt.all, Static_Completion_Provider'Access);
       Assert
@@ -433,20 +421,15 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Default_Completion_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Positional : constant Args.Argument_Access :=
-        Args.New_Argument
-          (Name => +"input",
-           Description => +"Input value");
+      Positional    : constant Args.Argument_Access :=
+        Args.New_Argument (Name => +"input", Description => +"Input value");
       Flag_Argument : constant Args.Flag_Access :=
-        Args.New_Flag
-          (Long_Name => +"verbose",
-           Description => +"Verbose output");
+        Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output");
    begin
       Assert (Args.Get_Value_Hint (Positional) = No_Hint, "Default Value_Hint should be No_Hint");
       Assert (Args.Get_Completion_Provider (Positional) = null, "Default Completion_Provider should be null");
       Assert
-        (Args.Get_Value_Hint (Args.To_Argument_Access (Flag_Argument)) = No_Hint,
-         "Flags should default to No_Hint");
+        (Args.Get_Value_Hint (Args.To_Argument_Access (Flag_Argument)) = No_Hint, "Flags should default to No_Hint");
       Assert
         (Args.Get_Completion_Provider (Args.To_Argument_Access (Flag_Argument)) = null,
          "Flags should default to null Completion_Provider");
@@ -464,18 +447,12 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Analyze_Context_Test_Case);
 
-   procedure Test_Context_Subcommand_With_Empty_Prefix
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Context_Option_Value_After_Long_Option
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Context_After_Double_Dash
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Context_Option_Prefix
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Context_Flag_Then_Next_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Context_Consumed_Option_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_Option_Value_After_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_Option_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_Flag_Then_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Context_Consumed_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Analyze_Context_Test_Case) return AUnit.Message_String is
@@ -496,26 +473,17 @@ package body Aclida_Completion_Tests is
          Test_Context_Option_Value_After_Long_Option'Access,
          "Generate_Completions returns empty while waiting for option value");
       Register_Routine
-        (T,
-         Test_Context_After_Double_Dash'Access,
-         "Generate_Completions stops offering options after double dash");
+        (T, Test_Context_After_Double_Dash'Access, "Generate_Completions stops offering options after double dash");
+      Register_Routine (T, Test_Context_Option_Prefix'Access, "Generate_Completions filters option prefixes at root");
       Register_Routine
-        (T,
-         Test_Context_Option_Prefix'Access,
-         "Generate_Completions filters option prefixes at root");
-      Register_Routine
-        (T,
-         Test_Context_Flag_Then_Next_Word'Access,
-         "Generate_Completions resumes normal suggestions after flag");
+        (T, Test_Context_Flag_Then_Next_Word'Access, "Generate_Completions resumes normal suggestions after flag");
       Register_Routine
         (T,
          Test_Context_Consumed_Option_Value'Access,
          "Generate_Completions resumes normal suggestions after option value");
    end Register_Tests;
 
-   procedure Test_Context_Subcommand_With_Empty_Prefix
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -538,17 +506,14 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--help"), "Subcommand completion should include --help");
    end Test_Context_Subcommand_With_Empty_Prefix;
 
-   procedure Test_Context_Option_Value_After_Long_Option
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_Option_Value_After_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -562,9 +527,7 @@ package body Aclida_Completion_Tests is
       Assert (not Has_Item (Result, "serve"), "Option value completion should not include subcommands");
    end Test_Context_Option_Value_After_Long_Option;
 
-   procedure Test_Context_After_Double_Dash
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -573,8 +536,7 @@ package body Aclida_Completion_Tests is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--", 3 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -588,9 +550,7 @@ package body Aclida_Completion_Tests is
       Assert (not Has_Item (Result, "serve"), "Double dash should suppress subcommand completions");
    end Test_Context_After_Double_Dash;
 
-   procedure Test_Context_Option_Prefix
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_Option_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -606,17 +566,14 @@ package body Aclida_Completion_Tests is
       Assert (Item_Count (Result) = 1, "Option prefix should only return matching option completions");
    end Test_Context_Option_Prefix;
 
-   procedure Test_Context_Flag_Then_Next_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_Flag_Then_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--verbose", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -630,17 +587,14 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--help"), "After a flag, built-in --help should still be offered");
    end Test_Context_Flag_Then_Next_Word;
 
-   procedure Test_Context_Consumed_Option_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Context_Consumed_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
@@ -666,20 +620,13 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Lookup_Test_Case);
 
-   procedure Test_Provider_Invoked_For_Option_Value
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Value_Hint_For_Option_Value
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_File_Hint_Directive
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Dir_Hint_Directive
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_File_And_Dir_Hints_Differ
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Positional_Returns_Empty
-       (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Hidden_And_Deprecated_Options_Filtered
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_File_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Dir_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_File_And_Dir_Hints_Differ (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hidden_And_Deprecated_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Argument_Lookup_Test_Case) return AUnit.Message_String is
@@ -692,29 +639,16 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Argument_Lookup_Test_Case) is
    begin
       Register_Routine
-        (T,
-         Test_Provider_Invoked_For_Option_Value'Access,
-         "Provider invoked when option expects value via lookup");
+        (T, Test_Provider_Invoked_For_Option_Value'Access, "Provider invoked when option expects value via lookup");
       Register_Routine
-        (T,
-         Test_Value_Hint_For_Option_Value'Access,
-         "Value hint applied when option expects value via lookup");
+        (T, Test_Value_Hint_For_Option_Value'Access, "Value hint applied when option expects value via lookup");
       Register_Routine
-        (T,
-         Test_File_Hint_Directive'Access,
-         "Apply_Value_Hint maps File_Path to file completion directive");
+        (T, Test_File_Hint_Directive'Access, "Apply_Value_Hint maps File_Path to file completion directive");
       Register_Routine
-        (T,
-         Test_Dir_Hint_Directive'Access,
-         "Apply_Value_Hint maps Dir_Path to dir completion directive");
+        (T, Test_Dir_Hint_Directive'Access, "Apply_Value_Hint maps Dir_Path to dir completion directive");
       Register_Routine
-        (T,
-         Test_File_And_Dir_Hints_Differ'Access,
-         "File and directory value hints produce distinct directives");
-      Register_Routine
-        (T,
-         Test_Positional_Returns_Empty'Access,
-         "Positional completion returns empty result");
+        (T, Test_File_And_Dir_Hints_Differ'Access, "File and directory value hints produce distinct directives");
+      Register_Routine (T, Test_Positional_Returns_Empty'Access, "Positional completion returns empty result");
       Register_Routine
         (T,
          Test_Hidden_And_Deprecated_Options_Filtered'Access,
@@ -722,10 +656,10 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    --  Test-level argument storage for lookup callback
-   Format_Arg : Args.Argument_Access := null;
-   Output_Arg : Args.Argument_Access := null;
-   Visible_Filter_Arg : Args.Argument_Access := null;
-   Hidden_Filter_Arg : Args.Argument_Access := null;
+   Format_Arg            : Args.Argument_Access := null;
+   Output_Arg            : Args.Argument_Access := null;
+   Visible_Filter_Arg    : Args.Argument_Access := null;
+   Hidden_Filter_Arg     : Args.Argument_Access := null;
    Deprecated_Filter_Arg : Args.Argument_Access := null;
 
    function Test_Lookup (Long_Name : String_Type) return Args.Argument_Access is
@@ -753,30 +687,27 @@ package body Aclida_Completion_Tests is
       return null;
    end Visibility_Lookup;
 
-   procedure Test_Provider_Invoked_For_Option_Value
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--format", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--format", 3 => +"");
       Result       : Completion_Result;
    begin
       --  Create option with completion provider
-      Format_Arg := Args.New_Option
-        (Long_Name           => +"format",
-         Short_Name          => 'f',
-         Description         => +"Output format",
-         Completion_Provider => Static_Completion_Provider'Access);
+      Format_Arg :=
+        Args.New_Option
+          (Long_Name           => +"format",
+           Short_Name          => 'f',
+           Description         => +"Output format",
+           Completion_Provider => Static_Completion_Provider'Access);
 
       --  Register option at parser level so Analyze_Context sees it
       Cmd.Add_Option (Root_Command, Par.Def_Option ('f', +"format", True, +"Output format"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
-      Result := Engine.Generate_Completions
-        (Registry, Root_Id, Words, 3, Test_Lookup'Access);
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
       Assert (Item_Count (Result) >= 1, "Provider should produce at least one completion item");
       Assert (Has_Item (Result, "json"), "Provider should return 'json' completion from Static_Completion_Provider");
@@ -784,125 +715,103 @@ package body Aclida_Completion_Tests is
       Format_Arg := null;
    end Test_Provider_Invoked_For_Option_Value;
 
-   procedure Test_Value_Hint_For_Option_Value
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--output", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--output", 3 => +"");
       Result       : Completion_Result;
       Expected     : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
       --  Create option with value hint
-      Output_Arg := Args.New_Option
-        (Long_Name   => +"output",
-         Short_Name  => 'o',
-         Description => +"Output file",
-         Value_Hint  => File_Path);
+      Output_Arg :=
+        Args.New_Option
+          (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
 
       --  Register at parser level
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
-      Result := Engine.Generate_Completions
-        (Registry, Root_Id, Words, 3, Test_Lookup'Access);
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
-      Assert (Result.Directive = Expected.Directive,
-              "Value hint should produce matching directive");
+      Assert (Result.Directive = Expected.Directive, "Value hint should produce matching directive");
 
       Output_Arg := null;
    end Test_Value_Hint_For_Option_Value;
 
-   procedure Test_File_Hint_Directive
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_File_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
-      Assert ((Result.Directive and Directive_File_Completion) /= Directive_Default,
-              "File_Path should set file completion directive bit");
-      Assert ((Result.Directive and Directive_Dir_Completion) = Directive_Default,
-              "File_Path should not set dir completion directive bit");
+      Assert
+        ((Result.Directive and Directive_File_Completion) /= Directive_Default,
+         "File_Path should set file completion directive bit");
+      Assert
+        ((Result.Directive and Directive_Dir_Completion) = Directive_Default,
+         "File_Path should not set dir completion directive bit");
    end Test_File_Hint_Directive;
 
-   procedure Test_Dir_Hint_Directive
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Dir_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (Dir_Path);
    begin
-      Assert ((Result.Directive and Directive_Dir_Completion) /= Directive_Default,
-              "Dir_Path should set dir completion directive bit");
-      Assert ((Result.Directive and Directive_File_Completion) = Directive_Default,
-              "Dir_Path should not set file completion directive bit");
+      Assert
+        ((Result.Directive and Directive_Dir_Completion) /= Directive_Default,
+         "Dir_Path should set dir completion directive bit");
+      Assert
+        ((Result.Directive and Directive_File_Completion) = Directive_Default,
+         "Dir_Path should not set file completion directive bit");
    end Test_Dir_Hint_Directive;
 
-   procedure Test_File_And_Dir_Hints_Differ
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_File_And_Dir_Hints_Differ (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       File_Result : constant Completion_Result := Apply_Value_Hint (File_Path);
       Dir_Result  : constant Completion_Result := Apply_Value_Hint (Dir_Path);
    begin
-      Assert (File_Result.Directive /= Dir_Result.Directive,
-              "File_Path and Dir_Path should produce different directives");
+      Assert
+        (File_Result.Directive /= Dir_Result.Directive, "File_Path and Dir_Path should produce different directives");
    end Test_File_And_Dir_Hints_Differ;
 
-   procedure Test_Positional_Returns_Empty
-       (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  No subcommands → after "--", position is Expecting_Positional
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--", 3 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
-      Result := Engine.Generate_Completions
-        (Registry, Root_Id, Words, 3, Test_Lookup'Access);
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
-      Assert (Item_Count (Result) = 0,
-              "Positional completion should return empty result (deferred)");
+      Assert (Item_Count (Result) = 0, "Positional completion should return empty result (deferred)");
    end Test_Positional_Returns_Empty;
 
-   procedure Test_Hidden_And_Deprecated_Options_Filtered
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Hidden_And_Deprecated_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--");
       Result       : Completion_Result;
    begin
-      Visible_Filter_Arg := Args.New_Option
-        (Long_Name   => +"visible",
-         Description => +"Visible option");
-      Hidden_Filter_Arg := Args.New_Option
-        (Long_Name   => +"hidden",
-         Description => +"Hidden option",
-         Hidden      => True);
-      Deprecated_Filter_Arg := Args.New_Option
-        (Long_Name           => +"deprecated",
-         Description         => +"Deprecated option",
-         Is_Deprecated       => True,
-         Deprecation_Message => +"Do not use");
+      Visible_Filter_Arg := Args.New_Option (Long_Name => +"visible", Description => +"Visible option");
+      Hidden_Filter_Arg := Args.New_Option (Long_Name => +"hidden", Description => +"Hidden option", Hidden => True);
+      Deprecated_Filter_Arg :=
+        Args.New_Option
+          (Long_Name           => +"deprecated",
+           Description         => +"Deprecated option",
+           Is_Deprecated       => True,
+           Deprecation_Message => +"Do not use");
 
       Cmd.Add_Option (Root_Command, Par.Def_Option ('v', +"visible", True, +"Visible option"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('h', +"hidden", True, +"Hidden option"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('d', +"deprecated", True, +"Deprecated option"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
-      Result := Engine.Generate_Completions
-        (Registry, Root_Id, Words, 2, Visibility_Lookup'Access);
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2, Visibility_Lookup'Access);
 
       Assert (Has_Item (Result, "--visible"), "Visible options should remain in completions");
       Assert (not Has_Item (Result, "--hidden"), "Hidden options should be excluded from completions");
@@ -925,12 +834,9 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Global_Option_Test_Case);
 
-   procedure Test_Global_Option_On_Subcommand
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Version_In_Root_Completions
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Version_Not_On_Subcommand
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Version_In_Root_Completions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Version_Not_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Global_Option_Test_Case) return AUnit.Message_String is
@@ -943,30 +849,19 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Global_Option_Test_Case) is
    begin
       Register_Routine
-        (T,
-         Test_Global_Option_On_Subcommand'Access,
-         "Subcommand completions include inherited global options");
-      Register_Routine
-        (T,
-         Test_Version_In_Root_Completions'Access,
-         "Root completions include built-in --version");
-      Register_Routine
-        (T,
-         Test_Version_Not_On_Subcommand'Access,
-         "Subcommand completions exclude built-in --version");
+        (T, Test_Global_Option_On_Subcommand'Access, "Subcommand completions include inherited global options");
+      Register_Routine (T, Test_Version_In_Root_Completions'Access, "Root completions include built-in --version");
+      Register_Routine (T, Test_Version_Not_On_Subcommand'Access, "Subcommand completions exclude built-in --version");
    end Register_Tests;
 
-   procedure Test_Global_Option_On_Subcommand
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"serve", 3 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -978,15 +873,12 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--verbose"), "Inherited root options should appear on subcommand completions");
    end Test_Global_Option_On_Subcommand;
 
-   procedure Test_Version_In_Root_Completions
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Version_In_Root_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"--");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -996,17 +888,14 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--version"), "Root completions should include --version");
    end Test_Version_In_Root_Completions;
 
-   procedure Test_Version_Not_On_Subcommand
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Version_Not_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"serve", 3 => +"--");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1029,14 +918,10 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Early_Exit_Test_Case);
 
-   procedure Test_Complete_Not_Hijacked_By_Help
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Complete_Not_Hijacked_By_Version
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Normal_Help_Still_Works
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Normal_Version_Still_Works
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Early_Exit_Test_Case) return AUnit.Message_String is
@@ -1048,74 +933,44 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Early_Exit_Test_Case) is
    begin
-      Register_Routine
-        (T,
-         Test_Complete_Not_Hijacked_By_Help'Access,
-         "__complete bypasses --help early exit");
-      Register_Routine
-        (T,
-         Test_Complete_Not_Hijacked_By_Version'Access,
-         "__complete bypasses --version early exit");
-      Register_Routine
-        (T,
-         Test_Normal_Help_Still_Works'Access,
-         "Normal --help still triggers Show_Help");
-      Register_Routine
-        (T,
-         Test_Normal_Version_Still_Works'Access,
-         "Normal --version still triggers Show_Version");
+      Register_Routine (T, Test_Complete_Not_Hijacked_By_Help'Access, "__complete bypasses --help early exit");
+      Register_Routine (T, Test_Complete_Not_Hijacked_By_Version'Access, "__complete bypasses --version early exit");
+      Register_Routine (T, Test_Normal_Help_Still_Works'Access, "Normal --help still triggers Show_Help");
+      Register_Routine (T, Test_Normal_Version_Still_Works'Access, "Normal --version still triggers Show_Version");
    end Register_Tests;
 
    use type Root_Cmd.Early_Exit_Kind;
 
-   procedure Test_Complete_Not_Hijacked_By_Help
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array :=
-        (1 => +"__complete", 2 => +"--", 3 => +"--help");
-      Result : constant Root_Cmd.Early_Exit_Kind :=
-        Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+      Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--help");
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
-      Assert (Result = Root_Cmd.Continue,
-              "__complete should bypass --help early exit");
+      Assert (Result = Root_Cmd.Continue, "__complete should bypass --help early exit");
    end Test_Complete_Not_Hijacked_By_Help;
 
-   procedure Test_Complete_Not_Hijacked_By_Version
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array :=
-        (1 => +"__complete", 2 => +"--", 3 => +"--version");
-      Result : constant Root_Cmd.Early_Exit_Kind :=
-        Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+      Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--version");
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
-      Assert (Result = Root_Cmd.Continue,
-              "__complete should bypass --version early exit");
+      Assert (Result = Root_Cmd.Continue, "__complete should bypass --version early exit");
    end Test_Complete_Not_Hijacked_By_Version;
 
-   procedure Test_Normal_Help_Still_Works
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"--help");
-      Result : constant Root_Cmd.Early_Exit_Kind :=
-        Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
-      Assert (Result = Root_Cmd.Show_Help,
-              "--help should trigger Show_Help");
+      Assert (Result = Root_Cmd.Show_Help, "--help should trigger Show_Help");
    end Test_Normal_Help_Still_Works;
 
-   procedure Test_Normal_Version_Still_Works
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"--version");
-      Result : constant Root_Cmd.Early_Exit_Kind :=
-        Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
+      Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
-      Assert (Result = Root_Cmd.Show_Version,
-              "--version should trigger Show_Version");
+      Assert (Result = Root_Cmd.Show_Version, "--version should trigger Show_Version");
    end Test_Normal_Version_Still_Works;
 
    ---------------------------------------------------------------------------
@@ -1130,12 +985,9 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Cursor_Position_Test_Case);
 
-   procedure Test_Cursor_At_Last_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Cursor_Mid_Line
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Cursor_At_First_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cursor_Mid_Line (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cursor_At_First_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Cursor_Position_Test_Case) return AUnit.Message_String is
@@ -1147,23 +999,12 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Cursor_Position_Test_Case) is
    begin
-      Register_Routine
-        (T,
-         Test_Cursor_At_Last_Word'Access,
-         "Cursor at last word completes last word");
-      Register_Routine
-        (T,
-         Test_Cursor_Mid_Line'Access,
-         "Cursor mid-line completes the word at cursor position");
-      Register_Routine
-        (T,
-         Test_Cursor_At_First_Word'Access,
-         "Cursor at first word offers subcommands matching prefix");
+      Register_Routine (T, Test_Cursor_At_Last_Word'Access, "Cursor at last word completes last word");
+      Register_Routine (T, Test_Cursor_Mid_Line'Access, "Cursor mid-line completes the word at cursor position");
+      Register_Routine (T, Test_Cursor_At_First_Word'Access, "Cursor at first word offers subcommands matching prefix");
    end Register_Tests;
 
-   procedure Test_Cursor_At_Last_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1171,8 +1012,7 @@ package body Aclida_Completion_Tests is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp serve --port <cursor>"
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -1182,13 +1022,10 @@ package body Aclida_Completion_Tests is
       --  Cursor=4 (default: last word) → expecting option value for --port
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
 
-      Assert (Item_Count (Result) = 0,
-              "Cursor at last word after --port should expect option value (empty)");
+      Assert (Item_Count (Result) = 0, "Cursor at last word after --port should expect option value (empty)");
    end Test_Cursor_At_Last_Word;
 
-   procedure Test_Cursor_Mid_Line
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Cursor_Mid_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1198,8 +1035,7 @@ package body Aclida_Completion_Tests is
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
       --  "myapp <cursor> --verbose" — cursor is at word 2 (empty), word 3 already typed
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"", 3 => +"--verbose");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"", 3 => +"--verbose");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1209,15 +1045,11 @@ package body Aclida_Completion_Tests is
       --  Cursor=2 (mid-line) → should offer subcommands at position 2
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
 
-      Assert (Has_Item (Result, "serve"),
-              "Mid-line cursor should offer subcommands");
-      Assert (Has_Item (Result, "build"),
-              "Mid-line cursor should offer all subcommands");
+      Assert (Has_Item (Result, "serve"), "Mid-line cursor should offer subcommands");
+      Assert (Has_Item (Result, "build"), "Mid-line cursor should offer all subcommands");
    end Test_Cursor_Mid_Line;
 
-   procedure Test_Cursor_At_First_Word
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Cursor_At_First_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1225,8 +1057,7 @@ package body Aclida_Completion_Tests is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp ser" — cursor on word 2 which has prefix "ser"
-      Words        : constant Args.String_Type_Array :=
-        (1 => +"myapp", 2 => +"ser");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"ser");
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1234,10 +1065,8 @@ package body Aclida_Completion_Tests is
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
 
-      Assert (Has_Item (Result, "serve"),
-              "Cursor at prefix should match subcommand 'serve'");
-      Assert (Item_Count (Result) = 1,
-              "Only serve should match prefix 'ser'");
+      Assert (Has_Item (Result, "serve"), "Cursor at prefix should match subcommand 'serve'");
+      Assert (Item_Count (Result) = 1, "Only serve should match prefix 'ser'");
    end Test_Cursor_At_First_Word;
 
    ---------------------------------------------------------------------------
@@ -1252,30 +1081,18 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Completion_End_To_End_Test_Case);
 
-   procedure Test_Format_Output_Trims_Default_Directive
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Zsh_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Fish_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Powershell_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Zsh_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Fish_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Powershell_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Generate_Completions_Excludes_Hidden_Commands
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Generate_Script_Does_Not_Expose_Complete_Command
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Powershell_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Completions_Excludes_Hidden_Commands (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Script_Does_Not_Expose_Complete_Command (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Completion_End_To_End_Test_Case) return AUnit.Message_String is
@@ -1288,41 +1105,19 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Completion_End_To_End_Test_Case) is
    begin
       Register_Routine
-        (T,
-         Test_Format_Output_Trims_Default_Directive'Access,
-         "Format_Output trims Directive_Default image");
+        (T, Test_Format_Output_Trims_Default_Directive'Access, "Format_Output trims Directive_Default image");
+      Register_Routine (T, Test_Format_Output_With_Items'Access, "Format_Output emits directive followed by values");
+      Register_Routine (T, Test_Bash_Script_Contains_Shell_Env'Access, "Bash script exports shell name and cursor env");
+      Register_Routine (T, Test_Zsh_Script_Contains_Shell_Env'Access, "Zsh script exports shell name and cursor env");
+      Register_Routine (T, Test_Fish_Script_Contains_Shell_Env'Access, "Fish script exports shell name and cursor env");
       Register_Routine
-        (T,
-         Test_Format_Output_With_Items'Access,
-         "Format_Output emits directive followed by values");
+        (T, Test_Powershell_Script_Contains_Shell_Env'Access, "PowerShell script exports shell name and cursor env");
       Register_Routine
-        (T,
-         Test_Bash_Script_Contains_Shell_Env'Access,
-         "Bash script exports shell name and cursor env");
+        (T, Test_Bash_Format_Output_With_Items'Access, "Bash format output serializes directive and values");
       Register_Routine
-        (T,
-         Test_Zsh_Script_Contains_Shell_Env'Access,
-         "Zsh script exports shell name and cursor env");
+        (T, Test_Zsh_Format_Output_With_Items'Access, "Zsh format output serializes directive and descriptions");
       Register_Routine
-        (T,
-         Test_Fish_Script_Contains_Shell_Env'Access,
-         "Fish script exports shell name and cursor env");
-      Register_Routine
-        (T,
-         Test_Powershell_Script_Contains_Shell_Env'Access,
-         "PowerShell script exports shell name and cursor env");
-      Register_Routine
-        (T,
-         Test_Bash_Format_Output_With_Items'Access,
-         "Bash format output serializes directive and values");
-      Register_Routine
-        (T,
-         Test_Zsh_Format_Output_With_Items'Access,
-         "Zsh format output serializes directive and descriptions");
-      Register_Routine
-        (T,
-         Test_Fish_Format_Output_With_Items'Access,
-         "Fish format output serializes directive and descriptions");
+        (T, Test_Fish_Format_Output_With_Items'Access, "Fish format output serializes directive and descriptions");
       Register_Routine
         (T,
          Test_Powershell_Format_Output_With_Items'Access,
@@ -1337,9 +1132,7 @@ package body Aclida_Completion_Tests is
          "Generate_Script only uses __complete as callback");
    end Register_Tests;
 
-   procedure Test_Format_Output_Trims_Default_Directive
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Empty_Result));
    begin
@@ -1348,9 +1141,7 @@ package body Aclida_Completion_Tests is
       Assert (not Starts_With (To_String_Type (Output), +" 0"), "Directive output should not have a leading space");
    end Test_Format_Output_Trims_Default_Directive;
 
-   procedure Test_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
       Output : String_Type;
@@ -1365,130 +1156,102 @@ package body Aclida_Completion_Tests is
          "Format_Output should emit directive followed by one value per line");
    end Test_Format_Output_With_Items;
 
-   procedure Test_Bash_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
-      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=bash"),
-              "Bash script should export bash shell marker");
-      Assert (Contains (Script, "ACLIDA_COMP_CWORD"),
-              "Bash script should export ACLIDA_COMP_CWORD");
+      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=bash"), "Bash script should export bash shell marker");
+      Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Bash script should export ACLIDA_COMP_CWORD");
    end Test_Bash_Script_Contains_Shell_Env;
 
-   procedure Test_Zsh_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Zsh_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
    begin
-      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=zsh"),
-              "Zsh script should export zsh shell marker");
-      Assert (Contains (Script, "ACLIDA_COMP_CWORD"),
-              "Zsh script should export ACLIDA_COMP_CWORD");
+      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL=zsh"), "Zsh script should export zsh shell marker");
+      Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Zsh script should export ACLIDA_COMP_CWORD");
    end Test_Zsh_Script_Contains_Shell_Env;
 
-   procedure Test_Fish_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Fish_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Fish_Backend.Generate_Script (+"myapp"));
    begin
-      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL fish"),
-              "Fish script should export fish shell marker");
-      Assert (Contains (Script, "ACLIDA_COMP_CWORD"),
-              "Fish script should export ACLIDA_COMP_CWORD");
+      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL fish"), "Fish script should export fish shell marker");
+      Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "Fish script should export ACLIDA_COMP_CWORD");
    end Test_Fish_Script_Contains_Shell_Env;
 
-   procedure Test_Powershell_Script_Contains_Shell_Env
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Powershell_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Powershell_Backend.Generate_Script (+"myapp"));
    begin
-      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL"),
-              "PowerShell script should reference shell env variable");
-      Assert (Contains (Script, "powershell"),
-              "PowerShell script should identify powershell shell marker");
-      Assert (Contains (Script, "ACLIDA_COMP_CWORD"),
-              "PowerShell script should export ACLIDA_COMP_CWORD");
+      Assert (Contains (Script, "ACLIDA_COMPLETE_SHELL"), "PowerShell script should reference shell env variable");
+      Assert (Contains (Script, "powershell"), "PowerShell script should identify powershell shell marker");
+      Assert (Contains (Script, "ACLIDA_COMP_CWORD"), "PowerShell script should export ACLIDA_COMP_CWORD");
    end Test_Powershell_Script_Contains_Shell_Env;
 
-   procedure Test_Bash_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Sample_Result));
    begin
-      Assert (Output = "0" & ASCII.LF & "alpha" & ASCII.LF & "beta" & ASCII.LF,
-              "Bash format should emit directive and plain values");
+      Assert
+        (Output = "0" & ASCII.LF & "alpha" & ASCII.LF & "beta" & ASCII.LF,
+         "Bash format should emit directive and plain values");
    end Test_Bash_Format_Output_With_Items;
 
-   procedure Test_Zsh_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
    begin
-      Assert (Output = " 0" & ASCII.LF & "alpha:Alpha item" & ASCII.LF & "beta:Beta item" & ASCII.LF,
-              "Zsh format should emit directive and colon-delimited descriptions");
+      Assert
+        (Output = " 0" & ASCII.LF & "alpha:Alpha item" & ASCII.LF & "beta:Beta item" & ASCII.LF,
+         "Zsh format should emit directive and colon-delimited descriptions");
    end Test_Zsh_Format_Output_With_Items;
 
-   procedure Test_Fish_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Sample_Result));
    begin
-      Assert (Output = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF &
-                      "beta" & ASCII.HT & "Beta item" & ASCII.LF,
-              "Fish format should emit directive and tab-delimited descriptions");
+      Assert
+        (Output
+         = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF & "beta" & ASCII.HT & "Beta item" & ASCII.LF,
+         "Fish format should emit directive and tab-delimited descriptions");
    end Test_Fish_Format_Output_With_Items;
 
-   procedure Test_Powershell_Format_Output_With_Items
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Powershell_Backend.Format_Output (Sample_Result));
    begin
-      Assert (Output = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF &
-                      "beta" & ASCII.HT & "Beta item" & ASCII.LF,
-              "PowerShell format should emit directive and tab-delimited descriptions");
+      Assert
+        (Output
+         = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF & "beta" & ASCII.HT & "Beta item" & ASCII.LF,
+         "PowerShell format should emit directive and tab-delimited descriptions");
    end Test_Powershell_Format_Output_With_Items;
 
-   procedure Test_Generate_Completions_Excludes_Hidden_Commands
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Generate_Completions_Excludes_Hidden_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Registry       : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id        : Cmd.Command_Id;
-      Visible_Id     : Cmd.Command_Id;
-      Hidden_Id      : Cmd.Command_Id;
-      Root_Command   : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Visible_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Visible subcommand");
-      Hidden_Cmd     : Cmd.Command := Cmd.Make_Command (+"__complete", +"Hidden subcommand");
-      Words          : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"");
-      Completions    : Completion_Result;
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Visible_Id   : Cmd.Command_Id;
+      Hidden_Id    : Cmd.Command_Id;
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Visible_Cmd  : Cmd.Command := Cmd.Make_Command (+"serve", +"Visible subcommand");
+      Hidden_Cmd   : Cmd.Command := Cmd.Make_Command (+"__complete", +"Hidden subcommand");
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"");
+      Completions  : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Visible_Cmd, Visible_Id);
       Cmd.Set_Hidden (Hidden_Cmd);
       Cmd.Add_Subcommand (Registry, Root_Id, Hidden_Cmd, Hidden_Id);
 
-      Completions := Engine.Generate_Completions
-        (Registry => Registry,
-         Root_Id  => Root_Id,
-         Words    => Words,
-         Cursor   => 2);
+      Completions :=
+        Engine.Generate_Completions (Registry => Registry, Root_Id => Root_Id, Words => Words, Cursor => 2);
 
       Assert (Has_Item (Completions, "serve"), "Visible subcommand should be present in completions");
       Assert (not Has_Item (Completions, "__complete"), "Hidden subcommand should be excluded from completions");
    end Test_Generate_Completions_Excludes_Hidden_Commands;
 
-   procedure Test_Generate_Script_Does_Not_Expose_Complete_Command
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Generate_Script_Does_Not_Expose_Complete_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1531,18 +1294,12 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Shell_Integration_Test_Case);
 
-   procedure Test_Bash_Generated_Script_Passes_Syntax_Check
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Script_Declares_Completion_Function
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Script_Registers_Complete_Builtin
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Completion_Function_Populates_COMPREPLY
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Bash_Script_Passes_Shellcheck
-      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Declares_Completion_Function (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Registers_Complete_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Completion_Function_Populates_COMPREPLY (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Passes_Shellcheck (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Shell_Integration_Test_Case) return AUnit.Message_String is
@@ -1559,9 +1316,7 @@ package body Aclida_Completion_Tests is
          Test_Bash_Generated_Script_Passes_Syntax_Check'Access,
          "Generated bash script passes `bash -n` syntax check");
       Register_Routine
-        (T,
-         Test_Bash_Script_Declares_Completion_Function'Access,
-         "Generated bash script declares completion function");
+        (T, Test_Bash_Script_Declares_Completion_Function'Access, "Generated bash script declares completion function");
       Register_Routine
         (T,
          Test_Bash_Script_Registers_Complete_Builtin'Access,
@@ -1575,16 +1330,12 @@ package body Aclida_Completion_Tests is
          Test_Zsh_Generated_Script_Passes_Syntax_Check'Access,
          "Generated zsh script passes `zsh -n` syntax check (skipped if absent)");
       Register_Routine
-        (T,
-         Test_Bash_Script_Passes_Shellcheck'Access,
-         "Generated bash script passes shellcheck (skipped if absent)");
+        (T, Test_Bash_Script_Passes_Shellcheck'Access, "Generated bash script passes shellcheck (skipped if absent)");
    end Register_Tests;
 
    function Find_Bash_Executable return String is
       Candidates : constant array (Positive range <>) of access constant String :=
-        (new String'("/usr/bin/bash"),
-         new String'("/bin/bash"),
-         new String'("/usr/local/bin/bash"));
+        (new String'("/usr/bin/bash"), new String'("/bin/bash"), new String'("/usr/local/bin/bash"));
    begin
       for C of Candidates loop
          if Ada.Directories.Exists (C.all) then
@@ -1602,13 +1353,10 @@ package body Aclida_Completion_Tests is
       Ada.Text_IO.Close (File);
    end Write_String_To_File;
 
-   procedure Test_Bash_Generated_Script_Passes_Syntax_Check
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Bash   : constant String := Find_Bash_Executable;
-      Script : constant String :=
-        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Bash     : constant String := Find_Bash_Executable;
+      Script   : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
       Tmp_Path : constant String := "obj/completion_bash_syntax.sh";
    begin
       if Bash = "" then
@@ -1625,49 +1373,37 @@ package body Aclida_Completion_Tests is
       Write_String_To_File (Tmp_Path, Script);
 
       declare
-         Args    : GNAT.OS_Lib.Argument_List :=
-           (1 => new String'("-n"),
-            2 => new String'(Tmp_Path));
-         Status  : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
+         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'("-n"), 2 => new String'(Tmp_Path));
+         Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
       begin
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0,
-                 "Generated bash script failed `bash -n` syntax check (exit "
-                 & Integer'Image (Status) & ")");
+         Assert
+           (Status = 0, "Generated bash script failed `bash -n` syntax check (exit " & Integer'Image (Status) & ")");
       end;
    end Test_Bash_Generated_Script_Passes_Syntax_Check;
 
-   procedure Test_Bash_Script_Declares_Completion_Function
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Script_Declares_Completion_Function (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Script : constant String :=
-        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
       --  The bash backend names the completion function _<app>_completions
       --  and the shell invokes it via `complete -F`. Ensure the function is
       --  actually declared in the generated script.
-      Assert (Contains (Script, "_myapp_completions"),
-              "Generated bash script must declare _myapp_completions function");
-      Assert (Contains (Script, "COMPREPLY"),
-              "Generated bash script must populate COMPREPLY array");
+      Assert
+        (Contains (Script, "_myapp_completions"), "Generated bash script must declare _myapp_completions function");
+      Assert (Contains (Script, "COMPREPLY"), "Generated bash script must populate COMPREPLY array");
    end Test_Bash_Script_Declares_Completion_Function;
 
-   procedure Test_Bash_Script_Registers_Complete_Builtin
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Script_Registers_Complete_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Script : constant String :=
-        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
-      Assert (Contains (Script, "complete "),
-              "Generated bash script must invoke `complete` builtin");
-      Assert (Contains (Script, "-F _myapp_completions"),
-              "Generated bash script must register function via `complete -F`");
-      Assert (Contains (Script, " myapp"),
-              "Generated bash script must bind completion to the target command name");
+      Assert (Contains (Script, "complete "), "Generated bash script must invoke `complete` builtin");
+      Assert
+        (Contains (Script, "-F _myapp_completions"), "Generated bash script must register function via `complete -F`");
+      Assert (Contains (Script, " myapp"), "Generated bash script must bind completion to the target command name");
    end Test_Bash_Script_Registers_Complete_Builtin;
 
    ---------------------------------------------------------------------------
@@ -1680,13 +1416,10 @@ package body Aclida_Completion_Tests is
    --  Skips gracefully when bash is unavailable on the host.
    ---------------------------------------------------------------------------
 
-   procedure Test_Bash_Completion_Function_Populates_COMPREPLY
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Completion_Function_Populates_COMPREPLY (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Bash   : constant String := Find_Bash_Executable;
-      Script : constant String :=
-        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
 
       Obj_Dir       : constant String := "obj";
       Script_Path   : constant String := Obj_Dir & "/comp_script.sh";
@@ -1699,12 +1432,18 @@ package body Aclida_Completion_Tests is
       --  candidates. The bash backend reads `head -n 1` as directive and
       --  `tail -n +2` as completions.
       Stub_App : constant String :=
-        "#!/usr/bin/env bash" & ASCII.LF
-        & "if [[ ""$1"" == ""__complete"" ]]; then" & ASCII.LF
-        & "  printf ':0\n'" & ASCII.LF
-        & "  printf '%s\n' serve" & ASCII.LF
-        & "  printf '%s\n' status" & ASCII.LF
-        & "fi" & ASCII.LF;
+        "#!/usr/bin/env bash"
+        & ASCII.LF
+        & "if [[ ""$1"" == ""__complete"" ]]; then"
+        & ASCII.LF
+        & "  printf ':0\n'"
+        & ASCII.LF
+        & "  printf '%s\n' serve"
+        & ASCII.LF
+        & "  printf '%s\n' status"
+        & ASCII.LF
+        & "fi"
+        & ASCII.LF;
 
       --  Driver: sets up stubs required by the generated script and invokes
       --  the completion function with an empty cursor word, then writes the
@@ -1712,25 +1451,43 @@ package body Aclida_Completion_Tests is
       --  do NOT enable `set -u` because bash completion functions rely on
       --  many implicitly-unset programmable-completion variables.
       Driver : constant String :=
-        "#!/usr/bin/env bash" & ASCII.LF
-        & "export PATH=""$PWD/" & Obj_Dir & ":$PATH""" & ASCII.LF
+        "#!/usr/bin/env bash"
+        & ASCII.LF
+        & "export PATH=""$PWD/"
+        & Obj_Dir
+        & ":$PATH"""
+        & ASCII.LF
         & "_init_completion() { cur=""${COMP_WORDS[$COMP_CWORD]}""; "
         & "prev=""${COMP_WORDS[$COMP_CWORD-1]:-}""; return 0; }"
         & ASCII.LF
-        & "__ltrim_colon_completions() { :; }" & ASCII.LF
-        & "compopt() { :; }" & ASCII.LF
-        & "source " & Script_Path & ASCII.LF
-        & "COMP_WORDS=(myapp """")" & ASCII.LF
-        & "COMP_CWORD=1" & ASCII.LF
-        & "COMP_LINE=""myapp """ & ASCII.LF
-        & "COMP_POINT=6" & ASCII.LF
-        & "COMPREPLY=()" & ASCII.LF
-        & "_myapp_completions 2>/dev/null || true" & ASCII.LF
-        & "printf '%s\n' ""${COMPREPLY[@]}"" > " & Output_Path & ASCII.LF
-        & "exit 0" & ASCII.LF;
+        & "__ltrim_colon_completions() { :; }"
+        & ASCII.LF
+        & "compopt() { :; }"
+        & ASCII.LF
+        & "source "
+        & Script_Path
+        & ASCII.LF
+        & "COMP_WORDS=(myapp """")"
+        & ASCII.LF
+        & "COMP_CWORD=1"
+        & ASCII.LF
+        & "COMP_LINE=""myapp """
+        & ASCII.LF
+        & "COMP_POINT=6"
+        & ASCII.LF
+        & "COMPREPLY=()"
+        & ASCII.LF
+        & "_myapp_completions 2>/dev/null || true"
+        & ASCII.LF
+        & "printf '%s\n' ""${COMPREPLY[@]}"" > "
+        & Output_Path
+        & ASCII.LF
+        & "exit 0"
+        & ASCII.LF;
    begin
       if Bash = "" then
          return;  --  Skip gracefully when bash is not on this host.
+
       end if;
 
       if not Ada.Directories.Exists (Obj_Dir) then
@@ -1743,10 +1500,8 @@ package body Aclida_Completion_Tests is
 
       --  Mark stub app executable (chmod +x) via a small shell call.
       declare
-         Chmod_Args : GNAT.OS_Lib.Argument_List :=
-           (1 => new String'("+x"),
-            2 => new String'(Stub_App_Path));
-         Unused : Integer;
+         Chmod_Args : GNAT.OS_Lib.Argument_List := (1 => new String'("+x"), 2 => new String'(Stub_App_Path));
+         Unused     : Integer;
       begin
          Unused := GNAT.OS_Lib.Spawn ("/bin/chmod", Chmod_Args);
          for A of Chmod_Args loop
@@ -1755,20 +1510,18 @@ package body Aclida_Completion_Tests is
       end;
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List :=
-           (1 => new String'(Driver_Path));
+         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'(Driver_Path));
          Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
       begin
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0,
-                 "Bash driver script failed (exit " & Integer'Image (Status) & ")");
+         Assert (Status = 0, "Bash driver script failed (exit " & Integer'Image (Status) & ")");
       end;
 
       --  Read captured COMPREPLY contents and assert expected values.
       declare
-         File    : Ada.Text_IO.File_Type;
+         File         : Ada.Text_IO.File_Type;
          Found_Serve  : Boolean := False;
          Found_Status : Boolean := False;
       begin
@@ -1786,10 +1539,8 @@ package body Aclida_Completion_Tests is
          end loop;
          Ada.Text_IO.Close (File);
 
-         Assert (Found_Serve,
-                 "COMPREPLY must contain 'serve' after invoking completion function");
-         Assert (Found_Status,
-                 "COMPREPLY must contain 'status' after invoking completion function");
+         Assert (Found_Serve, "COMPREPLY must contain 'serve' after invoking completion function");
+         Assert (Found_Status, "COMPREPLY must contain 'status' after invoking completion function");
       end;
    end Test_Bash_Completion_Function_Populates_COMPREPLY;
 
@@ -1802,9 +1553,7 @@ package body Aclida_Completion_Tests is
 
    function Find_Zsh_Executable return String is
       Candidates : constant array (Positive range <>) of access constant String :=
-        (new String'("/usr/bin/zsh"),
-         new String'("/bin/zsh"),
-         new String'("/usr/local/bin/zsh"));
+        (new String'("/usr/bin/zsh"), new String'("/bin/zsh"), new String'("/usr/local/bin/zsh"));
    begin
       for C of Candidates loop
          if Ada.Directories.Exists (C.all) then
@@ -1814,17 +1563,15 @@ package body Aclida_Completion_Tests is
       return "";
    end Find_Zsh_Executable;
 
-   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Zsh_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Zsh      : constant String := Find_Zsh_Executable;
-      Script   : constant String :=
-        To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
+      Script   : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
       Tmp_Path : constant String := "obj/completion_zsh_syntax.zsh";
    begin
       if Zsh = "" then
          return;  --  Skip gracefully when zsh is not installed.
+
       end if;
 
       if not Ada.Directories.Exists ("obj") then
@@ -1834,17 +1581,13 @@ package body Aclida_Completion_Tests is
       Write_String_To_File (Tmp_Path, Script);
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List :=
-           (1 => new String'("-n"),
-            2 => new String'(Tmp_Path));
+         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'("-n"), 2 => new String'(Tmp_Path));
          Status : constant Integer := GNAT.OS_Lib.Spawn (Zsh, Args);
       begin
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0,
-                 "Generated zsh script failed `zsh -n` syntax check (exit "
-                 & Integer'Image (Status) & ")");
+         Assert (Status = 0, "Generated zsh script failed `zsh -n` syntax check (exit " & Integer'Image (Status) & ")");
       end;
    end Test_Zsh_Generated_Script_Passes_Syntax_Check;
 
@@ -1869,17 +1612,15 @@ package body Aclida_Completion_Tests is
       return "";
    end Find_Shellcheck_Executable;
 
-   procedure Test_Bash_Script_Passes_Shellcheck
-      (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Bash_Script_Passes_Shellcheck (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Shellcheck : constant String := Find_Shellcheck_Executable;
-      Script     : constant String :=
-        To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
+      Script     : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
       Tmp_Path   : constant String := "obj/completion_bash_shellcheck.sh";
    begin
       if Shellcheck = "" then
          return;  --  Skip gracefully when shellcheck is not installed.
+
       end if;
 
       if not Ada.Directories.Exists ("obj") then
@@ -1902,9 +1643,7 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0,
-                 "Generated bash script failed shellcheck (exit "
-                 & Integer'Image (Status) & ")");
+         Assert (Status = 0, "Generated bash script failed shellcheck (exit " & Integer'Image (Status) & ")");
       end;
    end Test_Bash_Script_Passes_Shellcheck;
 

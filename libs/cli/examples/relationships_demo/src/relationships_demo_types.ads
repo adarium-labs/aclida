@@ -41,16 +41,13 @@ package Relationships_Demo_Types is
    ---------------------------------------------------------------------------
 
    --  Enumeration option package for Login_Method
-   package Login_Method_Options is new
-     Aclida.CLI.Types.Constrained.Enumerations (T => Login_Method);
+   package Login_Method_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Login_Method);
 
    --  Enumeration option package for Access_Mode
-   package Access_Mode_Options is new
-     Aclida.CLI.Types.Constrained.Enumerations (T => Access_Mode);
+   package Access_Mode_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Access_Mode);
 
    --  Integer option package for Age
-   package Age_Options is new
-     Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
+   package Age_Options is new Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
 
    ---------------------------------------------------------------------------
    --  Option Definitions (shared between main and handler)
@@ -80,8 +77,7 @@ package Relationships_Demo_Types is
      Age_Options.Create_Option
        (Long_Name   => To_String_Type ("age"),
         Short_Name  => 'a',
-        Description =>
-          To_String_Type ("User age (for age-restricted features)"),
+        Description => To_String_Type ("User age (for age-restricted features)"),
         Default     => 0);
 
 end Relationships_Demo_Types;

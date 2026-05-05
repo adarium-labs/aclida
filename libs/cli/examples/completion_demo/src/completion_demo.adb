@@ -40,19 +40,15 @@ procedure Completion_Demo is
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name => To_String_Type ("completion_demo"),
+       (Name        => To_String_Type ("completion_demo"),
         Description => To_String_Type ("Demonstrates shell completion configuration"),
-        Handler => Handler.Handle_Root'Access);
+        Handler     => Handler.Handle_Root'Access);
 
    Generate_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (To_String_Type ("generate"),
-        To_String_Type ("Show completion-aware output options"));
+     Cmd.Make_Command (To_String_Type ("generate"), To_String_Type ("Show completion-aware output options"));
 
    Inspect_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (To_String_Type ("inspect"),
-        To_String_Type ("Show completion-aware directory options"));
+     Cmd.Make_Command (To_String_Type ("inspect"), To_String_Type ("Show completion-aware directory options"));
 
    Generate_Id : Cmd.Command_Id;
    Inspect_Id  : Cmd.Command_Id;
@@ -69,30 +65,29 @@ begin
      (App,
       Generate_Id,
       Args.New_Option
-        (Long_Name => To_String_Type ("output"),
-         Short_Name => 'o',
+        (Long_Name   => To_String_Type ("output"),
+         Short_Name  => 'o',
          Description => To_String_Type ("Write generated output to a file"),
-         Value_Hint => Completion.File_Path));
+         Value_Hint  => Completion.File_Path));
 
    Root.Add_Option
      (App,
       Generate_Id,
       Args.New_Option
-        (Long_Name => To_String_Type ("format"),
-         Short_Name => 'f',
-         Description => To_String_Type ("Choose json, yaml, or text"),
+        (Long_Name           => To_String_Type ("format"),
+         Short_Name          => 'f',
+         Description         => To_String_Type ("Choose json, yaml, or text"),
          Completion_Provider => Handler.Provide_Format_Completions'Access));
 
    Root.Add_Option
      (App,
       Inspect_Id,
       Args.New_Option
-        (Long_Name => To_String_Type ("config-dir"),
+        (Long_Name   => To_String_Type ("config-dir"),
          Description => To_String_Type ("Inspect a shell configuration directory"),
-         Value_Hint => Completion.Dir_Path));
+         Value_Hint  => Completion.Dir_Path));
 
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Completion_Demo;

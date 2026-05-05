@@ -77,9 +77,9 @@ package body Aclida_Root_Command_Tests is
       Help_Flag := Root.Get_Help_Flag (R);
       Assert (Help_Flag = null, "Help flag should be null before Run() (deferred creation)");
 
-      --  Note: Flags are created at Run() time with conflict resolution:
-      --  - If user hasn't defined -h, help gets -h, --help
-      --  - If user defined -h, help gets -?, --help (fallback)
+   --  Note: Flags are created at Run() time with conflict resolution:
+   --  - If user hasn't defined -h, help gets -h, --help
+   --  - If user defined -h, help gets -?, --help (fallback)
    end Test_Builtin_Help_Flag;
 
    procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test) is
@@ -92,9 +92,9 @@ package body Aclida_Root_Command_Tests is
       Version_Flag := Root.Get_Version_Flag (R);
       Assert (Version_Flag = null, "Version flag should be null before Run() (deferred creation)");
 
-      --  Note: Flags are created at Run() time with conflict resolution:
-      --  - If user hasn't defined -V, version gets -V, --version
-      --  - If user defined -V, version gets --version only (no short form)
+   --  Note: Flags are created at Run() time with conflict resolution:
+   --  - If user hasn't defined -V, version gets -V, --version
+   --  - If user defined -V, version gets --version only (no short form)
    end Test_Builtin_Version_Flag;
 
    procedure Test_Root_Command_Accessors (T : in out Root_Command_Test) is
@@ -452,8 +452,7 @@ package body Aclida_Root_Command_Tests is
       begin
          Assert (Contains (Help_Text, "serve"), "Help should list visible 'serve' command");
          Assert
-           (not Contains (Help_Text, "__complete"),
-            "Help MUST NOT list hidden '__complete' command (FUNC-SHELL-005)");
+           (not Contains (Help_Text, "__complete"), "Help MUST NOT list hidden '__complete' command (FUNC-SHELL-005)");
       end;
    end Test_Help_Hides_Hidden_Subcommands;
 
@@ -1312,8 +1311,7 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Help_Options_Section", Test_Help_Options_Section'Access));
       S.Add_Test (Caller.Create ("Test_Help_For_Subcommand", Test_Help_For_Subcommand'Access));
       S.Add_Test (Caller.Create ("Test_Help_Subcommands_List", Test_Help_Subcommands_List'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Help_Hides_Hidden_Subcommands", Test_Help_Hides_Hidden_Subcommands'Access));
+      S.Add_Test (Caller.Create ("Test_Help_Hides_Hidden_Subcommands", Test_Help_Hides_Hidden_Subcommands'Access));
 
       --  Subcommand management tests
       S.Add_Test (Caller.Create ("Test_Add_Subcommand", Test_Add_Subcommand'Access));

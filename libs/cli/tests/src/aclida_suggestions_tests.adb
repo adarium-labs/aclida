@@ -286,7 +286,7 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--v"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
-      --  Should prefer --verbose over -v due to matching prefix
+   --  Should prefer --verbose over -v due to matching prefix
    end Test_Option_Mixed_Prefix;
 
    ---------------------------------------------------------------------------

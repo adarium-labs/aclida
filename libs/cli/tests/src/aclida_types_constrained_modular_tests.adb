@@ -22,7 +22,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    ---------------------------------------------------------------------------
 
    --  32-bit hash value
-   type Hash_32 is mod 2 ** 32;
+   type Hash_32 is mod 2**32;
 
    --  8-bit byte value
    type Byte is mod 256;

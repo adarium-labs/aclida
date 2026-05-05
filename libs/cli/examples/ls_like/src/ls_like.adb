@@ -27,16 +27,13 @@ procedure Ls_Like is
      Args.New_Flag
        (Long_Name   => To_String_Type ("all"),
         Short_Name  => 'a',
-        Description =>
-          To_String_Type
-            ("Include directory entries whose names begin with a dot (`.`)"));
+        Description => To_String_Type ("Include directory entries whose names begin with a dot (`.`)"));
 
    List_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("one-per-line"),
         Short_Name  => '1',
-        Description =>
-          To_String_Type ("Force output to be one entry per line"));
+        Description => To_String_Type ("Force output to be one entry per line"));
 
    Exit_Status : Root.Exit_Code;
 begin
@@ -57,6 +54,5 @@ begin
    Root.Set_Direct_Mode (App);
 
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 end Ls_Like;

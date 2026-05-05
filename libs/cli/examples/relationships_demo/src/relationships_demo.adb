@@ -56,9 +56,7 @@ procedure Relationships_Demo is
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("relationships_demo"),
-        Description =>
-          To_String_Type
-            ("Demonstrates inter-argument relationship validation"),
+        Description => To_String_Type ("Demonstrates inter-argument relationship validation"),
         Handler     => Handler.Handle_Command'Access);
 
    ---------------------------------------------------------------------------
@@ -73,9 +71,7 @@ procedure Relationships_Demo is
 
    Quiet_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("quiet"),
-        Short_Name  => 'q',
-        Description => To_String_Type ("Enable quiet mode"));
+       (Long_Name => To_String_Type ("quiet"), Short_Name => 'q', Description => To_String_Type ("Enable quiet mode"));
 
    ---------------------------------------------------------------------------
    --  Define Flags for Conflicts Rule
@@ -89,9 +85,7 @@ procedure Relationships_Demo is
 
    Xml_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("xml"),
-        Short_Name  => 'x',
-        Description => To_String_Type ("Output in XML format"));
+       (Long_Name => To_String_Type ("xml"), Short_Name => 'x', Description => To_String_Type ("Output in XML format"));
 
    ---------------------------------------------------------------------------
    --  Define Flags for At_Least_One Group
@@ -99,9 +93,7 @@ procedure Relationships_Demo is
 
    From_File_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("from-file"),
-        Short_Name  => 'f',
-        Description => To_String_Type ("Read from file"));
+       (Long_Name => To_String_Type ("from-file"), Short_Name => 'f', Description => To_String_Type ("Read from file"));
 
    From_Stdin_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -121,9 +113,7 @@ procedure Relationships_Demo is
 
    Sign_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("sign"),
-        Short_Name  => 'S',
-        Description => To_String_Type ("Enable signing"));
+       (Long_Name => To_String_Type ("sign"), Short_Name => 'S', Description => To_String_Type ("Enable signing"));
 
    ---------------------------------------------------------------------------
    --  Define Flags for Requires Rule
@@ -159,9 +149,7 @@ procedure Relationships_Demo is
 
    Admin_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("admin"),
-        Short_Name  => 'A',
-        Description => To_String_Type ("Enable admin mode"));
+       (Long_Name => To_String_Type ("admin"), Short_Name => 'A', Description => To_String_Type ("Enable admin mode"));
 
    Nightclub_Flag : constant Args.Flag_Access :=
      Args.New_Flag
@@ -211,37 +199,22 @@ begin
 
    --  Mutually Exclusive: Only one of --verbose or --quiet can be specified
    Root.Add_Constraint
-     (App,
-      TR.Mutually_Exclusive
-        ([Args.Argument_Access (Verbose_Flag),
-          Args.Argument_Access (Quiet_Flag)]));
+     (App, TR.Mutually_Exclusive ([Args.Argument_Access (Verbose_Flag), Args.Argument_Access (Quiet_Flag)]));
 
    --  At Least One Required: One of --from-file or --from-stdin must be specified
    Root.Add_Constraint
-     (App,
-      TR.At_Least_One
-        ([Args.Argument_Access (From_File_Flag),
-          Args.Argument_Access (From_Stdin_Flag)]));
+     (App, TR.At_Least_One ([Args.Argument_Access (From_File_Flag), Args.Argument_Access (From_Stdin_Flag)]));
 
    --  Co-Occurring: --encrypt and --sign must both be specified, or neither
-   Root.Add_Constraint
-     (App,
-      TR.Co_Occurring
-        ([Args.Argument_Access (Encrypt_Flag),
-          Args.Argument_Access (Sign_Flag)]));
+   Root.Add_Constraint (App, TR.Co_Occurring ([Args.Argument_Access (Encrypt_Flag), Args.Argument_Access (Sign_Flag)]));
 
    --  Mutually Exclusive: --json and --xml cannot be used together
    Root.Add_Constraint
-     (App,
-      TR.Mutually_Exclusive
-        ([Args.Argument_Access (Json_Flag), Args.Argument_Access (Xml_Flag)]));
+     (App, TR.Mutually_Exclusive ([Args.Argument_Access (Json_Flag), Args.Argument_Access (Xml_Flag)]));
 
    --  Requires: --compress requires --output-file to be specified
    Root.Add_Constraint
-     (App,
-      TR.Requires
-        (Args.Argument_Access (Compress_Flag),
-         Args.Argument_Access (Output_File_Flag)));
+     (App, TR.Requires (Args.Argument_Access (Compress_Flag), Args.Argument_Access (Output_File_Flag)));
 
    --  Enumeration Constraint: If --login-method=Basic, require credentials
    --  Uses compile-time type checking for enum values and flag references
@@ -250,29 +223,23 @@ begin
       Types.Login_Method_Options.When_Value_Requires
         (Types.Login_Method_Option,
          Types.Basic,
-         [Args.Argument_Access (Username_Flag),
-          Args.Argument_Access (Password_Flag)]));
+         [Args.Argument_Access (Username_Flag), Args.Argument_Access (Password_Flag)]));
 
    --  Enumeration Constraint: If --mode=Restricted, forbid admin access
    Root.Add_Constraint
      (App,
       Types.Access_Mode_Options.When_Value_Forbids
-        (Types.Mode_Option,
-         Types.Restricted,
-         [Args.Argument_Access (Admin_Flag)]));
+        (Types.Mode_Option, Types.Restricted, [Args.Argument_Access (Admin_Flag)]));
 
    --  Integer Constraint: If --age < 18, forbid nightclub access
    --  Uses compile-time type checking for numeric values and flag references
    Root.Add_Constraint
-     (App,
-      Types.Age_Options.When_Less_Than_Forbids
-        (Types.Age_Option, 18, [Args.Argument_Access (Nightclub_Flag)]));
+     (App, Types.Age_Options.When_Less_Than_Forbids (Types.Age_Option, 18, [Args.Argument_Access (Nightclub_Flag)]));
 
    ---------------------------------------------------------------------------
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Relationships_Demo;

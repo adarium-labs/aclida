@@ -25,11 +25,9 @@ package body Options_Demo_Handler is
       --  Get typed values directly - no manual string conversion needed!
       --  Type conversion happened during parsing via Add_Value_From_String.
       Port_Value   : constant Types.Port_Number :=
-        Types.Port_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
+        Types.Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
       Format_Value : constant Types.Output_Format :=
-        Types.Format_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, To_String_Type ("format")));
+        Types.Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("format")));
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
@@ -54,14 +52,13 @@ package body Options_Demo_Handler is
          when Types.Json =>
             IO.Put_Line ("Output: JSON format selected");
 
-         when Types.Xml =>
+         when Types.Xml  =>
             IO.Put_Line ("Output: XML format selected");
       end case;
 
       IO.New_Line;
       IO.Put_Line ("Try: options_demo --port=3000 --format=json");
-      IO.Put_Line
-        ("Try: options_demo --port=99999 (validation error at parse time)");
+      IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");
 
    end Handle_Options;

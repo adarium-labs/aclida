@@ -16,8 +16,8 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF  : constant Character := Ada.Characters.Latin_1.LF;
-   HT  : constant Character := Ada.Characters.Latin_1.HT;
+   LF : constant Character := Ada.Characters.Latin_1.LF;
+   HT : constant Character := Ada.Characters.Latin_1.HT;
 
    ---------------------------------------------------------------------------
    --  Generate_Script
@@ -70,8 +70,7 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
       --  Lines 2+: value<TAB>description per line
       for I in 1 .. Count loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
             Val  : constant String := To_Latin_1 (Item.Value);
             Desc : constant String := To_Latin_1 (Item.Description);
          begin
@@ -90,9 +89,7 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
    --  Generate_Install_Instructions
    ---------------------------------------------------------------------------
 
-   function Generate_Install_Instructions
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Install_Instructions (App_Name : String_Type) return String_Type is
       Name : constant String := To_Latin_1 (App_Name);
       Buf  : UB.Unbounded_String;
    begin

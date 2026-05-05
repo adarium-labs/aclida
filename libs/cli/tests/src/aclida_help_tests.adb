@@ -1036,7 +1036,7 @@ package body Aclida_Help_Tests is
       Register_Routine
         (T,
          Test_Sensitive_Env_Name_No_Value_In_Help'Access,
-          "Sensitive env binding: env name shown, current value never shown"); --  @relation(FUNC-SHELL-002-E)
+         "Sensitive env binding: env name shown, current value never shown"); --  @relation(FUNC-SHELL-002-E)
       Register_Routine
         (T,
          Test_Env_Section_Disabled_By_Default'Access,
@@ -1050,14 +1050,10 @@ package body Aclida_Help_Tests is
    --  @relation(FUNC-SHELL-002-E)
    procedure Test_Explicit_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test app"));
+      App       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
-          (Long_Name   => To_String_Type ("token"),
-           Description => To_String_Type ("Authentication token"));
+        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Arg.Set_Sensitive (Token_Opt.all, True);
@@ -1067,8 +1063,7 @@ package body Aclida_Help_Tests is
          Help_Text : constant String := Root.Generate_Help (App);
       begin
          Assert
-           (Contains (Help_Text, "[env:"),
-            "Help for option with explicit env name must contain '[env:' annotation");
+           (Contains (Help_Text, "[env:"), "Help for option with explicit env name must contain '[env:' annotation");
          Assert
            (Contains (Help_Text, "[env: APP_TOKEN, sensitive]"),
             "Help annotation must show the explicit env var name with sensitive modifier");
@@ -1078,14 +1073,10 @@ package body Aclida_Help_Tests is
    --  @relation(FUNC-SHELL-002-E)
    procedure Test_Derived_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test app"));
+      App        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Output_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
-          (Long_Name   => To_String_Type ("output-dir"),
-           Description => To_String_Type ("Output directory"));
+        Arg.New_Option (Long_Name => To_String_Type ("output-dir"), Description => To_String_Type ("Output directory"));
    begin
       Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
       Root.Add_Option (App, Output_Opt);
@@ -1094,8 +1085,7 @@ package body Aclida_Help_Tests is
          Help_Text : constant String := Root.Generate_Help (App);
       begin
          Assert
-           (Contains (Help_Text, "[env:"),
-            "Help for option with derived env name must contain '[env:' annotation");
+           (Contains (Help_Text, "[env:"), "Help for option with derived env name must contain '[env:' annotation");
          Assert
            (Contains (Help_Text, "[env: MYAPP_OUTPUT_DIR]"),
             "Help annotation must show the derived env var name with auto-derived modifier");
@@ -1107,14 +1097,11 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Env_Var_Name  : constant String := "APP_SECRET_TOKEN";
       Env_Var_Value : constant String := "super-secret-value-12345";
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test app"));
-      Secret_Opt : constant Arg.Argument_Access :=
+      App           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+      Secret_Opt    : constant Arg.Argument_Access :=
         Arg.New_Option
-          (Long_Name   => To_String_Type ("secret-token"),
-           Description => To_String_Type ("Secret authentication token"));
+          (Long_Name => To_String_Type ("secret-token"), Description => To_String_Type ("Secret authentication token"));
    begin
       Arg.Set_Env_Name (Secret_Opt.all, To_String_Type (Env_Var_Name));
       Arg.Set_Sensitive (Secret_Opt.all, True);
@@ -1125,16 +1112,14 @@ package body Aclida_Help_Tests is
       declare
          Formatted : constant String := Root.Generate_Help (App);
       begin
+         Assert (Contains (Formatted, "[env:"), "Help for sensitive option must still show '[env:' annotation");
          Assert
-            (Contains (Formatted, "[env:"),
-             "Help for sensitive option must still show '[env:' annotation");
-         Assert
-            (Contains (Formatted, "[env: " & Env_Var_Name & ", sensitive]"),
-             "Help annotation for sensitive option must show the env var NAME and sensitive modifier");
+           (Contains (Formatted, "[env: " & Env_Var_Name & ", sensitive]"),
+            "Help annotation for sensitive option must show the env var NAME and sensitive modifier");
 
          Assert
-            (not Contains (Formatted, Env_Var_Value),
-             "Help for sensitive option must NOT reveal the current env var value");
+           (not Contains (Formatted, Env_Var_Value),
+            "Help for sensitive option must NOT reveal the current env var value");
       end;
 
       Ada.Environment_Variables.Clear (Env_Var_Name);
@@ -1143,14 +1128,10 @@ package body Aclida_Help_Tests is
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Disabled_By_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test app"));
+      App       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
-          (Long_Name   => To_String_Type ("token"),
-           Description => To_String_Type ("Authentication token"));
+        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
@@ -1167,14 +1148,10 @@ package body Aclida_Help_Tests is
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Enabled_Renders_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name        => To_String_Type ("myapp"),
-           Description => To_String_Type ("Test app"));
+      App       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
-          (Long_Name   => To_String_Type ("token"),
-           Description => To_String_Type ("Authentication token"));
+        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);

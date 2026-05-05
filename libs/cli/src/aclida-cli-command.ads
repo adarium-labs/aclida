@@ -285,7 +285,7 @@ is
    --  Add an alias to the command
    procedure Add_Alias (Cmd : in out Command; Alias : String_Type)
    with
-     Pre => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
+     Pre  => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
      Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
 
    --  Add an option definition to the command
@@ -381,7 +381,7 @@ is
    --  If this is the first command and it's a root command, sets it as root.
    procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
    with
-     Pre => Command_Count (Registry) < Max_Commands,
+     Pre  => Command_Count (Registry) < Max_Commands,
      Post =>
        Command_Count (Registry) = Command_Count (Registry)'Old + 1 and then Natural (Id) = Command_Count (Registry);
 
@@ -389,7 +389,7 @@ is
    procedure Add_Subcommand
      (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    with
-     Pre =>
+     Pre  =>
        Natural (Parent_Id) <= Command_Count (Registry)
        and then Command_Count (Registry) < Max_Commands
        and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands,
@@ -494,7 +494,7 @@ private
    --  Add subcommand ID to parent's subcommand list
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id)
    with
-     Pre => Subcommand_Count (Parent) < Max_Subcommands,
+     Pre  => Subcommand_Count (Parent) < Max_Subcommands,
      Post => Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1;
 
 end Aclida.CLI.Command;

@@ -61,9 +61,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param Name The shell name to parse
    --  @param Shell Output: the parsed Shell_Kind
    --  @return True if the name was recognized, False otherwise
-   function Parse_Shell_Name
-     (Name  : String_Type;
-      Shell : out Shell_Kind) return Boolean;
+   function Parse_Shell_Name (Name : String_Type; Shell : out Shell_Kind) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Script Generation
@@ -82,9 +80,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param App_Name The application binary name (used in the script)
    --  @return The complete shell script as a string
    --  @relation(FUNC-SHELL-004)
-   function Generate_Script
-     (Shell    : Shell_Kind;
-      App_Name : String_Type) return String_Type;
+   function Generate_Script (Shell : Shell_Kind; App_Name : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Output Formatting
@@ -101,9 +97,7 @@ package Aclida.CLI.Completion.Shells is
    --  @param Shell The target shell
    --  @param Result The completion candidates to format
    --  @return Formatted output string (written to stdout by caller)
-   function Format_Output
-     (Shell  : Shell_Kind;
-      Result : Completion_Result) return String_Type;
+   function Format_Output (Shell : Shell_Kind; Result : Completion_Result) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Installation Instructions
@@ -116,16 +110,13 @@ package Aclida.CLI.Completion.Shells is
    --  @param Shell The target shell
    --  @param App_Name The application binary name
    --  @return Multi-line instruction text
-   function Generate_Install_Instructions
-     (Shell    : Shell_Kind;
-      App_Name : String_Type) return String_Type;
+   function Generate_Install_Instructions (Shell : Shell_Kind; App_Name : String_Type) return String_Type;
 
    --  Generate usage text listing all supported shells with install hints.
    --  Shown when no shell argument is provided to the completion subcommand.
    --
    --  @param App_Name The application binary name
    --  @return Multi-line usage text
-   function Generate_Usage
-     (App_Name : String_Type) return String_Type;
+   function Generate_Usage (App_Name : String_Type) return String_Type;
 
 end Aclida.CLI.Completion.Shells;

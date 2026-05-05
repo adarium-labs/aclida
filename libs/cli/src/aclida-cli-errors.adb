@@ -176,7 +176,8 @@ package body Aclida.CLI.Errors is
 
    function Parsing_Error_Create (Message : String_Type; Position : Natural := 0) return CLI_Error is
       Full_Message : constant String_Type :=
-        (if Position > 0 then Message & To_String_Type (" (at position " & Natural_Image (Position) & ")")
+        (if Position > 0
+         then Message & To_String_Type (" (at position " & Natural_Image (Position) & ")")
          else Message);
    begin
       return Make_Error (Parsing_Error, Full_Message);
@@ -328,7 +329,7 @@ package body Aclida.CLI.Errors is
                UB.Append (Result, To_Latin_1 (Error.Argument_Name));
                UB.Append (Result, "': ");
 
-            when others =>
+            when others                                                               =>
                null;
          end case;
       end if;
@@ -386,7 +387,7 @@ package body Aclida.CLI.Errors is
                UB.Append (Result, ANSI.Reset);
                UB.Append (Result, ": ");
 
-            when others =>
+            when others                                                               =>
                null;
          end case;
       end if;
@@ -489,25 +490,25 @@ package body Aclida.CLI.Errors is
       Expected_Type : String_Type;
       Sensitive     : Boolean := False) return CLI_Error
    is
-      Displayed_Value : constant String_Type :=
-        (if Sensitive then To_String_Type ("<redacted>") else Value);
-      Msg : constant String_Type :=
-        To_String_Type ("Invalid value for option '--") & Argument_Name
-        & To_String_Type ("': environment variable ") & Env_Name
-        & To_String_Type ("=") & Displayed_Value
-        & To_String_Type (" is not a ") & Expected_Type;
+      Displayed_Value : constant String_Type := (if Sensitive then To_String_Type ("<redacted>") else Value);
+      Msg             : constant String_Type :=
+        To_String_Type ("Invalid value for option '--")
+        & Argument_Name
+        & To_String_Type ("': environment variable ")
+        & Env_Name
+        & To_String_Type ("=")
+        & Displayed_Value
+        & To_String_Type (" is not a ")
+        & Expected_Type;
    begin
-      return Make_Error
-        (Category     => Invalid_Env_Value,
-         Message      => Msg,
-         Command_Path => Empty_String,
-         Arg_Name     => Argument_Name);
+      return
+        Make_Error
+          (Category => Invalid_Env_Value, Message => Msg, Command_Path => Empty_String, Arg_Name => Argument_Name);
    end Invalid_Env_Value_Error;
 
    function Missing_Required_With_Env_Hint_Error
-     (Argument_Name      : String_Type;
-      Is_Option          : Boolean := False;
-      Effective_Env_Name : String_Type := Empty_String) return CLI_Error
+     (Argument_Name : String_Type; Is_Option : Boolean := False; Effective_Env_Name : String_Type := Empty_String)
+      return CLI_Error
    is
       Prefix : constant String_Type :=
         (if Is_Option
@@ -518,11 +519,12 @@ package body Aclida.CLI.Errors is
          then To_String_Type (" (or set environment variable ") & Effective_Env_Name & To_String_Type (")")
          else Empty_String);
    begin
-      return Make_Error
-        (Category     => Missing_Required_With_Env_Hint,
-         Message      => Prefix & Hint,
-         Command_Path => Empty_String,
-         Arg_Name     => Argument_Name);
+      return
+        Make_Error
+          (Category     => Missing_Required_With_Env_Hint,
+           Message      => Prefix & Hint,
+           Command_Path => Empty_String,
+           Arg_Name     => Argument_Name);
    end Missing_Required_With_Env_Hint_Error;
 
 end Aclida.CLI.Errors;

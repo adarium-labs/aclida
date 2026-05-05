@@ -84,7 +84,6 @@ begin
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Validation_App;

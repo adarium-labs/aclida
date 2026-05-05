@@ -118,7 +118,7 @@ package Aclida.CLI.Arity is
    --  Creates an Arity accepting between Min and Max values
    function In_Range (Min : Natural; Max : Positive) return Arity
    with
-     Pre => Min <= Max,
+     Pre  => Min <= Max,
      Post =>
        In_Range'Result.Kind = Range_N_M
        and then In_Range'Result.Range_Min = Min

@@ -61,10 +61,10 @@ is
          Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Is_Root               => False,
          Mode                  => Mode_Normal,
-          Deprecated            => False,
-          Deprecated_Msg        => Empty_String,
-          Hidden                => False,
-          Unknown_Mode          => Par.Mode_Strict,
+         Deprecated            => False,
+         Deprecated_Msg        => Empty_String,
+         Hidden                => False,
+         Unknown_Mode          => Par.Mode_Strict,
          Unknown_Mode_Override => False);
    end Make_Command;
 

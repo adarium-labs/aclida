@@ -98,15 +98,13 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Count : constant Natural := Item_Count (Result);
    begin
       --  Line 1: directive as decimal integer (trimmed — 'Image prepends a space)
-      UB.Append (Buf, Ada.Strings.Fixed.Trim
-        (Natural (Result.Directive)'Image, Ada.Strings.Left));
+      UB.Append (Buf, Ada.Strings.Fixed.Trim (Natural (Result.Directive)'Image, Ada.Strings.Left));
       UB.Append (Buf, [1 => LF]);
 
       --  Lines 2+: one value per line (no descriptions for Bash)
       for I in 1 .. Count loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
             UB.Append (Buf, To_Latin_1 (Item.Value));
             UB.Append (Buf, [1 => LF]);
@@ -120,9 +118,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
    --  Generate_Install_Instructions
    ---------------------------------------------------------------------------
 
-   function Generate_Install_Instructions
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Install_Instructions (App_Name : String_Type) return String_Type is
       Name : constant String := To_Latin_1 (App_Name);
       Buf  : UB.Unbounded_String;
    begin

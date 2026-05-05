@@ -129,7 +129,8 @@ package Aclida.CLI.Validation.Constraints is
    --  Creates a rule: if condition is true, effect must be satisfied
    function Rule
      (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref; Message : String_Type := Empty_String)
-      return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.Rule;
+      return Typed_Rule
+   renames Aclida.CLI.Validation.Typed_Rules.Rule;
 
    --  Creates a rule with an always-true condition
    function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule

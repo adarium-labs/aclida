@@ -29,10 +29,7 @@ is
 
    LF : constant Character := Ada.Characters.Latin_1.LF;
 
-   function Get_Env_Modifier_Text
-     (Arg      : Args.Argument_Access;
-      Env_Name : String_Type) return String
-   is
+   function Get_Env_Modifier_Text (Arg : Args.Argument_Access; Env_Name : String_Type) return String is
       Result    : UB.Unbounded_String := UB.Null_Unbounded_String;
       Has_Entry : Boolean := False;
 
@@ -57,10 +54,7 @@ is
    end Get_Env_Modifier_Text;
 
    --  @relation(FUNC-SHELL-002-E)
-   procedure Append_Env_Annotation
-     (Result : in out UB.Unbounded_String;
-      Arg    : Args.Argument_Access)
-   is
+   procedure Append_Env_Annotation (Result : in out UB.Unbounded_String; Arg : Args.Argument_Access) is
       Env_Name  : constant String_Type := Args.Get_Env_Name (Arg);
       Env_N     : constant String := To_Latin_1 (Env_Name);
       Modifiers : constant String := Get_Env_Modifier_Text (Arg, Env_Name);
@@ -301,30 +295,30 @@ is
    function Get_Arity_Description (Arity : Ari.Arity) return String is
    begin
       case Arity.Kind is
-         when Ari.Zero_Or_One =>
+         when Ari.Zero_Or_One  =>
             return "(optional)";
 
          when Ari.Zero_Or_More =>
             return "(optional, multiple values)";
 
-         when Ari.One_Or_More =>
+         when Ari.One_Or_More  =>
             return "(required, 1 or more values)";
 
-         when Ari.Exactly_N =>
+         when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
                return "(required)";
             else
                return "(required, exactly" & Natural'Image (Arity.Exact_Count) & " values)";
             end if;
 
-         when Ari.At_Least_N =>
+         when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
                return "(required, 1 or more values)";
             else
                return "(required, at least" & Natural'Image (Arity.Min_Count) & " values)";
             end if;
 
-         when Ari.At_Most_N =>
+         when Ari.At_Most_N    =>
             if Arity.Max_Count = 0 then
                return "";  --  Flag, no arity display needed
             elsif Arity.Max_Count = 1 then
@@ -333,7 +327,7 @@ is
                return "(optional, up to" & Natural'Image (Arity.Max_Count) & " values)";
             end if;
 
-         when Ari.Range_N_M =>
+         when Ari.Range_N_M    =>
             if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
                return "(optional)";
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
@@ -495,31 +489,31 @@ is
          UB.Append (Result, Arity_Desc);
       end if;
 
-       --  Add default value (unless hidden for flags)
-       if Default_Val'Length > 0 and then not Hide_Default then
-          UB.Append (Result, " [default: ");
-          UB.Append (Result, Default_Val);
-          UB.Append (Result, "]");
-       end if;
+      --  Add default value (unless hidden for flags)
+      if Default_Val'Length > 0 and then not Hide_Default then
+         UB.Append (Result, " [default: ");
+         UB.Append (Result, Default_Val);
+         UB.Append (Result, "]");
+      end if;
 
-       --  Add env annotation when an environment variable name is stored
-       --  (FUNC-SHELL-002-E).  For sensitive options the name is shown but
-       --  the runtime value is never embedded here.
-       --  @relation(FUNC-SHELL-002-E)
-       Append_Env_Annotation (Result, Arg);
+      --  Add env annotation when an environment variable name is stored
+      --  (FUNC-SHELL-002-E).  For sensitive options the name is shown but
+      --  the runtime value is never embedded here.
+      --  @relation(FUNC-SHELL-002-E)
+      Append_Env_Annotation (Result, Arg);
 
-       UB.Append (Result, String'(1 => LF));
+      UB.Append (Result, String'(1 => LF));
 
-       --  Add allowed values on separate line (for options only)
-       if Allowed'Length > 0 then
-          UB.Append (Result, String'(1 .. Opt_Width => ' '));
-          UB.Append (Result, "Allowed: ");
-          UB.Append (Result, Allowed);
-          UB.Append (Result, String'(1 => LF));
-       end if;
+      --  Add allowed values on separate line (for options only)
+      if Allowed'Length > 0 then
+         UB.Append (Result, String'(1 .. Opt_Width => ' '));
+         UB.Append (Result, "Allowed: ");
+         UB.Append (Result, Allowed);
+         UB.Append (Result, String'(1 => LF));
+      end if;
 
-       return UB.To_String (Result);
-    end Format_Option_Or_Flag;
+      return UB.To_String (Result);
+   end Format_Option_Or_Flag;
 
    function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
@@ -744,8 +738,8 @@ is
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
-            Sub_Id   : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
-            Sub_Cmd  : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+            Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
+            Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
          begin
             --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-001)
             if Cmd.Is_Hidden (Sub_Cmd) then
@@ -846,13 +840,13 @@ is
       Result.Title := Empty_String;
 
       case Kind is
-         when Section_Name =>
+         when Section_Name        =>
             UB.Append (Content, Cmd.Get_Name (C));
 
-         when Section_Synopsis =>
+         when Section_Synopsis    =>
             UB.Append (Content, Build_Synopsis (Registry, Cmd_Id));
 
-         when Section_Usage =>
+         when Section_Usage       =>
             UB.Append (Content, Build_Usage (Registry, Cmd_Id));
 
          when Section_Description =>
@@ -873,7 +867,7 @@ is
                Visible := Desc'Length > 0 or else Extra'Length > 0;
             end;
 
-         when Section_Arguments =>
+         when Section_Arguments   =>
             --  Arguments would come from parsed context
             --  For now, indicate if direct/hybrid mode accepts args
             if Cmd.Is_Direct_Mode (C) or else Cmd.Is_Hybrid_Mode (C) then
@@ -882,7 +876,7 @@ is
                Visible := False;
             end if;
 
-         when Section_Options =>
+         when Section_Options     =>
             if Cmd.Par.Option_Length (C.Options) > 0 then
                UB.Append
                  (Content, Build_Options_Section (Registry, Cmd_Id, Default_Terminal_Width, Default_Option_Width));
@@ -897,21 +891,21 @@ is
                Visible := False;
             end if;
 
-         when Section_Examples =>
+         when Section_Examples    =>
             if Example_Count (Help_Data.Examples) > 0 then
                UB.Append (Content, Build_Examples_Section (Help_Data));
             else
                Visible := False;
             end if;
 
-         when Section_See_Also =>
+         when Section_See_Also    =>
             if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
                UB.Append (Content, Build_See_Also_Section (Help_Data));
             else
                Visible := False;
             end if;
 
-         when Section_Custom =>
+         when Section_Custom      =>
             --  Custom sections have no default content
             Visible := False;
       end case;
@@ -955,7 +949,7 @@ is
          begin
             if S.Visible then
                case S.Kind is
-                  when Section_Name =>
+                  when Section_Name        =>
                      if Template.Show_Name then
                         UB.Append (Result, "NAME");
                         UB.Append (Result, String'(1 => LF));
@@ -965,7 +959,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Synopsis =>
+                  when Section_Synopsis    =>
                      if Template.Show_Synopsis then
                         UB.Append (Result, "SYNOPSIS");
                         UB.Append (Result, String'(1 => LF));
@@ -975,7 +969,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Usage =>
+                  when Section_Usage       =>
                      if Template.Show_Usage then
                         UB.Append (Result, To_Latin_1 (S.Content));
                         UB.Append (Result, String'(1 => LF));
@@ -992,7 +986,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Arguments =>
+                  when Section_Arguments   =>
                      if Template.Show_Arguments then
                         UB.Append (Result, "ARGUMENTS");
                         UB.Append (Result, String'(1 => LF));
@@ -1001,7 +995,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Options =>
+                  when Section_Options     =>
                      if Template.Show_Options then
                         UB.Append (Result, "OPTIONS");
                         UB.Append (Result, String'(1 => LF));
@@ -1017,14 +1011,14 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Examples =>
+                  when Section_Examples    =>
                      if Template.Show_Examples then
                         UB.Append (Result, "EXAMPLES");
                         UB.Append (Result, String'(1 => LF));
                         UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
-                  when Section_See_Also =>
+                  when Section_See_Also    =>
                      if Template.Show_See_Also then
                         UB.Append (Result, "SEE ALSO");
                         UB.Append (Result, String'(1 => LF));
@@ -1032,7 +1026,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Custom =>
+                  when Section_Custom      =>
                      --  Use custom title if provided
                      if not Is_Empty (S.Title) then
                         UB.Append (Result, To_Latin_1 (S.Title));
@@ -1066,7 +1060,7 @@ is
          begin
             if S.Visible then
                case S.Kind is
-                  when Section_Name =>
+                  when Section_Name        =>
                      if Template.Show_Name then
                         UB.Append (Result, ".SH NAME");
                         UB.Append (Result, String'(1 => LF));
@@ -1074,7 +1068,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Synopsis =>
+                  when Section_Synopsis    =>
                      if Template.Show_Synopsis then
                         UB.Append (Result, ".SH SYNOPSIS");
                         UB.Append (Result, String'(1 => LF));
@@ -1083,7 +1077,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Usage =>
+                  when Section_Usage       =>
                      null;  --  Covered by synopsis in man pages
 
                   when Section_Description =>
@@ -1094,7 +1088,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Arguments =>
+                  when Section_Arguments   =>
                      if Template.Show_Arguments then
                         UB.Append (Result, ".SH ARGUMENTS");
                         UB.Append (Result, String'(1 => LF));
@@ -1102,7 +1096,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Options =>
+                  when Section_Options     =>
                      if Template.Show_Options then
                         UB.Append (Result, ".SH OPTIONS");
                         UB.Append (Result, String'(1 => LF));
@@ -1116,21 +1110,21 @@ is
                         UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
-                  when Section_Examples =>
+                  when Section_Examples    =>
                      if Template.Show_Examples then
                         UB.Append (Result, ".SH EXAMPLES");
                         UB.Append (Result, String'(1 => LF));
                         UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
-                  when Section_See_Also =>
+                  when Section_See_Also    =>
                      if Template.Show_See_Also then
                         UB.Append (Result, ".SH SEE ALSO");
                         UB.Append (Result, String'(1 => LF));
                         UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
-                  when Section_Custom =>
+                  when Section_Custom      =>
                      if not Is_Empty (S.Title) then
                         UB.Append (Result, ".SH ");
                         UB.Append (Result, To_Latin_1 (S.Title));
@@ -1155,7 +1149,7 @@ is
          begin
             if S.Visible then
                case S.Kind is
-                  when Section_Name =>
+                  when Section_Name        =>
                      if Template.Show_Name then
                         UB.Append (Result, "# ");
                         UB.Append (Result, To_Latin_1 (S.Content));
@@ -1163,7 +1157,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Synopsis =>
+                  when Section_Synopsis    =>
                      if Template.Show_Synopsis then
                         UB.Append (Result, "## Synopsis");
                         UB.Append (Result, String'(1 => LF));
@@ -1177,7 +1171,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Usage =>
+                  when Section_Usage       =>
                      if Template.Show_Usage then
                         UB.Append (Result, "## Usage");
                         UB.Append (Result, String'(1 => LF));
@@ -1201,7 +1195,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Arguments =>
+                  when Section_Arguments   =>
                      if Template.Show_Arguments then
                         UB.Append (Result, "## Arguments");
                         UB.Append (Result, String'(1 => LF));
@@ -1211,7 +1205,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Options =>
+                  when Section_Options     =>
                      if Template.Show_Options then
                         UB.Append (Result, "## Options");
                         UB.Append (Result, String'(1 => LF));
@@ -1237,7 +1231,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Examples =>
+                  when Section_Examples    =>
                      if Template.Show_Examples then
                         UB.Append (Result, "## Examples");
                         UB.Append (Result, String'(1 => LF));
@@ -1245,7 +1239,7 @@ is
                         UB.Append (Result, To_Latin_1 (S.Content));
                      end if;
 
-                  when Section_See_Also =>
+                  when Section_See_Also    =>
                      if Template.Show_See_Also then
                         UB.Append (Result, "## See Also");
                         UB.Append (Result, String'(1 => LF));
@@ -1254,7 +1248,7 @@ is
                         UB.Append (Result, String'(1 => LF));
                      end if;
 
-                  when Section_Custom =>
+                  when Section_Custom      =>
                      if not Is_Empty (S.Title) then
                         UB.Append (Result, "## ");
                         UB.Append (Result, To_Latin_1 (S.Title));
@@ -1309,10 +1303,10 @@ is
          when Format_Terminal | Format_Terminal_Color =>
             Raw := Format_Sections_Terminal (Sections, Config.Template);
 
-         when Format_Man_Page =>
+         when Format_Man_Page                         =>
             Raw := Format_Sections_Man_Page (Sections, C, Config.Template);
 
-         when Format_Markdown =>
+         when Format_Markdown                         =>
             Raw := Format_Sections_Markdown (Sections, Config.Template);
       end case;
 

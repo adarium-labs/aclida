@@ -192,7 +192,7 @@ is
    --  Create context with command reference
    function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context
    with
-     Pre => Cmd.Path_Length (Path) > 0,
+     Pre  => Cmd.Path_Length (Path) > 0,
      Post =>
        Get_Command_Id (Create_Context'Result) = Cmd.Command_Id_Extended (Command_Id)
        and then Get_Phase (Create_Context'Result) = Phase_Not_Started;

@@ -42,10 +42,7 @@ procedure Help_Demo is
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("help_demo"),
-        Description =>
-          To_String_Type
-            ("Demonstrates the Aclida CLI help "
-             & "system with automatic help generation"),
+        Description => To_String_Type ("Demonstrates the Aclida CLI help " & "system with automatic help generation"),
         Handler     => Handler.Handle_Demo'Access);
 
    Exit_Status : Root.Exit_Code;
@@ -70,9 +67,7 @@ begin
       Args.New_Option
         (Long_Name   => To_String_Type ("format"),
          Short_Name  => 'f',
-         Description =>
-           To_String_Type
-             ("Help output format: terminal, markdown, man, color")));
+         Description => To_String_Type ("Help output format: terminal, markdown, man, color")));
 
    --  Input file option
    Root.Add_Option
@@ -88,8 +83,7 @@ begin
       Args.New_Option
         (Long_Name   => To_String_Type ("output"),
          Short_Name  => 'o',
-         Description =>
-           To_String_Type ("Output file path (default: stdout)")));
+         Description => To_String_Type ("Output file path (default: stdout)")));
 
    --  Verbose flag
    Root.Add_Flag
@@ -103,7 +97,6 @@ begin
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Help_Demo;

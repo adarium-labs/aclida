@@ -276,7 +276,7 @@ is
    --  Add example to help data
    procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
    with
-     Pre => Example_Count (Data.Examples) < Max_Examples,
+     Pre  => Example_Count (Data.Examples) < Max_Examples,
      Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
 
    --  Add see also reference

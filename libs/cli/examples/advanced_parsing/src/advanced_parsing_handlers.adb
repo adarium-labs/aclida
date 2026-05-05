@@ -49,8 +49,7 @@ package body Advanced_Parsing_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Build (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       IO.Put_Line ("=== deploy build ===");
       if Verbose then
@@ -64,13 +63,10 @@ package body Advanced_Parsing_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Push (Context : in out Ctx.Execution_Context) is
-      Force_Flag : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("force"));
-      Verbose    : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Force_Flag : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("force"));
+      Verbose    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
 
-      Unknown_Count : constant Natural :=
-        Ctx.Unknown_Parameter_Count (Context);
+      Unknown_Count : constant Natural := Ctx.Unknown_Parameter_Count (Context);
    begin
       IO.Put_Line ("=== deploy push ===");
       IO.New_Line;
@@ -81,26 +77,17 @@ package body Advanced_Parsing_Handlers is
 
       --  Show unknown parameter collection in action
       IO.Put_Line ("-- Unknown Parameter Collection (FUNC-PARSE-007) --");
-      IO.Put_Line
-        ("Mode: Collector (unknown options are stored, not rejected)");
+      IO.Put_Line ("Mode: Collector (unknown options are stored, not rejected)");
       IO.New_Line;
 
       if Ctx.Has_Unknown_Parameters (Context) then
-         IO.Put_Line
-           ("Collected"
-            & Natural'Image (Unknown_Count)
-            & " unknown parameter(s):");
+         IO.Put_Line ("Collected" & Natural'Image (Unknown_Count) & " unknown parameter(s):");
          for I in 1 .. Unknown_Count loop
             declare
-               Param : constant AST.Unknown_Parameter :=
-                 Ctx.Get_Unknown_Parameter (Context, I);
+               Param : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, I);
             begin
                IO.Put
-                 ("  ["
-                  & Natural'Image (I)
-                  & "] "
-                  & (if Param.Is_Long then "--" else "-")
-                  & To_Latin_1 (Param.Name));
+                 ("  [" & Natural'Image (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
                if Length (Param.Value) > 0 then
                   IO.Put ("=" & To_Latin_1 (Param.Value));
                end if;
@@ -108,8 +95,7 @@ package body Advanced_Parsing_Handlers is
             end;
          end loop;
          IO.New_Line;
-         IO.Put_Line
-           ("These can be forwarded to external tools (e.g., docker push).");
+         IO.Put_Line ("These can be forwarded to external tools (e.g., docker push).");
       else
          IO.Put_Line ("No unknown parameters collected.");
       end if;
@@ -126,8 +112,7 @@ package body Advanced_Parsing_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Run (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
 
       --  Get typed argument reference for port option
       Port_Ref : constant Aclida.CLI.Arguments.Argument_Access :=
@@ -140,20 +125,14 @@ package body Advanced_Parsing_Handlers is
 
       if Port_Ref /= null and then Port_Opts.Has_Value (Port_Ref) then
          declare
-            Port_Value : constant Advanced_Parsing_Types.Port_Range :=
-              Port_Opts.Get_Value (Port_Ref);
+            Port_Value : constant Advanced_Parsing_Types.Port_Range := Port_Opts.Get_Value (Port_Ref);
          begin
-            IO.Put_Line
-              ("Port:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.Put_Line ("Port:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
             if Verbose then
                IO.Put_Line
-                 ("[verbose] Starting server on port"
-                  & Advanced_Parsing_Types.Port_Range'Image (Port_Value)
-                  & "...");
+                 ("[verbose] Starting server on port" & Advanced_Parsing_Types.Port_Range'Image (Port_Value) & "...");
             end if;
-            IO.Put_Line
-              ("Server running on http://localhost:"
-               & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.Put_Line ("Server running on http://localhost:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
          end;
       else
          IO.Put_Line ("Port: 8080 (default)");

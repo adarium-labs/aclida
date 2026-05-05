@@ -162,8 +162,8 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xza"));
    begin
       Assert (Lex.Is_Success (Result), "Should tokenize '-xza'");
-      --  Without option definitions, lexer expands all as flags
-      --  This test verifies lexer behavior
+   --  Without option definitions, lexer expands all as flags
+   --  This test verifies lexer behavior
    end Test_Bundled_With_Attached_Value;
 
    procedure Test_Bundled_With_Separated_Value (T : in out POSIX_Test) is

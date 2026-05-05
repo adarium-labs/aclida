@@ -74,22 +74,22 @@ package Aclida.CLI.Completion is
    type Completion_Directive is mod 2**8;
 
    --  Default behavior: add trailing space, allow file fallback, sort results
-   Directive_Default            : constant Completion_Directive := 0;
+   Directive_Default : constant Completion_Directive := 0;
 
    --  Do not add a trailing space after the completed value
-   Directive_No_Space           : constant Completion_Directive := 1;
+   Directive_No_Space : constant Completion_Directive := 1;
 
    --  Suppress fallback to file completion when no matches found
    Directive_No_File_Completion : constant Completion_Directive := 2;
 
    --  Preserve candidate order (do not sort alphabetically)
-   Directive_Keep_Order         : constant Completion_Directive := 4;
+   Directive_Keep_Order : constant Completion_Directive := 4;
 
    --  Enable shell-native file completion
-   Directive_File_Completion    : constant Completion_Directive := 8;
+   Directive_File_Completion : constant Completion_Directive := 8;
 
    --  Enable shell-native directory completion
-   Directive_Dir_Completion     : constant Completion_Directive := 16;
+   Directive_Dir_Completion : constant Completion_Directive := 16;
 
    ---------------------------------------------------------------------------
    --  Completion Item
@@ -142,10 +142,7 @@ package Aclida.CLI.Completion is
       Directive   : Completion_Directive := Directive_Default) return Completion_Result;
 
    --  Append an item to a completion result
-   procedure Append
-     (Result      : in out Completion_Result;
-      Value       : String_Type;
-      Description : String_Type := Empty_String);
+   procedure Append (Result : in out Completion_Result; Value : String_Type; Description : String_Type := Empty_String);
 
    --  Get number of items in a completion result
    function Item_Count (Result : Completion_Result) return Natural
@@ -171,8 +168,7 @@ package Aclida.CLI.Completion is
    --    end Format_Completer;
    --
    --  @relation(FUNC-SHELL-006)
-   type Completion_Provider_Access is access function
-     (Incomplete : String_Type) return Completion_Result;
+   type Completion_Provider_Access is access function (Incomplete : String_Type) return Completion_Result;
 
    --  Generate a completion result based on a value hint.
    --  For hints with shell-native support (File_Path, Dir_Path), this
@@ -182,7 +178,6 @@ package Aclida.CLI.Completion is
    --
    --  @param Hint The value hint to apply
    --  @return Completion result with appropriate directives
-   function Apply_Value_Hint
-     (Hint : Value_Hint_Kind) return Completion_Result;
+   function Apply_Value_Hint (Hint : Value_Hint_Kind) return Completion_Result;
 
 end Aclida.CLI.Completion;

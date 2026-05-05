@@ -68,34 +68,22 @@ procedure Package_Manager_App is
    ---------------------------------------------------------------------------
 
    Install_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("install"),
-        To_String_Type ("Install a package and its dependencies"));
+     Cmd.Make_Direct_Command (To_String_Type ("install"), To_String_Type ("Install a package and its dependencies"));
 
    Remove_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("remove"),
-        To_String_Type ("Remove an installed package"));
+     Cmd.Make_Direct_Command (To_String_Type ("remove"), To_String_Type ("Remove an installed package"));
 
    Search_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("search"),
-        To_String_Type ("Search for packages in the index"));
+     Cmd.Make_Direct_Command (To_String_Type ("search"), To_String_Type ("Search for packages in the index"));
 
    List_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("list"),
-        To_String_Type ("List available or installed packages"));
+     Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List available or installed packages"));
 
    Info_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("info"),
-        To_String_Type ("Display detailed package information"));
+     Cmd.Make_Direct_Command (To_String_Type ("info"), To_String_Type ("Display detailed package information"));
 
    Update_Cmd : Cmd.Command :=
-     Cmd.Make_Direct_Command
-       (To_String_Type ("update"),
-        To_String_Type ("Update the package index"));
+     Cmd.Make_Direct_Command (To_String_Type ("update"), To_String_Type ("Update the package index"));
 
    --  Command IDs for setting categories
    Install_Id, Remove_Id, Update_Id : Cmd.Command_Id;
@@ -186,24 +174,15 @@ begin
          & "added to your project's dependencies."));
    Cmd.Add_Option
      (Install_Cmd,
-      Par.Def_Long_Option
-        (To_String_Type ("version"),
-         True,
-         To_String_Type ("Specific version to install")));
+      Par.Def_Long_Option (To_String_Type ("version"), True, To_String_Type ("Specific version to install")));
    Cmd.Add_Option
-     (Install_Cmd,
-      Par.Def_Long_Option
-        (To_String_Type ("dev"),
-         False,
-         To_String_Type ("Install as dev dependency")));
-   Root.Add_Subcommand
-     (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
+     (Install_Cmd, Par.Def_Long_Option (To_String_Type ("dev"), False, To_String_Type ("Install as dev dependency")));
+   Root.Add_Subcommand (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Remove Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand
-     (App, Remove_Cmd, Remove_Id, Handler.Handle_Remove'Access);
+   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id, Handler.Handle_Remove'Access);
 
    ---------------------------------------------------------------------------
    --  Configure Search Command
@@ -216,29 +195,16 @@ begin
          & "Use --limit to control the number of results returned."));
    Cmd.Add_Option
      (Search_Cmd,
-      Par.Def_Option
-        ('l',
-         To_String_Type ("limit"),
-         True,
-         To_String_Type ("Maximum results to show (default: 10)")));
-   Root.Add_Subcommand
-     (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
+      Par.Def_Option ('l', To_String_Type ("limit"), True, To_String_Type ("Maximum results to show (default: 10)")));
+   Root.Add_Subcommand (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
 
    ---------------------------------------------------------------------------
    --  Configure List Command
    ---------------------------------------------------------------------------
    Cmd.Add_Option
-     (List_Cmd,
-      Par.Def_Flag
-        ('i',
-         To_String_Type ("installed"),
-         To_String_Type ("Show only installed packages")));
+     (List_Cmd, Par.Def_Flag ('i', To_String_Type ("installed"), To_String_Type ("Show only installed packages")));
    Cmd.Add_Option
-     (List_Cmd,
-      Par.Def_Flag
-        ('a',
-         To_String_Type ("available"),
-         To_String_Type ("Show all available packages")));
+     (List_Cmd, Par.Def_Flag ('a', To_String_Type ("available"), To_String_Type ("Show all available packages")));
    Root.Add_Subcommand (App, List_Cmd, List_Id, Handler.Handle_List'Access);
 
    ---------------------------------------------------------------------------
@@ -249,8 +215,7 @@ begin
    ---------------------------------------------------------------------------
    --  Configure Update Command
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand
-     (App, Update_Cmd, Update_Id, Handler.Handle_Update'Access);
+   Root.Add_Subcommand (App, Update_Cmd, Update_Id, Handler.Handle_Update'Access);
 
    ---------------------------------------------------------------------------
    --  Set Command Categories
@@ -271,22 +236,16 @@ begin
    Root.Set_Command_Category_Description
      (App,
       To_String_Type ("Discovery Commands:"),
-      To_String_Type
-        ("query the package index and inspect metadata"
-         & ASCII.LF
-         & "(see also: pkg help <command>)"));
+      To_String_Type ("query the package index and inspect metadata" & ASCII.LF & "(see also: pkg help <command>)"));
 
    --  Option category description
    Root.Set_Option_Category_Description
-     (App,
-      To_String_Type ("Output Options:"),
-      To_String_Type ("control verbosity and output level"));
+     (App, To_String_Type ("Output Options:"), To_String_Type ("control verbosity and output level"));
 
    ---------------------------------------------------------------------------
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Package_Manager_App;

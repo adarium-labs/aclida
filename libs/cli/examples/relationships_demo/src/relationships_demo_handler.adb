@@ -19,45 +19,28 @@ package body Relationships_Demo_Handler is
    procedure Handle_Command (Context : in out Ctx.Execution_Context) is
       --  Access flags from the execution context
       --  These have already passed relationship validation
-      Verbose     : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
-      Quiet       : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
-      Json        : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("json"));
-      Xml         : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("xml"));
-      From_File   : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("from-file"));
-      From_Stdin  : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("from-stdin"));
-      Encrypt     : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("encrypt"));
-      Sign        : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("sign"));
-      Output_File : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("output-file"));
-      Compress    : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("compress"));
-      Username    : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("username"));
-      Password    : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("password"));
-      Admin       : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("admin"));
-      Nightclub   : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("nightclub"));
+      Verbose     : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Quiet       : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("quiet"));
+      Json        : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("json"));
+      Xml         : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("xml"));
+      From_File   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("from-file"));
+      From_Stdin  : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("from-stdin"));
+      Encrypt     : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("encrypt"));
+      Sign        : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("sign"));
+      Output_File : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("output-file"));
+      Compress    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("compress"));
+      Username    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("username"));
+      Password    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("password"));
+      Admin       : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("admin"));
+      Nightclub   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("nightclub"));
 
       --  Access typed options
       Login_Method : constant Types.Login_Method :=
-        Types.Login_Method_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, To_String_Type ("login-method")));
+        Types.Login_Method_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("login-method")));
       Mode         : constant Types.Access_Mode :=
-        Types.Access_Mode_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, To_String_Type ("mode")));
+        Types.Access_Mode_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("mode")));
       Age          : constant Types.Age_Range :=
-        Types.Age_Options.Get_Value
-          (Ctx.Get_Argument_Ref (Context, To_String_Type ("age")));
+        Types.Age_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("age")));
    begin
       IO.Put_Line ("=== Relationships Demo - Validated Configuration ===");
       IO.New_Line;
@@ -99,29 +82,22 @@ package body Relationships_Demo_Handler is
          IO.Put_Line ("  Encryption: ENABLED");
          IO.Put_Line ("  Signing: ENABLED");
       else
-         IO.Put_Line
-           ("  Security: disabled (both --encrypt and --sign required)");
+         IO.Put_Line ("  Security: disabled (both --encrypt and --sign required)");
       end if;
       IO.New_Line;
 
       --  Show output options (requires: --compress requires --output-file)
       IO.Put_Line ("Output Options (Requires):");
-      IO.Put_Line
-        ("  Write to file: "
-         & (if Output_File then "ENABLED" else "disabled"));
-      IO.Put_Line
-        ("  Compression: " & (if Compress then "ENABLED" else "disabled"));
+      IO.Put_Line ("  Write to file: " & (if Output_File then "ENABLED" else "disabled"));
+      IO.Put_Line ("  Compression: " & (if Compress then "ENABLED" else "disabled"));
       IO.New_Line;
 
       --  Show authentication (Requires_If_All: Basic requires username AND password)
       IO.Put_Line ("Authentication (Requires_If_All):");
-      IO.Put_Line
-        ("  Login Method: " & Types.Login_Method'Image (Login_Method));
+      IO.Put_Line ("  Login Method: " & Types.Login_Method'Image (Login_Method));
       if Login_Method = Types.Basic then
-         IO.Put_Line
-           ("  Username: " & (if Username then "provided" else "missing"));
-         IO.Put_Line
-           ("  Password: " & (if Password then "provided" else "missing"));
+         IO.Put_Line ("  Username: " & (if Username then "provided" else "missing"));
+         IO.Put_Line ("  Password: " & (if Password then "provided" else "missing"));
       elsif Login_Method = Types.Bearer then
          IO.Put_Line ("  Using Bearer token authentication");
       elsif Login_Method = Types.OAuth then
@@ -140,12 +116,9 @@ package body Relationships_Demo_Handler is
       --  Show age-restricted features (Custom Validator)
       IO.Put_Line ("Age-Restricted Features (Custom Validator):");
       IO.Put_Line ("  Age: " & Types.Age_Range'Image (Age));
-      IO.Put_Line
-        ("  Nightclub access: "
-         & (if Nightclub then "ENABLED" else "disabled"));
+      IO.Put_Line ("  Nightclub access: " & (if Nightclub then "ENABLED" else "disabled"));
       if Age > 0 and then Age < 18 then
-         IO.Put_Line
-           ("  Note: Age < 18, nightclub would be forbidden if requested");
+         IO.Put_Line ("  Note: Age < 18, nightclub would be forbidden if requested");
       end if;
       IO.New_Line;
 
@@ -169,8 +142,7 @@ package body Relationships_Demo_Handler is
       IO.New_Line;
       IO.Put_Line ("  EXTENDED RULES:");
       IO.Put_Line ("    --login-method=Basic --from-file");
-      IO.Put_Line
-        ("      -> ERROR: requires_if_all (missing --username and --password)");
+      IO.Put_Line ("      -> ERROR: requires_if_all (missing --username and --password)");
       IO.Put_Line ("    --mode=Restricted --admin --from-file");
       IO.Put_Line ("      -> ERROR: conflicts_if");
       IO.New_Line;

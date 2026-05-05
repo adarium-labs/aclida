@@ -56,8 +56,7 @@ procedure Options_Demo is
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("options_demo"),
-        Description =>
-          To_String_Type ("Demonstrates typed options with validation"),
+        Description => To_String_Type ("Demonstrates typed options with validation"),
         Handler     => Handler.Handle_Options'Access);
 
    Exit_Status : Root.Exit_Code;
@@ -83,7 +82,6 @@ begin
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Options_Demo;

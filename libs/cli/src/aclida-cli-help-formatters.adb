@@ -27,37 +27,37 @@ is
    function ANSI_Code (Color : Terminal_Color) return String is
    begin
       case Color is
-         when Color_Default =>
+         when Color_Default   =>
             return ESC & "[0m";
 
-         when Color_Black =>
+         when Color_Black     =>
             return ESC & "[30m";
 
-         when Color_Red =>
+         when Color_Red       =>
             return ESC & "[31m";
 
-         when Color_Green =>
+         when Color_Green     =>
             return ESC & "[32m";
 
-         when Color_Yellow =>
+         when Color_Yellow    =>
             return ESC & "[33m";
 
-         when Color_Blue =>
+         when Color_Blue      =>
             return ESC & "[34m";
 
-         when Color_Magenta =>
+         when Color_Magenta   =>
             return ESC & "[35m";
 
-         when Color_Cyan =>
+         when Color_Cyan      =>
             return ESC & "[36m";
 
-         when Color_White =>
+         when Color_White     =>
             return ESC & "[37m";
 
-         when Color_Bold =>
+         when Color_Bold      =>
             return ESC & "[1m";
 
-         when Color_Dim =>
+         when Color_Dim       =>
             return ESC & "[2m";
 
          when Color_Underline =>

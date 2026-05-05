@@ -83,7 +83,7 @@ package Aclida.CLI.Environment is
    --
    --  @relation(FUNC-SHELL-002-F)
    type Env_Reading is record
-      Source : Env_Source  := Unset;
+      Source : Env_Source := Unset;
       Value  : String_Type := Empty_String;
    end record;
 
@@ -113,9 +113,7 @@ package Aclida.CLI.Environment is
    --  @return Derived env variable name, or Empty_String if Long_Name is empty.
    --
    --  @relation(FUNC-SHELL-002-B)
-   function Derive_Env_Name
-     (Long_Name : String_Type;
-      Prefix    : String_Type) return String_Type;
+   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Environment Lookup
@@ -162,8 +160,7 @@ package Aclida.CLI.Environment is
    --
    --  @relation(FUNC-SHELL-002-H)
    function Decode_Multi_Value
-     (Raw       : String_Type;
-      Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Effective Name Resolution
@@ -190,9 +187,7 @@ package Aclida.CLI.Environment is
    --  @relation(FUNC-SHELL-002-B)
    --  @relation(FUNC-SHELL-002-A)
    function Resolve_Effective_Name
-     (Long_Name       : String_Type;
-      Prefix          : String_Type;
-      Env_Name        : String_Type;
-      Env_Is_Explicit : Boolean) return String_Type;
+     (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
+      return String_Type;
 
 end Aclida.CLI.Environment;

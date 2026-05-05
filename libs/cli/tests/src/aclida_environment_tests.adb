@@ -23,7 +23,7 @@ with Aclida.CLI.Arguments;
 package body Aclida_Environment_Tests is
 
    use AUnit.Test_Cases.Registration;
-   package Env  renames Aclida.CLI.Environment;
+   package Env renames Aclida.CLI.Environment;
    package Args renames Aclida.CLI.Arguments;
    use type Ada.Containers.Count_Type;
    use type Env.Env_Source;
@@ -44,20 +44,16 @@ package body Aclida_Environment_Tests is
    procedure Register_Tests (T : in out Env_Source_Test);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Read_Returns_Unset_When_Variable_Absent
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Read_Returns_Unset_When_Variable_Absent (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F) @relation(FUNC-SHELL-002-A)
-   procedure Test_Read_Returns_Present_With_Value_When_Variable_Set
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Read_Returns_Present_With_Value_When_Variable_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-F)
-   procedure Test_Read_Present_Value_Matches_Set_Content
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Read_Present_Value_Matches_Set_Content (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Env_Source_Test) return AUnit.Message_String is
@@ -89,9 +85,7 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Read_Returns_Unset_When_Variable_Absent
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Read_Returns_Unset_When_Variable_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Arrange: ensure the variable is absent
       Var_Name : constant String := "ACLIDA_TEST_ABSENT_VAR_12345";
@@ -104,17 +98,13 @@ package body Aclida_Environment_Tests is
          Reading : constant Env.Env_Reading := Env.Read (To_String_Type (Var_Name));
       begin
          --  Assert
-         Assert
-           (Reading.Source = Env.Unset,
-            "Source must be Unset when variable is absent from environment");
+         Assert (Reading.Source = Env.Unset, "Source must be Unset when variable is absent from environment");
       end;
    end Test_Read_Returns_Unset_When_Variable_Absent;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Var_Name : constant String := "ACLIDA_TEST_EMPTY_VAR_12345";
    begin
@@ -125,9 +115,7 @@ package body Aclida_Environment_Tests is
          Reading : constant Env.Env_Reading := Env.Read (To_String_Type (Var_Name));
       begin
          --  Assert
-         Assert
-           (Reading.Source = Env.Empty,
-            "Source must be Empty when variable is set to empty string");
+         Assert (Reading.Source = Env.Empty, "Source must be Empty when variable is set to empty string");
       end;
       --  Cleanup
       Ada.Environment_Variables.Clear (Var_Name);
@@ -135,9 +123,7 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Read_Returns_Present_With_Value_When_Variable_Set
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Read_Returns_Present_With_Value_When_Variable_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_PRESENT_VAR_12345";
       Var_Value : constant String := "hello";
@@ -149,9 +135,7 @@ package body Aclida_Environment_Tests is
          Reading : constant Env.Env_Reading := Env.Read (To_String_Type (Var_Name));
       begin
          --  Assert
-         Assert
-           (Reading.Source = Env.Present,
-            "Source must be Present when variable is set to non-empty value");
+         Assert (Reading.Source = Env.Present, "Source must be Present when variable is set to non-empty value");
       end;
       --  Cleanup
       Ada.Environment_Variables.Clear (Var_Name);
@@ -159,9 +143,7 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Read_Present_Value_Matches_Set_Content
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Read_Present_Value_Matches_Set_Content (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_VALUE_VAR_12345";
       Var_Value : constant String := "my-secret-value";
@@ -173,9 +155,7 @@ package body Aclida_Environment_Tests is
          Reading : constant Env.Env_Reading := Env.Read (To_String_Type (Var_Name));
       begin
          --  Assert
-         Assert
-           (To_Latin_1 (Reading.Value) = Var_Value,
-            "Value field must equal the environment variable content");
+         Assert (To_Latin_1 (Reading.Value) = Var_Value, "Value field must equal the environment variable content");
       end;
       --  Cleanup
       Ada.Environment_Variables.Clear (Var_Name);
@@ -194,24 +174,19 @@ package body Aclida_Environment_Tests is
    procedure Register_Tests (T : in out Derive_Name_Test);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Derive_Env_Name_Uppercases_Long_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Derive_Env_Name_Uppercases_Long_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Derive_Name_Test) return AUnit.Message_String is
@@ -247,72 +222,53 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Derive_Env_Name_Uppercases_Long_Name
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Derive_Env_Name_Uppercases_Long_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant String_Type :=
-        Env.Derive_Env_Name (Long_Name => +"port", Prefix => Empty_String);
+      Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"port", Prefix => Empty_String);
    begin
       Assert (To_Latin_1 (Result) = "PORT", "Long name 'port' should become 'PORT'");
    end Test_Derive_Env_Name_Uppercases_Long_Name;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant String_Type :=
-        Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => Empty_String);
+      Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => Empty_String);
    begin
       Assert
         (To_Latin_1 (Result) = "DATABASE_URL",
-         "Hyphens in 'database-url' must become underscores: got '"
-         & To_Latin_1 (Result) & "'");
+         "Hyphens in 'database-url' must become underscores: got '" & To_Latin_1 (Result) & "'");
    end Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant String_Type :=
-        Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => +"MYAPP");
+      Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => +"MYAPP");
    begin
       Assert
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
          "With prefix 'MYAPP' and long name 'database-url' expected 'MYAPP_DATABASE_URL', got '"
-         & To_Latin_1 (Result) & "'");
+         & To_Latin_1 (Result)
+         & "'");
    end Test_Derive_Env_Name_Prepends_Prefix_With_Separator;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant String_Type :=
-        Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
+      Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
-      Assert
-        (To_Latin_1 (Result) = "FOO_BAR",
-         "No prefix: expected 'FOO_BAR', got '" & To_Latin_1 (Result) & "'");
+      Assert (To_Latin_1 (Result) = "FOO_BAR", "No prefix: expected 'FOO_BAR', got '" & To_Latin_1 (Result) & "'");
    end Test_Derive_Env_Name_Empty_Prefix_No_Separator;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant String_Type :=
-        Env.Derive_Env_Name (Long_Name => Empty_String, Prefix => +"MYAPP");
+      Result : constant String_Type := Env.Derive_Env_Name (Long_Name => Empty_String, Prefix => +"MYAPP");
    begin
-      Assert
-        (Length (Result) = 0,
-         "Empty long name must yield Empty_String regardless of prefix");
+      Assert (Length (Result) = 0, "Empty long name must yield Empty_String regardless of prefix");
    end Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty;
 
    ---------------------------------------------------------------------------
@@ -328,12 +284,10 @@ package body Aclida_Environment_Tests is
    procedure Register_Tests (T : in out Resolve_Name_Test);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Resolve_Derives_Name_When_Not_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resolve_Derives_Name_When_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
    procedure Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit
@@ -344,8 +298,7 @@ package body Aclida_Environment_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
-   procedure Test_Resolve_Explicit_Name_Overrides_Derivation
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Resolve_Explicit_Name_Overrides_Derivation (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Resolve_Name_Test) return AUnit.Message_String is
@@ -381,17 +334,12 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Explicit : constant String_Type := +"MY_CUSTOM_VAR";
       Result   : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => +"port",
-           Prefix          => +"MYAPP",
-           Env_Name        => Explicit,
-           Env_Is_Explicit => True);
+          (Long_Name => +"port", Prefix => +"MYAPP", Env_Name => Explicit, Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result) = "MY_CUSTOM_VAR",
@@ -400,16 +348,11 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Resolve_Derives_Name_When_Not_Explicit
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Resolve_Derives_Name_When_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => +"database-url",
-           Prefix          => +"MYAPP",
-           Env_Name        => Empty_String,
-           Env_Is_Explicit => False);
+          (Long_Name => +"database-url", Prefix => +"MYAPP", Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
       Assert
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
@@ -424,14 +367,9 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => +"port",
-           Prefix          => Empty_String,
-           Env_Name        => Empty_String,
-           Env_Is_Explicit => False);
+          (Long_Name => +"port", Prefix => Empty_String, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
-      Assert
-        (Length (Result) = 0,
-         "Without explicit name and without prefix, result must be Empty_String");
+      Assert (Length (Result) = 0, "Without explicit name and without prefix, result must be Empty_String");
    end Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit;
 
    --  -------------------------------------------------------------------------
@@ -442,29 +380,19 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => Empty_String,
-           Prefix          => +"MYAPP",
-           Env_Name        => Empty_String,
-           Env_Is_Explicit => False);
+          (Long_Name => Empty_String, Prefix => +"MYAPP", Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
-      Assert
-        (Length (Result) = 0,
-         "Without explicit name and without long name, result must be Empty_String");
+      Assert (Length (Result) = 0, "Without explicit name and without long name, result must be Empty_String");
    end Test_Resolve_Returns_Empty_When_Long_Name_Is_Empty_And_Not_Explicit;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Resolve_Explicit_Name_Overrides_Derivation
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Resolve_Explicit_Name_Overrides_Derivation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Both prefix and long name are set, but Env_Is_Explicit wins
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => +"database-url",
-           Prefix          => +"MYAPP",
-           Env_Name        => +"OVERRIDE_VAR",
-           Env_Is_Explicit => True);
+          (Long_Name => +"database-url", Prefix => +"MYAPP", Env_Name => +"OVERRIDE_VAR", Env_Is_Explicit => True);
    begin
       Assert
         (To_Latin_1 (Result) = "OVERRIDE_VAR",
@@ -484,20 +412,16 @@ package body Aclida_Environment_Tests is
    procedure Register_Tests (T : in out Multi_Value_Test);
 
    --  @relation(FUNC-SHELL-002-H)
-   procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-H)
-   procedure Test_Decode_Multi_Value_Splits_On_Delimiter
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Multi_Value_Splits_On_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-H)
-   procedure Test_Decode_Multi_Value_Preserves_Order
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Multi_Value_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-H)
-   procedure Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-H)
    procedure Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments
@@ -537,29 +461,21 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector :=
-        Env.Decode_Multi_Value (Raw => +"hello", Delimiter => ':');
+      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"hello", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 1, "Single value without delimiter should give 1 element");
-      Assert
-        (To_Latin_1 (Element (Result, 1)) = "hello",
-         "Element must equal 'hello'");
+      Assert (To_Latin_1 (Element (Result, 1)) = "hello", "Element must equal 'hello'");
    end Test_Decode_Multi_Value_Single_Element_No_Delimiter;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Decode_Multi_Value_Splits_On_Delimiter
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Decode_Multi_Value_Splits_On_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
-      Result : constant Args.String_Type_Vectors.Vector :=
-        Env.Decode_Multi_Value (Raw => +"a:b:c", Delimiter => ':');
+      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a:b:c", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "':'-delimited 'a:b:c' should yield 3 elements");
       Assert (To_Latin_1 (Element (Result, 1)) = "a", "First element must be 'a'");
@@ -569,36 +485,29 @@ package body Aclida_Environment_Tests is
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Decode_Multi_Value_Preserves_Order
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Decode_Multi_Value_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector :=
         Env.Decode_Multi_Value (Raw => +"one,two,three", Delimiter => ',');
    begin
       Assert (Natural (Length (Result)) = 3, "Three elements expected");
-      Assert (To_Latin_1 (Element (Result, 1)) = "one",   "First must be 'one'");
-      Assert (To_Latin_1 (Element (Result, 2)) = "two",   "Second must be 'two'");
+      Assert (To_Latin_1 (Element (Result, 1)) = "one", "First must be 'one'");
+      Assert (To_Latin_1 (Element (Result, 2)) = "two", "Second must be 'two'");
       Assert (To_Latin_1 (Element (Result, 3)) = "three", "Third must be 'three'");
    end Test_Decode_Multi_Value_Preserves_Order;
 
    --  -------------------------------------------------------------------------
 
-   procedure Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector :=
         Env.Decode_Multi_Value (Raw => Empty_String, Delimiter => ':');
    begin
-      Assert
-        (Natural (Length (Result)) = 1,
-         "Empty raw string should yield vector of length 1 (one empty element)");
-      Assert
-        (Length (Element (Result, 1)) = 0,
-         "The single element must be empty");
+      Assert (Natural (Length (Result)) = 1, "Empty raw string should yield vector of length 1 (one empty element)");
+      Assert (Length (Element (Result, 1)) = 0, "The single element must be empty");
    end Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element;
 
    --  -------------------------------------------------------------------------
@@ -609,12 +518,11 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       --  "a::b" split on ':' should give ["a", "", "b"]
-      Result : constant Args.String_Type_Vectors.Vector :=
-        Env.Decode_Multi_Value (Raw => +"a::b", Delimiter => ':');
+      Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a::b", Delimiter => ':');
    begin
       Assert (Natural (Length (Result)) = 3, "'a::b' split on ':' must yield 3 elements");
       Assert (To_Latin_1 (Element (Result, 1)) = "a", "First must be 'a'");
-      Assert (Length (Element (Result, 2)) = 0,        "Second must be empty (adjacent delimiters)");
+      Assert (Length (Element (Result, 2)) = 0, "Second must be empty (adjacent delimiters)");
       Assert (To_Latin_1 (Element (Result, 3)) = "b", "Third must be 'b'");
    end Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments;
 

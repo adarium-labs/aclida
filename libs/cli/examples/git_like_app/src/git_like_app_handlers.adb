@@ -40,8 +40,7 @@ package body Git_Like_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
       if Verbose then
          IO.Put_Line ("[verbose] Checking repository status...");
@@ -57,11 +56,8 @@ package body Git_Like_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Commit (Context : in out Ctx.Execution_Context) is
-      Message_Str : constant String :=
-        Ctx.Get_Option_Or
-          (Context, To_String_Type ("message"), To_String_Type (""));
-      All_Flag    : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("all"));
+      Message_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("message"), To_String_Type (""));
+      All_Flag    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       if Message_Str = "" then
          IO.Put_Line ("error: no commit message provided");
@@ -83,8 +79,7 @@ package body Git_Like_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Branch (Context : in out Ctx.Execution_Context) is
-      All_Flag : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("all"));
+      All_Flag : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("all"));
    begin
       IO.Put_Line ("* main");
       IO.Put_Line ("  develop");
@@ -101,15 +96,10 @@ package body Git_Like_App_Handlers is
 
    --  mygit remote - lists remotes (when no subcommand given)
    procedure Handle_Remote (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
-      IO.Put_Line
-        ("origin"
-         & (if Verbose then "  https://github.com/user/repo.git" else ""));
-      IO.Put_Line
-        ("upstream"
-         & (if Verbose then "  https://github.com/org/repo.git" else ""));
+      IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git" else ""));
+      IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git" else ""));
    end Handle_Remote;
 
    --  mygit remote add <name> <url>
@@ -123,18 +113,11 @@ package body Git_Like_App_Handlers is
       end if;
 
       declare
-         Name_Result : constant Ctx.Argument_Result :=
-           Ctx.Get_Argument (Context, 1);
-         URL_Result  : constant Ctx.Argument_Result :=
-           Ctx.Get_Argument (Context, 2);
+         Name_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
+         URL_Result  : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 2);
       begin
-         if Ctx.Has_Value (Name_Result) and then Ctx.Has_Value (URL_Result)
-         then
-            IO.Put_Line
-              ("Added remote '"
-               & Ctx.Get_Value (Name_Result)
-               & "' -> "
-               & Ctx.Get_Value (URL_Result));
+         if Ctx.Has_Value (Name_Result) and then Ctx.Has_Value (URL_Result) then
+            IO.Put_Line ("Added remote '" & Ctx.Get_Value (Name_Result) & "' -> " & Ctx.Get_Value (URL_Result));
          end if;
       end;
    end Handle_Remote_Add;
@@ -150,37 +133,22 @@ package body Git_Like_App_Handlers is
       end if;
 
       declare
-         Name_Result : constant Ctx.Argument_Result :=
-           Ctx.Get_Argument (Context, 1);
+         Name_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
       begin
          if Ctx.Has_Value (Name_Result) then
-            IO.Put_Line
-              ("Removed remote '" & Ctx.Get_Value (Name_Result) & "'");
+            IO.Put_Line ("Removed remote '" & Ctx.Get_Value (Name_Result) & "'");
          end if;
       end;
    end Handle_Remote_Remove;
 
    --  mygit remote list
    procedure Handle_Remote_List (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
    begin
-      IO.Put_Line
-        ("origin"
-         & (if Verbose then "  https://github.com/user/repo.git (fetch)"
-            else ""));
-      IO.Put_Line
-        ("origin"
-         & (if Verbose then "  https://github.com/user/repo.git (push)"
-            else ""));
-      IO.Put_Line
-        ("upstream"
-         & (if Verbose then "  https://github.com/org/repo.git (fetch)"
-            else ""));
-      IO.Put_Line
-        ("upstream"
-         & (if Verbose then "  https://github.com/org/repo.git (push)"
-            else ""));
+      IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git (fetch)" else ""));
+      IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git (push)" else ""));
+      IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git (fetch)" else ""));
+      IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git (push)" else ""));
    end Handle_Remote_List;
 
    ---------------------------------------------------------------------------
@@ -197,9 +165,7 @@ package body Git_Like_App_Handlers is
 
    --  mygit stash push [-m <message>]
    procedure Handle_Stash_Push (Context : in out Ctx.Execution_Context) is
-      Message_Str : constant String :=
-        Ctx.Get_Option_Or
-          (Context, To_String_Type ("message"), To_String_Type (""));
+      Message_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("message"), To_String_Type (""));
    begin
       IO.Put_Line ("Saved working directory and index state");
       if Message_Str /= "" then

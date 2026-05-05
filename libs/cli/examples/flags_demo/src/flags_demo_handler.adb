@@ -13,14 +13,10 @@ package body Flags_Demo_Handler is
 
    procedure Handle_Flags (Context : in out Ctx.Execution_Context) is
       --  Access flags from the execution context
-      Verbose_Set : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("verbose"));
-      Debug_Set   : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("debug"));
-      Force_Set   : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("force"));
-      Quiet_Set   : constant Boolean :=
-        Ctx.Get_Flag (Context, To_String_Type ("quiet"));
+      Verbose_Set : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      Debug_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("debug"));
+      Force_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("force"));
+      Quiet_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("quiet"));
    begin
       IO.Put_Line ("=== Flags Demo Output ===");
       IO.New_Line;
@@ -59,8 +55,7 @@ package body Flags_Demo_Handler is
 
       --  Show short-only flag state (no long name, looked up by "S")
       declare
-         Special_Set : constant Boolean :=
-           Ctx.Get_Flag (Context, To_String_Type ("S"));
+         Special_Set : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("S"));
       begin
          IO.Put ("Special mode: ");
          if Special_Set then

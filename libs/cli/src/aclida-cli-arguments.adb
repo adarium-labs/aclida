@@ -141,7 +141,7 @@ package body Aclida.CLI.Arguments is
       elsif Argument_Instance.all in Flag'Class then
          Flag'Class (Argument_Instance.all).Inheritable := Inheritable;
       end if;
-      --  No-op for positional arguments
+   --  No-op for positional arguments
    end Set_Inheritable;
 
    ---------------------------------------------------------------------------
@@ -149,21 +149,20 @@ package body Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    procedure Set_Value_Hint
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Hint              : Aclida.CLI.Completion.Value_Hint_Kind) is
+     (Argument_Instance : in out Abstract_Argument'Class; Hint : Aclida.CLI.Completion.Value_Hint_Kind) is
    begin
       Argument_Instance.Value_Hint := Hint;
    end Set_Value_Hint;
 
-   function Get_Value_Hint
-     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind is
+   function Get_Value_Hint (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind
+   is
    begin
       return Argument_Instance.Value_Hint;
    end Get_Value_Hint;
 
    procedure Set_Completion_Provider
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Provider          : Aclida.CLI.Completion.Completion_Provider_Access) is
+     (Argument_Instance : in out Abstract_Argument'Class; Provider : Aclida.CLI.Completion.Completion_Provider_Access)
+   is
    begin
       Argument_Instance.Completion_Provider := Provider;
    end Set_Completion_Provider;
@@ -510,69 +509,49 @@ package body Aclida.CLI.Arguments is
    --  Full implementations are added in the body phase.
    ---------------------------------------------------------------------------
 
-   procedure Set_Env_Name
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Name              : String_Type)
-   is
+   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type) is
    begin
-      Argument_Instance.Env_Name        := Name;
+      Argument_Instance.Env_Name := Name;
       Argument_Instance.Env_Is_Explicit := True;
    end Set_Env_Name;
 
-   function Get_Env_Name
-     (Argument_Instance : access Abstract_Argument) return String_Type
-   is
+   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return String_Type is
    begin
       return Argument_Instance.Env_Name;
    end Get_Env_Name;
 
-   function Is_Env_Explicit
-     (Argument_Instance : access Abstract_Argument) return Boolean
-   is
+   function Is_Env_Explicit (Argument_Instance : access Abstract_Argument) return Boolean is
    begin
       return Argument_Instance.Env_Is_Explicit;
    end Is_Env_Explicit;
 
-   procedure Set_Sensitive
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Sensitive         : Boolean)
-   is
+   procedure Set_Sensitive (Argument_Instance : in out Abstract_Argument'Class; Sensitive : Boolean) is
    begin
       Argument_Instance.Sensitive := Sensitive;
    end Set_Sensitive;
 
-   function Is_Sensitive
-     (Argument_Instance : access Abstract_Argument) return Boolean
-   is
+   function Is_Sensitive (Argument_Instance : access Abstract_Argument) return Boolean is
    begin
       return Argument_Instance.Sensitive;
    end Is_Sensitive;
 
-   procedure Set_Allow_Empty_Env
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Allow             : Boolean)
-   is
+   procedure Set_Allow_Empty_Env (Argument_Instance : in out Abstract_Argument'Class; Allow : Boolean) is
    begin
       Argument_Instance.Allow_Empty_Env := Allow;
    end Set_Allow_Empty_Env;
 
-   function Has_Allow_Empty_Env
-     (Argument_Instance : access Abstract_Argument) return Boolean
-   is
+   function Has_Allow_Empty_Env (Argument_Instance : access Abstract_Argument) return Boolean is
    begin
       return Argument_Instance.Allow_Empty_Env;
    end Has_Allow_Empty_Env;
 
    procedure Set_Value_Source
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Source            : Aclida.CLI.Value_Source.Value_Source)
-   is
+     (Argument_Instance : in out Abstract_Argument'Class; Source : Aclida.CLI.Value_Source.Value_Source) is
    begin
       Argument_Instance.Arg_Value_Source := Source;
    end Set_Value_Source;
 
-   function Get_Value_Source
-     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source
+   function Get_Value_Source (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source
    is
    begin
       return Argument_Instance.Arg_Value_Source;

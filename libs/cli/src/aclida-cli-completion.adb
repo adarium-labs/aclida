@@ -15,8 +15,7 @@ package body Aclida.CLI.Completion is
    --  Create an empty completion result with default directive
    function Empty_Result return Completion_Result is
    begin
-      return (Items     => Completion_Item_Vectors.Empty_Vector,
-              Directive => Directive_Default);
+      return (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive_Default);
    end Empty_Result;
 
    --  Create a completion result with a single item
@@ -25,54 +24,43 @@ package body Aclida.CLI.Completion is
       Description : String_Type := Empty_String;
       Directive   : Completion_Directive := Directive_Default) return Completion_Result
    is
-      Result : Completion_Result :=
-        (Items     => Completion_Item_Vectors.Empty_Vector,
-         Directive => Directive);
+      Result : Completion_Result := (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive);
    begin
-      Completion_Item_Vectors.Append
-        (Result.Items, (Value => Value, Description => Description));
+      Completion_Item_Vectors.Append (Result.Items, (Value => Value, Description => Description));
       return Result;
    end Single_Result;
 
    --  Append an item to a completion result
-   procedure Append
-     (Result      : in out Completion_Result;
-      Value       : String_Type;
-      Description : String_Type := Empty_String) is
+   procedure Append (Result : in out Completion_Result; Value : String_Type; Description : String_Type := Empty_String)
+   is
    begin
-      Completion_Item_Vectors.Append
-        (Result.Items, (Value => Value, Description => Description));
+      Completion_Item_Vectors.Append (Result.Items, (Value => Value, Description => Description));
    end Append;
 
    --  Generate a completion result based on a value hint.
-   function Apply_Value_Hint
-     (Hint : Value_Hint_Kind) return Completion_Result is
+   function Apply_Value_Hint (Hint : Value_Hint_Kind) return Completion_Result is
    begin
       case Hint is
-         when No_Hint =>
+         when No_Hint                                          =>
             return Empty_Result;
 
-         when File_Path =>
+         when File_Path                                        =>
             --  Return empty items with native file completion enabled.
-            return (Items     => Completion_Item_Vectors.Empty_Vector,
-                    Directive => Directive_File_Completion);
+            return (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive_File_Completion);
 
-         when Dir_Path =>
+         when Dir_Path                                         =>
             --  Return empty items with native directory completion enabled.
-            return (Items     => Completion_Item_Vectors.Empty_Vector,
-                    Directive => Directive_Dir_Completion);
+            return (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive_Dir_Completion);
 
          when Username | Hostname | Command_Name | Environment =>
             --  These have shell-native support but no special directive.
             --  The shell backend will translate the hint into native commands
             --  (e.g., Bash compgen -u for Username).
-            return (Items     => Completion_Item_Vectors.Empty_Vector,
-                    Directive => Directive_No_File_Completion);
+            return (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive_No_File_Completion);
 
-         when Url =>
+         when Url                                              =>
             --  No shell-native URL completion; suppress file fallback.
-            return (Items     => Completion_Item_Vectors.Empty_Vector,
-                    Directive => Directive_No_File_Completion);
+            return (Items => Completion_Item_Vectors.Empty_Vector, Directive => Directive_No_File_Completion);
       end case;
    end Apply_Value_Hint;
 

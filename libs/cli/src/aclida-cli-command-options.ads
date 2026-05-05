@@ -197,7 +197,7 @@ is
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Length (Long) > 0 or else Short /= No_Short,
      Post =>
        Make_Flag'Result.Kind = Flag_Standard
        and then Make_Flag'Result.Short_Name = Short
@@ -213,7 +213,7 @@ is
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Length (Long) > 0 or else Short /= No_Short,
      Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
 
    --  Create the built-in version flag
@@ -240,7 +240,7 @@ is
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Length (Long) > 0 or else Short /= No_Short,
      Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
 
    --  Create a long-only option (no short form)
@@ -262,7 +262,7 @@ is
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
-     Pre => Length (Long) > 0 or else Short /= No_Short,
+     Pre  => Length (Long) > 0 or else Short /= No_Short,
      Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
 
    ---------------------------------------------------------------------------

@@ -84,17 +84,13 @@ procedure Advanced_Parsing is
 
    Build_Cmd : Aclida.CLI.Command.Command :=
      Aclida.CLI.Command.Make_Direct_Command
-       (To_String_Type ("build"),
-        To_String_Type ("Build the application artifact"));
+       (To_String_Type ("build"), To_String_Type ("Build the application artifact"));
 
    Push_Cmd : Aclida.CLI.Command.Command :=
-     Aclida.CLI.Command.Make_Direct_Command
-       (To_String_Type ("push"), To_String_Type ("Push artifact to registry"));
+     Aclida.CLI.Command.Make_Direct_Command (To_String_Type ("push"), To_String_Type ("Push artifact to registry"));
 
    Run_Cmd : Aclida.CLI.Command.Command :=
-     Aclida.CLI.Command.Make_Direct_Command
-       (To_String_Type ("run"),
-        To_String_Type ("Run the application locally"));
+     Aclida.CLI.Command.Make_Direct_Command (To_String_Type ("run"), To_String_Type ("Run the application locally"));
 
    --  Subcommand IDs (assigned during Add_Subcommand)
    Push_Id : Aclida.CLI.Command.Command_Id;
@@ -182,9 +178,7 @@ begin
      (App,
       Push_Id,
       Args.New_Flag
-        (Long_Name   => To_String_Type ("force"),
-         Short_Name  => 'f',
-         Description => To_String_Type ("Force overwrite")));
+        (Long_Name => To_String_Type ("force"), Short_Name => 'f', Description => To_String_Type ("Force overwrite")));
 
    Root.Add_Option (App, Run_Id, Port_Option);
 
@@ -192,7 +186,6 @@ begin
    --  6. Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Advanced_Parsing;

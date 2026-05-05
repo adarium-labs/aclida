@@ -241,7 +241,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    begin
       Assert (Result.Tree.Argument_Count = 6, "Should have 6 positional arguments");
       Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
-      --  The flag just indicates presence, multiple ++ are recorded as nodes
+   --  The flag just indicates presence, multiple ++ are recorded as nodes
    end Test_Multiple_Variadic_Separators;
 
    procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test) is

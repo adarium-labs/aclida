@@ -182,12 +182,10 @@ package Aclida.CLI.Arguments is
    --  @param Hint The value hint kind
    --  @relation(FUNC-SHELL-007)
    procedure Set_Value_Hint
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Hint              : Aclida.CLI.Completion.Value_Hint_Kind);
+     (Argument_Instance : in out Abstract_Argument'Class; Hint : Aclida.CLI.Completion.Value_Hint_Kind);
 
    --  Returns the value hint for this argument
-   function Get_Value_Hint
-     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind;
+   function Get_Value_Hint (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Value_Hint_Kind;
 
    --  Sets a custom completion provider callback.
    --  The provider is called during TAB-completion to generate candidates
@@ -197,8 +195,7 @@ package Aclida.CLI.Arguments is
    --  @param Provider The completion callback (null to clear)
    --  @relation(FUNC-SHELL-006)
    procedure Set_Completion_Provider
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Provider          : Aclida.CLI.Completion.Completion_Provider_Access);
+     (Argument_Instance : in out Abstract_Argument'Class; Provider : Aclida.CLI.Completion.Completion_Provider_Access);
 
    --  Returns the custom completion provider (null if none)
    function Get_Completion_Provider
@@ -219,9 +216,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to configure.
    --  @param Name              Explicit environment variable name.
    --  @relation(FUNC-SHELL-002-B)
-   procedure Set_Env_Name
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Name              : String_Type);
+   procedure Set_Env_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type);
 
    --  Return the environment variable name stored on this argument.
    --
@@ -232,8 +227,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to query.
    --  @return The stored env name, or Empty_String if none.
    --  @relation(FUNC-SHELL-002-B)
-   function Get_Env_Name
-     (Argument_Instance : access Abstract_Argument) return String_Type;
+   function Get_Env_Name (Argument_Instance : access Abstract_Argument) return String_Type;
 
    --  Return True if the env name was set explicitly via Set_Env_Name.
    --
@@ -244,8 +238,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to query.
    --  @return True if Env_Name was set by the application.
    --  @relation(FUNC-SHELL-002-B)
-   function Is_Env_Explicit
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Env_Explicit (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Mark the argument's value as sensitive.
    --
@@ -259,17 +252,14 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to configure.
    --  @param Sensitive         True to enable redaction.
    --  @relation(FUNC-SHELL-002-G)
-   procedure Set_Sensitive
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Sensitive         : Boolean);
+   procedure Set_Sensitive (Argument_Instance : in out Abstract_Argument'Class; Sensitive : Boolean);
 
    --  Return True if this argument's value must be redacted.
    --
    --  @param Argument_Instance The argument to query.
    --  @return True if value redaction is required.
    --  @relation(FUNC-SHELL-002-G)
-   function Is_Sensitive
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Is_Sensitive (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Set whether an empty environment variable is accepted as a value.
    --
@@ -281,17 +271,14 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to configure.
    --  @param Allow              True to accept an empty env var.
    --  @relation(FUNC-SHELL-002-F)
-   procedure Set_Allow_Empty_Env
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Allow             : Boolean);
+   procedure Set_Allow_Empty_Env (Argument_Instance : in out Abstract_Argument'Class; Allow : Boolean);
 
    --  Return True if an empty environment variable value is accepted.
    --
    --  @param Argument_Instance The argument to query.
    --  @return True if empty env var is treated as a valid value.
    --  @relation(FUNC-SHELL-002-F)
-   function Has_Allow_Empty_Env
-     (Argument_Instance : access Abstract_Argument) return Boolean;
+   function Has_Allow_Empty_Env (Argument_Instance : access Abstract_Argument) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Value Source Tracking (FUNC-SHELL-002-C) @relation(FUNC-SHELL-002-C)
@@ -306,8 +293,7 @@ package Aclida.CLI.Arguments is
    --  @param Source            The resolved value source.
    --  @relation(FUNC-SHELL-002-C)
    procedure Set_Value_Source
-     (Argument_Instance : in out Abstract_Argument'Class;
-      Source            : Aclida.CLI.Value_Source.Value_Source);
+     (Argument_Instance : in out Abstract_Argument'Class; Source : Aclida.CLI.Value_Source.Value_Source);
 
    --  Return the source from which this argument's value was resolved.
    --
@@ -316,8 +302,7 @@ package Aclida.CLI.Arguments is
    --  @param Argument_Instance The argument to query.
    --  @return The current value source.
    --  @relation(FUNC-SHELL-002-C)
-   function Get_Value_Source
-     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source;
+   function Get_Value_Source (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source;
 
    ---------------------------------------------------------------------------
    --  Inheritance Control (Option and Flag only)

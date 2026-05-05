@@ -54,20 +54,20 @@ is
       end if;
 
       case Left.Kind is
-         when Node_Option =>
+         when Node_Option                                     =>
             return
               Left.Option_Data.Name = Right.Option_Data.Name
               and then Left.Option_Data.Value = Right.Option_Data.Value
               and then Left.Option_Data.Is_Long = Right.Option_Data.Is_Long
               and then Left.Option_Data.Has_Value = Right.Option_Data.Has_Value;
 
-         when Node_Flag =>
+         when Node_Flag                                       =>
             return
               Left.Flag_Data.Name = Right.Flag_Data.Name
               and then Left.Flag_Data.Is_Long = Right.Flag_Data.Is_Long
               and then Left.Flag_Data.Present = Right.Flag_Data.Present;
 
-         when Node_Argument =>
+         when Node_Argument                                   =>
             return Left.Arg_Data.Position = Right.Arg_Data.Position and then Left.Arg_Data.Value = Right.Arg_Data.Value;
 
          when Node_Stdio | Node_Delimiter | Node_Variadic_Sep =>

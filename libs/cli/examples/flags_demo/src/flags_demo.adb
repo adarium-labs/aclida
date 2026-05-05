@@ -71,9 +71,7 @@ procedure Flags_Demo is
    --  Negatable flag: --debug or --no-debug
    Debug_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Long_Name   => To_String_Type ("debug"),
-        Short_Name  => 'd',
-        Description => To_String_Type ("Enable debug mode"));
+       (Long_Name => To_String_Type ("debug"), Short_Name => 'd', Description => To_String_Type ("Enable debug mode"));
 
    --  Non-negatable flag: only --force (not --no-force)
    Force_Flag : constant Args.Flag_Access :=
@@ -96,9 +94,7 @@ procedure Flags_Demo is
    --  Looked up by single character: Get_Flag(Context, "S")
    Short_Only_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Short_Name  => 'S',
-        Description => To_String_Type ("Enable special mode (short-only)"),
-        No_Negation => True);
+       (Short_Name => 'S', Description => To_String_Type ("Enable special mode (short-only)"), No_Negation => True);
 
    Exit_Status : Root.Exit_Code;
 
@@ -122,7 +118,6 @@ begin
    --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Flags_Demo;

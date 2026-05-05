@@ -49,21 +49,14 @@ procedure Subcommands_App is
    --  Create root command with automatic --help and --version
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
-       (Name        => To_String_Type ("subcommands_app"),
-        Description => To_String_Type ("A configuration management tool"));
+       (Name => To_String_Type ("subcommands_app"), Description => To_String_Type ("A configuration management tool"));
 
    --  Command definitions with handlers attached directly
-   Get_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
+   Get_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
 
-   Set_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
+   Set_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
 
-   List_Cmd : Cmd.Command :=
-     Cmd.Make_Command
-       (To_String_Type ("list"), To_String_Type ("List configuration values"));
+   List_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("list"), To_String_Type ("List configuration values"));
 
    Exit_Status : Root.Exit_Code;
 
@@ -72,10 +65,7 @@ begin
    --  Add Command-Specific Options
    ---------------------------------------------------------------------------
    --  Add --all flag to list command
-   Cmd.Add_Option
-     (List_Cmd,
-      Par.Def_Flag
-        ('a', To_String_Type ("all"), To_String_Type ("Show all values")));
+   Cmd.Add_Option (List_Cmd, Par.Def_Flag ('a', To_String_Type ("all"), To_String_Type ("Show all values")));
 
    ---------------------------------------------------------------------------
    --  Set Application Metadata
@@ -104,7 +94,6 @@ begin
    --    5. Return exit code
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Subcommands_App;

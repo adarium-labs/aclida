@@ -86,25 +86,25 @@ package body Aclida.CLI.Arity is
    function Satisfies_Arity (Spec : Arity; Value_Count : Natural) return Boolean is
    begin
       case Spec.Kind is
-         when Exactly_N =>
+         when Exactly_N    =>
             return Value_Count = Spec.Exact_Count;
 
-         when At_Least_N =>
+         when At_Least_N   =>
             return Value_Count >= Spec.Min_Count;
 
-         when At_Most_N =>
+         when At_Most_N    =>
             return Value_Count <= Spec.Max_Count;
 
-         when Range_N_M =>
+         when Range_N_M    =>
             return Value_Count >= Spec.Range_Min and then Value_Count <= Spec.Range_Max;
 
-         when Zero_Or_One =>
+         when Zero_Or_One  =>
             return Value_Count <= 1;
 
          when Zero_Or_More =>
             return True;
 
-         when One_Or_More =>
+         when One_Or_More  =>
             return Value_Count >= 1;
       end case;
    end Satisfies_Arity;
@@ -117,7 +117,7 @@ package body Aclida.CLI.Arity is
 
       --  Generate appropriate error message
       case Spec.Kind is
-         when Exactly_N =>
+         when Exactly_N    =>
             if Spec.Exact_Count = 1 then
                return Make_Error ("expected exactly 1 value, got " & Natural_Image (Value_Count));
             else
@@ -129,7 +129,7 @@ package body Aclida.CLI.Arity is
                     & Natural_Image (Value_Count));
             end if;
 
-         when At_Least_N =>
+         when At_Least_N   =>
             if Spec.Min_Count = 1 then
                return Make_Error ("requires at least 1 value");
             else
@@ -141,7 +141,7 @@ package body Aclida.CLI.Arity is
                     & Natural_Image (Value_Count));
             end if;
 
-         when At_Most_N =>
+         when At_Most_N    =>
             if Spec.Max_Count = 0 then
                return Make_Error ("accepts no values, got " & Natural_Image (Value_Count));
             elsif Spec.Max_Count = 1 then
@@ -155,7 +155,7 @@ package body Aclida.CLI.Arity is
                     & Natural_Image (Value_Count));
             end if;
 
-         when Range_N_M =>
+         when Range_N_M    =>
             return
               Make_Error
                 ("expected "
@@ -165,13 +165,13 @@ package body Aclida.CLI.Arity is
                  & " values, got "
                  & Natural_Image (Value_Count));
 
-         when Zero_Or_One =>
+         when Zero_Or_One  =>
             return Make_Error ("accepts at most 1 value, got " & Natural_Image (Value_Count));
 
          when Zero_Or_More =>
             return Valid_Arity;
 
-         when One_Or_More =>
+         when One_Or_More  =>
             return Make_Error ("requires at least 1 value");
       end case;
    end Validate_Arity;
@@ -179,25 +179,25 @@ package body Aclida.CLI.Arity is
    function Minimum_Required (Spec : Arity) return Natural is
    begin
       case Spec.Kind is
-         when Exactly_N =>
+         when Exactly_N    =>
             return Spec.Exact_Count;
 
-         when At_Least_N =>
+         when At_Least_N   =>
             return Spec.Min_Count;
 
-         when At_Most_N =>
+         when At_Most_N    =>
             return 0;
 
-         when Range_N_M =>
+         when Range_N_M    =>
             return Spec.Range_Min;
 
-         when Zero_Or_One =>
+         when Zero_Or_One  =>
             return 0;
 
          when Zero_Or_More =>
             return 0;
 
-         when One_Or_More =>
+         when One_Or_More  =>
             return 1;
       end case;
    end Minimum_Required;
@@ -205,25 +205,25 @@ package body Aclida.CLI.Arity is
    function Maximum_Allowed (Spec : Arity) return Natural is
    begin
       case Spec.Kind is
-         when Exactly_N =>
+         when Exactly_N    =>
             return Spec.Exact_Count;
 
-         when At_Least_N =>
+         when At_Least_N   =>
             return Natural'Last;
 
-         when At_Most_N =>
+         when At_Most_N    =>
             return Spec.Max_Count;
 
-         when Range_N_M =>
+         when Range_N_M    =>
             return Spec.Range_Max;
 
-         when Zero_Or_One =>
+         when Zero_Or_One  =>
             return 1;
 
          when Zero_Or_More =>
             return Natural'Last;
 
-         when One_Or_More =>
+         when One_Or_More  =>
             return Natural'Last;
       end case;
    end Maximum_Allowed;
@@ -231,21 +231,21 @@ package body Aclida.CLI.Arity is
    function Describe_Arity (Spec : Arity) return String is
    begin
       case Spec.Kind is
-         when Exactly_N =>
+         when Exactly_N    =>
             if Spec.Exact_Count = 1 then
                return "exactly 1";
             else
                return "exactly " & Natural_Image (Spec.Exact_Count);
             end if;
 
-         when At_Least_N =>
+         when At_Least_N   =>
             if Spec.Min_Count = 1 then
                return "at least 1";
             else
                return "at least " & Natural_Image (Spec.Min_Count);
             end if;
 
-         when At_Most_N =>
+         when At_Most_N    =>
             if Spec.Max_Count = 0 then
                return "none";
             elsif Spec.Max_Count = 1 then
@@ -254,16 +254,16 @@ package body Aclida.CLI.Arity is
                return "at most " & Natural_Image (Spec.Max_Count);
             end if;
 
-         when Range_N_M =>
+         when Range_N_M    =>
             return Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max);
 
-         when Zero_Or_One =>
+         when Zero_Or_One  =>
             return "0 or 1";
 
          when Zero_Or_More =>
             return "any number";
 
-         when One_Or_More =>
+         when One_Or_More  =>
             return "1 or more";
       end case;
    end Describe_Arity;
@@ -305,19 +305,19 @@ package body Aclida.CLI.Arity is
          when No_Delimiter =>
             return Character_Type'Val (0);
 
-         when Comma =>
+         when Comma        =>
             return ',';
 
-         when Colon =>
+         when Colon        =>
             return ':';
 
-         when Semicolon =>
+         when Semicolon    =>
             return ';';
 
-         when Pipe =>
+         when Pipe         =>
             return '|';
 
-         when Custom =>
+         when Custom       =>
             return Spec.Char;
       end case;
    end Get_Delimiter_Char;

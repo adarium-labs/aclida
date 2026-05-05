@@ -22,10 +22,7 @@ package body Aclida.CLI.Environment is
    --  Derive_Env_Name
    ---------------------------------------------------------------------------
 
-   function Derive_Env_Name
-     (Long_Name : String_Type;
-      Prefix    : String_Type) return String_Type
-   is
+   function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type is
       use Ada.Characters.Handling;
       Raw_Name : constant String := To_Latin_1 (Long_Name);
       Result   : String (Raw_Name'Range);
@@ -79,8 +76,7 @@ package body Aclida.CLI.Environment is
    ---------------------------------------------------------------------------
 
    function Decode_Multi_Value
-     (Raw       : String_Type;
-      Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+     (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
    is
       use Aclida.CLI.Arguments.String_Type_Vectors;
       Raw_Str : constant String := To_Latin_1 (Raw);
@@ -103,11 +99,8 @@ package body Aclida.CLI.Environment is
    ---------------------------------------------------------------------------
 
    function Resolve_Effective_Name
-     (Long_Name       : String_Type;
-      Prefix          : String_Type;
-      Env_Name        : String_Type;
-      Env_Is_Explicit : Boolean) return String_Type
-   is
+     (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
+      return String_Type is
    begin
       if Env_Is_Explicit then
          return Env_Name;

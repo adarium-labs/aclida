@@ -29,7 +29,6 @@ package Advanced_Parsing_Types is
    type Port_Range is range 1 .. 65_535;
 
    --  Typed integer package for port options with automatic range validation
-   package Port_Options is new
-     Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
+   package Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
 
 end Advanced_Parsing_Types;

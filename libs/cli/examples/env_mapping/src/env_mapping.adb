@@ -71,8 +71,7 @@ procedure Env_Mapping is
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("env_mapping"),
-        Description => To_String_Type
-          ("Demo: environment variable mapping (FUNC-SHELL-002)"),
+        Description => To_String_Type ("Demo: environment variable mapping (FUNC-SHELL-002)"),
         Handler     => Env_Mapping_Handler.Handle_Env_Mapping'Access);
 
    ---------------------------------------------------------------------------
@@ -84,9 +83,7 @@ procedure Env_Mapping is
      Args.New_Option
        (Long_Name   => To_String_Type ("token"),
         Short_Name  => 't',
-        Description =>
-          To_String_Type
-            ("API token used for authentication."));
+        Description => To_String_Type ("API token used for authentication."));
 
    ---------------------------------------------------------------------------
    --  Option: --output-dir  (auto-derived env name via prefix)
@@ -97,9 +94,7 @@ procedure Env_Mapping is
      Args.New_Option
        (Long_Name   => To_String_Type ("output-dir"),
         Short_Name  => 'o',
-        Description =>
-          To_String_Type
-            ("Output directory for build artifacts."));
+        Description => To_String_Type ("Output directory for build artifacts."));
 
    ---------------------------------------------------------------------------
    --  Option: --log-level  (allow empty env var)
@@ -108,10 +103,7 @@ procedure Env_Mapping is
 
    Log_Level_Option : constant Args.Argument_Access :=
      Args.New_Option
-       (Long_Name   => To_String_Type ("log-level"),
-        Description =>
-          To_String_Type
-            ("Log verbosity level."));
+       (Long_Name => To_String_Type ("log-level"), Description => To_String_Type ("Log verbosity level."));
 
    ---------------------------------------------------------------------------
    --  Option: --search-path  (multi-value via delimiter ':')
@@ -121,9 +113,7 @@ procedure Env_Mapping is
    Search_Path_Option : constant Args.Argument_Access :=
      Args.New_Option
        (Long_Name   => To_String_Type ("search-path"),
-        Description =>
-          To_String_Type
-            ("Colon-delimited search directories."),
+        Description => To_String_Type ("Colon-delimited search directories."),
         Arity_In    => Args.Optional_Single_Arity);
 
    Exit_Status : Root.Exit_Code;
@@ -156,7 +146,7 @@ begin
    --  @relation(FUNC-SHELL-002-A) @relation(FUNC-SHELL-002-G)
    ---------------------------------------------------------------------------
 
-   Args.Set_Env_Name  (Token_Option.all, To_String_Type ("APP_TOKEN"));
+   Args.Set_Env_Name (Token_Option.all, To_String_Type ("APP_TOKEN"));
    Args.Set_Sensitive (Token_Option.all, True);
 
    ---------------------------------------------------------------------------
@@ -183,7 +173,6 @@ begin
    ---------------------------------------------------------------------------
 
    Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status
-     (Ada.Command_Line.Exit_Status (Exit_Status));
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 
 end Env_Mapping;
