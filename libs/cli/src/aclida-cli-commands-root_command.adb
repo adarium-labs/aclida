@@ -27,6 +27,7 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Environment;
 with Aclida.CLI.Help;
 with Ada.Environment_Variables;
 with Aclida.CLI.Completion.Engine;
@@ -46,6 +47,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
    package Ctx renames Aclida.CLI.Context;
+   package Env renames Aclida.CLI.Environment;
    package Opt renames Aclida.CLI.Command.Options;
 
    use type AST.AST_Node_Kind;
@@ -1180,6 +1182,148 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Options section with category grouping
       declare
+         function Effective_Env_Name (Arg : Args.Argument_Access) return String is
+         begin
+            return To_Latin_1
+              (Env.Resolve_Effective_Name
+                 (Long_Name       => Args.Get_Long_Name (Arg),
+                  Prefix          => Root_Cmd.Env_Prefix,
+                  Env_Name        => Args.Get_Env_Name (Arg),
+                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
+         end Effective_Env_Name;
+
+         function Env_Modifier_Text (Arg : Args.Argument_Access) return String is
+            Modifier_Text : Unbounded_String := Null_Unbounded_String;
+            Has_Modifier  : Boolean := False;
+
+            procedure Append_Modifier (Item : String) is
+            begin
+               if Has_Modifier then
+                  Append (Modifier_Text, ", ");
+               end if;
+               Append (Modifier_Text, Item);
+               Has_Modifier := True;
+            end Append_Modifier;
+         begin
+            if Args.Is_Sensitive (Arg) then
+               Append_Modifier ("sensitive");
+            end if;
+
+            if Args.Has_Allow_Empty_Env (Arg) then
+               Append_Modifier ("empty value accepted");
+            end if;
+
+            return To_String (Modifier_Text);
+         end Env_Modifier_Text;
+
+         procedure Append_Env_Annotation (Arg : Args.Argument_Access) is
+            Env_Name  : constant String := Effective_Env_Name (Arg);
+            Modifiers : constant String := Env_Modifier_Text (Arg);
+         begin
+            if Env_Name'Length > 0 then
+               Append (Result, " [env: ");
+               Append (Result, Env_Name);
+               if Modifiers'Length > 0 then
+                  Append (Result, ", ");
+                  Append (Result, Modifiers);
+               end if;
+               Append (Result, "]");
+            end if;
+         end Append_Env_Annotation;
+
+         --  @relation(FUNC-SHELL-002-E)
+         procedure Append_Environment_Variables_Section is
+            Max_Env_Width : Natural := 0;
+            Max_Arg_Width : Natural := 0;
+            Has_Entries   : Boolean := False;
+
+            function Env_Target (Arg : Args.Argument_Access) return String is
+               Long_Name  : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
+               Short_Name : constant Character := Args.Get_Short_Name (Arg);
+            begin
+               if Long_Name'Length > 0 then
+                  return "--" & Long_Name;
+               elsif Short_Name /= Character'Val (0) then
+                  return "-" & String'(1 => Short_Name);
+               else
+                  return "";
+               end if;
+            end Env_Target;
+         begin
+            if not Is_Root or else not Root_Cmd.Env_Section_In_Help then
+               return;
+            end if;
+
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
+               declare
+                  Arg_Entry : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
+                  Env_Name : constant String :=
+                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
+                     then Effective_Env_Name (Arg_Entry.Arg)
+                     else "");
+                  Target   : constant String :=
+                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
+                     then Env_Target (Arg_Entry.Arg)
+                     else "");
+               begin
+                  if Env_Name'Length > 0 and then Target'Length > 0 then
+                     Has_Entries := True;
+                     if Env_Name'Length > Max_Env_Width then
+                        Max_Env_Width := Env_Name'Length;
+                     end if;
+                     if Target'Length > Max_Arg_Width then
+                        Max_Arg_Width := Target'Length;
+                     end if;
+                  end if;
+               end;
+            end loop;
+
+            if not Has_Entries then
+               return;
+            end if;
+
+            Append (Result, LF);
+            Append (Result, "Environment variables:");
+            Append (Result, LF);
+
+            for I in 1 .. Root_Cmd.Custom_Args.Count loop
+               declare
+                  Arg_Entry  : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
+                  Env_Name  : constant String :=
+                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
+                     then Effective_Env_Name (Arg_Entry.Arg)
+                     else "");
+                  Target    : constant String :=
+                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
+                     then Env_Target (Arg_Entry.Arg)
+                     else "");
+                  Modifiers : constant String :=
+                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
+                     then Env_Modifier_Text (Arg_Entry.Arg)
+                     else "");
+               begin
+                  if Env_Name'Length > 0 and then Target'Length > 0 then
+                     Append (Result, "  ");
+                     Append (Result, Env_Name);
+                     if Env_Name'Length < Max_Env_Width then
+                        Append (Result, String'(1 .. Max_Env_Width - Env_Name'Length => ' '));
+                     end if;
+                     Append (Result, "  ");
+                     Append (Result, Target);
+                     if Target'Length < Max_Arg_Width then
+                        Append (Result, String'(1 .. Max_Arg_Width - Target'Length => ' '));
+                     end if;
+                     if Modifiers'Length > 0 then
+                        Append (Result, "  (");
+                        Append (Result, Modifiers);
+                        Append (Result, ")");
+                     end if;
+                     Append (Result, LF);
+                  end if;
+               end;
+            end loop;
+         end Append_Environment_Variables_Section;
+
          --  Helper procedure to append a single option/flag entry
          procedure Append_Option_Entry (Arg : Args.Argument_Access) is
             Long_Name      : constant String := To_Latin_1 (Args.Get_Name (Arg));
@@ -1259,6 +1403,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   Append (Result, Default_Val);
                   Append (Result, "]");
                end if;
+
+               --  Add env annotation for env-backed options/flags.
+               --  Sensitive options expose only the env name, never the value.
+               --  @relation(FUNC-SHELL-002-E)
+               Append_Env_Annotation (Arg);
+
                Append (Result, LF);
 
                --  Add allowed values on separate line (for options only)
@@ -1530,6 +1680,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Include_Built_In_Version => False);
             end if;
          end if;
+         Append_Environment_Variables_Section;
       end;
 
       --  Subcommands section with category grouping
@@ -2398,10 +2549,10 @@ package body Aclida.CLI.Commands.Root_Command is
         Cmd.Make_Direct_Command
           (To_String_Type ("completion"),
            To_String_Type ("Generate shell completion scripts"));
-       Complete_Cmd   : Cmd.Command :=
-         Cmd.Make_Direct_Command
-           (To_String_Type ("__complete"),
-            To_String_Type ("Internal: handle TAB completion"));
+      Complete_Cmd   : Cmd.Command :=
+        Cmd.Make_Direct_Command
+          (To_String_Type ("__complete"),
+           To_String_Type ("Internal: handle TAB completion"));
       Child_Id : Cmd.Command_Id;
    begin
       --  Set long description for the completion command
@@ -2566,5 +2717,32 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Never crash during TAB completion — output nothing on failure
          null;
    end Handle_Complete;
+
+   ---------------------------------------------------------------------------
+   --  Environment Variable Prefix — Stub bodies (FUNC-SHELL-002-B)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type) is
+   begin
+      Root.Env_Prefix := Prefix;
+   end Set_Env_Prefix;
+
+   function Get_Env_Prefix (Root : Root_Command_Access) return String_Type is
+   begin
+      return Root.Env_Prefix;
+   end Get_Env_Prefix;
+
+   procedure Set_Env_Section_In_Help
+     (Root    : Root_Command_Access;
+      Enabled : Boolean := True)
+   is
+   begin
+      Root.Env_Section_In_Help := Enabled;
+   end Set_Env_Section_In_Help;
+
+   function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Env_Section_In_Help;
+   end Get_Env_Section_In_Help;
 
 end Aclida.CLI.Commands.Root_Command;

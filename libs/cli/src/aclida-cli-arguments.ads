@@ -21,6 +21,14 @@
 --  All argument types can be stored polymorphically via Argument_Access,
 --  enabling uniform handling in command definitions and help generation.
 --
+--  **Environment Variable Binding (FUNC-SHELL-002)**:
+--    Each argument optionally maps to an environment variable.  Four new
+--    fields on Abstract_Argument control this mapping:
+--      Env_Name        — explicit or derived environment variable name
+--      Env_Is_Explicit — discriminator; True when set via Set_Env_Name
+--      Sensitive       — if True, the value is redacted in errors/logs/help
+--      Allow_Empty_Env — if True, an empty env var is accepted as a value
+--
 --  Requirements Coverage:
 --    - FUNC-PARSE-002: Positional arguments (required/optional, type validation, defaults) @relation(FUNC-PARSE-002)
 --    - FUNC-PARSE-004: Option handling (short/long forms, defaults) @relation(FUNC-PARSE-004)
@@ -29,6 +37,10 @@
 --    - FUNC-VAL-007: Default values for options and arguments @relation(FUNC-VAL-007)
 --    - FUNC-HELP-008: Deprecation markers (Is_Deprecated field) @relation(FUNC-HELP-008)
 --    - FUNC-HELP-009: Option categories (Category field) @relation(FUNC-HELP-009)
+--    - FUNC-SHELL-002: Environment variable backing (umbrella) @relation(FUNC-SHELL-002)
+--    - FUNC-SHELL-002-B: Env_Is_Explicit discriminator for name derivation @relation(FUNC-SHELL-002-B)
+--    - FUNC-SHELL-002-F: Allow_Empty_Env opt-in for empty-string acceptance @relation(FUNC-SHELL-002-F)
+--    - FUNC-SHELL-002-G: Sensitive flag for value redaction @relation(FUNC-SHELL-002-G)
 --
 --  Architecture:
 --    - ADR-0011: Polymorphic Argument Type Hierarchy
@@ -40,6 +52,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Value_Source;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Arguments is
@@ -190,6 +203,121 @@ package Aclida.CLI.Arguments is
    --  Returns the custom completion provider (null if none)
    function Get_Completion_Provider
      (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Completion.Completion_Provider_Access;
+
+   ---------------------------------------------------------------------------
+   --  Environment Variable Binding (FUNC-SHELL-002) @relation(FUNC-SHELL-002)
+   ---------------------------------------------------------------------------
+
+   --  Set an explicit environment variable name for this argument.
+   --
+   --  When called, Env_Is_Explicit is set to True so that automatic prefix
+   --  derivation is NOT applied during parsing (FUNC-SHELL-002-B).
+   --  Name should satisfy POSIX env-name constraints (uppercase ASCII letters,
+   --  digits, and '_', not starting with a digit); validation is the
+   --  caller's responsibility.
+   --
+   --  @param Argument_Instance The argument to configure.
+   --  @param Name              Explicit environment variable name.
+   --  @relation(FUNC-SHELL-002-B)
+   procedure Set_Env_Name
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Name              : String_Type);
+
+   --  Return the environment variable name stored on this argument.
+   --
+   --  Returns Empty_String if no name has been set (neither explicit nor
+   --  derived).  Use Aclida.CLI.Environment.Resolve_Effective_Name to
+   --  obtain the name that should actually be consulted at parse time.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return The stored env name, or Empty_String if none.
+   --  @relation(FUNC-SHELL-002-B)
+   function Get_Env_Name
+     (Argument_Instance : access Abstract_Argument) return String_Type;
+
+   --  Return True if the env name was set explicitly via Set_Env_Name.
+   --
+   --  When False, the framework may derive a name from the argument's long
+   --  name and the application prefix.  When True, the explicit name takes
+   --  precedence and derivation is skipped.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return True if Env_Name was set by the application.
+   --  @relation(FUNC-SHELL-002-B)
+   function Is_Env_Explicit
+     (Argument_Instance : access Abstract_Argument) return Boolean;
+
+   --  Mark the argument's value as sensitive.
+   --
+   --  When True, the framework redacts the argument's value in:
+   --    - Error and diagnostic messages (FUNC-SHELL-002-G)
+   --    - Log entries covering argument assignment
+   --    - Completion script output
+   --  Help output still shows the environment variable NAME but never the
+   --  runtime value.
+   --
+   --  @param Argument_Instance The argument to configure.
+   --  @param Sensitive         True to enable redaction.
+   --  @relation(FUNC-SHELL-002-G)
+   procedure Set_Sensitive
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Sensitive         : Boolean);
+
+   --  Return True if this argument's value must be redacted.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return True if value redaction is required.
+   --  @relation(FUNC-SHELL-002-G)
+   function Is_Sensitive
+     (Argument_Instance : access Abstract_Argument) return Boolean;
+
+   --  Set whether an empty environment variable is accepted as a value.
+   --
+   --  By default (False), an empty env var is treated as unset.  When True,
+   --  an empty string is accepted as a valid argument value (FUNC-SHELL-002-F).
+   --  This check is evaluated during parse-time binding, before required-
+   --  option satisfaction is tested.
+   --
+   --  @param Argument_Instance The argument to configure.
+   --  @param Allow              True to accept an empty env var.
+   --  @relation(FUNC-SHELL-002-F)
+   procedure Set_Allow_Empty_Env
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Allow             : Boolean);
+
+   --  Return True if an empty environment variable value is accepted.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return True if empty env var is treated as a valid value.
+   --  @relation(FUNC-SHELL-002-F)
+   function Has_Allow_Empty_Env
+     (Argument_Instance : access Abstract_Argument) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Value Source Tracking (FUNC-SHELL-002-C) @relation(FUNC-SHELL-002-C)
+   ---------------------------------------------------------------------------
+
+   --  Record the source from which this argument's current value was obtained.
+   --
+   --  Called by the parser's binding phase after a value is resolved.
+   --  Clients should treat Value_Source = Unset as "not yet bound".
+   --
+   --  @param Argument_Instance The argument to update.
+   --  @param Source            The resolved value source.
+   --  @relation(FUNC-SHELL-002-C)
+   procedure Set_Value_Source
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Source            : Aclida.CLI.Value_Source.Value_Source);
+
+   --  Return the source from which this argument's value was resolved.
+   --
+   --  Returns Value_Source.Unset when no value has been bound yet.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return The current value source.
+   --  @relation(FUNC-SHELL-002-C)
+   function Get_Value_Source
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source;
 
    ---------------------------------------------------------------------------
    --  Inheritance Control (Option and Flag only)
@@ -427,6 +555,30 @@ private
 
       --  Custom completion provider callback (FUNC-SHELL-006) @relation(FUNC-SHELL-006)
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+
+      --  ---------------------------------------------------------------------------
+      --  Environment variable binding fields (FUNC-SHELL-002) @relation(FUNC-SHELL-002)
+      --  ---------------------------------------------------------------------------
+
+      --  Explicit or derived environment variable name.
+      --  Empty_String means "no mapping set yet".
+      Env_Name : String_Type := Empty_String;  --  @relation(FUNC-SHELL-002-B)
+
+      --  True when Env_Name was supplied via Set_Env_Name; False when it
+      --  should be derived from the long name + prefix at parse time.
+      Env_Is_Explicit : Boolean := False;  --  @relation(FUNC-SHELL-002-B)
+
+      --  When True, the value is redacted in errors, logs, and completion.
+      Sensitive : Boolean := False;  --  @relation(FUNC-SHELL-002-G)
+
+      --  When True, an empty environment variable is treated as a valid
+      --  value rather than being considered unset.
+      Allow_Empty_Env : Boolean := False;  --  @relation(FUNC-SHELL-002-F)
+
+      --  Tracks which source ultimately provided the value for this argument.
+      --  Initialised to Unset; updated by the parser's binding phase.
+      Arg_Value_Source : Aclida.CLI.Value_Source.Value_Source :=
+        Aclida.CLI.Value_Source.Unset;  --  @relation(FUNC-SHELL-002-C)
    end record;
 
    ---------------------------------------------------------------------------

@@ -91,7 +91,7 @@ extract_relations() {
          continue
       fi
       local matches
-      matches=$(grep -oE '@relation\([A-Z]+-[A-Z]*-?[0-9]+\)' "$file" 2>/dev/null || true)
+      matches=$(grep -oE '@relation\([A-Z]+-[A-Z]*-?[0-9]+(-[A-Z]+)?\)' "$file" 2>/dev/null || true)
       [[ -z "$matches" ]] && continue
       local bname
       bname=$(basename "$file")
@@ -125,7 +125,7 @@ extract_test_relations() {
    for ext in ads adb; do
       find "$PROJECT_ROOT/libs" -path '*/tests/src/*' -name "*.$ext" -print0 2>/dev/null | while IFS= read -r -d '' file; do
          local matches
-         matches=$(grep -oE '@relation\([A-Z]+-[A-Z]*-?[0-9]+\)' "$file" 2>/dev/null || true)
+         matches=$(grep -oE '@relation\([A-Z]+-[A-Z]*-?[0-9]+(-[A-Z]+)?\)' "$file" 2>/dev/null || true)
          [[ -z "$matches" ]] && continue
          local bname
          bname=$(basename "$file")

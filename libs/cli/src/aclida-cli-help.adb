@@ -29,6 +29,53 @@ is
 
    LF : constant Character := Ada.Characters.Latin_1.LF;
 
+   function Get_Env_Modifier_Text
+     (Arg      : Args.Argument_Access;
+      Env_Name : String_Type) return String
+   is
+      Result    : UB.Unbounded_String := UB.Null_Unbounded_String;
+      Has_Entry : Boolean := False;
+
+      procedure Append_Modifier (Item : String) is
+      begin
+         if Has_Entry then
+            UB.Append (Result, ", ");
+         end if;
+         UB.Append (Result, Item);
+         Has_Entry := True;
+      end Append_Modifier;
+   begin
+      if Args.Is_Sensitive (Arg) then
+         Append_Modifier ("sensitive");
+      end if;
+
+      if Args.Has_Allow_Empty_Env (Arg) then
+         Append_Modifier ("empty value accepted");
+      end if;
+
+      return UB.To_String (Result);
+   end Get_Env_Modifier_Text;
+
+   --  @relation(FUNC-SHELL-002-E)
+   procedure Append_Env_Annotation
+     (Result : in out UB.Unbounded_String;
+      Arg    : Args.Argument_Access)
+   is
+      Env_Name  : constant String_Type := Args.Get_Env_Name (Arg);
+      Env_N     : constant String := To_Latin_1 (Env_Name);
+      Modifiers : constant String := Get_Env_Modifier_Text (Arg, Env_Name);
+   begin
+      if Env_N'Length > 0 then
+         UB.Append (Result, " [env: ");
+         UB.Append (Result, Env_N);
+         if Modifiers'Length > 0 then
+            UB.Append (Result, ", ");
+            UB.Append (Result, Modifiers);
+         end if;
+         UB.Append (Result, "]");
+      end if;
+   end Append_Env_Annotation;
+
    ---------------------------------------------------------------------------
    --  Example Entry Creation
    ---------------------------------------------------------------------------
@@ -448,25 +495,31 @@ is
          UB.Append (Result, Arity_Desc);
       end if;
 
-      --  Add default value (unless hidden for flags)
-      if Default_Val'Length > 0 and then not Hide_Default then
-         UB.Append (Result, " [default: ");
-         UB.Append (Result, Default_Val);
-         UB.Append (Result, "]");
-      end if;
+       --  Add default value (unless hidden for flags)
+       if Default_Val'Length > 0 and then not Hide_Default then
+          UB.Append (Result, " [default: ");
+          UB.Append (Result, Default_Val);
+          UB.Append (Result, "]");
+       end if;
 
-      UB.Append (Result, String'(1 => LF));
+       --  Add env annotation when an environment variable name is stored
+       --  (FUNC-SHELL-002-E).  For sensitive options the name is shown but
+       --  the runtime value is never embedded here.
+       --  @relation(FUNC-SHELL-002-E)
+       Append_Env_Annotation (Result, Arg);
 
-      --  Add allowed values on separate line (for options only)
-      if Allowed'Length > 0 then
-         UB.Append (Result, String'(1 .. Opt_Width => ' '));
-         UB.Append (Result, "Allowed: ");
-         UB.Append (Result, Allowed);
-         UB.Append (Result, String'(1 => LF));
-      end if;
+       UB.Append (Result, String'(1 => LF));
 
-      return UB.To_String (Result);
-   end Format_Option_Or_Flag;
+       --  Add allowed values on separate line (for options only)
+       if Allowed'Length > 0 then
+          UB.Append (Result, String'(1 .. Opt_Width => ' '));
+          UB.Append (Result, "Allowed: ");
+          UB.Append (Result, Allowed);
+          UB.Append (Result, String'(1 => LF));
+       end if;
+
+       return UB.To_String (Result);
+    end Format_Option_Or_Flag;
 
    function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;

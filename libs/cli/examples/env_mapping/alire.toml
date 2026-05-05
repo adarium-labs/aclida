@@ -1,0 +1,31 @@
+# Environment Variable Mapping Example - FUNC-SHELL-002
+#
+# Demonstrates the environment variable backing API (FUNC-SHELL-002):
+#   - Set_Env_Name:       Explicit env var name for an option (APP_TOKEN)
+#   - Set_Env_Prefix:     Auto-derive env names from MYAPP_ + long flag
+#   - Set_Sensitive:      Redact a value in errors/logs/help
+#   - Set_Allow_Empty_Env: Accept an empty env var as a valid value
+#   - Decode_Multi_Value: Split a colon-delimited env var into multiple values
+#
+# Usage:
+#   cd libs/cli/examples/env_mapping
+#   alr build
+#
+#   # Run with env vars (bodies needed for runtime - Phase 6):
+#   export APP_TOKEN="secret123"
+#   export MYAPP_OUTPUT_DIR="/tmp/out"
+#   export MYAPP_LOG_LEVEL=""
+#   export MYAPP_SEARCH_PATH="/usr/bin:/usr/local/bin"
+#   ./bin/env_mapping --help
+
+name = "env_mapping"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Environment variable mapping example (FUNC-SHELL-002)"
+licenses = "MIT OR Apache-2.0"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

@@ -1,0 +1,198 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Environment - Environment Variable Access Helper
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Environment
+--
+--  Purpose: Centralises environment variable name derivation and reading for
+--           the Aclida CLI framework.  All environment access is delegated to
+--           the public `String_Types` API from the `anystrings` crate
+--           (`Get_Env`, `Env_Exists`).  Aclida never calls
+--           Ada.Environment_Variables directly.
+--
+--  Responsibilities:
+--    * Derive a normalised environment variable name from a long option name
+--      and an optional application-level prefix (FUNC-SHELL-002-B).
+--    * Perform a single lookup and return a discriminated `Env_Reading` record
+--      that distinguishes the three POSIX-distinct states: Unset, Empty,
+--      Present (FUNC-SHELL-002-F).
+--    * Decode a raw environment variable string into multiple logical values
+--      using delimiter-based splitting compatible with FUNC-PARSE-015
+--      semantics (FUNC-SHELL-002-H).
+--    * Keep all variable names and values in `String_Type` so they remain on
+--      the project-standard string boundary throughout the Aclida framework.
+--
+--  Design Notes:
+--    This is a leaf package with no child packages.  It is intentionally small
+--    and has no dependency on the rest of the Aclida.CLI hierarchy, so it can
+--    be with-ed freely from the parser and argument packages without cycles.
+--
+--    `SPARK_Mode (Off)` is required because the underlying env operations in
+--    `anystrings` (`Standard_Strings.Get_Env`, `Standard_Strings.Env_Exists`)
+--    are themselves declared with `SPARK_Mode (Off)`.  The parser (Gold target)
+--    calls into this package as a "trusted provider" of values, exactly
+--    analogous to the lexer's token supply.
+--
+--  Requirements Coverage:
+--    - FUNC-SHELL-002:   Env variable backing for options/arguments (umbrella) @relation(FUNC-SHELL-002)
+--    - FUNC-SHELL-002-A: Env variable lookup during parsing @relation(FUNC-SHELL-002-A)
+--    - FUNC-SHELL-002-B: Automatic name derivation (prefix + upper-case) @relation(FUNC-SHELL-002-B)
+--    - FUNC-SHELL-002-F: Empty-string / unset distinction @relation(FUNC-SHELL-002-F)
+--    - FUNC-SHELL-002-H: Multi-value env decoding @relation(FUNC-SHELL-002-H)
+--
+--  External Effects: Reads process environment (via String_Types.Get_Env,
+--                    String_Types.Env_Exists)
+--  Thread Safety: Depends on platform env API; treat as read-only from one
+--                 thread during parsing.
+--  SPARK Status: Not Applicable (SPARK_Mode Off — see Design Notes)
+
+pragma SPARK_Mode (Off);
+
+with String_Types; use String_Types;
+with Aclida.CLI.Arguments;
+
+package Aclida.CLI.Environment is
+
+   ---------------------------------------------------------------------------
+   --  Env_Source Enumeration
+   ---------------------------------------------------------------------------
+
+   --  Distinguishes the three POSIX-distinct states of an environment variable
+   --  lookup (FUNC-SHELL-002-F).
+   --
+   --  Unset   — the variable does not exist in the process environment.
+   --  Empty   — the variable exists but is set to the empty string ("").
+   --  Present — the variable exists and has a non-empty value.
+   --
+   --  @relation(FUNC-SHELL-002-F)
+   type Env_Source is (Unset, Empty, Present);
+
+   ---------------------------------------------------------------------------
+   --  Env_Reading Record
+   ---------------------------------------------------------------------------
+
+   --  Wrapped result of a single environment variable lookup.
+   --
+   --  When Source = Unset, Value is Empty_String.
+   --  When Source = Empty, Value is Empty_String.
+   --  When Source = Present, Value holds the variable's content as a
+   --  String_Type without any further transformation.
+   --
+   --  @relation(FUNC-SHELL-002-F)
+   type Env_Reading is record
+      Source : Env_Source  := Unset;
+      Value  : String_Type := Empty_String;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Name Derivation
+   ---------------------------------------------------------------------------
+
+   --  Derive a normalised environment variable name from a long option name
+   --  and an optional application-level prefix.
+   --
+   --  Normalisation rules (FUNC-SHELL-002-B):
+   --    1. Convert every character of Long_Name to upper-case.
+   --    2. Replace each '-' with '_'.
+   --    3. If Prefix is non-empty, prepend Prefix & "_".
+   --       (Prefix is assumed already normalised by Set_Env_Prefix.)
+   --
+   --  Returns Empty_String when both Long_Name and Prefix are empty, or when
+   --  Long_Name is empty (an env name cannot be derived without a long name).
+   --
+   --  The returned string satisfies POSIX env-name constraints (ASCII letters,
+   --  digits, '_') when the inputs contain only ASCII letters, digits, '-',
+   --  and '_'.  Non-ASCII or otherwise invalid characters are upper-cased but
+   --  not validated here; validation is the caller's responsibility.
+   --
+   --  @param Long_Name  The long option/argument name (e.g., "database-url").
+   --  @param Prefix     Application-level prefix (e.g., "MYAPP"); may be empty.
+   --  @return Derived env variable name, or Empty_String if Long_Name is empty.
+   --
+   --  @relation(FUNC-SHELL-002-B)
+   function Derive_Env_Name
+     (Long_Name : String_Type;
+      Prefix    : String_Type) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Environment Lookup
+   ---------------------------------------------------------------------------
+
+   --  Read a single environment variable and return a discriminated result.
+   --
+   --  Uses String_Types.Env_Exists to detect presence and
+   --  String_Types.Get_Env to retrieve the value.  The environment boundary
+   --  stays entirely on the `anystrings` public API.
+   --
+   --  @param Name  The exact environment variable name to look up.
+   --  @return Env_Reading with Source = Unset, Empty, or Present.
+   --
+   --  @relation(FUNC-SHELL-002-A)
+   --  @relation(FUNC-SHELL-002-F)
+   function Read (Name : String_Type) return Env_Reading;
+
+   ---------------------------------------------------------------------------
+   --  Multi-Value Decoding
+   ---------------------------------------------------------------------------
+
+   --  Decode a raw environment variable value into multiple logical values
+   --  using delimiter-based splitting (FUNC-SHELL-002-H).
+   --
+   --  Splitting semantics:
+   --    * Splits Raw on every occurrence of Delimiter.
+   --    * Preserves order of appearance.
+   --    * Does NOT apply shell-style whitespace splitting.
+   --    * Does NOT interpret "++" (append mode) or any other CLI-only
+   --      separator semantics inside environment contents.
+   --    * Does NOT perform silent truncation, padding, merging, or discarding.
+   --    * An empty Raw string produces a vector containing one empty element
+   --      (the caller is responsible for applying Allow_Empty_Env logic before
+   --      calling this function).
+   --
+   --  The returned vector uses the same String_Type_Vectors type as the rest
+   --  of the Arguments package to allow direct consumption by the parser's
+   --  value-binding loop without additional conversion.
+   --
+   --  @param Raw        Raw string value from the environment variable.
+   --  @param Delimiter  Character used to split multiple values (e.g., ':').
+   --  @return Vector of String_Type values in appearance order.
+   --
+   --  @relation(FUNC-SHELL-002-H)
+   function Decode_Multi_Value
+     (Raw       : String_Type;
+      Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Effective Name Resolution
+   ---------------------------------------------------------------------------
+
+   --  Resolve the effective environment variable name for an argument.
+   --
+   --  Resolution rules:
+   --    1. If Env_Is_Explicit is True, return Env_Name unchanged.
+   --    2. Otherwise, if both Long_Name and Prefix are non-empty, call
+   --       Derive_Env_Name (Long_Name, Prefix).
+   --    3. Otherwise, return Empty_String (automatic naming is disabled when
+   --       the prefix is empty or when the argument has no long name).
+   --
+   --  Postcondition (Silver): returns Empty_String iff Env_Is_Explicit is
+   --  False and (Prefix is empty or Long_Name is empty).
+   --
+   --  @param Long_Name       The argument's long name (empty for positional).
+   --  @param Prefix          Application-level prefix from Root_Command.
+   --  @param Env_Name        Explicitly set env name (may be empty).
+   --  @param Env_Is_Explicit True if Env_Name was set via Set_Env_Name.
+   --  @return Effective env variable name, or Empty_String if none applies.
+   --
+   --  @relation(FUNC-SHELL-002-B)
+   --  @relation(FUNC-SHELL-002-A)
+   function Resolve_Effective_Name
+     (Long_Name       : String_Type;
+      Prefix          : String_Type;
+      Env_Name        : String_Type;
+      Env_Is_Explicit : Boolean) return String_Type;
+
+end Aclida.CLI.Environment;

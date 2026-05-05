@@ -16,13 +16,16 @@
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-009)
 --    @relation(FUNC-VAL-007)
+--    @relation(FUNC-SHELL-002-E)
 
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
 with Ada.Strings.Fixed;
+with Ada.Environment_Variables;
 with Aclida.CLI.Help;            use Aclida.CLI.Help;
 with Aclida.CLI.Help.Formatters; use Aclida.CLI.Help.Formatters;
 with Aclida.CLI.Command;         use Aclida.CLI.Command;
+with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -35,6 +38,7 @@ package body Aclida_Help_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Arg renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
+   package Root renames Aclida.CLI.Commands.Root_Command;
 
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -986,6 +990,209 @@ package body Aclida_Help_Tests is
    end Test_Default_Value_In_Help;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Env Var Annotation in Help (FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-E)
+   ---------------------------------------------------------------------------
+   type Env_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Env_Help_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Env_Help_Test_Case);
+
+   --  Test 1: explicit env name -> [env: NAME, sensitive] in help output
+   procedure Test_Explicit_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Test 2: derived env name -> [env: DERIVED_NAME] in help
+   procedure Test_Derived_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Test 3: sensitive option -> modifier present, current value NOT shown
+   procedure Test_Sensitive_Env_Name_No_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Test 4: env section remains disabled unless explicitly enabled
+   procedure Test_Env_Section_Disabled_By_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Test 5: env section renders when explicitly enabled
+   procedure Test_Env_Section_Enabled_Renders_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Env_Help_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Env Var Annotation in Help (FUNC-SHELL-002-E)"); --  @relation(FUNC-SHELL-002-E)
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Env_Help_Test_Case) is
+   begin
+      Register_Routine
+        (T,
+         Test_Explicit_Env_Name_In_Help'Access,
+         "Explicit env binding: [env: NAME, sensitive] annotation in option help"); --  @relation(FUNC-SHELL-002-E)
+      Register_Routine
+        (T,
+         Test_Derived_Env_Name_In_Help'Access,
+         "Derived env binding: [env: DERIVED_NAME] annotation in option help"); --  @relation(FUNC-SHELL-002-E)
+      Register_Routine
+        (T,
+         Test_Sensitive_Env_Name_No_Value_In_Help'Access,
+          "Sensitive env binding: env name shown, current value never shown"); --  @relation(FUNC-SHELL-002-E)
+      Register_Routine
+        (T,
+         Test_Env_Section_Disabled_By_Default'Access,
+         "Environment variables section is disabled by default"); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+      Register_Routine
+        (T,
+         Test_Env_Section_Enabled_Renders_Section'Access,
+         "Environment variables section renders when enabled"); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+   end Register_Tests;
+
+   --  @relation(FUNC-SHELL-002-E)
+   procedure Test_Explicit_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("myapp"),
+           Description => To_String_Type ("Test app"));
+      Token_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("token"),
+           Description => To_String_Type ("Authentication token"));
+   begin
+      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Arg.Set_Sensitive (Token_Opt.all, True);
+      Root.Add_Option (App, Token_Opt);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+           (Contains (Help_Text, "[env:"),
+            "Help for option with explicit env name must contain '[env:' annotation");
+         Assert
+           (Contains (Help_Text, "[env: APP_TOKEN, sensitive]"),
+            "Help annotation must show the explicit env var name with sensitive modifier");
+      end;
+   end Test_Explicit_Env_Name_In_Help;
+
+   --  @relation(FUNC-SHELL-002-E)
+   procedure Test_Derived_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("myapp"),
+           Description => To_String_Type ("Test app"));
+      Output_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("output-dir"),
+           Description => To_String_Type ("Output directory"));
+   begin
+      Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
+      Root.Add_Option (App, Output_Opt);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+           (Contains (Help_Text, "[env:"),
+            "Help for option with derived env name must contain '[env:' annotation");
+         Assert
+           (Contains (Help_Text, "[env: MYAPP_OUTPUT_DIR]"),
+            "Help annotation must show the derived env var name with auto-derived modifier");
+      end;
+   end Test_Derived_Env_Name_In_Help;
+
+   --  @relation(FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-G)
+   procedure Test_Sensitive_Env_Name_No_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Env_Var_Name  : constant String := "APP_SECRET_TOKEN";
+      Env_Var_Value : constant String := "super-secret-value-12345";
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("myapp"),
+           Description => To_String_Type ("Test app"));
+      Secret_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("secret-token"),
+           Description => To_String_Type ("Secret authentication token"));
+   begin
+      Arg.Set_Env_Name (Secret_Opt.all, To_String_Type (Env_Var_Name));
+      Arg.Set_Sensitive (Secret_Opt.all, True);
+      Root.Add_Option (App, Secret_Opt);
+
+      Ada.Environment_Variables.Set (Env_Var_Name, Env_Var_Value);
+
+      declare
+         Formatted : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+            (Contains (Formatted, "[env:"),
+             "Help for sensitive option must still show '[env:' annotation");
+         Assert
+            (Contains (Formatted, "[env: " & Env_Var_Name & ", sensitive]"),
+             "Help annotation for sensitive option must show the env var NAME and sensitive modifier");
+
+         Assert
+            (not Contains (Formatted, Env_Var_Value),
+             "Help for sensitive option must NOT reveal the current env var value");
+      end;
+
+      Ada.Environment_Variables.Clear (Env_Var_Name);
+   end Test_Sensitive_Env_Name_No_Value_In_Help;
+
+   --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+   procedure Test_Env_Section_Disabled_By_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("myapp"),
+           Description => To_String_Type ("Test app"));
+      Token_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("token"),
+           Description => To_String_Type ("Authentication token"));
+   begin
+      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Root.Add_Option (App, Token_Opt);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+           (not Contains (Help_Text, "Environment variables:"),
+            "Environment variables section must be omitted by default");
+      end;
+   end Test_Env_Section_Disabled_By_Default;
+
+   --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+   procedure Test_Env_Section_Enabled_Renders_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("myapp"),
+           Description => To_String_Type ("Test app"));
+      Token_Opt : constant Arg.Argument_Access :=
+        Arg.New_Option
+          (Long_Name   => To_String_Type ("token"),
+           Description => To_String_Type ("Authentication token"));
+   begin
+      Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
+      Root.Add_Option (App, Token_Opt);
+      Root.Set_Env_Section_In_Help (App, True);
+
+      declare
+         Help_Text : constant String := Root.Generate_Help (App);
+      begin
+         Assert
+           (Contains (Help_Text, "Environment variables:"),
+            "Environment variables section must be rendered when enabled");
+         Assert
+           (Contains (Help_Text, "APP_TOKEN") and then Contains (Help_Text, "--token"),
+            "Environment variables section must include the env name and option target");
+      end;
+   end Test_Env_Section_Enabled_Renders_Section;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -1002,6 +1209,7 @@ package body Aclida_Help_Tests is
       Result.Add_Test (new Allowed_Deprecation_Test_Case);
       Result.Add_Test (new Category_Test_Case);
       Result.Add_Test (new Default_Value_Help_Test_Case);
+      Result.Add_Test (new Env_Help_Test_Case);
       return Result;
    end Suite;
 

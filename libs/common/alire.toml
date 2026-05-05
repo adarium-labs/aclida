@@ -19,5 +19,5 @@ vaton = "~0.1.0"
 
 [[pins]]
 
-anystrings = { path = "../anystrings" }
+anystrings = { path = "../../../anystrings" }
 functional = { path = "/tmp/functional_clone" }

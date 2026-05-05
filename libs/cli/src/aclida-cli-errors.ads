@@ -63,14 +63,16 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    type Error_Category is
-     (Parsing_Error,           --  Syntax error in command line input
-      Validation_Error,        --  Value validation failure
-      Unknown_Command,         --  Unrecognized command name
-      Unknown_Option,          --  Unrecognized option flag
-      Missing_Required,        --  Required argument/option not provided
-      Arity_Mismatch,          --  Wrong number of values provided
-      Invalid_Value,           --  Value fails type/constraint validation
-      Relationship_Violation); --  Inter-option constraint failure
+     (Parsing_Error,                  --  Syntax error in command line input
+      Validation_Error,               --  Value validation failure
+      Unknown_Command,                --  Unrecognized command name
+      Unknown_Option,                 --  Unrecognized option flag
+      Missing_Required,               --  Required argument/option not provided
+      Arity_Mismatch,                 --  Wrong number of values provided
+      Invalid_Value,                  --  Value fails type/constraint validation
+      Relationship_Violation,         --  Inter-option constraint failure
+      Invalid_Env_Value,              --  Env-sourced value fails parse/validation @relation(FUNC-SHELL-002-D)
+      Missing_Required_With_Env_Hint);--  Required arg unsatisfied; includes env name hint @relation(FUNC-SHELL-002-F)
 
    ---------------------------------------------------------------------------
    --  CLI Error Type
@@ -184,6 +186,52 @@ package Aclida.CLI.Errors is
    --  @param Position Position in input where error occurred (optional)
    --  @return CLI_Error with category Parsing_Error
    function Parsing_Error_Create (Message : String_Type; Position : Natural := 0) return CLI_Error;
+
+   ---------------------------------------------------------------------------
+   --  Environment Variable Error Constructors (FUNC-SHELL-002)
+   ---------------------------------------------------------------------------
+
+   --  Create an error for a value sourced from an environment variable that
+   --  failed parsing or validation (FUNC-SHELL-002-D, FUNC-SHELL-002-F).
+   --
+   --  Message template (sensitive = False):
+   --    Invalid value for option '--<long>': environment variable
+   --    <ENV_NAME>=<value> is not a <type_description>.
+   --  When Sensitive = True, the value is replaced with "<redacted>".
+   --
+   --  @param Argument_Name   Long option/argument name (e.g., "database-url").
+   --  @param Env_Name        Environment variable name (e.g., "MYAPP_DATABASE_URL").
+   --  @param Value           The raw env-variable value that failed.
+   --  @param Expected_Type   Description of the expected type (e.g., "integer").
+   --  @param Sensitive       When True, Value is replaced with "<redacted>".
+   --  @return CLI_Error with category Invalid_Env_Value.
+   --  @relation(FUNC-SHELL-002-D)
+   --  @relation(FUNC-SHELL-002-G)
+   function Invalid_Env_Value_Error
+     (Argument_Name : String_Type;
+      Env_Name      : String_Type;
+      Value         : String_Type;
+      Expected_Type : String_Type;
+      Sensitive     : Boolean := False) return CLI_Error;
+
+   --  Create a missing-required-argument error that includes an environment
+   --  variable name hint (FUNC-SHELL-002-F).
+   --
+   --  Message template (when Effective_Env_Name is non-empty):
+   --    Missing required argument '<name>' (or set environment variable
+   --    <ENV_NAME>).
+   --  When Effective_Env_Name is empty the error degrades gracefully to the
+   --  standard missing-required message with no env hint.
+   --
+   --  @param Argument_Name       Long option/argument name.
+   --  @param Is_Option           True when the argument is an option.
+   --  @param Effective_Env_Name  Env variable name to suggest; may be empty.
+   --  @return CLI_Error with category Missing_Required_With_Env_Hint.
+   --  @relation(FUNC-SHELL-002-F)
+   function Missing_Required_With_Env_Hint_Error
+     (Argument_Name      : String_Type;
+      Is_Option          : Boolean := False;
+      Effective_Env_Name : String_Type := Empty_String) return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Validation Integration

@@ -41,6 +41,7 @@
 --    - FUNC-HELP-007: Default value display (Get_Default_Value_As_String) @relation(FUNC-HELP-007)
 --    - FUNC-HELP-008: Deprecation markers in help @relation(FUNC-HELP-008)
 --    - FUNC-HELP-009: Option categories for organized help @relation(FUNC-HELP-009)
+--    - FUNC-SHELL-002-E: Env-variable name annotation in help output @relation(FUNC-SHELL-002-E)
 --
 --  Example:
 --    Help_Text : constant String := Generate_Help

@@ -183,7 +183,7 @@ package body Aclida.CLI.Arguments is
    begin
       --  Base implementation returns generic placeholder.
       --  Derived types override to provide type-specific descriptions.
-      return To_String_Type ("<value>");
+      return To_String_Type ("");
    end Get_Allowed_Values_Description;
 
    ---------------------------------------------------------------------------
@@ -504,5 +504,78 @@ package body Aclida.CLI.Arguments is
          return False;
       end if;
    end Has_Default_Value_Hidden;
+
+   ---------------------------------------------------------------------------
+   --  Environment Variable Binding — Stub bodies (FUNC-SHELL-002)
+   --  Full implementations are added in the body phase.
+   ---------------------------------------------------------------------------
+
+   procedure Set_Env_Name
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Name              : String_Type)
+   is
+   begin
+      Argument_Instance.Env_Name        := Name;
+      Argument_Instance.Env_Is_Explicit := True;
+   end Set_Env_Name;
+
+   function Get_Env_Name
+     (Argument_Instance : access Abstract_Argument) return String_Type
+   is
+   begin
+      return Argument_Instance.Env_Name;
+   end Get_Env_Name;
+
+   function Is_Env_Explicit
+     (Argument_Instance : access Abstract_Argument) return Boolean
+   is
+   begin
+      return Argument_Instance.Env_Is_Explicit;
+   end Is_Env_Explicit;
+
+   procedure Set_Sensitive
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Sensitive         : Boolean)
+   is
+   begin
+      Argument_Instance.Sensitive := Sensitive;
+   end Set_Sensitive;
+
+   function Is_Sensitive
+     (Argument_Instance : access Abstract_Argument) return Boolean
+   is
+   begin
+      return Argument_Instance.Sensitive;
+   end Is_Sensitive;
+
+   procedure Set_Allow_Empty_Env
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Allow             : Boolean)
+   is
+   begin
+      Argument_Instance.Allow_Empty_Env := Allow;
+   end Set_Allow_Empty_Env;
+
+   function Has_Allow_Empty_Env
+     (Argument_Instance : access Abstract_Argument) return Boolean
+   is
+   begin
+      return Argument_Instance.Allow_Empty_Env;
+   end Has_Allow_Empty_Env;
+
+   procedure Set_Value_Source
+     (Argument_Instance : in out Abstract_Argument'Class;
+      Source            : Aclida.CLI.Value_Source.Value_Source)
+   is
+   begin
+      Argument_Instance.Arg_Value_Source := Source;
+   end Set_Value_Source;
+
+   function Get_Value_Source
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source
+   is
+   begin
+      return Argument_Instance.Arg_Value_Source;
+   end Get_Value_Source;
 
 end Aclida.CLI.Arguments;

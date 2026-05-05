@@ -35,6 +35,7 @@
 --    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
 --    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
+--    - FUNC-SHELL-002-B: Application-level environment variable prefix @relation(FUNC-SHELL-002-B)
 --
 --  Architecture:
 --    - ADR-0013: Root Command Entry Point Pattern
@@ -516,6 +517,65 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Environment Variable Prefix (FUNC-SHELL-002-B) @relation(FUNC-SHELL-002-B)
+   ---------------------------------------------------------------------------
+
+   --  Set the application-level environment variable prefix.
+   --
+   --  When non-empty, the framework automatically derives environment variable
+   --  names for any option or argument that does not have an explicit name
+   --  set via Set_Env_Name.  Derivation: upper-case the long name, replace
+   --  '-' with '_', prepend Prefix & "_".
+   --
+   --  Example: Prefix "MYAPP", long name "database-url"
+   --           => derived env name "MYAPP_DATABASE_URL".
+   --
+   --  Rules for Prefix (POSIX env-name validity):
+   --    * Must consist of ASCII uppercase letters, digits, and '_'.
+   --    * Must not start with a digit.
+   --    * Empty string disables automatic name derivation.
+   --
+   --  Precondition: The prefix must be empty or satisfy POSIX env-name
+   --  constraints.  Non-conforming prefixes are accepted but may produce
+   --  unresolvable env variable names at runtime.
+   --
+   --  @param Root   The root command.
+   --  @param Prefix The application prefix (e.g., "MYAPP"); empty to disable.
+   --  @relation(FUNC-SHELL-002-B)
+   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
+
+   --  Return the current application-level environment variable prefix.
+   --
+   --  Returns Empty_String when no prefix has been set (automatic name
+   --  derivation is disabled).
+   --
+   --  @param Root The root command.
+   --  @return The prefix string, or Empty_String if none.
+   --  @relation(FUNC-SHELL-002-B)
+   function Get_Env_Prefix (Root : Root_Command_Access) return String_Type;
+
+   --  Set whether help output includes a generated environment-variable section.
+   --  When enabled, root help renders an "Environment variables:" section
+   --  after Options and before Commands for root-level env-backed options.
+   --
+   --  Example:
+   --    Set_Env_Section_In_Help (Root, True);
+   --
+   --  @param Root The root command
+   --  @param Enabled True to render the environment-variable section
+   procedure Set_Env_Section_In_Help
+     (Root    : Root_Command_Access;
+      Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
+
+   --  Get whether help output includes the generated environment-variable
+   --  section. @relation(FUNC-HELP-010)
+   --  Returns False by default.
+   --
+   --  @param Root The root command
+   --  @return True when the environment-variable section is enabled
+   function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean;
+
+   ---------------------------------------------------------------------------
    --  Version Metadata
    ---------------------------------------------------------------------------
 
@@ -781,8 +841,15 @@ private
       Authors      : String_Type_Vectors.Vector;
       Metadata_Map : Metadata_Maps.Map (Default_Metadata_Capacity);
 
+      --  Application-level environment variable prefix (FUNC-SHELL-002-B).
+      --  Empty = automatic env name derivation disabled. @relation(FUNC-SHELL-002-B)
+      Env_Prefix : String_Type := Empty_String;
+
       --  Epilogue text displayed at bottom of help output
       Epilogue : String_Type := Empty_String;
+
+      --  Generated Environment variables section toggle for help output
+      Env_Section_In_Help : Boolean := False;
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
@@ -793,7 +860,7 @@ private
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;
 
-       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
+      --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
       Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
 

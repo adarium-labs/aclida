@@ -478,4 +478,51 @@ package body Aclida.CLI.Errors is
       return Result;
    end With_Help_Hint;
 
+   ---------------------------------------------------------------------------
+   --  Environment Variable Error Constructors — Stub bodies (FUNC-SHELL-002)
+   ---------------------------------------------------------------------------
+
+   function Invalid_Env_Value_Error
+     (Argument_Name : String_Type;
+      Env_Name      : String_Type;
+      Value         : String_Type;
+      Expected_Type : String_Type;
+      Sensitive     : Boolean := False) return CLI_Error
+   is
+      Displayed_Value : constant String_Type :=
+        (if Sensitive then To_String_Type ("<redacted>") else Value);
+      Msg : constant String_Type :=
+        To_String_Type ("Invalid value for option '--") & Argument_Name
+        & To_String_Type ("': environment variable ") & Env_Name
+        & To_String_Type ("=") & Displayed_Value
+        & To_String_Type (" is not a ") & Expected_Type;
+   begin
+      return Make_Error
+        (Category     => Invalid_Env_Value,
+         Message      => Msg,
+         Command_Path => Empty_String,
+         Arg_Name     => Argument_Name);
+   end Invalid_Env_Value_Error;
+
+   function Missing_Required_With_Env_Hint_Error
+     (Argument_Name      : String_Type;
+      Is_Option          : Boolean := False;
+      Effective_Env_Name : String_Type := Empty_String) return CLI_Error
+   is
+      Prefix : constant String_Type :=
+        (if Is_Option
+         then To_String_Type ("Missing required option '--") & Argument_Name & To_String_Type ("'")
+         else To_String_Type ("Missing required argument '") & Argument_Name & To_String_Type ("'"));
+      Hint   : constant String_Type :=
+        (if Length (Effective_Env_Name) > 0
+         then To_String_Type (" (or set environment variable ") & Effective_Env_Name & To_String_Type (")")
+         else Empty_String);
+   begin
+      return Make_Error
+        (Category     => Missing_Required_With_Env_Hint,
+         Message      => Prefix & Hint,
+         Command_Path => Empty_String,
+         Arg_Name     => Argument_Name);
+   end Missing_Required_With_Env_Hint_Error;
+
 end Aclida.CLI.Errors;

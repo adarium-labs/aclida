@@ -16,6 +16,7 @@
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-009)
 --    @relation(FUNC-VAL-007)
+--    @relation(FUNC-SHELL-002-E)
 
 with AUnit.Test_Suites;
 

@@ -12,6 +12,7 @@ aggregate project Aclida_Cli_Examples is
       "ls_like/ls_like.gpr",
       "relationships_demo/relationships_demo.gpr",
       "advanced_parsing/advanced_parsing.gpr",
-      "completion_demo/completion_demo.gpr");
+      "completion_demo/completion_demo.gpr",
+      "env_mapping/env_mapping.gpr");
 
 end Aclida_Cli_Examples;
