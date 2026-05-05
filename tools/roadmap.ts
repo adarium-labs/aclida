@@ -441,6 +441,136 @@ cli.command("bump-next")
     console.log(`${chosen.feature.id}: pending -> next`);
   });
 
+// ── move ──────────────────────────────────────────────────────────────────
+cli.command("move")
+  .description(
+    "Move a feature to a new position. Target tier defaults to its current tier. " +
+      "Position defaults to end-of-tier; use --before/--after for a specific slot " +
+      "(mutually exclusive). Exits: 3 unknown id, 8 bad input, 10 unknown tier, " +
+      "14 missing position target.",
+  )
+  .option("--id <id:string>", "Feature ID to move", { required: true })
+  .option("--tier <n:integer>", "Destination tier (default: current tier)")
+  .option("--before <id:string>", "Place before this feature (same destination tier)")
+  .option("--after <id:string>", "Place after this feature (same destination tier)")
+  .option("--end", "Place at end of destination tier (default behaviour)")
+  .action(async (opts) => {
+    const o = opts as {
+      file: string;
+      pretty?: boolean;
+      id: string;
+      tier?: number;
+      before?: string;
+      after?: string;
+      end?: boolean;
+    };
+    const { file, pretty } = o;
+    const positionFlags = [o.before, o.after, o.end].filter(Boolean).length;
+    if (positionFlags > 1) {
+      fail("--before, --after and --end are mutually exclusive", 8);
+    }
+    const rm = await loadRoadmap(file);
+    // Locate source.
+    let src: { tier: Tier; index: number } | null = null;
+    for (const t of rm.tiers) {
+      const idx = t.features.findIndex(
+        (f) => f.id.toUpperCase() === o.id.toUpperCase(),
+      );
+      if (idx >= 0) {
+        src = { tier: t, index: idx };
+        break;
+      }
+    }
+    if (!src) fail(`unknown feature ${o.id}`, 3);
+    // Resolve destination tier (default = current).
+    const destTierNum = o.tier ?? src.tier.tier;
+    const destTier = rm.tiers.find((t) => t.tier === destTierNum);
+    if (!destTier) {
+      const known = rm.tiers.map((t) => t.tier).join(", ");
+      fail(
+        `unknown tier ${destTierNum}; known tiers: ${known || "(none)"}`,
+        10,
+      );
+    }
+    const feature = src.tier.features[src.index];
+    // Remove from source first so --before/--after indices in same-tier moves
+    // refer to the post-removal feature list, matching user intuition.
+    src.tier.features.splice(src.index, 1);
+    let insertAt = destTier.features.length;
+    if (o.before) {
+      const idx = destTier.features.findIndex(
+        (f) => f.id.toUpperCase() === o.before!.toUpperCase(),
+      );
+      if (idx < 0) {
+        // Restore before failing to keep file integrity on dry exit.
+        src.tier.features.splice(src.index, 0, feature);
+        fail(
+          `--before target ${o.before} not found in tier ${destTierNum}`,
+          14,
+        );
+      }
+      insertAt = idx;
+    } else if (o.after) {
+      const idx = destTier.features.findIndex(
+        (f) => f.id.toUpperCase() === o.after!.toUpperCase(),
+      );
+      if (idx < 0) {
+        src.tier.features.splice(src.index, 0, feature);
+        fail(`--after target ${o.after} not found in tier ${destTierNum}`, 14);
+      }
+      insertAt = idx + 1;
+    }
+    destTier.features.splice(insertAt, 0, feature);
+    await saveRoadmap(file, rm);
+    emit(
+      {
+        id: feature.id,
+        from_tier: src.tier.tier,
+        to_tier: destTier.tier,
+        position: insertAt,
+      },
+      !!pretty,
+    );
+  });
+
+// ── skip ──────────────────────────────────────────────────────────────────
+cli.command("skip <id:string>")
+  .description(
+    "Mark a feature as skipped (excluded from next/bump-next selection). " +
+      "Optionally record a reason in the feature's rationale field. " +
+      "Exits 3 if the id is unknown.",
+  )
+  .option("--reason <text:string>", "Rationale stored on the feature")
+  .action(async (opts, id) => {
+    const o = opts as { file: string; pretty?: boolean; reason?: string };
+    const rm = await loadRoadmap(o.file);
+    let target: { tier: number; feature: Feature } | null = null;
+    for (const t of rm.tiers) {
+      const f = t.features.find(
+        (x) => x.id.toUpperCase() === id.toUpperCase(),
+      );
+      if (f) {
+        target = { tier: t.tier, feature: f };
+        break;
+      }
+    }
+    if (!target) fail(`unknown feature ${id}`, 3);
+    const prev = target.feature.status;
+    target.feature.status = "skipped";
+    if (o.reason) target.feature.rationale = o.reason;
+    await saveRoadmap(o.file, rm);
+    emit(
+      {
+        id: target.feature.id,
+        tier: target.tier,
+        previous_status: prev,
+        status: "skipped",
+        rationale: target.feature.rationale,
+      },
+      !!o.pretty,
+    );
+  });
+
 // ── add-tier ───────────────────────────────────────────────────────────────
 cli.command("add-tier")
   .description(
