@@ -5,9 +5,12 @@
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 --
---  Demonstrates Sprint 2 handler patterns:
---    - Unknown parameter collection: iterate and display collected unknowns
---    - Typed option access: type-safe integer port value
+--  Demonstrates handler patterns for:
+--    - Unknown parameter collection (FUNC-PARSE-007): iterate and display
+--    - Typed option access: type-safe integer port value (Handle_Run)
+--    - Typed enum positional argument: Build_Target via Get_Argument_Ref
+--      then Build_Target_Options.Get_Value (Handle_Build)
+--    - String positional argument: host via Get_Argument by name (Handle_Run)
 --
 -------------------------------------------------------------------------------
 
@@ -22,6 +25,7 @@ package body Advanced_Parsing_Handlers is
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
    package Port_Opts renames Advanced_Parsing_Types.Port_Options;
+   package Build_Opts renames Advanced_Parsing_Types.Build_Target_Options;
 
    use type Args.Argument_Access;
 
@@ -37,25 +41,53 @@ package body Advanced_Parsing_Handlers is
       IO.Put_Line ("Usage: deploy <command> [options]");
       IO.New_Line;
       IO.Put_Line ("Commands:");
-      IO.Put_Line ("   build   Build the application artifact");
-      IO.Put_Line ("   push    Push artifact to registry");
-      IO.Put_Line ("   run     Run the application locally");
+      IO.Put_Line ("   build [target]   Build the application artifact");
+      IO.Put_Line ("   push             Push artifact to registry");
+      IO.Put_Line ("   run [host]       Run the application locally");
       IO.New_Line;
       IO.Put_Line ("Run 'deploy <command> --help' for command help.");
    end Handle_Root;
 
    ---------------------------------------------------------------------------
-   --  Build Handler
+   --  Build Handler - Typed Enum Positional Argument Demo
    ---------------------------------------------------------------------------
 
    procedure Handle_Build (Context : in out Ctx.Execution_Context) is
       Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+
+      --  Typed enum positional argument access:
+      --    1. Get_Argument_Ref returns the Argument_Access registered for "target"
+      --    2. Build_Opts.Get_Value performs the type-safe conversion to Build_Target
+      --  If no value was provided the default (Application) is already stored.
+      Target_Ref : constant Args.Argument_Access := Ctx.Get_Argument_Ref (Context, To_String_Type ("target"));
+
+      Target : constant Advanced_Parsing_Types.Build_Target :=
+        (if Target_Ref /= null and then Build_Opts.Has_Value (Target_Ref)
+         then Build_Opts.Get_Value (Target_Ref)
+         else Advanced_Parsing_Types.Application);
    begin
       IO.Put_Line ("=== deploy build ===");
+      IO.New_Line;
+
+      IO.Put_Line ("-- Typed Enum Positional Argument (<target>) --");
+      IO.Put_Line ("Allowed values: application, docker, archive");
+      IO.Put_Line ("Value:          " & Advanced_Parsing_Types.Build_Target'Image (Target));
+      IO.New_Line;
+
       if Verbose then
-         IO.Put_Line ("[verbose] Starting build...");
+         IO.Put_Line ("[verbose] Starting build for target: " & Advanced_Parsing_Types.Build_Target'Image (Target));
       end if;
-      IO.Put_Line ("Building artifact... done.");
+
+      case Target is
+         when Advanced_Parsing_Types.Application =>
+            IO.Put_Line ("Building application binary... done.");
+
+         when Advanced_Parsing_Types.Docker      =>
+            IO.Put_Line ("Building Docker image... done.");
+
+         when Advanced_Parsing_Types.Archive     =>
+            IO.Put_Line ("Building release archive... done.");
+      end case;
    end Handle_Build;
 
    ---------------------------------------------------------------------------
@@ -108,38 +140,62 @@ package body Advanced_Parsing_Handlers is
    end Handle_Push;
 
    ---------------------------------------------------------------------------
-   --  Run Handler - Typed Option Access Demo
+   --  Run Handler - String Positional Arg + Typed Integer Option Demo
    ---------------------------------------------------------------------------
 
    procedure Handle_Run (Context : in out Ctx.Execution_Context) is
       Verbose : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
 
-      --  Get typed argument reference for port option
-      Port_Ref : constant Aclida.CLI.Arguments.Argument_Access :=
-        Ctx.Get_Argument_Ref (Context, To_String_Type ("port"));
+      --  String (untyped) positional argument access:
+      --    Get_Argument by name returns Argument_Result (Found + Value).
+      --    The value is a raw String_Type — no automatic conversion.
+      --    Default falls back to "localhost" in the handler when not provided.
+      Host_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, To_String_Type ("host"));
+
+      Host : constant String_Type := (if Host_Result.Found then Host_Result.Value else To_String_Type ("localhost"));
+
+      --  Typed integer option access (existing demo)
+      Port_Ref : constant Args.Argument_Access := Ctx.Get_Argument_Ref (Context, To_String_Type ("port"));
    begin
       IO.Put_Line ("=== deploy run ===");
       IO.New_Line;
 
-      IO.Put_Line ("-- Typed Option Access (Port_Range: 1..65535) --");
+      --  Show string positional arg
+      IO.Put_Line ("-- String Positional Argument (<host>) --");
+      IO.Put_Line ("Type:  String (untyped via New_Argument)");
+      IO.Put_Line ("Value: " & To_Latin_1 (Host) & (if not Host_Result.Found then " (handler default)" else ""));
+      IO.New_Line;
+
+      --  Show typed integer option
+      IO.Put_Line ("-- Typed Option Access (--port, Port_Range: 1..65535) --");
 
       if Port_Ref /= null and then Port_Opts.Has_Value (Port_Ref) then
          declare
             Port_Value : constant Advanced_Parsing_Types.Port_Range := Port_Opts.Get_Value (Port_Ref);
          begin
             IO.Put_Line ("Port:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.New_Line;
             if Verbose then
                IO.Put_Line
-                 ("[verbose] Starting server on port" & Advanced_Parsing_Types.Port_Range'Image (Port_Value) & "...");
+                 ("[verbose] Starting server on "
+                  & To_Latin_1 (Host)
+                  & ":"
+                  & Advanced_Parsing_Types.Port_Range'Image (Port_Value)
+                  & "...");
             end if;
-            IO.Put_Line ("Server running on http://localhost:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.Put_Line
+              ("Server running on http://"
+               & To_Latin_1 (Host)
+               & ":"
+               & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
          end;
       else
          IO.Put_Line ("Port: 8080 (default)");
+         IO.New_Line;
          if Verbose then
-            IO.Put_Line ("[verbose] Starting server on port 8080...");
+            IO.Put_Line ("[verbose] Starting server on " & To_Latin_1 (Host) & ":8080...");
          end if;
-         IO.Put_Line ("Server running on http://localhost:8080");
+         IO.Put_Line ("Server running on http://" & To_Latin_1 (Host) & ":8080");
       end if;
    end Handle_Run;
 
