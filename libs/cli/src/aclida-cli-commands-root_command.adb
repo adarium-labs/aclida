@@ -18,10 +18,12 @@
 --    @relation(FUNC-HELP-012)
 
 with Ada.Assertions;
+with Ada.Containers;
 with Ada.Exceptions;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
@@ -50,7 +52,9 @@ package body Aclida.CLI.Commands.Root_Command is
    package AST renames Aclida.CLI.Parsing.AST;
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
+   package Ari renames Aclida.CLI.Arity;
 
+   use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
    use type Aclida.CLI.Help.Section_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
@@ -231,6 +235,35 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end if;
    end Format_Suggestions;
+
+   function Parsed_Value_Count (Arg : Args.Argument_Access) return Natural is
+   begin
+      return Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Arg)));
+   end Parsed_Value_Count;
+
+   function Minimum_Remaining_Positionals
+     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Start_After : Natural) return Natural
+   is
+      Result : Natural := 0;
+   begin
+      if Start_After > Root_Cmd.Custom_Args.Count then
+         return 0;
+      end if;
+
+      for I in Start_After .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+         begin
+            if Root_Cmd.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Command_Id)
+              and then Args.Is_Argument (Reg_Arg)
+            then
+               Result := Result + Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
+            end if;
+         end;
+      end loop;
+
+      return Result;
+   end Minimum_Remaining_Positionals;
 
    function Create_Help_Flag return Args.Flag_Access is
    begin
@@ -1642,7 +1675,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                --  Step 6: Resolve command path
                declare
-                  Resolution : constant Cmd.Resolution_Result :=
+                  Resolution : Cmd.Resolution_Result :=
                     Cmd.Resolve_Command
                       (Registry => Root_Cmd.Registry, Tree => Parse_Result.Tree, Implicit_Root => True);
                begin
@@ -1681,6 +1714,21 @@ package body Aclida.CLI.Commands.Root_Command is
                      end case;
                      return Exit_Usage_Error;
                   end if;
+
+                  declare
+                     Resolved_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
+                  begin
+                     if Resolved_Id = Root_Cmd.Root_Id
+                       and then Cmd.Is_Direct_Mode (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))
+                       and then Resolution.Remaining_Args > 0
+                       and then Resolution.Remaining_Args = Parse_Result.Tree.Argument_Count
+                       and then AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args) = "version"
+                       and then Version_Subcommand_Id /= Cmd.No_Command
+                     then
+                        Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Version_Subcommand_Id));
+                        Resolution.Remaining_Args := Resolution.Remaining_Args + 1;
+                     end if;
+                  end;
 
                   --  Step 6.5: Check for potential unknown command at root
                   --  If resolution succeeded to root but there are remaining args
@@ -1744,21 +1792,80 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
                      Context.Conflict_Strategy := Root_Cmd.Conflict;
 
-                     --  Step 7.3: Populate positional arguments from parse tree
-                     --  Remaining_Args is the index of the first non-command arg
-                     --  in the parse tree. We add these to the context for handlers.
-                     if Resolution.Remaining_Args > 0
-                       and then Resolution.Remaining_Args <= Parse_Result.Tree.Argument_Count
-                     then
-                        for I in Resolution.Remaining_Args .. Parse_Result.Tree.Argument_Count loop
-                           Ctx.Add_Argument
-                             (Ctx   => Context,
-                              Name  => Empty_String,  --  Positional args have no name
-                              Value => To_String_Type (AST.Get_Argument (Parse_Result.Tree, I)),
-                              Index => Handler_Arg_Index);
-                           Handler_Arg_Index := Handler_Arg_Index + 1;
+                     --  Step 7.3: Bind positional tokens onto registered
+                     --  positional arguments in declaration order.
+                     declare
+                        Next_Positional_Index : Natural := Resolution.Remaining_Args;
+                     begin
+                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                           if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+                             and then Args.Is_Argument (Root_Cmd.Custom_Args.Args (J).Arg)
+                           then
+                              declare
+                                 Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                                 Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
+                                 Remaining_Tokens : constant Natural :=
+                                   (if Next_Positional_Index > 0
+                                     and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
+                                    then Parse_Result.Tree.Argument_Count - Next_Positional_Index + 1
+                                    else 0);
+                                 Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
+                                 Min_For_Later    : constant Natural :=
+                                   Minimum_Remaining_Positionals (Root_Cmd, Resolved_Cmd_Id, J + 1);
+                                 Max_For_Arg      : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
+                                 Assign_Count     : constant Natural :=
+                                   (if Remaining_Tokens = 0 then 0
+                                    elsif Remaining_Tokens >= Min_For_Arg + Min_For_Later
+                                    then Natural'Min (Max_For_Arg, Remaining_Tokens - Min_For_Later)
+                                    else Natural'Min (Max_For_Arg, Remaining_Tokens));
+                              begin
+                                 for K in 1 .. Assign_Count loop
+                                    declare
+                                       Positional_Value : constant String_Type :=
+                                         To_String_Type (AST.Get_Argument (Parse_Result.Tree, Next_Positional_Index));
+                                    begin
+                                       Ctx.Add_Argument
+                                         (Ctx   => Context,
+                                          Name  => Arg_Name,
+                                          Value => Positional_Value,
+                                          Index => Handler_Arg_Index);
+                                       Handler_Arg_Index := Handler_Arg_Index + 1;
+                                       Next_Positional_Index := Next_Positional_Index + 1;
+
+                                       begin
+                                          Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                                       exception
+                                          when E : Constraint_Error =>
+                                             Val.Add_Error
+                                               (Validation_Errors,
+                                                To_String_Type
+                                                  (To_Latin_1 (Arg_Name)
+                                                   & ": "
+                                                   & Ada.Exceptions.Exception_Message (E)));
+                                       end;
+                                    end;
+                                 end loop;
+
+                                 if not Ctx.Has_Typed_Arg (Context, Arg_Name) then
+                                    Ctx.Add_Typed_Arg_Ref (Context, Arg_Name, Reg_Arg);
+                                 end if;
+                              end;
+                           end if;
                         end loop;
-                     end if;
+
+                        if Next_Positional_Index > 0
+                          and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
+                        then
+                           for I in Next_Positional_Index .. Parse_Result.Tree.Argument_Count loop
+                              Ctx.Add_Argument
+                                (Ctx   => Context,
+                                 Name  => Empty_String,
+                                 Value => To_String_Type (AST.Get_Argument (Parse_Result.Tree, I)),
+                                 Index => Handler_Arg_Index);
+                              Handler_Arg_Index := Handler_Arg_Index + 1;
+                           end loop;
+                        end if;
+                     end;
 
                      --  Step 7.4: Populate flags and options from parse tree
                      --  Iterate through AST nodes and add any flags/options to context
@@ -1967,6 +2074,24 @@ package body Aclida.CLI.Commands.Root_Command is
                            Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                            Arg_Name : constant String_Type := Args.Get_Name (Reg_Arg);
                         begin
+                           if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+                             and then Args.Is_Argument (Reg_Arg)
+                           then
+                              declare
+                                 Arity_Result : constant Ari.Arity_Result :=
+                                   Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Parsed_Value_Count (Reg_Arg));
+                              begin
+                                 if not Arity_Result.Is_Valid then
+                                    Val.Add_Error
+                                      (Validation_Errors,
+                                       To_String_Type
+                                         (To_Latin_1 (Arg_Name)
+                                          & ": "
+                                          & To_Latin_1 (Arity_Result.Error_Message)));
+                                 end if;
+                              end;
+                           end if;
+
                            --  Call Validate and catch any validation errors
                            begin
                               Args.Validate (Reg_Arg);

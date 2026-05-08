@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
 with Ada.Directories;
 with Ada.Text_IO;
 with AUnit.Test_Cases;
@@ -25,6 +26,8 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Commands.Root_Command;
 
 package body Aclida_Completion_Tests is
+
+   package UB renames Ada.Strings.Unbounded;
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
@@ -1360,6 +1363,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bash_Completion_Function_Populates_COMPREPLY (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Zsh_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Script_Passes_Shellcheck (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Positional_Args_Demo_Version_And_Validation (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Shell_Integration_Test_Case) return AUnit.Message_String is
@@ -1395,6 +1399,10 @@ package body Aclida_Completion_Tests is
         (T,
          (Test_Bash_Script_Passes_Shellcheck'Access,
           AUnit.Format ("Generated bash script passes shellcheck (skipped if absent)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Positional_Args_Demo_Version_And_Validation'Access,
+          AUnit.Format ("positional_args_demo keeps bare version and blocks missing required positionals")));
    end Register_Tests;
 
    function Find_Bash_Executable return String is
@@ -1416,6 +1424,26 @@ package body Aclida_Completion_Tests is
       Ada.Text_IO.Put (File, Content);
       Ada.Text_IO.Close (File);
    end Write_String_To_File;
+
+   function Read_File_As_String (Path : String) return String is
+      File   : Ada.Text_IO.File_Type;
+      Buffer : String (1 .. 1024);
+      Last   : Natural;
+      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         Ada.Text_IO.Get_Line (File, Buffer, Last);
+         if Last > 0 then
+            UB.Append (Result, Buffer (1 .. Last));
+         end if;
+         if not Ada.Text_IO.End_Of_File (File) then
+            UB.Append (Result, ASCII.LF);
+         end if;
+      end loop;
+      Ada.Text_IO.Close (File);
+      return UB.To_String (Result);
+   end Read_File_As_String;
 
    procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -1710,6 +1738,90 @@ package body Aclida_Completion_Tests is
          Assert (Status = 0, "Generated bash script failed shellcheck (exit " & Integer'Image (Status) & ")");
       end;
    end Test_Bash_Script_Passes_Shellcheck;
+
+   procedure Test_Positional_Args_Demo_Version_And_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Bash         : constant String := Find_Bash_Executable;
+      Example_Dir  : constant String := "/home/heziode/workspaces/aclida-next/libs/cli/examples/positional_args_demo";
+      Obj_Dir      : constant String := "obj";
+      Script_Path  : constant String := Obj_Dir & "/positional_args_demo_check.sh";
+      Version_Path : constant String := Obj_Dir & "/positional_args_demo_version.txt";
+      Missing_Path : constant String := Obj_Dir & "/positional_args_demo_missing.txt";
+      Success_Path : constant String := Obj_Dir & "/positional_args_demo_success.txt";
+      Script       : constant String :=
+        "#!/usr/bin/env bash"
+        & ASCII.LF
+        & "set -euo pipefail"
+        & ASCII.LF
+        & "for v in $(env | cut -d= -f1 | grep '_ALIRE_PREFIX$'); do unset $v; done"
+        & ASCII.LF
+        & "cd '"
+        & Example_Dir
+        & "'"
+        & ASCII.LF
+        & "alr build >/dev/null"
+        & ASCII.LF
+        & "./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Version_Path
+        & "' 2>&1"
+        & ASCII.LF
+        & "set +e"
+        & ASCII.LF
+        & "./bin/positional_args_demo only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Missing_Path
+        & "' 2>&1"
+        & ASCII.LF
+        & "status=$?"
+        & ASCII.LF
+        & "set -e"
+        & ASCII.LF
+        & "test ""$status"" -eq 2"
+        & ASCII.LF
+        & "./bin/positional_args_demo input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Success_Path
+        & "' 2>&1"
+        & ASCII.LF;
+   begin
+      if Bash = "" then
+         return;
+      end if;
+
+      if not Ada.Directories.Exists (Obj_Dir) then
+         Ada.Directories.Create_Directory (Obj_Dir);
+      end if;
+
+      Write_String_To_File (Script_Path, Script);
+
+      declare
+         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'(Script_Path));
+         Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
+      begin
+         for A of Args loop
+            GNAT.OS_Lib.Free (A);
+         end loop;
+         Assert (Status = 0, "positional_args_demo validation driver failed (exit " & Integer'Image (Status) & ")");
+      end;
+
+      declare
+         Version_Output : constant String := Read_File_As_String (Version_Path);
+         Missing_Output : constant String := Read_File_As_String (Missing_Path);
+         Success_Output : constant String := Read_File_As_String (Success_Path);
+      begin
+         Assert (Contains (Version_Output, "converter 1.0.0"), "Bare version subcommand must remain reachable");
+         Assert (Contains (Missing_Output, "output: expected exactly 1 value, got 0"),
+                 "Missing required positional arguments must fail before handler execution");
+         Assert (not Contains (Missing_Output, "=== Positional Arguments Demo ==="),
+                 "Handler output must not appear when required positional validation fails");
+         Assert (Contains (Success_Output, "Value:       input.txt"),
+                 "Named positional arguments must be available by name in handlers");
+         Assert (Contains (Success_Output, "Value:       output.json"),
+                 "Subsequent positional arguments must preserve declaration order");
+         Assert (Contains (Success_Output, "Value:       JSON"),
+                 "Typed positional references must be available in handlers");
+         Assert (Contains (Success_Output, "Value:       4"),
+                 "Typed positional integer values must bind through typed refs");
+      end;
+   end Test_Positional_Args_Demo_Version_And_Validation;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
