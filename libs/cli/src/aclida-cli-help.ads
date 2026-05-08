@@ -1,58 +1,70 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help - Auto-generated Help Text System
+--  Aclida.CLI.Help - Help Pipeline IR Types and Legacy Compatibility
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 
---  @summary
---  Help text generation system with multi-format output support.
+--  Package: Aclida.CLI.Help
 --
---  @description
---  This package provides automatic help text generation from command
---  metadata with support for multiple output formats:
+--  Purpose:
+--    Central type definitions for the help pipeline introduced by
+--    HELP-PIPELINE-REDESIGN.  Defines the typed Intermediate Representation
+--    (IR) consumed by Help.Builder and Help.Renderer, plus a minimal legacy
+--    surface retained so that Help.Formatters keeps compiling until Part 2.
 --
---  **Help Sections**:
---    - Synopsis: Brief command signature
---    - Usage: Full usage pattern with options/arguments
---    - Description: Detailed command description
---    - Arguments: Positional arguments with descriptions
---    - Options: Flags and options (excluding hidden)
---    - Subcommands: Available subcommands with descriptions
---    - Examples: Usage examples (if provided)
+--  Responsibilities:
+--    * Define Section_Kind enum (12 canonical values — new pipeline IR)
+--    * Define Annotation, Definition_Entry, Section_Content IR records
+--    * Define Section_Group, Help_Section, Help_Document IR records
+--    * Define Renderer_Func access type (shared by Root_Command and Renderer)
+--    * Define Example_Entry, Command_Help_Data (consumed by both paths)
+--    * Define Help_Format, Help_Config, Help_Text (legacy surface — Formatters
+--      compatibility; removed in Part 2 when Formatters is rewired)
+--    * Define Get_Arity_Description, Format_Argument, Format_Option_Or_Flag,
+--      Format_Flag (retained for Root_Command.adb until Generate_Help_Internal
+--      deletion is complete; stubs replaced by Builder in Slice 3)
 --
---  **Output Formats**:
---    - Terminal: Plain text with optional ANSI colors
---    - Man Page: ROFF format for man pages
---    - Markdown: Documentation for websites/README files
+--  Design Notes:
+--    Legacy types (Help_Format, Help_Config, Help_Text, Command_Help_Data,
+--    Example_Entry and the registry-based Generate_Help overload) are retained
+--    here with stub bodies so that Help.Formatters continues to compile.  All
+--    stub bodies raise Program_Error — they are not part of the active runtime
+--    help path.  Part 2 (HELP-PIPELINE-EXPORTERS) will remove this legacy
+--    surface.
 --
---  **Customization**:
---    - Template support for overriding default help layout
---    - Section ordering configuration
---    - Width wrapping for terminal display
+--    SPARK note: access types (Renderer_Func) are declared in this package
+--    spec.  The SPARK_Mode aspect is applied at the package level; individual
+--    declarations that are incompatible with SPARK are isolated in the private
+--    section or omitted from proof goals per tech-spec §5.
+--
+--  External Effects: None (pure type / constant definitions)
+--  Thread Safety: Not applicable (type definitions only)
+--  SPARK Status: SPARK_Mode => On; Renderer_Func access type is a SPARK_Mode
+--    island Off in callers (Help.Renderer) per tech-spec §5.
 --
 --  Requirements Coverage:
---    - FUNC-HELP-001: Auto-generate help from metadata @relation(FUNC-HELP-001)
---    - FUNC-HELP-002: Multi-format export (terminal, man page, markdown) @relation(FUNC-HELP-002)
---    - FUNC-HELP-003: Usage examples support @relation(FUNC-HELP-003)
---    - FUNC-HELP-004: Custom template support @relation(FUNC-HELP-004)
---    - FUNC-HELP-005: Arity display in help (Get_Arity_Description) @relation(FUNC-HELP-005)
---    - FUNC-HELP-006: Allowed values display (Get_Allowed_Values_Description) @relation(FUNC-HELP-006)
---    - FUNC-HELP-007: Default value display (Get_Default_Value_As_String) @relation(FUNC-HELP-007)
---    - FUNC-HELP-008: Deprecation markers in help @relation(FUNC-HELP-008)
---    - FUNC-HELP-009: Option categories for organized help @relation(FUNC-HELP-009)
---    - FUNC-SHELL-002-E: Env-variable name annotation in help output @relation(FUNC-SHELL-002-E)
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-002)
+--    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-005)
+--    @relation(FUNC-HELP-006)
+--    @relation(FUNC-HELP-007)
+--    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-009)
+--    @relation(FUNC-HELP-010)
+--    @relation(FUNC-HELP-012)
+--    @relation(FUNC-SHELL-002-E)
 --
---  Example:
---    Help_Text : constant String := Generate_Help
---      (Registry, Command_Id, Format => Terminal);
+--  ADR References:
+--    ADR-0003: SPARK Gold target for core
+--    ADR-0006: Generic string abstraction (String_Type mandate)
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
-with Aclida.CLI.Command.Options;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Help
@@ -64,137 +76,300 @@ is
    package Args renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
    package Cmd renames Aclida.CLI.Command;
-   package Opt renames Aclida.CLI.Command.Options;
 
    ---------------------------------------------------------------------------
-   --  Constants
+   --  Shared Constants
    ---------------------------------------------------------------------------
 
-   --  Maximum number of examples per command
-   Max_Examples : constant := 16;
-
-   --  Maximum number of sections in template
-   Max_Sections : constant := 16;
-
-   --  Maximum help output length
-   Max_Help_Length : constant := 16384;
-
-   --  Default terminal width for text wrapping
    Default_Terminal_Width : constant := 80;
-
-   --  Default indentation for descriptions
-   Default_Indent : constant := 2;
-
-   --  Option column width (for alignment)
-   Default_Option_Width : constant := 24;
+   Default_Indent         : constant := 2;
+   Default_Option_Width   : constant := 24;
 
    ---------------------------------------------------------------------------
-   --  Help Format Enumeration (FUNC-HELP-002) @relation(FUNC-HELP-002)
+   --  Section Kind Enumeration (12 canonical values)
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
+   --
+   --  These are the section types of the new pipeline IR.
+   --  Section_Header and Section_Usage are mandatory.  All others are
+   --  optional and may be hidden via Root_Command.Hide_Section.
    ---------------------------------------------------------------------------
 
-   type Help_Format is
-     (Format_Terminal,   --  Plain text for terminal display
-      Format_Terminal_Color, --  Terminal with ANSI color codes
-      Format_Man_Page,   --  ROFF format for man(1)
-      Format_Markdown);  --  Markdown for documentation
-
-   ---------------------------------------------------------------------------
-   --  Help Section Types
-   ---------------------------------------------------------------------------
-
-   --  Available help sections
    type Section_Kind is
-     (Section_Name,        --  Command name header
-      Section_Synopsis,    --  Brief signature
-      Section_Usage,       --  Full usage pattern
-      Section_Description, --  Detailed description
-      Section_Arguments,   --  Positional arguments
-      Section_Options,     --  Options and flags
-      Section_Subcommands, --  Available subcommands
-      Section_Examples,    --  Usage examples
-      Section_See_Also,    --  Related commands
-      Section_Custom);     --  Custom user section
+     (Section_Header,                 --  app + version + authors (root only)
+      Section_Usage,                  --  "Usage: path [OPTIONS] [COMMAND]"
+      Section_Description,            --  short or long description (long preferred)
+      Section_Positional_Arguments,   --  table of positional arguments
+      Section_Options,                --  table of own options/flags (with categories)
+      Section_Inherited_Options,      --  table of inheritable options from ancestors
+      Section_Subcommands,            --  table of subcommands grouped by category
+      Section_Environment_Variables,  --  env-name → option summary
+      Section_Examples,               --  optional examples block (when present)
+      Section_See_Also,               --  optional cross-reference block (when present)
+      Section_Epilogue,               --  free-form text at bottom (root only)
+      Section_Custom);                --  user-injected section
 
-   --  Section content holder
-   type Help_Section is record
-      Kind    : Section_Kind;
-      Title   : String_Type;  --  Section title (for custom)
-      Content : String_Type;  --  Section text content
-      Visible : Boolean;      --  Whether to include in output
+   ---------------------------------------------------------------------------
+   --  Annotation Types
+   --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006)
+   --  @relation(FUNC-HELP-007) @relation(FUNC-HELP-008) @relation(FUNC-SHELL-002-E)
+   --
+   --  Discriminated records so renderers can reorder, suppress, or restyle
+   --  annotations without re-parsing pre-formatted strings.
+   ---------------------------------------------------------------------------
+
+   type Annotation_Kind is
+     (Annot_Default_Value,    --  [default: 8080]
+      Annot_Arity,            --  (required, 1 or more values)
+      Annot_Allowed_Values,   --  Allowed: foo|bar|baz
+      Annot_Env,              --  [env: VAR, sensitive, empty value accepted]
+      Annot_Deprecated);      --  (DEPRECATED: use --new-flag)
+
+   type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
+      case Kind is
+         when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated =>
+            Text : String_Type;
+
+         when Annot_Env =>
+            Env_Name     : String_Type;
+            Is_Sensitive : Boolean;
+            Allow_Empty  : Boolean;
+      end case;
    end record;
 
-   function Sections_Equal (Left, Right : Help_Section) return Boolean
+   function Annotations_Equal (Left, Right : Annotation) return Boolean
+   is (Left.Kind = Right.Kind
+       and then (case Left.Kind is
+                   when Annot_Env =>
+                     Left.Env_Name = Right.Env_Name
+                     and then Left.Is_Sensitive = Right.Is_Sensitive
+                     and then Left.Allow_Empty = Right.Allow_Empty,
+                   when others    => Left.Text = Right.Text));
+
+   Max_Annotations_Per_Entry : constant := 8;
+
+   package Annotation_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Annotation, "=" => Annotations_Equal);
+
+   subtype Annotation_List is Annotation_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Definition Entry  @relation(FUNC-HELP-001)
+   --
+   --  One row in a definition list (option, argument, subcommand, env var).
+   ---------------------------------------------------------------------------
+
+   type Definition_Entry is record
+      Left_Column   : String_Type;    --  e.g. "-v, --[no-]verbose <VALUE>"
+      Right_Column  : String_Type;    --  description (raw, unwrapped)
+      Annotations   : Annotation_List (Max_Annotations_Per_Entry);
+      Is_Deprecated : Boolean;
+      Is_Hidden     : Boolean;        --  filtered by builder; carried for completeness
+   end record;
+
+   function Definition_Entries_Equal (Left, Right : Definition_Entry) return Boolean
+   is (Left.Left_Column = Right.Left_Column
+       and then Left.Is_Deprecated = Right.Is_Deprecated
+       and then Left.Is_Hidden = Right.Is_Hidden);
+
+   Max_Entries_Per_Section : constant := 32;
+
+   package Definition_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Definition_Entry,
+        "="          => Definition_Entries_Equal);
+
+   subtype Definition_List is Definition_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Section Group  @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
+   --
+   --  Definition entries grouped under a sub-header (used for category
+   --  grouping inside Options / Subcommands sections).
+   --
+   --  Ordering policy: builder sorts groups by (Display_Priority ascending,
+   --  Title ascending).  The uncategorised group (Title = "") is forced last
+   --  regardless of priority.
+   ---------------------------------------------------------------------------
+
+   type Section_Group is record
+      Title            : String_Type;       --  e.g. "Package Commands:" or "" uncategorised
+      Description      : String_Type;       --  category description (FUNC-HELP-012)
+      Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
+      Entries          : Definition_List (Max_Entries_Per_Section);
+   end record;
+
+   function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
+   is (Left.Title = Right.Title);
+
+   Max_Groups_Per_Section : constant := 8;
+
+   package Group_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Section_Group,
+        "="          => Section_Groups_Equal);
+
+   subtype Group_List is Group_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Section Content (discriminated)
+   --
+   --  A section carries one of three content shapes.  Discriminated records
+   --  let the renderer dispatch on shape rather than on Section_Kind heuristics.
+   ---------------------------------------------------------------------------
+
+   type Section_Content_Kind is (Content_Free_Text, Content_Definition_List, Content_Group_List);
+
+   --  Content_Group_List: definition lists grouped under a sub-header; used
+   --  for category grouping inside Options / Subcommands (FUNC-HELP-009).
+
+   type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is record
+      case Kind is
+         when Content_Free_Text =>
+            Text           : String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
+            Wrap_On_Render : Boolean;      --  False = epilogue-style preservation
+
+         when Content_Definition_List =>
+            Entries : Definition_List (Max_Entries_Per_Section);
+
+         when Content_Group_List =>
+            Groups : Group_List (Max_Groups_Per_Section);
+      end case;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Help Section  @relation(FUNC-HELP-001)
+   --
+   --  One section in the new pipeline IR.
+   ---------------------------------------------------------------------------
+
+   type Help_Section is record
+      Kind        : Section_Kind;
+      Title       : String_Type;    --  "" → renderer chooses the implicit title
+      Description : String_Type;    --  optional pre-list explanatory text
+      Visible     : Boolean;        --  Hide_Section flips this to False
+      Content     : Section_Content;
+   end record;
+
+   function Help_Sections_Equal (Left, Right : Help_Section) return Boolean
    is (Left.Kind = Right.Kind);
 
+   ---------------------------------------------------------------------------
+   --  Help Document (root of the IR)  @relation(FUNC-HELP-001)
+   --
+   --  Fully self-contained: once built, neither the renderer nor a section-
+   --  renderer override needs to touch Root_Command or Command_Registry.
+   ---------------------------------------------------------------------------
+
+   Max_Sections : constant := 16;
+
    package Section_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Sections_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
 
    subtype Section_Vector is Section_Vectors.Vector;
 
-   --  Get section count
-   function Section_Count (Sections : Section_Vector) return Natural
-   is (Natural (Section_Vectors.Length (Sections)));
+   type Help_Document is record
+      Sections : Section_Vector (Max_Sections);  --  ordered
+      Width    : Positive;                       --  target rendering width
+      App_Name : String_Type;                    --  carried for renderer convenience
+   end record;
 
    ---------------------------------------------------------------------------
-   --  Example Entry Type (FUNC-HELP-003) @relation(FUNC-HELP-003)
+   --  Renderer Function Type  @relation(FUNC-HELP-004)
+   --
+   --  Access-to-function for per-section renderer overrides.
+   --  Declared here so Root_Command (stores the map) and Help.Renderer
+   --  (calls the overrides) share the same type without a package cycle.
+   --
+   --  SPARK note: calls through Renderer_Func are inside SPARK_Mode => Off
+   --  islands in Help.Renderer per tech-spec §5 (R4).
    ---------------------------------------------------------------------------
 
-   --  Usage example for a command
+   type Renderer_Func is access function (Section : Help_Section; Width : Positive) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Example Entry and Command Help Data
+   --  Retained for the legacy Generate_Help overload used by Help.Formatters.
+   ---------------------------------------------------------------------------
+
    type Example_Entry is record
-      Description : String_Type;  --  What the example does
-      Command     : String_Type;  --  The command line
+      Description : String_Type;
+      Command     : String_Type;
    end record;
 
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
    is (Left.Command = Right.Command);
+
+   Max_Examples : constant := 16;
 
    package Example_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
 
    subtype Example_Vector is Example_Vectors.Vector;
 
-   --  Get example count
    function Example_Count (Examples : Example_Vector) return Natural
    is (Natural (Example_Vectors.Length (Examples)));
 
-   --  Create an example entry
+   --  Create an example entry.
+   --  @relation(FUNC-HELP-003)
    function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry
    with
      Post =>
        To_Latin_1 (Make_Example'Result.Description) = To_Latin_1 (Description)
        and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
 
-   ---------------------------------------------------------------------------
-   --  Help Template Type (FUNC-HELP-004) @relation(FUNC-HELP-004)
-   ---------------------------------------------------------------------------
-
-   --  Section order array
-   type Section_Order_Array is array (Positive range <>) of Section_Kind;
-
-   --  Template configuration for help layout
-   type Help_Template is record
-      --  Section ordering
-      Section_Order : Section_Vector (Max_Sections);
-
-      --  Display settings
-      Show_Name        : Boolean;  --  Include command name header
-      Show_Synopsis    : Boolean;  --  Include brief synopsis
-      Show_Usage       : Boolean;  --  Include usage pattern
-      Show_Description : Boolean;  --  Include description
-      Show_Arguments   : Boolean;  --  Include arguments section
-      Show_Options     : Boolean;  --  Include options section
-      Show_Subcommands : Boolean;  --  Include subcommands section
-      Show_Examples    : Boolean;  --  Include examples section
-      Show_See_Also    : Boolean;  --  Include see also section
-
-      --  Formatting settings
-      Terminal_Width : Positive;  --  Width for text wrapping
-      Indent         : Natural;   --  Left indentation for content
-      Option_Width   : Natural;   --  Column width for option names
-      Use_Colors     : Boolean;   --  Enable ANSI colors (terminal only)
+   --  Extended command help data (examples, see-also, extra description).
+   type Command_Help_Data is record
+      Examples   : Example_Vector (Max_Examples);
+      See_Also   : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Extra_Desc : String_Type;
    end record;
 
-   --  Default template with standard section order
+   function Empty_Help_Data return Command_Help_Data;
+
+   --  Add an example to help data.
+   --  Precondition: the examples vector is not at capacity.
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
+   with
+     Pre  => Example_Count (Data.Examples) < Max_Examples,
+     Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
+
+   --  Add a see-also cross-reference.
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
+   with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
+
+   --  Set the extended description override.
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Legacy Surface — retained for Help.Formatters compatibility
+   --  (Part 2 will remove these types and the registry-based Generate_Help)
+   ---------------------------------------------------------------------------
+
+   --  Help output format.  @relation(FUNC-HELP-002)
+   type Help_Format is (Format_Terminal, Format_Terminal_Color, Format_Man_Page, Format_Markdown);
+
+   --  Template configuration for help layout.
+   --  @relation(FUNC-HELP-004)
+   type Help_Template is record
+      Section_Order    : Section_Vector (Max_Sections);
+      Show_Name        : Boolean;
+      Show_Synopsis    : Boolean;
+      Show_Usage       : Boolean;
+      Show_Description : Boolean;
+      Show_Arguments   : Boolean;
+      Show_Options     : Boolean;
+      Show_Subcommands : Boolean;
+      Show_Examples    : Boolean;
+      Show_See_Also    : Boolean;
+      Terminal_Width   : Positive;
+      Indent           : Natural;
+      Option_Width     : Natural;
+      Use_Colors       : Boolean;
+   end record;
+
+   --  Default template with standard section order.
    function Default_Template return Help_Template
    with
      Post =>
@@ -202,7 +377,7 @@ is
        and then Default_Template'Result.Show_Usage
        and then Default_Template'Result.Show_Options;
 
-   --  Minimal template (name + usage + options only)
+   --  Minimal template (name + usage + options only).
    function Minimal_Template return Help_Template
    with
      Post =>
@@ -211,95 +386,52 @@ is
        and then Minimal_Template'Result.Show_Options
        and then not Minimal_Template'Result.Show_Examples;
 
-   ---------------------------------------------------------------------------
-   --  Help Configuration Type
-   ---------------------------------------------------------------------------
-
-   --  Configuration for help generation
+   --  Legacy help configuration.
    type Help_Config is record
-      Format   : Help_Format;     --  Output format
-      Template : Help_Template;   --  Layout template
+      Format   : Help_Format;
+      Width    : Positive := Default_Terminal_Width;
+      Template : Help_Template;
    end record;
 
-   --  Default configuration (terminal format, default template)
+   --  Default configuration (terminal format, default width).
    function Default_Config return Help_Config
    with Post => Default_Config'Result.Format = Format_Terminal;
 
-   --  Create config for specific format
+   --  Create configuration for a specific format.
    function Make_Config (Format : Help_Format; Width : Positive := Default_Terminal_Width) return Help_Config;
 
-   ---------------------------------------------------------------------------
-   --  Help Text Storage
-   ---------------------------------------------------------------------------
-
-   --  Generated help text container
+   --  Legacy help text result (returned by legacy Generate_Help).
    type Help_Text is record
       Content : String_Type;
       Length  : Natural;
       Format  : Help_Format;
    end record;
 
-   --  Create empty help text
-   function Empty_Help return Help_Text
-   with Post => Get_Length (Empty_Help'Result) = 0;
-
-   --  Get help text as string
    function To_String (Help : Help_Text) return String
    is (To_Latin_1 (Help.Content));
 
-   --  Get help text length
    function Get_Length (Help : Help_Text) return Natural
    is (Help.Length);
 
-   --  Get help text format
    function Get_Format (Help : Help_Text) return Help_Format
    is (Help.Format);
 
-   --  Check if help text is empty
    function Is_Empty (Help : Help_Text) return Boolean
    is (Help.Length = 0);
 
-   ---------------------------------------------------------------------------
-   --  Command Examples Storage
-   ---------------------------------------------------------------------------
-
-   --  Extended command record with examples
-   type Command_Help_Data is record
-      Examples   : Example_Vector (Max_Examples);
-      See_Also   : Cmd.Alias_Vector (Cmd.Max_Aliases);  --  Related commands
-      Extra_Desc : String_Type;  --  Additional description text
-   end record;
-
-   --  Create empty help data
-   function Empty_Help_Data return Command_Help_Data;
-
-   --  Add example to help data
-   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
-   with
-     Pre  => Example_Count (Data.Examples) < Max_Examples,
-     Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
-
-   --  Add see also reference
-   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
-   with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
-
-   --  Set extended description
-   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
+   function Empty_Help return Help_Text
+   with Post => Get_Length (Empty_Help'Result) = 0;
 
    ---------------------------------------------------------------------------
-   --  Help Generation (FUNC-HELP-001) @relation(FUNC-HELP-001)
+   --  Legacy registry-based Generate_Help
+   --  Retained for Help.Formatters body (aclida-cli-help-formatters.adb).
+   --  Stub body raises Program_Error — not on the active runtime help path.
    ---------------------------------------------------------------------------
 
-   --  Generate help for a command using default configuration
+   --  2-argument overload retained for existing callers (integration tests).
    function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
-   --  Generate help with specific format
-   function Generate_Help
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format) return Help_Text
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
-   --  Generate help with full configuration
    function Generate_Help
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
@@ -307,56 +439,33 @@ is
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
-   --  Generate help for command with examples
-   function Generate_Help
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Format : Help_Format; Help_Data : Command_Help_Data)
-      return Help_Text
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
    ---------------------------------------------------------------------------
-   --  Section Extraction
-   ---------------------------------------------------------------------------
-
-   --  Extract all sections for a command
-   function Extract_Sections
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return Section_Vector
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
-   --  Extract specific section
-   function Extract_Section
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Kind      : Section_Kind;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Section
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
-   ---------------------------------------------------------------------------
-   --  Polymorphic Argument Formatting (FUNC-HELP-005) @relation(FUNC-HELP-005)
+   --  Legacy Formatting Helpers
+   --  Retained for aclida-cli-commands-root_command.adb compatibility
+   --  (Get_Arity_Description is referenced in the body outside the deleted
+   --  Generate_Help_Internal block).
    ---------------------------------------------------------------------------
 
    --  Returns human-readable arity description.
-   --  Examples: "(optional)", "(required)", "(required, 1 or more values)"
+   --  @relation(FUNC-HELP-005)
    function Get_Arity_Description (Arity : Ari.Arity) return String;
 
    --  Format a polymorphic argument for help display.
-   --  Includes: name, description, allowed values, default, arity, deprecation.
    function Format_Argument (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
    --  Format an option or flag for help display.
-   --  Handles negatable flags as --[no-]flag format.
    function Format_Option_Or_Flag
      (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
    --  Format a flag for help display.
-   --  Handles negatable flags as --[no-]flag format.
    function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String;
 
 private
 
-   --  Internal formatting helpers
+   --  Internal word-wrap helper (accessible to child packages: Help.Formatters).
    function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String;
 
+   --  Internal pad-right helper.
    function Pad_Right (Text : String; Width : Positive) return String;
 
 end Aclida.CLI.Help;

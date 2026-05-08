@@ -19,7 +19,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Typed_Constraints_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
 
    use type Cond_If.Condition_Interface_Ref;
@@ -71,15 +70,20 @@ package body Aclida_Typed_Constraints_Tests is
    overriding
    procedure Register_Tests (T : in out Integer_Constraint_Test) is
    begin
-      Register_Routine (T, Test_Create_Less_Than'Access, "Create less than condition");
-      Register_Routine (T, Test_Create_Less_Or_Equal'Access, "Create less or equal condition");
-      Register_Routine (T, Test_Create_Greater_Than'Access, "Create greater than condition");
-      Register_Routine (T, Test_Create_Greater_Or_Equal'Access, "Create greater or equal condition");
-      Register_Routine (T, Test_Create_Equals'Access, "Create equals condition");
-      Register_Routine (T, Test_Create_Not_Equals'Access, "Create not equals condition");
-      Register_Routine (T, Test_Create_In_Range'Access, "Create in range condition");
-      Register_Routine (T, Test_Condition_String_Representation'Access, "Condition string representation");
-      Register_Routine (T, Test_Condition_Primary_Option_Name'Access, "Condition primary option name");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Less_Than'Access, AUnit.Format ("Create less than condition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Less_Or_Equal'Access, AUnit.Format ("Create less or equal condition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Greater_Than'Access, AUnit.Format ("Create greater than condition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Greater_Or_Equal'Access, AUnit.Format ("Create greater or equal condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Equals'Access, AUnit.Format ("Create equals condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Not_Equals'Access, AUnit.Format ("Create not equals condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_In_Range'Access, AUnit.Format ("Create in range condition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Condition_String_Representation'Access, AUnit.Format ("Condition string representation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Condition_Primary_Option_Name'Access, AUnit.Format ("Condition primary option name")));
    end Register_Tests;
 
    procedure Test_Create_Less_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -205,9 +209,9 @@ package body Aclida_Typed_Constraints_Tests is
    overriding
    procedure Register_Tests (T : in out Boundary_Test) is
    begin
-      Register_Routine (T, Test_Type_Minimum_Value'Access, "Type minimum value");
-      Register_Routine (T, Test_Type_Maximum_Value'Access, "Type maximum value");
-      Register_Routine (T, Test_Zero_Boundary'Access, "Zero boundary");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Type_Minimum_Value'Access, AUnit.Format ("Type minimum value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Type_Maximum_Value'Access, AUnit.Format ("Type maximum value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Zero_Boundary'Access, AUnit.Format ("Zero boundary")));
    end Register_Tests;
 
    procedure Test_Type_Minimum_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -273,8 +277,8 @@ package body Aclida_Typed_Constraints_Tests is
    overriding
    procedure Register_Tests (T : in out Float_Constraint_Test) is
    begin
-      Register_Routine (T, Test_Float_Comparisons'Access, "Float comparison constraints");
-      Register_Routine (T, Test_Float_Range'Access, "Float range constraints");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Float_Comparisons'Access, AUnit.Format ("Float comparison constraints")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Float_Range'Access, AUnit.Format ("Float range constraints")));
    end Register_Tests;
 
    procedure Test_Float_Comparisons (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -327,9 +331,9 @@ package body Aclida_Typed_Constraints_Tests is
    overriding
    procedure Register_Tests (T : in out Enum_Constraint_Test) is
    begin
-      Register_Routine (T, Test_Enum_Equals'Access, "Enum equals condition");
-      Register_Routine (T, Test_Enum_Not_Equals'Access, "Enum not equals condition");
-      Register_Routine (T, Test_Enum_All_Values'Access, "All enum values");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Enum_Equals'Access, AUnit.Format ("Enum equals condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Enum_Not_Equals'Access, AUnit.Format ("Enum not equals condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Enum_All_Values'Access, AUnit.Format ("All enum values")));
    end Register_Tests;
 
    procedure Test_Enum_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is

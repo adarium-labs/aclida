@@ -20,7 +20,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Typed_Relationships_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Args renames Aclida.CLI.Arguments;
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
 
@@ -64,13 +63,16 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Pattern_Creation_Test) is
    begin
-      Register_Routine (T, Test_Create_Mutually_Exclusive'Access, "Create Mutually_Exclusive rule");
-      Register_Routine (T, Test_Create_At_Least_One'Access, "Create At_Least_One rule");
-      Register_Routine (T, Test_Create_Exactly_One'Access, "Create Exactly_One rule");
-      Register_Routine (T, Test_Create_Co_Occurring'Access, "Create Co_Occurring rule");
-      Register_Routine (T, Test_Create_Requires_Single'Access, "Create Requires (single target)");
-      Register_Routine (T, Test_Create_Requires_Multiple'Access, "Create Requires (multiple targets)");
-      Register_Routine (T, Test_Create_Conflicts'Access, "Create Conflicts rule");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Mutually_Exclusive'Access, AUnit.Format ("Create Mutually_Exclusive rule")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_At_Least_One'Access, AUnit.Format ("Create At_Least_One rule")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Exactly_One'Access, AUnit.Format ("Create Exactly_One rule")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Co_Occurring'Access, AUnit.Format ("Create Co_Occurring rule")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Requires_Single'Access, AUnit.Format ("Create Requires (single target)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Requires_Multiple'Access, AUnit.Format ("Create Requires (multiple targets)")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Conflicts'Access, AUnit.Format ("Create Conflicts rule")));
    end Register_Tests;
 
    procedure Test_Create_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -176,12 +178,14 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Integer_Helpers_Test) is
    begin
-      Register_Routine (T, Test_When_Less_Than_Requires'Access, "When_Less_Than_Requires");
-      Register_Routine (T, Test_When_Less_Than_Forbids'Access, "When_Less_Than_Forbids");
-      Register_Routine (T, Test_When_Greater_Than_Requires'Access, "When_Greater_Than_Requires");
-      Register_Routine (T, Test_When_Greater_Than_Forbids'Access, "When_Greater_Than_Forbids");
-      Register_Routine (T, Test_When_In_Range_Requires'Access, "When_In_Range_Requires");
-      Register_Routine (T, Test_When_In_Range_Forbids'Access, "When_In_Range_Forbids");
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_Less_Than_Requires'Access, AUnit.Format ("When_Less_Than_Requires")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_Less_Than_Forbids'Access, AUnit.Format ("When_Less_Than_Forbids")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_When_Greater_Than_Requires'Access, AUnit.Format ("When_Greater_Than_Requires")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_When_Greater_Than_Forbids'Access, AUnit.Format ("When_Greater_Than_Forbids")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_In_Range_Requires'Access, AUnit.Format ("When_In_Range_Requires")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_In_Range_Forbids'Access, AUnit.Format ("When_In_Range_Forbids")));
    end Register_Tests;
 
    procedure Test_When_Less_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -275,8 +279,8 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Enum_Helpers_Test) is
    begin
-      Register_Routine (T, Test_When_Value_Requires'Access, "When_Value_Requires");
-      Register_Routine (T, Test_When_Value_Forbids'Access, "When_Value_Forbids");
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_Value_Requires'Access, AUnit.Format ("When_Value_Requires")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_Value_Forbids'Access, AUnit.Format ("When_Value_Forbids")));
    end Register_Tests;
 
    procedure Test_When_Value_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is

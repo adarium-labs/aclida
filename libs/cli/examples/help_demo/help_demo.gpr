@@ -9,10 +9,16 @@ project Help_Demo is
 
    package Compiler is
       for Default_Switches ("Ada") use
-        ("-gnatwa",    --  All warnings
-         "-gnatyy",    --  Default style checks
-         "-gnatQ",     --  Don't quit on errors
-         "-gnat2022"); --  Ada 2022 mode
+        ("-gnatwa",      --  All warnings
+         "-gnatyy",      --  Default style checks
+         "-gnatyM120",   --  Max line length 120
+         "-gnatQ",       --  Don't quit on errors
+         "-gnat2022");   --  Ada 2022 mode
    end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es",  --  Symbolic traceback
+                                         "-D8m"); --  8 MB secondary stack (help builder copies large registries)
+   end Binder;
 
 end Help_Demo;

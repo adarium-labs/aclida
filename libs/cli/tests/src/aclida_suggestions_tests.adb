@@ -12,8 +12,6 @@ with Aclida.CLI.Suggestions; use Aclida.CLI.Suggestions;
 
 package body Aclida_Suggestions_Tests is
 
-   use AUnit.Test_Cases.Registration;
-
    --  Helper function for creating string arrays
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -45,12 +43,16 @@ package body Aclida_Suggestions_Tests is
    overriding
    procedure Register_Tests (T : in out Distance_Test_Case) is
    begin
-      Register_Routine (T, Test_Identical_Strings'Access, "Identical strings have distance 0");
-      Register_Routine (T, Test_Single_Insertion'Access, "Single insertion has distance 1");
-      Register_Routine (T, Test_Single_Deletion'Access, "Single deletion has distance 1");
-      Register_Routine (T, Test_Single_Substitution'Access, "Single substitution has distance 1");
-      Register_Routine (T, Test_Empty_Strings'Access, "Empty string distance equals length");
-      Register_Routine (T, Test_Case_Insensitive'Access, "Case insensitive comparison");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Identical_Strings'Access, AUnit.Format ("Identical strings have distance 0")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Single_Insertion'Access, AUnit.Format ("Single insertion has distance 1")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Single_Deletion'Access, AUnit.Format ("Single deletion has distance 1")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Single_Substitution'Access, AUnit.Format ("Single substitution has distance 1")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Empty_Strings'Access, AUnit.Format ("Empty string distance equals length")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Case_Insensitive'Access, AUnit.Format ("Case insensitive comparison")));
    end Register_Tests;
 
    procedure Test_Identical_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -139,13 +141,17 @@ package body Aclida_Suggestions_Tests is
    overriding
    procedure Register_Tests (T : in out Command_Test_Case) is
    begin
-      Register_Routine (T, Test_Command_Typo_Comit'Access, "comit suggests commit");
-      Register_Routine (T, Test_Command_Typo_Statsu'Access, "statsu suggests status");
-      Register_Routine (T, Test_Command_Exact_Match'Access, "Exact match returns distance 0");
-      Register_Routine (T, Test_Command_No_Match'Access, "No close match returns empty");
-      Register_Routine (T, Test_Command_Multiple_Matches'Access, "Multiple close matches sorted by distance");
-      Register_Routine (T, Test_Command_Distance_Threshold'Access, "Distance > 3 is rejected");
-      Register_Routine (T, Test_Command_Max_Three_Suggestions'Access, "At most 3 suggestions returned");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Command_Typo_Comit'Access, AUnit.Format ("comit suggests commit")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Command_Typo_Statsu'Access, AUnit.Format ("statsu suggests status")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Command_Exact_Match'Access, AUnit.Format ("Exact match returns distance 0")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Command_No_Match'Access, AUnit.Format ("No close match returns empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Command_Multiple_Matches'Access, AUnit.Format ("Multiple close matches sorted by distance")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Command_Distance_Threshold'Access, AUnit.Format ("Distance > 3 is rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Command_Max_Three_Suggestions'Access, AUnit.Format ("At most 3 suggestions returned")));
    end Register_Tests;
 
    procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -244,10 +250,10 @@ package body Aclida_Suggestions_Tests is
    overriding
    procedure Register_Tests (T : in out Option_Test_Case) is
    begin
-      Register_Routine (T, Test_Option_Long_Typo'Access, "--verbos suggests --verbose");
-      Register_Routine (T, Test_Option_Short_Typo'Access, "-hlp suggests --help");
-      Register_Routine (T, Test_Option_No_Prefix'Access, "Options without prefix");
-      Register_Routine (T, Test_Option_Mixed_Prefix'Access, "Mixed prefix options");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Option_Long_Typo'Access, AUnit.Format ("--verbos suggests --verbose")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Option_Short_Typo'Access, AUnit.Format ("-hlp suggests --help")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Option_No_Prefix'Access, AUnit.Format ("Options without prefix")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Option_Mixed_Prefix'Access, AUnit.Format ("Mixed prefix options")));
    end Register_Tests;
 
    procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -315,10 +321,14 @@ package body Aclida_Suggestions_Tests is
    overriding
    procedure Register_Tests (T : in out Utility_Test_Case) is
    begin
-      Register_Routine (T, Test_Has_Suggestions_True'Access, "Has_Suggestions returns True when valid");
-      Register_Routine (T, Test_Has_Suggestions_False'Access, "Has_Suggestions returns False when empty");
-      Register_Routine (T, Test_Suggestion_Count'Access, "Suggestion_Count counts correctly");
-      Register_Routine (T, Test_Best_Suggestion_Empty'Access, "Best_Suggestion returns No_Suggestion when empty");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Has_Suggestions_True'Access, AUnit.Format ("Has_Suggestions returns True when valid")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Has_Suggestions_False'Access, AUnit.Format ("Has_Suggestions returns False when empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggestion_Count'Access, AUnit.Format ("Suggestion_Count counts correctly")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Best_Suggestion_Empty'Access, AUnit.Format ("Best_Suggestion returns No_Suggestion when empty")));
    end Register_Tests;
 
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class) is

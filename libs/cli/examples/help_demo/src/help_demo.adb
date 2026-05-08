@@ -1,102 +1,64 @@
 -------------------------------------------------------------------------------
---  Help Demo Example - Help System Customization
+--  Help Demo Example - Help Pipeline Customization API
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0
 -------------------------------------------------------------------------------
 --
---  This example demonstrates:
---    - Automatic --help/-h generation with Root_Command
---    - Custom options with descriptions for help display
---    - Handler pattern for command execution
+--  Package: Help_Demo (main procedure)
 --
---  Usage:
---    help_demo --help                    -> Shows auto-generated help
---    help_demo --input file.txt          -> Run the process command
---    help_demo --input file.txt -v       -> Verbose processing
+--  Purpose:
+--    Demonstrates the new help-pipeline public API introduced by
+--    HELP-PIPELINE-REDESIGN.  Each scenario is a self-contained block
+--    that builds a Root_Command, applies customization, calls Generate_Help,
+--    and prints the result.
 --
---  The Help_Demo_Handler module also demonstrates how to use the
---  Help package directly for custom help data (examples, see_also).
+--  Scenarios (implemented in Help_Demo_Scenarios):
+--    1. Default rendering -- basic app, Generate_Help (Width => 80)
+--    2. Custom section order -- Examples before Options
+--    3. Hide section -- Section_See_Also hidden before rendering
+--    4. Custom renderer -- ASCII-box around Section_Description
+--    5. Group display priority -- option category ordering
+--    6. Width variation -- render at 40 and 120 chars
+--    7. Legacy overload -- backward-compatible String return
+--
+--  Requirements Coverage:
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-002)
+--    @relation(FUNC-HELP-004)
+--
+--  External Effects: Writes to Ada.Text_IO standard output
+--  Thread Safety: Single-threaded (main procedure)
+--  SPARK Status: Not Applicable (example application)
+--
+--  NOTE on Set_Section_Header / Set_Section_Footer:
+--    These procedures are NOT part of the approved Phase 3 spec
+--    (see docs/tech-specs/help-pipeline-redesign.md section 4.4).  The task
+--    description mentioned them but the spec review excluded them.  Scenario 4
+--    demonstrates per-section title customization via a custom Renderer_Func,
+--    which is the supported equivalent.
+--
+--  Runtime note:
+--    This example demonstrates the currently implemented Part 1 help-pipeline
+--    customization surface.
 --
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
-
-with String_Types;
-with Aclida.CLI.Arguments;
-with Aclida.CLI.Commands.Root_Command;
-with Help_Demo_Handler;
+with Ada.Text_IO;
+with Help_Demo_Scenarios;
 
 procedure Help_Demo is
 
-   package Root renames Aclida.CLI.Commands.Root_Command;
-   package Args renames Aclida.CLI.Arguments;
-   package Handler renames Help_Demo_Handler;
-
-   use String_Types;
-
-   ---------------------------------------------------------------------------
-   --  Create Root Command with Handler
-   ---------------------------------------------------------------------------
-
-   App : constant Root.Root_Command_Access :=
-     Root.New_Root_Command
-       (Name        => To_String_Type ("help_demo"),
-        Description => To_String_Type ("Demonstrates the Aclida CLI help " & "system with automatic help generation"),
-        Handler     => Handler.Handle_Demo'Access);
-
-   Exit_Status : Root.Exit_Code;
+   package IO renames Ada.Text_IO;
+   package Scen renames Help_Demo_Scenarios;
 
 begin
-   ---------------------------------------------------------------------------
-   --  Set Application Metadata
-   ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
-   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+   IO.Put_Line ("Help Pipeline Customization API -- Demo Application");
+   IO.Put_Line ("Part 1 runtime help customization showcase");
+   IO.New_Line;
 
-   ---------------------------------------------------------------------------
-   --  Register Options
-   --
-   --  These will automatically appear in --help output with their
-   --  descriptions, short names, and types.
-   ---------------------------------------------------------------------------
+   Scen.Run_All_Scenarios;
 
-   --  Format option for help output format
-   Root.Add_Option
-     (App,
-      Args.New_Option
-        (Long_Name   => To_String_Type ("format"),
-         Short_Name  => 'f',
-         Description => To_String_Type ("Help output format: terminal, markdown, man, color")));
-
-   --  Input file option
-   Root.Add_Option
-     (App,
-      Args.New_Option
-        (Long_Name   => To_String_Type ("input"),
-         Short_Name  => 'i',
-         Description => To_String_Type ("Input file path to process")));
-
-   --  Output file option
-   Root.Add_Option
-     (App,
-      Args.New_Option
-        (Long_Name   => To_String_Type ("output"),
-         Short_Name  => 'o',
-         Description => To_String_Type ("Output file path (default: stdout)")));
-
-   --  Verbose flag
-   Root.Add_Flag
-     (App,
-      Args.New_Flag
-        (Long_Name   => To_String_Type ("verbose"),
-         Short_Name  => 'v',
-         Description => To_String_Type ("Enable verbose output")));
-
-   ---------------------------------------------------------------------------
-   --  Run Application
-   ---------------------------------------------------------------------------
-   Exit_Status := Root.Run (App);
-   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
-
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Success);
 end Help_Demo;

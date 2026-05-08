@@ -84,21 +84,9 @@ begin
    ---------------------------------------------------------------------------
    --  Application Metadata
    ---------------------------------------------------------------------------
+   Root.Set_Direct_Mode (App);
    Root.Set_Version (App, To_String_Type ("1.0.0"));
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
-
-   Root.Set_Long_Description
-     (App,
-      To_String_Type
-        ("Demonstrates all three positional argument kinds:"
-         & ASCII.LF
-         & "  <input>   - String positional (New_Argument, required)"
-         & ASCII.LF
-         & "  <output>  - String positional (New_Argument, required)"
-         & ASCII.LF
-         & "  <format>  - Typed enum positional (Create_Argument, required)"
-         & ASCII.LF
-         & "  [workers] - Typed integer positional (Create_Argument, optional, default 1)"));
 
    ---------------------------------------------------------------------------
    --  Register Positional Arguments

@@ -14,7 +14,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Types;
 
    ---------------------------------------------------------------------------
@@ -57,12 +56,17 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Currency_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Currency'Access, "Parse valid currency");
-      Register_Routine (T, Test_Parse_Invalid_Currency_Out_Of_Range'Access, "Parse out of range currency");
-      Register_Routine (T, Test_Parse_Invalid_Currency_Not_Number'Access, "Parse non-numeric currency");
-      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Currency'Access, AUnit.Format ("Parse valid currency")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Currency_Out_Of_Range'Access, AUnit.Format ("Parse out of range currency")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Currency_Not_Number'Access, AUnit.Format ("Parse non-numeric currency")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -187,8 +191,10 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
    end Register_Tests;
 
    --  Custom validator: Currency must be >= 1.00 (minimum transaction)
@@ -250,8 +256,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    procedure Register_Tests (T : in out Duration_Test_Case) is
    begin
-      Register_Routine (T, Test_Duration_Range'Access, "Duration range validation");
-      Register_Routine (T, Test_Range_Description'Access, "Range description for duration");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Duration_Range'Access, AUnit.Format ("Duration range validation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Description'Access, AUnit.Format ("Range description for duration")));
    end Register_Tests;
 
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is

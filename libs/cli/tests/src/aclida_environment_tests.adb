@@ -22,7 +22,6 @@ with Aclida.CLI.Arguments;
 
 package body Aclida_Environment_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Env renames Aclida.CLI.Environment;
    package Args renames Aclida.CLI.Arguments;
    use type Ada.Containers.Count_Type;
@@ -65,22 +64,22 @@ package body Aclida_Environment_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Source_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Read_Returns_Unset_When_Variable_Absent'Access,
-         "Read: absent variable yields Source = Unset"); --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+         (Test_Read_Returns_Unset_When_Variable_Absent'Access,
+          AUnit.Format ("Read: absent variable yields Source = Unset"))); --  @relation(FUNC-SHELL-002-F)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String'Access,
-         "Read: empty-string variable yields Source = Empty"); --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+         (Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String'Access,
+          AUnit.Format ("Read: empty-string variable yields Source = Empty"))); --  @relation(FUNC-SHELL-002-F)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Read_Returns_Present_With_Value_When_Variable_Set'Access,
-         "Read: non-empty variable yields Source = Present"); --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+         (Test_Read_Returns_Present_With_Value_When_Variable_Set'Access,
+          AUnit.Format ("Read: non-empty variable yields Source = Present"))); --  @relation(FUNC-SHELL-002-F)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Read_Present_Value_Matches_Set_Content'Access,
-         "Read: Present value field matches environment content"); --  @relation(FUNC-SHELL-002-F)
+         (Test_Read_Present_Value_Matches_Set_Content'Access,
+          AUnit.Format ("Read: Present value field matches environment content"))); --  @relation(FUNC-SHELL-002-F)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -198,26 +197,26 @@ package body Aclida_Environment_Tests is
    overriding
    procedure Register_Tests (T : in out Derive_Name_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derive_Env_Name_Uppercases_Long_Name'Access,
-         "Derive_Env_Name: upper-cases the long name"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Derive_Env_Name_Uppercases_Long_Name'Access,
+          AUnit.Format ("Derive_Env_Name: upper-cases the long name"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores'Access,
-         "Derive_Env_Name: replaces hyphens with underscores"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores'Access,
+          AUnit.Format ("Derive_Env_Name: replaces hyphens with underscores"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derive_Env_Name_Prepends_Prefix_With_Separator'Access,
-         "Derive_Env_Name: prepends prefix with underscore separator"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Derive_Env_Name_Prepends_Prefix_With_Separator'Access,
+          AUnit.Format ("Derive_Env_Name: prepends prefix with underscore separator"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derive_Env_Name_Empty_Prefix_No_Separator'Access,
-         "Derive_Env_Name: no prefix means no leading separator"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Derive_Env_Name_Empty_Prefix_No_Separator'Access,
+          AUnit.Format ("Derive_Env_Name: no prefix means no leading separator"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty'Access,
-         "Derive_Env_Name: empty long name returns Empty_String"); --  @relation(FUNC-SHELL-002-B)
+         (Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty'Access,
+          AUnit.Format ("Derive_Env_Name: empty long name returns Empty_String"))); --  @relation(FUNC-SHELL-002-B)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -310,26 +309,30 @@ package body Aclida_Environment_Tests is
    overriding
    procedure Register_Tests (T : in out Resolve_Name_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit'Access,
-         "Resolve: explicit name returned unchanged when Env_Is_Explicit=True"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit'Access,
+          AUnit.Format
+            ("Resolve: explicit name returned unchanged when Env_Is_Explicit=True"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Resolve_Derives_Name_When_Not_Explicit'Access,
-         "Resolve: derives name from long name + prefix when not explicit"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Resolve_Derives_Name_When_Not_Explicit'Access,
+          AUnit.Format
+            ("Resolve: derives name from long name + prefix when not explicit"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit'Access,
-         "Resolve: returns empty when prefix is empty and not explicit"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Resolve_Returns_Empty_When_Prefix_Is_Empty_And_Not_Explicit'Access,
+          AUnit.Format
+            ("Resolve: returns empty when prefix is empty and not explicit"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Resolve_Returns_Empty_When_Long_Name_Is_Empty_And_Not_Explicit'Access,
-         "Resolve: returns empty when long name is empty and not explicit"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Resolve_Returns_Empty_When_Long_Name_Is_Empty_And_Not_Explicit'Access,
+          AUnit.Format
+            ("Resolve: returns empty when long name is empty and not explicit"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Resolve_Explicit_Name_Overrides_Derivation'Access,
-         "Resolve: explicit name wins over derived name"); --  @relation(FUNC-SHELL-002-B)
+         (Test_Resolve_Explicit_Name_Overrides_Derivation'Access,
+          AUnit.Format ("Resolve: explicit name wins over derived name"))); --  @relation(FUNC-SHELL-002-B)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -437,26 +440,29 @@ package body Aclida_Environment_Tests is
    overriding
    procedure Register_Tests (T : in out Multi_Value_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Decode_Multi_Value_Single_Element_No_Delimiter'Access,
-         "Decode_Multi_Value: no delimiter yields single element"); --  @relation(FUNC-SHELL-002-H)
-      Register_Routine
+         (Test_Decode_Multi_Value_Single_Element_No_Delimiter'Access,
+          AUnit.Format ("Decode_Multi_Value: no delimiter yields single element"))); --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Decode_Multi_Value_Splits_On_Delimiter'Access,
-         "Decode_Multi_Value: splits on every occurrence of delimiter"); --  @relation(FUNC-SHELL-002-H)
-      Register_Routine
+         (Test_Decode_Multi_Value_Splits_On_Delimiter'Access,
+          AUnit.Format
+            ("Decode_Multi_Value: splits on every occurrence of delimiter"))); --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Decode_Multi_Value_Preserves_Order'Access,
-         "Decode_Multi_Value: preserves appearance order of values"); --  @relation(FUNC-SHELL-002-H)
-      Register_Routine
+         (Test_Decode_Multi_Value_Preserves_Order'Access,
+          AUnit.Format ("Decode_Multi_Value: preserves appearance order of values"))); --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element'Access,
-         "Decode_Multi_Value: empty raw string yields one empty element"); --  @relation(FUNC-SHELL-002-H)
-      Register_Routine
+         (Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element'Access,
+          AUnit.Format
+            ("Decode_Multi_Value: empty raw string yields one empty element"))); --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments'Access,
-         "Decode_Multi_Value: adjacent delimiters produce empty segments"); --  @relation(FUNC-SHELL-002-H)
+         (Test_Decode_Multi_Value_Adjacent_Delimiters_Produce_Empty_Segments'Access,
+          AUnit.Format
+            ("Decode_Multi_Value: adjacent delimiters produce empty segments"))); --  @relation(FUNC-SHELL-002-H)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------

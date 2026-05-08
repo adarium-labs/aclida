@@ -18,6 +18,21 @@
 --    @relation(FUNC-VAL-007)
 --    @relation(FUNC-SHELL-002-E)
 
+--  -------------------------------------------------------------------------
+--  Phase 6 (HELP-PIPELINE-REDESIGN) Migration Note
+--  -------------------------------------------------------------------------
+--  The following tests were removed in this file because they exercised the
+--  deleted Extract_Sections / Help_Section / Section_Vector API surface:
+--    - Test_Extract_All_Sections
+--    - Test_Extract_Name_Section
+--    - Test_Extract_Options_Section
+--    - Test_Section_Visibility_Flag
+--
+--  Equivalent behavior coverage is provided by aclida_help_pipeline_tests.adb
+--  via the new Builder / Layout / Renderer pipeline (49 routines covering
+--  FUNC-HELP-001 .. FUNC-HELP-013).
+--  -------------------------------------------------------------------------
+
 with AUnit.Test_Cases;
 with AUnit.Assertions;           use AUnit.Assertions;
 with Ada.Strings.Fixed;
@@ -32,8 +47,6 @@ with Aclida.CLI.Arity;
 with String_Types;               use String_Types;
 
 package body Aclida_Help_Tests is
-
-   use AUnit.Test_Cases.Registration;
 
    package Par renames Aclida.CLI.Parsing.Parser;
    package Arg renames Aclida.CLI.Arguments;
@@ -104,11 +117,14 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Basic_Help_Test_Case) is
    begin
-      Register_Routine (T, Test_Generate_Help_Default'Access, "Generate help with default config");
-      Register_Routine (T, Test_Generate_Help_Not_Empty'Access, "Generated help is not empty");
-      Register_Routine (T, Test_Help_Contains_Name'Access, "Help contains command name");
-      Register_Routine (T, Test_Help_Contains_Options'Access, "Help contains options");
-      Register_Routine (T, Test_Help_Contains_Subcommands'Access, "Help contains subcommands");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Generate_Help_Default'Access, AUnit.Format ("Generate help with default config")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Generate_Help_Not_Empty'Access, AUnit.Format ("Generated help is not empty")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Contains_Name'Access, AUnit.Format ("Help contains command name")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Contains_Options'Access, AUnit.Format ("Help contains options")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Help_Contains_Subcommands'Access, AUnit.Format ("Help contains subcommands")));
    end Register_Tests;
 
    procedure Test_Generate_Help_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -188,11 +204,13 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
-      Register_Routine (T, Test_Terminal_Format'Access, "Terminal format generation");
-      Register_Routine (T, Test_Terminal_Color_Format'Access, "Terminal color format with ANSI codes");
-      Register_Routine (T, Test_Man_Page_Format'Access, "Man page ROFF format");
-      Register_Routine (T, Test_Markdown_Format'Access, "Markdown format");
-      Register_Routine (T, Test_Markdown_Tables_Format'Access, "Markdown format with tables");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Terminal_Format'Access, AUnit.Format ("Terminal format generation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Terminal_Color_Format'Access, AUnit.Format ("Terminal color format with ANSI codes")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Man_Page_Format'Access, AUnit.Format ("Man page ROFF format")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Markdown_Format'Access, AUnit.Format ("Markdown format")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Markdown_Tables_Format'Access, AUnit.Format ("Markdown format with tables")));
    end Register_Tests;
 
    procedure Test_Terminal_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -275,10 +293,10 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Example_Test_Case) is
    begin
-      Register_Routine (T, Test_Add_Example'Access, "Add example to help data");
-      Register_Routine (T, Test_Examples_In_Help'Access, "Examples appear in help output");
-      Register_Routine (T, Test_Multiple_Examples'Access, "Multiple examples supported");
-      Register_Routine (T, Test_See_Also_Section'Access, "See also section works");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Add_Example'Access, AUnit.Format ("Add example to help data")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Examples_In_Help'Access, AUnit.Format ("Examples appear in help output")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Multiple_Examples'Access, AUnit.Format ("Multiple examples supported")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_See_Also_Section'Access, AUnit.Format ("See also section works")));
    end Register_Tests;
 
    procedure Test_Add_Example (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -359,10 +377,12 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Template_Test_Case) is
    begin
-      Register_Routine (T, Test_Default_Template'Access, "Default template has all sections");
-      Register_Routine (T, Test_Minimal_Template'Access, "Minimal template has fewer sections");
-      Register_Routine (T, Test_Custom_Width'Access, "Custom terminal width");
-      Register_Routine (T, Test_Section_Visibility'Access, "Section visibility control");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Default_Template'Access, AUnit.Format ("Default template has all sections")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Minimal_Template'Access, AUnit.Format ("Minimal template has fewer sections")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Custom_Width'Access, AUnit.Format ("Custom terminal width")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Section_Visibility'Access, AUnit.Format ("Section visibility control")));
    end Register_Tests;
 
    procedure Test_Default_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -428,11 +448,6 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Section_Test_Case);
 
-   procedure Test_Extract_All_Sections (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Extract_Name_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Extract_Options_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Section_Visibility_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
-
    overriding
    function Name (T : Section_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -442,50 +457,10 @@ package body Aclida_Help_Tests is
 
    overriding
    procedure Register_Tests (T : in out Section_Test_Case) is
+      pragma Unreferenced (T);
    begin
-      Register_Routine (T, Test_Extract_All_Sections'Access, "Extract all sections from command");
-      Register_Routine (T, Test_Extract_Name_Section'Access, "Extract name section");
-      Register_Routine (T, Test_Extract_Options_Section'Access, "Extract options section");
-      Register_Routine (T, Test_Section_Visibility_Flag'Access, "Section visibility flags work");
+      null;
    end Register_Tests;
-
-   procedure Test_Extract_All_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      Registry : constant Command_Registry := Create_Test_Registry;
-      Sections : constant Section_Vector := Extract_Sections (Registry, 1);
-   begin
-      Assert (Section_Count (Sections) > 0, "Should extract at least one section");
-   end Test_Extract_All_Sections;
-
-   procedure Test_Extract_Name_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      Registry : constant Command_Registry := Create_Test_Registry;
-      Section  : constant Help_Section := Extract_Section (Registry, 1, Section_Name);
-   begin
-      Assert (Section.Kind = Section_Name, "Section kind should be Section_Name");
-      Assert (Section.Visible, "Name section should be visible");
-      Assert (Contains (To_Latin_1 (Section.Content), "myapp"), "Name section should contain 'myapp'");
-   end Test_Extract_Name_Section;
-
-   procedure Test_Extract_Options_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      Registry : constant Command_Registry := Create_Test_Registry;
-      Section  : constant Help_Section := Extract_Section (Registry, 1, Section_Options);
-   begin
-      Assert (Section.Kind = Section_Options, "Section kind should be Section_Options");
-      Assert (Section.Visible, "Options section should be visible");
-      Assert (Contains (To_Latin_1 (Section.Content), "--verbose"), "Options section should contain --verbose");
-   end Test_Extract_Options_Section;
-
-   procedure Test_Section_Visibility_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      Registry : constant Command_Registry := Create_Test_Registry;
-      --  Examples section should be invisible when no examples provided
-      Section  : constant Help_Section := Extract_Section (Registry, 1, Section_Examples);
-   begin
-      Assert (Section.Kind = Section_Examples, "Section kind should be Section_Examples");
-      Assert (not Section.Visible, "Examples section should be invisible when no examples");
-   end Test_Section_Visibility_Flag;
 
    ---------------------------------------------------------------------------
    --  Test Case: Subcommand Help
@@ -511,8 +486,9 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Subcommand_Help_Test_Case) is
    begin
-      Register_Routine (T, Test_Subcommand_Help'Access, "Generate help for subcommand");
-      Register_Routine (T, Test_Subcommand_Options'Access, "Subcommand shows its own options");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Subcommand_Help'Access, AUnit.Format ("Generate help for subcommand")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Subcommand_Options'Access, AUnit.Format ("Subcommand shows its own options")));
    end Register_Tests;
 
    procedure Test_Subcommand_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -566,13 +542,20 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Polymorphic_Format_Test_Case) is
    begin
-      Register_Routine (T, Test_Arity_Description_Optional'Access, "Arity description for optional args");
-      Register_Routine (T, Test_Arity_Description_Required'Access, "Arity description for required args");
-      Register_Routine (T, Test_Arity_Description_Variadic'Access, "Arity description for variadic args");
-      Register_Routine (T, Test_Format_Positional_Argument'Access, "Format positional argument with metadata");
-      Register_Routine (T, Test_Format_Negatable_Flag'Access, "Format negatable flag as --[no-]flag");
-      Register_Routine (T, Test_Format_Deprecated_Argument'Access, "Format deprecated argument with message");
-      Register_Routine (T, Test_Format_Flag_With_Default'Access, "Format flag with default value display");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Arity_Description_Optional'Access, AUnit.Format ("Arity description for optional args")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Arity_Description_Required'Access, AUnit.Format ("Arity description for required args")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Arity_Description_Variadic'Access, AUnit.Format ("Arity description for variadic args")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Positional_Argument'Access, AUnit.Format ("Format positional argument with metadata")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Negatable_Flag'Access, AUnit.Format ("Format negatable flag as --[no-]flag")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Deprecated_Argument'Access, AUnit.Format ("Format deprecated argument with message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Flag_With_Default'Access, AUnit.Format ("Format flag with default value display")));
    end Register_Tests;
 
    procedure Test_Arity_Description_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -701,10 +684,14 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Allowed_Deprecation_Test_Case) is
    begin
-      Register_Routine (T, Test_Option_Allowed_Values_Display'Access, "Option shows allowed values on separate line");
-      Register_Routine (T, Test_Deprecated_Option_Display'Access, "Deprecated option shows marker and message");
-      Register_Routine (T, Test_Deprecated_Flag_Display'Access, "Deprecated flag shows marker");
-      Register_Routine (T, Test_Deprecated_Command_Display'Access, "Deprecated command shows marker in list");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Option_Allowed_Values_Display'Access, AUnit.Format ("Option shows allowed values on separate line")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Deprecated_Option_Display'Access, AUnit.Format ("Deprecated option shows marker and message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Deprecated_Flag_Display'Access, AUnit.Format ("Deprecated flag shows marker")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Deprecated_Command_Display'Access, AUnit.Format ("Deprecated command shows marker in list")));
    end Register_Tests;
 
    procedure Test_Option_Allowed_Values_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -814,18 +801,18 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Category_Test_Case) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Help_Option_Categories'Access,
-         "Options with categories have category set"); --  @relation(FUNC-HELP-009)
-      Register_Routine
+         (Test_Help_Option_Categories'Access,
+          AUnit.Format ("Options with categories have category set"))); --  @relation(FUNC-HELP-009)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Help_Uncategorized_Options_Default_Header'Access,
-         "Uncategorized options have no category"); --  @relation(FUNC-HELP-009)
-      Register_Routine
+         (Test_Help_Uncategorized_Options_Default_Header'Access,
+          AUnit.Format ("Uncategorized options have no category"))); --  @relation(FUNC-HELP-009)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Help_Category_Reassignment'Access,
-         "Category can be reassigned or cleared"); --  @relation(FUNC-HELP-009)
+         (Test_Help_Category_Reassignment'Access,
+          AUnit.Format ("Category can be reassigned or cleared"))); --  @relation(FUNC-HELP-009)
    end Register_Tests;
 
    --  @relation(FUNC-HELP-009)
@@ -959,10 +946,10 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Default_Value_Help_Test_Case) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Default_Value_In_Help'Access,
-         "Flag default value appears in formatted help"); --  @relation(FUNC-VAL-007)
+         (Test_Default_Value_In_Help'Access,
+          AUnit.Format ("Flag default value appears in formatted help"))); --  @relation(FUNC-VAL-007)
    end Register_Tests;
 
    --  @relation(FUNC-VAL-007)
@@ -1025,26 +1012,31 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Help_Test_Case) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Explicit_Env_Name_In_Help'Access,
-         "Explicit env binding: [env: NAME, sensitive] annotation in option help"); --  @relation(FUNC-SHELL-002-E)
-      Register_Routine
+         (Test_Explicit_Env_Name_In_Help'Access,
+          AUnit.Format
+            ("Explicit env binding: [env: NAME, sensitive] annotation in option help"))); --  @relation(FUNC-SHELL-002-E)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Derived_Env_Name_In_Help'Access,
-         "Derived env binding: [env: DERIVED_NAME] annotation in option help"); --  @relation(FUNC-SHELL-002-E)
-      Register_Routine
+         (Test_Derived_Env_Name_In_Help'Access,
+          AUnit.Format
+            ("Derived env binding: [env: DERIVED_NAME] annotation in option help"))); --  @relation(FUNC-SHELL-002-E)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Sensitive_Env_Name_No_Value_In_Help'Access,
-         "Sensitive env binding: env name shown, current value never shown"); --  @relation(FUNC-SHELL-002-E)
-      Register_Routine
+         (Test_Sensitive_Env_Name_No_Value_In_Help'Access,
+          AUnit.Format
+            ("Sensitive env binding: env name shown, current value never shown"))); --  @relation(FUNC-SHELL-002-E)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Env_Section_Disabled_By_Default'Access,
-         "Environment variables section is disabled by default"); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
-      Register_Routine
+         (Test_Env_Section_Disabled_By_Default'Access,
+          AUnit.Format
+            ("Environment variables section is disabled by default"))); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Env_Section_Enabled_Renders_Section'Access,
-         "Environment variables section renders when enabled"); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+         (Test_Env_Section_Enabled_Renders_Section'Access,
+          AUnit.Format
+            ("Environment variables section renders when enabled"))); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    end Register_Tests;
 
    --  @relation(FUNC-SHELL-002-E)
@@ -1060,7 +1052,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (App);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with explicit env name must contain '[env:' annotation");
@@ -1082,7 +1074,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Output_Opt);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (App);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "[env:"), "Help for option with derived env name must contain '[env:' annotation");
@@ -1110,7 +1102,7 @@ package body Aclida_Help_Tests is
       Ada.Environment_Variables.Set (Env_Var_Name, Env_Var_Value);
 
       declare
-         Formatted : constant String := Root.Generate_Help (App);
+         Formatted : constant String := To_Latin_1 (Root.Generate_Help (App));
       begin
          Assert (Contains (Formatted, "[env:"), "Help for sensitive option must still show '[env:' annotation");
          Assert
@@ -1137,7 +1129,7 @@ package body Aclida_Help_Tests is
       Root.Add_Option (App, Token_Opt);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (App);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
       begin
          Assert
            (not Contains (Help_Text, "Environment variables:"),
@@ -1158,7 +1150,7 @@ package body Aclida_Help_Tests is
       Root.Set_Env_Section_In_Help (App, True);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (App);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));
       begin
          Assert
            (Contains (Help_Text, "Environment variables:"),

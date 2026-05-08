@@ -803,7 +803,12 @@ PRIORITY: Must
 TITLE: Auto-Generated Help
 STATEMENT: >>>
 The framework SHALL automatically generate help text based on
-command structure and descriptions.
+command structure and descriptions, including:
+
+* an ordered Usage line derived from the command path and registered parameters
+* a dedicated ``Arguments:`` section for positional arguments when they are supported by the command
+* omission of positional arguments from the ``Options:`` section
+* default help ordering places ``Arguments:`` before ``Options:`` when positional arguments are present
 <<<
 
 [REQUIREMENT]
@@ -833,9 +838,15 @@ rendered in the help output.
 UID: FUNC-HELP-004
 STATUS: Implemented
 PRIORITY: Could
-TITLE: Custom Templates
+TITLE: Section-Level Help Customization
 STATEMENT: >>>
-Developers SHALL be able to override the default help text layout/template.
+Developers SHALL be able to customize the structure of help output by:
+
+* reordering the predefined sections,
+* hiding individual sections,
+* overriding the rendering of any single section with a custom renderer.
+
+Raw whole-help template strings SHALL NOT be exposed as the customization surface.
 <<<
 
 [REQUIREMENT]
@@ -891,7 +902,7 @@ STATEMENT: >>>
 The framework SHALL mark deprecated items in help output:
 
 * Deprecated commands show ``(DEPRECATED)`` marker
-* Deprecated options/flags show deprecation indicator
+* Deprecated options/flags show a deprecation indicator at the beginning of the right column before the description in default help output
 * Optional deprecation message provides migration guidance
 * Deprecated items remain functional but discouraged
 <<<
@@ -907,6 +918,7 @@ The framework SHALL support categorizing options for organized help output:
 * Options can be assigned a category string (e.g., "Connection Options:")
 * Options with the same category are grouped together
 * Uncategorized options appear under default "Options:" header
+* Positional arguments are not included in the Options section; they render in a dedicated "Arguments:" section and appear in Usage in registration order
 * Enables logical grouping of related options in complex commands
 <<<
 

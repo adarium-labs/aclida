@@ -29,7 +29,7 @@ procedure Ls_Handler (Context : in out Execution_Context) is
          end if;
          Put (Dir_Entry);
          if One_Per_Line then
-            New_Line;
+            Ada.Text_IO.New_Line;
          else
             Put (" ");
          end if;
@@ -37,7 +37,7 @@ procedure Ls_Handler (Context : in out Execution_Context) is
       end loop;
 
       if not One_Per_Line then
-         New_Line;
+         Ada.Text_IO.New_Line;
       end if;
    end List_Directory;
 
@@ -59,7 +59,7 @@ begin
          end if;
          List_Directory (Dir_Path);
          if I < Arg_Count then
-            New_Line;
+            Ada.Text_IO.New_Line;
          end if;
       end;
    end loop;

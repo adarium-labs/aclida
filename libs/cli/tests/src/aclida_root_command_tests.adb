@@ -131,7 +131,7 @@ package body Aclida_Root_Command_Tests is
    begin
       Root.Set_Version (R, To_String_Type ("2.0.0"));
       declare
-         Generated : constant String := Root.Generate_Help (R);
+         Generated : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Last := Natural'Min (Generated'Length, Help_Text'Length);
          Help_Text (1 .. Last) := Generated (Generated'First .. Generated'First + Last - 1);
@@ -200,7 +200,7 @@ package body Aclida_Root_Command_Tests is
    begin
       Root.Add_Author (R, To_String_Type ("Jane Smith"));
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Authors:"), "Help should include Authors section");
          Assert (Contains (Help_Text, "Jane Smith"), "Help should include author name");
@@ -216,7 +216,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Author (R, To_String_Type ("Bob"));
       Root.Add_Author (R, To_String_Type ("Charlie"));
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Alice"), "Help should include Alice");
          Assert (Contains (Help_Text, "Bob"), "Help should include Bob");
@@ -304,7 +304,7 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Long_Description
         (R, To_String_Type ("This is a detailed long description." & ASCII.LF & "It spans multiple lines."));
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "This is a detailed long description."), "Help should include long description");
          Assert (Contains (Help_Text, "It spans multiple lines."), "Help should preserve multi-line long description");
@@ -320,7 +320,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Do NOT set long description - it should fall back to short
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Fallback short description"), "Help should fall back to short description");
       end;
@@ -338,7 +338,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Root help should show SHORT description for subcommand
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Short sub desc"), "Subcommand listing should show short description");
          Assert
@@ -357,7 +357,7 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("testcli"), Description => To_String_Type ("A test CLI"));
    begin
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Help_Text'Length > 0, "Help text should not be empty");
          Assert (Contains (Help_Text, "testcli"), "Help should include command name");
@@ -370,7 +370,7 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
    begin
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Usage:"), "Help should include Usage line");
          Assert (Contains (Help_Text, "[OPTIONS]"), "Help should include [OPTIONS]");
@@ -383,7 +383,7 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
    begin
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Options:"), "Help should include Options section");
          Assert (Contains (Help_Text, "--help"), "Help should include --help");
@@ -405,7 +405,7 @@ package body Aclida_Root_Command_Tests is
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          declare
-            Help_Text : constant String := Root.Generate_Help (R, Cmd.Command_Id (Sub_Id));
+            Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Cmd.Command_Id (Sub_Id), Width => Root.Default_Terminal_Width));
          begin
             Assert (Contains (Help_Text, "serve"), "Subcommand help should include 'serve'");
             Assert (Contains (Help_Text, "--help"), "Subcommand help should include --help");
@@ -426,7 +426,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Subcommand (R, Sub2);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Commands:"), "Help should include Commands section");
          Assert (Contains (Help_Text, "init"), "Help should list 'init' command");
@@ -448,7 +448,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Subcommand (R, Secret);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "serve"), "Help should list visible 'serve' command");
          Assert
@@ -646,7 +646,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Generate help with full path
       declare
-         Help_Text : constant String := Root.Generate_Help (R, Add_Id, Path);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Add_Id, Path => Path, Width => Root.Default_Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Usage: mygit remote add"), "Help should show full path in usage line");
          Assert (Contains (Help_Text, "Add remote"), "Help should include command description");
@@ -676,7 +676,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Help for 'remote' should show its nested commands
       declare
-         Help_Text : constant String := Root.Generate_Help (R, Remote_Id);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Remote_Id, Width => Root.Default_Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Commands:"), "Remote help should list nested commands");
          Assert (Contains (Help_Text, "add"), "Remote help should include 'add'");
@@ -747,7 +747,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
-      Help_Text : constant String := Root.Generate_Help (R);
+      Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
       --  Help text should include help and version flags
       Assert (Contains (Help_Text, "--help"), "Help text should show --help flag");
@@ -783,7 +783,7 @@ package body Aclida_Root_Command_Tests is
       --  Here we verify the flag was added via help text
       --  Note: flags show with --[no-] prefix by default
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "highlight"), "Custom flag should appear in help");
          Assert (Contains (Help_Text, "-h"), "Custom flag short name -h should appear");
@@ -807,7 +807,7 @@ package body Aclida_Root_Command_Tests is
       --  Note: Setup happens at Run() time, so before that help text
       --  may still show default formatting
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "--help"), "Help text should still contain --help flag");
       end;
@@ -859,7 +859,7 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Category (R, Publish_Id, To_String_Type ("Registry Commands:"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain 'Package Commands:' header");
          Assert (Contains (Help_Text, "Registry Commands:"), "Help should contain 'Registry Commands:' header");
@@ -885,7 +885,7 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Category (R, Install_Id, To_String_Type ("Package Commands:"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain 'Package Commands:' header");
          Assert (Contains (Help_Text, "Commands:"), "Help should contain 'Commands:' header for uncategorized");
@@ -906,7 +906,7 @@ package body Aclida_Root_Command_Tests is
 
       --  No categories set, all should be under "Commands:"
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Commands:"), "Help should contain 'Commands:' header for uncategorized");
          Assert (Contains (Help_Text, "build"), "Help should list build command");
@@ -937,7 +937,7 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Category (R, Mid_Id, To_String_Type ("Mid Category:"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
          Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
          Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Category:");
          Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
@@ -949,6 +949,35 @@ package body Aclida_Root_Command_Tests is
          Assert (Mid_Pos < Zebra_Pos, "Mid Category should appear before Zebra Category");
       end;
    end Test_Category_Alphabetical_Order;
+
+   procedure Test_Command_Category_Display_Priority_Order (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R                     : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
+      Alpha_Cmd             : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("alpha"), To_String_Type ("Alpha command"));
+      Zebra_Cmd             : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("zebra"), To_String_Type ("Zebra command"));
+      Alpha_Id, Zebra_Id    : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Alpha_Cmd, Alpha_Id);
+      Root.Add_Subcommand (R, Zebra_Cmd, Zebra_Id);
+
+      Root.Set_Category (R, Alpha_Id, To_String_Type ("Alpha Category:"));
+      Root.Set_Category (R, Zebra_Id, To_String_Type ("Zebra Category:"));
+      Root.Set_Command_Category_Display_Priority (R, To_String_Type ("Zebra Category:"), -10);
+      Root.Set_Command_Category_Display_Priority (R, To_String_Type ("Alpha Category:"), 10);
+
+      declare
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
+      begin
+         Assert (Alpha_Pos > 0, "Alpha Category should be in help");
+         Assert (Zebra_Pos > 0, "Zebra Category should be in help");
+         Assert (Zebra_Pos < Alpha_Pos, "Lower display priority should appear before alphabetical order");
+      end;
+   end Test_Command_Category_Display_Priority_Order;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Option Categories
@@ -1028,7 +1057,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Flag (R, Quiet_Flag);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Connection Options:"), "Help should contain 'Connection Options:' header");
          Assert (Contains (Help_Text, "Output Options:"), "Help should contain 'Output Options:' header");
@@ -1066,7 +1095,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Flag (R, Verbose_Flag);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Connection Options:"), "Help should contain 'Connection Options:' header");
          Assert (Contains (Help_Text, "Options:"), "Help should contain 'Options:' header for uncategorized");
@@ -1090,7 +1119,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Flag (R, Verbose_Flag);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          --  Should have Options: header with both custom and built-in
          Assert (Contains (Help_Text, "Options:"), "Help should contain 'Options:' header");
@@ -1125,7 +1154,7 @@ package body Aclida_Root_Command_Tests is
       Root.Add_Flag (R, Mid_Flag);
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
          Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
          Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Options:");
          Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
@@ -1137,6 +1166,38 @@ package body Aclida_Root_Command_Tests is
          Assert (Mid_Pos < Zebra_Pos, "Mid Options should appear before Zebra Options");
       end;
    end Test_Option_Category_Alphabetical_Order;
+
+   procedure Test_Option_Category_Display_Priority_Order (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R          : Root.Root_Command_Access;
+      Alpha_Flag : Args.Flag_Access;
+      Zebra_Flag : Args.Flag_Access;
+   begin
+      R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
+
+      Alpha_Flag :=
+        Args.New_Flag (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha flag"));
+      Zebra_Flag :=
+        Args.New_Flag (Long_Name => To_String_Type ("zebra"), Description => To_String_Type ("Zebra flag"));
+
+      Args.Set_Category (Alpha_Flag.all, To_String_Type ("Alpha Options:"));
+      Args.Set_Category (Zebra_Flag.all, To_String_Type ("Zebra Options:"));
+      Root.Set_Option_Category_Display_Priority (R, To_String_Type ("Zebra Options:"), -10);
+      Root.Set_Option_Category_Display_Priority (R, To_String_Type ("Alpha Options:"), 10);
+
+      Root.Add_Flag (R, Alpha_Flag);
+      Root.Add_Flag (R, Zebra_Flag);
+
+      declare
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
+      begin
+         Assert (Alpha_Pos > 0, "Alpha Options should be in help");
+         Assert (Zebra_Pos > 0, "Zebra Options should be in help");
+         Assert (Zebra_Pos < Alpha_Pos, "Lower option display priority should appear before alphabetical order");
+      end;
+   end Test_Option_Category_Display_Priority_Order;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Epilogue
@@ -1164,7 +1225,7 @@ package body Aclida_Root_Command_Tests is
       Root.Set_Epilogue (R, To_String_Type ("For more information, visit: https://example.com/docs"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "For more information, visit:"), "Help should include single-line epilogue");
          Assert (Contains (Help_Text, "https://example.com/docs"), "Help should include epilogue URL");
@@ -1190,7 +1251,7 @@ package body Aclida_Root_Command_Tests is
             & "For more info: https://example.com/docs"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Examples:"), "Help should include epilogue header");
          Assert (Contains (Help_Text, "myapp install alire"), "Help should include first example");
@@ -1207,7 +1268,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Don't set epilogue (leave it empty)
       declare
-         Help_Text      : constant String := Root.Generate_Help (R);
+         Help_Text      : constant String := To_Latin_1 (Root.Generate_Help (R));
          --  Count trailing newlines at end of help text
          Last_Non_Space : Natural := Help_Text'Last;
       begin
@@ -1259,7 +1320,7 @@ package body Aclida_Root_Command_Tests is
 
       --  Verify help generation works (Run() calls this on --help)
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Help_Text'Length > 0, "Help text should be generated for Run()");
       end;
@@ -1347,6 +1408,9 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Mixed_Categorized_Uncategorized", Test_Mixed_Categorized_Uncategorized'Access));
       S.Add_Test (Caller.Create ("Test_Uncategorized_Commands_Header", Test_Uncategorized_Commands_Header'Access));
       S.Add_Test (Caller.Create ("Test_Category_Alphabetical_Order", Test_Category_Alphabetical_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Command_Category_Display_Priority_Order", Test_Command_Category_Display_Priority_Order'Access));
 
       --  Option category tests
       S.Add_Test (Caller.Create ("Test_Option_Category_Via_Factory", Test_Option_Category_Via_Factory'Access));
@@ -1360,6 +1424,9 @@ package body Aclida_Root_Command_Tests is
         (Caller.Create ("Test_Uncategorized_Options_With_Builtins", Test_Uncategorized_Options_With_Builtins'Access));
       S.Add_Test
         (Caller.Create ("Test_Option_Category_Alphabetical_Order", Test_Option_Category_Alphabetical_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Option_Category_Display_Priority_Order", Test_Option_Category_Display_Priority_Order'Access));
 
       --  Epilogue tests
       S.Add_Test (Caller.Create ("Test_Set_Get_Epilogue", Test_Set_Get_Epilogue'Access));

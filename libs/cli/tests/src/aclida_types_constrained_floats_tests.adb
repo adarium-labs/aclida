@@ -14,7 +14,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Floats_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Types;
 
    ---------------------------------------------------------------------------
@@ -62,13 +61,18 @@ package body Aclida_Types_Constrained_Floats_Tests is
 
    procedure Register_Tests (T : in out Temp_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Temp'Access, "Parse valid temperature");
-      Register_Routine (T, Test_Parse_Negative_Temp'Access, "Parse negative temperature");
-      Register_Routine (T, Test_Parse_Invalid_Temp_Out_Of_Range'Access, "Parse out of range temperature");
-      Register_Routine (T, Test_Parse_Invalid_Temp_Not_Number'Access, "Parse non-numeric temperature");
-      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Temp'Access, AUnit.Format ("Parse valid temperature")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Negative_Temp'Access, AUnit.Format ("Parse negative temperature")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Temp_Out_Of_Range'Access, AUnit.Format ("Parse out of range temperature")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Temp_Not_Number'Access, AUnit.Format ("Parse non-numeric temperature")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -182,8 +186,10 @@ package body Aclida_Types_Constrained_Floats_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
    end Register_Tests;
 
    --  Custom validator: Probability must be > 0.0 (exclude exact zero)
@@ -244,8 +250,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
 
    procedure Register_Tests (T : in out Percentage_Test_Case) is
    begin
-      Register_Routine (T, Test_Percentage_Range'Access, "Percentage range validation");
-      Register_Routine (T, Test_Range_Description'Access, "Range description for percentage");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Percentage_Range'Access, AUnit.Format ("Percentage range validation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Description'Access, AUnit.Format ("Range description for percentage")));
    end Register_Tests;
 
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is

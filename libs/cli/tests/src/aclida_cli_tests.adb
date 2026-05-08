@@ -36,6 +36,7 @@ with Aclida_Unknown_Parameter_Tests;
 with Aclida_Conflict_Resolution_Tests;
 with Aclida_Environment_Tests;
 with Aclida_Env_Mapping_Tests;
+with Aclida_Help_Pipeline_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -72,6 +73,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Conflict_Resolution_Tests.Suite);
       Result.Add_Test (Aclida_Environment_Tests.Suite);
       Result.Add_Test (Aclida_Env_Mapping_Tests.Suite);
+      Result.Add_Test (Aclida_Help_Pipeline_Tests.Suite);
       return Result;
    end All_Tests;
 

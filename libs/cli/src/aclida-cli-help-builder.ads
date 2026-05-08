@@ -1,0 +1,92 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Help.Builder - Command IR → Help IR Transformation
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Help.Builder
+--
+--  Purpose:
+--    Pure transformation from the Command IR (Root_Command + Command_Registry)
+--    to a self-contained Help_Document value that the renderer can process
+--    without further access to Root_Command or Argument_Access.
+--
+--  Responsibilities:
+--    * Assemble all Help_Section records in document order
+--    * Apply category grouping (Section_Group) for Options and Subcommands
+--    * Sort groups by (Display_Priority ascending, Title ascending);
+--      force uncategorised group last
+--    * Populate Definition_Entry records with left/right columns and
+--      Annotation records (no pre-formatted strings)
+--    * Apply hidden-section policy from Root_Command.Hidden_Sections
+--    * Apply section-order override from Root_Command.Section_Order
+--    * Emit Header only for root command (when version or authors present)
+--    * Emit Epilogue only for root command (when non-empty)
+--    * Emit Inherited_Options only when Has_Show_Inherited_Options = True
+--    * Emit Environment_Variables only when Get_Env_Section_In_Help = True
+--
+--  Design Notes:
+--    This is the ONLY place that touches Argument_Access, Command_Registry,
+--    or Root_Command private state.  Once Build_Help_Document returns, the
+--    rest of the pipeline operates purely on Help_Document.
+--
+--    No exceptions are raised for control-flow.  The precondition on
+--    Command_Id mirrors the existing registry API.
+--
+--  External Effects: None (pure transformation)
+--  Thread Safety: Not applicable (pure function)
+--  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec §5.
+--
+--  Requirements Coverage:
+--    @relation(FUNC-HELP-001)
+--    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-005)
+--    @relation(FUNC-HELP-006)
+--    @relation(FUNC-HELP-007)
+--    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-009)
+--    @relation(FUNC-HELP-010)
+--    @relation(FUNC-HELP-011)
+--    @relation(FUNC-HELP-012)
+--    @relation(FUNC-SHELL-002-E)
+--
+--  ADR References:
+--    ADR-0003: SPARK Gold target for core
+--    ADR-0006: Generic string abstraction (String_Type mandate)
+
+with Aclida.CLI.Command;
+limited with Aclida.CLI.Commands.Root_Command;
+
+package Aclida.CLI.Help.Builder
+  with SPARK_Mode
+is
+
+   package Cmd renames Aclida.CLI.Command;
+
+   ---------------------------------------------------------------------------
+   --  Build_Help_Document  @relation(FUNC-HELP-001)
+   --
+   --  Assemble a fully self-contained Help_Document for the given command.
+   --
+   --  The circular-dependency between Builder and Root_Command is broken
+   --  via a `limited with` (tech-spec §6): the spec only sees the access
+   --  type; the body `with`s the full Root_Command spec to call accessors.
+   --
+   --  @param Root_Cmd   The root command (section customization + metadata)
+   --  @param Command_Id The command to build help for
+   --  @param Path       The full command path (for usage line)
+   --  @param Use_Path   True: use Path in usage line; False: use command name only
+   --  @param Width      Target rendering width (default 80)
+   --  @return           A fully populated Help_Document
+   ---------------------------------------------------------------------------
+
+   function Build_Help_Document
+     (Root_Cmd   : Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Use_Path   : Boolean;
+      Width      : Positive := Aclida.CLI.Help.Default_Terminal_Width) return Aclida.CLI.Help.Help_Document;
+   --  @relation(FUNC-HELP-001)
+
+end Aclida.CLI.Help.Builder;

@@ -44,9 +44,10 @@ project Aclida_Cli_Tests is
       end case;
    end Linker;
 
-   package Binder is
-      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
-   end Binder;
+    package Binder is
+       for Default_Switches ("Ada") use ("-Es",  --  Symbolic traceback
+                                          "-D8m"); --  8 MB secondary stack (help builder copies large registries)
+    end Binder;
 
    package Install is
       for Artifacts (".") use ("share");

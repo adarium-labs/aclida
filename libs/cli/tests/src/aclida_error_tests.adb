@@ -15,8 +15,6 @@ with Aclida.CLI.Validation;
 
 package body Aclida_Error_Tests is
 
-   use AUnit.Test_Cases.Registration;
-
    package Sug renames Aclida.CLI.Suggestions;
    package Val renames Aclida.CLI.Validation;
 
@@ -54,9 +52,11 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Category_Test_Case) is
    begin
-      Register_Routine (T, Test_Make_Basic_Error'Access, "Make_Error creates basic error");
-      Register_Routine (T, Test_Make_Error_With_Context'Access, "Make_Error with command path context");
-      Register_Routine (T, Test_All_Categories'Access, "All error categories produce valid errors");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Make_Basic_Error'Access, AUnit.Format ("Make_Error creates basic error")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Make_Error_With_Context'Access, AUnit.Format ("Make_Error with command path context")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_All_Categories'Access, AUnit.Format ("All error categories produce valid errors")));
    end Register_Tests;
 
    procedure Test_Make_Basic_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -119,10 +119,15 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Suggestion_Test_Case) is
    begin
-      Register_Routine (T, Test_Unknown_Command_With_Suggestion'Access, "Unknown command with suggestion");
-      Register_Routine (T, Test_Unknown_Command_No_Suggestion'Access, "Unknown command without suggestion");
-      Register_Routine (T, Test_Unknown_Option_With_Suggestion'Access, "Unknown option with suggestion");
-      Register_Routine (T, Test_Unknown_Option_Multiple_Suggestions'Access, "Unknown option with multiple suggestions");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unknown_Command_With_Suggestion'Access, AUnit.Format ("Unknown command with suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unknown_Command_No_Suggestion'Access, AUnit.Format ("Unknown command without suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unknown_Option_With_Suggestion'Access, AUnit.Format ("Unknown option with suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Unknown_Option_Multiple_Suggestions'Access, AUnit.Format ("Unknown option with multiple suggestions")));
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -194,10 +199,13 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Context_Test_Case) is
    begin
-      Register_Routine (T, Test_Command_Path_In_Error'Access, "Command path included in formatted error");
-      Register_Routine (T, Test_Argument_Name_In_Error'Access, "Argument name included in formatted error");
-      Register_Routine (T, Test_With_Command_Path_Modifier'Access, "With_Command_Path modifier works");
-      Register_Routine (T, Test_Help_Hint_Toggle'Access, "Help hint can be toggled");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Command_Path_In_Error'Access, AUnit.Format ("Command path included in formatted error")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Argument_Name_In_Error'Access, AUnit.Format ("Argument name included in formatted error")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_With_Command_Path_Modifier'Access, AUnit.Format ("With_Command_Path modifier works")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Hint_Toggle'Access, AUnit.Format ("Help hint can be toggled")));
    end Register_Tests;
 
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -263,11 +271,13 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Factory_Test_Case) is
    begin
-      Register_Routine (T, Test_Missing_Required_Error'Access, "Missing_Required_Error factory");
-      Register_Routine (T, Test_Arity_Error'Access, "Arity_Error factory");
-      Register_Routine (T, Test_Invalid_Value_Error'Access, "Invalid_Value_Error factory");
-      Register_Routine (T, Test_Relationship_Error'Access, "Relationship_Error factory");
-      Register_Routine (T, Test_Parsing_Error_With_Position'Access, "Parsing_Error_Create with position");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Missing_Required_Error'Access, AUnit.Format ("Missing_Required_Error factory")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Arity_Error'Access, AUnit.Format ("Arity_Error factory")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Invalid_Value_Error'Access, AUnit.Format ("Invalid_Value_Error factory")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Relationship_Error'Access, AUnit.Format ("Relationship_Error factory")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parsing_Error_With_Position'Access, AUnit.Format ("Parsing_Error_Create with position")));
    end Register_Tests;
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -350,10 +360,14 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Validation_Test_Case) is
    begin
-      Register_Routine (T, Test_From_Validation_Result_Failure'Access, "From_Validation_Result with failure");
-      Register_Routine (T, Test_From_Validation_Result_Success'Access, "From_Validation_Result with success");
-      Register_Routine (T, Test_From_Aggregate_Result'Access, "From_Aggregate_Result with multiple errors");
-      Register_Routine (T, Test_From_Aggregate_Empty'Access, "From_Aggregate_Result with no errors");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_From_Validation_Result_Failure'Access, AUnit.Format ("From_Validation_Result with failure")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_From_Validation_Result_Success'Access, AUnit.Format ("From_Validation_Result with success")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_From_Aggregate_Result'Access, AUnit.Format ("From_Aggregate_Result with multiple errors")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_From_Aggregate_Empty'Access, AUnit.Format ("From_Aggregate_Result with no errors")));
    end Register_Tests;
 
    procedure Test_From_Validation_Result_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -427,10 +441,14 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Custom_Test_Case) is
    begin
-      Register_Routine (T, Test_Set_Custom_Message'Access, "Set_Custom_Message overrides default");
-      Register_Routine (T, Test_Template_Single_Placeholder'Access, "Template with single placeholder");
-      Register_Routine (T, Test_Template_Multiple_Placeholders'Access, "Template with multiple placeholders");
-      Register_Routine (T, Test_Template_Repeated_Placeholder'Access, "Template with repeated placeholder");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Set_Custom_Message'Access, AUnit.Format ("Set_Custom_Message overrides default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Template_Single_Placeholder'Access, AUnit.Format ("Template with single placeholder")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Template_Multiple_Placeholders'Access, AUnit.Format ("Template with multiple placeholders")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Template_Repeated_Placeholder'Access, AUnit.Format ("Template with repeated placeholder")));
    end Register_Tests;
 
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -500,9 +518,10 @@ package body Aclida_Error_Tests is
    overriding
    procedure Register_Tests (T : in out Edge_Test_Case) is
    begin
-      Register_Routine (T, Test_Empty_Context'Access, "Error with empty context");
-      Register_Routine (T, Test_No_Error_Constant'Access, "No_Error constant is valid");
-      Register_Routine (T, Test_Colored_Output'Access, "Colored output contains ANSI codes");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Context'Access, AUnit.Format ("Error with empty context")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_No_Error_Constant'Access, AUnit.Format ("No_Error constant is valid")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Colored_Output'Access, AUnit.Format ("Colored output contains ANSI codes")));
    end Register_Tests;
 
    procedure Test_Empty_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is

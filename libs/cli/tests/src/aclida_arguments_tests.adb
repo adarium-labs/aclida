@@ -18,7 +18,6 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package body Aclida_Arguments_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Args renames Aclida.CLI.Arguments;
 
    use type Ada.Containers.Count_Type;
@@ -67,25 +66,30 @@ package body Aclida_Arguments_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Test) is
    begin
-      Register_Routine (T, Test_Group_Support'Access, "Test Group Support");
-      Register_Routine (T, Test_Get_Values'Access, "Test Get_Values");
-      Register_Routine (T, Test_Get_Flag_Count'Access, "Test Get_Flag_Count");
-      Register_Routine (T, Test_Get_Default_Value'Access, "Test Get_Default_Value");
-      Register_Routine (T, Test_Set_Flag_Value'Access, "Test Set_Flag_Value");
-      Register_Routine (T, Test_Is_Set'Access, "Test Is_Set");
-      Register_Routine
-        (T, Test_Default_Value_As_String'Access, "Test Default_Value_As_String"); --  @relation(FUNC-VAL-007)
-      Register_Routine
-        (T, Test_Flag_Occurrence_Counting'Access, "Test Flag Occurrence Counting"); --  @relation(FUNC-PARSE-010)
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine (T, (Test_Group_Support'Access, AUnit.Format ("Test Group Support")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Get_Values'Access, AUnit.Format ("Test Get_Values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Get_Flag_Count'Access, AUnit.Format ("Test Get_Flag_Count")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Get_Default_Value'Access, AUnit.Format ("Test Get_Default_Value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Set_Flag_Value'Access, AUnit.Format ("Test Set_Flag_Value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Is_Set'Access, AUnit.Format ("Test Is_Set")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Polymorphic_Argument_Storage'Access,
-         "Test Polymorphic Argument Storage"); --  @relation(FUNC-PARSE-016)
-      Register_Routine
+         (Test_Default_Value_As_String'Access,
+          AUnit.Format ("Test Default_Value_As_String"))); --  @relation(FUNC-VAL-007)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Argument_Kind_Identification'Access,
-         "Test Argument Kind Identification"); --  @relation(FUNC-PARSE-016)
-      Register_Routine (T, Test_Uniform_Handling'Access, "Test Uniform Handling"); --  @relation(FUNC-PARSE-016)
+         (Test_Flag_Occurrence_Counting'Access,
+          AUnit.Format ("Test Flag Occurrence Counting"))); --  @relation(FUNC-PARSE-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Polymorphic_Argument_Storage'Access,
+          AUnit.Format ("Test Polymorphic Argument Storage"))); --  @relation(FUNC-PARSE-016)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Argument_Kind_Identification'Access,
+          AUnit.Format ("Test Argument Kind Identification"))); --  @relation(FUNC-PARSE-016)
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Uniform_Handling'Access, AUnit.Format ("Test Uniform Handling"))); --  @relation(FUNC-PARSE-016)
    end Register_Tests;
 
    ---------------------------------------------------------------------------

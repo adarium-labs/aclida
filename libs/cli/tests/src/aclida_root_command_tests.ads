@@ -230,6 +230,9 @@ package Aclida_Root_Command_Tests is
    --  Test category ordering is alphabetical
    procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test);
 
+   --  Test command category ordering prefers display priority over title
+   procedure Test_Command_Category_Display_Priority_Order (T : in out Root_Command_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Option Categories
    ---------------------------------------------------------------------------
@@ -251,6 +254,9 @@ package Aclida_Root_Command_Tests is
 
    --  Test option category ordering is alphabetical
    procedure Test_Option_Category_Alphabetical_Order (T : in out Root_Command_Test);
+
+   --  Test option category ordering prefers display priority over title
+   procedure Test_Option_Category_Display_Priority_Order (T : in out Root_Command_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Epilogue

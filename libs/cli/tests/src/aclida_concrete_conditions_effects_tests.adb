@@ -21,7 +21,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Concrete_Conditions_Effects_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Val renames Aclida.CLI.Validation;
    package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
    package Eff renames Aclida.CLI.Validation.Concrete_Effects;
@@ -142,20 +141,30 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    overriding
    procedure Register_Tests (T : in out Condition_Test) is
    begin
-      Register_Routine (T, Test_Present_Condition_True'Access, "Present condition returns true");
-      Register_Routine (T, Test_Present_Condition_False'Access, "Present condition returns false");
-      Register_Routine (T, Test_Absent_Condition_True'Access, "Absent condition returns true");
-      Register_Routine (T, Test_Absent_Condition_False'Access, "Absent condition returns false");
-      Register_Routine (T, Test_And_Condition_Both_True'Access, "AND condition with both true");
-      Register_Routine (T, Test_And_Condition_One_False'Access, "AND condition with one false");
-      Register_Routine (T, Test_Or_Condition_One_True'Access, "OR condition with one true");
-      Register_Routine (T, Test_Or_Condition_Both_False'Access, "OR condition with both false");
-      Register_Routine (T, Test_Not_Condition'Access, "NOT condition");
-      Register_Routine (T, Test_Always_Condition'Access, "Always condition");
-      Register_Routine (T, Test_Never_Condition'Access, "Never condition");
-      Register_Routine (T, Test_Condition_To_String'Access, "Condition to string");
-      Register_Routine (T, Test_Condition_Get_Primary_Option'Access, "Get primary option name");
-      Register_Routine (T, Test_Condition_Argument_Access'Access, "Create conditions from Argument_Access");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Present_Condition_True'Access, AUnit.Format ("Present condition returns true")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Present_Condition_False'Access, AUnit.Format ("Present condition returns false")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Absent_Condition_True'Access, AUnit.Format ("Absent condition returns true")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Absent_Condition_False'Access, AUnit.Format ("Absent condition returns false")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Condition_Both_True'Access, AUnit.Format ("AND condition with both true")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Condition_One_False'Access, AUnit.Format ("AND condition with one false")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Condition_One_True'Access, AUnit.Format ("OR condition with one true")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Condition_Both_False'Access, AUnit.Format ("OR condition with both false")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Not_Condition'Access, AUnit.Format ("NOT condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Always_Condition'Access, AUnit.Format ("Always condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Never_Condition'Access, AUnit.Format ("Never condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Condition_To_String'Access, AUnit.Format ("Condition to string")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Condition_Get_Primary_Option'Access, AUnit.Format ("Get primary option name")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Condition_Argument_Access'Access, AUnit.Format ("Create conditions from Argument_Access")));
    end Register_Tests;
 
    procedure Test_Present_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -374,38 +383,61 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    overriding
    procedure Register_Tests (T : in out Effect_Test) is
    begin
-      Register_Routine (T, Test_Must_Have_Success'Access, "Must have effect succeeds");
-      Register_Routine (T, Test_Must_Have_Failure'Access, "Must have effect fails");
-      Register_Routine (T, Test_Must_Have_One_Success'Access, "Must have one effect succeeds");
-      Register_Routine (T, Test_Must_Have_One_Failure'Access, "Must have one effect fails");
-      Register_Routine (T, Test_Must_Not_Have_Success'Access, "Must not have effect succeeds");
-      Register_Routine (T, Test_Must_Not_Have_Failure'Access, "Must not have effect fails");
-      Register_Routine (T, Test_Fail_Effect'Access, "Fail effect");
-      Register_Routine (T, Test_Fail_With_Message'Access, "Fail effect with message");
-      Register_Routine (T, Test_And_Effect_Both_Success'Access, "AND effect with both success");
-      Register_Routine (T, Test_And_Effect_One_Failure'Access, "AND effect with one failure");
-      Register_Routine (T, Test_Effect_To_String'Access, "Effect to string");
-      Register_Routine (T, Test_Effect_Get_Referenced_Arguments'Access, "Get referenced arguments");
-      Register_Routine (T, Test_Effect_Typed_Argument_Access'Access, "Create effects from Argument_Access");
-      Register_Routine (T, Test_And_Effect_Both_Failure'Access, "AND effect with both failures");
-      Register_Routine (T, Test_Must_Have_Multiple_Missing'Access, "Must have with multiple missing");
-      Register_Routine (T, Test_Must_Not_Have_Multiple_Present'Access, "Must not have with multiple present");
-      Register_Routine (T, Test_Must_Have_To_String_Multi'Access, "Must have To_String with multiple args");
-      Register_Routine (T, Test_Must_Have_One_To_String'Access, "Must have one To_String");
-      Register_Routine (T, Test_Must_Not_Have_To_String'Access, "Must not have To_String");
-      Register_Routine (T, Test_And_Effect_To_String'Access, "AND effect To_String");
-      Register_Routine (T, Test_And_Effect_Get_Refs'Access, "AND effect Get_Referenced_Arguments");
-      Register_Routine (T, Test_And_Effect_Left_Only_Fails'Access, "AND effect with only left failure");
-      Register_Routine (T, Test_Fail_Effect_To_String_Custom'Access, "Fail effect To_String with custom message");
-      Register_Routine (T, Test_Format_Argument_List_Multi'Access, "Format argument list with 3+ arguments");
-      Register_Routine (T, Test_Must_Have_To_String_Empty'Access, "Must have To_String with empty args");
-      Register_Routine (T, Test_Must_Not_Have_To_String_Single'Access, "Must not have To_String with single arg");
-      Register_Routine (T, Test_Or_Effect_Both_Success'Access, "OR effect with both success");
-      Register_Routine (T, Test_Or_Effect_Left_Success'Access, "OR effect with left success only");
-      Register_Routine (T, Test_Or_Effect_Right_Success'Access, "OR effect with right success only");
-      Register_Routine (T, Test_Or_Effect_Both_Failure'Access, "OR effect with both failure");
-      Register_Routine (T, Test_Or_Effect_To_String'Access, "OR effect To_String");
-      Register_Routine (T, Test_Or_Effect_Get_Refs'Access, "OR effect Get_Referenced_Arguments");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Must_Have_Success'Access, AUnit.Format ("Must have effect succeeds")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Must_Have_Failure'Access, AUnit.Format ("Must have effect fails")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Have_One_Success'Access, AUnit.Format ("Must have one effect succeeds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Have_One_Failure'Access, AUnit.Format ("Must have one effect fails")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Not_Have_Success'Access, AUnit.Format ("Must not have effect succeeds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Not_Have_Failure'Access, AUnit.Format ("Must not have effect fails")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Fail_Effect'Access, AUnit.Format ("Fail effect")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Fail_With_Message'Access, AUnit.Format ("Fail effect with message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Effect_Both_Success'Access, AUnit.Format ("AND effect with both success")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Effect_One_Failure'Access, AUnit.Format ("AND effect with one failure")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Effect_To_String'Access, AUnit.Format ("Effect to string")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Effect_Get_Referenced_Arguments'Access, AUnit.Format ("Get referenced arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Effect_Typed_Argument_Access'Access, AUnit.Format ("Create effects from Argument_Access")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Effect_Both_Failure'Access, AUnit.Format ("AND effect with both failures")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Have_Multiple_Missing'Access, AUnit.Format ("Must have with multiple missing")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Not_Have_Multiple_Present'Access, AUnit.Format ("Must not have with multiple present")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Have_To_String_Multi'Access, AUnit.Format ("Must have To_String with multiple args")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Must_Have_One_To_String'Access, AUnit.Format ("Must have one To_String")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Must_Not_Have_To_String'Access, AUnit.Format ("Must not have To_String")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_And_Effect_To_String'Access, AUnit.Format ("AND effect To_String")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Effect_Get_Refs'Access, AUnit.Format ("AND effect Get_Referenced_Arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_And_Effect_Left_Only_Fails'Access, AUnit.Format ("AND effect with only left failure")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fail_Effect_To_String_Custom'Access, AUnit.Format ("Fail effect To_String with custom message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Argument_List_Multi'Access, AUnit.Format ("Format argument list with 3+ arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Have_To_String_Empty'Access, AUnit.Format ("Must have To_String with empty args")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Must_Not_Have_To_String_Single'Access, AUnit.Format ("Must not have To_String with single arg")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Effect_Both_Success'Access, AUnit.Format ("OR effect with both success")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Effect_Left_Success'Access, AUnit.Format ("OR effect with left success only")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Effect_Right_Success'Access, AUnit.Format ("OR effect with right success only")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Effect_Both_Failure'Access, AUnit.Format ("OR effect with both failure")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Or_Effect_To_String'Access, AUnit.Format ("OR effect To_String")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Or_Effect_Get_Refs'Access, AUnit.Format ("OR effect Get_Referenced_Arguments")));
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -776,19 +808,24 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    overriding
    procedure Register_Tests (T : in out Rule_Test) is
    begin
-      Register_Routine (T, Test_Rule_Success'Access, "Rule evaluation succeeds");
-      Register_Routine (T, Test_Rule_Failure'Access, "Rule evaluation fails");
-      Register_Routine (T, Test_Rule_Condition_False'Access, "Rule with false condition");
-      Register_Routine (T, Test_Rule_With_Custom_Message'Access, "Rule with custom message");
-      Register_Routine (T, Test_Rule_With_Id'Access, "Rule with ID");
-      Register_Routine (T, Test_Rule_As_Warning'Access, "Rule as warning");
-      Register_Routine (T, Test_Rule_Always_Condition'Access, "Rule with always condition");
-      Register_Routine (T, Test_Rule_Null_Condition'Access, "Rule with null condition");
-      Register_Routine (T, Test_Rule_Null_Effect'Access, "Rule with null effect");
-      Register_Routine (T, Test_Rule_Auto_Message_Generation'Access, "Rule auto message generation");
-      Register_Routine (T, Test_Rule_Effect_Error_Message'Access, "Rule with effect error message");
-      Register_Routine (T, Test_Rule_With_Message_Method'Access, "Rule with_message method");
-      Register_Routine (T, Test_Rule_Equality'Access, "Rule equality operator");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Success'Access, AUnit.Format ("Rule evaluation succeeds")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Failure'Access, AUnit.Format ("Rule evaluation fails")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Condition_False'Access, AUnit.Format ("Rule with false condition")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_With_Custom_Message'Access, AUnit.Format ("Rule with custom message")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_With_Id'Access, AUnit.Format ("Rule with ID")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_As_Warning'Access, AUnit.Format ("Rule as warning")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_Always_Condition'Access, AUnit.Format ("Rule with always condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Null_Condition'Access, AUnit.Format ("Rule with null condition")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Null_Effect'Access, AUnit.Format ("Rule with null effect")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_Auto_Message_Generation'Access, AUnit.Format ("Rule auto message generation")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_Effect_Error_Message'Access, AUnit.Format ("Rule with effect error message")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rule_With_Message_Method'Access, AUnit.Format ("Rule with_message method")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rule_Equality'Access, AUnit.Format ("Rule equality operator")));
    end Register_Tests;
 
    procedure Test_Rule_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is

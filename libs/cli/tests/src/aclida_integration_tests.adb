@@ -57,7 +57,6 @@ with Aclida.CLI.Suggestions;
 
 package body Aclida_Integration_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use type Ada.Containers.Count_Type;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
@@ -250,10 +249,14 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out E2E_Workflow_Test_Case) is
    begin
-      Register_Routine (T, Test_Parse_Resolve_Execute'Access, "Parse -> Resolve -> Execute pipeline");
-      Register_Routine (T, Test_Full_Pipeline_With_Options'Access, "Full pipeline with options and flags");
-      Register_Routine (T, Test_Full_Pipeline_With_Args'Access, "Full pipeline with positional arguments");
-      Register_Routine (T, Test_Pipeline_Error_Propagation'Access, "Error propagation through pipeline");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Resolve_Execute'Access, AUnit.Format ("Parse -> Resolve -> Execute pipeline")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Full_Pipeline_With_Options'Access, AUnit.Format ("Full pipeline with options and flags")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Full_Pipeline_With_Args'Access, AUnit.Format ("Full pipeline with positional arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Pipeline_Error_Propagation'Access, AUnit.Format ("Error propagation through pipeline")));
    end Register_Tests;
 
    procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -420,11 +423,15 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Subcommand_Test_Case) is
    begin
-      Register_Routine (T, Test_Single_Level_Subcommand'Access, "Single level subcommand resolution");
-      Register_Routine (T, Test_Two_Level_Subcommand'Access, "Two level subcommand (config set)");
-      Register_Routine (T, Test_Subcommand_With_Options'Access, "Subcommand with mixed options");
-      Register_Routine (T, Test_Subcommand_Alias_Resolution'Access, "Subcommand alias resolution");
-      Register_Routine (T, Test_Unknown_Subcommand'Access, "Unknown subcommand error");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Single_Level_Subcommand'Access, AUnit.Format ("Single level subcommand resolution")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Two_Level_Subcommand'Access, AUnit.Format ("Two level subcommand (config set)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Subcommand_With_Options'Access, AUnit.Format ("Subcommand with mixed options")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Subcommand_Alias_Resolution'Access, AUnit.Format ("Subcommand alias resolution")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Unknown_Subcommand'Access, AUnit.Format ("Unknown subcommand error")));
    end Register_Tests;
 
    procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -553,12 +560,17 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Option_Parsing_Test_Case) is
    begin
-      Register_Routine (T, Test_Short_Option_With_Value'Access, "Short option with value (-p 8080)");
-      Register_Routine (T, Test_Long_Option_With_Value'Access, "Long option with value (--port 8080)");
-      Register_Routine (T, Test_Boolean_Flag'Access, "Boolean flag parsing");
-      Register_Routine (T, Test_Combined_Short_Options'Access, "Combined short options (-vd)");
-      Register_Routine (T, Test_Option_With_Equals_Sign'Access, "Option with equals (--port=8080)");
-      Register_Routine (T, Test_Multiple_Same_Option'Access, "Multiple occurrences of same option");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Short_Option_With_Value'Access, AUnit.Format ("Short option with value (-p 8080)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Long_Option_With_Value'Access, AUnit.Format ("Long option with value (--port 8080)")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Boolean_Flag'Access, AUnit.Format ("Boolean flag parsing")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Combined_Short_Options'Access, AUnit.Format ("Combined short options (-vd)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Option_With_Equals_Sign'Access, AUnit.Format ("Option with equals (--port=8080)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Same_Option'Access, AUnit.Format ("Multiple occurrences of same option")));
    end Register_Tests;
 
    procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -631,10 +643,14 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Mode_Test_Case) is
    begin
-      Register_Routine (T, Test_Direct_Mode_No_Subcommand'Access, "Direct mode skips subcommand resolution");
-      Register_Routine (T, Test_Hybrid_Mode_Subcommand_Priority'Access, "Hybrid mode checks subcommands first");
-      Register_Routine (T, Test_Hybrid_Mode_Arg_Fallback'Access, "Hybrid mode falls back to argument");
-      Register_Routine (T, Test_Normal_Mode_Strict_Resolution'Access, "Normal mode strict subcommand resolution");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Direct_Mode_No_Subcommand'Access, AUnit.Format ("Direct mode skips subcommand resolution")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Hybrid_Mode_Subcommand_Priority'Access, AUnit.Format ("Hybrid mode checks subcommands first")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Hybrid_Mode_Arg_Fallback'Access, AUnit.Format ("Hybrid mode falls back to argument")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Normal_Mode_Strict_Resolution'Access, AUnit.Format ("Normal mode strict subcommand resolution")));
    end Register_Tests;
 
    procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -752,12 +768,16 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Help_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Help_For_Root_Command'Access, "Help generation for root command");
-      Register_Routine (T, Test_Help_For_Subcommand'Access, "Help generation for subcommand");
-      Register_Routine (T, Test_Help_With_Examples'Access, "Help with usage examples");
-      Register_Routine (T, Test_Help_Multiple_Formats'Access, "Help in multiple formats (terminal, markdown, man)");
-      Register_Routine (T, Test_Help_Shows_Options'Access, "Help shows command options");
-      Register_Routine (T, Test_Help_Shows_Subcommands'Access, "Help shows available subcommands");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Help_For_Root_Command'Access, AUnit.Format ("Help generation for root command")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Help_For_Subcommand'Access, AUnit.Format ("Help generation for subcommand")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Help_With_Examples'Access, AUnit.Format ("Help with usage examples")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Help_Multiple_Formats'Access, AUnit.Format ("Help in multiple formats (terminal, markdown, man)")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Shows_Options'Access, AUnit.Format ("Help shows command options")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Help_Shows_Subcommands'Access, AUnit.Format ("Help shows available subcommands")));
    end Register_Tests;
 
    procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -877,12 +897,18 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Error_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Unknown_Command_With_Suggestion'Access, "Unknown command error with typo suggestion");
-      Register_Routine (T, Test_Unknown_Option_With_Suggestion'Access, "Unknown option error with typo suggestion");
-      Register_Routine (T, Test_Missing_Required_Error'Access, "Missing required argument/option error");
-      Register_Routine (T, Test_Validation_Error_Integration'Access, "Validation error integration");
-      Register_Routine (T, Test_Error_Color_Output'Access, "Error message with ANSI colors");
-      Register_Routine (T, Test_Error_Context_Information'Access, "Error with context (command path, arg name)");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unknown_Command_With_Suggestion'Access, AUnit.Format ("Unknown command error with typo suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unknown_Option_With_Suggestion'Access, AUnit.Format ("Unknown option error with typo suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Missing_Required_Error'Access, AUnit.Format ("Missing required argument/option error")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Validation_Error_Integration'Access, AUnit.Format ("Validation error integration")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Error_Color_Output'Access, AUnit.Format ("Error message with ANSI colors")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Error_Context_Information'Access, AUnit.Format ("Error with context (command path, arg name)")));
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -989,10 +1015,12 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Validation_Integration_Test_Case) is
    begin
-      Register_Routine (T, Test_Validator_Chain_Integration'Access, "Validator chain with multiple validators");
-      Register_Routine (T, Test_Multiple_Validation_Errors'Access, "Collect multiple validation errors");
-      Register_Routine (T, Test_Pattern_Validation'Access, "Pattern-based validation");
-      Register_Routine (T, Test_Length_Validation'Access, "String length validation");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Validator_Chain_Integration'Access, AUnit.Format ("Validator chain with multiple validators")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Validation_Errors'Access, AUnit.Format ("Collect multiple validation errors")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Pattern_Validation'Access, AUnit.Format ("Pattern-based validation")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Length_Validation'Access, AUnit.Format ("String length validation")));
    end Register_Tests;
 
    procedure Test_Validator_Chain_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1108,11 +1136,16 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Hooks_Middleware_Test_Case) is
    begin
-      Register_Routine (T, Test_Pre_Hook_Execution'Access, "Pre-hook executes before handler");
-      Register_Routine (T, Test_Post_Hook_Execution'Access, "Post-hook executes after handler");
-      Register_Routine (T, Test_Hook_Execution_Order'Access, "Hooks execute in correct order");
-      Register_Routine (T, Test_Middleware_Execution'Access, "Middleware wraps handler execution");
-      Register_Routine (T, Test_Global_Hook_Registration'Access, "Global hooks apply to all commands");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Pre_Hook_Execution'Access, AUnit.Format ("Pre-hook executes before handler")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Post_Hook_Execution'Access, AUnit.Format ("Post-hook executes after handler")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Hook_Execution_Order'Access, AUnit.Format ("Hooks execute in correct order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Middleware_Execution'Access, AUnit.Format ("Middleware wraps handler execution")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Global_Hook_Registration'Access, AUnit.Format ("Global hooks apply to all commands")));
    end Register_Tests;
 
    procedure Test_Pre_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1292,13 +1325,16 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Edge_Case_Test_Case) is
    begin
-      Register_Routine (T, Test_Empty_Input'Access, "Empty input handling");
-      Register_Routine (T, Test_Only_Options'Access, "Input with only options, no command");
-      Register_Routine (T, Test_Double_Dash_Delimiter'Access, "Double dash (--) forces positional args");
-      Register_Routine (T, Test_Very_Long_Argument'Access, "Very long argument value");
-      Register_Routine (T, Test_Special_Characters_In_Value'Access, "Special characters in option values");
-      Register_Routine (T, Test_Stdio_Marker'Access, "Stdio marker (-) handling");
-      Register_Routine (T, Test_Quoted_Values'Access, "Quoted string values");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Input'Access, AUnit.Format ("Empty input handling")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Only_Options'Access, AUnit.Format ("Input with only options, no command")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Double_Dash_Delimiter'Access, AUnit.Format ("Double dash (--) forces positional args")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Very_Long_Argument'Access, AUnit.Format ("Very long argument value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Special_Characters_In_Value'Access, AUnit.Format ("Special characters in option values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Stdio_Marker'Access, AUnit.Format ("Stdio marker (-) handling")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Quoted_Values'Access, AUnit.Format ("Quoted string values")));
    end Register_Tests;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1381,11 +1417,14 @@ package body Aclida_Integration_Tests is
    overriding
    procedure Register_Tests (T : in out Coverage_Test_Case) is
    begin
-      Register_Routine (T, Test_Lexer_All_Token_Types'Access, "Lexer produces all token types");
-      Register_Routine (T, Test_Parser_Error_Recovery'Access, "Parser error recovery paths");
-      Register_Routine (T, Test_Context_All_Accessors'Access, "Context accessor coverage");
-      Register_Routine (T, Test_Registry_Edge_Cases'Access, "Registry edge cases");
-      Register_Routine (T, Test_Execution_All_Statuses'Access, "All execution status types");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Lexer_All_Token_Types'Access, AUnit.Format ("Lexer produces all token types")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parser_Error_Recovery'Access, AUnit.Format ("Parser error recovery paths")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Context_All_Accessors'Access, AUnit.Format ("Context accessor coverage")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Registry_Edge_Cases'Access, AUnit.Format ("Registry edge cases")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Execution_All_Statuses'Access, AUnit.Format ("All execution status types")));
    end Register_Tests;
 
    procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is

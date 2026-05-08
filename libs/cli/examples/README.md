@@ -55,13 +55,15 @@ cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080
 ```
 
 ### 6. help_demo
-**Help system with automatic generation**
+**Help pipeline customization API (HELP-PIPELINE-REDESIGN)**
 
-- Demonstrates: Auto-generated help, custom options display
-- Features: Multiple output formats, custom help data
+- Demonstrates: Section ordering, hiding/showing sections, custom section renderers,
+  option-category display priority, `Generate_Help (App, Width => N) → String_Type`
+- Features: 7 scenarios covering the full Phase 3 customization surface
+- Requirements: FUNC-HELP-001, FUNC-HELP-004
 
 ```bash
-cd help_demo && alr build && ./bin/help_demo --help
+cd help_demo && alr build && ./bin/help_demo
 ```
 
 ### 7. git_like_app

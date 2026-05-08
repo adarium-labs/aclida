@@ -17,8 +17,8 @@
 --    @relation(FUNC-HELP-011)
 --    @relation(FUNC-HELP-012)
 
+with Ada.Assertions;
 with Ada.Exceptions;
-with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Aclida.Containers.String_Vectors;
@@ -27,13 +27,15 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command.Options;
-with Aclida.CLI.Environment;
 with Aclida.CLI.Help;
 with Ada.Environment_Variables;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Suggestions;
+
+with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Renderer;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -47,14 +49,63 @@ package body Aclida.CLI.Commands.Root_Command is
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
    package Ctx renames Aclida.CLI.Context;
-   package Env renames Aclida.CLI.Environment;
    package Opt renames Aclida.CLI.Command.Options;
 
    use type AST.AST_Node_Kind;
+   use type Aclida.CLI.Help.Section_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
    --  Note: Rel (Relationships) is renamed in the spec and visible here
    package Sug renames Aclida.CLI.Suggestions;
+
+   function Find_Category_Priority_Index
+     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
+   is
+      Count : constant Natural := Natural (Category_Priority_Vectors.Length (Priorities));
+   begin
+      for I in 1 .. Count loop
+         declare
+            Priority_Entry : constant Category_Priority_Entry :=
+              Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (I));
+         begin
+            if String_Types."=" (Priority_Entry.Category, Category) then
+               return I;
+            end if;
+         end;
+      end loop;
+      return 0;
+   end Find_Category_Priority_Index;
+
+   procedure Set_Category_Priority
+     (Priorities : in out Category_Priority_Vectors.Vector; Category : String_Type; Priority : Integer)
+   is
+      Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
+   begin
+      if Index = 0 then
+         Category_Priority_Vectors.Append (Priorities, (Category => Category, Priority => Priority));
+      else
+         declare
+            Updated : Category_Priority_Entry :=
+              Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index));
+         begin
+            Updated.Priority := Priority;
+            Category_Priority_Vectors.Replace_Element
+              (Priorities, Category_Priority_Vectors.Extended_Index (Index), Updated);
+         end;
+      end if;
+   end Set_Category_Priority;
+
+   function Get_Category_Priority
+     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Integer
+   is
+      Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
+   begin
+      if Index = 0 then
+         return 0;
+      end if;
+      return
+        Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index)).Priority;
+   end Get_Category_Priority;
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
@@ -936,7 +987,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Ada.Text_IO.Put (Generate_Help (Current_Root));
+         Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -984,7 +1035,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Ada.Text_IO.Put (Generate_Help (Current_Root, Current_Id, Path));
+               Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1092,803 +1143,308 @@ package body Aclida.CLI.Commands.Root_Command is
 
    ---------------------------------------------------------------------------
    --  Help Generation
+   --  Generate_Help_Internal was deleted as part of HELP-PIPELINE-REDESIGN.
+   --  Public overloads are thin wrappers over Help.Builder + Help.Renderer.
    ---------------------------------------------------------------------------
 
-   LF : constant Character := ASCII.LF;
+   --  String_Type overloads (new pipeline — thin wrappers)
 
-   --  Internal implementation with optional path
-   function Generate_Help_Internal
-     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path; Use_Path : Boolean)
-      return String
+   function Generate_Help
+     (Root_Cmd : Root_Command_Access; Width : Positive := Default_Terminal_Width) return String_Type
    is
-      use type Args.Flag_Access;
-
-      Result      : Unbounded_String := Null_Unbounded_String;
-      The_Command : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Command_Id);
-      Name        : constant String := Cmd.Get_Name (The_Command);
-      Desc        : constant String := Cmd.Get_Description (The_Command);
-      Long_Desc   : constant String := Cmd.Get_Long_Description (The_Command);
-      Is_Root     : constant Boolean := (Command_Id = Root_Cmd.Root_Id);
+      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
+      Doc_Ptr : constant Help_Document_Ptr :=
+        new Aclida.CLI.Help.Help_Document'
+          (Aclida.CLI.Help.Builder.Build_Help_Document
+             (Root_Cmd => Root_Cmd,
+              Command_Id => Root_Cmd.Root_Id,
+              Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+              Use_Path => False,
+              Width => Width));
    begin
-      --  Include version and authors at top for root command
-      if Is_Root then
-         declare
-            Ver     : constant String_Type := Get_Version (Root_Cmd);
-            Authors : constant Args.String_Type_Array := Get_Authors (Root_Cmd);
-         begin
-            --  Version header
-            if String_Types.Length (Ver) > 0 then
-               Append (Result, Name);
-               Append (Result, " ");
-               Append (Result, To_Latin_1 (Ver));
-               Append (Result, LF);
-            end if;
-
-            --  Authors
-            if Authors'Length > 0 then
-               Append (Result, "Authors: ");
-               for I in Authors'Range loop
-                  if I > Authors'First then
-                     Append (Result, ", ");
-                  end if;
-                  Append (Result, To_Latin_1 (Authors (I)));
-               end loop;
-               Append (Result, LF);
-            end if;
-
-            --  Separator after metadata
-            if String_Types.Length (Ver) > 0 or else Authors'Length > 0 then
-               Append (Result, LF);
-            end if;
-         end;
-      end if;
-
-      --  Usage line - show full path if provided, otherwise just command name
-      Append (Result, "Usage: ");
-      if Use_Path and then Cmd.Path_Length (Path) > 0 then
-         Append (Result, Get_Path_String (Root_Cmd, Path));
-      else
-         Append (Result, Name);
-      end if;
-      Append (Result, " [OPTIONS]");
-      if Cmd.Subcommand_Count (The_Command) > 0 then
-         Append (Result, " [COMMAND]");
-      end if;
-      Append (Result, LF);
-      Append (Result, LF);
-
-      --  Description - use long description if available, fall back to short
-      if Long_Desc'Length > 0 then
-         Append (Result, Long_Desc);
-         Append (Result, LF);
-         Append (Result, LF);
-      elsif Desc'Length > 0 then
-         Append (Result, Desc);
-         Append (Result, LF);
-         Append (Result, LF);
-      end if;
-
-      --  Options section with category grouping
-      declare
-         function Effective_Env_Name (Arg : Args.Argument_Access) return String is
-         begin
-            return
-              To_Latin_1
-                (Env.Resolve_Effective_Name
-                   (Long_Name       => Args.Get_Long_Name (Arg),
-                    Prefix          => Root_Cmd.Env_Prefix,
-                    Env_Name        => Args.Get_Env_Name (Arg),
-                    Env_Is_Explicit => Args.Is_Env_Explicit (Arg)));
-         end Effective_Env_Name;
-
-         function Env_Modifier_Text (Arg : Args.Argument_Access) return String is
-            Modifier_Text : Unbounded_String := Null_Unbounded_String;
-            Has_Modifier  : Boolean := False;
-
-            procedure Append_Modifier (Item : String) is
-            begin
-               if Has_Modifier then
-                  Append (Modifier_Text, ", ");
-               end if;
-               Append (Modifier_Text, Item);
-               Has_Modifier := True;
-            end Append_Modifier;
-         begin
-            if Args.Is_Sensitive (Arg) then
-               Append_Modifier ("sensitive");
-            end if;
-
-            if Args.Has_Allow_Empty_Env (Arg) then
-               Append_Modifier ("empty value accepted");
-            end if;
-
-            return To_String (Modifier_Text);
-         end Env_Modifier_Text;
-
-         procedure Append_Env_Annotation (Arg : Args.Argument_Access) is
-            Env_Name  : constant String := Effective_Env_Name (Arg);
-            Modifiers : constant String := Env_Modifier_Text (Arg);
-         begin
-            if Env_Name'Length > 0 then
-               Append (Result, " [env: ");
-               Append (Result, Env_Name);
-               if Modifiers'Length > 0 then
-                  Append (Result, ", ");
-                  Append (Result, Modifiers);
-               end if;
-               Append (Result, "]");
-            end if;
-         end Append_Env_Annotation;
-
-         --  @relation(FUNC-SHELL-002-E)
-         procedure Append_Environment_Variables_Section is
-            Max_Env_Width : Natural := 0;
-            Max_Arg_Width : Natural := 0;
-            Has_Entries   : Boolean := False;
-
-            function Env_Target (Arg : Args.Argument_Access) return String is
-               Long_Name  : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
-               Short_Name : constant Character := Args.Get_Short_Name (Arg);
-            begin
-               if Long_Name'Length > 0 then
-                  return "--" & Long_Name;
-               elsif Short_Name /= Character'Val (0) then
-                  return "-" & String'(1 => Short_Name);
-               else
-                  return "";
-               end if;
-            end Env_Target;
-         begin
-            if not Is_Root or else not Root_Cmd.Env_Section_In_Help then
-               return;
-            end if;
-
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Arg_Entry : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
-                  Env_Name  : constant String :=
-                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
-                     then Effective_Env_Name (Arg_Entry.Arg)
-                     else "");
-                  Target    : constant String :=
-                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
-                     then Env_Target (Arg_Entry.Arg)
-                     else "");
-               begin
-                  if Env_Name'Length > 0 and then Target'Length > 0 then
-                     Has_Entries := True;
-                     if Env_Name'Length > Max_Env_Width then
-                        Max_Env_Width := Env_Name'Length;
-                     end if;
-                     if Target'Length > Max_Arg_Width then
-                        Max_Arg_Width := Target'Length;
-                     end if;
-                  end if;
-               end;
-            end loop;
-
-            if not Has_Entries then
-               return;
-            end if;
-
-            Append (Result, LF);
-            Append (Result, "Environment variables:");
-            Append (Result, LF);
-
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Arg_Entry : constant Custom_Arg_Entry := Root_Cmd.Custom_Args.Args (I);
-                  Env_Name  : constant String :=
-                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
-                     then Effective_Env_Name (Arg_Entry.Arg)
-                     else "");
-                  Target    : constant String :=
-                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
-                     then Env_Target (Arg_Entry.Arg)
-                     else "");
-                  Modifiers : constant String :=
-                    (if Arg_Entry.Command_Id = Cmd.Command_Id_Extended (Root_Cmd.Root_Id)
-                     then Env_Modifier_Text (Arg_Entry.Arg)
-                     else "");
-               begin
-                  if Env_Name'Length > 0 and then Target'Length > 0 then
-                     Append (Result, "  ");
-                     Append (Result, Env_Name);
-                     if Env_Name'Length < Max_Env_Width then
-                        Append (Result, String'(1 .. Max_Env_Width - Env_Name'Length => ' '));
-                     end if;
-                     Append (Result, "  ");
-                     Append (Result, Target);
-                     if Target'Length < Max_Arg_Width then
-                        Append (Result, String'(1 .. Max_Arg_Width - Target'Length => ' '));
-                     end if;
-                     if Modifiers'Length > 0 then
-                        Append (Result, "  (");
-                        Append (Result, Modifiers);
-                        Append (Result, ")");
-                     end if;
-                     Append (Result, LF);
-                  end if;
-               end;
-            end loop;
-         end Append_Environment_Variables_Section;
-
-         --  Helper procedure to append a single option/flag entry
-         procedure Append_Option_Entry (Arg : Args.Argument_Access) is
-            Long_Name      : constant String := To_Latin_1 (Args.Get_Name (Arg));
-            Short_Name     : constant Character := Args.Get_Short_Name (Arg);
-            Desc_Text      : constant String := To_Latin_1 (Args.Get_Description (Arg));
-            Is_Flag_Arg    : constant Boolean := Args.Is_Flag (Arg);
-            Allowed_Values : constant String :=
-              (if Is_Flag_Arg then "" else To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all)));
-            Arity_Desc     : constant String :=
-              (if Is_Flag_Arg then "" else Aclida.CLI.Help.Get_Arity_Description (Args.Get_Arity (Arg)));
-            Default_Val    : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
-            Hide_Default   : constant Boolean := Is_Flag_Arg and then Args.Has_Default_Value_Hidden (Arg);
-            Name_Part      : Unbounded_String := Null_Unbounded_String;
-            Opt_Width      : constant Natural := 24;
-         begin
-            --  Build the name display (e.g., "-v, --verbose" or "--verbose" or "-v")
-            if Short_Name /= Character'Val (0) then
-               Append (Name_Part, "-");
-               Append (Name_Part, Short_Name);
-               if Long_Name'Length > 0 then
-                  Append (Name_Part, ", ");
-               end if;
-            else
-               Append (Name_Part, "    ");
-            end if;
-
-            if Long_Name'Length > 0 then
-               --  Check for negatable flag
-               if Is_Flag_Arg and then not Args.Has_Negation_Suppressed (Arg) then
-                  Append (Name_Part, "--[no-]");
-                  Append (Name_Part, Long_Name);
-               else
-                  Append (Name_Part, "--");
-                  Append (Name_Part, Long_Name);
-               end if;
-            end if;
-
-            --  Add value placeholder for options (non-flags)
-            if not Is_Flag_Arg then
-               Append (Name_Part, " <VALUE>");
-            end if;
-
-            --  Format output with padding
-            declare
-               Name_Str          : constant String := To_String (Name_Part);
-               Padding           : constant Natural :=
-                 (if Name_Str'Length < Opt_Width then Opt_Width - Name_Str'Length else 2);
-               Is_Deprecated_Arg : constant Boolean := Args.Is_Deprecated (Arg);
-               Depr_Msg          : constant String :=
-                 (if Is_Deprecated_Arg then To_Latin_1 (Args.Get_Deprecation_Message (Arg)) else "");
-            begin
-               Append (Result, "  ");
-               Append (Result, Name_Str);
-               Append (Result, String'(1 .. Padding => ' '));
-               Append (Result, Desc_Text);
-
-               --  Add deprecation marker after description
-               if Is_Deprecated_Arg then
-                  if Depr_Msg'Length > 0 then
-                     Append (Result, " (DEPRECATED: ");
-                     Append (Result, Depr_Msg);
-                     Append (Result, ")");
-                  else
-                     Append (Result, " (DEPRECATED)");
-                  end if;
-               end if;
-
-               --  Add arity description
-               if Arity_Desc'Length > 0 then
-                  Append (Result, " ");
-                  Append (Result, Arity_Desc);
-               end if;
-
-               --  Add default value (unless hidden for flags)
-               if Default_Val'Length > 0 and then not Hide_Default then
-                  Append (Result, " [default: ");
-                  Append (Result, Default_Val);
-                  Append (Result, "]");
-               end if;
-
-               --  Add env annotation for env-backed options/flags.
-               --  Sensitive options expose only the env name, never the value.
-               --  @relation(FUNC-SHELL-002-E)
-               Append_Env_Annotation (Arg);
-
-               Append (Result, LF);
-
-               --  Add allowed values on separate line (for options only)
-               if Allowed_Values'Length > 0 then
-                  Append (Result, String'(1 .. Opt_Width + 2 => ' '));
-                  Append (Result, "Allowed: ");
-                  Append (Result, Allowed_Values);
-                  Append (Result, LF);
-               end if;
-            end;
-         end Append_Option_Entry;
-
-         --  Helper to append built-in help flag
-         procedure Append_Help_Flag is
-            Help_Short : constant Character :=
-              (if Root_Cmd.Help_Flag /= null
-               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
-               else 'h');
-         begin
-            if Help_Short /= ASCII.NUL then
-               Append (Result, "  -");
-               Append (Result, Help_Short);
-               Append (Result, ", --help              Display this help message and exit");
-            else
-               Append (Result, "      --help              Display this help message and exit");
-            end if;
-            Append (Result, LF);
-         end Append_Help_Flag;
-
-         --  Helper to append built-in version flag
-         procedure Append_Version_Flag is
-            Version_Short : constant Character :=
-              (if Root_Cmd.Version_Flag /= null
-               then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
-               else 'V');
-         begin
-            if Version_Short /= ASCII.NUL then
-               Append (Result, "  -");
-               Append (Result, Version_Short);
-               Append (Result, ", --version           Display version information and exit");
-            else
-               Append (Result, "      --version           Display version information and exit");
-            end if;
-            Append (Result, LF);
-         end Append_Version_Flag;
-
-         --  Category tracking for options
-         Max_Opt_Categories : constant := 32;
-
-         type Opt_Category_Entry is record
-            Name : Unbounded_String;
-            Used : Boolean := False;
-         end record;
-
-         --  Helper: check if Target_Id is an ancestor of the current command
-         function Is_Ancestor_Of_Current (Target_Id : Cmd.Command_Id_Extended) return Boolean is
-            Current : Cmd.Command_Id_Extended := Command_Id;
-         begin
-            if Target_Id = Cmd.No_Command then
-               return False;
-            end if;
-            loop
-               Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
-               exit when Current = Cmd.No_Command;
-               if Current = Target_Id then
-                  return True;
-               end if;
-            end loop;
-            return False;
-         end Is_Ancestor_Of_Current;
-
-         --  Helper: check if a Custom_Arg entry belongs to this command
-         function Is_Own_Option (Entry_Cmd_Id : Cmd.Command_Id_Extended) return Boolean is
-         begin
-            return Entry_Cmd_Id = Cmd.Command_Id_Extended (Command_Id);
-         end Is_Own_Option;
-
-         --  Helper: check if a Custom_Arg entry is from an ancestor command
-         function Is_Inherited_Option (Entry_Cmd_Id : Cmd.Command_Id_Extended) return Boolean is
-         begin
-            return Entry_Cmd_Id /= Cmd.Command_Id_Extended (Command_Id) and then Is_Ancestor_Of_Current (Entry_Cmd_Id);
-         end Is_Inherited_Option;
-
-         --  Helper: render category header with optional description
-         procedure Append_Category_Header (Cat_Name_Str : String) is
-            Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
-            Cat_Desc     : constant String_Type := Get_Option_Category_Description (Root_Cmd, Cat_Name_ST);
-            Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
-         begin
-            Append (Result, Cat_Name_Str);
-
-            if Cat_Desc_Str'Length > 0 then
-               if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
-                 and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
-               then
-                  Append (Result, ' ');
-                  Append (Result, Cat_Desc_Str);
-                  Append (Result, LF);
-               else
-                  Append (Result, LF);
-                  declare
-                     Desc  : constant String := Cat_Desc_Str;
-                     Start : Positive := Desc'First;
-                     Pos   : Natural;
-                  begin
-                     loop
-                        Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
-                        if Pos = 0 then
-                           Append (Result, "  " & Desc (Start .. Desc'Last));
-                           Append (Result, LF);
-                           exit;
-                        else
-                           Append (Result, "  " & Desc (Start .. Pos - 1));
-                           Append (Result, LF);
-                           Start := Pos + 1;
-                           exit when Start > Desc'Last;
-                        end if;
-                     end loop;
-                  end;
-               end if;
-            else
-               Append (Result, LF);
-            end if;
-         end Append_Category_Header;
-
-         --  Helper: collect unique categories from matching options and output them
-         --  Filter is a function that decides which Custom_Arg entries to include
-         procedure Append_Filtered_Options
-           (Filter_Own               : Boolean;
-            Filter_Inherited         : Boolean;
-            Include_Built_In_Help    : Boolean;
-            Include_Built_In_Version : Boolean)
-         is
-            Local_Categories     : array (1 .. Max_Opt_Categories) of Opt_Category_Entry;
-            Local_Category_Count : Natural := 0;
-            Has_Options          : Boolean := False;
-         begin
-            --  First pass: collect unique categories from matching args
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
-                  Matches      : constant Boolean :=
-                    (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
-                    or else (Filter_Inherited
-                             and then Is_Inherited_Option (Entry_Cmd_Id)
-                             and then Args.Is_Inheritable (Root_Cmd.Custom_Args.Args (I).Arg));
-                  Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-                  Cat          : constant String := (if Matches then To_Latin_1 (Args.Get_Category (Arg)) else "");
-                  Found        : Boolean := False;
-               begin
-                  if Matches then
-                     Has_Options := True;
-                     if Cat'Length > 0 then
-                        for J in 1 .. Local_Category_Count loop
-                           if To_String (Local_Categories (J).Name) = Cat then
-                              Found := True;
-                              exit;
-                           end if;
-                        end loop;
-
-                        if not Found and then Local_Category_Count < Max_Opt_Categories then
-                           Local_Category_Count := Local_Category_Count + 1;
-                           Local_Categories (Local_Category_Count).Name := To_Unbounded_String (Cat);
-                           Local_Categories (Local_Category_Count).Used := True;
-                        end if;
-                     end if;
-                  end if;
-               end;
-            end loop;
-
-            --  Nothing to show if no matching options and no built-in flags requested
-            if not Has_Options and then not Include_Built_In_Help and then not Include_Built_In_Version then
-               return;
-            end if;
-
-            --  Sort categories alphabetically (simple insertion sort)
-            for I in 2 .. Local_Category_Count loop
-               declare
-                  Key : constant Opt_Category_Entry := Local_Categories (I);
-                  J   : Natural := I - 1;
-               begin
-                  while J >= 1 and then To_String (Local_Categories (J).Name) > To_String (Key.Name) loop
-                     Local_Categories (J + 1) := Local_Categories (J);
-                     J := J - 1;
-                  end loop;
-                  Local_Categories (J + 1) := Key;
-               end;
-            end loop;
-
-            --  Output categorized options first
-            for Cat_Idx in 1 .. Local_Category_Count loop
-               Append (Result, LF);
-               Append_Category_Header (To_String (Local_Categories (Cat_Idx).Name));
-
-               for I in 1 .. Root_Cmd.Custom_Args.Count loop
-                  declare
-                     Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
-                     Matches      : constant Boolean :=
-                       (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
-                       or else (Filter_Inherited and then Is_Inherited_Option (Entry_Cmd_Id));
-                     Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-                     Cat          : constant String := To_Latin_1 (Args.Get_Category (Arg));
-                  begin
-                     if Matches and then Cat = To_String (Local_Categories (Cat_Idx).Name) then
-                        Append_Option_Entry (Arg);
-                     end if;
-                  end;
-               end loop;
-            end loop;
-
-            --  Output uncategorized options
-            Append (Result, LF);
-            if Filter_Inherited and then not Filter_Own then
-               Append (Result, "Inherited Options:");
-            else
-               Append (Result, "Options:");
-            end if;
-            Append (Result, LF);
-
-            --  Uncategorized matching args
-            for I in 1 .. Root_Cmd.Custom_Args.Count loop
-               declare
-                  Entry_Cmd_Id : constant Cmd.Command_Id_Extended := Root_Cmd.Custom_Args.Args (I).Command_Id;
-                  Matches      : constant Boolean :=
-                    (Filter_Own and then Is_Own_Option (Entry_Cmd_Id))
-                    or else (Filter_Inherited
-                             and then Is_Inherited_Option (Entry_Cmd_Id)
-                             and then Args.Is_Inheritable (Root_Cmd.Custom_Args.Args (I).Arg));
-                  Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-                  Cat          : constant String := To_Latin_1 (Args.Get_Category (Arg));
-               begin
-                  if Matches and then Cat'Length = 0 then
-                     Append_Option_Entry (Arg);
-                  end if;
-               end;
-            end loop;
-
-            --  Built-in flags (always uncategorized)
-            if Include_Built_In_Help then
-               Append_Help_Flag;
-            end if;
-            if Include_Built_In_Version then
-               Append_Version_Flag;
-            end if;
-         end Append_Filtered_Options;
-
-      begin
-         if Is_Root then
-            --  Root command: show own options + built-in help & version flags
-            Append_Filtered_Options
-              (Filter_Own               => True,
-               Filter_Inherited         => False,
-               Include_Built_In_Help    => True,
-               Include_Built_In_Version => True);
-
-         else
-            --  Non-root command: show own options + help flag
-            Append_Filtered_Options
-              (Filter_Own               => True,
-               Filter_Inherited         => False,
-               Include_Built_In_Help    => True,
-               Include_Built_In_Version => False);
-
-            --  Show inherited options from ancestor commands if enabled.
-            --  Built-in --version is root-specific and not inherited.
-            if Root_Cmd.Show_Inherited_Options then
-               Append_Filtered_Options
-                 (Filter_Own               => False,
-                  Filter_Inherited         => True,
-                  Include_Built_In_Help    => False,
-                  Include_Built_In_Version => False);
-            end if;
-         end if;
-         Append_Environment_Variables_Section;
-      end;
-
-      --  Subcommands section with category grouping
-      if Cmd.Subcommand_Count (The_Command) > 0 then
-         declare
-            --  Helper procedure to append a single command entry
-            procedure Append_Command_Entry (Sub_Id : Cmd.Command_Id) is
-               Sub_Cmd        : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
-               Sub_Name       : constant String := Cmd.Get_Name (Sub_Cmd);
-               Sub_Desc       : constant String := Cmd.Get_Description (Sub_Cmd);
-               Sub_Deprecated : constant Boolean := Cmd.Is_Deprecated (Sub_Cmd);
-               Sub_Depr_Msg   : constant String :=
-                 (if Sub_Deprecated then Cmd.Get_Deprecation_Message (Sub_Cmd) else "");
-               Padding        : constant Natural := (if Sub_Name'Length < 18 then 18 - Sub_Name'Length else 2);
-            begin
-               --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-005)
-               if Cmd.Is_Hidden (Sub_Cmd) then
-                  return;
-               end if;
-
-               Append (Result, "  ");
-               Append (Result, Sub_Name);
-               Append (Result, String'(1 .. Padding => ' '));
-               Append (Result, Sub_Desc);
-
-               --  Add deprecation marker for commands
-               if Sub_Deprecated then
-                  if Sub_Depr_Msg'Length > 0 then
-                     Append (Result, " (DEPRECATED: ");
-                     Append (Result, Sub_Depr_Msg);
-                     Append (Result, ")");
-                  else
-                     Append (Result, " (DEPRECATED)");
-                  end if;
-               end if;
-
-               Append (Result, LF);
-            end Append_Command_Entry;
-
-            --  Maximum categories we can track
-            Max_Categories : constant := 32;
-
-            type Category_Entry is record
-               Name : Unbounded_String;
-               Used : Boolean := False;
-            end record;
-
-            Categories        : array (1 .. Max_Categories) of Category_Entry;
-            Category_Count    : Natural := 0;
-            Has_Uncategorized : Boolean := False;
-
-            --  First pass: collect unique categories
-         begin
-            for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
-               declare
-                  Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
-                  Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
-                  Cat     : constant String := Cmd.Get_Category (Sub_Cmd);
-                  Found   : Boolean := False;
-               begin
-                  --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-005)
-                  if Cmd.Is_Hidden (Sub_Cmd) then
-                     null;
-                  elsif Cat'Length = 0 then
-                     Has_Uncategorized := True;
-                  else
-                     --  Check if category already exists
-                     for J in 1 .. Category_Count loop
-                        if To_String (Categories (J).Name) = Cat then
-                           Found := True;
-                           exit;
-                        end if;
-                     end loop;
-
-                     --  Add new category if not found
-                     if not Found and then Category_Count < Max_Categories then
-                        Category_Count := Category_Count + 1;
-                        Categories (Category_Count).Name := To_Unbounded_String (Cat);
-                        Categories (Category_Count).Used := True;
-                     end if;
-                  end if;
-               end;
-            end loop;
-
-            --  Sort categories alphabetically (simple insertion sort)
-            for I in 2 .. Category_Count loop
-               declare
-                  Key : constant Category_Entry := Categories (I);
-                  J   : Natural := I - 1;
-               begin
-                  while J >= 1 and then To_String (Categories (J).Name) > To_String (Key.Name) loop
-                     Categories (J + 1) := Categories (J);
-                     J := J - 1;
-                  end loop;
-                  Categories (J + 1) := Key;
-               end;
-            end loop;
-
-            --  Output categorized commands first
-            for Cat_Idx in 1 .. Category_Count loop
-               Append (Result, LF);
-
-               --  Render category header with optional description (FUNC-HELP-012) @relation(FUNC-HELP-012)
-               declare
-                  Cat_Name_Str : constant String := To_String (Categories (Cat_Idx).Name);
-                  Cat_Name_ST  : constant String_Type := To_String_Type (Cat_Name_Str);
-                  Cat_Desc     : constant String_Type := Get_Command_Category_Description (Root_Cmd, Cat_Name_ST);
-                  Cat_Desc_Str : constant String := To_Latin_1 (Cat_Desc);
-               begin
-                  Append (Result, Cat_Name_Str);
-
-                  if Cat_Desc_Str'Length > 0 then
-                     if Ada.Strings.Fixed.Index (Cat_Desc_Str, [1 => ASCII.LF]) = 0
-                       and then Cat_Name_Str'Length + 1 + Cat_Desc_Str'Length <= 120
-                     then
-                        --  Short description: same line
-                        Append (Result, ' ');
-                        Append (Result, Cat_Desc_Str);
-                        Append (Result, LF);
-                     else
-                        --  Long/multi-line description: next line, indented
-                        Append (Result, LF);
-                        declare
-                           Desc  : constant String := Cat_Desc_Str;
-                           Start : Positive := Desc'First;
-                           Pos   : Natural;
-                        begin
-                           loop
-                              Pos := Ada.Strings.Fixed.Index (Desc (Start .. Desc'Last), [1 => ASCII.LF]);
-                              if Pos = 0 then
-                                 Append (Result, "  " & Desc (Start .. Desc'Last));
-                                 Append (Result, LF);
-                                 exit;
-                              else
-                                 Append (Result, "  " & Desc (Start .. Pos - 1));
-                                 Append (Result, LF);
-                                 Start := Pos + 1;
-                                 exit when Start > Desc'Last;
-                              end if;
-                           end loop;
-                        end;
-                     end if;
-                  else
-                     Append (Result, LF);
-                  end if;
-               end;
-
-               --  Output all commands in this category
-               for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
-                  declare
-                     Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
-                     Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
-                     Cat     : constant String := Cmd.Get_Category (Sub_Cmd);
-                  begin
-                     if Cat = To_String (Categories (Cat_Idx).Name) then
-                        Append_Command_Entry (Sub_Id);
-                     end if;
-                  end;
-               end loop;
-            end loop;
-
-            --  Output uncategorized commands under "Commands:" header
-            if Has_Uncategorized then
-               Append (Result, LF);
-               Append (Result, "Commands:");
-               Append (Result, LF);
-
-               for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
-                  declare
-                     Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
-                     Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Sub_Id);
-                     Cat     : constant String := Cmd.Get_Category (Sub_Cmd);
-                  begin
-                     if Cat'Length = 0 then
-                        Append_Command_Entry (Sub_Id);
-                     end if;
-                  end;
-               end loop;
-            end if;
-         end;
-      end if;
-
-      --  Epilogue section (displayed at the very bottom)
-      --  Only show for root command; preserve formatting as-is
-      if Is_Root then
-         declare
-            Epi : constant String := To_Latin_1 (Root_Cmd.Epilogue);
-         begin
-            if Epi'Length > 0 then
-               Append (Result, LF);
-               Append (Result, Epi);
-               Append (Result, LF);
-            end if;
-         end;
-      end if;
-
-      return To_String (Result);
-   end Generate_Help_Internal;
-
-   --  Public wrappers
-
-   function Generate_Help (Root_Cmd : Root_Command_Access) return String is
-   begin
-      return
-        Generate_Help_Internal (Root_Cmd, Root_Cmd.Root_Id, Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth), False);
-   end Generate_Help;
-
-   function Generate_Help (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id) return String is
-   begin
-      return Generate_Help_Internal (Root_Cmd, Command_Id, Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth), False);
+      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return String is
+     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Width : Positive := Default_Terminal_Width)
+      return String_Type
+   is
+      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
+      Doc_Ptr : constant Help_Document_Ptr :=
+        new Aclida.CLI.Help.Help_Document'
+          (Aclida.CLI.Help.Builder.Build_Help_Document
+             (Root_Cmd => Root_Cmd,
+              Command_Id => Command_Id,
+              Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+              Use_Path => False,
+              Width => Width));
    begin
-      return Generate_Help_Internal (Root_Cmd, Command_Id, Path, True);
+      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
+
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Width      : Positive := Default_Terminal_Width) return String_Type
+   is
+      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
+      Doc_Ptr : constant Help_Document_Ptr :=
+        new Aclida.CLI.Help.Help_Document'
+          (Aclida.CLI.Help.Builder.Build_Help_Document
+             (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width));
+   begin
+      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
+   end Generate_Help;
+
+   ---------------------------------------------------------------------------
+   --  Section-Level Customization API (FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array) is
+   begin
+      Root.Section_Order.Set := True;
+      Root.Section_Order.Length := Order'Length;
+      for I in Order'Range loop
+         Root.Section_Order.Order (I - Order'First + 1) := Order (I);
+      end loop;
+   end Set_Section_Order;
+
+   procedure Hide_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   begin
+      if Kind = Aclida.CLI.Help.Section_Usage or else Kind = Aclida.CLI.Help.Section_Header then
+         return;
+      end if;
+
+      Root.Hidden_Sections (Kind) := True;
+   end Hide_Section;
+
+   procedure Show_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   begin
+      Root.Hidden_Sections (Kind) := False;
+   end Show_Section;
+
+   procedure Set_Section_Renderer
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind; Renderer : Aclida.CLI.Help.Renderer_Func) is
+   begin
+      Root.Section_Renderers (Kind) := Renderer;
+   end Set_Section_Renderer;
+
+   procedure Clear_Section_Renderer (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   begin
+      Root.Section_Renderers (Kind) := null;
+   end Clear_Section_Renderer;
+
+   function Get_Section_Renderer
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Aclida.CLI.Help.Renderer_Func is
+   begin
+      return Root.Section_Renderers (Kind);
+   end Get_Section_Renderer;
+
+   function Has_Section_Order (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Section_Order.Set;
+   end Has_Section_Order;
+
+   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array is
+      Len    : constant Natural := Root.Section_Order.Length;
+      Result : Section_Order_Array (1 .. Len);
+   begin
+      for I in 1 .. Len loop
+         Result (I) := Root.Section_Order.Order (I);
+      end loop;
+      return Result;
+   end Get_Section_Order_Array;
+
+   function Is_Section_Hidden (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Boolean is
+   begin
+      return Root.Hidden_Sections (Kind);
+   end Is_Section_Hidden;
+
+   ---------------------------------------------------------------------------
+   --  Category Display-Priority API (FUNC-HELP-009)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Command_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+   begin
+      Set_Category_Priority (Root.Command_Category_Priorities, Category, Priority);
+   end Set_Command_Category_Display_Priority;
+
+   procedure Set_Option_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+   begin
+      Set_Category_Priority (Root.Option_Category_Priorities, Category, Priority);
+   end Set_Option_Category_Display_Priority;
+
+   --  @relation(FUNC-HELP-007)
+   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   begin
+      return Get_Category_Priority (Root.Command_Category_Priorities, Category);
+   end Get_Command_Category_Display_Priority;
+
+   --  @relation(FUNC-HELP-007)
+   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   begin
+      return Get_Category_Priority (Root.Option_Category_Priorities, Category);
+   end Get_Option_Category_Display_Priority;
+
+   ---------------------------------------------------------------------------
+   --  Custom Argument Iteration (for Help Builder)
+   --  @relation(FUNC-HELP-001)
+   ---------------------------------------------------------------------------
+
+   function Get_Custom_Arg_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural
+   is
+      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Count  : Natural := 0;
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         if Root.Custom_Args.Args (I).Command_Id = Target then
+            Count := Count + 1;
+         end if;
+      end loop;
+      return Count;
+   end Get_Custom_Arg_Count;
+
+   function Get_Custom_Arg
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
+      return Args.Argument_Access
+   is
+      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Count  : Natural := 0;
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         if Root.Custom_Args.Args (I).Command_Id = Target then
+            Count := Count + 1;
+            if Count = Index then
+               return Root.Custom_Args.Args (I).Arg;
+            end if;
+         end if;
+      end loop;
+      raise Program_Error with "Get_Custom_Arg: index out of range";
+   end Get_Custom_Arg;
+
+   ---------------------------------------------------------------------------
+   --  Options Formatter Configuration (Pass B — §4.7)
+   --  @relation(FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   --  Structural equality. Predefined "=" cannot be used directly because the
+   --  test suite invokes "=" via dotted-prefix without a `use type` clause; an
+   --  explicit declaration in the spec resolves visibility.
+   --  @relation(FUNC-HELP-004)
+   overriding
+   function "=" (Left, Right : Options_Format_Config) return Boolean is
+   begin
+      if Left.Length /= Right.Length then
+         return False;
+      end if;
+      for I in 1 .. Left.Length loop
+         if Left.Fields (I).Field /= Right.Fields (I).Field
+           or else Left.Fields (I).Placement /= Right.Fields (I).Placement
+           or else not String_Types."=" (Left.Fields (I).Separator, Right.Fields (I).Separator)
+         then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end "=";
+
+   --  @relation(FUNC-HELP-004)
+   function Default_Options_Format_Config return Options_Format_Config is
+      Config : Options_Format_Config;
+      K      : Positive := 1;
+
+      procedure Add (F : Option_Field; P : Field_Placement; Sep : String) is
+      begin
+         Config.Fields (K) := (Field => F, Placement => P, Separator => To_String_Type (Sep));
+         K := K + 1;
+         Config.Length := Config.Length + 1;
+      end Add;
+
+   begin
+      --  Left column: short flag, long flag, value placeholder
+      Add (Field_Short_Flag, Placement_Left, "");
+      Add (Field_Long_Flag, Placement_Left, ", ");
+      Add (Field_Value_Placeholder, Placement_Left, " ");
+      --  Right column: deprecated first, then description, then remaining annotations.
+      Add (Field_Deprecated, Placement_Right, "");
+      Add (Field_Description, Placement_Right, "  ");
+      Add (Field_Arity, Placement_Right, "  ");
+      Add (Field_Default, Placement_Right, "  ");
+      Add (Field_Allowed, Placement_Right, "  ");
+      Add (Field_Env, Placement_Right, "  ");
+      return Config;
+   end Default_Options_Format_Config;
+
+   --  @relation(FUNC-HELP-004)
+   function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean is
+      Seen        : array (Option_Field) of Boolean := [others => False];
+      Has_Left_Id : Boolean := False;
+   begin
+      --  Rule 1: length bound
+      if Config.Length > Max_Option_Field_Specs then
+         return False;
+      end if;
+      --  Length = 0 → treated as "use default" → valid
+      if Config.Length = 0 then
+         return True;
+      end if;
+      for I in 1 .. Config.Length loop
+         declare
+            Spec : constant Option_Field_Spec := Config.Fields (I);
+         begin
+            --  Rule 4: no duplicates
+            if Seen (Spec.Field) then
+               return False;
+            end if;
+            Seen (Spec.Field) := True;
+            --  Rule 3: description may only appear on the right or on a new line.
+            if Spec.Field = Field_Description
+              and then Spec.Placement /= Placement_Right
+              and then Spec.Placement /= Placement_New_Line
+            then
+               return False;
+            end if;
+            --  Rule 5: only flag/placeholder fields may use Placement_Left
+            if Spec.Placement = Placement_Left then
+               if Spec.Field = Field_Short_Flag
+                 or else Spec.Field = Field_Long_Flag
+                 or else Spec.Field = Field_Value_Placeholder
+               then
+                  Has_Left_Id := True;
+               else
+                  return False;
+               end if;
+            end if;
+         end;
+      end loop;
+      --  Rule 2: at least one identifier on the left
+      if not Has_Left_Id then
+         return False;
+      end if;
+      return True;
+   end Is_Valid_Options_Format_Config;
+
+   --  @relation(FUNC-HELP-004)
+   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config) is
+   begin
+      if not Is_Valid_Options_Format_Config (Config) then
+         raise Ada.Assertions.Assertion_Error with "invalid Options_Format_Config";
+      end if;
+
+      Root.Opt_Format_Config := Config;
+   end Set_Options_Format_Config;
+
+   --  @relation(FUNC-HELP-004)
+   function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config is
+   begin
+      if Root.Opt_Format_Config.Length = 0 then
+         return Default_Options_Format_Config;
+      end if;
+      return Root.Opt_Format_Config;
+   end Get_Options_Format_Config;
 
    ---------------------------------------------------------------------------
    --  Main Entry Point
@@ -1970,11 +1526,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   end;
                   return Exit_Success;
 
-               when Show_Help    =>
-                  Ada.Text_IO.Put (Generate_Help (Root_Cmd));
+               when Show_Help =>
+                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                   return Exit_Success;
 
-               when Continue     =>
+               when Continue =>
                   null;  --  Proceed to full parsing
             end case;
          end;
@@ -2112,15 +1668,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                  "Error: Unknown command '" & Unknown_Name & "'." & Format_Suggestions (Suggestions));
                            end;
 
-                        when Cmd.Resolution_No_Root     =>
+                        when Cmd.Resolution_No_Root =>
                            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command configured");
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
-                           Ada.Text_IO.Put (Generate_Help (Root_Cmd));
+                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
-                        when Cmd.Resolution_Success     =>
+                        when Cmd.Resolution_Success =>
                            null;  --  Won't reach here
                      end case;
                      return Exit_Usage_Error;
@@ -2399,7 +1955,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         if Help_Requested then
                            --  Print help for the resolved subcommand with full path
-                           Ada.Text_IO.Put (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path));
+                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         end if;
                      end if;
@@ -2474,10 +2030,10 @@ package body Aclida.CLI.Commands.Root_Command is
                         case Exec_Result.Status is
                            when Exec.Exec_No_Handler =>
                               --  No handler means show help for this command
-                              Ada.Text_IO.Put (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path));
+                              Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                               return Exit_Success;
 
-                           when others               =>
+                           when others =>
                               Ada.Text_IO.Put_Line
                                 (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);

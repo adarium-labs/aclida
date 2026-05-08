@@ -37,7 +37,6 @@ package body Aclida_Completion_Tests is
    package Shells renames Aclida.CLI.Completion.Shells;
    package Root_Cmd renames Aclida.CLI.Commands.Root_Command;
 
-   use AUnit.Test_Cases.Registration;
    use type Args.Argument_Access;
    use type Completion_Provider_Access;
    use type Shells.Shell_Kind;
@@ -127,13 +126,18 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Completion_Types_Test_Case) is
    begin
-      Register_Routine (T, Test_Value_Hint_Kind_Values'Access, "Value_Hint_Kind enum values exist");
-      Register_Routine (T, Test_Completion_Directive_Constants'Access, "Completion_Directive constants exist");
-      Register_Routine (T, Test_Directive_Combination'Access, "Completion directives combine with or");
-      Register_Routine (T, Test_Completion_Item_Creation'Access, "Completion_Item record can be created");
-      Register_Routine (T, Test_Empty_Result'Access, "Empty_Result returns zero items");
-      Register_Routine (T, Test_Single_Result'Access, "Single_Result returns one item");
-      Register_Routine (T, Test_Append_And_Item_Count'Access, "Append updates completion result count");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Value_Hint_Kind_Values'Access, AUnit.Format ("Value_Hint_Kind enum values exist")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Completion_Directive_Constants'Access, AUnit.Format ("Completion_Directive constants exist")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Directive_Combination'Access, AUnit.Format ("Completion directives combine with or")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Completion_Item_Creation'Access, AUnit.Format ("Completion_Item record can be created")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Result'Access, AUnit.Format ("Empty_Result returns zero items")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Single_Result'Access, AUnit.Format ("Single_Result returns one item")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Append_And_Item_Count'Access, AUnit.Format ("Append updates completion result count")));
    end Register_Tests;
 
    procedure Test_Value_Hint_Kind_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -247,10 +251,14 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Completion_Provider_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Completion_Provider_Access_Type'Access, "Completion_Provider_Access type can be declared");
-      Register_Routine
-        (T, Test_Completion_Provider_Assignment'Access, "Completion_Provider_Access accepts matching function");
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Completion_Provider_Access_Type'Access,
+          AUnit.Format ("Completion_Provider_Access type can be declared")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Completion_Provider_Assignment'Access,
+          AUnit.Format ("Completion_Provider_Access accepts matching function")));
    end Register_Tests;
 
    procedure Test_Completion_Provider_Access_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -292,8 +300,10 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Shell_Kind_Test_Case) is
    begin
-      Register_Routine (T, Test_Shell_Kind_Enum_Values'Access, "Shell_Kind enum values exist");
-      Register_Routine (T, Test_Parse_Shell_Name_Values'Access, "Parse_Shell_Name accepts supported shells");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Shell_Kind_Enum_Values'Access, AUnit.Format ("Shell_Kind enum values exist")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Shell_Name_Values'Access, AUnit.Format ("Parse_Shell_Name accepts supported shells")));
    end Register_Tests;
 
    procedure Test_Shell_Kind_Enum_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -359,16 +369,22 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Completion_Test_Case) is
    begin
-      Register_Routine (T, Test_New_Argument_With_Value_Hint'Access, "New_Argument supports Value_Hint");
-      Register_Routine
-        (T, Test_New_Argument_With_Completion_Provider'Access, "New_Argument supports Completion_Provider");
-      Register_Routine (T, Test_New_Option_With_Value_Hint'Access, "New_Option supports Value_Hint");
-      Register_Routine (T, Test_Set_And_Get_Value_Hint'Access, "Set_Value_Hint and Get_Value_Hint roundtrip");
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_New_Argument_With_Value_Hint'Access, AUnit.Format ("New_Argument supports Value_Hint")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_And_Get_Completion_Provider'Access,
-         "Set_Completion_Provider and Get_Completion_Provider roundtrip");
-      Register_Routine (T, Test_Default_Completion_Metadata'Access, "Arguments default to No_Hint and null provider");
+         (Test_New_Argument_With_Completion_Provider'Access,
+          AUnit.Format ("New_Argument supports Completion_Provider")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_New_Option_With_Value_Hint'Access, AUnit.Format ("New_Option supports Value_Hint")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Set_And_Get_Value_Hint'Access, AUnit.Format ("Set_Value_Hint and Get_Value_Hint roundtrip")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Set_And_Get_Completion_Provider'Access,
+          AUnit.Format ("Set_Completion_Provider and Get_Completion_Provider roundtrip")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Default_Completion_Metadata'Access, AUnit.Format ("Arguments default to No_Hint and null provider")));
    end Register_Tests;
 
    procedure Test_New_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -464,23 +480,28 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Analyze_Context_Test_Case) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Context_Subcommand_With_Empty_Prefix'Access,
-         "Generate_Completions offers subcommands and options at root");
-      Register_Routine
+         (Test_Context_Subcommand_With_Empty_Prefix'Access,
+          AUnit.Format ("Generate_Completions offers subcommands and options at root")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Context_Option_Value_After_Long_Option'Access,
-         "Generate_Completions returns empty while waiting for option value");
-      Register_Routine
-        (T, Test_Context_After_Double_Dash'Access, "Generate_Completions stops offering options after double dash");
-      Register_Routine (T, Test_Context_Option_Prefix'Access, "Generate_Completions filters option prefixes at root");
-      Register_Routine
-        (T, Test_Context_Flag_Then_Next_Word'Access, "Generate_Completions resumes normal suggestions after flag");
-      Register_Routine
+         (Test_Context_Option_Value_After_Long_Option'Access,
+          AUnit.Format ("Generate_Completions returns empty while waiting for option value")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Context_Consumed_Option_Value'Access,
-         "Generate_Completions resumes normal suggestions after option value");
+         (Test_Context_After_Double_Dash'Access,
+          AUnit.Format ("Generate_Completions stops offering options after double dash")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Context_Option_Prefix'Access, AUnit.Format ("Generate_Completions filters option prefixes at root")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Context_Flag_Then_Next_Word'Access,
+          AUnit.Format ("Generate_Completions resumes normal suggestions after flag")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Context_Consumed_Option_Value'Access,
+          AUnit.Format ("Generate_Completions resumes normal suggestions after option value")));
    end Register_Tests;
 
    procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -638,21 +659,31 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Lookup_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Provider_Invoked_For_Option_Value'Access, "Provider invoked when option expects value via lookup");
-      Register_Routine
-        (T, Test_Value_Hint_For_Option_Value'Access, "Value hint applied when option expects value via lookup");
-      Register_Routine
-        (T, Test_File_Hint_Directive'Access, "Apply_Value_Hint maps File_Path to file completion directive");
-      Register_Routine
-        (T, Test_Dir_Hint_Directive'Access, "Apply_Value_Hint maps Dir_Path to dir completion directive");
-      Register_Routine
-        (T, Test_File_And_Dir_Hints_Differ'Access, "File and directory value hints produce distinct directives");
-      Register_Routine (T, Test_Positional_Returns_Empty'Access, "Positional completion returns empty result");
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Hidden_And_Deprecated_Options_Filtered'Access,
-         "Option completions filter hidden and deprecated arguments");
+         (Test_Provider_Invoked_For_Option_Value'Access,
+          AUnit.Format ("Provider invoked when option expects value via lookup")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Value_Hint_For_Option_Value'Access,
+          AUnit.Format ("Value hint applied when option expects value via lookup")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_File_Hint_Directive'Access,
+          AUnit.Format ("Apply_Value_Hint maps File_Path to file completion directive")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dir_Hint_Directive'Access, AUnit.Format ("Apply_Value_Hint maps Dir_Path to dir completion directive")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_File_And_Dir_Hints_Differ'Access,
+          AUnit.Format ("File and directory value hints produce distinct directives")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Positional_Returns_Empty'Access, AUnit.Format ("Positional completion returns empty result")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hidden_And_Deprecated_Options_Filtered'Access,
+          AUnit.Format ("Option completions filter hidden and deprecated arguments")));
    end Register_Tests;
 
    --  Test-level argument storage for lookup callback
@@ -848,10 +879,15 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Global_Option_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Global_Option_On_Subcommand'Access, "Subcommand completions include inherited global options");
-      Register_Routine (T, Test_Version_In_Root_Completions'Access, "Root completions include built-in --version");
-      Register_Routine (T, Test_Version_Not_On_Subcommand'Access, "Subcommand completions exclude built-in --version");
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Global_Option_On_Subcommand'Access,
+          AUnit.Format ("Subcommand completions include inherited global options")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Version_In_Root_Completions'Access, AUnit.Format ("Root completions include built-in --version")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Version_Not_On_Subcommand'Access, AUnit.Format ("Subcommand completions exclude built-in --version")));
    end Register_Tests;
 
    procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -933,10 +969,14 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Early_Exit_Test_Case) is
    begin
-      Register_Routine (T, Test_Complete_Not_Hijacked_By_Help'Access, "__complete bypasses --help early exit");
-      Register_Routine (T, Test_Complete_Not_Hijacked_By_Version'Access, "__complete bypasses --version early exit");
-      Register_Routine (T, Test_Normal_Help_Still_Works'Access, "Normal --help still triggers Show_Help");
-      Register_Routine (T, Test_Normal_Version_Still_Works'Access, "Normal --version still triggers Show_Version");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Complete_Not_Hijacked_By_Help'Access, AUnit.Format ("__complete bypasses --help early exit")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Complete_Not_Hijacked_By_Version'Access, AUnit.Format ("__complete bypasses --version early exit")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Normal_Help_Still_Works'Access, AUnit.Format ("Normal --help still triggers Show_Help")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Normal_Version_Still_Works'Access, AUnit.Format ("Normal --version still triggers Show_Version")));
    end Register_Tests;
 
    use type Root_Cmd.Early_Exit_Kind;
@@ -999,9 +1039,13 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Cursor_Position_Test_Case) is
    begin
-      Register_Routine (T, Test_Cursor_At_Last_Word'Access, "Cursor at last word completes last word");
-      Register_Routine (T, Test_Cursor_Mid_Line'Access, "Cursor mid-line completes the word at cursor position");
-      Register_Routine (T, Test_Cursor_At_First_Word'Access, "Cursor at first word offers subcommands matching prefix");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Cursor_At_Last_Word'Access, AUnit.Format ("Cursor at last word completes last word")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Cursor_Mid_Line'Access, AUnit.Format ("Cursor mid-line completes the word at cursor position")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Cursor_At_First_Word'Access, AUnit.Format ("Cursor at first word offers subcommands matching prefix")));
    end Register_Tests;
 
    procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1104,32 +1148,48 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Completion_End_To_End_Test_Case) is
    begin
-      Register_Routine
-        (T, Test_Format_Output_Trims_Default_Directive'Access, "Format_Output trims Directive_Default image");
-      Register_Routine (T, Test_Format_Output_With_Items'Access, "Format_Output emits directive followed by values");
-      Register_Routine (T, Test_Bash_Script_Contains_Shell_Env'Access, "Bash script exports shell name and cursor env");
-      Register_Routine (T, Test_Zsh_Script_Contains_Shell_Env'Access, "Zsh script exports shell name and cursor env");
-      Register_Routine (T, Test_Fish_Script_Contains_Shell_Env'Access, "Fish script exports shell name and cursor env");
-      Register_Routine
-        (T, Test_Powershell_Script_Contains_Shell_Env'Access, "PowerShell script exports shell name and cursor env");
-      Register_Routine
-        (T, Test_Bash_Format_Output_With_Items'Access, "Bash format output serializes directive and values");
-      Register_Routine
-        (T, Test_Zsh_Format_Output_With_Items'Access, "Zsh format output serializes directive and descriptions");
-      Register_Routine
-        (T, Test_Fish_Format_Output_With_Items'Access, "Fish format output serializes directive and descriptions");
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Powershell_Format_Output_With_Items'Access,
-         "PowerShell format output serializes directive and descriptions");
-      Register_Routine
+         (Test_Format_Output_Trims_Default_Directive'Access,
+          AUnit.Format ("Format_Output trims Directive_Default image")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Output_With_Items'Access, AUnit.Format ("Format_Output emits directive followed by values")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Generate_Completions_Excludes_Hidden_Commands'Access,
-         "Generate_Completions excludes hidden subcommands");
-      Register_Routine
+         (Test_Bash_Script_Contains_Shell_Env'Access, AUnit.Format ("Bash script exports shell name and cursor env")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Zsh_Script_Contains_Shell_Env'Access, AUnit.Format ("Zsh script exports shell name and cursor env")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Generate_Script_Does_Not_Expose_Complete_Command'Access,
-         "Generate_Script only uses __complete as callback");
+         (Test_Fish_Script_Contains_Shell_Env'Access, AUnit.Format ("Fish script exports shell name and cursor env")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Powershell_Script_Contains_Shell_Env'Access,
+          AUnit.Format ("PowerShell script exports shell name and cursor env")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bash_Format_Output_With_Items'Access,
+          AUnit.Format ("Bash format output serializes directive and values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Zsh_Format_Output_With_Items'Access,
+          AUnit.Format ("Zsh format output serializes directive and descriptions")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fish_Format_Output_With_Items'Access,
+          AUnit.Format ("Fish format output serializes directive and descriptions")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Powershell_Format_Output_With_Items'Access,
+          AUnit.Format ("PowerShell format output serializes directive and descriptions")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Generate_Completions_Excludes_Hidden_Commands'Access,
+          AUnit.Format ("Generate_Completions excludes hidden subcommands")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Generate_Script_Does_Not_Expose_Complete_Command'Access,
+          AUnit.Format ("Generate_Script only uses __complete as callback")));
    end Register_Tests;
 
    procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1311,26 +1371,30 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Shell_Integration_Test_Case) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Bash_Generated_Script_Passes_Syntax_Check'Access,
-         "Generated bash script passes `bash -n` syntax check");
-      Register_Routine
-        (T, Test_Bash_Script_Declares_Completion_Function'Access, "Generated bash script declares completion function");
-      Register_Routine
+         (Test_Bash_Generated_Script_Passes_Syntax_Check'Access,
+          AUnit.Format ("Generated bash script passes `bash -n` syntax check")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Bash_Script_Registers_Complete_Builtin'Access,
-         "Generated bash script registers via `complete` builtin");
-      Register_Routine
+         (Test_Bash_Script_Declares_Completion_Function'Access,
+          AUnit.Format ("Generated bash script declares completion function")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Bash_Completion_Function_Populates_COMPREPLY'Access,
-         "Sourcing bash script and invoking function populates COMPREPLY");
-      Register_Routine
+         (Test_Bash_Script_Registers_Complete_Builtin'Access,
+          AUnit.Format ("Generated bash script registers via `complete` builtin")));
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Zsh_Generated_Script_Passes_Syntax_Check'Access,
-         "Generated zsh script passes `zsh -n` syntax check (skipped if absent)");
-      Register_Routine
-        (T, Test_Bash_Script_Passes_Shellcheck'Access, "Generated bash script passes shellcheck (skipped if absent)");
+         (Test_Bash_Completion_Function_Populates_COMPREPLY'Access,
+          AUnit.Format ("Sourcing bash script and invoking function populates COMPREPLY")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Zsh_Generated_Script_Passes_Syntax_Check'Access,
+          AUnit.Format ("Generated zsh script passes `zsh -n` syntax check (skipped if absent)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bash_Script_Passes_Shellcheck'Access,
+          AUnit.Format ("Generated bash script passes shellcheck (skipped if absent)")));
    end Register_Tests;
 
    function Find_Bash_Executable return String is

@@ -9,7 +9,14 @@
 --  Format-specific help text renderers (Terminal, Man Page, Markdown).
 --
 --  @description
---  This package provides specialized formatters for different output formats:
+--  This package provides specialized formatters for different output formats.
+--
+--  NOTE (Part 2): This package will be rewired to consume Help_Document
+--  (from Aclida.CLI.Help) directly in Part 2 (HELP-PIPELINE-EXPORTERS).
+--  Until then, it is a separate code path and the active runtime help
+--  (--help flag and 'help' subcommand) bypasses it entirely via the new
+--  Help.Builder + Help.Renderer pipeline introduced in HELP-PIPELINE-REDESIGN.
+--  No pragma Obsolescent is applied (library is pre-release).
 --
 --  **Terminal_Formatter**:
 --    - Plain text output suitable for terminal display
@@ -30,7 +37,7 @@
 --    - Tables for options/commands
 --
 --  Requirements Coverage:
---    - FUNC-HELP-002: Multi-format export @relation(FUNC-HELP-002)
+--    - FUNC-HELP-002: Multi-format export (legacy path; Part 2 rewires to Help_Document) @relation(FUNC-HELP-002)
 --
 --  Example:
 --    Colored_Help : constant String :=

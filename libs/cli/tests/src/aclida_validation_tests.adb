@@ -15,7 +15,6 @@ with Aclida.CLI.Validation;
 
 package body Aclida_Validation_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Validation;
 
    ---------------------------------------------------------------------------
@@ -46,12 +45,12 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Result_Test_Case) is
    begin
-      Register_Routine (T, Test_Validation_Success'Access, "Create success result");
-      Register_Routine (T, Test_Validation_Failure'Access, "Create failure result");
-      Register_Routine (T, Test_Aggregate_Empty'Access, "Empty aggregate result");
-      Register_Routine (T, Test_Aggregate_Add_Errors'Access, "Add errors to aggregate");
-      Register_Routine (T, Test_Aggregate_To_Single'Access, "Convert aggregate to single");
-      Register_Routine (T, Test_Get_All_Errors'Access, "Get all errors as string");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Validation_Success'Access, AUnit.Format ("Create success result")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Validation_Failure'Access, AUnit.Format ("Create failure result")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Aggregate_Empty'Access, AUnit.Format ("Empty aggregate result")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Aggregate_Add_Errors'Access, AUnit.Format ("Add errors to aggregate")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Aggregate_To_Single'Access, AUnit.Format ("Convert aggregate to single")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Get_All_Errors'Access, AUnit.Format ("Get all errors as string")));
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -150,10 +149,12 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Chain_Test_Case) is
    begin
-      Register_Routine (T, Test_Empty_Chain'Access, "Empty validator chain");
-      Register_Routine (T, Test_Single_Validator'Access, "Chain with single validator");
-      Register_Routine (T, Test_Multiple_Validators'Access, "Chain with multiple validators");
-      Register_Routine (T, Test_Validate_First_Failure'Access, "Validate first failure mode");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Chain'Access, AUnit.Format ("Empty validator chain")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Single_Validator'Access, AUnit.Format ("Chain with single validator")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Validators'Access, AUnit.Format ("Chain with multiple validators")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Validate_First_Failure'Access, AUnit.Format ("Validate first failure mode")));
    end Register_Tests;
 
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -253,14 +254,14 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out String_Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Not_Empty'Access, "Not_Empty validator");
-      Register_Routine (T, Test_Not_Blank'Access, "Not_Blank validator");
-      Register_Routine (T, Test_Max_Length'Access, "Max_Length validator");
-      Register_Routine (T, Test_Min_Length'Access, "Min_Length validator");
-      Register_Routine (T, Test_Alphanumeric_Only'Access, "Alphanumeric_Only validator");
-      Register_Routine (T, Test_Letters_Only'Access, "Letters_Only validator");
-      Register_Routine (T, Test_Digits_Only'Access, "Digits_Only validator");
-      Register_Routine (T, Test_Matches_Pattern'Access, "Matches_Pattern validator");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Not_Empty'Access, AUnit.Format ("Not_Empty validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Not_Blank'Access, AUnit.Format ("Not_Blank validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Max_Length'Access, AUnit.Format ("Max_Length validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Min_Length'Access, AUnit.Format ("Min_Length validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Alphanumeric_Only'Access, AUnit.Format ("Alphanumeric_Only validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Letters_Only'Access, AUnit.Format ("Letters_Only validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Digits_Only'Access, AUnit.Format ("Digits_Only validator")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Matches_Pattern'Access, AUnit.Format ("Matches_Pattern validator")));
    end Register_Tests;
 
    procedure Test_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -408,15 +409,23 @@ package body Aclida_Validation_Tests is
    overriding
    procedure Register_Tests (T : in out Factory_Test_Case) is
    begin
-      Register_Routine (T, Test_Make_Max_Length'Access, "Make_Max_Length_Validator factory");
-      Register_Routine (T, Test_Make_Min_Length'Access, "Make_Min_Length_Validator factory");
-      Register_Routine (T, Test_Make_Pattern'Access, "Make_Pattern_Validator factory");
-      Register_Routine
-        (T, Test_Multiple_Max_Length_Validators'Access, "Multiple Max_Length validators (slots 2-4 + fallback)");
-      Register_Routine
-        (T, Test_Multiple_Min_Length_Validators'Access, "Multiple Min_Length validators (slots 2-4 + fallback)");
-      Register_Routine
-        (T, Test_Multiple_Pattern_Validators'Access, "Multiple Pattern validators (slots 2-4 + fallback)");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Make_Max_Length'Access, AUnit.Format ("Make_Max_Length_Validator factory")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Make_Min_Length'Access, AUnit.Format ("Make_Min_Length_Validator factory")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Make_Pattern'Access, AUnit.Format ("Make_Pattern_Validator factory")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multiple_Max_Length_Validators'Access,
+          AUnit.Format ("Multiple Max_Length validators (slots 2-4 + fallback)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multiple_Min_Length_Validators'Access,
+          AUnit.Format ("Multiple Min_Length validators (slots 2-4 + fallback)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multiple_Pattern_Validators'Access,
+          AUnit.Format ("Multiple Pattern validators (slots 2-4 + fallback)")));
    end Register_Tests;
 
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is

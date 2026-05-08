@@ -14,7 +14,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Integers_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Types;
 
    ---------------------------------------------------------------------------
@@ -62,13 +61,18 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Port_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Port'Access, "Parse valid port number");
-      Register_Routine (T, Test_Parse_Invalid_Port_Out_Of_Range'Access, "Parse out of range port number");
-      Register_Routine (T, Test_Parse_Invalid_Port_Not_Number'Access, "Parse non-numeric port value");
-      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
-      Register_Routine (T, Test_Reset_Values'Access, "Reset stored values");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Port'Access, AUnit.Format ("Parse valid port number")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Port_Out_Of_Range'Access, AUnit.Format ("Parse out of range port number")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Port_Not_Number'Access, AUnit.Format ("Parse non-numeric port value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Reset_Values'Access, AUnit.Format ("Reset stored values")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -185,10 +189,13 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
-      Register_Routine (T, Test_Multiple_Validators'Access, "Multiple validators applied in order");
-      Register_Routine (T, Test_Type_Validator'Access, "Type-level validator");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Validators'Access, AUnit.Format ("Multiple validators applied in order")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Type_Validator'Access, AUnit.Format ("Type-level validator")));
    end Register_Tests;
 
    --  Custom validator: Port must be >= 1024 (non-privileged)
@@ -334,8 +341,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Signed_Test_Case) is
    begin
-      Register_Routine (T, Test_Negative_Values'Access, "Parse and store negative values");
-      Register_Routine (T, Test_Range_Description'Access, "Range description for signed type");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Negative_Values'Access, AUnit.Format ("Parse and store negative values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Description'Access, AUnit.Format ("Range description for signed type")));
    end Register_Tests;
 
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -398,7 +406,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Register_Tests (T : in out Argument_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Argument'Access, "Create positional argument");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Argument'Access, AUnit.Format ("Create positional argument")));
    end Register_Tests;
 
    procedure Test_Create_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is

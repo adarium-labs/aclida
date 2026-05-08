@@ -56,7 +56,7 @@ package body Test_Category_Descriptions is
       Root.Set_Category (R, Remove_Id, To_String_Type ("Package Commands:"));
 
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          --  Category header should appear
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
@@ -98,7 +98,7 @@ package body Test_Category_Descriptions is
       --  Verify it appears in help output on the same line as the header
       --  A short description (header + desc < 120 chars, no LF) should be on the same line
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert (Contains (Help_Text, "Manage your packages"), "Help should contain category description");
@@ -135,7 +135,7 @@ package body Test_Category_Descriptions is
 
       --  Verify it appears in help output
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert
@@ -174,7 +174,7 @@ package body Test_Category_Descriptions is
 
       --  Verify both lines appear in help output
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Build Commands:"), "Help should contain category header");
          Assert
@@ -226,7 +226,7 @@ package body Test_Category_Descriptions is
 
       --  Verify it appears in help output
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Network Options:"), "Help should contain option category header");
          Assert (Contains (Help_Text, "Configure network settings"), "Help should contain option category description");
@@ -300,7 +300,7 @@ package body Test_Category_Descriptions is
 
       --  Verify both appear in help
       declare
-         Help_Text : constant String := Root.Generate_Help (R);
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert

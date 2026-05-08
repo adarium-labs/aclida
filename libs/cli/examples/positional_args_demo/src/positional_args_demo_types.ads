@@ -86,7 +86,7 @@ package Positional_Args_Demo_Types is
    --    Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "format"))
    Format_Arg : Args.Argument_Access :=
      Format_Options.Create_Argument
-       (Name => To_String_Type ("format"), Description => To_String_Type ("Output format (text, binary, csv, json)"));
+       (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
 
    --  4. Typed integer positional argument: [workers]
    --
@@ -98,7 +98,7 @@ package Positional_Args_Demo_Types is
    Workers_Arg : Args.Argument_Access :=
      Worker_Options.Create_Argument
        (Name        => To_String_Type ("workers"),
-        Description => To_String_Type ("Number of worker threads (1..16)"),
+        Description => To_String_Type ("Number of worker threads"),
         Arity_In    => Args.Optional_Single_Arity,
         Default     => 1);
 

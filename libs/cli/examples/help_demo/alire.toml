@@ -1,14 +1,23 @@
-# Help Demo Example - Help System Customization
+# Help Demo Example - Help Pipeline Customization API
 #
-# Demonstrates:
-#   - Multiple help output formats (terminal, markdown, man page)
-#   - Custom examples in help output
-#   - See also references to related commands
+# Demonstrates (HELP-PIPELINE-REDESIGN, Phase 3 API):
+#   - Default rendering: Generate_Help (Width => 80) -> String_Type
+#   - Custom section order: Set_Section_Order puts Examples before Options
+#   - Hiding sections: Hide_Section (Section_See_Also), Show_Section
+#   - Custom section renderer: Set_Section_Renderer with ASCII-box Renderer_Func
+#   - Group display priority: Set_Option_Category_Display_Priority
+#   - Width variation: Generate_Help at Width => 40 and Width => 120
+#   - Legacy overload: backward-compatible String-returning Generate_Help
+#
+# Requirements:
+#   @relation(FUNC-HELP-001) @relation(FUNC-HELP-004) @relation(FUNC-HELP-009)
 #
 # Usage:
-#   alr build && ./bin/help_demo --help
-#   alr build && ./bin/help_demo --help --format markdown
-#   alr build && ./bin/help_demo --help --format man
+#   alr -n build
+#   ./bin/help_demo       # will Program_Error until Phase 6 bodies land
+#
+# NOTE: The example compiles cleanly against Phase 3 public specs.
+# Runtime Program_Error is expected (Phase 6 stubs not yet implemented).
 
 name = "help_demo"
 version = "0.1.0-dev"

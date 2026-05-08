@@ -31,7 +31,12 @@
 --    - FUNC-CMD-013: Built-in help subcommand @relation(FUNC-CMD-013)
 --    - FUNC-CMD-014: Built-in version subcommand @relation(FUNC-CMD-014)
 --    - FUNC-CMD-015: Deferred help/version flag conflict resolution @relation(FUNC-CMD-015)
---    - FUNC-CMD-003: Command categories for organized help (merged with FUNC-CMD-016) @relation(FUNC-CMD-003) @relation(FUNC-CMD-016)
+--    - FUNC-CMD-003: Command categories for organized help
+--      (merged with FUNC-CMD-016) @relation(FUNC-CMD-003)
+--      @relation(FUNC-CMD-016)
+--    - FUNC-HELP-001: Generate_Help thin wrappers (Builder + Renderer) @relation(FUNC-HELP-001)
+--    - FUNC-HELP-004: Section-level customization API @relation(FUNC-HELP-004)
+--    - FUNC-HELP-009: Category display-priority accessors @relation(FUNC-HELP-009)
 --    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
 --    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
@@ -59,6 +64,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
+with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -125,7 +131,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  Multi-line descriptions are supported and line breaks are preserved.
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
 
-   --  Set the execution mode for the root command (FUNC-CMD-006, FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
+   --  Set the execution mode for the root command (FUNC-CMD-006,
+   --  FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    --  This determines how arguments are resolved.
    --  See Command_Mode for details.
    procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
@@ -241,6 +248,23 @@ package Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Opt        : Aclida.CLI.Arguments.Argument_Access);
+
+   ---------------------------------------------------------------------------
+   --  Custom Argument Iteration (for Help Builder)
+   ---------------------------------------------------------------------------
+
+   --  Return the number of custom args (options/flags) registered under
+   --  the given command.  Counts only entries whose Command_Id matches.
+   --  @relation(FUNC-HELP-001)
+   function Get_Custom_Arg_Count
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
+
+   --  Return the Nth custom arg for the given command (1-based, visible
+   --  and hidden included).  Caller must ensure Index <= Get_Custom_Arg_Count.
+   --  @relation(FUNC-HELP-001)
+   function Get_Custom_Arg
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
+      return Aclida.CLI.Arguments.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Conflict Resolution Strategy (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
@@ -680,37 +704,178 @@ package Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return String;
 
    ---------------------------------------------------------------------------
-   --  Help Generation
+   --  Help Generation  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   --  Generate help text for the root command with version/authors metadata.
-   --  The output includes version and authors at the top of the help text.
-   --
-   --  @param Root_Cmd The root command
-   --  @return Formatted help text string
-   function Generate_Help (Root_Cmd : Root_Command_Access) return String;
+   --  Default terminal width for help output.
+   --  Callers pass Width explicitly to enable deterministic test output.
+   --  Automatic terminal-width detection is deferred to Part 2.
+   Default_Terminal_Width : constant := Aclida.CLI.Help.Default_Terminal_Width;
 
-   --  Generate help text for a specific command in the hierarchy.
-   --  Includes version/authors metadata when the command is the root.
-   --  Usage line shows only the command name (use path overload for full path).
-   --
-   --  @param Root_Cmd The root command (provides registry and metadata)
-   --  @param Command_Id The command to generate help for
-   --  @return Formatted help text string
-   function Generate_Help (Root_Cmd : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return String;
+   --  Generate help text for the root command.
+   --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
+   --  @relation(FUNC-HELP-001)
+   function Generate_Help
+     (Root_Cmd : Root_Command_Access; Width : Positive := Default_Terminal_Width) return String_Type;
 
-   --  Generate help text with full command path in usage line.
-   --  Use this for nested subcommands to show "Usage: myapp remote add [OPTIONS]"
-   --  instead of just "Usage: add [OPTIONS]".
-   --
-   --  @param Root_Cmd The root command (provides registry and metadata)
-   --  @param Command_Id The command to generate help for
-   --  @param Path The full command path for the usage line
-   --  @return Formatted help text string
+   --  Generate help text for a specific command.
+   --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Path       : Aclida.CLI.Command.Command_Path) return String;
+      Width      : Positive := Default_Terminal_Width) return String_Type;
+
+   --  Generate help text with full command path (for usage line).
+   --  @relation(FUNC-HELP-001)
+   function Generate_Help
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Path       : Aclida.CLI.Command.Command_Path;
+      Width      : Positive := Default_Terminal_Width) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Section-Level Customization API (FUNC-HELP-004)
+   --  @relation(FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   --  Array type for specifying a section display order.
+   type Section_Order_Array is array (Positive range <>) of Aclida.CLI.Help.Section_Kind;
+
+   --  Override the default section display order.
+   --  Preconditions: no duplicate kinds; every currently-visible (non-hidden)
+   --  section kind must appear in Order.
+   --  @relation(FUNC-HELP-004)
+   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array);
+
+   --  Hide a section from help output.
+   --  Section_Usage and (for the root command) Section_Header cannot be hidden.
+   --  @relation(FUNC-HELP-004)
+   procedure Hide_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+
+   --  Re-show a previously hidden section.
+   --  @relation(FUNC-HELP-004)
+   procedure Show_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+
+   --  Install a per-section renderer override.
+   --  The override is called by Help.Renderer instead of the default layout
+   --  when rendering Kind.  Pass null to clear (equivalent to
+   --  Clear_Section_Renderer).
+   --  @relation(FUNC-HELP-004)
+   procedure Set_Section_Renderer
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind; Renderer : Aclida.CLI.Help.Renderer_Func);
+
+   --  Clear a per-section renderer override (restores default rendering).
+   --  @relation(FUNC-HELP-004)
+   procedure Clear_Section_Renderer (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+
+   --  Return the per-section renderer override (null = use default rendering).
+   --  @relation(FUNC-HELP-004)
+   function Get_Section_Renderer
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Aclida.CLI.Help.Renderer_Func;
+
+   --  Return True if a custom section order has been set via Set_Section_Order.
+   --  @relation(FUNC-HELP-004)
+   function Has_Section_Order (Root : Root_Command_Access) return Boolean;
+
+   --  Return the custom section order as an array (only valid when Has_Section_Order).
+   --  Length of the returned slice matches the number of elements passed to Set_Section_Order.
+   --  @relation(FUNC-HELP-004)
+   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array;
+
+   --  Return True if the given section kind is hidden.
+   --  @relation(FUNC-HELP-004)
+   function Is_Section_Hidden (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Category Display-Priority API (FUNC-HELP-009)
+   --  @relation(FUNC-HELP-009)
+   ---------------------------------------------------------------------------
+
+   --  Set the display-priority hint for a command category group.
+   --  Lower values sort earlier; the uncategorised group is always last.
+   --  @relation(FUNC-HELP-009)
+   procedure Set_Command_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
+
+   --  Set the display-priority hint for an option/flag category group.
+   --  @relation(FUNC-HELP-009)
+   procedure Set_Option_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
+
+   --  Return the display-priority for a command category (0 if not set).
+   --  @relation(FUNC-HELP-009)
+   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
+
+   --  Return the display-priority for an option/flag category (0 if not set).
+   --  @relation(FUNC-HELP-009)
+   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
+
+   ---------------------------------------------------------------------------
+   --  Options Formatter Configuration (Pass B — §4.7) @relation(FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   --  Field-identity enum for per-option field selection.
+   type Option_Field is
+     (Field_Short_Flag,         --  "-v"
+      Field_Long_Flag,          --  "--verbose"
+      Field_Value_Placeholder,  --  "<VALUE>"  (omitted for flags)
+      Field_Description,        --  Right_Column raw text
+      Field_Arity,              --  Annot_Arity rendered
+      Field_Default,            --  Annot_Default_Value rendered
+      Field_Allowed,            --  Annot_Allowed_Values rendered
+      Field_Env,                --  Annot_Env rendered
+      Field_Deprecated);        --  Annot_Deprecated rendered
+
+   --  Field placement in the rendered entry.
+   type Field_Placement is
+     (Placement_Left,      --  same line, left column
+      Placement_Right,     --  same line, right column
+      Placement_New_Line); --  next line, indented to Left_Width
+
+   --  One field specification: which field, where it goes, and its separator.
+   type Option_Field_Spec is record
+      Field     : Option_Field;
+      Placement : Field_Placement;
+      Separator : String_Type;   --  emitted before the field
+   end record;
+
+   Max_Option_Field_Specs : constant := 16;
+
+   type Option_Field_Spec_Array is array (1 .. Max_Option_Field_Specs) of Option_Field_Spec;
+
+   --  Declarative configuration controlling per-option field order/placement.
+   --  Length = 0 is treated as "use default" (passes validation).
+   type Options_Format_Config is record
+      Length : Natural := 0;
+      Fields : Option_Field_Spec_Array;
+   end record;
+
+   --  Return the canonical default configuration (reproduces pre-redesign layout).
+   --  @relation(FUNC-HELP-004)
+   function Default_Options_Format_Config return Options_Format_Config;
+
+   --  Structural equality on Options_Format_Config: two configs are equal iff
+   --  they have the same Length and the same Fields(1 .. Length) prefix.
+   --  Declared explicitly so dotted-prefix calls in client code (without an
+   --  enclosing `use type` clause) resolve without ambiguity.
+   --  @relation(FUNC-HELP-004)
+   overriding
+   function "=" (Left, Right : Options_Format_Config) return Boolean;
+   pragma Warnings (Off, """=""");
+
+   --  Validate a configuration record (§4.7.4 rules).
+   --  @relation(FUNC-HELP-004)
+   function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean;
+
+   --  Store the configuration on the root command.
+   --  Pre: Is_Valid_Options_Format_Config (Config).
+   --  @relation(FUNC-HELP-004)
+   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config)
+   with Pre => Is_Valid_Options_Format_Config (Config);
+
+   --  Return the active config; if none set, returns Default_Options_Format_Config.
+   --  @relation(FUNC-HELP-004)
+   function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config;
 
    ---------------------------------------------------------------------------
    --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
@@ -794,6 +959,36 @@ private
    package Category_Description_Maps is new
      SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
 
+   --  Category-priority storage (FUNC-HELP-009).
+   --  Priority is a lookup attribute on the category, not an ordering of keys.
+   type Category_Priority_Entry is record
+      Category : String_Type;
+      Priority : Integer := 0;
+   end record;
+
+   package Category_Priority_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Category_Priority_Entry);
+
+   ---------------------------------------------------------------------------
+   --  Section Customization State
+   ---------------------------------------------------------------------------
+
+   --  Bit-set of hidden sections.
+   type Section_Kind_Set is array (Aclida.CLI.Help.Section_Kind) of Boolean with Pack;
+
+   --  Per-section renderer overrides (null = use default).
+   type Section_Renderer_Map is array (Aclida.CLI.Help.Section_Kind) of Aclida.CLI.Help.Renderer_Func;
+
+   --  Optional ordered section list (stored as a fixed array + length).
+   Max_Section_Order : constant := 16;  --  equals Aclida.CLI.Help.Max_Sections
+   type Section_Order_Storage is array (1 .. Max_Section_Order) of Aclida.CLI.Help.Section_Kind;
+
+   type Section_Order_Holder is record
+      Order  : Section_Order_Storage := [others => Aclida.CLI.Help.Section_Custom];
+      Length : Natural := 0;
+      Set    : Boolean := False;
+   end record;
+
    ---------------------------------------------------------------------------
    --  Custom Argument Storage
    ---------------------------------------------------------------------------
@@ -861,6 +1056,19 @@ private
       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
       Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
       Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
+
+      --  Category display priorities (FUNC-HELP-009) @relation(FUNC-HELP-009)
+      Command_Category_Priorities : Category_Priority_Vectors.Vector;
+      Option_Category_Priorities  : Category_Priority_Vectors.Vector;
+
+      --  Section-level customization (FUNC-HELP-004) @relation(FUNC-HELP-004)
+      Section_Order     : Section_Order_Holder;
+      Hidden_Sections   : Section_Kind_Set := [others => False];
+      Section_Renderers : Section_Renderer_Map := [others => null];
+
+      --  Options formatter configuration (§4.7) @relation(FUNC-HELP-004)
+      --  Length = 0 means "use default".
+      Opt_Format_Config : Options_Format_Config;
 
       --  Shell completion enabled (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
       Completion_Enabled : Boolean := True;

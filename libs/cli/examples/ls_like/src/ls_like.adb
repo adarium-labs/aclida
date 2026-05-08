@@ -1,7 +1,6 @@
 with Ada.Command_Line;
 
 with String_Types;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Ls_Handler;

@@ -16,8 +16,6 @@ with Aclida.CLI.Validation;
 
 package body Aclida_Arity_Tests is
 
-   use AUnit.Test_Cases.Registration;
-
    ---------------------------------------------------------------------------
    --  Test Case: Arity Constructors
    ---------------------------------------------------------------------------
@@ -45,11 +43,13 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Constructor_Test_Case) is
    begin
-      Register_Routine (T, Test_Exactly_Constructor'Access, "Exactly(N) constructor");
-      Register_Routine (T, Test_At_Least_Constructor'Access, "At_Least(N) constructor");
-      Register_Routine (T, Test_At_Most_Constructor'Access, "At_Most(N) constructor");
-      Register_Routine (T, Test_Range_Constructor'Access, "In_Range(Min, Max) constructor");
-      Register_Routine (T, Test_Convenience_Constructors'Access, "Convenience constructors");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_Constructor'Access, AUnit.Format ("Exactly(N) constructor")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_Constructor'Access, AUnit.Format ("At_Least(N) constructor")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Most_Constructor'Access, AUnit.Format ("At_Most(N) constructor")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Constructor'Access, AUnit.Format ("In_Range(Min, Max) constructor")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Convenience_Constructors'Access, AUnit.Format ("Convenience constructors")));
    end Register_Tests;
 
    procedure Test_Exactly_Constructor (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -121,10 +121,10 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Exactly_Test_Case) is
    begin
-      Register_Routine (T, Test_Exactly_Match'Access, "Exactly(2) accepts 2 values");
-      Register_Routine (T, Test_Exactly_Too_Few'Access, "Exactly(2) rejects 1 value");
-      Register_Routine (T, Test_Exactly_Too_Many'Access, "Exactly(2) rejects 3 values");
-      Register_Routine (T, Test_Exactly_One'Access, "Exactly(1) error message");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_Match'Access, AUnit.Format ("Exactly(2) accepts 2 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_Too_Few'Access, AUnit.Format ("Exactly(2) rejects 1 value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_Too_Many'Access, AUnit.Format ("Exactly(2) rejects 3 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_One'Access, AUnit.Format ("Exactly(1) error message")));
    end Register_Tests;
 
    procedure Test_Exactly_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -189,10 +189,10 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out At_Least_Test_Case) is
    begin
-      Register_Routine (T, Test_At_Least_Minimum'Access, "At_Least(2) accepts 2 values");
-      Register_Routine (T, Test_At_Least_Above_Min'Access, "At_Least(2) accepts 5 values");
-      Register_Routine (T, Test_At_Least_Below_Min'Access, "At_Least(2) rejects 1 value");
-      Register_Routine (T, Test_At_Least_One'Access, "At_Least(1) error message");
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_Minimum'Access, AUnit.Format ("At_Least(2) accepts 2 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_Above_Min'Access, AUnit.Format ("At_Least(2) accepts 5 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_Below_Min'Access, AUnit.Format ("At_Least(2) rejects 1 value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_One'Access, AUnit.Format ("At_Least(1) error message")));
    end Register_Tests;
 
    procedure Test_At_Least_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -255,10 +255,10 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out At_Most_Test_Case) is
    begin
-      Register_Routine (T, Test_At_Most_Maximum'Access, "At_Most(3) accepts 3 values");
-      Register_Routine (T, Test_At_Most_Below_Max'Access, "At_Most(3) accepts 1 value");
-      Register_Routine (T, Test_At_Most_Zero'Access, "At_Most(0) accepts 0 values");
-      Register_Routine (T, Test_At_Most_Exceeded'Access, "At_Most(3) rejects 5 values");
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Most_Maximum'Access, AUnit.Format ("At_Most(3) accepts 3 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Most_Below_Max'Access, AUnit.Format ("At_Most(3) accepts 1 value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Most_Zero'Access, AUnit.Format ("At_Most(0) accepts 0 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_At_Most_Exceeded'Access, AUnit.Format ("At_Most(3) rejects 5 values")));
    end Register_Tests;
 
    procedure Test_At_Most_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -322,11 +322,11 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Range_Test_Case) is
    begin
-      Register_Routine (T, Test_Range_Within'Access, "Range(1,5) accepts 3 values");
-      Register_Routine (T, Test_Range_At_Min'Access, "Range(1,5) accepts 1 value");
-      Register_Routine (T, Test_Range_At_Max'Access, "Range(1,5) accepts 5 values");
-      Register_Routine (T, Test_Range_Below'Access, "Range(2,5) rejects 0 values");
-      Register_Routine (T, Test_Range_Above'Access, "Range(1,5) rejects 7 values");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_Within'Access, AUnit.Format ("Range(1,5) accepts 3 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_At_Min'Access, AUnit.Format ("Range(1,5) accepts 1 value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_At_Max'Access, AUnit.Format ("Range(1,5) accepts 5 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_Below'Access, AUnit.Format ("Range(2,5) rejects 0 values")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_Above'Access, AUnit.Format ("Range(1,5) rejects 7 values")));
    end Register_Tests;
 
    procedure Test_Range_Within (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -396,10 +396,13 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Helper_Test_Case) is
    begin
-      Register_Routine (T, Test_Minimum_Required'Access, "Minimum_Required for various arities");
-      Register_Routine (T, Test_Maximum_Allowed'Access, "Maximum_Allowed for various arities");
-      Register_Routine (T, Test_Describe_Arity'Access, "Describe_Arity human-readable output");
-      Register_Routine (T, Test_Satisfies_Arity'Access, "Satisfies_Arity boolean check");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Minimum_Required'Access, AUnit.Format ("Minimum_Required for various arities")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Maximum_Allowed'Access, AUnit.Format ("Maximum_Allowed for various arities")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Describe_Arity'Access, AUnit.Format ("Describe_Arity human-readable output")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Satisfies_Arity'Access, AUnit.Format ("Satisfies_Arity boolean check")));
    end Register_Tests;
 
    procedure Test_Minimum_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -479,14 +482,14 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Delimiter_Test_Case) is
    begin
-      Register_Routine (T, Test_Comma_Delimiter'Access, "Split by comma");
-      Register_Routine (T, Test_Colon_Delimiter'Access, "Split by colon");
-      Register_Routine (T, Test_Semicolon_Delimiter'Access, "Split by semicolon");
-      Register_Routine (T, Test_Pipe_Delimiter'Access, "Split by pipe");
-      Register_Routine (T, Test_Custom_Delimiter'Access, "Split by custom character");
-      Register_Routine (T, Test_No_Delimiter'Access, "No delimiter returns single value");
-      Register_Routine (T, Test_Empty_Segments'Access, "Handle empty segments");
-      Register_Routine (T, Test_Empty_Input'Access, "Handle empty input");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Comma_Delimiter'Access, AUnit.Format ("Split by comma")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Colon_Delimiter'Access, AUnit.Format ("Split by colon")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Semicolon_Delimiter'Access, AUnit.Format ("Split by semicolon")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Pipe_Delimiter'Access, AUnit.Format ("Split by pipe")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Custom_Delimiter'Access, AUnit.Format ("Split by custom character")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_No_Delimiter'Access, AUnit.Format ("No delimiter returns single value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Segments'Access, AUnit.Format ("Handle empty segments")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Input'Access, AUnit.Format ("Handle empty input")));
    end Register_Tests;
 
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -582,10 +585,14 @@ package body Aclida_Arity_Tests is
    overriding
    procedure Register_Tests (T : in out Combined_Test_Case) is
    begin
-      Register_Routine (T, Test_Parse_And_Validate_Success'Access, "Parse and validate succeeds");
-      Register_Routine (T, Test_Parse_And_Validate_Failure'Access, "Parse and validate fails with error");
-      Register_Routine (T, Test_Value_List_Validation'Access, "Validate value list directly");
-      Register_Routine (T, Test_Integration_With_Validation'Access, "Integration with validation framework");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_And_Validate_Success'Access, AUnit.Format ("Parse and validate succeeds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_And_Validate_Failure'Access, AUnit.Format ("Parse and validate fails with error")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Value_List_Validation'Access, AUnit.Format ("Validate value list directly")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Integration_With_Validation'Access, AUnit.Format ("Integration with validation framework")));
    end Register_Tests;
 
    procedure Test_Parse_And_Validate_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is

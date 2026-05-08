@@ -14,7 +14,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Types;
 
    ---------------------------------------------------------------------------
@@ -61,12 +60,16 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Register_Tests (T : in out Log_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Enum'Access, "Parse valid enumeration");
-      Register_Routine (T, Test_Parse_Case_Insensitive'Access, "Parse case-insensitive enumeration");
-      Register_Routine (T, Test_Parse_Invalid_Enum'Access, "Parse invalid enumeration");
-      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Enum'Access, AUnit.Format ("Parse valid enumeration")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Case_Insensitive'Access, AUnit.Format ("Parse case-insensitive enumeration")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Invalid_Enum'Access, AUnit.Format ("Parse invalid enumeration")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -173,8 +176,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
    end Register_Tests;
 
    --  Custom validator: Only allow production-safe log levels (no Debug)
@@ -235,8 +240,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
-      Register_Routine (T, Test_Valid_Values_Description'Access, "Valid values description");
-      Register_Routine (T, Test_Underscore_Enum'Access, "Parse enum with underscore");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Valid_Values_Description'Access, AUnit.Format ("Valid values description")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Underscore_Enum'Access, AUnit.Format ("Parse enum with underscore")));
    end Register_Tests;
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is

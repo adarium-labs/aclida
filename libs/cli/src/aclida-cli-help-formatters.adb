@@ -217,9 +217,8 @@ is
       Width     : Positive := Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
-      Config : Help_Config := Make_Config (Format_Terminal, Width);
+      Config : constant Help_Config := Make_Config (Format_Terminal, Width);
    begin
-      Config.Template.Use_Colors := False;
       return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));
    end Format_Terminal;
 

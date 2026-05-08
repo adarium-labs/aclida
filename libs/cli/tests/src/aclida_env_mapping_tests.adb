@@ -26,7 +26,6 @@ with Aclida.CLI.Commands.Root_Command;
 
 package body Aclida_Env_Mapping_Tests is
 
-   use AUnit.Test_Cases.Registration;
    package Args renames Aclida.CLI.Arguments;
    package VS renames Aclida.CLI.Value_Source;
    package Errs renames Aclida.CLI.Errors;
@@ -85,34 +84,34 @@ package body Aclida_Env_Mapping_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Env_Fields_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Env_Name_Stores_Name'Access,
-         "Set_Env_Name: stored name is retrievable"); --  @relation(FUNC-SHELL-002-A)
-      Register_Routine
+         (Test_Set_Env_Name_Stores_Name'Access,
+          AUnit.Format ("Set_Env_Name: stored name is retrievable"))); --  @relation(FUNC-SHELL-002-A)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Env_Name_Sets_Explicit_Flag'Access,
-         "Set_Env_Name: marks Env_Is_Explicit as True"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Set_Env_Name_Sets_Explicit_Flag'Access,
+          AUnit.Format ("Set_Env_Name: marks Env_Is_Explicit as True"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Default_Env_Is_Not_Explicit'Access,
-         "New argument: Is_Env_Explicit defaults to False"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Default_Env_Is_Not_Explicit'Access,
+          AUnit.Format ("New argument: Is_Env_Explicit defaults to False"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Default_Sensitive_Is_False'Access,
-         "New argument: Is_Sensitive defaults to False"); --  @relation(FUNC-SHELL-002-G)
-      Register_Routine
+         (Test_Default_Sensitive_Is_False'Access,
+          AUnit.Format ("New argument: Is_Sensitive defaults to False"))); --  @relation(FUNC-SHELL-002-G)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Sensitive_True'Access,
-         "Set_Sensitive True: Is_Sensitive returns True"); --  @relation(FUNC-SHELL-002-G)
-      Register_Routine
+         (Test_Set_Sensitive_True'Access,
+          AUnit.Format ("Set_Sensitive True: Is_Sensitive returns True"))); --  @relation(FUNC-SHELL-002-G)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Default_Allow_Empty_Env_Is_False'Access,
-         "New argument: Has_Allow_Empty_Env defaults to False"); --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+         (Test_Default_Allow_Empty_Env_Is_False'Access,
+          AUnit.Format ("New argument: Has_Allow_Empty_Env defaults to False"))); --  @relation(FUNC-SHELL-002-F)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Allow_Empty_Env_True'Access,
-         "Set_Allow_Empty_Env True: Has_Allow_Empty_Env returns True"); --  @relation(FUNC-SHELL-002-F)
+         (Test_Set_Allow_Empty_Env_True'Access,
+          AUnit.Format ("Set_Allow_Empty_Env True: Has_Allow_Empty_Env returns True"))); --  @relation(FUNC-SHELL-002-F)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -221,22 +220,26 @@ package body Aclida_Env_Mapping_Tests is
    overriding
    procedure Register_Tests (T : in out Value_Source_Test) is
    begin
-      Register_Routine
-        (T, Test_Default_Value_Source_Is_Unset'Access, "Default Value_Source is Unset"); --  @relation(FUNC-SHELL-002-C)
-      Register_Routine
-        (T, Test_Set_Value_Source_CLI'Access, "Set_Value_Source: CLI is stored"); --  @relation(FUNC-SHELL-002-C)
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Value_Source_Environment'Access,
-         "Set_Value_Source: Environment is stored"); --  @relation(FUNC-SHELL-002-C)
-      Register_Routine
+         (Test_Default_Value_Source_Is_Unset'Access,
+          AUnit.Format ("Default Value_Source is Unset"))); --  @relation(FUNC-SHELL-002-C)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Value_Source_Default'Access,
-         "Set_Value_Source: Default is stored"); --  @relation(FUNC-SHELL-002-C)
-      Register_Routine
+         (Test_Set_Value_Source_CLI'Access,
+          AUnit.Format ("Set_Value_Source: CLI is stored"))); --  @relation(FUNC-SHELL-002-C)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_CLI_Enum_Ordinal_Before_Environment'Access,
-         "CLI enum literal precedes Environment in precedence order"); --  @relation(FUNC-SHELL-002-C)
+         (Test_Set_Value_Source_Environment'Access,
+          AUnit.Format ("Set_Value_Source: Environment is stored"))); --  @relation(FUNC-SHELL-002-C)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Set_Value_Source_Default'Access,
+          AUnit.Format ("Set_Value_Source: Default is stored"))); --  @relation(FUNC-SHELL-002-C)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_CLI_Enum_Ordinal_Before_Environment'Access,
+          AUnit.Format ("CLI enum literal precedes Environment in precedence order"))); --  @relation(FUNC-SHELL-002-C)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------
@@ -338,32 +341,33 @@ package body Aclida_Env_Mapping_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Error_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Invalid_Env_Value_Error_Has_Correct_Category'Access,
-         "Invalid_Env_Value_Error: category is Invalid_Env_Value"); --  @relation(FUNC-SHELL-002-D)
-      Register_Routine
+         (Test_Invalid_Env_Value_Error_Has_Correct_Category'Access,
+          AUnit.Format ("Invalid_Env_Value_Error: category is Invalid_Env_Value"))); --  @relation(FUNC-SHELL-002-D)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value'Access,
-         "Invalid_Env_Value_Error: Sensitive=True redacts the value"); --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
-      Register_Routine
+         (Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value'Access,
+          AUnit.Format
+            ("Invalid_Env_Value_Error: Sensitive=True redacts the value"))); --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value'Access,
-         "Invalid_Env_Value_Error: Sensitive=False shows the value"); --  @relation(FUNC-SHELL-002-D)
-      Register_Routine
+         (Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value'Access,
+          AUnit.Format ("Invalid_Env_Value_Error: Sensitive=False shows the value"))); --  @relation(FUNC-SHELL-002-D)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Missing_Required_With_Env_Hint_Has_Correct_Category'Access,
-         "Missing_Required_With_Env_Hint: category is Missing_Required_With_Env_Hint");
+         (Test_Missing_Required_With_Env_Hint_Has_Correct_Category'Access,
+          AUnit.Format ("Missing_Required_With_Env_Hint: category is Missing_Required_With_Env_Hint")));
       --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Missing_Required_With_Env_Hint_Includes_Env_Name'Access,
-         "Missing_Required_With_Env_Hint: formatted message contains env name");
+         (Test_Missing_Required_With_Env_Hint_Includes_Env_Name'Access,
+          AUnit.Format ("Missing_Required_With_Env_Hint: formatted message contains env name")));
       --  @relation(FUNC-SHELL-002-F)
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully'Access,
-         "Missing_Required_With_Env_Hint: empty env name degrades to basic message");
+         (Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully'Access,
+          AUnit.Format ("Missing_Required_With_Env_Hint: empty env name degrades to basic message")));
    --  @relation(FUNC-SHELL-002-F)
    end Register_Tests;
 
@@ -493,18 +497,19 @@ package body Aclida_Env_Mapping_Tests is
    overriding
    procedure Register_Tests (T : in out Root_Prefix_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Default_Env_Prefix_Is_Empty'Access,
-         "Root_Command: Env_Prefix defaults to empty string"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Default_Env_Prefix_Is_Empty'Access,
+          AUnit.Format ("Root_Command: Env_Prefix defaults to empty string"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Env_Prefix_Is_Retrievable'Access,
-         "Root_Command: Set_Env_Prefix value is returned by Get_Env_Prefix"); --  @relation(FUNC-SHELL-002-B)
-      Register_Routine
+         (Test_Set_Env_Prefix_Is_Retrievable'Access,
+          AUnit.Format
+            ("Root_Command: Set_Env_Prefix value is returned by Get_Env_Prefix"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Set_Env_Prefix_Empty_Disables_Auto_Naming'Access,
-         "Root_Command: empty prefix disables auto naming (Get_Env_Prefix = empty)");
+         (Test_Set_Env_Prefix_Empty_Disables_Auto_Naming'Access,
+          AUnit.Format ("Root_Command: empty prefix disables auto naming (Get_Env_Prefix = empty)")));
    --  @relation(FUNC-SHELL-002-B)
    end Register_Tests;
 
@@ -571,18 +576,18 @@ package body Aclida_Env_Mapping_Tests is
    overriding
    procedure Register_Tests (T : in out Sensitive_Value_Test) is
    begin
-      Register_Routine
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Sensitive_Flag_On_Argument'Access,
-         "Is_Sensitive returns True after Set_Sensitive(True)"); --  @relation(FUNC-SHELL-002-G)
-      Register_Routine
+         (Test_Sensitive_Flag_On_Argument'Access,
+          AUnit.Format ("Is_Sensitive returns True after Set_Sensitive(True)"))); --  @relation(FUNC-SHELL-002-G)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Non_Sensitive_Flag_On_Argument'Access,
-         "Is_Sensitive returns False after Set_Sensitive(False)"); --  @relation(FUNC-SHELL-002-G)
-      Register_Routine
+         (Test_Non_Sensitive_Flag_On_Argument'Access,
+          AUnit.Format ("Is_Sensitive returns False after Set_Sensitive(False)"))); --  @relation(FUNC-SHELL-002-G)
+      AUnit.Test_Cases.Add_Routine
         (T,
-         Test_Sensitive_Does_Not_Affect_Env_Name_Storage'Access,
-         "Sensitive flag does not affect Env_Name storage"); --  @relation(FUNC-SHELL-002-G)
+         (Test_Sensitive_Does_Not_Affect_Env_Name_Storage'Access,
+          AUnit.Format ("Sensitive flag does not affect Env_Name storage"))); --  @relation(FUNC-SHELL-002-G)
    end Register_Tests;
 
    --  -------------------------------------------------------------------------

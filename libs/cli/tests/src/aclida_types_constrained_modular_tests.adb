@@ -14,7 +14,6 @@ with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Modular_Tests is
 
-   use AUnit.Test_Cases.Registration;
    use Aclida.CLI.Types;
 
    ---------------------------------------------------------------------------
@@ -63,14 +62,20 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Register_Tests (T : in out Hash_Test_Case) is
    begin
-      Register_Routine (T, Test_Create_Option_No_Default'Access, "Create option without default");
-      Register_Routine (T, Test_Create_Option_With_Default'Access, "Create option with default value");
-      Register_Routine (T, Test_Parse_Valid_Hash'Access, "Parse valid hash");
-      Register_Routine (T, Test_Parse_Large_Hash'Access, "Parse large hash value");
-      Register_Routine (T, Test_Parse_Invalid_Hash_Negative'Access, "Parse negative value (invalid)");
-      Register_Routine (T, Test_Parse_Invalid_Hash_Too_Large'Access, "Parse value exceeding modulus");
-      Register_Routine (T, Test_Parse_Invalid_Hash_Not_Number'Access, "Parse non-numeric hash");
-      Register_Routine (T, Test_Multiple_Values'Access, "Store and retrieve multiple values");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Hash'Access, AUnit.Format ("Parse valid hash")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Large_Hash'Access, AUnit.Format ("Parse large hash value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Hash_Negative'Access, AUnit.Format ("Parse negative value (invalid)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Hash_Too_Large'Access, AUnit.Format ("Parse value exceeding modulus")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Invalid_Hash_Not_Number'Access, AUnit.Format ("Parse non-numeric hash")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -198,8 +203,10 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
-      Register_Routine (T, Test_Custom_Validator_Success'Access, "Custom validator passes valid value");
-      Register_Routine (T, Test_Custom_Validator_Failure'Access, "Custom validator rejects invalid value");
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
    end Register_Tests;
 
    --  Custom validator: Byte must not be 0xFF (reserved)
@@ -259,8 +266,8 @@ package body Aclida_Types_Constrained_Modular_Tests is
 
    procedure Register_Tests (T : in out Byte_Test_Case) is
    begin
-      Register_Routine (T, Test_Byte_Range'Access, "Byte range validation (0-255)");
-      Register_Routine (T, Test_Range_Description'Access, "Range description for byte");
+      AUnit.Test_Cases.Add_Routine (T, (Test_Byte_Range'Access, AUnit.Format ("Byte range validation (0-255)")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_Description'Access, AUnit.Format ("Range description for byte")));
    end Register_Tests;
 
    procedure Test_Byte_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
