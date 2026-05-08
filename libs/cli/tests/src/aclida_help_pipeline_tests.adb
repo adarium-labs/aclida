@@ -863,6 +863,36 @@ package body Aclida_Help_Pipeline_Tests is
    end Test_Deprecated_Annotation_In_Output;
 
    --  @relation(FUNC-HELP-001)
+   procedure Test_Negatable_Flag_Syntax_In_Output (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Positional_Root;
+      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+   begin
+      Assert (Contains (Output, "--[no-]verbose"), "Negatable flags must render the --[no-]name help syntax");
+   end Test_Negatable_Flag_Syntax_In_Output;
+
+   --  @relation(FUNC-VAL-007)
+   procedure Test_Visible_Flag_Default_In_Output (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access := Root.New_Root_Command
+        (Name => To_String_Type ("flagdemo"), Description => To_String_Type ("Flag defaults fixture"));
+      Color_Flag : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag
+        (Long_Name          => To_String_Type ("color"),
+         Description        => To_String_Type ("Enable colors"),
+         Default_Value      => True,
+         No_Negation        => False,
+         Hide_Default_Value => False);
+   begin
+      Root.Add_Flag (R, Color_Flag);
+      declare
+         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      begin
+         Assert (Contains (Output, "--[no-]color"), "Visible default fixture should also preserve negatable syntax");
+         Assert (Contains (Output, "[default: true]"), "Visible flag defaults must render in help output");
+      end;
+   end Test_Visible_Flag_Default_In_Output;
+
+   --  @relation(FUNC-HELP-001)
    procedure Test_Usage_Line_Lists_Positional_Arguments_In_Order (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
@@ -906,7 +936,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert (Pos_Options > 0, "Options section must be present");
       Assert (Pos_Arguments > 0, "Arguments section must be present");
       Assert (Pos_Arguments < Pos_Options, "Arguments section must precede Options for this fixture");
-      Assert (Contains (Options_Block, "--verbose"), "Named options remain in the Options section");
+      Assert (Contains (Options_Block, "--[no-]verbose"), "Named options remain in the Options section");
       Assert (not Contains (Options_Block, "<input>"), "Positional arguments must not appear in the Options section");
       Assert (not Contains (Options_Block, "<output>"), "Positional arguments must not appear in the Options section");
       Assert (not Contains (Options_Block, "<format>"), "Positional arguments must not appear in the Options section");
@@ -923,7 +953,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Line_Pos : constant Natural := Ada.Strings.Fixed.Index (Output, "--legacy-flag");
+      Line_Pos : constant Natural := Ada.Strings.Fixed.Index (Output, "--[no-]legacy-flag");
       Line_End : Natural := Line_Pos;
    begin
       while Line_End <= Output'Last and then Output (Line_End) /= ASCII.LF loop
@@ -1267,6 +1297,8 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create ("Test_Allowed_Values_Annotation_In_Output", Test_Allowed_Values_Annotation_In_Output'Access));
       S.Add_Test (Caller.Create ("Test_Deprecated_Annotation_In_Output", Test_Deprecated_Annotation_In_Output'Access));
+      S.Add_Test (Caller.Create ("Test_Negatable_Flag_Syntax_In_Output", Test_Negatable_Flag_Syntax_In_Output'Access));
+      S.Add_Test (Caller.Create ("Test_Visible_Flag_Default_In_Output", Test_Visible_Flag_Default_In_Output'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Usage_Line_Lists_Positional_Arguments_In_Order",

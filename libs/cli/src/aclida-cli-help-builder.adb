@@ -147,6 +147,8 @@ is
       Long_Name : constant String := To_Latin_1 (Args.Get_Name (Arg));
       Short_Ch  : constant Character := Args.Get_Short_Name (Arg);
       Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
+      Long_Pfx  : constant String :=
+        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
       Meta      : String (1 .. Long_Name'Length);
    begin
       for K in Long_Name'Range loop
@@ -158,13 +160,13 @@ is
       end loop;
       if Short_Ch /= ASCII.NUL then
          if Is_Flg then
-            return To_String_Type ("-" & Short_Ch & ", --" & Long_Name);
+            return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
          else
             return To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta & ">");
          end if;
       else
          if Is_Flg then
-            return To_String_Type ("--" & Long_Name);
+            return To_String_Type (Long_Pfx & Long_Name);
          else
             return To_String_Type ("--" & Long_Name & " <" & Meta & ">");
          end if;
@@ -190,8 +192,8 @@ is
             end if;
          end if;
       end;
-      --  2. Default value annotation (non-flags only, when not hidden)
-      if not Args.Is_Flag (Arg) then
+      --  2. Default value annotation (options and visible flag defaults)
+      if not Args.Is_Flag (Arg) or else not Args.Has_Default_Value_Hidden (Arg) then
          declare
             Def_S : constant String_Type := Args.Get_Default_Value_As_String (Arg);
             Ann   : Annotation (Annot_Default_Value);
