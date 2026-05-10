@@ -15,8 +15,14 @@ aclida/
 │   ├── prompts/
 │   │   ├── alire.toml            # aclida_prompts package (future)
 │   │   └── ...
-│   ├── console/
-│   │   ├── alire.toml            # aclida_console package (future)
+│   ├── style/
+│   │   ├── alire.toml            # aclida_style package (future)
+│   │   └── ...
+│   ├── reflow/
+│   │   ├── alire.toml            # aclida_reflow package (future)
+│   │   └── ...
+│   ├── layout/
+│   │   ├── alire.toml            # aclida_layout package (future)
 │   │   └── ...
 │   └── progress/
 │       ├── alire.toml            # aclida_progress package (future)
@@ -43,16 +49,22 @@ aclida/
 │                    └────────┬────────┘                          │
 │           ┌─────────────────┼─────────────────┐                 │
 │           ▼                 ▼                 ▼                 │
-│  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐           │
-│  │ aclida_cli  │   │aclida_prompts  │aclida_console│           │
-│  │   (MVP)     │   │  (future)   │   │  (future)   │           │
-│  └──────┬──────┘   └──────┬──────┘   └──────┬──────┘           │
-│         │                 │                 │                   │
-│         └─────────────────┼─────────────────┘                   │
-│                           ▼                                      │
-│                  ┌─────────────────┐                            │
-│                  │  aclida_common  │                            │
-│                  └────────┬────────┘                            │
+│           ┌─────────────┐   ┌─────────────┐   ┌──────────────┐          │
+│           │ aclida_cli  │   │aclida_prompts│  │ aclida_style │          │
+│           │   (MVP)     │   │  (future)   │   │  (future)    │          │
+│           └──────┬──────┘   └──────┬──────┘   └──────┬───────┘          │
+│                  │                 │                 │                  │
+│                  └─────────────────┼─────────────────┘                  │
+│                                    ▼                                    │
+│                        external dependencies                            │
+│                  ┌──────────┐         ┌──────────┐                     │
+│                  │ termicap │         │   umwi   │                     │
+│                  └──────────┘         └──────────┘                     │
+│                                    │                                    │
+│                                    ▼                                    │
+│                  ┌─────────────────┐                                    │
+│                  │  aclida_common  │                                    │
+│                  └────────┬────────┘                                    │
 │           ┌───────────────┼───────────────┐                     │
 │           ▼               ▼               ▼                     │
 │     ┌──────────┐  ┌──────────────┐  ┌──────────────┐           │
@@ -62,6 +74,8 @@ aclida/
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The future terminal companion crates depend on external `termicap` and `umwi` packages; they are not part of the Aclida mono-repo itself.
 
 ## Alire Configuration
 

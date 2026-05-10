@@ -9,7 +9,7 @@
 Aclida is designed to be modular, with separate concerns:
 - CLI parsing (core)
 - Interactive prompts
-- Console styling
+- Terminal styling & layout
 - Progress indicators
 
 Should these be separate repositories or organized in a mono-repo?
@@ -60,7 +60,9 @@ aclida/
 │   │   ├── src/
 │   │   └── tests/
 │   ├── prompts/          # Interactive prompts (future)
-│   ├── console/          # Terminal styling (future)
+│   ├── style/            # Terminal styling (future)
+│   ├── reflow/           # Text reflow (future)
+│   ├── layout/           # Terminal layout (future)
 │   └── progress/         # Progress bars (future)
 ├── meta/
 │   └── aclida/           # Meta-package combining all
@@ -87,9 +89,13 @@ description = "Complete CLI framework for Ada"
 [[depends]]
 aclida_cli = "^0.1.0"
 aclida_prompts = "^0.1.0"
-aclida_console = "^0.1.0"
+aclida_style = "^0.1.0"
+aclida_reflow = "^0.1.0"
+aclida_layout = "^0.1.0"
 aclida_progress = "^0.1.0"
 ```
+
+Future terminal companion crates may themselves depend on external libraries such as `termicap` and `umwi`, but those are not Aclida mono-repo libraries.
 
 ## Links
 

@@ -9,7 +9,9 @@ aclida/
 │   │   ├── src/
 │   │   └── alire.toml
 │   ├── prompts/          # Future - Interactive prompts
-│   ├── console/          # Future - Terminal styling
+│   ├── style/            # Future - Terminal styling (Lip Gloss-like feel)
+│   ├── reflow/           # Future - Text reflow
+│   ├── layout/           # Future - Terminal layout
 │   └── progress/         # Future - Progress indicators
 ├── common/               # Shared infrastructure
 │   ├── src/
@@ -28,12 +30,12 @@ aclida/
 │                     Aclida Framework                             │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌────────┐ │
-│  │             │  │             │  │             │  │        │ │
-│  │    CLI      │  │   Prompts   │  │   Console   │  │Progress│ │
-│  │   (MVP)     │  │  (future)   │  │  (future)   │  │(future)│ │
-│  │             │  │             │  │             │  │        │ │
-│  └─────────────┘  └─────────────┘  └─────────────┘  └────────┘ │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐ │
+│  │          │  │          │  │          │  │          │  │        │ │
+│  │    CLI   │  │ Prompts  │  │  Style   │  │  Layout  │  │Progress│ │
+│  │   (MVP)  │  │ (future) │  │ (future) │  │ (future) │  │(future)│ │
+│  │          │  │          │  │          │  │          │  │        │ │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘  └────────┘ │
 │         │                │                │              │       │
 │         └────────────────┴────────────────┴──────────────┘       │
 │                                  │                               │
@@ -56,10 +58,19 @@ aclida/
 | Block | Responsibility | Status | ADR Reference |
 |-------|---------------|--------|---------------|
 | CLI | Argument parsing, command structure, help generation | MVP | ADR-0002, ADR-0007 |
+| Style | Terminal styling (colors, attributes) with Lip Gloss feel | Future | - |
+| Reflow | Paragraph-aware wrapping | Future | - |
+| Layout | Boxes, tables, and alignment | Future | - |
 | Prompts | Interactive user input, menus, selections | Future | - |
-| Console | ANSI colors, tables, styling | Future | - |
 | Progress | Progress bars, spinners | Future | - |
 | Common | Shared utilities, types, result handling | MVP | ADR-0006, ADR-0010 |
+
+## External Terminal Dependencies
+
+| Dependency | Responsibility | Used By |
+|------------|----------------|---------|
+| `termicap` | Capability detection, color downsampling, override handling | `aclida_style`, `aclida_layout` |
+| `umwi` | Unicode width calculation and grapheme support | `aclida_style`, `aclida_reflow`, `aclida_layout` |
 
 ## Level 3: CLI Library Structure
 
