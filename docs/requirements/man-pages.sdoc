@@ -1,0 +1,796 @@
+[DOCUMENT]
+TITLE: Man Page Generation
+UID: REQ-FUNC-MAN
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[TEXT]
+STATEMENT: >>>
+This document specifies functional requirements for automatic generation of
+Unix manual pages (man pages) from the Aclida Command IR.  Man page generation
+is a Tier 3 roadmap feature (roadmap entry: ``MAN-PAGE-GEN``).
+
+The generator operates as a **library component** — it consumes the same
+Command IR used by the help renderer and produces ROFF-formatted output
+suitable for installation in a system man directory (``/usr/share/man/man1``
+or equivalent) and display via ``man(1)``.
+
+All requirements in this document are ``STATUS: Draft``.
+Promotion to ``Approved`` is performed by the human reviewer at the Phase 1
+gate.
+<<<
+
+[[SECTION]]
+TITLE: Must — Core Generation
+
+[REQUIREMENT]
+UID: FUNC-MAN-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Generation from Command IR
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-001
+STATEMENT: >>>
+The framework SHALL provide a man page generator that derives its input
+exclusively from the same Command IR used by the help renderer (FUNC-HELP-001).
+
+The generator SHALL NOT require any separate description API or parallel
+metadata store beyond what is already expressed in the Command IR.
+<<<
+RATIONALE: >>>
+All surveyed frameworks (clap_mangen, cobra/doc, picocli) consume the same
+command-definition structure for both help text and man page output.
+Sharing the IR avoids duplication and keeps the two renderers in sync
+automatically.  See ``02_feature_catalog.md §9`` and
+``existing/frameworks-analysis/raw_clap/5.3_Man_Page_Generation.md``.
+<<<
+COMMENT: >>>
+The concrete IR type and traversal API are deferred to the technical
+specification.  This requirement is intentionally format-agnostic regarding
+Ada package or procedure names.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: ROFF / groff Output Format
+STATEMENT: >>>
+Generated man pages SHALL be encoded as ROFF source conforming to the
+``man(7)`` macro package (groff dialect).
+
+The output SHALL be directly consumable by ``groff(1)`` and ``man(1)``
+without requiring any additional transformation step.
+<<<
+RATIONALE: >>>
+clap_mangen produces ``man(7)``-conformant ROFF directly, Cobra uses
+``md2man`` to emit the same format.  This is the universal distribution
+format for Unix man pages and the format expected by package managers
+and OS man-page indexers.  See ``raw_clap/5.3_Man_Page_Generation.md``
+§ ROFF Output Format.
+<<<
+COMMENT: >>>
+The choice of ``man(7)`` over ``mdoc(7)`` (BSD) is deliberate: ``man(7)``
+is supported on all major Linux distributions and macOS.  Support for
+``mdoc(7)`` MAY be added in a future requirement.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Library API — Not Coupled to Process Invocation
+STATEMENT: >>>
+Man page generation SHALL be provided as a library API that can be called
+from any Ada program context (build scripts, test harnesses, tooling).
+
+The generator SHALL NOT require a running application process, shall not
+inspect ``Ada.Command_Line``, and SHALL NOT be coupled to a ``--help-man``
+flag or any runtime CLI invocation of the application being documented.
+<<<
+RATIONALE: >>>
+clap_mangen is invoked at build time from ``build.rs`` or ``xtask``, not
+at application runtime.  Cobra's ``GenMan`` / ``GenManTree`` functions are
+likewise library calls.  Decoupling generation from runtime invocation
+enables build-time workflows and reproducible CI artefacts.
+See ``raw_clap/5.3_Man_Page_Generation.md`` §§ Core API, Build Integration
+Patterns.
+<<<
+COMMENT: >>>
+The exact API shape (e.g., whether the primary entry point returns a
+``String_Type``, writes to a stream, or writes to a directory) is deferred
+to the technical specification.  This requirement mandates only the
+decoupling property.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: One Page per Command — Recursive Tree Generation
+STATEMENT: >>>
+For a command tree with subcommands the generator SHALL produce one
+independent man page file per command (root and every non-hidden
+subcommand), traversing the command hierarchy recursively.
+
+Hidden commands (those marked as not visible in the Command IR) SHALL be
+excluded from generation.
+<<<
+RATIONALE: >>>
+All three primary references implement per-subcommand pages: clap_mangen
+``generate_to()`` traverses recursively, Cobra ``GenManTree`` recurses
+through available commands, picocli ``generateManPage()`` implements a
+depth-first traversal skipping hidden subcommands.  Per-page organisation
+is the convention expected by ``man(1)`` and UNIX package installers.
+<<<
+COMMENT: >>>
+"Non-hidden" is defined by whatever visibility flag the Command IR already
+exposes (same flag used by the help renderer).  No new IR field is
+introduced by this requirement.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: NAME
+STATEMENT: >>>
+Every generated man page SHALL contain a ``NAME`` section (ROFF ``.SH NAME``)
+that lists the command name followed by a short description separated by a
+dash (`` - ``), following the ``man(7)`` convention used by ``whatis(1)``
+and ``apropos(1)``.
+<<<
+RATIONALE: >>>
+The ``NAME`` section is mandatory per ``man(7)`` and is required for correct
+indexing by ``makewhatis`` / ``mandb``.  All surveyed frameworks emit it.
+See ``raw_clap/5.3_Man_Page_Generation.md`` § ROFF Output Format.
+<<<
+COMMENT: >>>
+The short description is taken from the Command IR's one-line summary field
+(the same text rendered as the first line of ``--help`` output).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: SYNOPSIS
+STATEMENT: >>>
+Every generated man page SHALL contain a ``SYNOPSIS`` section (ROFF
+``.SH SYNOPSIS``) that renders the command usage line derived from the
+Command IR, including the command name, positional argument placeholders,
+and option synopsis, following ``man(7)`` typographic conventions
+(bold for command name and option flags, italic for replaceable values).
+<<<
+RATIONALE: >>>
+The ``SYNOPSIS`` section is required by ``man(7)`` conventions and present
+in all surveyed frameworks.  clap_mangen maps positional args to SYNOPSIS,
+Cobra emits ``cmd.UseLine()`` there.  See ``raw_clap/5.3_Man_Page_Generation.md``
+§ Metadata Extraction.
+<<<
+COMMENT: >>>
+The exact synopsis grammar (e.g., ``[OPTIONS]`` placeholder vs. full
+expansion) is left to the technical specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: DESCRIPTION
+STATEMENT: >>>
+Every generated man page SHALL contain a ``DESCRIPTION`` section (ROFF
+``.SH DESCRIPTION``) populated from the command's long description field
+in the Command IR.  If the Command IR provides only a short description,
+that SHALL be used as the ``DESCRIPTION`` body.
+<<<
+RATIONALE: >>>
+``DESCRIPTION`` is a required ``man(7)`` section and is emitted by all
+surveyed frameworks: clap_mangen uses ``long_about`` / ``about``, Cobra
+uses ``cmd.Long``, picocli renders the command description body.
+<<<
+COMMENT: >>>
+RST/Markdown markup present in description strings SHALL be stripped or
+converted to appropriate ROFF.  Conversion strategy is deferred to the
+technical specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: OPTIONS
+STATEMENT: >>>
+Every generated man page SHALL contain an ``OPTIONS`` section (ROFF
+``.SH OPTIONS``) that documents all non-hidden flags and options from
+the Command IR using ``.TP`` tagged-paragraph entries.
+
+Each entry SHALL include: the option name(s) (short and/or long form,
+in bold), the value placeholder if the option takes an argument (in
+italic), and the option description.
+
+The mandatory sections NAME, SYNOPSIS, DESCRIPTION, and OPTIONS SHALL
+appear in that order before any optional sections.
+<<<
+RATIONALE: >>>
+``OPTIONS`` is the primary reference section in a man page; all surveyed
+frameworks emit it.  The ``.TP`` / bold-italic convention is the standard
+``man(7)`` options format used by clap_mangen, Cobra, and picocli alike.
+See ``raw_clap/5.3_Man_Page_Generation.md`` § ROFF Output Format.
+<<<
+COMMENT: >>>
+Rendering of inherited (parent) options is covered by the separate
+requirement FUNC-MAN-026 to keep this requirement atomic.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-009
+STATUS: Approved
+PRIORITY: Must
+TITLE: Configurable Section Number
+STATEMENT: >>>
+The man page section number SHALL be an integer in the inclusive range
+1..9 (the standard Unix man section numbers).  It SHALL default to ``1``
+(user commands) and SHALL be configurable by the caller at generation
+time.
+
+Values outside the range 1..9 SHALL be rejected by the generator API.
+
+The configured section number SHALL be reflected in the ``.TH`` header
+line and in all cross-reference macros (``.BR``) within the same
+generation run.
+<<<
+RATIONALE: >>>
+Cobra's ``GenManHeader.Section`` defaults to ``"1"`` but is user-settable.
+clap_mangen section numbers are likewise configurable.  Section numbers
+other than 1 are needed for daemons (section 8), file formats (section 5),
+and system calls (section 2).  Constraining the type to a 1..9 integer
+(rather than an arbitrary string) is a project decision favouring type
+safety and rejecting platform-specific extensions like ``3pm`` or
+``3tcl``.  See ``raw_cobra/4.1_Man_Pages.md`` § Header Configuration
+System.
+<<<
+COMMENT: >>>
+Constrained-integer enforcement aligns with the Aclida convention of
+expressing domain ranges in the type system (ADR-0009).  Platform-specific
+extended sections (``3pm``, ``3tcl``, etc.) are intentionally excluded
+from this initial scope; they MAY be revisited in a future requirement.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: Subcommand Cross-References in Parent Page
+STATEMENT: >>>
+The generated man page for a command that has subcommands SHALL include
+references to each non-hidden subcommand's man page using the ROFF ``.BR``
+macro with the subcommand's qualified filename and section number.
+
+These cross-references SHALL appear in a dedicated ``SUBCOMMANDS`` or
+``SEE ALSO`` section of the parent page.
+<<<
+RATIONALE: >>>
+clap_mangen emits ``.BR parent-subcommand(1)`` references in the
+``SUBCOMMANDS`` section; Cobra generates a ``SEE ALSO`` section listing
+parent and child cross-references using ``.BR``.  Cross-references are
+essential for navigation between related man pages.
+See ``raw_clap/5.3_Man_Page_Generation.md`` § Subcommand Handling and
+``raw_cobra/4.1_Man_Pages.md`` § Cross-Reference Generation.
+<<<
+COMMENT: >>>
+Whether cross-references appear under ``SUBCOMMANDS`` or ``SEE ALSO`` is
+a layout detail left to the technical specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Filename Convention
+STATEMENT: >>>
+The generator SHALL derive output filenames according to the following
+rules:
+
+* Root command: ``{command-name}.{section}``  (e.g., ``myapp.1``)
+* Subcommand: ``{parent-name}{sep}{child-name}.{section}``
+  (e.g., ``myapp-clone.1``)
+* For deeper nesting each ancestor name is prepended with the same
+  separator, producing ``{root}{sep}{cmd1}{sep}{cmd2}.{section}``.
+
+The separator character SHALL default to ``-`` (hyphen) and SHALL be
+configurable (see FUNC-MAN-021).
+<<<
+RATIONALE: >>>
+The ``name-subcommand.section`` convention is used by git, clap_mangen,
+and Cobra.  It is the de facto standard expected by man-page installers
+and ``man -k`` searches.  See ``raw_clap/5.3_Man_Page_Generation.md``
+§ Subcommand Handling, ``raw_cobra/4.1_Man_Pages.md`` § Tree Generation
+Options.
+<<<
+COMMENT: >>>
+Command names that contain spaces SHALL have spaces replaced by the
+separator before filename construction (Cobra replaces spaces with
+``CommandSeparator``).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-012
+STATUS: Approved
+PRIORITY: Must
+TITLE: .TH Header Metadata
+STATEMENT: >>>
+Every generated man page SHALL begin with a ROFF ``.TH`` macro line
+containing at minimum: title (command name in upper case), section number,
+date, source string, and manual name.
+
+Each of these five fields SHALL be independently configurable by the
+caller.  Fields not explicitly supplied SHALL have sensible defaults:
+the date SHALL default to the current date (or the value of the
+``SOURCE_DATE_EPOCH`` environment variable when set, for reproducible
+builds).
+<<<
+RATIONALE: >>>
+The ``.TH`` line is required by ``man(7)`` and the five-field form is
+standard.  Cobra's ``GenManHeader`` exposes Title, Section, Date, Source,
+and Manual.  ``SOURCE_DATE_EPOCH`` support is used by Cobra for
+reproducible documentation builds.  See ``raw_cobra/4.1_Man_Pages.md``
+§ Header Configuration System.
+<<<
+COMMENT: >>>
+``SOURCE_DATE_EPOCH`` is a standard environment variable defined by the
+reproducible-builds project (https://reproducible-builds.org/specs/source-date-epoch/).
+Honouring it ensures byte-stable output in CI environments.  This feature
+has ``spark_level: none`` per the roadmap, so reading the environment
+poses no SPARK profile constraint.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: Special Character Escaping
+STATEMENT: >>>
+The generator SHALL escape the following characters in all human-readable
+ROFF output:
+
+* Hyphen-minus (``U+002D``) SHALL be rendered as ``\-``
+* Backslash (``U+005C``) SHALL be rendered as ``\\``
+* A period or single-quote character that appears as the first character
+  of a ROFF output line SHALL be preceded by ``\&`` to prevent
+  unintentional macro invocation.
+
+The generator SHALL NOT silently truncate or discard text containing
+these characters.
+<<<
+RATIONALE: >>>
+Failure to escape hyphens and backslashes is the most common source of
+malformed man pages.  clap_mangen delegates escaping to the ``roff`` crate;
+this requirement mandates the equivalent behaviour at the framework level.
+See ``raw_clap/5.3_Man_Page_Generation.md`` § ROFF Output Format.
+<<<
+COMMENT: >>>
+Additional escaping rules (e.g., for ``'``, ``"``, control characters) MAY
+be added in the technical specification.  This requirement covers the
+minimum set that causes ``groff`` to misformat output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-014
+STATUS: Approved
+PRIORITY: Must
+TITLE: UTF-8 Support
+STATEMENT: >>>
+All human-readable fields in the generated output (command names,
+descriptions, option help text, author strings, etc.) SHALL support
+the full Unicode repertoire encoded as UTF-8.
+
+The generator SHALL NOT silently truncate, replace, or omit non-ASCII
+characters.
+<<<
+RATIONALE: >>>
+Modern groff (≥ 1.20) processes UTF-8 source natively.  Restricting
+output to ASCII would break non-English descriptions, author names with
+accents, and similar content.  UTF-8 handling is a baseline expectation
+across all surveyed frameworks.
+<<<
+COMMENT: >>>
+``groff`` requires the ``-Kutf8`` flag or a corresponding ``.\" -*- coding: UTF-8 -*-``
+comment when the locale is not already UTF-8.  The generator SHOULD emit
+the appropriate ``groff`` charset declaration.  The exact mechanism is
+deferred to the technical specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-015
+STATUS: Approved
+PRIORITY: Must
+TITLE: Deterministic / Idempotent Output
+STATEMENT: >>>
+For a given Command IR snapshot and a given set of generation metadata
+(section number, separator, ``.TH`` fields), the generator SHALL produce
+byte-identical output across multiple invocations.
+
+The output SHALL NOT embed wall-clock timestamps or process IDs that
+would cause non-determinism between runs.
+<<<
+RATIONALE: >>>
+Reproducible output is required for version-control diffs, CI artefact
+caching, and package-manager reproducible-builds policies.  ``SOURCE_DATE_EPOCH``
+support in FUNC-MAN-012 addresses the date field specifically;
+this requirement covers determinism of the entire output.
+See ``raw_cobra/4.1_Man_Pages.md`` § Header Configuration System
+(``SOURCE_DATE_EPOCH`` note).
+<<<
+COMMENT: >>>
+When the date field is derived from the current date (no ``SOURCE_DATE_EPOCH``),
+two runs on different days will legitimately differ in the ``.TH`` date
+field.  This is acceptable and does not violate this requirement because
+the metadata inputs are different.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-025
+STATUS: Approved
+PRIORITY: Must
+TITLE: Exit-Code Metadata in the Command IR
+STATEMENT: >>>
+The Command IR SHALL provide a structured representation of exit-code
+metadata for each command, comprising at minimum: the integer exit value
+and a human-readable description.  The IR SHALL allow zero or more
+exit-code entries per command.
+
+This metadata SHALL be exposed through the same IR consumed by the help
+renderer and the man page generator (FUNC-MAN-001), without requiring a
+parallel registration mechanism.
+<<<
+RATIONALE: >>>
+The EXIT STATUS section mandated by FUNC-MAN-018 (Should) cannot be
+populated unless exit-code metadata exists in the Command IR.  The
+project review of Phase 1 explicitly elected to add this prerequisite
+rather than defer EXIT STATUS rendering.  picocli's
+``CommandSpec.usageMessage().exitCodeList()`` is the design analogue
+(``raw_picocli/8.1_Man_Page_Generation.md`` § Section Generation Details).
+<<<
+COMMENT: >>>
+The IR field shape (record, list, map keyed by integer) and the API for
+populating it (fluent builder, attribute, configuration record) are
+deferred to the technical specification.  This requirement mandates only
+that the metadata is first-class in the Command IR, not how it is
+declared.  An empty exit-code list SHALL be a valid state and SHALL
+suppress the EXIT STATUS section per FUNC-MAN-018.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Should — Optional Sections
+
+[REQUIREMENT]
+UID: FUNC-MAN-016
+STATUS: Approved
+PRIORITY: Should
+TITLE: ENVIRONMENT Section
+STATEMENT: >>>
+When the Command IR contains environment-variable bindings (as defined by
+FUNC-SHELL-002 and its sub-requirements), the generator SHOULD emit an
+``ENVIRONMENT`` section (ROFF ``.SH ENVIRONMENT``) documenting each
+variable name and its effect.
+<<<
+RATIONALE: >>>
+clap_mangen emits a ``.ENVIRONMENT`` section when ``Arg::env`` bindings
+are present (``raw_clap/5.3_Man_Page_Generation.md`` § Metadata Extraction).
+Environment documentation in man pages is a standard POSIX convention and
+aids system administrators.
+<<<
+COMMENT: >>>
+The section is conditional: if no environment variable bindings are
+declared in the Command IR, the section SHALL be omitted entirely to
+avoid empty sections.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-017
+STATUS: Approved
+PRIORITY: Should
+TITLE: EXAMPLES Section
+STATEMENT: >>>
+When the Command IR exposes usage examples (as surfaced by FUNC-HELP-003),
+the generator SHOULD emit an ``EXAMPLES`` section (ROFF ``.SH EXAMPLES``)
+rendering each example verbatim in a fixed-width block.
+<<<
+RATIONALE: >>>
+Cobra emits an ``EXAMPLE`` section when ``cmd.Example`` is non-empty
+(``raw_cobra/4.1_Man_Pages.md`` § Content Structure Generation).
+Usage examples in man pages follow POSIX convention and reduce the need
+for users to consult external documentation.
+<<<
+COMMENT: >>>
+The section is conditional on the presence of examples in the Command IR.
+Formatting of multi-line examples (indentation, line wrapping) is deferred
+to the technical specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-018
+STATUS: Approved
+PRIORITY: Should
+TITLE: EXIT STATUS Section
+STATEMENT: >>>
+When the Command IR contains exit-code metadata, the generator SHOULD emit
+an ``EXIT STATUS`` section (ROFF ``.SH EXIT STATUS``) listing each exit
+code and its meaning.
+<<<
+RATIONALE: >>>
+picocli's ``ManPageGenerator`` emits a dedicated ``Exit status`` section
+from ``CommandSpec.usageMessage().exitCodeList()``
+(``raw_picocli/8.1_Man_Page_Generation.md`` § Section Generation Details).
+Documenting exit codes is important for scripting and automation consumers.
+<<<
+COMMENT: >>>
+The section is conditional on the presence of exit-code metadata in the
+Command IR.  The IR-level exit-code metadata is mandated by FUNC-MAN-025
+(prerequisite); FUNC-MAN-018 governs only the rendering behaviour.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-019
+STATUS: Approved
+PRIORITY: Should
+TITLE: SEE ALSO Section
+STATEMENT: >>>
+The generator SHOULD emit a ``SEE ALSO`` section (ROFF ``.SH SEE ALSO``)
+that:
+
+* Lists the man pages of the parent command (if any) and all non-hidden
+  sibling / child commands using ``.BR`` cross-reference macros.
+* Allows the caller to supply additional entries (e.g., references to
+  related system man pages) that are appended to the auto-generated list.
+<<<
+RATIONALE: >>>
+Cobra generates ``SEE ALSO`` with both parent and child references sorted
+alphabetically (``raw_cobra/4.1_Man_Pages.md`` § Cross-Reference Generation).
+User-extensible ``SEE ALSO`` is present in cobra and enables references
+to external tools (e.g., ``git(1)``, ``ssh(1)``).
+<<<
+COMMENT: >>>
+The mechanism for supplying caller-provided additional entries (e.g., a
+list of ``{name, section}`` pairs) is deferred to the technical
+specification.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-020
+STATUS: Approved
+PRIORITY: Should
+TITLE: AUTHORS Section
+STATEMENT: >>>
+When the Command IR exposes author metadata, the generator SHOULD emit
+an ``AUTHORS`` section (ROFF ``.SH AUTHORS``) rendering the author
+information, using the same metadata field consumed by the help pipeline
+for author attribution.
+<<<
+RATIONALE: >>>
+clap_mangen uses ``Command::author()`` for both ``.TH`` header attribution
+and an explicit ``AUTHORS`` section.  Cobra likewise emits an author
+section from header metadata.  Consistency with the help pipeline avoids
+requiring a separate author registration API.
+See ``raw_clap/5.3_Man_Page_Generation.md`` § Metadata Extraction.
+<<<
+COMMENT: >>>
+The section is conditional on the presence of author metadata in the
+Command IR.  If no author is declared the section SHALL be omitted.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-026
+STATUS: Approved
+PRIORITY: Should
+TITLE: Inherited-Options Subsection
+STATEMENT: >>>
+For a subcommand whose parent (or any transitive ancestor) declares
+options that propagate to descendants, the generator SHOULD render those
+inherited options in a dedicated ``OPTIONS INHERITED FROM PARENT
+COMMANDS`` subsection of the subcommand's man page, distinct from the
+subcommand's own ``OPTIONS`` section.
+
+Inherited options SHALL be rendered using the same ``.TP`` / bold-italic
+formatting as locally declared options (FUNC-MAN-008).
+<<<
+RATIONALE: >>>
+Cobra's man-page generator emits an ``OPTIONS INHERITED FROM PARENT
+COMMANDS`` section after the local ``OPTIONS`` block, populated from
+``cmd.InheritedFlags()`` (``raw_cobra/4.1_Man_Pages.md`` § Flag
+Documentation Generation).  Surfacing inherited options is essential
+for users who run a subcommand without recalling that the parent
+command exposed additional global flags.  The Phase 1 review elected
+to follow Cobra's pattern.
+<<<
+COMMENT: >>>
+The exact criterion for "inherited" (e.g., persistent flags vs.  global
+flags vs. all parent options) is a Command IR concern that mirrors the
+help renderer's behaviour.  The technical specification SHALL reuse the
+help renderer's inheritance traversal rather than introduce a separate
+algorithm here.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: May — Future-Friendly Extensions
+
+[REQUIREMENT]
+UID: FUNC-MAN-021
+STATUS: Approved
+PRIORITY: Could
+TITLE: Configurable Filename Separator
+STATEMENT: >>>
+The generator MAY allow the caller to configure the character (or short
+string) used to join command names in output filenames, replacing the
+default hyphen (``-``) with an alternative such as underscore (``_``) or
+a platform-specific convention.
+
+When this option is set it SHALL apply consistently to all filenames
+generated in the same run and to all cross-reference macros within those
+files.
+<<<
+RATIONALE: >>>
+Cobra's ``GenManTreeOptions.CommandSeparator`` exposes exactly this knob
+(``raw_cobra/4.1_Man_Pages.md`` § Tree Generation Options).  Some
+distributions prefer ``_`` separators; making it configurable avoids
+hard-coding a policy.
+<<<
+COMMENT: >>>
+This requirement overlaps with the separator default specified in
+FUNC-MAN-011.  FUNC-MAN-011 mandates the default; this requirement
+mandates the configurability.  The technical specification SHALL reconcile
+them into a single API parameter.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-022
+STATUS: Approved
+PRIORITY: Could
+TITLE: Custom Section Injection
+STATEMENT: >>>
+The generator MAY provide a hook that allows the caller to inject
+additional ROFF content (either raw groff macros or structured text)
+before or after any named section in the generated man page.
+
+Injected content SHALL be appended to or prepended before the target
+section without altering the generator's own output for that section.
+<<<
+RATIONALE: >>>
+picocli's template directory mechanism (``raw_picocli/8.1_Man_Page_Generation.md``
+§ Customization System) allows custom content to be interspersed with
+generated sections.  This hook enables project-specific additions
+(warranty disclaimers, bug-reporting URLs, etc.) that are not
+expressible through the Command IR alone.
+<<<
+COMMENT: >>>
+The hook interface (callback, tagged template file, or structured record)
+is deferred to the technical specification.  Raw groff injection MUST be
+subject to the same escaping rules as FUNC-MAN-013 only when the caller
+opts in; raw injections are otherwise passed through verbatim.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-023
+STATUS: Approved
+PRIORITY: Could
+TITLE: Section Ordering and Suppression
+STATEMENT: >>>
+The generator MAY allow the caller to reorder the optional sections
+(ENVIRONMENT, EXAMPLES, EXIT STATUS, SEE ALSO, AUTHORS) and to suppress
+any individual section from the output, analogously to the help pipeline's
+section-customization capability (FUNC-HELP-004).
+
+Mandatory sections (NAME, SYNOPSIS, DESCRIPTION, OPTIONS) SHALL NOT be
+suppressible.
+<<<
+RATIONALE: >>>
+The help pipeline already exposes section reordering (FUNC-HELP-004,
+HELP-PIPELINE-REDESIGN roadmap feature).  Consistent section-control
+semantics between the help renderer and the man page generator reduce
+the conceptual surface area for users.
+<<<
+COMMENT: >>>
+This requirement is intentionally low priority to avoid blocking man page
+generation on the completion of HELP-PIPELINE-REDESIGN.  A minimal
+implementation may ship without this capability.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-024
+STATUS: Approved
+PRIORITY: Could
+TITLE: Localization Hooks
+STATEMENT: >>>
+The design of the man page generator SHALL NOT preclude future
+localization of generated section headings and boilerplate text
+(e.g., translating ``"NAME"``, ``"SYNOPSIS"``, ``"OPTIONS"`` into
+languages other than English).
+
+The generator MAY accept an optional locale parameter; when supplied,
+it SHALL be used to select localized heading strings where translations
+are available.
+<<<
+RATIONALE: >>>
+picocli supports localized man pages via Java's resource bundle system
+(``raw_picocli/8.1_Man_Page_Generation.md`` § Localization Support).
+The framework already has an i18n requirement category (FUNC-I18N-001).
+Leaving the door open avoids painting the implementation into a corner.
+<<<
+COMMENT: >>>
+Full i18n implementation is out of scope for the initial man page feature
+(``spark_level: none``, Tier 3).  This requirement mandates only that
+the architecture does not foreclose it — e.g., by hard-coding English
+strings as Ada constants that cannot be overridden.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MAN-027
+STATUS: Approved
+PRIORITY: Could
+TITLE: Additional Output Format — mdoc(7)
+STATEMENT: >>>
+The man page generator MAY support emitting output in the ``mdoc(7)``
+macro package as an additional, opt-in output format alongside the
+mandatory ``man(7)`` output (FUNC-MAN-002).
+
+When ``mdoc(7)`` output is selected, all behavioural requirements that
+apply to ``man(7)`` output (sections, cross-references, escaping,
+determinism, UTF-8) SHALL apply to the ``mdoc(7)`` output as well, with
+``mdoc(7)``-equivalent macros substituted for ``man(7)`` macros.
+
+Selection of the output format SHALL be a per-generation-run choice and
+SHALL NOT alter the ``man(7)`` output when ``man(7)`` is selected.
+<<<
+RATIONALE: >>>
+``mdoc(7)`` is the preferred macro package on BSD-derived systems (FreeBSD,
+OpenBSD, NetBSD) and on macOS, where it produces semantically richer
+markup than ``man(7)``.  Supporting both formats broadens the framework's
+applicability without compromising the Linux-baseline ``man(7)`` output.
+The Phase 1 review explicitly elected to keep this as an additive
+``Could`` capability rather than excluding it via a ``Wont``.
+<<<
+COMMENT: >>>
+The choice of which macro package to emit SHALL be expressed as a
+single, type-safe enumeration parameter on the generator API (e.g., a
+``Format`` enum with values ``Man_7`` and ``Mdoc_7``); the technical
+specification will define the type.  ``mdoc(7)`` support is not required
+for the initial implementation — its presence here documents that the
+architecture must not foreclose it.
+<<<
+
+[[/SECTION]]
