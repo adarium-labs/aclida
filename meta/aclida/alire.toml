@@ -13,5 +13,7 @@ tags = ["cli", "command-line", "framework", "terminal"]
 aclida_cli = "^0.1.0"
 # Future:
 # aclida_prompts = "^0.1.0"
-# aclida_console = "^0.1.0"
+# aclida_style = "^0.1.0"
+# aclida_reflow = "^0.1.0"
+# aclida_layout = "^0.1.0"
 # aclida_progress = "^0.1.0"
