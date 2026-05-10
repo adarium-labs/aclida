@@ -48,7 +48,7 @@
 
 | Aspect | Description |
 |--------|-------------|
-| Constraint | MIT or Apache 2.0 license |
+| Constraint | Apache-2.0 WITH LLVM-exception license |
 | Rationale | Maximum adoption, corporate-friendly |
 | Impact | All code and docs must be compatible |
 

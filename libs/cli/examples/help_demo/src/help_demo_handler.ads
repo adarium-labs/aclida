@@ -2,7 +2,7 @@
 --  Help Demo Handler - Command Handler for Help System Demo
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;

@@ -2,7 +2,7 @@
 --  Options Demo Types - Type Definitions for Options Demo Example
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  This package defines the custom types and typed option instantiations

@@ -4,7 +4,7 @@ version = "0.1.0-dev"
 description = "Complete CLI framework for Ada - meta-package"
 authors = ["Aclida Contributors"]
 maintainers = ["maintainer@example.com"]
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "framework", "terminal"]
 

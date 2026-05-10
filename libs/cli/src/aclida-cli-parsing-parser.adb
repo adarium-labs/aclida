@@ -2,7 +2,7 @@
 --  Aclida.CLI.Parsing.Parser - Command-Line Parser (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Requirements Implementation:

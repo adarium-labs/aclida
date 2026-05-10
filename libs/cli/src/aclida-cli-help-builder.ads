@@ -2,7 +2,7 @@
 --  Aclida.CLI.Help.Builder - Command IR → Help IR Transformation
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Help.Builder

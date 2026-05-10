@@ -2,7 +2,7 @@
 --  Aclida_Conflict_Resolution_Tests - Unit Tests for Conflict Resolution
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  @summary

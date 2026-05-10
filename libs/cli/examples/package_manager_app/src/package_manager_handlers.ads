@@ -2,7 +2,7 @@
 --  Package Manager Handlers - Command Handlers for Package Manager CLI
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;

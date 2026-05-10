@@ -2,7 +2,7 @@
 --  Advanced Parsing Types - Typed Option and Argument Definitions
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  Package: Advanced_Parsing_Types

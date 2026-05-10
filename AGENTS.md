@@ -110,5 +110,5 @@ cd libs/cli && alr gnatprove
 - 31/53 functional requirements implemented
 - `existing/` contains shallow clones of reference libs — do NOT modify
 - `meta/aclida/` is a virtual meta-package, not built directly
-- Dual licensed: MIT OR Apache-2.0
+- Licensed: Apache-2.0 WITH LLVM-exception
 - When roadmap work is involved, update roadmap entries through `tools/roadmap.ts` and validate with the script's `deps` command

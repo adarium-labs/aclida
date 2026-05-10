@@ -16,7 +16,7 @@ name = "flags_demo"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
 description = "Demonstrates flag types and patterns with the new API"
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]
 aclida_cli = "*"

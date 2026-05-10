@@ -5,7 +5,7 @@ version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
 maintainers = ["Heziode <heziode@protonmail.com>"]
 maintainers-logins = ["heziode"]
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 tags = ["cli", "framework", "tests"]
 
 project-files = ["aclida_common_tests.gpr"]

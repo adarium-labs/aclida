@@ -16,7 +16,7 @@ name = "hello_world"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
 description = "Simple 'Hello World' example demonstrating direct mode argument parsing"
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]
 aclida_cli = "*"

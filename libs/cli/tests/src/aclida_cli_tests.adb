@@ -2,7 +2,7 @@
 --  Aclida_Cli_Tests - Test Runner for Aclida CLI Library
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with AUnit.Run;

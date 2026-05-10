@@ -2,7 +2,7 @@
 --  Aclida.CLI.Parsing.Lexer - Command-Line Lexical Analyzer (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with Ada.Characters.Latin_1;

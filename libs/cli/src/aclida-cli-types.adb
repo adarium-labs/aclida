@@ -2,7 +2,7 @@
 --  Aclida.CLI.Types - Type System Architecture for CLI Arguments (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 package body Aclida.CLI.Types

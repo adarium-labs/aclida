@@ -1,7 +1,7 @@
 -------------------------------------------------------------------------------
 --  Aclida - Environment Variable Mapping Example
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Package: Env_Mapping_Handler

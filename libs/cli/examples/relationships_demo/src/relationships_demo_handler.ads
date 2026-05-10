@@ -2,7 +2,7 @@
 --  Relationships Demo Handler - Command Handler Specification
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  This package provides the handler for the relationships_demo example,

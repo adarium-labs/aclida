@@ -2,7 +2,7 @@
 
 > **A**da **CLI** Framework - Modern, Safe, Ergonomic
 
-[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue.svg)](LICENSE)
 [![Ada](https://img.shields.io/badge/Ada-2012+-blue.svg)](https://ada-lang.io/)
 [![SPARK](https://img.shields.io/badge/SPARK-Gold-yellow.svg)](https://www.adacore.com/about-spark)
 
@@ -167,7 +167,9 @@ Current priorities:
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) at your option.
+Licensed under the [Apache License, Version 2.0 with LLVM Exceptions](LICENSE).
+
+The LLVM exception relaxes the Section 4 redistribution requirements for object code embedded into compiled binaries, matching the licensing model used by the LLVM, Swift, and Rust compiler-rt projects.
 
 ## Acknowledgments
 

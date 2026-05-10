@@ -72,7 +72,7 @@ name = "aclida_cli"
 description = "SPARK-verified CLI parsing framework for Ada"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/aclida/aclida"
 tags = ["cli", "parsing", "spark", "command-line"]
 
@@ -93,7 +93,7 @@ name = "aclida_common"
 description = "Shared utilities for Aclida framework"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-licenses = "MIT OR Apache-2.0"
+licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]
 # Minimal external dependencies

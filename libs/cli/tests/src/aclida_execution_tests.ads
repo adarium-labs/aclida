@@ -2,7 +2,7 @@
 --  Aclida_Execution_Tests - Unit Tests for Execution Engine
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  @summary

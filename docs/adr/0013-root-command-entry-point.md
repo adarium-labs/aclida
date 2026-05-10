@@ -98,7 +98,7 @@ Engine   : Execution_Engine := Get_Engine (Root);
 Set_Version (Root, "1.0.0");
 Add_Author (Root, "Jane Developer");
 Set_Epilogue (Root, "See https://example.com for docs");
-Set_Metadata (Root, "license", "MIT");
+Set_Metadata (Root, "license", "Apache-2.0 WITH LLVM-exception");
 ```
 
 ## Example Usage

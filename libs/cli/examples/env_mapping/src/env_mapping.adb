@@ -1,7 +1,7 @@
 -------------------------------------------------------------------------------
 --  Aclida - Environment Variable Mapping Example (FUNC-SHELL-002)
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates the Environment Variable Mapping API

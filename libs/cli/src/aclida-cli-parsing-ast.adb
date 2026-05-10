@@ -2,7 +2,7 @@
 --  Aclida.CLI.Parsing.AST - Abstract Syntax Tree (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with String_Types; use String_Types;

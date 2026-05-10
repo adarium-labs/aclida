@@ -2,7 +2,7 @@
 --  Aclida.CLI.Help - Help Pipeline IR Types (Body / Stub)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  NOTE: This body is a STUB for the HELP-PIPELINE-REDESIGN Phase 3.

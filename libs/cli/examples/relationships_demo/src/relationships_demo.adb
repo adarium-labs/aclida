@@ -2,7 +2,7 @@
 --  Relationships Demo - Type-Safe Constraint Validation
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates inter-argument validation using the constraint

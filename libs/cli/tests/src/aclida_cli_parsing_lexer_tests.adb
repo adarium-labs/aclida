@@ -2,7 +2,7 @@
 --  Aclida_CLI_Parsing_Lexer_Tests - Unit Tests for Lexer (Body)
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  Requirements Verification:

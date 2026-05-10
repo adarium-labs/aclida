@@ -2,7 +2,7 @@
 --  Aclida_Types_Constrained_Enumerations_Tests - Tests for Enumeration Type System
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;

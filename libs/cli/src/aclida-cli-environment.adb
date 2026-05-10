@@ -2,7 +2,7 @@
 --  Aclida.CLI.Environment - Environment Variable Access Helper
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Body for Aclida.CLI.Environment.

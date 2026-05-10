@@ -2,7 +2,7 @@
 --  Advanced Parsing Handlers - Command Handlers for Deploy Tool
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  Demonstrates Sprint 2 handler patterns for unknown parameter

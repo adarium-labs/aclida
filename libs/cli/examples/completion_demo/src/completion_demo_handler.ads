@@ -2,7 +2,7 @@
 --  Completion Demo Handler - Command Handlers for Completion Demo Example
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Context;

@@ -2,7 +2,7 @@
 --  Aclida.CLI.Validation.Typed_Constraints - Generic Type-Safe Constraints
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Package: Aclida.CLI.Validation.Typed_Constraints

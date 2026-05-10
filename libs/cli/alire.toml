@@ -3,7 +3,7 @@ version = "0.1.0-dev"
 description = "Modern CLI argument parsing framework for Ada"
 authors = ["Heziode"]
 maintainers = ["heziode <heziode@protonmail.com>"]
-licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+licenses = "Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "spark", "framework"]
 

@@ -2,7 +2,7 @@
 --  Positional Arguments Demo - All Positional Argument Kinds with Aclida CLI
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates ALL positional argument kinds side by side,

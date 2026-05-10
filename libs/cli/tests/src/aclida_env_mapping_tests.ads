@@ -2,7 +2,7 @@
 --  Aclida_Env_Mapping_Tests - Tests for Environment Variable Mapping API
 --
 --  Copyright (c) 2025 Aclida Contributors
---  SPDX-License-Identifier: Apache-2.0
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 --  Package: Aclida_Env_Mapping_Tests
