@@ -97,10 +97,13 @@ end Git_Like;
 ```
 aclida/
 ├── libs/
-│   ├── cli/          # Core CLI parsing (this is what you need)
-│   ├── prompts/      # Interactive prompts (future)
-│   ├── console/      # Terminal styling (future)
-│   └── progress/     # Progress bars (future)
+│   ├── cli/          # Core CLI parsing (aclida_cli)
+│   ├── style/        # Terminal styling (Lip Gloss-like feel)
+│   ├── reflow/       # Text reflow and wrapping
+│   ├── layout/       # Terminal layout and boxes
+│   ├── prompts/      # Interactive prompts
+│   └── progress/     # Progress bars
+├── common/           # Shared utilities (Results, Strings)
 ├── meta/
 │   └── aclida/       # Meta-package combining all
 ├── docs/
@@ -124,13 +127,17 @@ aclida/
 
 ## Packages
 
-| Package | Description | Status |
-|---------|-------------|--------|
+| Package | Responsibility | Status |
+|---------|----------------|--------|
 | `aclida_cli` | Core CLI parsing | Phase 1 |
+| `aclida_style` | Styling (Lip Gloss-like API) | Future |
+| `aclida_reflow` | Text wrapping | Future |
+| `aclida_layout` | Boxes and tables | Future |
 | `aclida_prompts` | Interactive prompts | Future |
-| `aclida_console` | Terminal styling | Future |
 | `aclida_progress` | Progress indicators | Future |
 | `aclida` | Meta-package (all above) | Future |
+
+The terminal companion crates are expected to depend on external libraries `termicap` (capabilities and downsampling) and `umwi` (Unicode width and grapheme support).
 
 ## Requirements
 

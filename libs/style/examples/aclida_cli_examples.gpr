@@ -1,0 +1,6 @@
+aggregate project Aclida_Cli_Examples is
+
+   for Project_Files use 
+   ();
+
+end Aclida_Cli_Examples;
