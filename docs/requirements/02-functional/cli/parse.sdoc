@@ -1,0 +1,380 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Argument Parsing
+
+[REQUIREMENT]
+UID: FUNC-PARSE-001
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX/GNU Syntax
+STATEMENT: >>>
+The framework SHALL support both POSIX (short flags ``-f``) and GNU
+(long flags ``--flag``) standards for options.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-002
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Positional Arguments
+STATEMENT: >>>
+The framework SHALL support positional arguments with:
+
+* Required and optional status
+* Type validation
+* Default values
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-003
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Variadic Arguments
+STATEMENT: >>>
+The framework SHALL support variadic arguments that accept multiple values with:
+
+* Exact count constraint (e.g., exactly 3)
+* Minimum count constraint (e.g., at least 1)
+* Maximum count constraint (e.g., at most 10)
+* Range constraint (e.g., between 2 and 5)
+
+Variadic positional arguments SHALL be allowed for any positional argument.
+As described in FUNC-PARSE-020, a special delimiter ``++`` SHALL be used to indicate the end of values for a variadic argument.
+<<<
+COMMENT: >>>
+See also FUNC-PARSE-014 for general arity specifications.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-004
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Option Handling
+STATEMENT: >>>
+The framework SHALL support:
+
+* Boolean flags (toggles like ``--verbose``)
+* Value options (key-value like ``--output=file.txt``)
+* Default values for options
+* Short and long forms for the same option (``-o``, ``--output``)
+* Short-only options/flags (``-v`` with no long form)
+* Long-only options/flags (``--config-file`` with no short form)
+
+At least one of short name or long name must be provided for each option or flag.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-009
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Option Aliases
+STATEMENT: >>>
+The framework SHALL allow defining multiple aliases for a single option,
+enabling the same option to be invoked with different names
+(e.g., ``--output``, ``--out``, ``-o`` all referring to the same option).
+
+* Options can have multiple short-form aliases
+* Options can have multiple long-form aliases
+* Options can be resolved by any of their aliases
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-010
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Negatable Flags
+STATEMENT: >>>
+The framework SHALL support negatable boolean flags with automatic
+generation of ``--no-<flag>`` counterparts
+(e.g., ``--color`` and ``--no-color``).
+
+* Flags can be marked as negatable or non-negatable
+* Negatable flags automatically support ``--no-`` prefix form
+* Flag occurrence counting is supported (e.g., ``-vvv`` = verbosity 3)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-011
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Multiple Values for Options
+STATEMENT: >>>
+The framework SHALL support options that accept multiple values through:
+
+* Repeated specification (``--file a.txt --file b.txt``)
+* Delimiter-separated values (see FUNC-PARSE-015)
+
+All values are accumulated and accessible to the handler.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-012
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Hidden Options
+STATEMENT: >>>
+The framework SHALL support marking options as hidden, excluding them
+from help output while remaining functional for advanced users or
+internal tooling.
+
+* Options can have visibility levels: visible, hidden, deprecated, internal
+* Hidden and internal options are excluded from help output
+* Hidden options remain fully functional at the command line
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-013
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Global and Persistent Flags
+STATEMENT: >>>
+The framework SHALL support global flags that:
+
+* Are defined at the root command level
+* Automatically propagate to all subcommands
+* Can be placed before or after the subcommand in the command line
+
+Example: ``app --verbose subcommand`` or ``app subcommand --verbose``
+
+Built-in ``--help`` and ``--version`` flags are global by default.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-014
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Value Arity Specifications
+STATEMENT: >>>
+The framework SHALL support specifying the arity (number of values)
+for options and arguments:
+
+* Fixed arity: exactly N values required
+* Range arity: between M and N values
+* Optional arity: 0 or 1 value
+* Unbounded arity: 1 or more values
+
+Arity is validated before handler invocation and displayed in help output.
+<<<
+COMMENT: >>>
+Generalizes FUNC-PARSE-003 (variadic arguments) to all argument/option types.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-015
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Delimiter-Separated Values
+STATEMENT: >>>
+The framework SHALL support configurable delimiter characters for
+multi-value options and arguments (e.g., comma, colon, semicolon),
+allowing users to specify multiple values in a single logical value
+source (``--ports 80:443:8080``).
+
+* Pre-defined delimiters: comma, colon, semicolon, pipe
+* Custom delimiter characters are supported
+* Values are split and validated according to arity rules
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-005
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Conflict Resolution Strategy
+STATEMENT: >>>
+The framework SHALL use "local priority" by default for option conflict resolution,
+where sub-command options override parent/global options.
+
+This behavior SHALL be configurable via API to allow:
+
+* Local priority (default)
+* Global priority
+* Merge strategy
+* Strict error mode
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-006
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Ambiguity Resolution
+STATEMENT: >>>
+The framework SHALL prioritize sub-commands over positional arguments by default.
+The standard ``--`` delimiter SHALL be supported to force interpretation of
+subsequent tokens as arguments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-007
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Unknown Parameter Handling
+STATEMENT: >>>
+The framework SHALL adopt strict mode by default for unknown parameters,
+generating explicit errors. This SHALL be configurable to allow:
+
+* Strict mode (error on unknown - default)
+* Permissive mode (ignore unknown)
+* Collector mode (store unknown for later processing)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-008
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Option Value Access
+STATEMENT: >>>
+The framework SHALL provide methods to access option values at different levels:
+
+* Get effective value (searches up hierarchy)
+* Get value defined at current level only
+* Get value from immediate parent
+* Get value from root command
+* Get all values in the inheritance chain
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-016
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Polymorphic Argument Type Hierarchy
+STATEMENT: >>>
+The framework SHALL provide a polymorphic argument type hierarchy:
+
+* Abstract base type for all argument kinds
+* Positional arguments with string storage
+* Options with short and/or long name support (either or both)
+* Boolean flags with short and/or long name, negation and occurrence counting
+
+All argument types can be stored and handled uniformly in command
+definitions and help generation. A precondition ensures that at least
+one of short name or long name is provided for options and flags.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-017
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Short Option Attached Values
+STATEMENT: >>>
+The framework SHALL support POSIX Utility Syntax Guideline 5 for short
+options with attached values:
+
+* ``-ovalue``: Option ``-o`` with attached value ``value``
+* ``-p1234``: Option ``-p`` with attached value ``1234``
+* The option character immediately followed by its value without space
+
+This enables compact command-line syntax for options requiring values.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-018
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Combined Options with Values
+STATEMENT: >>>
+The framework SHALL support POSIX-compliant combined short options where
+the last option may take a value:
+
+* ``-vp1234``: Flag ``-v`` followed by option ``-p`` with value ``1234``
+* ``-abc``: Combined flags ``-a``, ``-b``, ``-c`` (if all are flags)
+* ``-abcovalue``: Flags ``-a``, ``-b``, ``-c``, option ``-o`` with value
+
+Option definitions determine whether each character is a flag or
+value-requiring option, enabling unambiguous tokenization.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-019
+STATUS: Implemented
+PRIORITY: Must
+TITLE: POSIX Valid Short Option Characters
+STATEMENT: >>>
+The framework SHALL accept POSIX-compliant short option characters:
+
+* Any visible ASCII character (33-126) is valid as a short option
+* Excluded characters: ``-`` (conflicts with long option prefix),
+  ``:`` (used in option string syntax), ``;`` (shell command separator)
+* This enables special options like ``-?``, ``-@``, ``-+``, ``-#``, ``-!``
+
+The lexer validates short option characters against this character set.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-020
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Variadic Separator
+STATEMENT: >>>
+The framework SHALL support a variadic separator ``++`` that terminates
+variadic argument value collection:
+
+* ``files a b c ++ --output result.txt``: Files argument receives ``a b c``,
+  then ``++`` terminates collection, allowing subsequent options
+* The separator distinguishes variadic argument values from options
+* Enables mixing variadic arguments with trailing options
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-021
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Space-Separated Option Values
+STATEMENT: >>>
+The framework SHALL support space-separated option values in addition to
+attached values:
+
+* ``--port 3000``: Long option with space-separated value
+* ``-p 3000``: Short option with space-separated value
+* ``--output=file.txt``: Long option with ``=`` attached value
+
+Both attached and space-separated forms SHALL be equivalent.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-022
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Nested Subcommand Resolution
+STATEMENT: >>>
+The framework SHALL support resolution of nested subcommands to arbitrary depth:
+
+* ``app remote add origin``: Resolves to ``remote`` subcommand, then ``add``
+* Command path is built incrementally during resolution
+* Each level matches against registered subcommands
+* Remaining arguments after resolution become positional arguments
+
+This enables Git-style deeply nested command hierarchies.
+<<<
+
+[[/SECTION]]

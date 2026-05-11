@@ -1,0 +1,59 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Internationalization
+
+[REQUIREMENT]
+UID: FUNC-I18N-001
+STATUS: Draft
+PRIORITY: Could
+TITLE: Message Localization
+STATEMENT: >>>
+The framework SHALL support localization of:
+
+* Error messages
+* Help text
+* User prompts
+<<<
+
+[REQUIREMENT]
+UID: FUNC-I18N-002
+STATUS: Draft
+PRIORITY: Could
+TITLE: Locale Detection
+STATEMENT: >>>
+The framework SHALL automatically detect the system language
+or allow explicit configuration.
+<<<
+
+[[/SECTION]]

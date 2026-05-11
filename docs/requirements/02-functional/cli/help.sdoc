@@ -1,0 +1,227 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Help Generation
+
+[REQUIREMENT]
+UID: FUNC-HELP-001
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Auto-Generated Help
+STATEMENT: >>>
+The framework SHALL automatically generate help text based on
+command structure and descriptions, including:
+
+* an ordered Usage line derived from the command path and registered parameters
+* a dedicated ``Arguments:`` section for positional arguments when they are supported by the command
+* omission of positional arguments from the ``Options:`` section
+* default help ordering places ``Arguments:`` before ``Options:`` when positional arguments are present
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-002
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Multi-Format Export
+STATEMENT: >>>
+The framework SHALL support exporting help in multiple formats:
+
+* Standard terminal output (text)
+* Man pages (ROFF)
+* Markdown
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-003
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Usage Examples
+STATEMENT: >>>
+The framework SHALL allow defining usage examples that are
+rendered in the help output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-004
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Section-Level Help Customization
+STATEMENT: >>>
+Developers SHALL be able to customize the structure of help output by:
+
+* reordering the predefined sections,
+* hiding individual sections,
+* overriding the rendering of any single section with a custom renderer.
+
+Raw whole-help template strings SHALL NOT be exposed as the customization surface.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-005
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Arity Display in Help
+STATEMENT: >>>
+The framework SHALL display argument arity information in help output:
+
+* ``(required)``: Argument must be provided
+* ``(optional)``: Argument may be omitted
+* ``(1 or more values)``: Variadic with minimum
+* ``(at most N values)``: Variadic with maximum
+
+Arity descriptions help users understand argument requirements.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-006
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Allowed Values Display
+STATEMENT: >>>
+The framework SHALL display allowed values in help output when applicable:
+
+* Enumeration types show all valid choices (e.g., ``[json|xml|text]``)
+* Range-constrained types show bounds (e.g., ``[1..100]``)
+* Generic types show type placeholder (e.g., ``<integer>``, ``<string>``)
+
+This enables users to understand valid input without reading documentation.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-007
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Default Value Display
+STATEMENT: >>>
+The framework SHALL display default values in help output:
+
+* Options with defaults show ``(default: value)``
+* Flags can hide default display via Hide_Default_Value option
+* Default values provide users with expected behavior when omitting args
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-008
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Deprecation Markers in Help
+STATEMENT: >>>
+The framework SHALL mark deprecated items in help output:
+
+* Deprecated commands show ``(DEPRECATED)`` marker
+* Deprecated options/flags show a deprecation indicator at the beginning of the right column before the description in default help output
+* Optional deprecation message provides migration guidance
+* Deprecated items remain functional but discouraged
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-009
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Option Categories for Organized Help
+STATEMENT: >>>
+The framework SHALL support categorizing options for organized help output:
+
+* Options can be assigned a category string (e.g., "Connection Options:")
+* Options with the same category are grouped together
+* Uncategorized options appear under default "Options:" header
+* Positional arguments are not included in the Options section; they render in a dedicated "Arguments:" section and appear in Usage in registration order
+* Enables logical grouping of related options in complex commands
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-010
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Epilogue Text
+STATEMENT: >>>
+The framework SHALL support epilogue text at the bottom of help output:
+
+* Epilogue appears after all other sections (options, commands)
+* Multi-line text is supported; line breaks are preserved
+* Common uses: examples, documentation links, copyright, contact info
+* Set via ``Set_Epilogue`` on Root_Command
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-011
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Long Description for Commands
+STATEMENT: >>>
+The framework SHALL support both short and long descriptions for commands:
+
+* Short description: Brief text shown in command listings
+* Long description: Extended text shown in command's own help
+* Long description supports multi-line text with preserved formatting
+* Set via ``Set_Long_Description`` on Command or Root_Command
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-012
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Category Descriptions
+STATEMENT: >>>
+The framework SHALL support optional descriptions for command categories
+and option categories in help output:
+
+* Each category may have an associated description string
+* Short descriptions are displayed on the same line after the category header
+* Long or multi-line descriptions are displayed on the line below the category header, indented by the framework
+* The framework manages indentation and line wrapping of the description; the user provides plain text only
+* Categories without a description continue to display as a simple header
+* This applies to both command categories (FUNC-CMD-003) and option categories (FUNC-HELP-009)
+
+Example output with short description::
+
+  Package Commands: manage your installed packages
+    install    Install a package and its dependencies
+    remove     Remove an installed package
+
+Example output with long/multi-line description::
+
+  Package Commands:
+    manage your installed packages, resolve dependencies,
+    and handle version conflicts
+    install    Install a package and its dependencies
+    remove     Remove an installed package
+
+  Discovery Commands:
+    search     Search for packages in the index
+    list       List available or installed packages
+
+"Discovery Commands:" has no description and renders as before.
+<<<
+
+[[/SECTION]]

@@ -1,0 +1,517 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Shell Integration
+
+[REQUIREMENT]
+UID: FUNC-SHELL-001
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Completion Scripts
+STATEMENT: >>>
+The framework SHALL generate auto-completion scripts for major shells:
+
+* Bash (4.4+)
+* Zsh (5.0+)
+* Fish (3.0+)
+* PowerShell (5.1+)
+
+Completion scripts SHALL be generated from the command model at runtime
+by invoking the application with a built-in completion subcommand.
+The generated scripts, once sourced by the user, SHALL provide TAB-completion
+for commands, subcommands, options, flags, and positional arguments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-004
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Built-in Completion Subcommand
+STATEMENT: >>>
+The framework SHALL provide a built-in ``completion`` subcommand on the
+root command that generates shell completion scripts:
+
+* ``app completion bash`` outputs a Bash completion script to stdout
+* ``app completion zsh`` outputs a Zsh completion script to stdout
+* ``app completion fish`` outputs a Fish completion script to stdout
+* ``app completion powershell`` outputs a PowerShell completion script to stdout
+
+The subcommand SHALL accept the target shell as a required positional argument.
+When invoked without argument, it SHALL display usage instructions with
+installation examples for each supported shell.
+
+Installation examples::
+
+  # Bash
+  source <(app completion bash)
+  # or persist:
+  app completion bash > ~/.local/share/bash-completion/completions/app
+
+  # Zsh
+  app completion zsh > "${fpath[1]}/_app"
+
+  # Fish
+  app completion fish > ~/.config/fish/completions/app.fish
+
+  # PowerShell
+  app completion powershell >> $PROFILE
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-005
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Runtime Completion Callback
+STATEMENT: >>>
+The framework SHALL support a runtime callback architecture for completions.
+Shell completion scripts SHALL call back into the application binary with
+special internal arguments to obtain context-sensitive completion candidates.
+
+The callback mechanism SHALL:
+
+* Accept the current command-line words and cursor position
+* Parse the partial command line to determine completion context
+* Return completion candidates with optional descriptions
+* Use a machine-readable output format (one candidate per line)
+* Support a directive system to control shell behavior
+
+The internal completion arguments SHALL be hidden from help output
+and not conflict with user-defined arguments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-006
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Custom Completion Providers
+STATEMENT: >>>
+The framework SHALL allow developers to attach custom completion logic
+to arguments and options via completion provider callbacks:
+
+* Completion providers receive the current partial input and context
+* Completion providers return a list of completion candidates
+* Each candidate has a value and an optional description
+* Completion providers can perform dynamic logic (e.g., query filesystem,
+  list database entries, call external APIs)
+
+Custom providers SHALL override the default completion behavior
+for the argument or option they are attached to.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-007
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Value Hints
+STATEMENT: >>>
+The framework SHALL support value hints that provide semantic type information
+to the completion system for arguments and options:
+
+* ``File_Path``: Complete file paths
+* ``Dir_Path``: Complete directory paths
+* ``Username``: Complete system usernames (where supported)
+* ``Hostname``: Complete known hostnames (where supported)
+* ``Url``: No shell-native completion, but hint is available for custom providers
+* ``None``: Explicitly disable file completion for this argument
+
+Value hints SHALL be used by the generated shell scripts to invoke
+shell-native completion functions (e.g., ``compgen -f`` for files in Bash,
+``_files`` in Zsh, ``__fish_complete_path`` in Fish).
+
+Value hints are optional. When no hint is specified, the default behavior
+depends on the argument type: options with choices complete from the choice
+list, others default to no completion.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-008
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Completion Directives
+STATEMENT: >>>
+The framework SHALL support completion directives that control how the shell
+processes completion results:
+
+* ``No_Space``: Do not append a space after the completed value
+  (useful for path completions where the user may continue typing)
+* ``No_File_Completion``: Do not fall back to file completion
+  when no candidates are returned
+* ``Filter_File_Extension``: Filter file completion by extension
+  (e.g., only show ``.json`` files)
+* ``Keep_Order``: Preserve the order of candidates as returned
+  (do not sort alphabetically)
+
+Directives SHALL be combinable (e.g., ``No_Space`` + ``No_File_Completion``).
+Custom completion providers SHALL be able to return directives
+alongside their candidates.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-009
+STATUS: Implemented
+PRIORITY: Could
+TITLE: Extensible Shell Backend
+STATEMENT: >>>
+The framework SHALL provide an extensible shell backend architecture
+allowing developers to add support for additional shells beyond the
+four built-in ones:
+
+* A shell backend interface defines the contract for script generation
+* Each shell backend generates its shell-specific completion script
+* Each shell backend formats completion output for its shell's expectations
+* New shells can be registered at application setup time
+* The ``completion`` subcommand dynamically lists all registered shells
+
+This enables community-contributed support for shells like Elvish, Nushell,
+or custom shell environments.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-010
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Description-Aware Completions
+STATEMENT: >>>
+The framework SHALL support completion candidates with descriptions
+for shells that display them:
+
+* Zsh: Displays descriptions alongside candidates via ``_describe``
+* Fish: Displays descriptions alongside candidates via ``-d`` flag
+* Bash: Descriptions are omitted (Bash does not natively support them)
+* PowerShell: Displays descriptions via ``ToolTip`` property
+
+Descriptions SHALL be sourced from:
+
+* Command and subcommand descriptions
+* Option and flag help text
+* Enumeration value descriptions (when available)
+* Custom completion provider descriptions
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002
+STATUS: Approved
+PRIORITY: Should
+TITLE: Environment Variable Mapping (Umbrella)
+STATEMENT: >>>
+The framework SHALL allow options and arguments to be backed by environment
+variables, so that values can be provided through the process environment
+in addition to explicit command-line input.
+
+Sub-requirements FUNC-SHELL-002-A through FUNC-SHELL-002-H specify the
+detailed behaviour. All sub-requirements are covered by this umbrella and
+MUST be satisfied for the feature to be considered complete.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-A
+STATUS: Approved
+PRIORITY: Must
+TITLE: Explicit Environment Variable Mapping API
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+The framework SHALL provide an API that allows a developer to associate any
+option or argument with a specific, explicitly named environment variable.
+
+The mapping SHALL be expressed at argument/option definition time, for
+example::
+
+  Long ("token")
+    .Env ("APP_TOKEN")
+
+When the option is not supplied on the command line, the framework SHALL
+read the environment variable named ``APP_TOKEN`` and use its value as if
+it had been supplied as a command-line argument.
+
+If no explicit name is given, automatic naming (FUNC-SHELL-002-B) MAY apply.
+<<<
+COMMENT: >>>
+The ``.Env`` builder method (or equivalent) is the primary extension point.
+Keeping the name explicit avoids surprises when the option name changes.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-B
+STATUS: Approved
+PRIORITY: Should
+TITLE: Automatic Prefix-Based Environment Variable Naming
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+The framework SHOULD support an optional application-level environment
+variable prefix that enables automatic name derivation when no explicit
+mapping is provided.
+
+When a prefix (e.g., ``APP``) is configured, the framework SHALL derive the
+environment variable name from the option's long name by applying the
+following rules in order:
+
+1. Convert the long option name to upper-case.
+2. Replace every ``-`` (hyphen) with ``_`` (underscore).
+3. Prepend the configured prefix followed by ``_``.
+
+Example: prefix ``APP``, option ``--foo-bar`` → env var ``APP_FOO_BAR``.
+
+The prefix SHALL be configurable per root command and SHALL NOT be applied
+when an explicit mapping (FUNC-SHELL-002-A) is already present for the
+option. Automatic naming SHALL be opt-in; the default behaviour is no
+automatic mapping.
+<<<
+COMMENT: >>>
+This mirrors the convention used by Clap-rs (`env_prefix`) and Click
+(`auto_envvar_prefix`). The opt-in default avoids silent surprises.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-C
+STATUS: Approved
+PRIORITY: Must
+TITLE: Value-Source Precedence Rules
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+When resolving the value of an option or argument, the framework SHALL
+apply the following precedence order, highest priority first:
+
+1. **Explicit CLI flag/argument** — value supplied directly on the
+   command line (highest priority).
+2. **Environment variable** — value read from the mapped env var, when
+   the option was not supplied on the command line.
+3. **Configuration file** — reserved precedence slot for future
+   FUNC-SHELL-003; currently out of scope.
+4. **Default value** — the static default defined in the option/argument
+   specification (lowest priority).
+
+If a CLI flag is present, the environment variable MUST be ignored even
+if it is set. If neither CLI nor env var provides a value, the default
+SHALL be used.
+<<<
+COMMENT: >>>
+The slot for configuration files (position 3) is explicitly reserved here
+so that FUNC-SHELL-003 can be implemented without changing the precedence
+contract. This matches the ordering already described in FUNC-SHELL-003.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-D
+STATUS: Approved
+PRIORITY: Must
+TITLE: Type Conversion and Validation of Environment Variable Values
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+Environment variable values are raw strings. The framework SHALL apply
+the same type-parsing and validation pipeline to an environment variable
+value as it applies to a value supplied on the command line for the same
+option or argument (see ADR-0009 for the generic constrained type system).
+
+Validation MUST include:
+
+* Type coercion (string → target Ada type).
+* Constraint checking (allowed values, numeric ranges, pattern matches).
+* Custom validators attached to the option/argument.
+
+If parsing or validation fails, the framework SHALL report an error using
+the ``Aclida.Results`` Result pattern. It MUST NOT raise an exception and
+MUST NOT silently discard the malformed value.
+
+The error message SHALL identify the environment variable name as the
+value source (e.g.,
+``Invalid value for option '--port': environment variable PORT="abc" is not a valid integer``).
+<<<
+COMMENT: >>>
+Reusing the existing type-parsing pipeline (ADR-0009) avoids a parallel
+code path and ensures consistent error messages regardless of value source.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-E
+STATUS: Approved
+PRIORITY: Must
+TITLE: Help-Output Rendering of Environment Variable Bindings
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+When an option or argument has an environment variable mapping, the
+framework SHALL include the environment variable name in the help text
+generated for that option.
+
+The rendering SHALL appear in a standardised annotation adjacent to the
+option description, for example::
+
+  --token <value>   Authentication token  [env: APP_TOKEN]
+
+The annotation SHALL be present regardless of whether the mapping was
+declared explicitly (FUNC-SHELL-002-A) or derived automatically
+(FUNC-SHELL-002-B).
+
+For options marked as sensitive (FUNC-SHELL-002-G), the annotation
+SHALL display the env var name but MUST NOT display or hint at the
+current value.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-F
+STATUS: Approved
+PRIORITY: Should
+TITLE: Required-Option Satisfaction via Environment Variable
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+When an option is declared as required, the framework SHOULD treat a
+present environment variable binding as satisfying the requirement only
+when its value is non-empty or otherwise explicitly accepted as empty,
+and when the value is successfully parsed and validated as if it had
+been supplied on the command line.
+
+If neither a CLI value nor a successfully parsed and validated
+environment variable value is available, the framework SHALL report an
+error indicating that the required option is missing, using the
+``Aclida.Results`` pattern.
+
+The error message SHOULD inform the user of the associated environment
+variable name so that they can provide the value through the environment
+if preferred.
+
+An environment variable that is set to an empty string SHALL NOT satisfy
+a required option (see also the empty/unset distinction below). When the
+env var is unset (absent from the environment entirely), the option is
+treated as not provided. When the env var is set to an empty string, the
+behaviour SHALL be:
+
+* For options that explicitly accept empty strings as valid values: the
+  empty string MAY satisfy the requirement.
+* For all other options: the empty string SHALL NOT satisfy the requirement
+  and MUST be treated as if the variable were unset.
+<<<
+COMMENT: >>>
+This distinction between unset and empty-string mirrors POSIX shell
+conventions and avoids silently accepting an accidentally cleared variable
+as a valid credential or path.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-H
+STATUS: Approved
+PRIORITY: Must
+TITLE: Multi-Value and Variadic Values from Environment Variables
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+When an option or argument associated with an environment variable accepts
+multiple values, the framework SHALL treat the environment variable as a
+single raw string source that is decoded into one or more logical values
+before normal parsing and validation.
+
+Decoding SHALL use the same delimiter-separated value mechanism defined by
+FUNC-PARSE-015. The resulting logical values SHALL preserve source order
+and SHALL then be processed using the same type conversion, validation,
+and arity rules that apply to command-line input (FUNC-SHELL-002-D and
+FUNC-PARSE-014).
+
+The framework MUST NOT apply shell-style whitespace splitting to
+environment variable values and MUST NOT interpret CLI-only separators
+such as ``++`` inside environment variable contents.
+
+If decoding or subsequent validation fails, including arity violations or
+invalid individual elements, the framework SHALL report an error that
+identifies the environment variable as the value source. It MUST NOT
+silently truncate, pad, merge, or discard values.
+
+When a value for the same option or argument is supplied explicitly on the
+command line, the environment variable MUST be ignored in accordance with
+FUNC-SHELL-002-C.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-002-G
+STATUS: Approved
+PRIORITY: Should
+TITLE: Sensitive Value Handling for Environment Variable Sources
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-002
+STATEMENT: >>>
+When an option is marked as sensitive (e.g., passwords, tokens, secret
+keys), the framework SHALL apply the following protections to values
+sourced from the associated environment variable:
+
+1. **Error messages** — The raw value MUST NOT appear in any error
+   message, diagnostic output, or log entry produced by the framework.
+   The framework MAY indicate that the value was present but invalid
+   without revealing the value itself
+   (e.g., ``APP_TOKEN: value is set but failed validation``).
+
+2. **Help output** — The help text MAY display the environment variable
+   name (as required by FUNC-SHELL-002-E) but MUST NOT display the
+   current value of the variable, even if it is readable at help-render
+   time.
+
+3. **Shell completion** — The framework MUST NOT suggest or expose the
+   current value of a sensitive environment variable as a completion
+   candidate (consistent with FUNC-SHELL-001 through FUNC-SHELL-010;
+   this is also out of scope for the completion engine).
+
+The mechanism for marking an option as sensitive SHALL be part of the
+option/argument definition API (e.g., ``.Sensitive`` or ``.Secret``
+builder flag).
+<<<
+COMMENT: >>>
+Sensitive-value handling is a security property, not merely UX. Failures
+here could expose secrets in CI logs or terminal scrollback.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003
+STATUS: Draft
+PRIORITY: Could
+TITLE: Configuration Files
+STATEMENT: >>>
+The framework SHALL support reading default values from configuration files
+(JSON, YAML, TOML) with the precedence triad:
+
+1. Explicit flag (highest)
+2. Environment variable
+3. Configuration file
+4. Default value (lowest)
+<<<
+
+[[/SECTION]]
