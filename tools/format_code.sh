@@ -1,42 +1,58 @@
 #!/bin/bash
 
 # format_code.sh
-# Script to format Ada code in different projects of the repository
+# Format every Ada source under libs/<lib>/{src,tests/src,examples/*/src}.
 #
 # Uses --no-project mode to avoid issues with External_As_List in
 # Alire-generated config files (unsupported by gnatformat).
+#
+# Add new libraries by simply creating libs/<new_lib>/src/; this script will
+# pick them up automatically. The toolchain is reached through `alr exec` from
+# libs/cli (any Alire crate with a usable toolchain would do).
 
-# Exit immediately if a command exits with a non-zero status
 set -e
 
-# Get the absolute path of the repository root directory
+# Repository root (absolute) and toolchain entry point.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TOOLCHAIN_DIR="$REPO_ROOT/libs/cli"
 
-# Format settings (must match package Format in .gpr files)
+# Format settings (must match `package Format` in the .gpr files).
 FORMAT_OPTS="--no-project -w 120 --charset utf-8"
 
-# Use libs/cli as the working directory for alr exec (toolchain access)
-cd "$REPO_ROOT/libs/cli"
+cd "$TOOLCHAIN_DIR"
 
 echo "=== Code Formatter ==="
 
-# Format code in the main CLI library
-echo "Formatting libs/cli/src..."
-alr exec -- gnatformat $FORMAT_OPTS src/*.ads src/*.adb
+format_sources () {
+    local label="$1"; shift
+    local sources=("$@")
+    [ ${#sources[@]} -eq 0 ] && return 0
+    echo "Formatting $label..."
+    alr exec -- gnatformat $FORMAT_OPTS "${sources[@]}"
+}
 
-# Format code in the common library
-echo "Formatting libs/common/src..."
-alr exec -- gnatformat $FORMAT_OPTS ../common/src/*.ads ../common/src/*.adb
+# Discover every libs/<lib>/ directory at depth 1.
+shopt -s nullglob
+for lib_dir in "$REPO_ROOT"/libs/*/; do
+    lib_name="$(basename "$lib_dir")"
 
-# Format code in the examples directory (multiple sub-examples with src/ dirs)
-echo "Formatting libs/cli/examples..."
-EXAMPLE_SOURCES=$(find "$REPO_ROOT/libs/cli/examples" -path "*/src/*.ads" -o -path "*/src/*.adb" | sort)
-if [ -n "$EXAMPLE_SOURCES" ]; then
-    alr exec -- gnatformat $FORMAT_OPTS $EXAMPLE_SOURCES
-fi
+    # Library sources.
+    mapfile -t lib_srcs < <(find "$lib_dir/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort)
+    format_sources "libs/$lib_name/src" "${lib_srcs[@]}"
 
-# Format code in the tests directory
-echo "Formatting libs/cli/tests..."
-alr exec -- gnatformat $FORMAT_OPTS tests/src/*.ads tests/src/*.adb
+    # Test sources.
+    if [ -d "$lib_dir/tests/src" ]; then
+        mapfile -t test_srcs < <(find "$lib_dir/tests/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort)
+        format_sources "libs/$lib_name/tests/src" "${test_srcs[@]}"
+    fi
+
+    # Examples (multiple sub-examples with src/ dirs). Skip Alire pin caches.
+    if [ -d "$lib_dir/examples" ]; then
+        mapfile -t example_srcs < <(find "$lib_dir/examples" \
+            -path '*/alire/cache/*' -prune -o \
+            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print 2>/dev/null | sort)
+        format_sources "libs/$lib_name/examples" "${example_srcs[@]}"
+    fi
+done
 
 echo "=== Code formatting complete ==="
