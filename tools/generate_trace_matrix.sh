@@ -68,7 +68,7 @@ extract_requirements() {
             status="${BASH_REMATCH[1]}"
          fi
       fi
-   done < <(cat "$PROJECT_ROOT"/docs/requirements/*.sdoc)
+   done < <(find "$PROJECT_ROOT/docs/requirements" -type f -name '*.sdoc' -exec cat {} +)
 
    # Flush last requirement
    if $in_req && [[ -n "$uid" ]]; then
@@ -85,7 +85,7 @@ extract_relations() {
    local glob_pattern="$2"
    local exclude_pattern="${3:-}"  # optional path pattern to exclude
 
-   find "$search_path" -name "$glob_pattern" -print0 2>/dev/null | while IFS= read -r -d '' file; do
+   find "$search_path" -name "$glob_pattern" -not -path '*/alire/cache/*' -print0 2>/dev/null | while IFS= read -r -d '' file; do
       # Skip files matching exclude pattern (full path check)
       if [[ -n "$exclude_pattern" && "$file" == *"$exclude_pattern"* ]]; then
          continue
@@ -123,7 +123,7 @@ extract_relations "$PROJECT_ROOT/libs" "*.adb" "tests/src/" > "$IMPL_FILE" 2>/de
 echo "Scanning test files (Verification)..."
 extract_test_relations() {
    for ext in ads adb; do
-      find "$PROJECT_ROOT/libs" -path '*/tests/src/*' -name "*.$ext" -print0 2>/dev/null | while IFS= read -r -d '' file; do
+      find "$PROJECT_ROOT/libs" -path '*/tests/src/*' -not -path '*/alire/cache/*' -name "*.$ext" -print0 2>/dev/null | while IFS= read -r -d '' file; do
          local matches
          matches=$(grep -oE '@relation\([A-Z]+-[A-Z]*-?[0-9]+(-[A-Z]+)?\)' "$file" 2>/dev/null || true)
          [[ -z "$matches" ]] && continue
