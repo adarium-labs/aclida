@@ -1,0 +1,119 @@
+[DOCUMENT]
+TITLE: Style — Visible Width and External Dependency Contracts
+UID: REQ-FUNC-STYLE-WIDTH
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Visible_Width
+
+[REQUIREMENT]
+UID: FUNC-STYLE-050
+STATUS: Approved
+PRIORITY: Must
+TITLE: Visible_Width Function Contract
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following function:
+
+``function Visible_Width (Input_Text : String_Types.String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural``
+
+The function MUST return the number of terminal columns that ``Input_Text``
+would occupy when rendered, ignoring all ANSI escape sequences. The computation
+MUST be equivalent to:
+
+``Umwi.Count (To_UTF_8 (Strip_Ansi (Input_Text)), Conf => Width_Config).Width``
+
+where ``Strip_Ansi`` is defined by FUNC-STYLE-040 through FUNC-STYLE-046, and
+``To_UTF_8`` converts a ``String_Types.String_Type`` to its UTF-8 byte
+representation as a ``Standard.String``.
+
+The ``Width_Config`` parameter is of type ``Umwi.Configuration`` (from the
+``umwi`` crate) and defaults to ``Umwi.Default``.
+
+Both the ``Input_Text`` parameter uses ``String_Types.String_Type``
+(anystrings library, UTF-8 canonical boundary).
+<<<
+COMMENT: >>>
+The ``Umwi.Default`` configuration corresponds to treating East Asian Ambiguous
+characters as Narrow (1 column). Callers requiring Wide (2-column) Ambiguous
+treatment MUST pass an explicit ``Umwi.Configuration`` value.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-051
+STATUS: Approved
+PRIORITY: Must
+TITLE: umwi Boundary Contract — Width Measurement Delegation
+STATEMENT: >>>
+The ``Visible_Width`` function MUST delegate all codepoint-width computation and
+grapheme-cluster boundary detection to the ``umwi`` crate. The
+``aclida_style`` package MUST NOT maintain its own Unicode width tables,
+grapheme-cluster segmentation algorithms, or ambiguous-width policy logic.
+
+The ``Umwi.Configuration`` type used in ``Visible_Width`` MUST be the public
+type from ``umwi``; ``aclida_style`` MUST NOT re-declare or shadow it.
+The return type of ``Umwi.Count (...).Width`` is the authoritative width value;
+``Visible_Width`` MUST NOT apply any additional adjustment to it.
+<<<
+COMMENT: >>>
+This is the primary boundary requirement between ``aclida_style`` and ``umwi``.
+It ensures that Unicode width semantics are canonical in exactly one place
+(the ``umwi`` crate) and that ``Visible_Width`` is a thin composition of
+``Strip_Ansi`` (which removes escape sequences) and ``Umwi.Count`` (which
+measures the remaining visible characters). The ``umwi`` crate is
+``Preelaborate`` Ada but not formally proven; calls through it are
+trusted-but-unverified at the ``aclida_style`` level.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-052
+STATUS: Approved
+PRIORITY: Must
+TITLE: Visible_Width Render-Equivalence Invariant
+STATEMENT: >>>
+For any ``Style_Type`` ``S``, ``String_Types.String_Type`` ``T``, and
+``Termicap.Capabilities.Terminal_Capabilities`` ``Caps``, the following
+invariant MUST hold:
+
+``Visible_Width (Render (S, T, Caps)) = Visible_Width (T)``
+
+That is, the visible width of a rendered string MUST equal the visible width
+of the original plain text. Both sides use ``Visible_Width`` with the same
+``Width_Config`` (defaulting to ``Umwi.Default``), so the comparison is ANSI-
+aware on both sides.
+<<<
+COMMENT: >>>
+Updated from the previous draft which compared against ``Umwi.String_Width (T)``
+directly. The symmetric form ``Visible_Width (Render (...)) = Visible_Width (T)``
+is preferred because it holds regardless of whether ``T`` itself contains
+pre-existing ANSI sequences. It is also the form used in the §5.6 test
+specification of the canonical spec.
+<<<
+
+[[/SECTION]]

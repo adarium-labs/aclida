@@ -1,5 +1,5 @@
 name = "aclida_style_examples"
-description = ""
+description = "Usage examples for the aclida_style crate"
 version = "0.1.0-dev"
 
 authors = ["Heziode"]
@@ -10,7 +10,7 @@ website = ""
 tags = []
 
 [[depends-on]]
-aclida_cli = "*"
+aclida_style = "*"
 
 [[pins]]
-aclida_cli = { path = ".." }
+aclida_style = { path = ".." }

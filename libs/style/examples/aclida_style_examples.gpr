@@ -1,0 +1,7 @@
+aggregate project Aclida_Style_Examples is
+   for Project_Files use
+     ("basic_fluent/basic_fluent.gpr",
+      "colors_and_downsampling/colors_and_downsampling.gpr",
+      "hyperlink_fallback/hyperlink_fallback.gpr",
+      "ansi_and_width/ansi_and_width.gpr");
+end Aclida_Style_Examples;

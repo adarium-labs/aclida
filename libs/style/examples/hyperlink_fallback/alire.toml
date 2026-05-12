@@ -1,0 +1,30 @@
+# hyperlink_fallback - OSC 8 hyperlinks (total + diagnostic Result forms)
+#
+# Demonstrates:
+#   - Hyperlink (total form - never raises) (FUNC-STYLE-031)
+#   - Four-state Hyperlinks_Support policy (FUNC-STYLE-032)
+#   - OSC 8 emission when Supported / Likely_Supported (FUNC-STYLE-033)
+#   - Plain_Text fallback (FUNC-STYLE-034)
+#   - Text_Then_URL fallback (FUNC-STYLE-035)
+#   - URL validation rejection (FUNC-STYLE-036)
+#   - Try_Hyperlink returning Hyperlink_Result with Err detail (FUNC-STYLE-037)
+#
+# Requirements: FUNC-STYLE-030, FUNC-STYLE-031, FUNC-STYLE-032,
+#               FUNC-STYLE-033, FUNC-STYLE-034, FUNC-STYLE-035,
+#               FUNC-STYLE-036, FUNC-STYLE-037
+#
+# Usage:
+#   alr build
+#   ./bin/hyperlink_fallback
+
+name = "hyperlink_fallback"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "OSC 8 Hyperlink (total) vs Try_Hyperlink (Result) with fallback policies"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_style = "*"
+
+[[pins]]
+aclida_style = { path = "../.." }

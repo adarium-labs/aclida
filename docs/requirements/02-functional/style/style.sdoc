@@ -1,0 +1,221 @@
+[DOCUMENT]
+TITLE: Style — Style_Type Record, Builder API, and Composition
+UID: REQ-FUNC-STYLE-STYLE
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[TEXT]
+STATEMENT: >>>
+**Gap notice — UID FUNC-STYLE-014 was dropped during the 2026-05-11 spec
+revision.** That requirement described ``FG`` and ``BG`` as shorthand renames
+for ``With_Foreground`` and ``With_Background``. This was removed per the
+resolved open questions: callers MUST use the full ``With_Foreground`` /
+``With_Background`` names. The UID is retired and will not be reused.
+<<<
+
+[[SECTION]]
+TITLE: Style_Type Record
+
+[REQUIREMENT]
+UID: FUNC-STYLE-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: Style_Type Tagged Private Record
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a ``Style_Type`` as a ``tagged private``
+type. The private representation MUST contain the following fields:
+
+- ``Foreground_Color : Termicap.Downsampling.Downsampled_Color`` — initialized
+  to ``(Level => Termicap.Color.None)``, which serves as the "unset" sentinel
+  because the ``None`` discriminant carries no color payload.
+- ``Background_Color : Termicap.Downsampling.Downsampled_Color`` — initialized
+  to ``(Level => Termicap.Color.None)``.
+- ``Has_Foreground : Boolean := False`` — explicit sentinel; ``True`` when a
+  foreground color has been set via the builder API.
+- ``Has_Background : Boolean := False`` — explicit sentinel; ``True`` when a
+  background color has been set via the builder API.
+- ``Attributes : Attribute_Array := (others => False)`` — packed Boolean array
+  indexed by the ``Attribute`` enumeration.
+
+The ``Attribute`` enumeration MUST contain exactly the values:
+``Bold``, ``Dim``, ``Italic``, ``Underline``, ``Blink``,
+``Reverse_Video``, ``Strikethrough``.
+The name ``Reverse_Video`` MUST be used (not ``Reverse``, which is an Ada
+reserved word).
+
+The ``Attribute_Array`` type MUST be declared as
+``array (Attribute) of Boolean with Pack``.
+<<<
+COMMENT: >>>
+Using ``Termicap.Downsampling.Downsampled_Color`` for both color fields avoids
+a local parallel color model (see FUNC-STYLE-007). The ``Level => None``
+discriminant is the natural "nothing set" state of a ``Downsampled_Color``
+and doubles as the unset sentinel, but the explicit ``Has_Foreground`` /
+``Has_Background`` Booleans are retained so that ``Merge`` (FUNC-STYLE-016) can
+distinguish "explicitly set to None" from "never set" — a distinction that
+matters for style inheritance.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Default_Style Constant
+STATEMENT: >>>
+The ``aclida_style`` package MUST expose a constant ``Default_Style`` of type
+``Style_Type`` representing the no-style baseline:
+``Has_Foreground = False``, ``Has_Background = False``, all ``Attributes``
+entries ``False``, and both color fields initialized to
+``(Level => Termicap.Color.None)``.
+<<<
+COMMENT: >>>
+Renamed from the previous ``Default`` function to ``Default_Style`` constant to
+match the revised §5.2 API signature. A constant is preferred over a function
+because the value is unconditionally static and calling a zero-argument function
+would be needlessly verbose at call sites.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Builder API
+
+[REQUIREMENT]
+UID: FUNC-STYLE-012
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Foreground — Two-Way Color Overload
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide ``With_Foreground`` as two overloaded
+functions, each accepting a ``Style_Value : Style_Type`` (first parameter) and a
+color value (second parameter), and returning a new ``Style_Type`` with
+``Has_Foreground`` set to ``True`` and ``Foreground_Color`` updated to the
+appropriate ``Downsampled_Color`` variant:
+
+1. ``With_Foreground (Style_Value : Style_Type; Color : Termicap.Downsampling.RGB) return Style_Type``
+2. ``With_Foreground (Style_Value : Style_Type; Color : Termicap.Downsampling.Color_Index_256) return Style_Type``
+
+Both overloads MUST be pure (no side effects, no aliasing). The original
+``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+A separate ``Color_Index_16`` overload is neither needed nor possible in Ada:
+``Termicap.Downsampling.Color_Index_16`` is declared as a constrained subtype
+of ``Color_Index_256`` (``subtype Color_Index_16 is Color_Index_256 range 0 .. 15``
+per ``Termicap.Downsampling``). Ada overload resolution does not distinguish
+two overloads that differ only by subtype on the same base type. Callers MAY
+pass a ``Color_Index_16`` value directly to the ``Color_Index_256`` overload
+without any conversion — the subtype constraint is satisfied automatically.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Background — Two-Way Color Overload
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide ``With_Background`` as two overloaded
+functions, structurally identical to ``With_Foreground`` (FUNC-STYLE-012) but
+targeting the ``Background_Color`` field and the ``Has_Background`` sentinel:
+
+1. ``With_Background (Style_Value : Style_Type; Color : Termicap.Downsampling.RGB) return Style_Type``
+2. ``With_Background (Style_Value : Style_Type; Color : Termicap.Downsampling.Color_Index_256) return Style_Type``
+
+Both overloads MUST be pure. The original ``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+As with ``With_Foreground`` (FUNC-STYLE-012), a separate ``Color_Index_16``
+overload is neither needed nor possible: ``Color_Index_16`` is a subtype of
+``Color_Index_256`` in ``Termicap.Downsampling``. Callers MAY pass a
+``Color_Index_16`` value to the ``Color_Index_256`` overload directly.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-015
+STATUS: Approved
+PRIORITY: Must
+TITLE: Attribute Setters — Generic and Shortcut Forms
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following attribute builder
+functions, each accepting a ``Style_Value : Style_Type`` and returning a new
+``Style_Type`` with the corresponding ``Attributes`` entry set to ``True``:
+
+- ``With_Attribute (Style_Value : Style_Type; Attribute_Value : Attribute) return Style_Type`` — generic setter for any ``Attribute`` value.
+- ``With_Bold (Style_Value : Style_Type) return Style_Type`` — shortcut for ``Bold``.
+- ``With_Italic (Style_Value : Style_Type) return Style_Type`` — shortcut for ``Italic``.
+- ``With_Underline (Style_Value : Style_Type) return Style_Type`` — shortcut for ``Underline``.
+
+Calling any of these on an already-enabled attribute MUST be idempotent (the
+result is identical to calling it once). The original ``Style_Value`` MUST NOT
+be mutated.
+<<<
+COMMENT: >>>
+The ``With_`` prefix is used consistently throughout the builder API to
+disambiguate builder functions from the ``Attribute`` enumeration literals
+(``Bold``, ``Italic``, ``Underline``). Bare names such as ``Bold (S)`` are NOT
+provided; callers use ``With_Bold (S)`` or ``With_Attribute (S, Bold)``.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Style Composition
+
+[REQUIREMENT]
+UID: FUNC-STYLE-016
+STATUS: Approved
+PRIORITY: Must
+TITLE: Style Merge with Child-Override Semantics
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a ``Merge`` function:
+
+``function Merge (Parent_Style : Style_Type; Child_Style : Style_Type) return Style_Type``
+
+The returned ``Style_Type`` MUST be formed by the following rules:
+
+(a) **Foreground**: if ``Child_Style.Has_Foreground`` is ``True``, the result
+    foreground is ``Child_Style.Foreground_Color`` with ``Has_Foreground = True``;
+    otherwise the result foreground is ``Parent_Style.Foreground_Color`` with
+    ``Parent_Style.Has_Foreground``.
+(b) **Background**: same rule as (a), mutatis mutandis.
+(c) **Attributes**: the result ``Attribute_Array`` is the element-wise logical OR
+    of ``Parent_Style.Attributes`` and ``Child_Style.Attributes`` — any attribute
+    enabled in either is enabled in the result.
+
+``Merge`` MUST be pure. Neither ``Parent_Style`` nor ``Child_Style`` MUST be
+mutated.
+<<<
+COMMENT: >>>
+Semantics: unset child fields inherit from parent; explicitly set child fields
+override. Attribute merging by union is intentional — it follows the
+"additive for attributes" convention used in terminal style inheritance
+(matching Lip-Gloss ``Inherit`` behaviour).
+<<<
+
+[[/SECTION]]

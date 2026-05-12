@@ -1,0 +1,272 @@
+[DOCUMENT]
+TITLE: Style — OSC 8 Hyperlinks
+UID: REQ-FUNC-STYLE-HYPERLINK
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Hyperlink_Fallback Policy Type
+
+[REQUIREMENT]
+UID: FUNC-STYLE-030
+STATUS: Approved
+PRIORITY: Must
+TITLE: Hyperlink_Fallback Enumeration
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a ``Hyperlink_Fallback`` enumeration
+type with the following values:
+
+- ``Plain_Text`` — when OSC 8 is not emitted, return only the label text
+  (``Label_Text``) unchanged, without appending the URL.
+- ``Text_Then_URL`` — when OSC 8 is not emitted, return a string of the form
+  ``"<Label_Text> (<Url_Text>)"``.
+
+``Plain_Text`` is the default fallback policy.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Hyperlink Function
+
+[REQUIREMENT]
+UID: FUNC-STYLE-031
+STATUS: Approved
+PRIORITY: Must
+TITLE: Hyperlink Function Signature
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following function:
+
+``function Hyperlink (Url_Text : String_Types.String_Type; Label_Text : String_Types.String_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities; Fallback_Policy : Hyperlink_Fallback := Plain_Text) return String_Types.String_Type``
+
+Parameters:
+
+- ``Url_Text`` — the URL to embed in the OSC 8 sequence (or append in
+  ``Text_Then_URL`` fallback mode).
+- ``Label_Text`` — the human-visible label text that the user sees in the
+  terminal.
+- ``Capabilities`` — the pre-resolved terminal capability record; the function
+  MUST NOT perform its own capability detection.
+- ``Fallback_Policy`` — controls rendering when hyperlinks are not emitted;
+  defaults to ``Plain_Text``.
+
+Both string parameters and the return value are
+``String_Types.String_Type`` (anystrings library, UTF-8 canonical boundary).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-032
+STATUS: Approved
+PRIORITY: Must
+TITLE: Four-State Hyperlink Support Classification
+STATEMENT: >>>
+The ``Hyperlink`` function MUST consult ``Capabilities.Hyperlinks`` as a
+``Termicap.Hyperlinks.Hyperlinks_Result`` and branch on its ``Support`` field
+(type ``Termicap.Hyperlinks.Hyperlinks_Support``) according to the following
+four-state policy:
+
+(a) ``Supported`` → MUST emit OSC 8. The emitted sequence is:
+    ``ESC ] 8 ; ; <Url_Text> ESC \ <Label_Text> ESC ] 8 ; ; ESC \``
+    (String Terminator preferred form; see FUNC-STYLE-033 for the encoding
+    rules).
+
+(b) ``Likely_Supported`` → MUST emit OSC 8 using the same sequence as
+    ``Supported``. The termicap passive classifier considers this classification
+    safe for output.
+
+(c) ``Unknown`` → MUST be treated as ``Unsupported`` (conservative policy).
+    The function MUST NOT emit any OSC 8 sequences when ``Support = Unknown``.
+    The configured ``Fallback_Policy`` MUST be applied instead.
+
+(d) ``Unsupported`` → MUST NOT emit OSC 8. The configured ``Fallback_Policy``
+    MUST be applied instead.
+
+This is an exhaustive branch; no other ``Hyperlinks_Support`` values exist.
+<<<
+COMMENT: >>>
+The conservative treatment of ``Unknown`` (branch c) is a deliberate policy
+decision: when Aclida cannot confirm hyperlink support, it MUST prefer
+non-garbled output over potentially broken escape sequences in the terminal
+scroll buffer. This matches the user-resolved open question from 2026-05-11.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-033
+STATUS: Approved
+PRIORITY: Must
+TITLE: OSC 8 Sequence Encoding
+STATEMENT: >>>
+When the ``Hyperlink`` function emits an OSC 8 sequence
+(i.e., when ``Support`` is ``Supported`` or ``Likely_Supported`` per
+FUNC-STYLE-032), it MUST use ``ESC \`` (bytes 0x1B 0x5C) as the String
+Terminator (ST). ``BEL`` (0x07) MUST NOT be used unless the
+``Termicap.Hyperlinks.Hyperlinks_Result`` record explicitly indicates a
+BEL-only terminal. The emitted byte structure is:
+
+Open: ``ESC ] 8 ; ; <Url_Text bytes> ESC \``
+Content: ``<Label_Text bytes>``
+Close: ``ESC ] 8 ; ; ESC \``
+
+The ``Url_Text`` and ``Label_Text`` values are converted to their UTF-8 byte
+representation via ``To_UTF_8`` before embedding in the sequence.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-034
+STATUS: Approved
+PRIORITY: Must
+TITLE: Fallback — Plain_Text
+STATEMENT: >>>
+When the ``Hyperlink`` function does not emit OSC 8 sequences (i.e., when
+``Support`` is ``Unsupported`` or ``Unknown`` per FUNC-STYLE-032) and
+``Fallback_Policy = Plain_Text``, the function MUST return ``Label_Text``
+unchanged as a ``String_Types.String_Type``, without any URL suffix or
+escape sequences.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-035
+STATUS: Approved
+PRIORITY: Must
+TITLE: Fallback — Text_Then_URL
+STATEMENT: >>>
+When the ``Hyperlink`` function does not emit OSC 8 sequences and
+``Fallback_Policy = Text_Then_URL``, the function MUST return a
+``String_Types.String_Type`` of the form
+``"<Label_Text> (<Url_Text>)"``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-036
+STATUS: Approved
+PRIORITY: Must
+TITLE: URL Minimal Validation Before OSC 8 Emission
+STATEMENT: >>>
+Before constructing and emitting an OSC 8 sequence, the ``Hyperlink`` and
+``Try_Hyperlink`` functions MUST validate ``Url_Text`` against exactly the
+following two rules — no others:
+
+(a) No code point in ``Url_Text`` (after UTF-8 decoding) MAY lie in the
+    range ``U+0000 .. U+001F`` (C0 controls), and no code point MAY equal
+    ``U+007F`` (DEL). This clause subsumes BEL (``U+0007``), so the
+    BEL-form String Terminator is rejected by clause (a) and does not
+    require a separate rule.
+(b) The underlying byte stream of ``Url_Text`` MUST NOT contain the
+    two-byte sequence ``0x1B 0x5C`` (``ESC \``), which is the canonical
+    OSC String Terminator that ``aclida_style`` itself emits per
+    FUNC-STYLE-033.
+
+No other validation rules apply. There is NO scheme requirement
+(``http:``, ``https:``, etc. are not mandated). There is NO length cap.
+There is NO check on C1 controls (``U+0080 .. U+009F``); those bytes are
+valid UTF-8 continuation-byte payloads and do not interfere with the OSC
+wire format.
+
+If either rule (a) or (b) is violated:
+
+- ``Hyperlink`` MUST fall back to the configured ``Fallback_Policy``
+  silently, regardless of the ``Support`` classification (preserves the
+  total signature contract of FUNC-STYLE-031).
+- ``Try_Hyperlink`` MUST return a ``Hyperlink_Results.Err`` carrying a
+  ``Hyperlink_Error_Record`` whose ``Kind`` field identifies the specific
+  violated rule (``Url_Contains_Control_Char`` for clause a,
+  ``Url_Contains_ST_Sequence`` for clause b) and whose ``Offending_Index``
+  field gives the 1-based byte index of the first violation in
+  ``Url_Text``, or ``0`` if a meaningful index cannot be reported.
+
+Both functions MUST share a single underlying validation routine; behaviour
+parity on accept/reject is structural.
+<<<
+COMMENT: >>>
+This validation is intentionally minimal — it prevents only sequences that
+would corrupt the terminal's escape-sequence parser or prematurely terminate
+the OSC string. Full URI syntax validation (RFC 3986) is out of scope.
+The rule set was pinned down by the Phase 2 OQ-3 resolution (2026-05-11);
+the earlier mention of C1 controls was removed because C1 bytes are valid
+UTF-8 continuation-byte payloads that do not affect the OSC wire format.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-037
+STATUS: Approved
+PRIORITY: Should
+TITLE: Try_Hyperlink Diagnostic Result Variant
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a ``Try_Hyperlink`` function
+alongside the total ``Hyperlink`` function defined by FUNC-STYLE-031:
+
+``function Try_Hyperlink (Url_Text : String_Types.String_Type; Label_Text : String_Types.String_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities; Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Hyperlink_Result``
+
+The return type ``Hyperlink_Result`` is an instantiation of ``Aclida.Results``
+with ``Ok_Type => String_Types.String_Type`` and
+``Error_Type => Hyperlink_Error_Record``, where
+``Hyperlink_Error_Record`` has the form:
+
+``type Hyperlink_Error_Kind is (Url_Contains_Control_Char, Url_Contains_ST_Sequence);``
+``type Hyperlink_Error_Record is record Kind : Hyperlink_Error_Kind; Offending_Index : Natural; end record;``
+
+Behaviour rules:
+
+(a) ``Try_Hyperlink`` MUST share the same URL validation routine as
+    ``Hyperlink`` (the routine specified by FUNC-STYLE-036 as amended).
+
+(b) When validation passes and ``Capabilities.Hyperlinks.Support`` is
+    ``Supported`` or ``Likely_Supported``, ``Try_Hyperlink`` MUST return
+    ``Hyperlink_Results.Ok (Output)`` where ``Output`` is byte-equal to the
+    OSC 8 sequence ``Hyperlink`` would produce.
+
+(c) When validation passes but ``Capabilities.Hyperlinks.Support`` is
+    ``Unknown`` or ``Unsupported``, ``Try_Hyperlink`` MUST return
+    ``Hyperlink_Results.Ok (Fallback_Output)`` where ``Fallback_Output``
+    is the same fallback string ``Hyperlink`` would produce under the same
+    ``Fallback_Policy``. This is NOT an error condition — a missing
+    capability is not a URL fault.
+
+(d) When validation fails, ``Try_Hyperlink`` MUST return
+    ``Hyperlink_Results.Err`` with a ``Hyperlink_Error_Record`` whose
+    ``Kind`` field identifies the violated rule of FUNC-STYLE-036 and
+    whose ``Offending_Index`` field gives the 1-based byte index of the
+    first violation in ``Url_Text`` (or ``0`` if a meaningful index cannot
+    be reported).
+
+(e) The total ``Hyperlink`` function MUST remain unchanged in signature
+    and silent-degradation semantics (FUNC-STYLE-031, FUNC-STYLE-034,
+    FUNC-STYLE-035, FUNC-STYLE-036). ``Try_Hyperlink`` is an additional
+    public entry point, not a replacement.
+<<<
+COMMENT: >>>
+This requirement was added by the Phase 2 OQ-4 resolution (2026-05-11).
+The diagnostic variant exists for callers that want to log or surface
+malformed-URL failures (e.g., link checkers, ``--verbose`` modes,
+``aclida_cli`` debug logs) without forcing every styled-text site to
+thread ``Result`` types through. The total ``Hyperlink`` remains the
+primary, ergonomic API.
+<<<
+
+[[/SECTION]]

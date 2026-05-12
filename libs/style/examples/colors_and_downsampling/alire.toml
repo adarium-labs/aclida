@@ -1,0 +1,27 @@
+# colors_and_downsampling - Hex parsing + color-level downsampling
+#
+# Demonstrates:
+#   - Hex "#RRGGBB" and "#RGB" parsing to RGB (FUNC-STYLE-005)
+#   - Named 16-color helpers returning Color_Index_16 (FUNC-STYLE-006)
+#   - Color level enumeration (None / Basic_16 / Extended_256 / True_Color)
+#   - Render producing different SGR at each Color_Level (FUNC-STYLE-022, 028)
+#   - Hex_Result Ok / Err pattern match (FUNC-STYLE-005)
+#
+# Requirements: FUNC-STYLE-005, FUNC-STYLE-006, FUNC-STYLE-007,
+#               FUNC-STYLE-022, FUNC-STYLE-028
+#
+# Usage:
+#   alr build
+#   ./bin/colors_and_downsampling
+
+name = "colors_and_downsampling"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Hex color parsing and downsampling at three Color_Level values"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_style = "*"
+
+[[pins]]
+aclida_style = { path = "../.." }

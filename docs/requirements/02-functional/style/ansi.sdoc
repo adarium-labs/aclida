@@ -1,0 +1,167 @@
+[DOCUMENT]
+TITLE: Style — ANSI Sequence Stripping
+UID: REQ-FUNC-STYLE-ANSI
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Strip_Ansi Parser
+
+[REQUIREMENT]
+UID: FUNC-STYLE-040
+STATUS: Approved
+PRIORITY: Must
+TITLE: Strip_Ansi Function Contract
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following function:
+
+``function Strip_Ansi (Input_Text : String_Types.String_Type) return String_Types.String_Type``
+
+The function MUST return a ``String_Types.String_Type`` containing all bytes
+of ``Input_Text`` except those belonging to recognized ANSI escape sequences,
+with the remaining bytes preserved in their original order.
+
+Both the parameter and the return value are ``String_Types.String_Type``
+(anystrings library, UTF-8 canonical boundary). The implementation MAY convert
+``Input_Text`` to a UTF-8 byte sequence internally via ``To_UTF_8`` for
+byte-level parser operations; the resulting ``String_Type`` output MUST be the
+round-trip-equivalent re-encoding of the stripped UTF-8 bytes.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-041
+STATUS: Approved
+PRIORITY: Must
+TITLE: CSI Sequence Recognition
+STATEMENT: >>>
+``Strip_Ansi`` MUST recognize and remove CSI sequences. A CSI sequence begins
+with the two-byte CSI introducer (``ESC [``, bytes 0x1B 0x5B) and ends with
+exactly one final byte in the range 0x40–0x7E. Between the introducer and the
+final byte, the sequence may contain:
+
+- Zero or more parameter bytes in the range 0x30–0x3F.
+- Zero or more intermediate bytes in the range 0x20–0x2F.
+
+The entire CSI sequence — from the ``ESC`` byte through the final byte
+inclusive — MUST be removed from the output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-042
+STATUS: Approved
+PRIORITY: Must
+TITLE: OSC Sequence Recognition
+STATEMENT: >>>
+``Strip_Ansi`` MUST recognize and remove OSC sequences. An OSC sequence begins
+with the two-byte OSC introducer (``ESC ]``, bytes 0x1B 0x5D) and is terminated
+by either a ``BEL`` byte (0x07) or a String Terminator ``ESC \``
+(bytes 0x1B 0x5C), whichever appears first. The entire sequence — from the
+``ESC`` byte through the terminator byte(s) inclusive — MUST be removed.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-043
+STATUS: Approved
+PRIORITY: Must
+TITLE: DCS, SOS, PM, APC String Sequence Recognition
+STATEMENT: >>>
+``Strip_Ansi`` MUST recognize and remove the following multi-byte escape string
+sequences, each terminated by a String Terminator ``ESC \``
+(bytes 0x1B 0x5C):
+
+- DCS: introducer ``ESC P`` (bytes 0x1B 0x50).
+- SOS: introducer ``ESC X`` (bytes 0x1B 0x58).
+- PM: introducer ``ESC ^`` (bytes 0x1B 0x5E).
+- APC: introducer ``ESC _`` (bytes 0x1B 0x5F).
+
+The entire sequence — from the ``ESC`` introducer byte through the ``ESC \``
+String Terminator inclusive — MUST be removed from the output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-044
+STATUS: Approved
+PRIORITY: Must
+TITLE: Single-Character ESC Sequence Recognition
+STATEMENT: >>>
+``Strip_Ansi`` MUST recognize and remove single-character ESC sequences: an
+``ESC`` byte (0x1B) followed by a second byte ``F`` where ``F`` is in the range
+0x40–0x5F, EXCLUDING the four string-introducer bytes that are already handled
+by FUNC-STYLE-043:
+
+- 0x50 (``P`` — DCS introducer, handled by FUNC-STYLE-043).
+- 0x58 (``X`` — SOS introducer, handled by FUNC-STYLE-043).
+- 0x5E (``^`` — PM introducer, handled by FUNC-STYLE-043).
+- 0x5F (``_`` — APC introducer, handled by FUNC-STYLE-043).
+
+For all other values of ``F`` in 0x40–0x5F (i.e., 0x40–0x4F, 0x51–0x57,
+0x59–0x5D), the two-byte pair MUST be removed entirely from the output.
+<<<
+COMMENT: >>>
+This exclusion clause aligns with the revised §5.5 of the canonical spec
+(2026-05-11). The four string introducer bytes begin multi-byte sequences
+consumed in full by the ST-terminated parser (FUNC-STYLE-043) and MUST NOT
+also be consumed by the single-character handler, which would discard them
+after only two bytes.
+
+Note that 0x5B (``[`` — CSI introducer) is NOT in the 0x40–0x5F range that
+applies here; CSI is already handled by FUNC-STYLE-041. The range is 0x40–0x5F
+exclusive of the four DCS/SOS/PM/APC bytes as listed above.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-045
+STATUS: Approved
+PRIORITY: Must
+TITLE: Tolerant Handling of Malformed Sequences
+STATEMENT: >>>
+When ``Strip_Ansi`` encounters an ``ESC`` byte (0x1B) that is not followed by a
+byte recognized as a CSI, OSC, DCS, SOS, PM, APC, or single-character ESC
+sequence introducer, the parser MUST drop only that single ``ESC`` byte and
+resume scanning from the immediately following byte. The function MUST NOT
+raise an exception, return an error, or abort on malformed input.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-046
+STATUS: Approved
+PRIORITY: Must
+TITLE: Strip_Ansi Idempotence Invariant
+STATEMENT: >>>
+For any ``String_Types.String_Type`` value ``S``, the following invariant MUST
+hold:
+
+``Strip_Ansi (Strip_Ansi (S)) = Strip_Ansi (S)``
+
+That is, applying ``Strip_Ansi`` a second time to an already-stripped
+``String_Type`` MUST return an identical value. Both sides use
+``String_Types.String_Type``.
+<<<
+
+[[/SECTION]]

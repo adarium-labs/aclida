@@ -1,0 +1,28 @@
+--  Basic Fluent Example Project
+--
+--  Demonstrates New_Style constructor + fluent With_* chaining.
+
+with "aclida_style.gpr";
+
+project Basic_Fluent is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("basic_fluent.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",
+         "-gnatwa",
+         "-gnatyM120",
+         "-gnato",
+         "-gnatf",
+         "-gnatVa");
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");
+   end Binder;
+
+end Basic_Fluent;

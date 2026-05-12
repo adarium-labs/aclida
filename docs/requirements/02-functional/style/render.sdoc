@@ -1,0 +1,224 @@
+[DOCUMENT]
+TITLE: Style — Capability-Aware Rendering and SGR Emission
+UID: REQ-FUNC-STYLE-RENDER
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Render Contract
+
+[REQUIREMENT]
+UID: FUNC-STYLE-020
+STATUS: Approved
+PRIORITY: Must
+TITLE: Render Function Signature and Responsibility
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following function:
+
+``function Render (Style_Value : Style_Type; Text : String_Types.String_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type``
+
+The function MUST return ``Text`` wrapped in the ANSI escape sequences
+appropriate for the detected terminal capabilities. It MUST NOT perform
+capability detection or environment-variable parsing itself; it MUST consume
+the pre-resolved ``Termicap.Capabilities.Terminal_Capabilities`` value passed
+by the caller as ``Capabilities``.
+
+Both the ``Text`` parameter and the return value use ``String_Types.String_Type``
+(anystrings library). UTF-8 is the canonical encoding at this boundary.
+<<<
+COMMENT: >>>
+The caller is responsible for obtaining a ``Terminal_Capabilities`` value,
+typically via ``Termicap.Capabilities.Detect`` or ``Termicap.Capabilities.Get``.
+``aclida_style`` is solely responsible for translating a
+(``Style_Type``, ``Terminal_Capabilities``, ``String_Type``) triple into a
+styled ``String_Type``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-021
+STATUS: Approved
+PRIORITY: Must
+TITLE: Termicap Boundary Contract — Color Resolution and Override Handling
+STATEMENT: >>>
+The ``aclida_style`` package MUST delegate all color-level resolution and
+environment-variable override handling — including ``NO_COLOR``,
+``FORCE_COLOR``, ``CLICOLOR``, and ``CLICOLOR_FORCE`` — to the ``termicap``
+crate. ``aclida_style`` MUST NOT re-parse or re-interpret these environment
+variables. All color-emission decisions inside ``Render`` MUST be based solely
+on ``Capabilities.Color`` (a ``Termicap.Color.Color_Level`` value) received at
+render time.
+
+When projecting a stored color onto the target level, ``Render`` MUST call
+``Termicap.Downsampling.Downsample`` (or the equivalent public termicap entry
+point) rather than implementing its own conversion arithmetic.
+<<<
+COMMENT: >>>
+This is the primary boundary requirement between ``aclida_style`` and
+``termicap``. It ensures that color policy — including the NO_COLOR convention
+— is canonical in exactly one place (termicap) and that ``Render`` is a pure
+transformer of (Style, Capabilities, Text) → String_Type.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-022
+STATUS: Approved
+PRIORITY: Must
+TITLE: No Silent Color Upgrade for 16-Color Inputs
+STATEMENT: >>>
+When the ``Style_Type`` stores a ``Termicap.Downsampling.Color_Index_16``
+foreground or background color, ``Render`` MUST keep that color in the 16-color
+domain whenever ``Capabilities.Color /= Termicap.Color.None``. ``Render``
+MUST NOT silently convert a ``Color_Index_16`` input to a 256-color or
+truecolor SGR sequence, even when ``Capabilities.Color`` indicates that the
+terminal supports a richer palette.
+<<<
+COMMENT: >>>
+This preserves caller intent. A caller that explicitly chose a named 16-color
+palette entry (e.g., via ``With_Foreground (S, Red)``) is expressing a
+semantic color choice, not a numeric index. Upgrading it to ``38;2;205;0;0``
+would silently deviate from that intent. If callers want true-color rendering
+they MUST pass a ``Termicap.Downsampling.RGB`` value explicitly.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-028
+STATUS: Approved
+PRIORITY: Must
+TITLE: Downsampling Contract for RGB and 256-Color Inputs
+STATEMENT: >>>
+When the ``Style_Type`` stores a ``Termicap.Downsampling.RGB`` or
+``Termicap.Downsampling.Color_Index_256`` foreground or background color,
+``Render`` MUST downsample it to the target level indicated by
+``Capabilities.Color`` by calling ``Termicap.Downsampling.Downsample``. The
+exact downsampling algorithm (nearest-color mapping, palette selection, etc.)
+is owned by ``termicap``; ``aclida_style`` MUST NOT re-implement it.
+
+After downsampling, ``Render`` inspects the ``Level`` discriminant of the
+returned ``Termicap.Downsampling.Downsampled_Color`` and emits the matching SGR
+form (see FUNC-STYLE-023).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-023
+STATUS: Approved
+PRIORITY: Must
+TITLE: SGR Color Emission Forms
+STATEMENT: >>>
+Given a ``Termicap.Downsampling.Downsampled_Color`` value (obtained either by
+direct ``Color_Index_16`` pass-through or via ``Termicap.Downsampling.Downsample``
+for richer inputs), ``Render`` SHALL emit the SGR color codes as follows,
+determined by the ``Level`` discriminant:
+
+(a) ``True_Color``: foreground ``38;2;R;G;B``, background ``48;2;R;G;B``,
+    using the ``.RGB_Value`` component field.
+(b) ``Extended_256``: foreground ``38;5;N``, background ``48;5;N``,
+    using the ``.Index_256`` component field.
+(c) ``Basic_16``: foreground ``30..37`` (indices 0–7) or ``90..97``
+    (indices 8–15); background ``40..47`` (indices 0–7) or ``100..107``
+    (indices 8–15), using the ``.Index_16`` component field.
+(d) ``None``: omit all color SGR codes. If no text attributes are set either,
+    ``Render`` MUST return ``Text`` unchanged.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: SGR Emission Rules
+
+[REQUIREMENT]
+UID: FUNC-STYLE-024
+STATUS: Approved
+PRIORITY: Must
+TITLE: Combined Single SGR Sequence
+STATEMENT: >>>
+When emitting SGR codes for a styled span, ``Render`` MUST combine all active
+SGR parameters (attributes and colors) into a single escape sequence of the
+form ``ESC [ p1;p2;...;pN m``. Emitting one sequence per parameter is
+PROHIBITED.
+<<<
+COMMENT: >>>
+Example: bold + underline + truecolor foreground emits as a single sequence
+``ESC[1;4;38;2;255;100;0m`` rather than separate ``ESC[1m``, ``ESC[4m]``,
+``ESC[38;2;255;100;0m]``. This reduces byte count and prevents intermediate
+rendering states visible to the terminal.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-025
+STATUS: Approved
+PRIORITY: Must
+TITLE: Full Reset After Every Styled Span
+STATEMENT: >>>
+``Render`` MUST terminate every styled span with a full SGR reset sequence
+``ESC [ 0 m``. Per-attribute resets (e.g., ``ESC[22m`` for bold off,
+``ESC[24m`` for underline off) MUST NOT be emitted.
+<<<
+COMMENT: >>>
+Using only the full reset (``ESC[0m``) simplifies correctness reasoning and
+avoids bugs from partial resets interacting with stacked or inherited styles.
+This matches the Lip-Gloss and chalk conventions.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-026
+STATUS: Approved
+PRIORITY: Must
+TITLE: No-ANSI Passthrough
+STATEMENT: >>>
+When package policy determines that no ANSI sequences should be emitted —
+specifically when ``Capabilities.Color = Termicap.Color.None``, which includes
+the case where ``termicap`` has honored a ``NO_COLOR`` environment override —
+``Render`` MUST return ``Text`` unchanged, without prepending or appending any
+escape sequences.
+<<<
+COMMENT: >>>
+The ``NO_COLOR`` and plain-TTY cases are handled upstream by ``termicap``, which
+reflects them as ``Capabilities.Color = Termicap.Color.None``. ``aclida_style``
+observes this value and applies passthrough. It does not need to inspect
+environment variables directly.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-027
+STATUS: Approved
+PRIORITY: Must
+TITLE: Render Strip-Round-Trip Invariant
+STATEMENT: >>>
+For any ``Style_Type`` ``S``, ``String_Types.String_Type`` ``T``, and
+``Termicap.Capabilities.Terminal_Capabilities`` ``Caps``, the following
+invariant MUST hold:
+
+``Strip_Ansi (Render (S, T, Caps)) = T``
+
+That is, stripping all ANSI escape sequences from a rendered string MUST
+recover exactly the original plain-text value ``T``. Both sides of this
+equation use ``String_Types.String_Type``.
+<<<
+
+[[/SECTION]]

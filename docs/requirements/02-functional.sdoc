@@ -73,8 +73,15 @@ following documents:
 * ``02-functional/cli/shell.sdoc``
 * ``02-functional/cli/val.sdoc``
 
-The ``02-functional/style/`` directory is reserved for the ``aclida_style``
-library requirement set.
+The ``aclida_style`` functional requirements are split into the following
+documents:
+
+* ``02-functional/style/color.sdoc`` — Color value space and constructors
+* ``02-functional/style/style.sdoc`` — Style record, builder API, and composition
+* ``02-functional/style/render.sdoc`` — Capability-aware rendering and SGR emission
+* ``02-functional/style/hyperlink.sdoc`` — OSC 8 hyperlinks
+* ``02-functional/style/ansi.sdoc`` — ANSI sequence stripping (``Strip_Ansi``)
+* ``02-functional/style/width.sdoc`` — Visible width and external dependency contracts
 <<<
 
 [[/SECTION]]

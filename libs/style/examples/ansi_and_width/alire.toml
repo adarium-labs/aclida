@@ -1,0 +1,31 @@
+# ansi_and_width - Strip_Ansi round-trip + Visible_Width measurement
+#
+# Demonstrates:
+#   - Strip_Ansi removing CSI / OSC / SGR sequences (FUNC-STYLE-040..044)
+#   - Strip_Ansi tolerant on malformed / lone ESC (FUNC-STYLE-045)
+#   - Strip_Ansi idempotency (FUNC-STYLE-046)
+#   - Visible_Width on a plain ASCII string (FUNC-STYLE-050)
+#   - Visible_Width delegating to umwi for CJK / emoji (FUNC-STYLE-051)
+#   - Visible_Width invariant: Visible_Width (Render (S, T, C)) = Visible_Width (T)
+#     (FUNC-STYLE-052)
+#
+# Requirements: FUNC-STYLE-040, FUNC-STYLE-041, FUNC-STYLE-042,
+#               FUNC-STYLE-043, FUNC-STYLE-044, FUNC-STYLE-045,
+#               FUNC-STYLE-046, FUNC-STYLE-050, FUNC-STYLE-051,
+#               FUNC-STYLE-052
+#
+# Usage:
+#   alr build
+#   ./bin/ansi_and_width
+
+name = "ansi_and_width"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Strip_Ansi round-trip and Visible_Width on styled / Unicode strings"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_style = "*"
+
+[[pins]]
+aclida_style = { path = "../.." }

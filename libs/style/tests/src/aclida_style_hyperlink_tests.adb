@@ -1,0 +1,447 @@
+-------------------------------------------------------------------------------
+--  Aclida.Style Hyperlink Tests — Implementation
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-STYLE-030) @relation(FUNC-STYLE-031) @relation(FUNC-STYLE-032)
+--    @relation(FUNC-STYLE-033) @relation(FUNC-STYLE-034) @relation(FUNC-STYLE-035)
+--    @relation(FUNC-STYLE-036) @relation(FUNC-STYLE-037)
+
+with Ada.Strings.Fixed;
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
+with Termicap.Capabilities;
+with Termicap.Color;
+with Termicap.Hyperlinks;
+with Aclida_Style_Test_Support;
+with Aclida.Style;
+
+package body Aclida_Style_Hyperlink_Tests is
+
+   package Style renames Aclida.Style;
+   use type Style.Hyperlink_Fallback;
+
+   ---------------------------------------------------------------------------
+   --  Test Case Type
+   ---------------------------------------------------------------------------
+
+   type Hyperlink_Test is new AUnit.Test_Cases.Test_Case with null record;
+   type Hyperlink_Test_Access is access all Hyperlink_Test;
+
+   overriding
+   function Name (T : Hyperlink_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Hyperlink_Test);
+
+   ---------------------------------------------------------------------------
+   --  Helpers
+   ---------------------------------------------------------------------------
+
+   --  Capabilities with Supported hyperlinks and True_Color.
+   function Make_Supported_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Supported);
+   end Make_Supported_Caps;
+
+   --  Capabilities with Likely_Supported hyperlinks.
+   function Make_Likely_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported);
+   end Make_Likely_Caps;
+
+   --  Capabilities with Unknown hyperlinks.
+   function Make_Unknown_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Unknown);
+   end Make_Unknown_Caps;
+
+   --  Capabilities with Unsupported hyperlinks.
+   function Make_Unsupported_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Unsupported);
+   end Make_Unsupported_Caps;
+
+   --  Returns True when the UTF-8 byte representation of S contains the pattern P.
+   function Contains (S : String_Type; P : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (To_UTF_8 (S), P) > 0;
+   end Contains;
+
+   --  OSC 8 introducer: ESC ] 8 ; ;
+   function OSC_8_Open return String is
+      ESC_Char : constant Character := Character'Val (16#1B#);
+   begin
+      return [ESC_Char, ']', '8', ';', ';'];
+   end OSC_8_Open;
+
+   ---------------------------------------------------------------------------
+   --  Test Procedure Declarations
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-STYLE-030)
+   procedure Test_Fallback_Plain_Text_Exists (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-030)
+   procedure Test_Fallback_Text_Then_URL_Exists (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-031)
+   procedure Test_Hyperlink_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Likely_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Unknown_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-033)
+   procedure Test_Hyperlink_OSC_8_Contains_URL (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-033)
+   procedure Test_Hyperlink_OSC_8_Contains_Label (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-034)
+   procedure Test_Fallback_Plain_Text_Returns_Label (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-035)
+   procedure Test_Fallback_Text_Then_URL_Format (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_Valid_URL_No_Controls (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_URL_With_Control_Char_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_URL_With_ESC_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Valid_URL_Is_Ok (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Control_Char_Returns_Err (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   ---------------------------------------------------------------------------
+   --  Name and Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Name (T : Hyperlink_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Style Hyperlink Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Hyperlink_Test) is
+   begin
+      --  Fallback enum
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fallback_Plain_Text_Exists'Access,
+          AUnit.Format ("Hyperlink_Fallback Plain_Text value exists"))); --  @relation(FUNC-STYLE-030)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fallback_Text_Then_URL_Exists'Access,
+          AUnit.Format ("Hyperlink_Fallback Text_Then_URL value exists"))); --  @relation(FUNC-STYLE-030)
+
+      --  Signature
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Returns_String_Type'Access,
+          AUnit.Format ("Hyperlink returns String_Type"))); --  @relation(FUNC-STYLE-031)
+
+      --  Four-state classification
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Supported_Emits_OSC_8'Access,
+          AUnit.Format ("Hyperlink: Supported emits OSC 8"))); --  @relation(FUNC-STYLE-032)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Likely_Supported_Emits_OSC_8'Access,
+          AUnit.Format ("Hyperlink: Likely_Supported emits OSC 8"))); --  @relation(FUNC-STYLE-032)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Unknown_Falls_Back'Access,
+          AUnit.Format ("Hyperlink: Unknown falls back (no OSC 8)"))); --  @relation(FUNC-STYLE-032)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Unsupported_Falls_Back'Access,
+          AUnit.Format ("Hyperlink: Unsupported falls back (no OSC 8)"))); --  @relation(FUNC-STYLE-032)
+
+      --  OSC 8 encoding
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_OSC_8_Contains_URL'Access,
+          AUnit.Format ("Hyperlink OSC 8 output contains URL text"))); --  @relation(FUNC-STYLE-033)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_OSC_8_Contains_Label'Access,
+          AUnit.Format ("Hyperlink OSC 8 output contains label text"))); --  @relation(FUNC-STYLE-033)
+
+      --  Fallback policies
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fallback_Plain_Text_Returns_Label'Access,
+          AUnit.Format ("Hyperlink Plain_Text fallback returns label unchanged"))); --  @relation(FUNC-STYLE-034)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fallback_Text_Then_URL_Format'Access,
+          AUnit.Format ("Hyperlink Text_Then_URL fallback returns label (url)"))); --  @relation(FUNC-STYLE-035)
+
+      --  URL validation
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_Valid_URL_No_Controls'Access,
+          AUnit.Format ("Hyperlink: valid URL with no control chars succeeds"))); --  @relation(FUNC-STYLE-036)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_URL_With_Control_Char_Falls_Back'Access,
+          AUnit.Format ("Hyperlink: URL with C0 control char falls back"))); --  @relation(FUNC-STYLE-036)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hyperlink_URL_With_ESC_Falls_Back'Access,
+          AUnit.Format ("Hyperlink: URL with ESC byte falls back"))); --  @relation(FUNC-STYLE-036)
+
+      --  Try_Hyperlink
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Try_Hyperlink_Valid_URL_Is_Ok'Access,
+          AUnit.Format ("Try_Hyperlink: valid URL returns Ok"))); --  @relation(FUNC-STYLE-037)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Try_Hyperlink_Control_Char_Returns_Err'Access,
+          AUnit.Format ("Try_Hyperlink: C0 control in URL returns Err"))); --  @relation(FUNC-STYLE-037)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback'Access,
+          AUnit.Format ("Try_Hyperlink: Unsupported returns Ok with fallback text"))); --  @relation(FUNC-STYLE-037)
+   end Register_Tests;
+
+   ---------------------------------------------------------------------------
+   --  Test Implementations
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-STYLE-030)
+   procedure Test_Fallback_Plain_Text_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Compile-time structural test: Plain_Text is a valid Hyperlink_Fallback value.
+      Policy : constant Style.Hyperlink_Fallback := Style.Plain_Text;
+   begin
+      Assert (Policy = Style.Plain_Text, "Hyperlink_Fallback must have a Plain_Text value");
+   end Test_Fallback_Plain_Text_Exists;
+
+   --  @relation(FUNC-STYLE-030)
+   procedure Test_Fallback_Text_Then_URL_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Policy : constant Style.Hyperlink_Fallback := Style.Text_Then_URL;
+   begin
+      Assert (Policy = Style.Text_Then_URL, "Hyperlink_Fallback must have a Text_Then_URL value");
+      Assert (Policy /= Style.Plain_Text, "Text_Then_URL must differ from Plain_Text");
+   end Test_Fallback_Text_Then_URL_Exists;
+
+   --  @relation(FUNC-STYLE-031)
+   procedure Test_Hyperlink_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("example");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
+   begin
+      --  With Unsupported + default Plain_Text fallback → returns Label
+      Assert (Output = Label, "Hyperlink with Unsupported caps must return label text");
+   end Test_Hyperlink_Returns_String_Type;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("click me");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert (Contains (Output, OSC_8_Open), "Hyperlink with Supported caps must emit OSC 8 introducer");
+   end Test_Hyperlink_Supported_Emits_OSC_8;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Likely_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("click");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Likely_Caps);
+   begin
+      Assert (Contains (Output, OSC_8_Open), "Hyperlink with Likely_Supported caps must emit OSC 8 introducer");
+   end Test_Hyperlink_Likely_Supported_Emits_OSC_8;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Unknown_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  FUNC-STYLE-032(c): Unknown is conservative — treated as Unsupported.
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("label");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unknown_Caps);
+   begin
+      Assert (not Contains (Output, OSC_8_Open), "Hyperlink with Unknown caps must NOT emit OSC 8");
+   end Test_Hyperlink_Unknown_Falls_Back;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Hyperlink_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("label");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps);
+   begin
+      Assert (not Contains (Output, OSC_8_Open), "Hyperlink with Unsupported caps must NOT emit OSC 8");
+   end Test_Hyperlink_Unsupported_Falls_Back;
+
+   --  @relation(FUNC-STYLE-033)
+   procedure Test_Hyperlink_OSC_8_Contains_URL (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
+      Label  : constant String_Type := To_String_Type ("Ada");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert (Contains (Output, "https://ada-lang.io"), "OSC 8 output must embed the URL text");
+   end Test_Hyperlink_OSC_8_Contains_URL;
+
+   --  @relation(FUNC-STYLE-033)
+   procedure Test_Hyperlink_OSC_8_Contains_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
+      Label  : constant String_Type := To_String_Type ("Ada Language");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert
+        (Contains (Output, "Ada Language"),
+         "OSC 8 output must embed the label text between the open and close sequences");
+   end Test_Hyperlink_OSC_8_Contains_Label;
+
+   --  @relation(FUNC-STYLE-034)
+   procedure Test_Fallback_Plain_Text_Returns_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("just the label");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Plain_Text);
+   begin
+      Assert (Output = Label, "Plain_Text fallback must return Label unchanged");
+   end Test_Fallback_Plain_Text_Returns_Label;
+
+   --  @relation(FUNC-STYLE-035)
+   procedure Test_Fallback_Text_Then_URL_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL      : constant String_Type := To_String_Type ("https://example.com");
+      Label    : constant String_Type := To_String_Type ("visit here");
+      Output   : constant String_Type := Style.Hyperlink (URL, Label, Make_Unsupported_Caps, Style.Text_Then_URL);
+      Expected : constant String_Type := To_String_Type ("visit here (https://example.com)");
+   begin
+      Assert (Output = Expected, "Text_Then_URL fallback must return '<Label> (<URL>)'");
+   end Test_Fallback_Text_Then_URL_Format;
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_Valid_URL_No_Controls (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  A URL with only printable characters must succeed on Supported caps.
+      URL    : constant String_Type := To_String_Type ("https://example.com/path?q=1&r=2");
+      Label  : constant String_Type := To_String_Type ("link");
+      Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert (Contains (Output, OSC_8_Open), "Valid URL with no control chars must emit OSC 8");
+   end Test_Hyperlink_Valid_URL_No_Controls;
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_URL_With_Control_Char_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Inject a NUL byte (C0 control) into the URL — must trigger fallback.
+      NUL     : constant Character := Character'Val (0);
+      Bad_URL : constant String_Type := To_String_Type ("https://exa" & NUL & "mple.com");
+      Label   : constant String_Type := To_String_Type ("bad link");
+      Output  : constant String_Type := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
+   begin
+      Assert (not Contains (Output, OSC_8_Open), "URL with C0 control char must NOT emit OSC 8");
+      --  Plain_Text fallback → must return label
+      Assert (Output = Label, "URL with C0 control char must fall back to Plain_Text (return label)");
+   end Test_Hyperlink_URL_With_Control_Char_Falls_Back;
+
+   --  @relation(FUNC-STYLE-036)
+   procedure Test_Hyperlink_URL_With_ESC_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  ESC (0x1B) is itself a C0 control character, so it also triggers the
+      --  validation rule (a) and falls back.
+      ESC_Char : constant Character := Character'Val (16#1B#);
+      Bad_URL  : constant String_Type := To_String_Type ("https://ex" & ESC_Char & "ample.com");
+      Label    : constant String_Type := To_String_Type ("esc link");
+      Output   : constant String_Type := Style.Hyperlink (Bad_URL, Label, Make_Supported_Caps, Style.Plain_Text);
+   begin
+      Assert (not Contains (Output, OSC_8_Open), "URL with ESC byte must NOT emit OSC 8");
+      Assert (Output = Label, "URL with ESC byte must fall back to Plain_Text (return label)");
+   end Test_Hyperlink_URL_With_ESC_Falls_Back;
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Valid_URL_Is_Ok (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("example");
+      Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Supported_Caps);
+   begin
+      Assert (Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with valid URL on Supported caps must return Ok");
+      declare
+         Output : constant String_Type := Style.Hyperlink_Results.Unwrap (Result);
+      begin
+         Assert (Contains (Output, OSC_8_Open), "Try_Hyperlink Ok value must contain OSC 8 sequence");
+      end;
+   end Test_Try_Hyperlink_Valid_URL_Is_Ok;
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Control_Char_Returns_Err (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      BEL     : constant Character := Character'Val (16#07#);
+      Bad_URL : constant String_Type := To_String_Type ("https://ex" & BEL & "ample.com");
+      Label   : constant String_Type := To_String_Type ("bad");
+      Result  : constant Style.Hyperlink_Result := Style.Try_Hyperlink (Bad_URL, Label, Make_Supported_Caps);
+   begin
+      Assert (not Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with BEL in URL must return Err");
+   end Test_Try_Hyperlink_Control_Char_Returns_Err;
+
+   --  @relation(FUNC-STYLE-037)
+   procedure Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  FUNC-STYLE-037(c): Unsupported is not an error — returns Ok(fallback).
+      URL    : constant String_Type := To_String_Type ("https://example.com");
+      Label  : constant String_Type := To_String_Type ("label");
+      Result : constant Style.Hyperlink_Result := Style.Try_Hyperlink (URL, Label, Make_Unsupported_Caps);
+   begin
+      Assert (Style.Hyperlink_Results.Is_Ok (Result), "Try_Hyperlink with Unsupported caps must return Ok (not Err)");
+   end Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback;
+
+   ---------------------------------------------------------------------------
+   --  Suite Function
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+      T   : constant Hyperlink_Test_Access := new Hyperlink_Test;
+   begin
+      Ret.Add_Test (T);
+      return Ret;
+   end Suite;
+
+end Aclida_Style_Hyperlink_Tests;

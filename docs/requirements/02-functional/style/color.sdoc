@@ -1,0 +1,143 @@
+[DOCUMENT]
+TITLE: Style — Color Value Space
+UID: REQ-FUNC-STYLE-COLOR
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[TEXT]
+STATEMENT: >>>
+**Gap notice — UIDs FUNC-STYLE-001 through FUNC-STYLE-004 were dropped during
+the 2026-05-11 spec revision.** These four requirements described a local
+``Color_Kind`` discriminant and three local constructors (``RGB``, ``Idx16``,
+``Idx256``) that returned a package-local ``Color`` type. That design was
+superseded by §5.6 of the canonical spec (normative rule: no local color model)
+and replaced by FUNC-STYLE-007, FUNC-STYLE-012, and FUNC-STYLE-013, which
+mandate reuse of ``Termicap.Downsampling`` public types instead.
+<<<
+
+[[SECTION]]
+TITLE: Color Value Space
+
+[REQUIREMENT]
+UID: FUNC-STYLE-005
+STATUS: Approved
+PRIORITY: Could
+TITLE: Hex Color Convenience Constructor
+STATEMENT: >>>
+The ``aclida_style`` package MAY provide a ``Hex`` convenience function that
+accepts a ``String_Types.String_Type`` value in either of the following
+case-insensitive formats and returns a ``Termicap.Downsampling.RGB`` value:
+
+(a) ``"#RRGGBB"`` — six hexadecimal digits after the ``#``. Each pair
+    ``RR``, ``GG``, ``BB`` is the corresponding 8-bit RGB component.
+(b) ``"#RGB"`` — three hexadecimal digits after the ``#``. Each digit is
+    duplicated to form the equivalent six-digit value (e.g., ``"#f80"``
+    denotes the same color as ``"#ff8800"`` and ``"#abc"`` denotes the
+    same color as ``"#aabbcc"``).
+
+If the input string is not a well-formed hex color string in one of these
+two forms, the function MUST return a failure via the ``Aclida.Results``
+Result pattern rather than raising an exception. The result instantiation
+name is ``Hex_Result`` (instantiated as
+``Aclida.Results (Ok_Type => Termicap.Downsampling.RGB,
+Error_Type => Aclida.Errors.String_Error)``).
+
+No other input forms are accepted: there is no whitespace tolerance, no
+``0x`` prefix variant, and no alpha channel. The ``#`` prefix is mandatory.
+<<<
+COMMENT: >>>
+This is a pure convenience constructor. It does NOT introduce a local color type:
+the return type is ``Termicap.Downsampling.RGB``, which is owned by the termicap
+crate. The ``String_Type`` input parameter follows the §0.4 string-type mandate
+(anystrings library, UTF-8 canonical boundary). Failure reporting via
+``Aclida.Results`` is consistent with the project-wide no-exceptions-in-library-
+code convention.
+
+The dual-form acceptance (six-digit and three-digit) matches Lip-Gloss
+ergonomics and the resolved Phase 2 OQ-2 decision (2026-05-11).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-006
+STATUS: Approved
+PRIORITY: Could
+TITLE: Named 16-Color Convenience Constructors
+STATEMENT: >>>
+The ``aclida_style`` package MAY provide the following named convenience
+functions, each returning a ``Termicap.Downsampling.Color_Index_16`` value with
+the corresponding ANSI palette index:
+
+- Dark variants (indices 0–7): ``Black``, ``Red``, ``Green``, ``Yellow``,
+  ``Blue``, ``Magenta``, ``Cyan``, ``White``.
+- Bright variants (indices 8–15): ``Bright_Black``, ``Bright_Red``,
+  ``Bright_Green``, ``Bright_Yellow``, ``Bright_Blue``, ``Bright_Magenta``,
+  ``Bright_Cyan``, ``Bright_White``.
+
+These functions MUST NOT introduce a local color type; they are thin constructors
+over ``Termicap.Downsampling.Color_Index_16``.
+<<<
+COMMENT: >>>
+Priority is downgraded from Should to Could: these helpers are ergonomic but
+callers can construct ``Termicap.Downsampling.Color_Index_16`` directly.
+The ``Bright_*`` naming follows the convention of Lip-Gloss, chalk, and rich.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: No Local Color Model — Termicap Types Reuse Invariant
+STATEMENT: >>>
+The ``aclida_style`` package MUST NOT define a local ``Color_Kind`` enumeration,
+a discriminated ``Color`` record, or any parallel color-level enumeration. All
+color values accepted and stored by the ``aclida_style`` API MUST be the public
+types exported by ``Termicap.Downsampling``:
+
+- ``Termicap.Downsampling.RGB`` — 24-bit truecolor component triple.
+- ``Termicap.Downsampling.Color_Index_256`` — 8-bit palette index (0–255).
+- ``Termicap.Downsampling.Color_Index_16`` — ANSI 4-bit palette index (0–15);
+  a constrained subtype of ``Color_Index_256`` (``subtype Color_Index_16 is
+  Color_Index_256 range 0 .. 15``). No separate ``With_Foreground`` /
+  ``With_Background`` overload exists for this subtype — callers pass
+  ``Color_Index_16`` values to the ``Color_Index_256`` overload directly.
+- ``Termicap.Downsampling.Downsampled_Color`` — the unified discriminated record
+  that ``Termicap.Downsampling.Downsample`` returns, which ``aclida_style`` uses
+  internally when projecting a stored color onto a target capability level.
+
+This invariant is verifiable at the API-surface level (Phase 4 will translate it
+into a compile-time or API-reflection test).
+<<<
+COMMENT: >>>
+This requirement is the normative expression of §5.6 of the canonical spec
+(2026-05-11 revision). It prevents ``aclida_style`` from becoming a second
+source of color-policy truth. All color-level decisions flow through
+``Termicap.Downsampling``.
+<<<
+
+[[/SECTION]]

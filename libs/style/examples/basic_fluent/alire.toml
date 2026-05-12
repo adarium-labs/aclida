@@ -1,0 +1,27 @@
+# basic_fluent - New_Style constructor + fluent attribute chaining
+#
+# Demonstrates:
+#   - New_Style as the chain starting point (FUNC-STYLE-011)
+#   - With_Foreground (RGB) and With_Background (Color_Index_16) (FUNC-STYLE-012, 013)
+#   - With_Bold, With_Italic, With_Underline shortcuts (FUNC-STYLE-015)
+#   - With_Attribute for arbitrary Attribute values (FUNC-STYLE-015)
+#   - Default_Style constant as an alternative start (FUNC-STYLE-011)
+#   - Render at True_Color capability level (FUNC-STYLE-020)
+#
+# Requirements: FUNC-STYLE-010, FUNC-STYLE-011, FUNC-STYLE-015, FUNC-STYLE-020
+#
+# Usage:
+#   alr build
+#   ./bin/basic_fluent
+
+name = "basic_fluent"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Fluent builder API - New_Style, With_Foreground, With_Bold, With_Italic"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_style = "*"
+
+[[pins]]
+aclida_style = { path = "../.." }

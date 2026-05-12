@@ -1,13 +1,20 @@
 -------------------------------------------------------------------------------
---  Aclida_Cli_Tests - Test Runner for Aclida CLI Library
+--  Aclida_Style_Tests - Test Runner for Aclida Style Library
 --
---  Copyright (c) 2025 Aclida Contributors
+--  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
 with AUnit.Run;
 with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
+
+with Aclida_Style_Color_Tests;
+with Aclida_Style_Builder_Tests;
+with Aclida_Style_Render_Tests;
+with Aclida_Style_Hyperlink_Tests;
+with Aclida_Style_Ansi_Tests;
+with Aclida_Style_Width_Tests;
 
 procedure Aclida_Style_Tests is
 
@@ -16,6 +23,12 @@ procedure Aclida_Style_Tests is
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
+      Result.Add_Test (Aclida_Style_Color_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Builder_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Render_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Hyperlink_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Ansi_Tests.Suite);
+      Result.Add_Test (Aclida_Style_Width_Tests.Suite);
       return Result;
    end All_Tests;
 
