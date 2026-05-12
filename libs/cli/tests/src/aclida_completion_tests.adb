@@ -1808,18 +1808,24 @@ package body Aclida_Completion_Tests is
          Success_Output : constant String := Read_File_As_String (Success_Path);
       begin
          Assert (Contains (Version_Output, "converter 1.0.0"), "Bare version subcommand must remain reachable");
-         Assert (Contains (Missing_Output, "output: expected exactly 1 value, got 0"),
-                 "Missing required positional arguments must fail before handler execution");
-         Assert (not Contains (Missing_Output, "=== Positional Arguments Demo ==="),
-                 "Handler output must not appear when required positional validation fails");
-         Assert (Contains (Success_Output, "Value:       input.txt"),
-                 "Named positional arguments must be available by name in handlers");
-         Assert (Contains (Success_Output, "Value:       output.json"),
-                 "Subsequent positional arguments must preserve declaration order");
-         Assert (Contains (Success_Output, "Value:       JSON"),
-                 "Typed positional references must be available in handlers");
-         Assert (Contains (Success_Output, "Value:       4"),
-                 "Typed positional integer values must bind through typed refs");
+         Assert
+           (Contains (Missing_Output, "output: expected exactly 1 value, got 0"),
+            "Missing required positional arguments must fail before handler execution");
+         Assert
+           (not Contains (Missing_Output, "=== Positional Arguments Demo ==="),
+            "Handler output must not appear when required positional validation fails");
+         Assert
+           (Contains (Success_Output, "Value:       input.txt"),
+            "Named positional arguments must be available by name in handlers");
+         Assert
+           (Contains (Success_Output, "Value:       output.json"),
+            "Subsequent positional arguments must preserve declaration order");
+         Assert
+           (Contains (Success_Output, "Value:       JSON"),
+            "Typed positional references must be available in handlers");
+         Assert
+           (Contains (Success_Output, "Value:       4"),
+            "Typed positional integer values must bind through typed refs");
       end;
    end Test_Positional_Args_Demo_Version_And_Validation;
 

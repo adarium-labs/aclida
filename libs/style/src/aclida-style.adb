@@ -212,8 +212,9 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Render
-     (Style_Value : Style_Type; Text : String_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type
+     (Style_Value  : Style_Type;
+      Text         : String_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
       Has_FG       : constant Boolean := Style_Value.Has_Foreground;

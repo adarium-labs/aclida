@@ -312,8 +312,9 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-027)
    --  @relation(FUNC-STYLE-028)
    function Render
-     (Style_Value : Style_Type; Text : String_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type;
+     (Style_Value  : Style_Type;
+      Text         : String_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Hyperlink — Total Form (FUNC-STYLE-031)
@@ -472,26 +473,26 @@ package Aclida.Style is
    --  Dark variants (indices 0..7):
    --  @relation(FUNC-STYLE-006)
 
-   Black : constant Termicap.Downsampling.Color_Index_16 := 0;
-   Red : constant Termicap.Downsampling.Color_Index_16 := 1;
-   Green : constant Termicap.Downsampling.Color_Index_16 := 2;
-   Yellow : constant Termicap.Downsampling.Color_Index_16 := 3;
-   Blue : constant Termicap.Downsampling.Color_Index_16 := 4;
+   Black   : constant Termicap.Downsampling.Color_Index_16 := 0;
+   Red     : constant Termicap.Downsampling.Color_Index_16 := 1;
+   Green   : constant Termicap.Downsampling.Color_Index_16 := 2;
+   Yellow  : constant Termicap.Downsampling.Color_Index_16 := 3;
+   Blue    : constant Termicap.Downsampling.Color_Index_16 := 4;
    Magenta : constant Termicap.Downsampling.Color_Index_16 := 5;
-   Cyan : constant Termicap.Downsampling.Color_Index_16 := 6;
-   White : constant Termicap.Downsampling.Color_Index_16 := 7;
+   Cyan    : constant Termicap.Downsampling.Color_Index_16 := 6;
+   White   : constant Termicap.Downsampling.Color_Index_16 := 7;
 
    --  Bright variants (indices 8..15):
    --  @relation(FUNC-STYLE-006)
 
-   Bright_Black : constant Termicap.Downsampling.Color_Index_16 := 8;
-   Bright_Red : constant Termicap.Downsampling.Color_Index_16 := 9;
-   Bright_Green : constant Termicap.Downsampling.Color_Index_16 := 10;
-   Bright_Yellow : constant Termicap.Downsampling.Color_Index_16 := 11;
-   Bright_Blue : constant Termicap.Downsampling.Color_Index_16 := 12;
+   Bright_Black   : constant Termicap.Downsampling.Color_Index_16 := 8;
+   Bright_Red     : constant Termicap.Downsampling.Color_Index_16 := 9;
+   Bright_Green   : constant Termicap.Downsampling.Color_Index_16 := 10;
+   Bright_Yellow  : constant Termicap.Downsampling.Color_Index_16 := 11;
+   Bright_Blue    : constant Termicap.Downsampling.Color_Index_16 := 12;
    Bright_Magenta : constant Termicap.Downsampling.Color_Index_16 := 13;
-   Bright_Cyan : constant Termicap.Downsampling.Color_Index_16 := 14;
-   Bright_White : constant Termicap.Downsampling.Color_Index_16 := 15;
+   Bright_Cyan    : constant Termicap.Downsampling.Color_Index_16 := 14;
+   Bright_White   : constant Termicap.Downsampling.Color_Index_16 := 15;
 
 private
 

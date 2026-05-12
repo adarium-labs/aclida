@@ -99,16 +99,14 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Set_Category_Priority;
 
-   function Get_Category_Priority
-     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Integer
+   function Get_Category_Priority (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Integer
    is
       Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
    begin
       if Index = 0 then
          return 0;
       end if;
-      return
-        Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index)).Priority;
+      return Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index)).Priority;
    end Get_Category_Priority;
 
    ---------------------------------------------------------------------------
@@ -1189,11 +1187,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Doc_Ptr : constant Help_Document_Ptr :=
         new Aclida.CLI.Help.Help_Document'
           (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd => Root_Cmd,
+             (Root_Cmd   => Root_Cmd,
               Command_Id => Root_Cmd.Root_Id,
-              Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-              Use_Path => False,
-              Width => Width));
+              Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+              Use_Path   => False,
+              Width      => Width));
    begin
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
@@ -1206,11 +1204,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Doc_Ptr : constant Help_Document_Ptr :=
         new Aclida.CLI.Help.Help_Document'
           (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd => Root_Cmd,
+             (Root_Cmd   => Root_Cmd,
               Command_Id => Command_Id,
-              Path => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-              Use_Path => False,
-              Width => Width));
+              Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+              Use_Path   => False,
+              Width      => Width));
    begin
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
@@ -1559,11 +1557,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   end;
                   return Exit_Success;
 
-               when Show_Help =>
+               when Show_Help    =>
                   Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                   return Exit_Success;
 
-               when Continue =>
+               when Continue     =>
                   null;  --  Proceed to full parsing
             end case;
          end;
@@ -1701,7 +1699,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  "Error: Unknown command '" & Unknown_Name & "'." & Format_Suggestions (Suggestions));
                            end;
 
-                        when Cmd.Resolution_No_Root =>
+                        when Cmd.Resolution_No_Root     =>
                            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command configured");
 
                         when Cmd.Resolution_Empty_Input =>
@@ -1709,7 +1707,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
-                        when Cmd.Resolution_Success =>
+                        when Cmd.Resolution_Success     =>
                            null;  --  Won't reach here
                      end case;
                      return Exit_Usage_Error;
@@ -1806,7 +1804,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
                                  Remaining_Tokens : constant Natural :=
                                    (if Next_Positional_Index > 0
-                                     and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
+                                      and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
                                     then Parse_Result.Tree.Argument_Count - Next_Positional_Index + 1
                                     else 0);
                                  Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
@@ -1814,7 +1812,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Minimum_Remaining_Positionals (Root_Cmd, Resolved_Cmd_Id, J + 1);
                                  Max_For_Arg      : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
                                  Assign_Count     : constant Natural :=
-                                   (if Remaining_Tokens = 0 then 0
+                                   (if Remaining_Tokens = 0
+                                    then 0
                                     elsif Remaining_Tokens >= Min_For_Arg + Min_For_Later
                                     then Natural'Min (Max_For_Arg, Remaining_Tokens - Min_For_Later)
                                     else Natural'Min (Max_For_Arg, Remaining_Tokens));
@@ -1853,8 +1852,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            end if;
                         end loop;
 
-                        if Next_Positional_Index > 0
-                          and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
+                        if Next_Positional_Index > 0 and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
                         then
                            for I in Next_Positional_Index .. Parse_Result.Tree.Argument_Count loop
                               Ctx.Add_Argument
@@ -2085,9 +2083,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Val.Add_Error
                                       (Validation_Errors,
                                        To_String_Type
-                                         (To_Latin_1 (Arg_Name)
-                                          & ": "
-                                          & To_Latin_1 (Arity_Result.Error_Message)));
+                                         (To_Latin_1 (Arg_Name) & ": " & To_Latin_1 (Arity_Result.Error_Message)));
                                  end if;
                               end;
                            end if;
@@ -2158,7 +2154,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                               return Exit_Success;
 
-                           when others =>
+                           when others               =>
                               Ada.Text_IO.Put_Line
                                 (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);

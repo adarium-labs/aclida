@@ -526,7 +526,7 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
          Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, "Usage:");
          Pos_Description : constant Natural :=
            Ada.Strings.Fixed.Index (Output, "A test application for help pipeline tests");
@@ -534,11 +534,11 @@ package body Aclida_Help_Pipeline_Tests is
       begin
          Assert (Output'Length > 0, "Generate_Help must return non-empty output after Set_Section_Order");
          Assert
-            (Pos_Usage > 0 and then Pos_Description > 0 and then Pos_Options > 0,
-             "Generate_Help must render the fixture's visible sections after Set_Section_Order");
+           (Pos_Usage > 0 and then Pos_Description > 0 and then Pos_Options > 0,
+            "Generate_Help must render the fixture's visible sections after Set_Section_Order");
          Assert
-            (Pos_Usage < Pos_Description and then Pos_Description < Pos_Options,
-             "Custom Set_Section_Order must keep the fixture's visible sections in the requested order");
+           (Pos_Usage < Pos_Description and then Pos_Description < Pos_Options,
+            "Custom Set_Section_Order must keep the fixture's visible sections in the requested order");
       end;
    end Test_Set_Section_Order_Honored;
 
@@ -729,25 +729,25 @@ package body Aclida_Help_Pipeline_Tests is
 
    function Make_Positional_Root return Root.Root_Command_Access is
       package Args renames Aclida.CLI.Arguments;
-      R : constant Root.Root_Command_Access :=
+      R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command
           (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
-      Input : constant Args.Argument_Access :=
+      Input   : constant Args.Argument_Access :=
         Args.New_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
-      Output : constant Args.Argument_Access :=
+      Output  : constant Args.Argument_Access :=
         Args.New_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
-      Format : constant Args.Argument_Access :=
+      Format  : constant Args.Argument_Access :=
         Args.New_Argument (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
       Workers : constant Args.Argument_Access :=
         Args.New_Argument
-          (Name => To_String_Type ("workers"),
+          (Name        => To_String_Type ("workers"),
            Description => To_String_Type ("Number of worker threads"),
-           Arity_In => Ari.Optional);
+           Arity_In    => Ari.Optional);
       Sources : constant Args.Argument_Access :=
         Args.New_Argument
-          (Name => To_String_Type ("sources"),
+          (Name        => To_String_Type ("sources"),
            Description => To_String_Type ("Source inputs"),
-           Arity_In => Ari.One_Plus);
+           Arity_In    => Ari.One_Plus);
       Verbose : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("verbose"), Description => To_String_Type ("Enable verbose mode"));
    begin
@@ -874,14 +874,16 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-VAL-007)
    procedure Test_Visible_Flag_Default_In_Output (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access := Root.New_Root_Command
-        (Name => To_String_Type ("flagdemo"), Description => To_String_Type ("Flag defaults fixture"));
-      Color_Flag : constant Aclida.CLI.Arguments.Flag_Access := Aclida.CLI.Arguments.New_Flag
-        (Long_Name          => To_String_Type ("color"),
-         Description        => To_String_Type ("Enable colors"),
-         Default_Value      => True,
-         No_Negation        => False,
-         Hide_Default_Value => False);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => To_String_Type ("flagdemo"), Description => To_String_Type ("Flag defaults fixture"));
+      Color_Flag : constant Aclida.CLI.Arguments.Flag_Access :=
+        Aclida.CLI.Arguments.New_Flag
+          (Long_Name          => To_String_Type ("color"),
+           Description        => To_String_Type ("Enable colors"),
+           Default_Value      => True,
+           No_Negation        => False,
+           Hide_Default_Value => False);
    begin
       Root.Add_Flag (R, Color_Flag);
       declare
@@ -906,15 +908,15 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-001)
    procedure Test_Positional_Arguments_Render_In_Arguments_Section (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R             : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output        : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Pos_Hdr       : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
-      Args_Block    : constant String := Output (Pos_Hdr .. Output'Last);
-      Pos_In        : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<input>");
-      Pos_Out       : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<output>");
-      Pos_Fmt       : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<format>");
-      Pos_Wrk       : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "[workers]");
-      Pos_Src       : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<sources>...");
+      R          : constant Root.Root_Command_Access := Make_Positional_Root;
+      Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Pos_Hdr    : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
+      Args_Block : constant String := Output (Pos_Hdr .. Output'Last);
+      Pos_In     : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<input>");
+      Pos_Out    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<output>");
+      Pos_Fmt    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<format>");
+      Pos_Wrk    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "[workers]");
+      Pos_Src    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<sources>...");
    begin
       Assert (Pos_Hdr > 0, "Positional arguments must render in an Arguments section");
       Assert (Pos_In > 0, "Input argument must render inside the Arguments section");
@@ -975,13 +977,13 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-008) @relation(FUNC-SHELL-002-E)
    procedure Test_All_Five_Annotations_In_Canonical_Order (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R           : constant Root.Root_Command_Access := Make_Annotated_Root;
-      Output      : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Expected_A  : constant String :=
+      R          : constant Root.Root_Command_Access := Make_Annotated_Root;
+      Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      Expected_A : constant String :=
         "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
-      Expected_B  : constant String :=
+      Expected_B : constant String :=
         "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
-      Pos_Depr    : constant Natural := Ada.Strings.Fixed.Index (Output, "(DEPRECATED: use --verbose)");
+      Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, "(DEPRECATED: use --verbose)");
    begin
       Assert
         (Contains (Output, Expected_A) or else Contains (Output, Expected_B),
@@ -1063,20 +1065,20 @@ package body Aclida_Help_Pipeline_Tests is
         (Field => Root.Field_Default, Placement => Root.Placement_New_Line, Separator => To_String_Type ("  "));
       Root.Set_Options_Format_Config (R, Config);
       declare
-         Output       : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-         Pos_Option   : constant Natural := Ada.Strings.Fixed.Index (Output, "--port");
-         Pos_Desc     : constant Natural := Ada.Strings.Fixed.Index (Output, "TCP port to listen on");
-         Pos_Default  : constant Natural := Ada.Strings.Fixed.Index (Output, "[default: 8080]");
+         Output      : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Pos_Option  : constant Natural := Ada.Strings.Fixed.Index (Output, "--port");
+         Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Output, "TCP port to listen on");
+         Pos_Default : constant Natural := Ada.Strings.Fixed.Index (Output, "[default: 8080]");
       begin
          Assert (Output'Length > 0, "Generate_Help with Placement_New_Line config must produce non-empty output");
          Assert (Pos_Option > 0, "Configured output must keep the option identifier line");
          Assert
-            (Pos_Desc > Pos_Option
-             and then Ada.Strings.Fixed.Index (Output (Pos_Option .. Pos_Desc), String'(1 => ASCII.LF)) > 0,
+           (Pos_Desc > Pos_Option
+            and then Ada.Strings.Fixed.Index (Output (Pos_Option .. Pos_Desc), String'(1 => ASCII.LF)) > 0,
             "Description must move to its own indented line");
          Assert
-            (Pos_Default > Pos_Desc
-             and then Ada.Strings.Fixed.Index (Output (Pos_Desc .. Pos_Default), String'(1 => ASCII.LF)) > 0,
+           (Pos_Default > Pos_Desc
+            and then Ada.Strings.Fixed.Index (Output (Pos_Desc .. Pos_Default), String'(1 => ASCII.LF)) > 0,
             "Annotations configured as new lines must render on new lines");
       end;
    end Test_Field_Description_Placement_New_Line_In_Output;
@@ -1097,8 +1099,8 @@ package body Aclida_Help_Pipeline_Tests is
          --  invalid per §4.7.4 rule 5
          Separator => To_String_Type (" "));
       Assert
-         (not Root.Is_Valid_Options_Format_Config (Config),
-          "Config with Field_Description on Placement_Left must not be valid");
+        (not Root.Is_Valid_Options_Format_Config (Config),
+         "Config with Field_Description on Placement_Left must not be valid");
    end Test_Annotation_Field_Placement_Left_Is_Invalid;
 
    --  @relation(FUNC-HELP-004)
@@ -1341,8 +1343,7 @@ package body Aclida_Help_Pipeline_Tests is
             Test_Field_Description_Placement_New_Line_In_Output'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Annotation_Field_Placement_Left_Is_Invalid",
-            Test_Annotation_Field_Placement_Left_Is_Invalid'Access));
+           ("Test_Annotation_Field_Placement_Left_Is_Invalid", Test_Annotation_Field_Placement_Left_Is_Invalid'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Set_Options_Format_Config_Invalid_Config_Raises",

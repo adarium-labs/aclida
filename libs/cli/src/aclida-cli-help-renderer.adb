@@ -49,11 +49,7 @@ is
       end if;
    end Spaces;
 
-   procedure Append_With_Separator
-     (Target    : in out String_Type;
-      Separator : String_Type;
-      Text      : String_Type)
-   is
+   procedure Append_With_Separator (Target : in out String_Type; Separator : String_Type; Text : String_Type) is
    begin
       if Length (Text) = 0 then
          return;
@@ -113,9 +109,7 @@ is
    begin
       for I in 1 .. Ann_Count loop
          Append_With_Separator
-           (Result,
-            To_String_Type ("  "),
-            Annotation_Text (Annotation_Vectors.Element (Annotations, I)));
+           (Result, To_String_Type ("  "), Annotation_Text (Annotation_Vectors.Element (Annotations, I)));
       end loop;
 
       return Result;
@@ -182,9 +176,9 @@ is
 
       if Rest_First <= S'Last and then S (Rest_First) = '-' then
          declare
-            Rest          : constant String := S (Rest_First .. S'Last);
-            Space_Pos     : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
-            Long_Last     : Natural := Rest'Last;
+            Rest           : constant String := S (Rest_First .. S'Last);
+            Space_Pos      : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
+            Long_Last      : Natural := Rest'Last;
             Placeholder_At : Natural := 0;
          begin
             if Space_Pos > 0 then
@@ -213,22 +207,22 @@ is
             Ann : constant Annotation := Annotation_Vectors.Element (Def_Entry.Annotations, I);
          begin
             case Field is
-               when Root_RC.Field_Arity =>
+               when Root_RC.Field_Arity      =>
                   if Ann.Kind = Annot_Arity then
                      return Annotation_Text (Ann);
                   end if;
 
-               when Root_RC.Field_Default =>
+               when Root_RC.Field_Default    =>
                   if Ann.Kind = Annot_Default_Value then
                      return Annotation_Text (Ann);
                   end if;
 
-               when Root_RC.Field_Allowed =>
+               when Root_RC.Field_Allowed    =>
                   if Ann.Kind = Annot_Allowed_Values then
                      return Annotation_Text (Ann);
                   end if;
 
-               when Root_RC.Field_Env =>
+               when Root_RC.Field_Env        =>
                   if Ann.Kind = Annot_Env then
                      return Annotation_Text (Ann);
                   end if;
@@ -238,7 +232,7 @@ is
                      return Annotation_Text (Ann);
                   end if;
 
-               when others =>
+               when others                   =>
                   null;
             end case;
          end;
@@ -256,9 +250,7 @@ is
       New_Line_Texts : New_Line_Text_Array := [others => Empty_String];
    end record;
 
-   function Format_Entry
-     (Def_Entry : Definition_Entry;
-      Config : Root_RC.Options_Format_Config) return Formatted_Entry
+   function Format_Entry (Def_Entry : Definition_Entry; Config : Root_RC.Options_Format_Config) return Formatted_Entry
    is
       Left_Parts : constant Parsed_Left_Column := Parse_Left_Column (Def_Entry.Left_Column);
       Result     : Formatted_Entry;
@@ -269,32 +261,32 @@ is
             Text : String_Type := Empty_String;
          begin
             case Spec.Field is
-               when Root_RC.Field_Short_Flag =>
+               when Root_RC.Field_Short_Flag        =>
                   Text := Left_Parts.Short_Flag;
 
-               when Root_RC.Field_Long_Flag =>
+               when Root_RC.Field_Long_Flag         =>
                   Text := Left_Parts.Long_Flag;
 
                when Root_RC.Field_Value_Placeholder =>
                   Text := Left_Parts.Value_Placeholder;
 
-               when Root_RC.Field_Description =>
+               when Root_RC.Field_Description       =>
                   Text := Def_Entry.Right_Column;
 
-               when Root_RC.Field_Arity |
-                    Root_RC.Field_Default |
-                    Root_RC.Field_Allowed |
-                    Root_RC.Field_Env |
-                    Root_RC.Field_Deprecated =>
+               when Root_RC.Field_Arity
+                  | Root_RC.Field_Default
+                  | Root_RC.Field_Allowed
+                  | Root_RC.Field_Env
+                  | Root_RC.Field_Deprecated        =>
                   Text := Annotation_For_Field (Def_Entry, Spec.Field);
             end case;
 
             if Length (Text) > 0 then
                case Spec.Placement is
-                  when Root_RC.Placement_Left =>
+                  when Root_RC.Placement_Left     =>
                      Append_With_Separator (Result.Left_Text, Spec.Separator, Text);
 
-                  when Root_RC.Placement_Right =>
+                  when Root_RC.Placement_Right    =>
                      Append_With_Separator (Result.Right_Text, Spec.Separator, Text);
 
                   when Root_RC.Placement_New_Line =>
@@ -313,9 +305,7 @@ is
    end Format_Entry;
 
    function Measure_Configured_Left_Width
-     (Entries : Definition_List;
-      Config  : Root_RC.Options_Format_Config;
-      Width   : Positive) return Natural
+     (Entries : Definition_List; Config : Root_RC.Options_Format_Config; Width : Positive) return Natural
    is
       Max_Left : Natural := 0;
       Cap      : constant Natural := Width * 40 / 100;
@@ -367,10 +357,8 @@ is
    end Append_Wrapped_Line;
 
    function Render_Configured_Entries
-     (Entries : Definition_List;
-      Config  : Root_RC.Options_Format_Config;
-      Width   : Positive;
-      Indent  : Natural := 2) return String_Type
+     (Entries : Definition_List; Config : Root_RC.Options_Format_Config; Width : Positive; Indent : Natural := 2)
+      return String_Type
    is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
@@ -412,9 +400,7 @@ is
    end Render_Configured_Entries;
 
    function Render_Canonical_Entries
-     (Entries : Definition_List;
-      Width   : Positive;
-      Indent  : Natural := 2) return String_Type
+     (Entries : Definition_List; Width : Positive; Indent : Natural := 2) return String_Type
    is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
@@ -442,18 +428,16 @@ is
 
                if Left_S'Length <= Left_Width then
                   declare
-                     Prefix : constant String :=
-                        Spaces (Indent) & Left_S & Spaces (Left_Width - Left_S'Length + Gap);
-                     Desc_S : constant String :=
-                        To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
+                     Prefix : constant String := Spaces (Indent) & Left_S & Spaces (Left_Width - Left_S'Length + Gap);
+                     Desc_S : constant String := To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
                   begin
                      App (Result, Prefix);
                      App (Result, Desc_S);
 
-                      if Length (Joined_Annotations) > 0 then
-                         if Length (Right_Text) = 0 then
+                     if Length (Joined_Annotations) > 0 then
+                        if Length (Right_Text) = 0 then
                            App (Result, To_Latin_1 (Joined_Annotations));
-                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
+                        elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
                            App (Result, "  ");
                            App (Result, To_Latin_1 (Joined_Annotations));
                         else
@@ -499,11 +483,11 @@ is
    begin
       for I in 1 .. E_Count loop
          declare
-            Src                       : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Dst                       : Definition_Entry := Src;
-            Empty_Annotations         : Annotation_List (Max_Annotations_Per_Entry);
-            Deprecated_Text           : constant String_Type := Deprecated_Annotation_Text (Src.Annotations);
-            Joined_Other_Annotations  : constant String_Type := Join_Non_Deprecated_Annotations (Src.Annotations);
+            Src                      : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
+            Dst                      : Definition_Entry := Src;
+            Empty_Annotations        : Annotation_List (Max_Annotations_Per_Entry);
+            Deprecated_Text          : constant String_Type := Deprecated_Annotation_Text (Src.Annotations);
+            Joined_Other_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Src.Annotations);
          begin
             if Length (Deprecated_Text) > 0 then
                if Length (Dst.Right_Column) = 0 then
@@ -537,8 +521,7 @@ is
      (Acc   : in out UB.Unbounded_String;
       Sec   : Help_Section;
       Width : Positive;
-      Root  : Aclida.CLI.Commands.Root_Command.Root_Command_Access := null)
-   is
+      Root  : Aclida.CLI.Commands.Root_Command.Root_Command_Access := null) is
    begin
       if not Sec.Visible then
          return;
@@ -601,7 +584,8 @@ is
                         if Sec.Kind = Section_Options or else Sec.Kind = Section_Inherited_Options then
                            declare
                               Config         : constant Root_RC.Options_Format_Config :=
-                                (if Root_RC.Root_Command_Access (Root) = null then Root_RC.Default_Options_Format_Config
+                                (if Root_RC.Root_Command_Access (Root) = null
+                                 then Root_RC.Default_Options_Format_Config
                                  else Root_RC.Get_Options_Format_Config (Root));
                               Default_Config : constant Root_RC.Options_Format_Config :=
                                 Root_RC.Default_Options_Format_Config;

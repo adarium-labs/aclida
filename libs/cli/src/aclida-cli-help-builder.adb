@@ -69,7 +69,8 @@ is
       Title       : String_Type;
       Description : String_Type;
       Priority    : Integer;
-      Def_Entry   : Definition_Entry) is
+      Def_Entry   : Definition_Entry)
+   is
       Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
       if Group_Index = 0 then
@@ -93,8 +94,8 @@ is
    end Append_Group_Entry;
 
    function Sort_Groups (Groups : Group_List) return Group_List is
-      Sorted       : Group_List (Max_Groups_Per_Section);
-      Count        : constant Natural := Natural (Group_Vectors.Length (Groups));
+      Sorted        : Group_List (Max_Groups_Per_Section);
+      Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
       Uncategorized : Natural := 0;
    begin
       for I in 1 .. Count loop
@@ -310,15 +311,13 @@ is
                declare
                   Category    : constant String_Type := Args.Get_Category (A);
                   Description : constant String_Type :=
-                    (if Length (Category) > 0 then
-                        Root.Get_Option_Category_Description (Root_Cmd, Category)
-                     else
-                        Empty_String);
+                    (if Length (Category) > 0
+                     then Root.Get_Option_Category_Description (Root_Cmd, Category)
+                     else Empty_String);
                   Priority    : constant Integer :=
-                    (if Length (Category) > 0 then
-                        Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
-                     else
-                        0);
+                    (if Length (Category) > 0
+                     then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
+                     else 0);
                   E           : Definition_Entry;
                begin
                   E.Left_Column := Build_Left_Column (A);
@@ -556,12 +555,12 @@ is
                end if;
 
                return
-                  (Kind        => Section_Usage,
-                   Title       => Empty_String,
-                   Description => Empty_String,
-                   Visible     => True,
-                   Content     =>
-                     (Kind => Content_Free_Text, Text => To_String_Type (Buf (1 .. P)), Wrap_On_Render => False));
+                 (Kind        => Section_Usage,
+                  Title       => Empty_String,
+                  Description => Empty_String,
+                  Visible     => True,
+                  Content     =>
+                    (Kind => Content_Free_Text, Text => To_String_Type (Buf (1 .. P)), Wrap_On_Render => False));
             end;
 
          when Section_Description           =>
@@ -626,15 +625,13 @@ is
                         declare
                            Category    : constant String_Type := To_String_Type (Cmd.Get_Category (Sc));
                            Description : constant String_Type :=
-                             (if Length (Category) > 0 then
-                                 Root.Get_Command_Category_Description (Root_Cmd, Category)
-                              else
-                                 Empty_String);
+                             (if Length (Category) > 0
+                              then Root.Get_Command_Category_Description (Root_Cmd, Category)
+                              else Empty_String);
                            Priority    : constant Integer :=
-                             (if Length (Category) > 0 then
-                                 Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
-                              else
-                                 0);
+                             (if Length (Category) > 0
+                              then Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
+                              else 0);
                            E           : Definition_Entry;
                         begin
                            E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));

@@ -108,29 +108,36 @@ begin
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"), True_Color_Caps)));
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."), True_Color_Caps)));
    Ada.Text_IO.Put_Line
-     ("Merging " & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), True_Color_Caps)) 
-     & " and " & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), True_Color_Caps)) 
-     & " = " & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), True_Color_Caps)));
+     ("Merging "
+      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), True_Color_Caps))
+      & " and "
+      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), True_Color_Caps))
+      & " = "
+      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), True_Color_Caps)));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== No-color output (plain text fallback) ===");
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"), No_Color_Caps)));
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."), No_Color_Caps)));
    Ada.Text_IO.Put_Line
-     ("Merging " & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), No_Color_Caps)) 
-     & " and " & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), No_Color_Caps)) 
-     & " = " & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), No_Color_Caps)));
-
-
+     ("Merging "
+      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"), No_Color_Caps))
+      & " and "
+      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"), No_Color_Caps))
+      & " = "
+      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"), No_Color_Caps)));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== Default (this terminal capability) output ===");
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Header_Style, To_String_Type ("Section Header"))));
    Ada.Text_IO.Put_Line (To_Latin_1 (Render (Body_Style, To_String_Type ("Body paragraph text."))));
    Ada.Text_IO.Put_Line
-     ("Merging " & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold"))) 
-     & " and " & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green"))) 
-     & " = " & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"))));
+     ("Merging "
+      & To_Latin_1 (Parent_Style.Render (To_String_Type ("bold")))
+      & " and "
+      & To_Latin_1 (Child_Style.Render (To_String_Type ("Italic+Green")))
+      & " = "
+      & To_Latin_1 (Render (Merged_Style, To_String_Type ("Bold+Italic+Green"))));
 
    Ada.Text_IO.New_Line;
    Ada.Text_IO.Put_Line ("=== With_Attribute generic form ===");

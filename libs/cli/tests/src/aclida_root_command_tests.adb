@@ -405,7 +405,10 @@ package body Aclida_Root_Command_Tests is
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          declare
-            Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Cmd.Command_Id (Sub_Id), Width => Root.Default_Terminal_Width));
+            Help_Text : constant String :=
+              To_Latin_1
+                (Root.Generate_Help
+                   (Root_Cmd => R, Command_Id => Cmd.Command_Id (Sub_Id), Width => Root.Default_Terminal_Width));
          begin
             Assert (Contains (Help_Text, "serve"), "Subcommand help should include 'serve'");
             Assert (Contains (Help_Text, "--help"), "Subcommand help should include --help");
@@ -646,7 +649,10 @@ package body Aclida_Root_Command_Tests is
 
       --  Generate help with full path
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Add_Id, Path => Path, Width => Root.Default_Terminal_Width));
+         Help_Text : constant String :=
+           To_Latin_1
+             (Root.Generate_Help
+                (Root_Cmd => R, Command_Id => Add_Id, Path => Path, Width => Root.Default_Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Usage: mygit remote add"), "Help should show full path in usage line");
          Assert (Contains (Help_Text, "Add remote"), "Help should include command description");
@@ -676,7 +682,9 @@ package body Aclida_Root_Command_Tests is
 
       --  Help for 'remote' should show its nested commands
       declare
-         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (Root_Cmd => R, Command_Id => Remote_Id, Width => Root.Default_Terminal_Width));
+         Help_Text : constant String :=
+           To_Latin_1
+             (Root.Generate_Help (Root_Cmd => R, Command_Id => Remote_Id, Width => Root.Default_Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Commands:"), "Remote help should list nested commands");
          Assert (Contains (Help_Text, "add"), "Remote help should include 'add'");
@@ -952,13 +960,11 @@ package body Aclida_Root_Command_Tests is
 
    procedure Test_Command_Category_Display_Priority_Order (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
-      R                     : constant Root.Root_Command_Access :=
+      R                  : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
-      Alpha_Cmd             : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("alpha"), To_String_Type ("Alpha command"));
-      Zebra_Cmd             : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("zebra"), To_String_Type ("Zebra command"));
-      Alpha_Id, Zebra_Id    : Cmd.Command_Id;
+      Alpha_Cmd          : Cmd.Command := Cmd.Make_Command (To_String_Type ("alpha"), To_String_Type ("Alpha command"));
+      Zebra_Cmd          : Cmd.Command := Cmd.Make_Command (To_String_Type ("zebra"), To_String_Type ("Zebra command"));
+      Alpha_Id, Zebra_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Alpha_Cmd, Alpha_Id);
       Root.Add_Subcommand (R, Zebra_Cmd, Zebra_Id);
@@ -1175,10 +1181,8 @@ package body Aclida_Root_Command_Tests is
    begin
       R := Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test application"));
 
-      Alpha_Flag :=
-        Args.New_Flag (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha flag"));
-      Zebra_Flag :=
-        Args.New_Flag (Long_Name => To_String_Type ("zebra"), Description => To_String_Type ("Zebra flag"));
+      Alpha_Flag := Args.New_Flag (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha flag"));
+      Zebra_Flag := Args.New_Flag (Long_Name => To_String_Type ("zebra"), Description => To_String_Type ("Zebra flag"));
 
       Args.Set_Category (Alpha_Flag.all, To_String_Type ("Alpha Options:"));
       Args.Set_Category (Zebra_Flag.all, To_String_Type ("Zebra Options:"));
