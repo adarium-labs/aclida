@@ -1,0 +1,17 @@
+name = "aclida_reflow_tests"
+description = ""
+version = "0.1.0-dev"
+
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+[[depends-on]]
+aunit = "^26.0.0"
+aclida_reflow = "*"
+
+[[pins]]
+aclida_reflow = { path = ".." }

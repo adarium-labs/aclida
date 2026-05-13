@@ -1,0 +1,16 @@
+name = "aclida_reflow_examples"
+description = "Usage examples for the aclida_reflow crate"
+version = "0.1.0-dev"
+
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+[[depends-on]]
+aclida_reflow = "*"
+
+[[pins]]
+aclida_reflow = { path = ".." }

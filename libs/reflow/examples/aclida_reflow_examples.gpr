@@ -1,0 +1,4 @@
+aggregate project Aclida_Reflow_Examples is
+   for Project_Files use
+     ();
+end Aclida_Reflow_Examples;

@@ -1,0 +1,26 @@
+name = "aclida_reflow"
+version = "0.1.0-dev"
+description = ""
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/adarium/aclida"
+tags = ["cli", "command-line", "spark", "framework"]
+
+[[depends-on]]
+anystrings = "~0.1.0"
+functional = "^4.0.0"
+gnatprove = "^15.1.0"
+sparklib = "^15.1.0"
+distance = "~0.1.0"
+vaton = "~0.1.0"
+termicap = "^1.0.0"
+umwi = "~0.1.0"
+aclida_style = "*"
+
+[[pins]]
+
+functional = { url = "https://github.com/abitofhelp/functional.git", commit = "9795914f8c0c3ad82921ddf2f589b8d5413a2014" }
+termicap = { url = "https://github.com/adarium-labs/termicap", commit = "bb43f2cf563ac29f45c91124eee859b76776764f" }
+anystrings = { path = "../../../anystring" }
+aclida_style = { path = "../style" }
