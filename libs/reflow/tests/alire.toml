@@ -15,3 +15,7 @@ aclida_reflow = "*"
 
 [[pins]]
 aclida_reflow = { path = ".." }
+
+[environment.'case(os)'.'...']
+# Use different string representation than example to ensure wide "tests"
+STRING_TYPE.append="wide_wide_string"
