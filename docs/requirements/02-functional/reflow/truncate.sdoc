@@ -1,0 +1,156 @@
+[DOCUMENT]
+TITLE: Reflow — Truncate Function
+UID: REQ-FUNC-REFLOW-TRUNCATE
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Truncate Function
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-030
+STATUS: Approved
+PRIORITY: Must
+TITLE: Truncate Function Signature
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL provide the following function:
+
+``function Truncate (Text : String_Types.String_Type; Width : Positive; Ellipsis : String_Types.String_Type := To_String_Type ("…")) return String_Types.String_Type``
+
+``Truncate`` MUST return the input ``Text`` unchanged if its visible width
+(measured via ``Umwi.Count(...).Width`` with a default ``Umwi.Configuration``)
+is already less than or equal to ``Width``. All parameters MUST use
+``String_Types.String_Type`` where applicable.
+<<<
+COMMENT: >>>
+The default ellipsis is the Unicode HORIZONTAL ELLIPSIS character (U+2026),
+which occupies one terminal column. Callers that require ASCII-compatible
+output SHOULD pass ``To_String_Type ("...")`` (three ASCII periods, three
+columns) as the explicit ``Ellipsis`` argument. The visible-width measurement
+of the ellipsis itself is included in the budget (FUNC-REFLOW-031).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-031
+STATUS: Approved
+PRIORITY: Must
+TITLE: Truncate Width-Aware Truncation with Ellipsis
+STATEMENT: >>>
+When the visible width of ``Text`` exceeds ``Width``, ``Truncate`` MUST:
+
+1. Compute ``Budget := Width - Visible_Width (Ellipsis)`` where
+   ``Visible_Width`` uses ``Umwi.Count(...).Width`` with default configuration.
+   If ``Budget <= 0`` (i.e., the ellipsis alone exceeds the width budget),
+   ``Truncate`` MUST return only ``Ellipsis``.
+2. Walk the grapheme-cluster sequence of ``Text`` from left to right,
+   accumulating visible width. Stop at the last grapheme cluster whose
+   cumulative visible width is less than or equal to ``Budget``.
+3. Return the concatenation of the retained prefix and ``Ellipsis``.
+
+The retained prefix MUST end on a grapheme-cluster boundary. The
+implementation MUST NOT split a multi-byte UTF-8 codepoint or a grapheme
+cluster.
+<<<
+COMMENT: >>>
+Grapheme-cluster boundary enforcement is required for the same reasons as in
+FUNC-REFLOW-015: naïve byte or codepoint truncation corrupts multi-byte
+sequences. The Umwi library provides the cluster-width iteration needed here.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-032
+STATUS: Approved
+PRIORITY: Must
+TITLE: Truncate No-Ellipsis When Text Already Fits
+STATEMENT: >>>
+When the visible width of ``Text`` is less than or equal to ``Width``,
+``Truncate`` MUST return ``Text`` byte-for-byte unchanged. It MUST NOT append
+an ellipsis, pad with spaces, or modify the string in any way.
+<<<
+COMMENT: >>>
+This is a no-op guarantee. Callers can safely apply ``Truncate`` to any string
+without checking its width first, which simplifies formatting pipelines.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-033
+STATUS: Approved
+PRIORITY: Must
+TITLE: Truncate ANSI Preservation Across Truncation Boundary
+STATEMENT: >>>
+When ``Text`` contains ANSI escape sequences and truncation occurs,
+``Truncate`` MUST preserve ANSI escape sequences that appear entirely within
+the retained prefix. Any ANSI reset (``ESC [ 0 m``) that would close a style
+opened within the retained prefix MUST be appended at the end of the
+truncated output (after the ellipsis) to prevent style bleed.
+
+``Truncate`` MUST NOT break inside an ANSI escape sequence. ANSI escape
+sequences within the retained prefix that have not been closed by a reset MUST
+be closed with ``ESC [ 0 m`` appended after the ellipsis.
+
+If truncation does not occur, ANSI sequences in ``Text`` MUST pass through
+unchanged (FUNC-REFLOW-032).
+<<<
+COMMENT: >>>
+The style-bleed prevention rule mirrors the line-end reset policy in
+FUNC-REFLOW-043. Without it, a truncated styled string would leave the
+terminal in an active style state, corrupting subsequent output. The ellipsis
+itself is appended *before* the closing reset so that it appears in the styled
+colour (which is typically the desired visual effect).
+
+Open question for the user: should the ellipsis be appended in the active
+style or in the default style? Current requirement appends the ellipsis before
+the reset (so it inherits the active style). If the default style is preferred
+for the ellipsis, the reset should be emitted before the ellipsis.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-034
+STATUS: Approved
+PRIORITY: Must
+TITLE: Truncate Visible Width Uses Umwi
+STATEMENT: >>>
+All visible-width measurements within ``Truncate`` — for the input ``Text``,
+for the ``Ellipsis``, and for individual grapheme clusters during prefix
+walking — MUST use ``Umwi.Count(...).Width`` with an ``Umwi.Configuration``
+constructed from ``Umwi.Default``. ANSI escape sequences within ``Text`` MUST
+contribute zero to visible width measurements during the cluster walk.
+<<<
+COMMENT: >>>
+``Truncate`` does not accept a ``Wrap_Options`` argument (and therefore has no
+``Ambiguous_Wide`` flag). Using ``Umwi.Default`` is therefore the correct
+baseline. If per-call ``Ambiguous_Wide`` control is needed in the future, a
+``Configuration`` overload can be added without breaking the primary signature.
+
+This is also the reason ``Truncate``'s ANSI handling is simpler than
+``Wrap``'s: there is no active-style stack to maintain across lines, only the
+end-of-output reset rule.
+<<<
+
+[[/SECTION]]

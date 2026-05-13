@@ -1,0 +1,193 @@
+[DOCUMENT]
+TITLE: Reflow — Wrap_Options Record and Long_Word_Mode Enumeration
+UID: REQ-FUNC-REFLOW-OPTIONS
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Long_Word_Mode Enumeration
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Long_Word_Mode Enumeration
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL declare a ``Long_Word_Mode`` enumeration type
+with exactly two literals:
+
+- ``Overflow`` — a word that is wider than the available line width MUST be
+  placed on its own line and emitted whole, even if this causes the line to
+  exceed ``Width``.
+- ``Break_Anywhere`` — a word wider than the available width MUST be broken at
+  the nearest grapheme-cluster boundary at or before ``Width``. The
+  implementation MUST NOT break a multi-byte UTF-8 codepoint in the middle, and
+  MUST NOT break a grapheme cluster in the middle; it MUST use Umwi grapheme
+  cluster boundaries for this determination.
+
+``Long_Word_Mode`` MUST be declared before ``Wrap_Options`` so that the record
+component ``Long_Word_Policy`` can reference it.
+<<<
+COMMENT: >>>
+The canonical spec text in §6.2 (aclida_terminal_libs_spec.md) declares
+``Long_Word_Mode`` *after* ``Wrap_Options`` in the listing. This is a trivial
+ordering artefact in the specification prose. In the actual Ada package
+specification the type must appear first so that the ``Wrap_Options`` record
+component ``Long_Word_Policy : Long_Word_Mode`` is visible. This is not a
+semantic discrepancy — both declarations are present; only the textual order
+must be adjusted. No new types are invented.
+
+Phase 2 sync (tech-spec §15.2): ``Break_Anywhere`` semantics in v1 — the
+wrapping implementation MAY fall back to ``Overflow`` behaviour when the
+underlying ``umwi`` library does not expose a public grapheme-cluster iterator
+suitable for incremental width measurement. In this case, ``Break_Anywhere``
+is honoured as ``Overflow`` and the public enum literal is reserved for v2,
+which will deliver true cluster-boundary breaking once the umwi primitive is
+available (or once aclida_reflow adopts the O(N²) incremental ``Umwi.Count``
+approach already used in ``Truncate``). Both compliance modes (fallback in v1,
+true break in v2) MUST accept the literal in client code without compilation
+or runtime error.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Wrap_Options Record
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Wrap_Options Record Declaration
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL declare a ``Wrap_Options`` record type with
+the following components and default values:
+
+- ``Width : Positive := 80`` — the maximum visible column width of any output
+  line (measured in terminal columns, not bytes).
+- ``Initial_Indent : String_Types.String_Type := Empty_String`` — text prepended
+  to the first output line.
+- ``Subsequent_Indent : String_Types.String_Type := Empty_String`` — text
+  prepended to every output line after the first.
+- ``Tab_Width : Positive := 8`` — the column multiple to which a horizontal tab
+  character (U+0009) is expanded at tokenisation time.
+- ``Break_On_Hyphens : Boolean := True`` — when ``True``, the wrapping algorithm
+  SHOULD treat a hyphen character (U+002D) within a word as a secondary break
+  opportunity if the tail of the word does not fit on the current line.
+- ``Preserve_Ansi : Boolean := True`` — when ``True``, the algorithm MUST apply
+  the active-style-stack reset-and-re-emit policy across line boundaries (see
+  FUNC-REFLOW-040 through FUNC-REFLOW-044).
+- ``Ambiguous_Wide : Boolean := False`` — when ``True``, characters with Unicode
+  East_Asian_Width property ``Ambiguous`` MUST be counted as two columns; when
+  ``False`` they MUST be counted as one column. This value is threaded through
+  to the ``Umwi.Configuration`` used for all visible-width measurements.
+- ``Long_Word_Policy : Long_Word_Mode := Overflow`` — determines behaviour when
+  a single word is wider than ``Width - Visible_Width(Subsequent_Indent)``.
+
+Every string-typed component (``Initial_Indent``, ``Subsequent_Indent``) MUST
+use ``String_Types.String_Type`` from the ``anystrings`` library.
+<<<
+COMMENT: >>>
+All string parameters use ``String_Types.String_Type`` per ADR-0006 and the
+cross-cutting String abstraction mandate. ``Empty_String`` is the zero-width
+constant defined in ``String_Types``. The ``Ambiguous_Wide`` flag is the bridge
+between caller intent and the ``Umwi.Configuration`` record; see
+FUNC-REFLOW-051 for the canonical translation
+``Context := (if Ambiguous_Wide then Wide else Narrow)``. It MUST NOT be
+silently ignored.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: String_Type Mandate for All Public API Strings
+STATEMENT: >>>
+Every public function in the ``aclida_reflow`` package whose parameter or return
+value carries text content MUST use ``String_Types.String_Type`` (from the
+``anystrings`` crate) for that parameter or return value. The package MUST NOT
+expose any raw ``String``, ``Wide_String``, or ``Wide_Wide_String`` in its
+public interface.
+<<<
+COMMENT: >>>
+This is the cross-cutting string-abstraction mandate (ADR-0006). It applies to
+``Wrap``, ``Fill``, ``Indent``, ``Dedent``, and ``Truncate`` function signatures
+and to the ``Initial_Indent``, ``Subsequent_Indent``, and ``Ellipsis``
+parameters. Implementations that require byte-level access internally MUST
+convert via the ``anystrings`` conversion primitives.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: Wrap_Options Default Values Guarantee
+STATEMENT: >>>
+A default-initialised ``Wrap_Options`` value — i.e.
+``(others => <>)`` or any value where all components take their default
+expressions — MUST produce behaviour equivalent to Python's
+``textwrap.fill(text, width=80)`` for ASCII-only input: 80-column width, no
+indentation, tab width 8, break on hyphens, ANSI preserved, ambiguous
+characters counted as single-width, overflow policy for long words.
+<<<
+COMMENT: >>>
+This equivalence is used as the baseline for the golden-test cross-validation
+suite (FUNC-REFLOW-062 and §6.7). It applies only to ASCII-only input where
+Python and Ada tokenisation are identical; Unicode-specific behaviour is
+governed by the individual requirements.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-009
+STATUS: Approved
+PRIORITY: Should
+TITLE: Break_On_Hyphens Behaviour
+STATEMENT: >>>
+When ``Wrap_Options.Break_On_Hyphens`` is ``True``, the wrapping algorithm
+SHOULD recognise a hyphen character (U+002D) that appears within — but not at
+the start or end of — a word token as a secondary line-break opportunity. If the
+portion of the word after the hyphen does not fit on the current line, the
+algorithm SHOULD break after the hyphen, retaining the hyphen on the current
+line.
+
+When ``Break_On_Hyphens`` is ``False``, the algorithm MUST NOT break at
+intra-word hyphens; the word (including its hyphens) MUST be treated as a
+single unbreakable unit subject to the ``Long_Word_Policy``.
+<<<
+COMMENT: >>>
+The Python ``textwrap`` module enables ``break_on_hyphens`` by default. The
+same default is adopted here for compatibility. This requirement is "Should"
+rather than "Must" because correct detection of intra-word hyphens (avoiding
+en-dashes U+2013, em-dashes U+2014, and leading/trailing hyphens) adds
+non-trivial tokenisation complexity. If omitted in Phase 1 the default value
+of ``True`` SHOULD be accepted with no-op behaviour until the feature is
+implemented.
+<<<
+
+[[/SECTION]]

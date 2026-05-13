@@ -9,6 +9,15 @@ with AUnit.Run;
 with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
 
+with Aclida_Reflow_Options_Tests;
+with Aclida_Reflow_Wrap_Tests;
+with Aclida_Reflow_Fill_Tests;
+with Aclida_Reflow_Indent_Dedent_Tests;
+with Aclida_Reflow_Truncate_Tests;
+with Aclida_Reflow_Ansi_Tests;
+with Aclida_Reflow_Width_Tests;
+with Aclida_Reflow_Tabs_Tests;
+
 procedure Aclida_Reflow_Tests is
 
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite;
@@ -16,6 +25,14 @@ procedure Aclida_Reflow_Tests is
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
+      Result.Add_Test (Aclida_Reflow_Options_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Wrap_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Fill_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Indent_Dedent_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Truncate_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Ansi_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Width_Tests.Suite);
+      Result.Add_Test (Aclida_Reflow_Tabs_Tests.Suite);
       return Result;
    end All_Tests;
 

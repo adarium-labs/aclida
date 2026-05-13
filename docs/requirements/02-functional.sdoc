@@ -50,6 +50,7 @@ The functional requirements tree now follows this structure:
 
 * ``02-functional/cli/`` — requirements for the ``aclida_cli`` library
 * ``02-functional/style/`` — requirements for the ``aclida_style`` library
+* ``02-functional/reflow/`` — requirements for the ``aclida_reflow`` library
 * additional libraries SHOULD follow the same pattern, with one subdirectory per library
 
 This keeps requirement sets scoped to the library they describe and avoids
@@ -82,6 +83,18 @@ documents:
 * ``02-functional/style/hyperlink.sdoc`` — OSC 8 hyperlinks
 * ``02-functional/style/ansi.sdoc`` — ANSI sequence stripping (``Strip_Ansi``)
 * ``02-functional/style/width.sdoc`` — Visible width and external dependency contracts
+
+The ``aclida_reflow`` functional requirements are split into the following
+documents:
+
+* ``02-functional/reflow/options.sdoc`` — ``Wrap_Options`` record and ``Long_Word_Mode`` enumeration
+* ``02-functional/reflow/wrap.sdoc`` — ``Wrap`` function (single-paragraph wrapping, greedy algorithm)
+* ``02-functional/reflow/fill.sdoc`` — ``Fill`` function (multi-paragraph: blank lines preserved)
+* ``02-functional/reflow/indent_dedent.sdoc`` — ``Indent`` and ``Dedent`` functions
+* ``02-functional/reflow/truncate.sdoc`` — ``Truncate`` function with ellipsis policy
+* ``02-functional/reflow/ansi.sdoc`` — ANSI escape preservation rules (tokenisation, active-style stack, reset/re-emit policy)
+* ``02-functional/reflow/width.sdoc`` — Umwi boundary contract (visible-width semantics, CJK v1 rule)
+* ``02-functional/reflow/tabs.sdoc`` — Tab expansion semantics
 <<<
 
 [[/SECTION]]

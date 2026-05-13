@@ -1,0 +1,114 @@
+[DOCUMENT]
+TITLE: Reflow — Tab Expansion Semantics
+UID: REQ-FUNC-REFLOW-TABS
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Tab Handling
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-060
+STATUS: Approved
+PRIORITY: Must
+TITLE: Tab Expansion at Tokenisation Time
+STATEMENT: >>>
+Horizontal tab characters (U+0009) in the input MUST be expanded to spaces
+during the tokenisation phase (FUNC-REFLOW-011), before any line-fitting or
+column-width logic is applied. After tokenisation, the algorithm MUST NOT
+encounter any U+0009 character in the token stream.
+
+Tab expansion MUST advance the current column position to the next multiple of
+``Options.Tab_Width``. The number of space characters substituted for a tab
+is therefore ``Tab_Width - (current_column mod Tab_Width)``, where
+``current_column`` is the zero-based visible column position at the start of
+the tab character.
+<<<
+COMMENT: >>>
+Expanding tabs at tokenisation time rather than during line fitting ensures
+that: (a) the greedy algorithm's column accounting is uniform (spaces only),
+and (b) tab stops are calculated relative to the start of the logical input
+line, not relative to the start of a wrapped output line. This matches Python
+``textwrap`` and the ``expandtabs()`` semantics in most languages.
+
+Note: "current_column" for tab expansion purposes is the column position
+within the *input* text before wrapping, not within an output line. If a tab
+appears after 3 spaces and ``Tab_Width = 8``, the tab expands to 5 spaces
+(advancing to column 8).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-061
+STATUS: Approved
+PRIORITY: Must
+TITLE: Post-Tokenisation No-Tab Invariant
+STATEMENT: >>>
+After the tokenisation step completes, no ``Whitespace_Run`` token in the
+token stream MUST contain a U+0009 byte. All tokens produced by tokenisation
+MUST consist only of:
+
+- ``Word`` tokens: sequences of non-whitespace, non-escape bytes.
+- ``Whitespace_Run`` tokens: sequences of U+0020 (SPACE) bytes only.
+- ``Ansi_Escape`` tokens: raw escape sequence bytes (which MUST NOT contain
+  U+0009 either, as tabs do not appear inside ANSI escape sequences in
+  well-formed input).
+
+This invariant MUST be verifiable by a unit test that feeds a tab-containing
+input to the tokeniser and asserts that no U+0009 byte appears in any token.
+<<<
+COMMENT: >>>
+Making the no-tab invariant explicit and testable guards against regressions
+in the tokeniser. It also simplifies the correctness argument for the greedy
+algorithm: since the algorithm only sees spaces (not tabs), column counting is
+straightforward.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-062
+STATUS: Approved
+PRIORITY: Must
+TITLE: Tab_Width Default and Valid Range
+STATEMENT: >>>
+The default value of ``Wrap_Options.Tab_Width`` MUST be 8, matching the POSIX
+and Python ``textwrap`` default. The type of ``Tab_Width`` is ``Positive``
+(Ada's standard subtype of ``Integer`` with range ``1 .. Integer'Last``),
+which statically excludes zero and negative values. An implementation MUST
+handle any ``Positive`` value for ``Tab_Width``; it MUST NOT constrain the
+range further without justification.
+<<<
+COMMENT: >>>
+Tab width 8 is the historical POSIX default and is the most compatible choice
+for terminal emulators. Tab width 4 is common in source-code contexts. The
+type ``Positive`` (not a constrained subtype) is used to avoid artificial
+restrictions; pathologically large values (e.g., ``Tab_Width = 1_000_000``)
+are technically valid but will produce very long whitespace runs. This is
+the caller's responsibility to avoid.
+<<<
+
+[[/SECTION]]

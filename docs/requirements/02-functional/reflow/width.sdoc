@@ -1,0 +1,167 @@
+[DOCUMENT]
+TITLE: Reflow — Umwi Width Boundary Contract
+UID: REQ-FUNC-REFLOW-WIDTH
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Umwi Width Boundary
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-050
+STATUS: Approved
+PRIORITY: Must
+TITLE: All Visible-Width Measurements Via Umwi
+STATEMENT: >>>
+Every visible-width measurement performed by ``aclida_reflow`` — for word
+tokens, whitespace runs, indent prefixes, and any other string fragment —
+MUST be computed by calling ``Umwi.Count (Umwi.UTF8_String (raw_bytes), config).Width``
+where ``config`` is an ``Umwi.Configuration`` record constructed for the
+current call context. The ``aclida_reflow`` package MUST NOT implement its own
+Unicode width table or column-counting logic.
+<<<
+COMMENT: >>>
+This boundary contract mirrors the pattern verified in
+``libs/style/src/aclida-style.adb`` (the ``Visible_Width`` function uses
+``Umwi.Count(...).Width`` with an ``Umwi.Configuration``). Centralising all
+width logic in Umwi ensures that ``aclida_reflow`` and ``aclida_style`` agree
+on column widths for the same input bytes, which is essential for correct
+interaction (e.g., using ``Fill`` output as input to a styled render pass).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-051
+STATUS: Approved
+PRIORITY: Could
+TITLE: Ambiguous_Wide Flag Threading to Umwi.Configuration
+STATEMENT: >>>
+The ``Wrap_Options.Ambiguous_Wide`` Boolean flag MUST be threaded through to
+the ``Umwi.Configuration`` used for all width measurements within a single
+call to ``Wrap`` or ``Fill``. The flag is mapped to the
+``Umwi.Configuration.Context`` field for every ``Umwi.Count`` call made during
+that invocation, via the canonical translation::
+
+   Context := (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow)
+
+(``Umwi.Configuration`` does not expose an ``Ambiguous_Wide`` field directly;
+the translation above is the canonical mapping for East-Asian-Width-Ambiguous
+handling — see tech-spec ``docs/tech-specs/text-reflow.md`` §15.1.)
+
+A ``Wrap`` call with ``Ambiguous_Wide = True`` and a ``Wrap`` call with
+``Ambiguous_Wide = False`` on the same input MUST produce different output if
+the input contains characters with Unicode East_Asian_Width property
+``Ambiguous`` whose different width interpretation changes line-break points.
+<<<
+COMMENT: >>>
+Priority "Could" rather than "Must" reflects the pragmatic reality that most
+help-text content is Latin-script ASCII and will never trigger the ambiguous-
+width path. However, for correctness in East Asian locales this flag is
+important. The §6.7 test suite SHOULD include at least one ambiguous-width
+fixture to verify the flag has effect.
+
+Phase 1 gate resolution: default for ``Ambiguous_Wide`` is ``False`` (narrow),
+matching Python ``wcwidth`` / most Western terminal emulators. The flag is
+exposed in the public ``Wrap_Options`` record so East Asian users can opt in.
+
+Phase 2 sync (tech-spec §15.1): the public option name remains
+``Ambiguous_Wide`` for ergonomics; the umwi binding occurs at the body
+boundary via ``Context := (if Ambiguous_Wide then Wide else Narrow)``. The
+same translation applies wherever FUNC-REFLOW-006 or FUNC-REFLOW-011 reference
+``Wrap_Options.Ambiguous_Wide`` in the context of umwi configuration.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-052
+STATUS: Approved
+PRIORITY: Should
+TITLE: CJK v1 Line-Break Rule — Break Between Adjacent Wide Clusters
+STATEMENT: >>>
+When processing a ``Word`` token that consists of consecutive grapheme clusters
+each with visible width 2 (i.e., CJK ideographic characters or full-width
+characters), the wrapping algorithm SHOULD treat every boundary between two
+adjacent such clusters as a line-break opportunity, in addition to whitespace-
+based breaks.
+
+A line break MAY be inserted between any two adjacent grapheme clusters of
+width 2 within the same word token if doing so allows the current line to fit
+within ``Options.Width``.
+
+This is the v1 CJK line-break rule. Full UAX #14 line-break algorithm support
+is explicitly out of scope for Phase 1 through Phase 7.
+<<<
+COMMENT: >>>
+The v1 rule (break between any two adjacent wide-cluster graphemes) handles
+the vast majority of real CJK help text. Proper UAX #14 would additionally
+handle: prohibited break pairs (e.g., opening/closing brackets), non-breaking
+spaces, and script-specific rules. UAX #14 is explicitly deferred per §6.5.
+The test suite SHOULD include CJK golden fixtures that exercise this rule.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-053
+STATUS: Approved
+PRIORITY: Must
+TITLE: Latin and Hyphen Break Opportunities
+STATEMENT: >>>
+For Latin and European text, the primary line-break opportunity MUST be at
+whitespace (``Whitespace_Run`` token boundaries). Secondary break opportunities
+at intra-word hyphens are governed by ``Options.Break_On_Hyphens``
+(FUNC-REFLOW-009).
+
+No other break opportunities are defined for Latin-script text in Phase 1
+(no soft-hyphen, no zero-width space, no word-joiner handling).
+<<<
+COMMENT: >>>
+This requirement explicitly documents the Phase 1 scope boundary for Latin
+line-breaking. Soft hyphen (U+00AD), zero-width space (U+200B), and
+word-joiner (U+2060) are out of scope until Phase 2 or later. Tests that
+depend on these characters SHOULD be tagged as expected-to-fail until the
+relevant phase.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-054
+STATUS: Approved
+PRIORITY: Should
+TITLE: Mixed-Script Fallback Rule
+STATEMENT: >>>
+For mixed-script text (Latin words adjacent to CJK clusters, or other
+combinations), the wrapping algorithm SHOULD apply whitespace-based breaking
+for Latin content and CJK v1 adjacent-wide-cluster breaking for wide-character
+content within the same token stream. The algorithm MUST NOT crash or produce
+malformed output when processing mixed-script input.
+<<<
+COMMENT: >>>
+The "break on whitespace or between consecutive wide clusters" fallback covers
+almost all real-world CLI help text, which rarely mixes scripts within a
+single word. The requirement is "Should" because thorough mixed-script test
+coverage requires representative fixtures that are not yet defined.
+<<<
+
+[[/SECTION]]

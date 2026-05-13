@@ -1,0 +1,141 @@
+[DOCUMENT]
+TITLE: Reflow — Indent and Dedent Functions
+UID: REQ-FUNC-REFLOW-INDENT-DEDENT
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Indent Function
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-025
+STATUS: Approved
+PRIORITY: Must
+TITLE: Indent Function Signature
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL provide the following function:
+
+``function Indent (Text : String_Types.String_Type; Prefix : String_Types.String_Type) return String_Types.String_Type``
+
+``Indent`` MUST prepend ``Prefix`` to the beginning of every line in ``Text``.
+Lines are delimited by U+000A (LF). The final line need not end with a newline;
+if it does not, the prefix is still prepended to that line. Both ``Text`` and
+``Prefix`` MUST use ``String_Types.String_Type``.
+<<<
+COMMENT: >>>
+``Indent`` is a line-level operation, not a wrapping operation. It does not
+consult ``Wrap_Options`` and does not perform any width measurement or
+line-breaking. It is the primitive building block for pre-indenting already-
+wrapped text (e.g., indenting the output of ``Wrap`` by a fixed prefix).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-026
+STATUS: Approved
+PRIORITY: Must
+TITLE: Indent Empty-Line Behaviour
+STATEMENT: >>>
+``Indent`` MUST prepend ``Prefix`` to every line in ``Text``, including empty
+lines and lines that contain only whitespace. This differs from Python's
+``textwrap.indent`` which, by default, skips whitespace-only lines. The
+Aclida ``Indent`` function MUST use the unconditional (all-lines) policy.
+<<<
+COMMENT: >>>
+The unconditional-indent policy is chosen because the primary use case is
+visual block indentation for help text and source code display. Skipping
+empty lines would create visual gaps in indented blocks that do not match
+caller expectation. A future optional ``Predicate`` parameter could allow
+Python-compatible selective indentation; deferred to a later phase.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Dedent Function
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-027
+STATUS: Approved
+PRIORITY: Must
+TITLE: Dedent Function Signature
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL provide the following function:
+
+``function Dedent (Text : String_Types.String_Type) return String_Types.String_Type``
+
+``Dedent`` MUST compute the longest common leading whitespace prefix across all
+non-empty lines in ``Text`` and remove that prefix from the beginning of every
+line. If no common prefix exists (e.g., at least one non-empty line has no
+leading whitespace), ``Dedent`` MUST return ``Text`` unchanged. Empty lines
+and lines that consist only of whitespace MUST be ignored when computing the
+common prefix, but MUST have the common prefix stripped if they happen to begin
+with it.
+<<<
+COMMENT: >>>
+This matches Python's ``textwrap.dedent`` semantics. The primary use case is
+normalising multi-line string literals embedded in Ada source code (which
+often have deep leading indentation due to Ada's required indentation style).
+Stripping the common prefix makes such literals suitable for display without
+accidental visual indentation.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-028
+STATUS: Approved
+PRIORITY: Must
+TITLE: Dedent Whitespace Definition
+STATEMENT: >>>
+For the purposes of ``Dedent``, "whitespace" in the leading prefix MUST be
+defined as space (U+0020) and horizontal tab (U+0009) characters only. Other
+Unicode whitespace (e.g., U+00A0 NO-BREAK SPACE, U+2003 EM SPACE) MUST NOT
+be treated as indentation whitespace by ``Dedent`` and MUST NOT be removed.
+<<<
+COMMENT: >>>
+Restricting to ASCII whitespace avoids surprising removal of non-breaking
+spaces that may carry semantic meaning (e.g., as padding in formatted output).
+This is consistent with Python ``textwrap.dedent``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-029
+STATUS: Approved
+PRIORITY: Must
+TITLE: Dedent All-Empty-Lines Edge Case
+STATEMENT: >>>
+If ``Text`` contains no non-empty lines (i.e., it is empty, or it consists
+entirely of lines that contain only whitespace), ``Dedent`` MUST return
+``Text`` unchanged.
+<<<
+COMMENT: >>>
+This is a boundary condition. When all lines are empty/whitespace-only, there
+is no defined "common prefix" from non-empty lines, so the safe behaviour is
+to return the input as-is rather than removing whitespace from blank lines.
+<<<
+
+[[/SECTION]]

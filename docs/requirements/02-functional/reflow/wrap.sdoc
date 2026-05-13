@@ -1,0 +1,272 @@
+[DOCUMENT]
+TITLE: Reflow — Wrap Function (Single-Paragraph Wrapping)
+UID: REQ-FUNC-REFLOW-WRAP
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Wrap Function
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: Wrap Function Signature and Single-Paragraph Contract
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL provide the following function:
+
+``function Wrap (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+
+The function MUST treat its entire input ``Text`` as a single paragraph.
+Newline characters (U+000A, and the sequence U+000D U+000A) within ``Text``
+MUST be normalised to a single space character before tokenisation; they MUST
+NOT be treated as paragraph breaks. The function MUST return a
+``String_Types.String_Type`` in which lines are separated by U+000A (LF).
+
+The returned text MUST be free of trailing whitespace on each line (with the
+exception of characters belonging to the indent prefix). It MUST NOT end with
+a trailing newline unless the input was empty, in which case an empty
+``String_Type`` MUST be returned.
+<<<
+COMMENT: >>>
+The newline-normalisation rule is explicit in the §6.2 comment: "newlines
+within Text are NOT treated as paragraph breaks; they are normalised to
+spaces". Only ``Fill`` (FUNC-REFLOW-020) treats blank lines as paragraph
+breaks. Making these two behaviours formally distinct here and in
+FUNC-REFLOW-020 ensures that callers are not surprised by differing semantics.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Greedy-Wrap Tokenisation Step
+STATEMENT: >>>
+The ``Wrap`` function MUST tokenise the (newline-normalised) input into a
+sequence of typed tokens before applying the line-fitting algorithm. Each token
+MUST be assigned exactly one of the following types:
+
+- ``Word`` — a maximal run of non-whitespace, non-escape characters. The token
+  records its byte span within the input and its visible width computed via
+  ``Umwi.Count(...).Width`` with an ``Umwi.Configuration`` whose
+  ``Ambiguous_Wide`` field is set from ``Options.Ambiguous_Wide``.
+- ``Whitespace_Run`` — a maximal run of space (U+0020) and/or tab (U+0009)
+  characters *after* tab expansion. The visible width of a
+  ``Whitespace_Run`` token is the number of space characters it represents
+  post-expansion. A ``Whitespace_Run`` that normalised from a newline is
+  indistinguishable from an original space at this stage.
+- ``Ansi_Escape`` — any sequence matching ``ESC [ <params> <letter>`` (CSI)
+  or ``ESC <single-char>`` (Fe). The visible width of an ``Ansi_Escape``
+  token is always zero. The implementation MUST NOT break inside an
+  ``Ansi_Escape`` token under any circumstances.
+
+Tab expansion MUST occur during tokenisation (see FUNC-REFLOW-060). After
+tokenisation the algorithm MUST NOT encounter any U+0009 character.
+<<<
+COMMENT: >>>
+The three-way token classification (Word | Whitespace_Run | Ansi_Escape) is
+the foundation of the greedy algorithm and the ANSI preservation policy. Ansi
+tokens having zero visible width means they are transparent to column
+accounting, which is the correct behaviour: an ANSI SGR sequence does not
+advance the cursor.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-012
+STATUS: Approved
+PRIORITY: Must
+TITLE: Greedy Line-Fitting Algorithm
+STATEMENT: >>>
+After tokenisation, the ``Wrap`` function MUST apply a greedy line-fitting
+algorithm to the token stream:
+
+1. Initialise the first line with ``Options.Initial_Indent``. When
+   ``Options.Preserve_Ansi`` is ``True`` and the active-style stack is
+   non-empty at the start of a non-first line, the algorithm MUST re-emit the
+   active style (see FUNC-REFLOW-042) immediately after the indent prefix.
+
+2. For each ``Word`` or ``Whitespace_Run`` token processed in order:
+   a. Compute ``Available := Options.Width - Current_Visible_Width``.
+   b. If the token's visible width is less than or equal to ``Available``,
+      append the token to the current line and update ``Current_Visible_Width``.
+   c. Otherwise, close the current line (applying the end-of-line reset if
+      ``Preserve_Ansi`` and a style is active — see FUNC-REFLOW-043), begin a
+      new line with ``Options.Subsequent_Indent``, re-emit the active style if
+      applicable, then place the token on the new line.
+
+3. ``Ansi_Escape`` tokens are emitted into the output at the position they
+   appear in the token stream, update the active-style stack
+   (FUNC-REFLOW-041), and do not affect ``Current_Visible_Width``.
+
+4. Leading ``Whitespace_Run`` tokens at the start of a new line (after indent
+   application) MUST be suppressed — they MUST NOT be emitted.
+<<<
+COMMENT: >>>
+Step 4 (suppressing leading whitespace on wrapped lines) matches Python
+``textwrap`` behaviour: whitespace that "causes" the line break is consumed
+rather than carried to the next line. This differs from some formatting
+contexts where indentation is preserved; here the ``Subsequent_Indent`` option
+provides explicit control over leading whitespace.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: Initial and Subsequent Indent Application
+STATEMENT: >>>
+The ``Wrap`` function MUST prepend ``Options.Initial_Indent`` to the first
+output line and ``Options.Subsequent_Indent`` to every subsequent output line.
+The visible width of the indent prefix MUST be computed via
+``Umwi.Count(...).Width`` using the same ``Umwi.Configuration`` as the rest of
+the algorithm, and MUST be included in the column accounting for that line.
+The available width for words on any given line is therefore:
+``Options.Width - Visible_Width(indent_for_this_line)``.
+<<<
+COMMENT: >>>
+When both ``Initial_Indent`` and ``Subsequent_Indent`` are ``Empty_String``
+(the defaults), no prefix is prepended and the full ``Width`` is available on
+every line. Callers that want a hanging-indent effect set ``Initial_Indent``
+to empty and ``Subsequent_Indent`` to the desired prefix.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-014
+STATUS: Approved
+PRIORITY: Must
+TITLE: Long-Word Overflow Policy
+STATEMENT: >>>
+When a ``Word`` token has a visible width greater than
+``Options.Width - Visible_Width(Options.Subsequent_Indent)`` and
+``Options.Long_Word_Policy`` is ``Overflow``, the ``Wrap`` function MUST:
+
+(a) place the word on its own line (preceded only by the appropriate indent
+    prefix and, if ``Preserve_Ansi``, the active style re-emission);
+(b) emit the entire word token without truncation even if its width exceeds
+    ``Options.Width``;
+(c) close the overflow line and start a fresh line before processing
+    subsequent tokens.
+
+This constitutes the formal definition of the ``Overflow`` invariant: a line
+produced under the ``Overflow`` policy MAY have ``Visible_Width > Options.Width``
+if and only if it contains exactly one ``Word`` token and no other visible
+content.
+<<<
+COMMENT: >>>
+The Overflow variant is the safe default: it avoids silent data loss. The
+Break_Anywhere variant (FUNC-REFLOW-015) is the alternative that enforces the
+width hard limit at the cost of breaking arbitrary word tokens. The two policies
+are mutually exclusive; the invariant distinguishes which lines may permissibly
+exceed the width.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-015
+STATUS: Approved
+PRIORITY: Should
+TITLE: Long-Word Break-Anywhere Policy
+STATEMENT: >>>
+When a ``Word`` token has a visible width greater than the available width and
+``Options.Long_Word_Policy`` is ``Break_Anywhere``, the ``Wrap`` function MUST
+break the word token at the grapheme-cluster boundary whose cumulative visible
+width is the largest value still less than or equal to the available width.
+
+The implementation MUST NOT break a multi-byte UTF-8 codepoint in the middle.
+The implementation MUST NOT break within a grapheme cluster. The
+implementation MUST use Umwi's grapheme-cluster boundary detection for this
+determination.
+
+After breaking, the first part is emitted on the current line (with
+end-of-line reset if applicable), and the remainder is carried forward and
+subject to the same fitting algorithm on the next line. This process repeats
+until the word is exhausted.
+<<<
+COMMENT: >>>
+Grapheme-cluster awareness is non-negotiable: naïve byte-offset breaking would
+corrupt multi-byte sequences (e.g., splitting U+1F600 GRINNING FACE across
+lines). The Umwi library provides cluster-boundary iteration, which is the
+correct abstraction to lean on here. If Umwi does not expose a public
+cluster-boundary iterator in Phase 1, this requirement is deferred to Phase 2;
+in that case the implementation SHOULD fall back to ``Overflow`` with a
+warning comment in the source.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-016
+STATUS: Approved
+PRIORITY: Must
+TITLE: Line-Width Property Invariant
+STATEMENT: >>>
+For every output line ``L`` produced by ``Wrap (Text, Options)``, the following
+invariant MUST hold at test time:
+
+``Visible_Width (L) <= Options.Width``
+
+where ``Visible_Width`` is measured via ``Umwi.Count(...).Width`` with
+``Ambiguous_Wide`` taken from ``Options.Ambiguous_Wide``, and the measurement
+is applied *after* stripping any ANSI escape sequences from ``L``.
+
+The single exception is a line produced under the ``Overflow`` policy
+(FUNC-REFLOW-014), which contains exactly one word token wider than the
+available width. Test suites MUST separately assert the overflow-line
+single-word condition.
+<<<
+COMMENT: >>>
+This is the primary verifiable property from §6.7. It is stated here as a
+requirement (not merely a test note) so that implementors must design the
+algorithm to satisfy it. The ANSI-strip step before width measurement ensures
+that SGR bytes do not inflate the apparent width of a line.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-017
+STATUS: Approved
+PRIORITY: Must
+TITLE: Content-Preservation Property Invariant
+STATEMENT: >>>
+Let ``stripped_lines`` be the sequence of strings obtained by applying
+``Aclida.Style.Strip_Ansi`` to each output line of ``Wrap (Text, Options)``.
+Let ``rejoined`` be the concatenation of ``stripped_lines`` separated by
+single space characters.
+
+``rejoined`` MUST equal the result of normalising all whitespace runs in
+``Strip_Ansi (Text)`` to single spaces and stripping leading and trailing
+whitespace.
+
+In other words: stripping ANSI from the output lines and rejoining them
+reproduces the original text content modulo whitespace normalisation.
+<<<
+COMMENT: >>>
+This is the second verifiable property from §6.7. The dependency on
+``Aclida.Style.Strip_Ansi`` is a *test-time* dependency only; ``aclida_reflow``
+MUST NOT import ``aclida_style`` at runtime (FUNC-REFLOW-040). The property
+ensures that the wrapping algorithm is lossless with respect to text content.
+<<<
+
+[[/SECTION]]

@@ -1,0 +1,32 @@
+# paragraph_demo - Aclida.Reflow public API showcase
+#
+# Demonstrates:
+#   - Wrap:    single-paragraph word wrap with width budget, indents, and
+#              long-word policy (FUNC-REFLOW-010..017)
+#   - Fill:    multi-paragraph wrap preserving blank-line run counts
+#              (FUNC-REFLOW-020..024)
+#   - Indent:  prefix prepend to every non-empty line (FUNC-REFLOW-025)
+#   - Dedent:  strip longest common leading whitespace (FUNC-REFLOW-026..029)
+#   - Truncate: cluster-walk truncation with styled ellipsis
+#              (FUNC-REFLOW-030..034)
+#   - ANSI preservation across wrap points (FUNC-REFLOW-040..046)
+#
+# Requirements: FUNC-REFLOW-005..017, FUNC-REFLOW-020..034, FUNC-REFLOW-040..046
+#
+# Usage:
+#   alr build
+#   ./bin/paragraph_demo
+
+name = "paragraph_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Aclida.Reflow public API showcase: Wrap, Fill, Indent, Dedent, Truncate"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_reflow = "*"
+
+[[pins]]
+aclida_reflow = { path = "../.." }
+[environment.'case(os)'.'...']
+STRING_TYPE.append="wide_string"

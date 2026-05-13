@@ -1,4 +1,4 @@
 aggregate project Aclida_Reflow_Examples is
    for Project_Files use
-     ();
+     ("paragraph_demo/paragraph_demo.gpr");
 end Aclida_Reflow_Examples;

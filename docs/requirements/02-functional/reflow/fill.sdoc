@@ -1,0 +1,149 @@
+[DOCUMENT]
+TITLE: Reflow — Fill Function (Multi-Paragraph Wrapping)
+UID: REQ-FUNC-REFLOW-FILL
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Fill Function
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-020
+STATUS: Approved
+PRIORITY: Should
+TITLE: Fill Function Signature and Multi-Paragraph Contract
+STATEMENT: >>>
+The ``aclida_reflow`` package SHALL provide the following function:
+
+``function Fill (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+
+``Fill`` MUST treat sequences of one or more consecutive blank lines (lines
+containing only whitespace, or empty lines) as paragraph separators. Each
+paragraph MUST be wrapped independently using the same algorithm as ``Wrap``
+(FUNC-REFLOW-010 through FUNC-REFLOW-017) with the supplied ``Options``.
+
+Paragraph-separating blank lines MUST be preserved in the output: for every
+run of ``N`` blank lines in the input that separates two paragraphs, exactly
+``N`` blank lines MUST appear between the corresponding wrapped paragraphs in
+the output.
+<<<
+COMMENT: >>>
+This is the key behavioural difference between ``Fill`` and ``Wrap``:
+``Fill`` performs paragraph-break detection on blank lines, whereas ``Wrap``
+normalises all newlines to spaces (FUNC-REFLOW-010). Making this distinction
+explicit in both requirements prevents implementors from conflating the two
+functions. Python's ``textwrap.fill`` does NOT preserve blank lines; Aclida's
+``Fill`` deliberately extends the Python baseline by preserving them, which is
+more useful for help-text formatting.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-021
+STATUS: Approved
+PRIORITY: Should
+TITLE: Intra-Paragraph Newline Normalisation in Fill
+STATEMENT: >>>
+Within a single paragraph detected by ``Fill``, all non-blank newlines (i.e.
+newline characters that do not form a blank-line boundary) MUST be normalised
+to single spaces before the paragraph is passed to the wrapping algorithm.
+This rule is identical to the newline normalisation applied by ``Wrap``
+(FUNC-REFLOW-010) and ensures consistent tokenisation behaviour across both
+functions.
+<<<
+COMMENT: >>>
+A paragraph in ``Fill`` is a run of lines separated by non-blank newlines.
+Within that run, hard line breaks are treated as formatting artefacts (e.g.,
+source code indentation) and collapsed to spaces so that the greedy algorithm
+can re-flow the text to the target ``Width``. This is consistent with
+``textwrap`` and with the "single-space between words" invariant in
+FUNC-REFLOW-017.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-022
+STATUS: Approved
+PRIORITY: Should
+TITLE: Fill Options Inheritance
+STATEMENT: >>>
+The ``Options.Initial_Indent`` of the ``Fill`` call MUST be applied to the
+first line of the *first* paragraph only. ``Options.Subsequent_Indent`` MUST
+be applied to all subsequent lines within every paragraph. For the second and
+later paragraphs, the first line MUST use ``Options.Subsequent_Indent``
+(not ``Initial_Indent``), because ``Initial_Indent`` is a one-shot prefix for
+the very first line of the entire ``Fill`` output.
+<<<
+COMMENT: >>>
+This matches the semantics of Python ``textwrap.fill``. The distinction matters
+when ``Initial_Indent`` differs from ``Subsequent_Indent``; for the common case
+where both are ``Empty_String`` the rule is vacuously satisfied.
+
+Open question for the user: should each paragraph independently receive
+``Initial_Indent`` on its first line? Python does not do this, but some
+document-formatting contexts would prefer it. Current requirement follows
+Python's one-shot behaviour; if per-paragraph initial indent is desired, a
+separate ``Para_Initial_Indent`` field can be added to ``Wrap_Options`` in a
+later phase.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-023
+STATUS: Approved
+PRIORITY: Should
+TITLE: Markdown-Style Paragraph Detection Explicitly Out of Scope
+STATEMENT: >>>
+The ``Fill`` function MUST NOT implement markdown-aware paragraph detection
+(e.g., treating a line ending in two spaces as a hard break, or recognising
+ATX-style headers). Paragraph boundaries MUST be detected solely by blank
+lines (lines consisting entirely of whitespace characters). Markdown paragraph
+semantics are out of scope for Phase 1 through Phase 7.
+<<<
+COMMENT: >>>
+This is an explicit "Wont" boundary condition to prevent scope creep. Help
+text in CLI applications is rarely markdown; when richer markdown support is
+needed it belongs in a separate rendering layer, not in the core reflow engine.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-024
+STATUS: Approved
+PRIORITY: Should
+TITLE: Fill Empty-Input and Single-Paragraph Degeneracy
+STATEMENT: >>>
+When ``Text`` contains no blank lines, ``Fill`` MUST behave identically to
+``Wrap`` for that single paragraph. When ``Text`` is empty or contains only
+whitespace, ``Fill`` MUST return an empty ``String_Types.String_Type``.
+<<<
+COMMENT: >>>
+These degenerate cases ensure that ``Fill`` is a strict superset of ``Wrap``
+for single-paragraph inputs, which simplifies caller reasoning and enables the
+cross-validation golden tests to use ``Fill`` as a regression check against
+``Wrap`` on single-paragraph inputs.
+<<<
+
+[[/SECTION]]

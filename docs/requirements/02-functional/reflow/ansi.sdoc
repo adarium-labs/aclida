@@ -1,0 +1,230 @@
+[DOCUMENT]
+TITLE: Reflow — ANSI Escape Preservation Policy
+UID: REQ-FUNC-REFLOW-ANSI
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: ANSI Tokenisation and No-SGR-Semantics Mandate
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-040
+STATUS: Approved
+PRIORITY: Must
+TITLE: Opaque ANSI Classification — No SGR Semantics Duplication
+STATEMENT: >>>
+The ``aclida_reflow`` package MUST NOT re-implement SGR colour or attribute
+semantics. ANSI escape tokens MUST be classified opaquely: any byte sequence
+matching ``ESC [ <params> <final-letter>`` (CSI sequences) or
+``ESC <single-byte>`` (two-byte Fe sequences) MUST be treated as an
+``Ansi_Escape`` token.
+
+The active-style stack (FUNC-REFLOW-041) MUST record raw byte spans from the
+input, NOT parsed ``Style_Type`` values. ``aclida_reflow`` MUST NOT import or
+depend on ``aclida_style`` at the Ada package dependency (``with`` clause) level.
+
+Cross-validation that ``Strip_Ansi (line_n)`` is semantically correct MAY be
+performed in the test suite using ``Aclida.Style.Strip_Ansi``, but this is a
+test-time dependency only — not a runtime dependency of ``aclida_reflow``.
+<<<
+COMMENT: >>>
+Separating ANSI tokenisation from SGR semantics keeps ``aclida_reflow``
+independent of ``aclida_style`` and avoids duplicating the colour model defined
+in ``aclida_style``. The opaque byte-span approach means that any valid ANSI
+sequence (including OSC 8 hyperlinks or non-SGR sequences) is preserved
+correctly without ``aclida_reflow`` needing to understand their meaning.
+This also means ``aclida_reflow`` cannot merge or combine styles across line
+breaks — it can only re-emit the raw bytes it received.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-041
+STATUS: Approved
+PRIORITY: Must
+TITLE: Active-Style Stack Maintenance
+STATEMENT: >>>
+During the greedy-wrap algorithm, the implementation MUST maintain an
+active-style stack as follows:
+
+1. When an ``Ansi_Escape`` token is processed, its raw bytes MUST be pushed
+   onto the stack if the sequence is an SGR (i.e., matches ``ESC [ <digits> m``
+   or ``ESC [ <digits> ; <digits> ... m``) that does not contain a ``0``
+   parameter as the sole or first parameter.
+2. When an ``Ansi_Escape`` token is an SGR reset (matches ``ESC [ m`` or
+   ``ESC [ 0 m`` or ``ESC [ 0 ; ... m``), the stack MUST be cleared entirely.
+3. Non-SGR escape sequences MUST be emitted byte-for-byte but MUST NOT
+   modify the active-style stack.
+4. The stack represents the sequence of SGR spans whose visual effect is
+   currently "active". On line boundaries, the stack is used to determine
+   which styles need to be re-emitted (FUNC-REFLOW-042).
+
+All items on the active-style stack are raw byte spans from the input; they
+are NEVER parsed as ``Style_Type`` values.
+<<<
+COMMENT: >>>
+The stack-based model is necessary because SGR sequences compose: multiple
+SGR sequences accumulate (bold then colour = bold and coloured). Simply
+tracking the "last SGR" would lose accumulated attributes. Tracking raw byte
+spans rather than parsed values keeps this module independent of
+``aclida_style`` per FUNC-REFLOW-040.
+
+Edge case: an SGR sequence like ``ESC[1;0m`` (set bold then reset) should be
+treated as a reset (the ``0`` clears the stack). The detection rule "reset if
+``0`` is the sole or first parameter" is a pragmatic approximation; a fully
+correct parser would require understanding all SGR parameter semantics.
+Open question for the user: should ``ESC[1;0m`` clear the stack or push it?
+Current requirement clears (conservative: avoids style bleed).
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Line-Boundary Reset and Re-emission
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-042
+STATUS: Approved
+PRIORITY: Must
+TITLE: Active-Style Re-emission at Line Start
+STATEMENT: >>>
+When ``Options.Preserve_Ansi`` is ``True`` and the active-style stack is
+non-empty at the start of a non-first output line (i.e., a line that was
+created by a line break during wrapping), the implementation MUST emit the
+contents of the active-style stack — in order from bottom to top — immediately
+after the ``Subsequent_Indent`` prefix, before any word tokens.
+
+The re-emitted bytes MUST be the exact raw bytes of each stack entry, not
+a re-encoded or synthesised form.
+<<<
+COMMENT: >>>
+Re-emitting the style stack at the start of each wrapped line ensures that the
+terminal's rendering context matches the intended style throughout the wrapped
+block. Without this re-emission, a line break in the middle of a styled region
+would leave subsequent lines unstyled. The §6.4 example demonstrates this:
+the ``\x1b[1;31m`` prefix is re-emitted at the start of the second and third
+output lines.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-043
+STATUS: Approved
+PRIORITY: Must
+TITLE: Active-Style Reset at Line End
+STATEMENT: >>>
+When ``Options.Preserve_Ansi`` is ``True`` and the active-style stack is
+non-empty at the point where a line break is inserted (i.e., when a word does
+not fit and a new line is started), the implementation MUST emit the SGR reset
+sequence ``ESC [ 0 m`` at the end of the current line, immediately before the
+line-separator (U+000A), so that the terminal style is reset between lines.
+
+This end-of-line reset MUST NOT be emitted on the final output line if the
+active-style stack is empty at that point.
+<<<
+COMMENT: >>>
+The reset is necessary to prevent terminal style bleed: without it, colour or
+attribute applied on line N would continue to affect line N+1 if the terminal
+renders the lines sequentially (e.g., in a terminal emulator without implicit
+line-reset). The §6.4 example shows ``\x1b[0m`` appended to lines 1 and 2
+but not line 3 (where ``\x1b[0m`` closes the original styled span).
+
+Note: if the original input already ended with an explicit reset at the exact
+wrap boundary, a duplicate reset is harmless (SGR resets are idempotent).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-044
+STATUS: Approved
+PRIORITY: Must
+TITLE: Never-Break-Inside-Escape Invariant
+STATEMENT: >>>
+The wrapping algorithm MUST NEVER insert a line break (U+000A) inside an
+``Ansi_Escape`` token. An ``Ansi_Escape`` token is atomic: it MUST be emitted
+to the output in its entirety on a single line. This invariant applies
+regardless of the ``Preserve_Ansi`` setting, the ``Long_Word_Policy``, or any
+other option.
+<<<
+COMMENT: >>>
+A partial ANSI escape sequence is not a valid escape sequence and would
+corrupt the terminal state. This is an absolute invariant with no exceptions.
+The tokenisation step (FUNC-REFLOW-011) ensures that escape sequences are
+identified before line fitting begins, making it straightforward to enforce
+this rule during the greedy algorithm.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-045
+STATUS: Approved
+PRIORITY: Must
+TITLE: ANSI Preservation Disabled — Preserve_Ansi=False Behaviour
+STATEMENT: >>>
+When ``Options.Preserve_Ansi`` is ``False``, the wrapping algorithm MUST NOT
+emit end-of-line resets (FUNC-REFLOW-043) and MUST NOT perform active-style
+re-emission at line starts (FUNC-REFLOW-042). ``Ansi_Escape`` tokens MUST
+still be emitted byte-for-byte at their position in the token stream, and the
+never-break-inside-escape invariant (FUNC-REFLOW-044) MUST still be enforced.
+The active-style stack need not be maintained when ``Preserve_Ansi`` is
+``False``.
+<<<
+COMMENT: >>>
+``Preserve_Ansi=False`` is useful when the caller knows the output will be
+processed further (e.g., by a downstream ANSI stripper) or when the caller
+wants raw ANSI pass-through without the reset/re-emit overhead. It does NOT
+strip ANSI sequences from the output; it merely disables the boundary-reset
+and re-emission policy. Callers who want ANSI stripped entirely SHOULD use
+``Aclida.Style.Strip_Ansi`` on the output as a post-processing step.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-REFLOW-046
+STATUS: Approved
+PRIORITY: Must
+TITLE: ANSI Preservation Example Conformance
+STATEMENT: >>>
+The ANSI preservation implementation MUST produce output consistent with the
+§6.4 canonical example: given ``Width = 10`` and input
+``ESC[1;31mhello world this is long ESC[0m``, the output MUST be:
+
+- Line 1: ``ESC[1;31mhello ESC[0m``
+- Line 2: ``ESC[1;31mworld this ESC[0m``
+- Line 3: ``ESC[1;31mis long ESC[0m``
+
+(where ``ESC`` is the byte ``0x1B``). This example MUST appear verbatim as a
+golden test in the ``aclida_reflow`` test suite.
+<<<
+COMMENT: >>>
+Note that the trailing ``ESC[0m`` in the input closes the bold-red style on
+the same "logical line". After wrapping, the three physical output lines each
+end with ``ESC[0m`` because the style is still active at each line-break
+point. The final line's ``ESC[0m`` comes from the original input, not from
+the boundary-reset rule — but the result is identical. Test suites SHOULD
+verify both the output bytes and the structure (three lines with correct
+content).
+<<<
+
+[[/SECTION]]
