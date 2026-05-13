@@ -1,0 +1,4 @@
+aggregate project Aclida_Layout_Examples is
+   for Project_Files use
+     ();
+end Aclida_Layout_Examples;
