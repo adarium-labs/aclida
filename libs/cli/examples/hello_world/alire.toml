@@ -1,21 +1,28 @@
-# Hello World Example - Minimal API Usage
+# Hello World Example - Captured-Handle Pattern Reference
 #
-# Demonstrates the minimal API pattern:
-#   - Root_Command with automatic --help/-h and --version/-V
-#   - Single handler for direct command execution
-#   - Positional argument with default via Argument_Count check
-#   - Run() as the unified entry point (no manual parsing)
+# Demonstrates: FUNC-HCAA-001..005 (captured-handle pattern, ADR-0015)
+#
+#   Argument_Access (positional)   - New_Argument -> Handler.Name_Arg
+#   Argument_Access (named option) - New_Option   -> Handler.Greeting_Opt
+#   Flag_Access     (boolean flag) - New_Flag     -> Handler.Excited_Flag
+#
+# The handler body reads values exclusively through captured handles;
+# no Ctx.Get_Argument / Get_Option / Get_Flag / Get_Argument_Ref calls.
 #
 # Usage:
-#   alr build && ./bin/hello_world Alice      # "Hello, Alice!"
-#   alr build && ./bin/hello_world            # "Hello, World!" (default)
-#   alr build && ./bin/hello_world --help     # Shows help (automatic)
-#   alr build && ./bin/hello_world --version  # Shows version (automatic)
+#   alr build
+#   ./bin/hello_world                      # "Hello, World."
+#   ./bin/hello_world Alice                # "Hello, Alice."
+#   ./bin/hello_world Alice --excited      # "Hello, Alice!"
+#   ./bin/hello_world Alice --greeting Hi  # "Hi, Alice."
+#   ./bin/hello_world Alice -g Hi -e       # "Hi, Alice!"
+#   ./bin/hello_world --help               # auto-generated help
+#   ./bin/hello_world --version            # prints version
 
 name = "hello_world"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Simple 'Hello World' example demonstrating direct mode argument parsing"
+description = "Canonical reference for the captured-handle pattern (FUNC-HCAA-001..005)"
 licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]

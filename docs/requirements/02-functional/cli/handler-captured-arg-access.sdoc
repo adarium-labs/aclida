@@ -1,0 +1,105 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Handler Captured Argument Access
+
+[TEXT]
+STATEMENT: >>>
+This document establishes the handler access pattern for registered arguments,
+options, and flags.
+
+Handlers are expected to use ``Argument_Access`` and ``Flag_Access`` values
+captured during registration, then read runtime state through typed accessors
+on those captured handles.
+
+This phase establishes the pattern only. Deletions of legacy execution-context
+lookup APIs are deferred to ``EXECUTION-CONTEXT-NARROW``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HCAA-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Capturable Registration Handles
+STATEMENT: >>>
+The framework SHALL allow application code to capture the
+``Argument_Access`` or ``Flag_Access`` value associated with a registered
+argument, option, or flag at registration time and retain that handle for later
+handler use.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HCAA-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Captured Typed Value Access
+STATEMENT: >>>
+When a command handler reads a captured positional argument or option, the
+framework SHALL provide typed access through that captured handle using the
+package accessors ``Has_Value`` and ``Get_Value``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HCAA-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Captured Flag State Access
+STATEMENT: >>>
+When a command handler reads a captured flag, the framework SHALL provide flag
+state access through that captured handle using ``Flags.Is_Set``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HCAA-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Registration-To-Execution Handle Identity
+STATEMENT: >>>
+The framework SHALL ensure that the handle captured at registration refers to
+the same registered argument, option, or flag object whose runtime state is
+observed by the command handler during execution.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HCAA-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Handler Access By Captured Handle
+STATEMENT: >>>
+For handler logic, the framework SHALL define argument, option, and flag access
+in terms of captured handles rather than execution-context lookup by name or by
+index. This prohibition includes flag lookup by name such as
+``Ctx.Get_Flag (Name)``.
+<<<
+
+[[/SECTION]]

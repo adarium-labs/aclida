@@ -1878,10 +1878,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
                                  Resolved_Short : Character_Type := ASCII.NUL;
                                  Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
+                                 Matched_Flag   : Args.Argument_Access := null;
                               begin
                                  --  For short flags, look up the registered
                                  --  custom flag to find the corresponding
                                  --  long name and origin command
+                                 Matched_Flag := null;
                                  if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
                                     declare
                                        Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
@@ -1897,6 +1899,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                 Resolved_Long :=
                                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                                 Resolved_Short := Short_Char;
+                                                Matched_Flag := Reg_Arg;
                                                 Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                                 exit;
                                              end if;
@@ -1913,11 +1916,20 @@ package body Aclida.CLI.Commands.Root_Command is
                                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
                                           then
                                              Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                                             Matched_Flag := Reg_Arg;
                                              Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
                                              exit;
                                           end if;
                                        end;
                                     end loop;
+                                 end if;
+
+                                 --  Write-back: update the registered Flag object so
+                                 --  the captured Flag_Access handle sees Is_Set = True.
+                                 --  @relation(FUNC-HCAA-003)
+                                 --  @relation(FUNC-HCAA-004)
+                                 if Matched_Flag /= null then
+                                    Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
                                  end if;
 
                                  --  Create Extended_Option with resolved names and origin

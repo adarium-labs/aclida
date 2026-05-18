@@ -18,12 +18,64 @@
 --    - Flag states
 --    - Execution metadata
 --
---  Handlers access values using result-based accessors that avoid exceptions:
---    - Get_Argument(Name) returns Result with value or error
---    - Get_Option(Name) returns Result with value or error
---    - Get_Flag(Name) returns Boolean (False if not found)
+--  **Recommended Handler Pattern — Captured Handles (FUNC-HCAA-001..005)**:
+--
+--    The preferred way to read argument, option, and flag values inside a
+--    handler is to capture the access value returned by the factory function
+--    (New_Argument / New_Option / New_Flag) at registration time and read
+--    runtime state through that captured handle in the handler body.  This
+--    eliminates runtime string resolution and the risk of name/index mismatch.
+--
+--    Example:
+--
+--       --  Registration site (library-level or enclosing record)
+--       Name_Arg     : constant Arguments.Argument_Access :=
+--         Arguments.New_Argument (To_String_Type ("name"), ...);
+--       Verbose_Flag : constant Arguments.Flag_Access     :=
+--         Arguments.New_Flag (Long_Name => To_String_Type ("verbose"), ...);
+--
+--       --  Handler body — no Ctx lookups needed for registered items
+--       procedure My_Handler (Ctx : Execution_Context) is
+--       begin
+--          if Name_Arg.Is_Set then
+--             Ada.Text_IO.Put_Line (To_Latin_1 (Arguments.Get_Value (Name_Arg)));
+--          end if;
+--          if Verbose_Flag.Is_Set then
+--             ...
+--          end if;
+--       end My_Handler;
+--
+--    See also:
+--      libs/cli/examples/advanced_parsing/  (canonical working example)
+--      docs/adr/0015-ban-name-and-index-lookups-in-handlers.md
+--      docs/tech-specs/handler-captured-arg-access.md
+--
+--  **Legacy Compatibility Surface (scheduled for removal)**:
+--
+--    The name-based and index-based lookup accessors below remain present as
+--    a temporary compatibility surface for existing call sites.  They are NOT
+--    the preferred pattern for new handler code and are scheduled for removal
+--    in downstream feature EXECUTION-CONTEXT-NARROW (see ADR-0015, Section 6.3).
+--    Affected accessors:
+--
+--      Get_Argument (Ctx, Name)       — name-based lookup (legacy)
+--      Get_Argument (Ctx, Index)      — index-based lookup (legacy)
+--      Get_Argument_Or (...)          — name-based with default (legacy)
+--      Get_Option (Ctx, Name)         — name-based lookup (legacy)
+--      Get_Option_Or (...)            — name-based with default (legacy)
+--      Get_Option_Values (Ctx, Name)  — name-based multi-value (legacy)
+--      Get_Flag (Ctx, Name)           — name-based flag lookup (legacy)
+--      Get_Argument_Ref (Ctx, Name)   — indirect ref lookup (legacy)
+--
+--    Do not introduce NEW call sites using these accessors.  Capture the
+--    handle at registration time instead (FUNC-HCAA-005).
 --
 --  Requirements Coverage:
+--    - FUNC-HCAA-001: Capturable registration handles @relation(FUNC-HCAA-001)
+--    - FUNC-HCAA-002: Typed value access via captured handles @relation(FUNC-HCAA-002)
+--    - FUNC-HCAA-003: Flag state via captured Flag_Access @relation(FUNC-HCAA-003)
+--    - FUNC-HCAA-004: Registration-to-execution handle identity @relation(FUNC-HCAA-004)
+--    - FUNC-HCAA-005: No new name/index lookups in handlers @relation(FUNC-HCAA-005)
 --    - FUNC-CMD-004: Pre/post-run hooks (context for handlers) @relation(FUNC-CMD-004)
 --    - FUNC-CMD-005: Middleware (context threading) @relation(FUNC-CMD-005)
 --    - FUNC-CMD-009: Command callbacks (handler context) @relation(FUNC-CMD-009)
@@ -270,14 +322,25 @@ is
    function Argument_Count (Ctx : Execution_Context) return Natural
    is (Natural (Argument_Vectors.Length (Ctx.Arguments)));
 
-   --  Get argument by name
+   --  Get argument by name.
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
+   --  For new handler code, capture the Argument_Access returned by
+   --  New_Argument at registration time and call Is_Set / Get_Value on the
+   --  handle directly (FUNC-HCAA-002, FUNC-HCAA-005).
    function Get_Argument (Ctx : Execution_Context; Name : String_Type) return Argument_Result;
 
-   --  Get argument by position (1-based)
+   --  Get argument by position (1-based).
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
+   --  For new handler code, capture the Argument_Access at registration time
+   --  and read state through that handle instead (FUNC-HCAA-002, FUNC-HCAA-005).
    function Get_Argument (Ctx : Execution_Context; Index : Positive) return Argument_Result
    with Pre => Index <= Argument_Count (Ctx);
 
-   --  Get argument value or default
+   --  Get argument value or default.
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
    function Get_Argument_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String;
 
    ---------------------------------------------------------------------------
@@ -304,13 +367,22 @@ is
    function Option_Count (Ctx : Execution_Context) return Natural
    is (Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)));
 
-   --  Get option by name (short or long)
+   --  Get option by name (short or long).
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
+   --  For new handler code, capture the Argument_Access returned by
+   --  New_Option at registration time and call Is_Set / Get_Value on the
+   --  handle directly (FUNC-HCAA-002, FUNC-HCAA-005).
    function Get_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
 
-   --  Get option value or default
+   --  Get option value or default.
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
    function Get_Option_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String;
 
-   --  Get all values for multi-value option
+   --  Get all values for multi-value option.
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
    function Get_Option_Values (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
@@ -366,7 +438,18 @@ is
    --  Flag Access
    ---------------------------------------------------------------------------
 
-   --  Get flag state (False if not found)
+   --  Get flag state by name (False if not found).
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
+   --  For new handler code, capture the Flag_Access returned by New_Flag at
+   --  registration time and call Is_Set on that handle directly
+   --  (FUNC-HCAA-003, FUNC-HCAA-005).  Example:
+   --
+   --     Verbose : constant Arguments.Flag_Access :=
+   --       Arguments.New_Flag (Long_Name => To_String_Type ("verbose"));
+   --     ...
+   --     --  In the handler:
+   --     if Verbose.Is_Set then ... end if;
    function Get_Flag (Ctx : Execution_Context; Name : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
@@ -413,7 +496,11 @@ is
    --  Access to polymorphic Argument_Access for type-safe value retrieval.
    --  Handlers use the appropriate typed package's Get_Value function.
 
-   --  Get typed argument reference by name (returns null if not found)
+   --  Get typed argument reference by name (returns null if not found).
+   --
+   --  LEGACY — scheduled for removal in EXECUTION-CONTEXT-NARROW (ADR-0015).
+   --  For new handler code, capture the Argument_Access at registration time
+   --  and use it directly; do not call this function (FUNC-HCAA-005).
    function Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type) return Args.Argument_Access
    with SPARK_Mode => Off;
 

@@ -43,3 +43,4 @@ Each ADR has a status:
 | [0012](0012-posix-short-option-compliance.md) | POSIX Short Option Syntax Compliance | accepted |
 | [0013](0013-root-command-entry-point.md) | Root Command Entry Point Pattern | accepted |
 | [0014](0014-shell-completion-architecture.md) | Shell Completion Architecture | proposed |
+| [0015](0015-ban-name-and-index-lookups-in-handlers.md) | Ban Name and Index Lookups in Handlers | proposed |

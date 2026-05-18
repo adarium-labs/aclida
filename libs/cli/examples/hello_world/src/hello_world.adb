@@ -1,26 +1,41 @@
 -------------------------------------------------------------------------------
---  Hello World Example - Minimal API Usage with Aclida CLI
+--  Hello World Example — Captured-Handle Pattern Reference
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
---  This example demonstrates the MINIMAL API pattern:
---    - Root_Command with automatic --help/-h and --version/-V flags
---    - Single handler for direct command execution
---    - Positional argument with default value via Get_Argument_Or
---    - Run() as the unified entry point (no manual parsing)
+--  This example is the CANONICAL REFERENCE for the captured-handle pattern
+--  introduced by FUNC-HCAA-001..005 and mandated by ADR-0015.
+--
+--  Pattern overview
+--  ----------------
+--  1. At registration time, factory functions (New_Argument / New_Option /
+--     New_Flag) return access values.  These are captured as library-level
+--     constants in Hello_World_Handler.
+--  2. The handles are registered with the Root_Command (Add_Option / Add_Flag).
+--  3. At run-time the parser populates the objects the handles point to.
+--  4. Inside the handler body, values are read DIRECTLY through the captured
+--     handles — no Ctx.Get_Argument, Ctx.Get_Option, or Ctx.Get_Flag calls.
+--
+--  Three handle kinds demonstrated
+--  ---------------------------------
+--  Handler.Name_Arg    — Argument_Access  from New_Argument  (positional)
+--  Handler.Greeting_Opt — Argument_Access from New_Option    (named --greeting/-g)
+--  Handler.Excited_Flag — Flag_Access     from New_Flag      (--excited/-e)
+--
+--  Requirements: FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003,
+--                FUNC-HCAA-004, FUNC-HCAA-005
+--  ADR: docs/adr/0015-ban-name-and-index-lookups-in-handlers.md
 --
 --  Usage:
---    hello_world Alice           -> "Hello, Alice!"
---    hello_world --help          -> Shows help message (automatic)
---    hello_world --version       -> Shows version (automatic)
---    hello_world                 -> "Hello, World!" (default)
---
---  Key API Features Demonstrated:
---    - New_Root_Command with handler
---    - Set_Version for metadata
---    - Run() handles parsing, help, version, and dispatch
+--    hello_world                            -> "Hello, World."
+--    hello_world Alice                      -> "Hello, Alice."
+--    hello_world Alice --excited            -> "Hello, Alice!"
+--    hello_world Alice --greeting Hi        -> "Hi, Alice."
+--    hello_world Alice -g Hi -e             -> "Hi, Alice!"
+--    hello_world --help                     -> auto-generated help
+--    hello_world --version                  -> prints version
 --
 -------------------------------------------------------------------------------
 
@@ -41,35 +56,47 @@ procedure Hello_World is
    --  Create Root Command with Handler
    ---------------------------------------------------------------------------
 
-   --  New_Root_Command provides:
-   --    - Automatic --help / -h flag
-   --    - Automatic --version / -V flag
-   --    - Handler dispatch via Run()
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("hello_world"),
-        Description => To_String_Type ("A simple greeting program"),
+        Description => To_String_Type ("Captured-handle pattern reference — greet a name"),
         Handler     => Handler.Handle_Greet'Access);
 
    Exit_Status : Root.Exit_Code;
 
 begin
    ---------------------------------------------------------------------------
-   --  Set Application Metadata
+   --  Application Metadata
    ---------------------------------------------------------------------------
-   Root.Set_Version (App, To_String_Type ("1.0.0"));
+   Root.Set_Version (App, To_String_Type ("2.0.0"));
+
+   --  Direct mode: positional tokens are argument values, not subcommand names.
+   --  Required when the root command takes positional arguments directly.
+   Root.Set_Direct_Mode (App);
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    ---------------------------------------------------------------------------
-   --  Run Application
+   --  Register Captured Handles
    --
-   --  Run() handles everything:
-   --    1. Parse command-line arguments
-   --    2. Handle --help (display help, exit)
-   --    3. Handle --version (display version, exit)
-   --    4. Populate execution context with arguments
-   --    5. Dispatch to handler
-   --    6. Return exit code
+   --  Each factory was already called in Hello_World_Handler (library-level
+   --  constants).  We register the SAME handles here so the parser writes
+   --  parsed values into the objects pointed to by Handler.Name_Arg,
+   --  Handler.Greeting_Opt, and Handler.Excited_Flag.
+   --
+   --  FUNC-HCAA-004: registration handle == execution handle (same access).
+   ---------------------------------------------------------------------------
+
+   --  Positional argument: [name]
+   Root.Add_Option (App, Handler.Name_Arg);
+
+   --  Named option: --greeting / -g
+   Root.Add_Option (App, Handler.Greeting_Opt);
+
+   --  Boolean flag: --excited / -e
+   Root.Add_Flag (App, Handler.Excited_Flag);
+
+   ---------------------------------------------------------------------------
+   --  Run Application
    ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
