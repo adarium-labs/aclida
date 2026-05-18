@@ -8,6 +8,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-VAL-012)
 
+with Aclida.CLI.Arguments;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
@@ -24,19 +25,22 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    is
       pragma Unreferenced (Get_Value);
    begin
-      return Is_Present (Self.Option_Name);
+      return Is_Present (Self.Target);
    end Evaluate;
 
    overriding
    function To_String (Self : Present_Condition) return String_Type is
    begin
-      return To_String_Type ("option --") & Self.Option_Name & To_String_Type (" is present");
+      return
+        To_String_Type ("option --")
+        & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
+        & To_String_Type (" is present");
    end To_String;
 
    overriding
    function Get_Primary_Option_Name (Self : Present_Condition) return String_Type is
    begin
-      return Self.Option_Name;
+      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -51,19 +55,20 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    is
       pragma Unreferenced (Get_Value);
    begin
-      return not Is_Present (Self.Option_Name);
+      return not Is_Present (Self.Target);
    end Evaluate;
 
    overriding
    function To_String (Self : Absent_Condition) return String_Type is
    begin
-      return To_String_Type ("option --") & Self.Option_Name & To_String_Type (" is absent");
+      return
+        To_String_Type ("option --") & Aclida.CLI.Arguments.Get_Long_Name (Self.Target) & To_String_Type (" is absent");
    end To_String;
 
    overriding
    function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type is
    begin
-      return Self.Option_Name;
+      return Aclida.CLI.Arguments.Get_Long_Name (Self.Target);
    end Get_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -216,12 +221,12 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
 
    function Present (Option_Instance : Argument_Access) return Condition_Interface_Ref is
    begin
-      return new Present_Condition'(Option_Name => Aclida.CLI.Arguments.Get_Name (Option_Instance));
+      return new Present_Condition'(Target => Option_Instance);
    end Present;
 
    function Absent (Option_Instance : Argument_Access) return Condition_Interface_Ref is
    begin
-      return new Absent_Condition'(Option_Name => Aclida.CLI.Arguments.Get_Name (Option_Instance));
+      return new Absent_Condition'(Target => Option_Instance);
    end Absent;
 
    function Make_And_Condition

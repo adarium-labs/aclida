@@ -39,6 +39,7 @@
 --  Requirements Coverage:
 --    - FUNC-VAL-014: Rule-based constraint system (condition + effect + message + severity) @relation(FUNC-VAL-014)
 --    - FUNC-VAL-015: Constraint validation execution (order, error messages, short-circuit) @relation(FUNC-VAL-015)
+--    - FUNC-VCAR-001: Argument-reference callback contract (cascaded to Evaluate formals) @relation(FUNC-VCAR-001)
 --
 --  External Effects: None (pure rule construction)
 --  Thread Safety: Thread-safe (stateless)
@@ -158,11 +159,13 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Evaluates the rule's condition and effect.
    --
    --  This is called internally by the validation system.
+   --  Callbacks operate on captured Argument_Access handles per FUNC-VCAR-001.
    --
    --  @param R The rule to evaluate
-   --  @param Is_Present Callback to check argument presence
-   --  @param Get_Value Callback to retrieve argument values
+   --  @param Is_Present Callback to check argument presence via captured handle
+   --  @param Get_Value Callback to retrieve argument values via captured handle
    --  @return Validation result (Success or Failure with message)
+   --  @relation(FUNC-VCAR-001)
    function Evaluate
      (R          : Typed_Rule;
       Is_Present : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;

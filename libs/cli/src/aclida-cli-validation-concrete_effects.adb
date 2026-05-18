@@ -16,7 +16,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Helper: Create Argument List String
    ---------------------------------------------------------------------------
 
-   function Format_Argument_List (Arguments : String_Type_Array; Count : Natural) return String is
+   function Format_Argument_List (Arguments : Argument_Access_Array; Count : Natural) return String is
       Result : String_Type := Empty_String;
    begin
       for I in 1 .. Count loop
@@ -27,7 +27,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
                Result := Result & ", ";
             end if;
          end if;
-         Result := Result & "--" & Arguments (I);
+         Result := Result & "--" & Args.Get_Long_Name (Arguments (I));
       end loop;
       return To_Latin_1 (Result);
    end Format_Argument_List;
@@ -52,7 +52,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             if Missing_Count > 0 then
                Missing := Missing & ", ";
             end if;
-            Missing := Missing & "--" & Self.Arguments (I);
+            Missing := Missing & "--" & Args.Get_Long_Name (Self.Arguments (I));
             Missing_Count := Missing_Count + 1;
          end if;
       end loop;
@@ -80,7 +80,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       if Self.Count = 0 then
          return To_String_Type ("no requirements");
       elsif Self.Count = 1 then
-         return To_String_Type ("option --") & Self.Arguments (1) & To_String_Type (" must be present");
+         return
+           To_String_Type ("option --") & Args.Get_Long_Name (Self.Arguments (1)) & To_String_Type (" must be present");
       else
          return To_String_Type ("options " & Format_Argument_List (Self.Arguments, Self.Count) & " must be present");
       end if;
@@ -88,8 +89,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array is
+      Result : String_Type_Array (1 .. Self.Count);
    begin
-      return Self.Arguments (1 .. Self.Count);
+      for I in 1 .. Self.Count loop
+         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+      end loop;
+      return Result;
    end Get_Referenced_Arguments;
 
    ---------------------------------------------------------------------------
@@ -127,8 +132,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array is
+      Result : String_Type_Array (1 .. Self.Count);
    begin
-      return Self.Arguments (1 .. Self.Count);
+      for I in 1 .. Self.Count loop
+         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+      end loop;
+      return Result;
    end Get_Referenced_Arguments;
 
    ---------------------------------------------------------------------------
@@ -151,7 +160,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             if Present_Count > 0 then
                Present_Args := Present_Args & ", ";
             end if;
-            Present_Args := Present_Args & "--" & Self.Arguments (I);
+            Present_Args := Present_Args & "--" & Args.Get_Long_Name (Self.Arguments (I));
             Present_Count := Present_Count + 1;
          end if;
       end loop;
@@ -177,7 +186,10 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    function To_String (Self : Must_Not_Have_Effect) return String_Type is
    begin
       if Self.Count = 1 then
-         return To_String_Type ("option --") & Self.Arguments (1) & To_String_Type (" must not be present");
+         return
+           To_String_Type ("option --")
+           & Args.Get_Long_Name (Self.Arguments (1))
+           & To_String_Type (" must not be present");
       else
          return
            To_String_Type ("options " & Format_Argument_List (Self.Arguments, Self.Count) & " must not be present");
@@ -186,8 +198,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array is
+      Result : String_Type_Array (1 .. Self.Count);
    begin
-      return Self.Arguments (1 .. Self.Count);
+      for I in 1 .. Self.Count loop
+         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+      end loop;
+      return Result;
    end Get_Referenced_Arguments;
 
    ---------------------------------------------------------------------------
@@ -294,7 +310,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    begin
       Effect.Count := Required_Arguments'Length;
       for I in Required_Arguments'Range loop
-         Effect.Arguments (I - Required_Arguments'First + 1) := Args.Get_Name (Required_Arguments (I));
+         Effect.Arguments (I - Required_Arguments'First + 1) := Required_Arguments (I);
       end loop;
       return new Must_Have_Effect'(Effect);
    end Must_Have;
@@ -304,7 +320,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    begin
       Effect.Count := Required_Arguments'Length;
       for I in Required_Arguments'Range loop
-         Effect.Arguments (I - Required_Arguments'First + 1) := Args.Get_Name (Required_Arguments (I));
+         Effect.Arguments (I - Required_Arguments'First + 1) := Required_Arguments (I);
       end loop;
       return new Must_Have_One_Effect'(Effect);
    end Must_Have_One;
@@ -314,7 +330,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    begin
       Effect.Count := Forbidden_Arguments'Length;
       for I in Forbidden_Arguments'Range loop
-         Effect.Arguments (I - Forbidden_Arguments'First + 1) := Args.Get_Name (Forbidden_Arguments (I));
+         Effect.Arguments (I - Forbidden_Arguments'First + 1) := Forbidden_Arguments (I);
       end loop;
       return new Must_Not_Have_Effect'(Effect);
    end Must_Not_Have;

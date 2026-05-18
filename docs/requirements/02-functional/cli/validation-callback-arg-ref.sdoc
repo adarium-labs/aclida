@@ -1,0 +1,250 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Validation Callback Argument Reference
+
+[TEXT]
+STATEMENT: >>>
+This document establishes the redesigned callback contract for the Aclida
+validation framework.
+
+The current validation callback interface passes argument names as
+``String_Type`` to the ``Argument_Present_Function`` and
+``Argument_Value_Function`` access-function types, which are defined in both
+the ``Condition_Interface`` and ``Effect_Interface`` packages. The
+library-internal implementations of these callbacks resolve identity at
+runtime via name-based execution-context lookups — the last remaining
+library-internal sites performing by-name argument resolution.
+
+ADR-0015 bans name- and index-based argument lookup framework-wide. The
+predecessor feature ``HANDLER-CAPTURED-ARG-ACCESS`` (FUNC-HCAA-001..005)
+established the captured-handle pattern for command handlers. This feature
+extends that pattern to the validation framework:
+
+* The two callback access-function types SHALL accept a captured argument
+  handle (``Argument_Access`` or ``Flag_Access``) instead of a
+  ``String_Type`` name.
+* Library-internal callback implementations SHALL resolve presence and value
+  through those captured handles, not through any name-based
+  execution-context accessor.
+* Typed rules and typed relationships that reference arguments SHALL store
+  captured handles, not argument names, for runtime dispatch.
+
+This phase covers the new callback contract and migration of library-internal
+validation use sites. Deletion of execution-context name-based accessors
+(``Get_Option``, ``Get_Flag``, ``Get_Argument*``) is out of scope and is
+deferred to the downstream feature ``EXECUTION-CONTEXT-NARROW``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Argument-Reference Callback Contract
+STATEMENT: >>>
+The validation framework SHALL define the callback access-function types for
+argument presence and argument value retrieval so that each callback receives
+a captured argument handle (``Argument_Access`` or ``Flag_Access``) instead
+of a ``String_Type`` argument name. This contract SHALL apply uniformly to
+both the condition-evaluation interface and the effect-evaluation interface.
+<<<
+COMMENT: >>>
+This requirement supersedes the current ``Argument_Present_Function`` and
+``Argument_Value_Function`` type definitions in both
+``Condition_Interface`` and ``Effect_Interface``, replacing the
+``String_Type`` name parameter with an appropriate captured-handle
+parameter type. The precise access-type names and profile are
+implementation choices; the requirement is the parameter-type change and
+its uniform application to both interfaces.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Flag-Specific Presence Callback
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VCAR-001
+STATEMENT: >>>
+Where flag presence semantics differ from option or positional-argument
+semantics, the validation framework SHALL provide a distinct callback
+access-function type that accepts a ``Flag_Access`` handle, ensuring that
+flag state is queried through the appropriate typed accessor rather than
+through an option-oriented presence callback.
+<<<
+COMMENT: >>>
+Flags carry boolean set/unset state (``Flags.Is_Set``) while options carry
+a string value. Separating the callback types prevents callers from
+accidentally passing a flag handle to a value-retrieval callback and makes
+the distinction explicit at the type level, which aids SPARK analysis.
+If the implementation judges a single polymorphic handle type sufficient to
+cover both cases with full type safety, this requirement is satisfied by
+that design. The key concern is that no unsafe coercion or unchecked
+conversion is required.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Validation Rule Stores Captured Handles
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VCAR-001
+STATEMENT: >>>
+Typed validation rules and typed validation relationships that reference
+registered arguments, options, or flags SHALL store the ``Argument_Access``
+or ``Flag_Access`` value captured at the time the rule or relationship is
+constructed. They SHALL NOT store argument names for the purpose of runtime
+argument identity resolution, and they SHALL invoke callbacks with those
+stored captured handles.
+<<<
+COMMENT: >>>
+This requirement constrains the data model of rules and relationships
+(e.g., Must_Have, Must_Not_Have, typed comparison rules), not just the
+callback signatures. The HCAA pattern requires that identity is established
+at construction time via the captured handle, so rule construction is the
+correct point at which to bind ``Argument_Access`` / ``Flag_Access``. The
+``String_Type_Array`` field currently used by ``Get_Referenced_Arguments``
+in ``Effect_Interface`` is a labelling/display concern and MAY continue to
+store display names; only the runtime-dispatch identity field is
+constrained by this requirement.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Library-Internal Callback Implementations Are Name-Free
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VCAR-001
+STATEMENT: >>>
+The library-internal implementations of the presence and value-retrieval
+callbacks — those registered by the framework itself to wire
+``Condition_Interface`` and ``Effect_Interface`` evaluations to the
+execution state — SHALL determine argument presence and retrieve argument
+values through the captured ``Argument_Access`` or ``Flag_Access`` handle,
+using the typed accessors established by ``FUNC-HCAA-002`` and
+``FUNC-HCAA-003``. They SHALL NOT call any execution-context accessor that
+identifies an argument by name or by index.
+<<<
+COMMENT: >>>
+In the current codebase the relevant implementations are
+``Rel_Is_Option_Present`` and ``Rel_Get_Option_Value`` in
+``aclida-cli-commands-root_command.adb``. After this feature lands those
+closures (or their replacements) MUST obtain presence and value via the
+captured handle, not via ``Ctx.Get_Option (Name)`` or equivalent. This
+eliminates the last library-internal by-name argument resolution sites
+identified in the VCAR feature description.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: No New By-Name Validation API
+STATEMENT: >>>
+The validation framework SHALL NOT introduce any additional public API
+symbol that accepts a ``String_Type`` argument name for the purpose of
+identifying a registered argument, option, or flag. Validation functions
+that operate on string *values* (for example, ``Not_Empty`` or
+``Max_Length``) are unaffected by this prohibition because they validate
+the content of an argument's value, not the identity of the argument.
+<<<
+COMMENT: >>>
+This requirement is a forward constraint: it governs additions made during
+the VCAR feature. Existing by-name symbols on ``Execution_Context`` are
+not added by this feature and their removal is deferred to
+``EXECUTION-CONTEXT-NARROW``. The intent is to prevent regression where
+the VCAR migration, while replacing old by-name callbacks, inadvertently
+introduces new by-name lookup entry points.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Validation Semantics Preserved After Migration
+STATEMENT: >>>
+After the callback contract migration defined by FUNC-VCAR-001 through
+FUNC-VCAR-004, the observable validation semantics SHALL remain equivalent
+to those of the pre-migration implementation: any validation rule that
+previously evaluated to a passing result SHALL still evaluate to a passing
+result, and any validation rule that previously produced an error SHALL
+still produce an error. Error messages MAY differ in wording only where
+the removal of name-string parameters makes a verbatim message technically
+impossible to reproduce; in all such cases the message SHALL convey the
+same constraint violation information.
+<<<
+COMMENT: >>>
+This is the non-regression requirement. It is satisfied by test coverage
+that exercises the full validation rule matrix (presence rules, value
+rules, typed comparison rules, logical composition) and confirms pass/fail
+outcomes are unchanged. Wording changes driven by replacing a raw
+``String_Type`` name with a handle-derived display label are explicitly
+permitted as long as the violation information is preserved.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-VCAR-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Removal of By-Name Callback Access Types
+STATEMENT: >>>
+The ``Argument_Present_Function`` and ``Argument_Value_Function``
+access-function types that accept a ``String_Type`` name parameter, as
+currently defined in both ``Condition_Interface`` and
+``Effect_Interface``, SHALL be removed from the public API as part of
+this feature. They SHALL NOT be retained as deprecated aliases. Because
+these types are validation-framework internals registered solely by the
+framework itself and are not extension points for application code, an
+immediate removal (rather than a deprecation phase) is the correct
+migration strategy for this feature.
+<<<
+COMMENT: >>>
+The predecessor feature FUNC-HCAA established "no deletions in this
+phase" for handler-facing execution-context accessors because those are
+application-facing extension points. The by-name callback access types
+covered by this requirement are different in character: they are internal
+wiring types — only the root command implementation registers them, and
+application code has no documented means of providing its own
+implementations. A hard cut is therefore lower risk than a deprecation
+period and avoids carrying a misleading API surface into the next phase.
+If the implementation discovers any legitimate external use of these
+types, that finding SHOULD be raised as an open question before
+promotion of this requirement to Approved.
+<<<
+
+[[/SECTION]]

@@ -396,41 +396,28 @@ package body Aclida.CLI.Commands.Root_Command is
    end Should_Early_Exit;
 
    ---------------------------------------------------------------------------
-   --  Module-Level State for Relationship Validation (FUNC-VAL-003) @relation(FUNC-VAL-003)
+   --  Stateless Relationship Validation Callbacks (FUNC-VCAR-004) @relation(FUNC-VCAR-004)
    ---------------------------------------------------------------------------
 
-   --  Current context being validated (set during Run, used by callbacks)
-   Current_Validation_Context : access Ctx.Execution_Context := null;
-
-   --  Callback: check if option/flag is present in current context
-   function Rel_Is_Option_Present (Name : String_Type) return Boolean is
-      Opt_Result : Ctx.Option_Result;
+   --  Callback: check if a registered argument was provided by the user.
+   --  Stateless: identity carried by the captured Argument_Access handle.
+   --  @relation(FUNC-VCAR-001)
+   function Rel_Is_Argument_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
    begin
-      if Current_Validation_Context = null then
-         return False;
-      end if;
-      Opt_Result := Ctx.Get_Option (Current_Validation_Context.all, Name);
-      --  Check both options and flags
-      if Ctx.Has_Value (Opt_Result) then
-         return True;
-      end if;
-      --  Also check if it's a flag that was set
-      return Ctx.Get_Flag (Current_Validation_Context.all, Name);
-   end Rel_Is_Option_Present;
+      return Args.Is_Set (Argument_Ref);
+   end Rel_Is_Argument_Present;
 
-   --  Callback: get option value from current context
-   function Rel_Get_Option_Value (Name : String_Type) return String is
-      Opt_Result : Ctx.Option_Result;
+   --  Callback: retrieve the parsed value of a registered argument.
+   --  Returns Empty_String when the argument was not provided.
+   --  @relation(FUNC-VCAR-001)
+   function Rel_Get_Argument_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
    begin
-      if Current_Validation_Context = null then
-         return "";
+      if Args.Is_Set (Argument_Ref) then
+         return Args.Get_Value (Argument_Ref);
+      else
+         return Empty_String;
       end if;
-      Opt_Result := Ctx.Get_Option (Current_Validation_Context.all, Name);
-      if Ctx.Has_Value (Opt_Result) then
-         return Ctx.Get_Value (Opt_Result);
-      end if;
-      return "";
-   end Rel_Get_Option_Value;
+   end Rel_Get_Argument_Value;
 
    ---------------------------------------------------------------------------
    --  Conflict Detection Helpers
@@ -2118,31 +2105,17 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
                      --  Validate typed constraint rules
                      if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then
-                        --  Set module-level context for callbacks
-                        --  Note: Using Unchecked_Access because Context is local to this block
-                        --  but Current_Validation_Context is module-level. This is safe because:
-                        --  1. Context's lifetime covers all validation operations
-                        --  2. We explicitly clear Current_Validation_Context before Context goes
-                        --     out of scope (see line 2147)
-                        --  3. The pointer is only used synchronously within this procedure
-                        --  For full SPARK compatibility, this would need to be refactored to
-                        --  pass Context as a parameter to validation functions.
-                        Current_Validation_Context := Context'Unchecked_Access;
-
                         for TR of Root_Cmd.Typed_Rules loop
                            declare
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (TR, Rel_Is_Option_Present'Access, Rel_Get_Option_Value'Access);
+                                  (TR, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Val.Add_Result (Validation_Errors, Typed_Result);
                               end if;
                            end;
                         end loop;
-
-                        --  Clear context reference
-                        Current_Validation_Context := null;
                      end if;
 
                      --  Block handler execution if validation failed

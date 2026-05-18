@@ -20,31 +20,51 @@
 --    logical operators) to be stored and evaluated polymorphically.
 --
 --    Conditions are evaluated in the context of parsed command-line arguments,
---    using callback functions to check argument presence and retrieve values.
+--    using callback functions operating on captured Argument_Access handles
+--    rather than by-name argument lookups (per ADR-0015).
+--
+--  Requirements Coverage:
+--    - FUNC-VCAR-001: Argument-reference callback contract @relation(FUNC-VCAR-001)
+--    - FUNC-VCAR-002: Flag-specific presence callback (satisfied via dispatching Is_Set) @relation(FUNC-VCAR-002)
+--    - FUNC-VCAR-007: Removal of by-name callback access types @relation(FUNC-VCAR-007)
 --
 --  External Effects: None (evaluation delegates to provided callbacks)
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
+with Aclida.CLI.Arguments;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Condition_Interface is
+
+   subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Evaluation Context Functions
    ---------------------------------------------------------------------------
 
-   --  Checks if an argument is present in the parsed command line
+   --  Checks whether a registered argument was provided by the user.
    --
-   --  @param Argument_Name The name of the argument to check
+   --  Uses the captured handle established at rule-construction time.
+   --  A single Argument_Access covers both options and flags: dispatching
+   --  Is_Set on the underlying Abstract_Argument yields the correct presence
+   --  answer for each concrete type (FUNC-VCAR-002).
+   --
+   --  @param Argument_Ref Captured handle obtained at registration time.
+   --                       Must not be null.
    --  @return True if the argument was provided by the user
-   type Argument_Present_Function is access function (Argument_Name : String_Type) return Boolean;
+   --  @relation(FUNC-VCAR-001)
+   type Argument_Present_Function is access function (Argument_Ref : not null Argument_Access) return Boolean;
 
-   --  Gets the value of an argument as a string
+   --  Retrieves the parsed value of a registered argument as a String_Type.
    --
-   --  @param Argument_Name The name of the argument
-   --  @return The argument value, or empty string if not present
-   type Argument_Value_Function is access function (Argument_Name : String_Type) return String;
+   --  Returns Empty_String when the argument was not provided.
+   --
+   --  @param Argument_Ref Captured handle obtained at registration time.
+   --                       Must not be null.
+   --  @return The argument value as String_Type, or Empty_String if absent
+   --  @relation(FUNC-VCAR-001)
+   type Argument_Value_Function is access function (Argument_Ref : not null Argument_Access) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface

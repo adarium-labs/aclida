@@ -21,6 +21,7 @@
 --
 --  Requirements Coverage:
 --    - FUNC-VAL-013: Constraint effects (Must_Have, Must_Have_One, Must_Not_Have, Fail) @relation(FUNC-VAL-013)
+--    - FUNC-VCAR-003: Validation rule stores captured handles (Must_Have* effects) @relation(FUNC-VCAR-003)
 --
 --  External Effects: None (pure implementations)
 --  Thread Safety: Thread-safe (stateless implementations)
@@ -152,8 +153,10 @@ private
    Max_Effect_Arguments : constant := 16;
 
    --  Must_Have effect (all arguments required)
+   --  Stores captured Argument_Access handles for runtime identity dispatch.
+   --  @relation(FUNC-VCAR-003)
    type Must_Have_Effect is new Eff_If.Effect_Interface with record
-      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
       Count     : Natural := 0;
    end record;
 
@@ -170,8 +173,10 @@ private
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array;
 
    --  Must_Have_One effect (at least one argument required)
+   --  Stores captured Argument_Access handles for runtime identity dispatch.
+   --  @relation(FUNC-VCAR-003)
    type Must_Have_One_Effect is new Eff_If.Effect_Interface with record
-      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
       Count     : Natural := 0;
    end record;
 
@@ -188,8 +193,10 @@ private
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array;
 
    --  Must_Not_Have effect (all arguments forbidden)
+   --  Stores captured Argument_Access handles for runtime identity dispatch.
+   --  @relation(FUNC-VCAR-003)
    type Must_Not_Have_Effect is new Eff_If.Effect_Interface with record
-      Arguments : String_Type_Array (1 .. Max_Effect_Arguments);
+      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
       Count     : Natural := 0;
    end record;
 

@@ -24,6 +24,7 @@
 --
 --  Requirements Coverage:
 --    - FUNC-VAL-012: Composable constraint conditions (AND, OR, NOT operators) @relation(FUNC-VAL-012)
+--    - FUNC-VCAR-003: Validation rule stores captured handles (Present/Absent) @relation(FUNC-VCAR-003)
 --
 --  External Effects: None (pure implementations)
 --  Thread Safety: Thread-safe (stateless implementations)
@@ -127,8 +128,10 @@ private
    ---------------------------------------------------------------------------
 
    --  Present condition (checks if option was provided)
+   --  Stores the captured Argument_Access handle (not the argument name).
+   --  @relation(FUNC-VCAR-003)
    type Present_Condition is new Cond_If.Condition_Interface with record
-      Option_Name : String_Type;
+      Target : not null Argument_Access;
    end record;
 
    overriding
@@ -144,8 +147,10 @@ private
    function Get_Primary_Option_Name (Self : Present_Condition) return String_Type;
 
    --  Absent condition (checks if option was NOT provided)
+   --  Stores the captured Argument_Access handle (not the argument name).
+   --  @relation(FUNC-VCAR-003)
    type Absent_Condition is new Cond_If.Condition_Interface with record
-      Option_Name : String_Type;
+      Target : not null Argument_Access;
    end record;
 
    overriding

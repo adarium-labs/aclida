@@ -1,17 +1,26 @@
 # Relationships Demo Example - Inter-Argument Validation
 #
 # Demonstrates:
-#   - Mutually exclusive groups: --verbose vs --quiet
-#   - One required groups: must specify --input or --stdin
-#   - Co-occurring groups: --user and --password together
-#   - Requires rules: --output requires --format
-#   - Conflicts rules: --json conflicts with --xml
-#   - Requires_If rules: --compress=gzip requires --output
+#   - Mutually_Exclusive: --verbose vs --quiet
+#   - At_Least_One: --from-file or --from-stdin required
+#   - Co_Occurring: --encrypt and --sign together
+#   - Requires: --compress requires --output-file
+#   - Conflicts: --json conflicts --xml
+#   - Enumeration constraints: login-method=Basic requires credentials
+#   - Integer constraints: age < 18 forbids nightclub
+#
+# VCAR Captured-Handle API (FUNC-VCAR-001..003) -- see relationships_demo_vcar:
+#   - Present(Handle)         CC.Present with captured Argument_Access
+#   - Absent(Handle)          CC.Absent with captured Argument_Access
+#   - Must_Have([H1, H2])     CE.Must_Have with Argument_Access_Array
+#   - Must_Not_Have([Handle]) CE.Must_Not_Have with Argument_Access_Array
+#   Callbacks take (Argument_Ref : not null Argument_Access); no name lookup.
 #
 # Usage:
-#   alr build && ./bin/relationships_demo --help
-#   alr build && ./bin/relationships_demo --verbose --output=file.txt --format=json
-#   alr build && ./bin/relationships_demo --verbose --quiet  # ERROR: mutually exclusive
+#   alr build && ./bin/relationships_demo --from-file
+#   alr build && ./bin/relationships_demo --verbose --quiet --from-file
+#   alr build && ./bin/relationships_demo --ssl --from-file
+#   alr build && ./bin/relationships_demo --debug --quiet --from-file
 
 name = "relationships_demo"
 version = "0.1.0-dev"

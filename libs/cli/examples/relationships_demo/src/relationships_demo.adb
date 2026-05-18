@@ -38,6 +38,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Relationships_Demo_Handler;
 with Relationships_Demo_Types;
+with Relationships_Demo_Vcar;
 
 procedure Relationships_Demo is
 
@@ -46,6 +47,7 @@ procedure Relationships_Demo is
    package Handler renames Relationships_Demo_Handler;
    package Types renames Relationships_Demo_Types;
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
+   package Vcar renames Relationships_Demo_Vcar;
 
    use String_Types;
 
@@ -132,6 +134,40 @@ procedure Relationships_Demo is
         Description => To_String_Type ("Enable compression"));
 
    ---------------------------------------------------------------------------
+   --  VCAR Demo Flags: captured-handle callback contract (FUNC-VCAR-001..003)
+   --
+   --  These four flags are passed as Argument_Access handles to
+   --  Relationships_Demo_Vcar.Register_Manual_Rules, which explicitly
+   --  constructs Present_Condition / Absent_Condition / Must_Have_Effect /
+   --  Must_Not_Have_Effect with captured handles rather than name strings.
+   --  See relationships_demo_vcar.ads/.adb for the detailed API comments.
+   ---------------------------------------------------------------------------
+
+   Ssl_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("ssl"),
+        Short_Name  => 'T',
+        Description => To_String_Type ("Enable TLS/SSL (requires --cert and --key)"));
+
+   Cert_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("cert"),
+        Short_Name  => 'C',
+        Description => To_String_Type ("Path to TLS certificate (required with --ssl)"));
+
+   Key_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("key"),
+        Short_Name  => 'K',
+        Description => To_String_Type ("Path to TLS key (required with --ssl)"));
+
+   Debug_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name   => To_String_Type ("debug"),
+        Short_Name  => 'd',
+        Description => To_String_Type ("Enable debug mode (cannot combine with --quiet)"));
+
+   ---------------------------------------------------------------------------
    --  Define Flags for Value-Based Constraints
    ---------------------------------------------------------------------------
 
@@ -185,6 +221,14 @@ begin
    Root.Add_Flag (App, Admin_Flag);
    Root.Add_Flag (App, Nightclub_Flag);
 
+   --  VCAR demo flags: present, cert, key, debug are used by
+   --  Register_Manual_Rules to illustrate the captured-handle contract.
+   --  Quiet_Flag is already registered above and is reused in the VCAR demo.
+   Root.Add_Flag (App, Ssl_Flag);
+   Root.Add_Flag (App, Cert_Flag);
+   Root.Add_Flag (App, Key_Flag);
+   Root.Add_Flag (App, Debug_Flag);
+
    ---------------------------------------------------------------------------
    --  Register Typed Options
    ---------------------------------------------------------------------------
@@ -235,6 +279,25 @@ begin
    --  Uses compile-time type checking for numeric values and flag references
    Root.Add_Constraint
      (App, Types.Age_Options.When_Less_Than_Forbids (Types.Age_Option, 18, [Args.Argument_Access (Nightclub_Flag)]));
+
+   ---------------------------------------------------------------------------
+   --  VCAR: Register manually constructed rules (captured-handle API)
+   --
+   --  This call demonstrates FUNC-VCAR-001, FUNC-VCAR-002, FUNC-VCAR-003:
+   --    - Present(Handle)         — Argument_Access, not String_Type name
+   --    - Must_Have([H1, H2])     — Argument_Access_Array, not String_Type_Array
+   --    - Must_Not_Have([Handle]) — same
+   --    - Callbacks receive not-null Argument_Access, never a name string
+   --
+   --  Quiet_Flag was registered earlier; its Argument_Access is reused here.
+   ---------------------------------------------------------------------------
+   Vcar.Register_Manual_Rules
+     (App        => App,
+      Ssl_Flag   => Args.Argument_Access (Ssl_Flag),
+      Cert_Flag  => Args.Argument_Access (Cert_Flag),
+      Key_Flag   => Args.Argument_Access (Key_Flag),
+      Debug_Flag => Args.Argument_Access (Debug_Flag),
+      Quiet_Flag => Args.Argument_Access (Quiet_Flag));
 
    ---------------------------------------------------------------------------
    --  Run Application

@@ -83,24 +83,29 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
 
    ---------------------------------------------------------------------------
    --  Test Helper Functions
+   --
+   --  Mock callbacks use the new Argument_Access-based signatures (FUNC-VCAR-001):
+   --  identity is resolved via Get_Name on the captured handle, not by string
+   --  lookup in an execution context.
    ---------------------------------------------------------------------------
 
-   function Is_Present (Option_Name : String_Type) return Boolean is
+   --  @relation(FUNC-VCAR-001)
+   function Is_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
+      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
-      return
-        To_Latin_1 (Option_Name) = "verbose"
-        or else To_Latin_1 (Option_Name) = "debug"
-        or else To_Latin_1 (Option_Name) = "output";
+      return Name = "verbose" or else Name = "debug" or else Name = "output";
    end Is_Present;
 
-   function Get_Value (Option_Name : String_Type) return String is
+   --  @relation(FUNC-VCAR-001)
+   function Get_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
+      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
-      if To_Latin_1 (Option_Name) = "output" then
-         return "file.txt";
-      elsif To_Latin_1 (Option_Name) = "verbose" then
-         return "true";
+      if Name = "output" then
+         return To_String_Type ("file.txt");
+      elsif Name = "verbose" then
+         return To_String_Type ("true");
       else
-         return "";
+         return Empty_String;
       end if;
    end Get_Value;
 
