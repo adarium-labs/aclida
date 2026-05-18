@@ -6,7 +6,17 @@
 -------------------------------------------------------------------------------
 --
 --  Requirements Verification:
---    @relation(FUNC-VAL-008) @relation(FUNC-VAL-009)
+--    @relation(FUNC-VAL-008)
+--    @relation(FUNC-VAL-009)
+--    @relation(FUNC-ECN-001)
+--    @relation(FUNC-ECN-002)
+--    @relation(FUNC-ECN-003)
+--    @relation(FUNC-ECN-004)
+--    @relation(FUNC-ECN-005)
+--    @relation(FUNC-ECN-006)
+--    @relation(FUNC-ECN-008)
+--    @relation(FUNC-ECN-010)
+--    @relation(FUNC-ECN-011)
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -14,12 +24,10 @@ with AUnit.Test_Caller;
 with Ada.Strings.Unbounded;
 with String_Types; use String_Types;
 
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
-with Aclida.CLI.Types.Constrained.Integers;
 
 package body Aclida_Execution_Tests is
 
@@ -27,13 +35,11 @@ package body Aclida_Execution_Tests is
 
    package UB renames Ada.Strings.Unbounded;
 
-   package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
 
-   use type Args.Argument_Access;
    use type Cmd.Command_Id_Extended;
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
@@ -187,16 +193,6 @@ package body Aclida_Execution_Tests is
    --  Helper Functions
    ---------------------------------------------------------------------------
 
-   --  Create a test registry with one command
-   function Create_Test_Registry return Cmd.Command_Registry is
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Cmd : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("test"), To_String_Type ("Test app"));
-      Root_Id  : Cmd.Command_Id;
-   begin
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
-      return Registry;
-   end Create_Test_Registry;
-
    --  Create context for command ID 1
    function Create_Test_Context return Ctx.Execution_Context is
       Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
@@ -253,6 +249,9 @@ package body Aclida_Execution_Tests is
       Assert (Ctx.Get_Exit_Code (Context) = 42, "Exit code should be 42");
    end Test_Context_State_Accessors;
 
+   --  Body-only: Test_Context_Command_Name and Test_Set_Exit_Code are preserved
+   --  as internal body tests registered in Suite below.
+
    procedure Test_Context_Command_Name (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -287,340 +286,86 @@ package body Aclida_Execution_Tests is
    end Test_Set_Exit_Code;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Argument Access
+   --  Test Cases - Level-Aware Option Access (FUNC-PARSE-005, retained after ECN)
+   --
+   --  FUNC-ECN-004 deleted Get_Option(Ctx, Name) without a Strategy parameter.
+   --  The level-aware overload Get_Option(Ctx, Name, Strategy) is retained.
+   --  These tests verify the retained API still works and covers the same
+   --  observable option-value semantics.
    ---------------------------------------------------------------------------
 
-   procedure Test_Argument_By_Name (T : in out Execution_Test) is
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Count_After_Add (T : in out Execution_Test) is
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Ctx.Argument_Result;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
+      Test_Opt : Opt.Extended_Option;
    begin
-      Ctx.Add_Argument (Context, To_String_Type ("file"), To_String_Type ("test.txt"), 1);
-      Ctx.Add_Argument (Context, To_String_Type ("output"), To_String_Type ("out.txt"), 2);
+      --  Arrange
+      Assert (Ctx.Option_Count (Context) = 0, "Fresh context should have 0 options");
 
-      Assert (Ctx.Argument_Count (Context) = 2, "Should have 2 arguments");
+      --  Act
+      Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+      Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
+      Ctx.Add_Option (Context, Test_Opt);
 
-      Result := Ctx.Get_Argument (Context, To_String_Type ("file"));
-      Assert (Ctx.Has_Value (Result), "Should find 'file' argument");
-      Assert (Ctx.Get_Value (Result) = "test.txt", "Value should be 'test.txt'");
+      --  Assert
+      Assert (Ctx.Option_Count (Context) = 1, "Option_Count should be 1 after Add_Option");
+   end Test_Option_Count_After_Add;
 
-      Result := Ctx.Get_Argument (Context, To_String_Type ("output"));
-      Assert (Ctx.Has_Value (Result), "Should find 'output' argument");
-      Assert (Ctx.Get_Value (Result) = "out.txt", "Value should be 'out.txt'");
-   end Test_Argument_By_Name;
-
-   procedure Test_Argument_By_Index (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Ctx.Argument_Result;
-   begin
-      Ctx.Add_Argument (Context, To_String_Type ("first"), To_String_Type ("value1"), 1);
-      Ctx.Add_Argument (Context, To_String_Type ("second"), To_String_Type ("value2"), 2);
-
-      Result := Ctx.Get_Argument (Context, 1);
-      Assert (Ctx.Has_Value (Result), "Should find argument at index 1");
-      Assert (Ctx.Get_Value (Result) = "value1", "Value should be 'value1'");
-
-      Result := Ctx.Get_Argument (Context, 2);
-      Assert (Ctx.Has_Value (Result), "Should find argument at index 2");
-      Assert (Ctx.Get_Value (Result) = "value2", "Value should be 'value2'");
-   end Test_Argument_By_Index;
-
-   procedure Test_Argument_Not_Found (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Ctx.Argument_Result;
-   begin
-      Result := Ctx.Get_Argument (Context, To_String_Type ("nonexistent"));
-      Assert (not Ctx.Has_Value (Result), "Should not find nonexistent argument");
-   end Test_Argument_Not_Found;
-
-   procedure Test_Argument_With_Default (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-   begin
-      Ctx.Add_Argument (Context, To_String_Type ("exists"), To_String_Type ("found"), 1);
-
-      declare
-         V : constant String := Ctx.Get_Argument_Or (Context, To_String_Type ("exists"), To_String_Type ("default"));
-      begin
-         Assert (V = "found", "Should return found value");
-      end;
-
-      declare
-         V : constant String := Ctx.Get_Argument_Or (Context, To_String_Type ("missing"), To_String_Type ("default"));
-      begin
-         Assert (V = "default", "Should return default value");
-      end;
-   end Test_Argument_With_Default;
-
-   ---------------------------------------------------------------------------
-   --  Test Cases - Option Access
-   ---------------------------------------------------------------------------
-
-   procedure Test_Option_Access (T : in out Execution_Test) is
+   --  @relation(FUNC-ECN-004)
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Access_With_Strategy (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
       Result   : Ctx.Option_Result;
    begin
+      --  Arrange: populate context via Add_Option (retained mutator)
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
       Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
       Ctx.Add_Option (Context, Test_Opt);
 
-      Assert (Ctx.Option_Count (Context) = 1, "Should have 1 option");
+      --  Act: look up using Get_Option with explicit Strategy (retained FUNC-PARSE-005 API)
+      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
 
-      Result := Ctx.Get_Option (Context, To_String_Type ("output"));
-      Assert (Ctx.Has_Value (Result), "Should find 'output' option");
-      Assert (Ctx.Get_Value (Result) = "result.txt", "Value should match");
+      --  Assert
+      Assert (Ctx.Has_Value (Result), "Get_Option with Strategy should find 'output' option");
+      Assert (Ctx.Get_Value (Result) = "result.txt", "Option value should be 'result.txt'");
+   end Test_Option_Access_With_Strategy;
 
-      --  Test short name lookup
-      Result := Ctx.Get_Option (Context, To_String_Type ("o"));
-      Assert (Ctx.Has_Value (Result), "Should find option by short name");
-   end Test_Option_Access;
-
-   procedure Test_Flag_Access (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Flag    : Opt.Extended_Option;
-   begin
-      Flag := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose mode"));
-      Opt.Set_Present (Flag);
-      Ctx.Add_Option (Context, Flag);
-
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("verbose")) = True, "Verbose flag should be true");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("v")) = True, "Short flag lookup should work");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("nonexistent")) = False, "Nonexistent flag should be false");
-   end Test_Flag_Access;
-
-   procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Flag    : Opt.Extended_Option;
-   begin
-      --  Create a flag with both short 'd' and long "debug" names
-      Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Enable debug mode"));
-      Opt.Set_Present (Flag);
-      Ctx.Add_Option (Context, Flag);
-
-      --  Lookup by long name should work
-      Assert
-        (Ctx.Get_Flag (Context, To_String_Type ("debug")) = True,
-         "Flag lookup by long name 'debug' should return true");
-   end Test_Short_Flag_Lookup_By_Long_Name;
-
-   procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Flag    : Opt.Extended_Option;
-   begin
-      --  Create a flag with both short 'd' and long "debug" names
-      Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Enable debug mode"));
-      Opt.Set_Present (Flag);
-      Ctx.Add_Option (Context, Flag);
-
-      --  Lookup by single character short name should work
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("d")) = True, "Flag lookup by short name 'd' should return true");
-   end Test_Short_Flag_Lookup_By_Char;
-
-   procedure Test_Flag_Long_Name_Only (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Flag    : Opt.Extended_Option;
-   begin
-      --  Create a flag with only a long name (no short name)
-      Flag := Opt.Make_Flag (Opt.No_Short, To_String_Type ("config-file"), To_String_Type ("Configuration file"));
-      Opt.Set_Present (Flag);
-      Ctx.Add_Option (Context, Flag);
-
-      --  Lookup by long name should work
-      Assert
-        (Ctx.Get_Flag (Context, To_String_Type ("config-file")) = True, "Flag with only long name should be found");
-
-      --  Lookup by non-existent short name should not work
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("c")) = False, "Non-existent short name should return false");
-   end Test_Flag_Long_Name_Only;
-
-   procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context      : Ctx.Execution_Context := Create_Test_Context;
-      Debug_Flag   : Opt.Extended_Option;
-      Verbose_Flag : Opt.Extended_Option;
-      Force_Flag   : Opt.Extended_Option;
-      Quiet_Flag   : Opt.Extended_Option;
-   begin
-      --  Create multiple flags with different short/long combinations
-      Debug_Flag := Opt.Make_Flag ('d', To_String_Type ("debug"), To_String_Type ("Debug mode"));
-      Verbose_Flag := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose mode"));
-      Force_Flag := Opt.Make_Flag ('f', To_String_Type ("force"), To_String_Type ("Force operation"));
-      Quiet_Flag := Opt.Make_Flag ('q', To_String_Type ("quiet"), To_String_Type ("Quiet mode"));
-
-      --  Set some flags as present
-      Opt.Set_Present (Debug_Flag);
-      Opt.Set_Present (Verbose_Flag);
-      --  Force and Quiet are NOT set
-
-      Ctx.Add_Option (Context, Debug_Flag);
-      Ctx.Add_Option (Context, Verbose_Flag);
-      Ctx.Add_Option (Context, Force_Flag);
-      Ctx.Add_Option (Context, Quiet_Flag);
-
-      --  Test lookups by long name
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("debug")) = True, "Debug flag by long name should be true");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("verbose")) = True, "Verbose flag by long name should be true");
-      Assert
-        (Ctx.Get_Flag (Context, To_String_Type ("force")) = False, "Force flag by long name should be false (not set)");
-      Assert
-        (Ctx.Get_Flag (Context, To_String_Type ("quiet")) = False, "Quiet flag by long name should be false (not set)");
-
-      --  Test lookups by short name
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("d")) = True, "Debug flag by short name 'd' should be true");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("v")) = True, "Verbose flag by short name 'v' should be true");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("f")) = False, "Force flag by short name 'f' should be false");
-      Assert (Ctx.Get_Flag (Context, To_String_Type ("q")) = False, "Quiet flag by short name 'q' should be false");
-   end Test_Multiple_Flags_Short_Long;
-
-   procedure Test_Option_Not_Found (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Ctx.Option_Result;
-   begin
-      Result := Ctx.Get_Option (Context, To_String_Type ("nonexistent"));
-      Assert (not Ctx.Has_Value (Result), "Should not find nonexistent option");
-   end Test_Option_Not_Found;
-
-   procedure Test_Option_With_Default (T : in out Execution_Test) is
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Get_Local_Option (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
+      Result   : Ctx.Option_Result;
    begin
+      --  Arrange
       Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
       Opt.Add_Value (Test_Opt, To_String_Type ("app.conf"));
       Ctx.Add_Option (Context, Test_Opt);
 
-      declare
-         V : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("config"), To_String_Type ("default.conf"));
-      begin
-         Assert (V = "app.conf", "Should return option value");
-      end;
+      --  Act
+      Result := Ctx.Get_Local_Option (Context, To_String_Type ("config"));
 
-      declare
-         V : constant String :=
-           Ctx.Get_Option_Or (Context, To_String_Type ("missing"), To_String_Type ("default.conf"));
-      begin
-         Assert (V = "default.conf", "Should return default value");
-      end;
-   end Test_Option_With_Default;
+      --  Assert
+      Assert (Ctx.Has_Value (Result), "Get_Local_Option should find 'config'");
+      Assert (Ctx.Get_Value (Result) = "app.conf", "Local option value should be 'app.conf'");
+   end Test_Get_Local_Option;
 
-   procedure Test_Multi_Value_Option (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context   : Ctx.Execution_Context := Create_Test_Context;
-      Multi_Opt : Opt.Extended_Option;
-      Values    : Opt.Value_Vector (Opt.Max_Stored_Values);
-   begin
-      Multi_Opt := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Input files"));
-      Opt.Add_Value (Multi_Opt, To_String_Type ("file1.txt"));
-      Opt.Add_Value (Multi_Opt, To_String_Type ("file2.txt"));
-      Opt.Add_Value (Multi_Opt, To_String_Type ("file3.txt"));
-      Ctx.Add_Option (Context, Multi_Opt);
-
-      Values := Ctx.Get_Option_Values (Context, To_String_Type ("file"));
-      Assert (Natural (Opt.Value_Vectors.Length (Values)) = 3, "Should have 3 values");
-   end Test_Multi_Value_Option;
-
-   ---------------------------------------------------------------------------
-   --  Test Cases - Typed Argument Access
-   ---------------------------------------------------------------------------
-
-   --  Typed integer package for tests
-   type Test_Port is range 0 .. 65_535;
-   package Test_Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Test_Port);
-
-   procedure Test_Typed_Arg_Access (T : in out Execution_Test) is
+   --  @relation(FUNC-ECN-004)
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Not_Found_Via_Strategy (T : in out Execution_Test) is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
-
-      --  Create a typed option
-      Port_Opt : constant Args.Argument_Access :=
-        Test_Port_Options.Create_Option
-          (Long_Name   => To_String_Type ("port"),
-           Short_Name  => 'p',
-           Description => To_String_Type ("Port number"),
-           Default     => 8080);
-
-      Retrieved : Args.Argument_Access;
+      Result  : Ctx.Option_Result;
    begin
-      --  Add typed argument reference to context
-      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
+      --  Act: look up an option that was never added
+      Result := Ctx.Get_Option (Context, To_String_Type ("nonexistent"), Opt.Local_Priority);
 
-      --  Retrieve it
-      Retrieved := Ctx.Get_Argument_Ref (Context, To_String_Type ("port"));
-
-      Assert (Retrieved /= null, "Should retrieve typed arg reference");
-      Assert (Retrieved = Port_Opt, "Should be the same reference");
-
-      --  Verify we can get the typed value (default)
-      Assert (Test_Port_Options.Has_Value (Retrieved), "Should have value (default)");
-      Assert (Test_Port_Options.Get_Value (Retrieved) = 8080, "Default value should be 8080");
-   end Test_Typed_Arg_Access;
-
-   procedure Test_Typed_Arg_Default_Value (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-
-      --  Create a typed option with default
-      Port_Opt : constant Args.Argument_Access :=
-        Test_Port_Options.Create_Option
-          (Long_Name   => To_String_Type ("port"),
-           Short_Name  => 'p',
-           Description => To_String_Type ("Port number"),
-           Default     => 3000);
-
-      Port_Value : Test_Port;
-   begin
-      --  Add to context (simulating what Run() does for unparsed options)
-      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
-
-      --  Get value through typed accessor - should return default
-      Port_Value := Test_Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
-
-      Assert (Port_Value = 3000, "Should get default value 3000");
-   end Test_Typed_Arg_Default_Value;
-
-   procedure Test_Has_Typed_Arg (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
-
-      Port_Opt : constant Args.Argument_Access :=
-        Test_Port_Options.Create_Option
-          (Long_Name   => To_String_Type ("port"),
-           Short_Name  => 'p',
-           Description => To_String_Type ("Port number"),
-           Default     => 8080);
-   begin
-      --  Initially should not have it
-      Assert (not Ctx.Has_Typed_Arg (Context, To_String_Type ("port")), "Should not have 'port' initially");
-
-      --  Add it
-      Ctx.Add_Typed_Arg_Ref (Context, To_String_Type ("port"), Port_Opt);
-
-      --  Now should have it
-      Assert (Ctx.Has_Typed_Arg (Context, To_String_Type ("port")), "Should have 'port' after adding");
-
-      --  Case-insensitive lookup
-      Assert (Ctx.Has_Typed_Arg (Context, To_String_Type ("PORT")), "Should find 'PORT' (case-insensitive)");
-   end Test_Has_Typed_Arg;
-
-   procedure Test_Typed_Arg_Not_Found (T : in out Execution_Test) is
-      pragma Unreferenced (T);
-      Context   : Ctx.Execution_Context := Create_Test_Context;
-      Retrieved : Args.Argument_Access;
-   begin
-      --  Try to get non-existent typed arg
-      Retrieved := Ctx.Get_Argument_Ref (Context, To_String_Type ("nonexistent"));
-
-      Assert (Retrieved = null, "Should return null for non-existent arg");
-   end Test_Typed_Arg_Not_Found;
+      --  Assert: must return Not-Found — no exception, no crash
+      Assert (not Ctx.Has_Value (Result), "Get_Option with Strategy should return Not-Found for absent option");
+   end Test_Option_Not_Found_Via_Strategy;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Metadata
@@ -1135,28 +880,11 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Context_Command_Name", Test_Context_Command_Name'Access));
       S.Add_Test (Caller.Create ("Test_Set_Exit_Code", Test_Set_Exit_Code'Access));
 
-      --  Argument access tests
-      S.Add_Test (Caller.Create ("Test_Argument_By_Name", Test_Argument_By_Name'Access));
-      S.Add_Test (Caller.Create ("Test_Argument_By_Index", Test_Argument_By_Index'Access));
-      S.Add_Test (Caller.Create ("Test_Argument_Not_Found", Test_Argument_Not_Found'Access));
-      S.Add_Test (Caller.Create ("Test_Argument_With_Default", Test_Argument_With_Default'Access));
-
-      --  Option access tests
-      S.Add_Test (Caller.Create ("Test_Option_Access", Test_Option_Access'Access));
-      S.Add_Test (Caller.Create ("Test_Flag_Access", Test_Flag_Access'Access));
-      S.Add_Test (Caller.Create ("Test_Short_Flag_Lookup_By_Long_Name", Test_Short_Flag_Lookup_By_Long_Name'Access));
-      S.Add_Test (Caller.Create ("Test_Short_Flag_Lookup_By_Char", Test_Short_Flag_Lookup_By_Char'Access));
-      S.Add_Test (Caller.Create ("Test_Flag_Long_Name_Only", Test_Flag_Long_Name_Only'Access));
-      S.Add_Test (Caller.Create ("Test_Multiple_Flags_Short_Long", Test_Multiple_Flags_Short_Long'Access));
-      S.Add_Test (Caller.Create ("Test_Option_Not_Found", Test_Option_Not_Found'Access));
-      S.Add_Test (Caller.Create ("Test_Option_With_Default", Test_Option_With_Default'Access));
-      S.Add_Test (Caller.Create ("Test_Multi_Value_Option", Test_Multi_Value_Option'Access));
-
-      --  Typed argument access tests
-      S.Add_Test (Caller.Create ("Test_Typed_Arg_Access", Test_Typed_Arg_Access'Access));
-      S.Add_Test (Caller.Create ("Test_Typed_Arg_Default_Value", Test_Typed_Arg_Default_Value'Access));
-      S.Add_Test (Caller.Create ("Test_Has_Typed_Arg", Test_Has_Typed_Arg'Access));
-      S.Add_Test (Caller.Create ("Test_Typed_Arg_Not_Found", Test_Typed_Arg_Not_Found'Access));
+      --  Level-aware option access tests (FUNC-PARSE-005 retained; @relation(FUNC-ECN-004, FUNC-ECN-011))
+      S.Add_Test (Caller.Create ("Test_Option_Count_After_Add", Test_Option_Count_After_Add'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Access_With_Strategy", Test_Option_Access_With_Strategy'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Local_Option", Test_Get_Local_Option'Access));
+      S.Add_Test (Caller.Create ("Test_Option_Not_Found_Via_Strategy", Test_Option_Not_Found_Via_Strategy'Access));
 
       --  Metadata tests
       S.Add_Test (Caller.Create ("Test_Metadata_Access", Test_Metadata_Access'Access));

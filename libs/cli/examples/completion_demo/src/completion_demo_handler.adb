@@ -4,6 +4,10 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Reads all option values through the captured handles declared in the spec.
+--  No Ctx.Get_Option_Or calls are made here (FUNC-HCAA-002, FUNC-ECN-004).
+--
 
 with Ada.Text_IO;
 
@@ -39,22 +43,27 @@ package body Completion_Demo_Handler is
    end Handle_Root;
 
    procedure Handle_Generate (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+      --  Read values through captured handles — no Ctx.Get_Option_Or.
+      --  @relation(FUNC-HCAA-002)
       Output_Path : constant String :=
-        Ctx.Get_Option_Or (Context, To_String_Type ("output"), To_String_Type ("stdout"));
-      Format_Name : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("format"), To_String_Type ("text"));
+        (if Output_Option.Is_Set then To_Latin_1 (Args.Get_Value (Output_Option)) else "stdout");
+      Format_Name : constant String :=
+        (if Format_Option.Is_Set then To_Latin_1 (Args.Get_Value (Format_Option)) else "text");
    begin
       IO.Put_Line ("=== Completion Generate Demo ===");
-      IO.Put_Line ("Command: " & Ctx.Get_Command_Name (Context));
       IO.Put_Line ("Output option (--output, Value_Hint => File_Path): " & Output_Path);
       IO.Put_Line ("Format option (--format, Completion_Provider): " & Format_Name);
    end Handle_Generate;
 
    procedure Handle_Inspect (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+      --  Read value through captured handle — no Ctx.Get_Option_Or.
+      --  @relation(FUNC-HCAA-002)
       Config_Directory : constant String :=
-        Ctx.Get_Option_Or (Context, To_String_Type ("config-dir"), To_String_Type ("<unset>"));
+        (if Config_Dir_Option.Is_Set then To_Latin_1 (Args.Get_Value (Config_Dir_Option)) else "<unset>");
    begin
       IO.Put_Line ("=== Completion Inspect Demo ===");
-      IO.Put_Line ("Command: " & Ctx.Get_Command_Name (Context));
       IO.Put_Line ("Config directory (--config-dir, Value_Hint => Dir_Path): " & Config_Directory);
    end Handle_Inspect;
 

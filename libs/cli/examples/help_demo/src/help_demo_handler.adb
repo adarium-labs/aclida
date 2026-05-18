@@ -4,6 +4,12 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Handler body for the help_demo example.
+--  All option and flag values are read through the captured handles declared
+--  in Help_Demo_Handler.  No Ctx.Get_Option_Or or Ctx.Get_Flag calls are
+--  made here (FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-005).
+--
 
 with Ada.Text_IO;
 
@@ -64,22 +70,31 @@ package body Help_Demo_Handler is
 
    ---------------------------------------------------------------------------
    --  Main Handler
+   --
+   --  Reads all captured handles — no Ctx.Get_Option_Or or Ctx.Get_Flag.
+   --  @relation(FUNC-HCAA-002)
+   --  @relation(FUNC-HCAA-003)
+   --  @relation(FUNC-HCAA-005)
    ---------------------------------------------------------------------------
 
    procedure Handle_Demo (Context : in out Ctx.Execution_Context) is
-      --  Get option values from context
-      Format_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("format"), To_String_Type (""));
-      Input_Str  : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("input"), To_String_Type (""));
-      Output_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("output"), To_String_Type (""));
-      Verbose    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      pragma Unreferenced (Context);
+
+      --  Resolve option values through captured handles.
+      Format_Str : constant String :=
+        (if Format_Option.Is_Set then To_Latin_1 (Args.Get_Value (Format_Option)) else "");
+      Input_Str  : constant String := (if Input_Option.Is_Set then To_Latin_1 (Args.Get_Value (Input_Option)) else "");
+      Output_Str : constant String :=
+        (if Output_Option.Is_Set then To_Latin_1 (Args.Get_Value (Output_Option)) else "");
+      --  Read flag state through captured handle.
+      Verbose    : constant Boolean := Verbose_Flag.Is_Set;
    begin
       -------------------------------------------------------------------------
       --  If --format is provided without --input, show custom formatted help
       -------------------------------------------------------------------------
       if Format_Str /= "" and then Input_Str = "" then
-         --  Get registry and root_id from context metadata
-         --  Note: In real usage, you'd pass these through custom metadata
-         --  For now, just show a message about the format
+         --  Note: In real usage, you'd pass these through custom metadata.
+         --  For now, just show a message about the format.
          IO.Put_Line ("Use --help for help, or specify --input for " & "processing.");
          IO.Put_Line ("Format '" & Format_Str & "' requires custom help data.");
          IO.New_Line;

@@ -4,6 +4,13 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Handler body for the flags_demo example.
+--  This procedure contains ZERO calls to Ctx.Get_Flag (FUNC-HCAA-005,
+--  ADR-0015).  All flag state is read via the captured Flag_Access handles
+--  declared in Flags_Demo_Handler.
+--
+-------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 
@@ -12,11 +19,15 @@ package body Flags_Demo_Handler is
    package IO renames Ada.Text_IO;
 
    procedure Handle_Flags (Context : in out Ctx.Execution_Context) is
-      --  Access flags from the execution context
-      Verbose_Set : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
-      Debug_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("debug"));
-      Force_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("force"));
-      Quiet_Set   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("quiet"));
+      pragma Unreferenced (Context);
+
+      --  Read flag state through captured handles — no context lookups.
+      --  @relation(FUNC-HCAA-003)
+      Verbose_Set : constant Boolean := Verbose_Flag.Is_Set;
+      Debug_Set   : constant Boolean := Debug_Flag.Is_Set;
+      Force_Set   : constant Boolean := Force_Flag.Is_Set;
+      Quiet_Set   : constant Boolean := Quiet_Flag.Is_Set;
+      Special_Set : constant Boolean := Short_Only_Flag.Is_Set;
    begin
       IO.Put_Line ("=== Flags Demo Output ===");
       IO.New_Line;
@@ -53,17 +64,13 @@ package body Flags_Demo_Handler is
          IO.Put_Line ("disabled");
       end if;
 
-      --  Show short-only flag state (no long name, looked up by "S")
-      declare
-         Special_Set : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("S"));
-      begin
-         IO.Put ("Special mode: ");
-         if Special_Set then
-            IO.Put_Line ("ENABLED");
-         else
-            IO.Put_Line ("disabled");
-         end if;
-      end;
+      --  Show short-only flag state (-S, no long name)
+      IO.Put ("Special mode: ");
+      if Special_Set then
+         IO.Put_Line ("ENABLED");
+      else
+         IO.Put_Line ("disabled");
+      end if;
 
       IO.New_Line;
       IO.Put_Line ("Try: flags_demo --verbose --debug");

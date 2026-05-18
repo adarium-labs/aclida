@@ -19,8 +19,6 @@ package body Aclida.CLI.Context
   with SPARK_Mode
 is
 
-   use type Args.Argument_Access;
-
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
@@ -54,10 +52,8 @@ is
         (Command_Id        => Cmd.No_Command,
          Command_Name      => Empty_String,
          Command_Path      => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Arguments         => Argument_Vectors.Empty_Vector (Max_Arguments),
          Options           => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Unknown_Params    => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
-         Typed_Args        => (Count => 0, Refs => [others => <>]),
          State             =>
            (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
          Metadata          => Metadata_Vectors.Empty_Vector (Max_Metadata),
@@ -82,56 +78,6 @@ is
    end Get_Path_Command_Id;
 
    ---------------------------------------------------------------------------
-   --  Argument Access
-   ---------------------------------------------------------------------------
-
-   function Get_Value (Result : Argument_Result) return String is
-   begin
-      return To_Latin_1 (Result.Value);
-   end Get_Value;
-
-   function Get_Argument (Ctx : Execution_Context; Name : String_Type) return Argument_Result is
-   begin
-      for I in 1 .. Natural (Argument_Vectors.Length (Ctx.Arguments)) loop
-         declare
-            Arg : constant Argument_Entry := Argument_Vectors.Element (Ctx.Arguments, I);
-         begin
-            if Equal_Case_Insensitive (Arg.Name, Name) then
-               return (Found => True, Value => Arg.Value);
-            end if;
-         end;
-      end loop;
-
-      return No_Argument;
-   end Get_Argument;
-
-   function Get_Argument (Ctx : Execution_Context; Index : Positive) return Argument_Result is
-   begin
-      --  Find argument at given position index
-      for I in 1 .. Natural (Argument_Vectors.Length (Ctx.Arguments)) loop
-         declare
-            Arg : constant Argument_Entry := Argument_Vectors.Element (Ctx.Arguments, I);
-         begin
-            if Arg.Index = Index then
-               return (Found => True, Value => Arg.Value);
-            end if;
-         end;
-      end loop;
-
-      return No_Argument;
-   end Get_Argument;
-
-   function Get_Argument_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String is
-      Result : constant Argument_Result := Get_Argument (Ctx, Name);
-   begin
-      if Result.Found then
-         return To_Latin_1 (Result.Value);
-      else
-         return To_Latin_1 (Default);
-      end if;
-   end Get_Argument_Or;
-
-   ---------------------------------------------------------------------------
    --  Option Access
    ---------------------------------------------------------------------------
 
@@ -139,58 +85,6 @@ is
    begin
       return To_Latin_1 (Result.Value);
    end Get_Value;
-
-   function Get_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
-      Index : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
-   begin
-      if Index > 0 then
-         declare
-            Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, Index);
-         begin
-            if Opt.Is_Flag (Opt_Entry) then
-               --  For flags, return "true" or "false" as value
-               if Opt.Get_Flag_Value (Opt_Entry) then
-                  return (Found => True, Value => To_String_Type ("true"));
-               else
-                  return (Found => True, Value => To_String_Type ("false"));
-               end if;
-            else
-               --  For options, return the value
-               return (Found => True, Value => To_String_Type (Opt.Get_Value (Opt_Entry)));
-            end if;
-         end;
-      end if;
-
-      return No_Option;
-   end Get_Option;
-
-   function Get_Option_Or (Ctx : Execution_Context; Name : String_Type; Default : String_Type) return String is
-      Result : constant Option_Result := Get_Option (Ctx, Name);
-   begin
-      if Result.Found then
-         return To_Latin_1 (Result.Value);
-      else
-         return To_Latin_1 (Default);
-      end if;
-   end Get_Option_Or;
-
-   function Get_Option_Values (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector is
-      Index  : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
-      Result : Opt.Value_Vector (Opt.Max_Stored_Values);
-   begin
-      if Index > 0 then
-         declare
-            Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, Index);
-         begin
-            --  Copy all values
-            for I in 1 .. Opt.Value_Count (Opt_Entry) loop
-               Opt.Value_Vectors.Append (Result, Opt.Value_Vectors.Element (Opt_Entry.Values, I));
-            end loop;
-         end;
-      end if;
-
-      return Result;
-   end Get_Option_Values;
 
    ---------------------------------------------------------------------------
    --  Level-Aware Option Access (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
@@ -325,9 +219,15 @@ is
    --  Get option from the local (leaf) command only.
    --  @relation(FUNC-PARSE-005)
    function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
+      Result : constant Option_Result := Find_Option_At_Level (Ctx, Name, Ctx.Command_Id);
    begin
-      --  Search for option whose origin matches the leaf command (Ctx.Command_Id)
-      return Find_Option_At_Level (Ctx, Name, Ctx.Command_Id);
+      --  Search for option whose origin matches the leaf command (Ctx.Command_Id).
+      --  Fall back to untagged options (No_Command) for backward compatibility.
+      if Result.Found then
+         return Result;
+      end if;
+
+      return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
    end Get_Local_Option;
 
    function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result is
@@ -366,27 +266,34 @@ is
 
       declare
          Root_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, 1);
+         Result  : constant Option_Result := Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Root_Id));
       begin
-         return Find_Option_At_Level (Ctx, Name, Cmd.Command_Id_Extended (Root_Id));
+         --  Fall back to untagged options (No_Command) for backward compatibility.
+         if Result.Found then
+            return Result;
+         end if;
+
+         return Find_Option_At_Level (Ctx, Name, Cmd.No_Command);
       end;
    end Get_Root_Option;
 
    function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector is
       Result : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
-      --  Stub: collect all values for matching options, ordered root to leaf
-      --  Walk the command path from root (index 1) to leaf
-      for Path_Idx in 1 .. Get_Path_Depth (Ctx) loop
+      --  Walk the command path from root (index 1) to leaf, then include
+      --  untagged options (No_Command origin) for backward compatibility.
+      for Path_Idx in 1 .. Get_Path_Depth (Ctx) + 1 loop
          declare
-            Path_Cmd_Id : constant Cmd.Command_Id := Cmd.Path_Element (Ctx.Command_Path, Path_Idx);
+            Level_Id : constant Cmd.Command_Id_Extended :=
+              (if Path_Idx <= Get_Path_Depth (Ctx)
+               then Cmd.Command_Id_Extended (Cmd.Path_Element (Ctx.Command_Path, Path_Idx))
+               else Cmd.No_Command);
          begin
             for I in 1 .. Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)) loop
                declare
                   Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, I);
                begin
-                  if Opt.Matches_Any (Opt_Entry, Name)
-                    and then Opt_Entry.Origin_Command_Id = Cmd.Command_Id_Extended (Path_Cmd_Id)
-                  then
+                  if Opt.Matches_Any (Opt_Entry, Name) and then Opt_Entry.Origin_Command_Id = Level_Id then
                      for V in 1 .. Opt.Value_Count (Opt_Entry) loop
                         if Natural (Opt.Value_Vectors.Length (Result)) < Opt.Max_Stored_Values then
                            Opt.Value_Vectors.Append (Result, Opt.Value_Vectors.Element (Opt_Entry.Values, V));
@@ -400,54 +307,6 @@ is
 
       return Result;
    end Get_Option_Chain;
-
-   ---------------------------------------------------------------------------
-   --  Flag Access
-   ---------------------------------------------------------------------------
-
-   function Get_Flag (Ctx : Execution_Context; Name : String_Type) return Boolean is
-      Index : constant Natural := Opt.Find_By_Name (Ctx.Options, Name);
-   begin
-      if Index > 0 then
-         declare
-            Opt_Entry : constant Opt.Extended_Option := Opt.Extended_Option_Vectors.Element (Ctx.Options, Index);
-         begin
-            if Opt.Is_Flag (Opt_Entry) then
-               return Opt.Get_Flag_Value (Opt_Entry);
-            end if;
-         end;
-      end if;
-
-      return False;
-   end Get_Flag;
-
-   ---------------------------------------------------------------------------
-   --  Typed Argument Access
-   ---------------------------------------------------------------------------
-
-   function Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type) return Args.Argument_Access
-   with SPARK_Mode => Off
-   is
-   begin
-      for I in 1 .. Ctx.Typed_Args.Count loop
-         if Equal_Case_Insensitive (Ctx.Typed_Args.Refs (I).Name, Name) then
-            return Ctx.Typed_Args.Refs (I).Ref;
-         end if;
-      end loop;
-
-      return null;
-   end Get_Argument_Ref;
-
-   function Has_Typed_Arg (Ctx : Execution_Context; Name : String_Type) return Boolean with SPARK_Mode => Off is
-   begin
-      for I in 1 .. Ctx.Typed_Args.Count loop
-         if Equal_Case_Insensitive (Ctx.Typed_Args.Refs (I).Name, Name) then
-            return True;
-         end if;
-      end loop;
-
-      return False;
-   end Has_Typed_Arg;
 
    ---------------------------------------------------------------------------
    --  Metadata Access
@@ -487,26 +346,10 @@ is
    --  Context Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Argument (Ctx : in out Execution_Context; Name : String_Type; Value : String_Type; Index : Positive) is
-      Entry_Val : constant Argument_Entry := (Name => Name, Value => Value, Index => Index);
-   begin
-      Argument_Vectors.Append (Ctx.Arguments, Entry_Val);
-   end Add_Argument;
-
    procedure Add_Option (Ctx : in out Execution_Context; Opt : Aclida.CLI.Command.Options.Extended_Option) is
    begin
       Aclida.CLI.Command.Options.Extended_Option_Vectors.Append (Ctx.Options, Opt);
    end Add_Option;
-
-   procedure Add_Typed_Arg_Ref (Ctx : in out Execution_Context; Name : String_Type; Ref : Args.Argument_Access)
-   with SPARK_Mode => Off
-   is
-   begin
-      if Ctx.Typed_Args.Count < Max_Typed_Args and then Ref /= null then
-         Ctx.Typed_Args.Count := Ctx.Typed_Args.Count + 1;
-         Ctx.Typed_Args.Refs (Ctx.Typed_Args.Count) := (Name => Name, Ref => Ref);
-      end if;
-   end Add_Typed_Arg_Ref;
 
    procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type) is
    begin

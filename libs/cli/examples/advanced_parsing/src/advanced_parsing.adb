@@ -33,56 +33,56 @@
 --     positional argument. String args are the base for future constraints
 --     (URL validation, file path checks, etc.).
 --
+--  Captured-Handle Pattern (FUNC-HCAA-001..005):
+--     All argument and flag handles are declared in Advanced_Parsing_Handlers.
+--     This file passes those handles to the registration calls; handler bodies
+--     read runtime values through the same objects (FUNC-HCAA-004).
+--
 --  Command Structure:
 --    deploy                         - root command
 --      build [target]               - build artifact (typed enum positional)
 --      push                         - push to registry (unknown params demo)
---      run [host]                   - run locally (string positional + typed port)
+--      run [host]           - run locally (string positional + typed port)
 --
 --    Global options (on root):
 --      --verbose / -v               - enable verbose output
 --
 --    Per-command options/args:
---      build: <target>              - build target (application|docker|archive)
+--      build: <target>  - build target (application|docker|archive)
 --      push:  --force / -f          - force overwrite
---      run:   <host>                - host address (string, default: localhost)
+--      run:   <host>    - host address (string, default: localhost)
 --             --port / -p <value>   - server port (typed: 1..65535)
 --
 --  Usage Examples:
---    deploy build                             (default target: application)
---    deploy build docker                      (typed enum validation)
---    deploy build invalid                     (enum validation error)
+--    deploy build                          (default target: application)
+--    deploy build docker                   (typed enum validation)
+--    deploy build invalid                  (enum validation error)
 --    deploy push --force --docker-tag=v2.0 --registry=ghcr.io
---    deploy run                               (host defaults to localhost)
---    deploy run myhost.local                  (string positional)
---    deploy run myhost.local --port 3000      (string positional + typed option)
---    deploy run --port 99999                  (range validation error)
+--    deploy run                            (host defaults to localhost)
+--    deploy run myhost.local               (string positional)
+--    deploy run myhost.local --port 3000   (string positional + typed option)
+--    deploy run --port 99999               (range validation error)
 --    deploy --help
---    deploy build --help                      (shows <target> positional in help)
---    deploy run --help                        (shows <host> positional in help)
+--    deploy build --help  (shows <target> positional in help)
+--    deploy run --help    (shows <host> positional in help)
 --
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
 
 with String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Parsing.Parser;
 with Advanced_Parsing_Handlers;
-with Advanced_Parsing_Types;
 
 procedure Advanced_Parsing is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Args renames Aclida.CLI.Arguments;
    package Opt renames Aclida.CLI.Command.Options;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Handler renames Advanced_Parsing_Handlers;
-   package Port_Opts renames Advanced_Parsing_Types.Port_Options;
-   package Build_Opts renames Advanced_Parsing_Types.Build_Target_Options;
 
    use String_Types;
 
@@ -114,45 +114,6 @@ procedure Advanced_Parsing is
    Build_Id : Aclida.CLI.Command.Command_Id;
    Push_Id  : Aclida.CLI.Command.Command_Id;
    Run_Id   : Aclida.CLI.Command.Command_Id;
-
-   ---------------------------------------------------------------------------
-   --  Typed Options
-   ---------------------------------------------------------------------------
-
-   --  Typed port option with automatic range validation (1..65535)
-   Port_Option : constant Args.Argument_Access :=
-     Port_Opts.Create_Option
-       (Long_Name   => To_String_Type ("port"),
-        Short_Name  => 'p',
-        Description => To_String_Type ("Server port number"),
-        Default     => 8080);
-
-   ---------------------------------------------------------------------------
-   --  Typed Positional Arguments
-   ---------------------------------------------------------------------------
-
-   --  5. Typed enum positional: build target (application|docker|archive)
-   --
-   --  Uses Constrained.Enumerations.Create_Argument — the framework
-   --  converts the token to Build_Target automatically and rejects invalid
-   --  values with a clear error before the handler runs.
-   Build_Target_Arg : constant Args.Argument_Access :=
-     Build_Opts.Create_Argument
-       (Name        => To_String_Type ("target"),
-        Description => To_String_Type ("Build target (application, docker, archive)"),
-        Arity_In    => Args.Optional_Single_Arity,
-        Default     => Advanced_Parsing_Types.Application);
-
-   --  6. String (untyped) positional: host address for deploy run
-   --
-   --  Uses New_Argument — stores value as String_Type, no automatic
-   --  conversion. This is the base form; future extensions could add
-   --  URL / hostname validators on top.
-   Host_Arg : constant Args.Argument_Access :=
-     Args.New_Argument
-       (Name        => To_String_Type ("host"),
-        Description => To_String_Type ("Host address to run on (default: localhost)"),
-        Arity_In    => Args.Optional_Single_Arity);
 
    Exit_Status : Root.Exit_Code;
 
@@ -200,14 +161,11 @@ begin
 
    ---------------------------------------------------------------------------
    --  3. Register Global Flags (on root, inherited by all subcommands)
+   --
+   --  Handler.Verbose_Flag is declared in Advanced_Parsing_Handlers.
+   --  The handler body reads it via Verbose_Flag.Is_Set (FUNC-HCAA-003).
    ---------------------------------------------------------------------------
-
-   Root.Add_Flag
-     (App,
-      Args.New_Flag
-        (Long_Name   => To_String_Type ("verbose"),
-         Short_Name  => 'v',
-         Description => To_String_Type ("Enable verbose output")));
+   Root.Add_Flag (App, Handler.Verbose_Flag);
 
    ---------------------------------------------------------------------------
    --  4. Register Subcommands (returns Command_Id for per-command options)
@@ -219,26 +177,19 @@ begin
    ---------------------------------------------------------------------------
    --  5. Register Per-Command Options and Positional Arguments
    --
+   --  All handles come from Advanced_Parsing_Handlers so that registration
+   --  and handler access use the same objects (FUNC-HCAA-004).
+   --
    --  --force belongs only to push.
    --  --port belongs only to run.
    --  <target> positional belongs only to build.
    --  <host> positional belongs only to run.
-   --
-   --  Positional arguments are registered via Add_Option (same as named
-   --  options). The framework distinguishes them internally by checking
-   --  Is_Argument vs Is_Option at run time.
    ---------------------------------------------------------------------------
 
-   Root.Add_Flag
-     (App,
-      Push_Id,
-      Args.New_Flag
-        (Long_Name => To_String_Type ("force"), Short_Name => 'f', Description => To_String_Type ("Force overwrite")));
-
-   Root.Add_Option (App, Build_Id, Build_Target_Arg);
-
-   Root.Add_Option (App, Run_Id, Port_Option);
-   Root.Add_Option (App, Run_Id, Host_Arg);
+   Root.Add_Flag (App, Push_Id, Handler.Force_Flag);
+   Root.Add_Option (App, Build_Id, Handler.Build_Target_Arg);
+   Root.Add_Option (App, Run_Id, Handler.Port_Option);
+   Root.Add_Option (App, Run_Id, Handler.Host_Arg);
 
    ---------------------------------------------------------------------------
    --  6. Run Application

@@ -74,10 +74,14 @@ is
    --  Signature: access procedure (Context : in out Execution_Context)
    --
    --  Example usage:
+   --    Verbose : constant Aclida.CLI.Arguments.Flag_Access :=
+   --      Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose"));
+   --
    --    procedure My_Handler (Context : in out Ctx.Execution_Context) is
+   --       pragma Unreferenced (Context);
    --    begin
-   --       --  Access parsed arguments
-   --       if Ctx.Get_Flag (Context, "verbose") then
+   --       --  Access parsed arguments through captured handles.
+   --       if Aclida.CLI.Arguments.Is_Set (Verbose) then
    --          Put_Line ("Verbose mode enabled");
    --       end if;
    --    end My_Handler;

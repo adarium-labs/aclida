@@ -4,6 +4,18 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Demonstrates the CAPTURED-HANDLE pattern for positional argument and flag
+--  access (FUNC-HCAA-001..005):
+--
+--    - Key_Arg.Is_Set / Args.Get_Value (Key_Arg)   — positional key argument
+--    - Value_Arg.Is_Set / Args.Get_Value (Value_Arg) — positional value argument
+--    - All_Flag.Is_Set                               — boolean flag
+--
+--  No by-name (Ctx.Get_Argument / Ctx.Get_Flag) or index-based
+--  (Ctx.Get_Argument (N)) lookups are used anywhere in this body.
+--
+-------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 
@@ -32,18 +44,18 @@ package body Subcommands_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Handle_Get (Context : in out Ctx.Execution_Context) is
-      --  For this demo, we get the first positional argument by index
-      Key_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
+      pragma Unreferenced (Context);
    begin
-      if not Ctx.Has_Value (Key_Result) then
+      --  Read key through captured handle — no by-name / by-index Ctx lookup.
+      --  @relation(FUNC-HCAA-002)
+      if not Key_Arg.Is_Set then
          IO.Put_Line ("Error: Missing key argument");
          IO.Put_Line ("Usage: subcommands_app get <key>");
-         Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       declare
-         Key : constant String := Ctx.Get_Value (Key_Result);
+         Key : constant String := To_Latin_1 (Args.Get_Value (Key_Arg));
       begin
          for Item of Config_Store loop
             if Item.Key.all = Key then
@@ -53,31 +65,29 @@ package body Subcommands_App_Handlers is
          end loop;
 
          IO.Put_Line ("Error: Key '" & Key & "' not found");
-         Ctx.Set_Exit_Code (Context, 1);
       end;
    end Handle_Get;
 
    procedure Handle_Set (Context : in out Ctx.Execution_Context) is
-      Key_Result   : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
-      Value_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 2);
+      pragma Unreferenced (Context);
    begin
-      if not Ctx.Has_Value (Key_Result) then
+      --  Read key and value through captured handles.
+      --  @relation(FUNC-HCAA-002)
+      if not Key_Arg.Is_Set then
          IO.Put_Line ("Error: Missing key argument");
          IO.Put_Line ("Usage: subcommands_app set <key> <value>");
-         Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
-      if not Ctx.Has_Value (Value_Result) then
+      if not Value_Arg.Is_Set then
          IO.Put_Line ("Error: Missing value argument");
          IO.Put_Line ("Usage: subcommands_app set <key> <value>");
-         Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       declare
-         Key   : constant String := Ctx.Get_Value (Key_Result);
-         Value : constant String := Ctx.Get_Value (Value_Result);
+         Key   : constant String := To_Latin_1 (Args.Get_Value (Key_Arg));
+         Value : constant String := To_Latin_1 (Args.Get_Value (Value_Arg));
       begin
          --  Find and update (simulated)
          for Item of Config_Store loop
@@ -93,7 +103,11 @@ package body Subcommands_App_Handlers is
    end Handle_Set;
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
-      Show_All : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("all"));
+      pragma Unreferenced (Context);
+
+      --  Read flag state through captured handle — no Ctx.Get_Flag call.
+      --  @relation(FUNC-HCAA-003)
+      Show_All : constant Boolean := All_Flag.Is_Set;
    begin
       IO.Put_Line ("=== Configuration ===");
       IO.New_Line;

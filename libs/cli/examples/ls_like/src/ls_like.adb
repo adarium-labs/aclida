@@ -1,14 +1,13 @@
 with Ada.Command_Line;
 
 with String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
+with Ls_Flags;
 with Ls_Handler;
 
 procedure Ls_Like is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Args renames Aclida.CLI.Arguments;
 
    use String_Types;
 
@@ -22,18 +21,6 @@ procedure Ls_Like is
         Description => To_String_Type ("An ls-like command in Ada"),
         Handler     => Ls_Handler'Access);
 
-   All_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => To_String_Type ("all"),
-        Short_Name  => 'a',
-        Description => To_String_Type ("Include directory entries whose names begin with a dot (`.`)"));
-
-   List_Flag : constant Args.Flag_Access :=
-     Args.New_Flag
-       (Long_Name   => To_String_Type ("one-per-line"),
-        Short_Name  => '1',
-        Description => To_String_Type ("Force output to be one entry per line"));
-
    Exit_Status : Root.Exit_Code;
 begin
    ---------------------------------------------------------------------------
@@ -43,11 +30,15 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    ---------------------------------------------------------------------------
-   --  Register Flags
+   --  Register Flags via Ls_Flags captured handles (FUNC-HCAA-001)
+   --
+   --  Ls_Flags.All_Flag and Ls_Flags.List_Flag are the same handle objects
+   --  read by Ls_Handler — satisfying the registration-to-execution identity
+   --  requirement (FUNC-HCAA-004).
    ---------------------------------------------------------------------------
 
-   Root.Add_Flag (App, All_Flag);
-   Root.Add_Flag (App, List_Flag);
+   Root.Add_Flag (App, Ls_Flags.All_Flag);
+   Root.Add_Flag (App, Ls_Flags.List_Flag);
 
    --  Set direct mode: treat all positional args as arguments, not subcommands
    Root.Set_Direct_Mode (App);

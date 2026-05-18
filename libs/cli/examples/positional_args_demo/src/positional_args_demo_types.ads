@@ -20,7 +20,8 @@
 --       range validation; supports an optional default value.
 --
 --  All argument accesses are declared here so both the main procedure and
---  the handler can reference the same registered instances.
+--  the handler can reference the same registered instances through the
+--  captured-handle pattern.
 --
 -------------------------------------------------------------------------------
 
@@ -62,7 +63,7 @@ package Positional_Args_Demo_Types is
    --
    --  Created with New_Argument — no type conversion, value stays as
    --  String_Type. Required (default arity is Required_Single_Arity).
-   --  Handler accesses it via: Ctx.Get_Argument (Context, "input").Value
+   --  Handler accesses it via: Input_Arg.Is_Set + Args.Get_Value (Input_Arg).
    --
    --  Future extension point: add a custom validator that checks whether
    --  the value is a valid file path, URL, regex pattern, etc.
@@ -83,7 +84,7 @@ package Positional_Args_Demo_Types is
    --  to Output_Format at parse time. Invalid values produce a parse error
    --  listing all allowed values before the handler is called.
    --  Handler accesses it via:
-   --    Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "format"))
+   --    Format_Options.Get_Value (Format_Arg)
    Format_Arg : Args.Argument_Access :=
      Format_Options.Create_Argument
        (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
@@ -94,7 +95,7 @@ package Positional_Args_Demo_Types is
    --  The Optional_Single_Arity makes the argument non-mandatory; when
    --  absent the stored default (1) is already available via Get_Value.
    --  Handler accesses it via:
-   --    Worker_Options.Get_Value (Ctx.Get_Argument_Ref (Context, "workers"))
+   --    Worker_Options.Get_Value (Workers_Arg)
    Workers_Arg : Args.Argument_Access :=
      Worker_Options.Create_Argument
        (Name        => To_String_Type ("workers"),

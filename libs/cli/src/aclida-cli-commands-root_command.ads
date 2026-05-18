@@ -1109,6 +1109,15 @@ private
    --  ID of the built-in '__complete' hidden subcommand (0 if not yet added)
    Complete_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
 
+   --  Captured variadic command path for the built-in help subcommand.
+   Help_Command_Path_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+
+   --  Captured handle for the optional shell argument of the built-in completion subcommand.
+   Completion_Shell_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+
+   --  Captured variadic words for the built-in hidden __complete subcommand.
+   Complete_Words_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+
    ---------------------------------------------------------------------------
    --  Built-in Handlers
    ---------------------------------------------------------------------------

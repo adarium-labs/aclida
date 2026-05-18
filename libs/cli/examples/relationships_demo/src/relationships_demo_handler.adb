@@ -4,6 +4,14 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Handler body for the relationships_demo example.
+--  Contains ZERO calls to Ctx.Get_Flag or Ctx.Get_Argument_Ref
+--  (FUNC-HCAA-005, ADR-0015).  All state is read through the captured
+--  handles declared in Relationships_Demo_Handler and through the typed
+--  option handles declared in Relationships_Demo_Types.
+--
+-------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 with Relationships_Demo_Types;
@@ -17,30 +25,40 @@ package body Relationships_Demo_Handler is
    use type Types.Access_Mode;
 
    procedure Handle_Command (Context : in out Ctx.Execution_Context) is
-      --  Access flags from the execution context
-      --  These have already passed relationship validation
-      Verbose     : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
-      Quiet       : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("quiet"));
-      Json        : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("json"));
-      Xml         : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("xml"));
-      From_File   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("from-file"));
-      From_Stdin  : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("from-stdin"));
-      Encrypt     : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("encrypt"));
-      Sign        : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("sign"));
-      Output_File : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("output-file"));
-      Compress    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("compress"));
-      Username    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("username"));
-      Password    : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("password"));
-      Admin       : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("admin"));
-      Nightclub   : constant Boolean := Ctx.Get_Flag (Context, To_String_Type ("nightclub"));
+      pragma Unreferenced (Context);
 
-      --  Access typed options
+      --  Read flag state through captured handles — no context lookups.
+      --  @relation(FUNC-HCAA-003)
+      Verbose     : constant Boolean := Verbose_Flag.Is_Set;
+      Quiet       : constant Boolean := Quiet_Flag.Is_Set;
+      Json        : constant Boolean := Json_Flag.Is_Set;
+      Xml         : constant Boolean := Xml_Flag.Is_Set;
+      From_File   : constant Boolean := From_File_Flag.Is_Set;
+      From_Stdin  : constant Boolean := From_Stdin_Flag.Is_Set;
+      Encrypt     : constant Boolean := Encrypt_Flag.Is_Set;
+      Sign        : constant Boolean := Sign_Flag.Is_Set;
+      Output_File : constant Boolean := Output_File_Flag.Is_Set;
+      Compress    : constant Boolean := Compress_Flag.Is_Set;
+      Username    : constant Boolean := Username_Flag.Is_Set;
+      Password    : constant Boolean := Password_Flag.Is_Set;
+      Admin       : constant Boolean := Admin_Flag.Is_Set;
+      Nightclub   : constant Boolean := Nightclub_Flag.Is_Set;
+
+      --  Read typed option values through the shared typed handles.
+      --  @relation(FUNC-HCAA-002)
       Login_Method : constant Types.Login_Method :=
-        Types.Login_Method_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("login-method")));
-      Mode         : constant Types.Access_Mode :=
-        Types.Access_Mode_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("mode")));
-      Age          : constant Types.Age_Range :=
-        Types.Age_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("age")));
+        (if Types.Login_Method_Options.Has_Value (Types.Login_Method_Option)
+         then Types.Login_Method_Options.Get_Value (Types.Login_Method_Option)
+         else Types.None);
+
+      Mode : constant Types.Access_Mode :=
+        (if Types.Access_Mode_Options.Has_Value (Types.Mode_Option)
+         then Types.Access_Mode_Options.Get_Value (Types.Mode_Option)
+         else Types.Normal);
+
+      Age : constant Types.Age_Range :=
+        (if Types.Age_Options.Has_Value (Types.Age_Option) then Types.Age_Options.Get_Value (Types.Age_Option) else 0);
+
    begin
       IO.Put_Line ("=== Relationships Demo - Validated Configuration ===");
       IO.New_Line;

@@ -6,7 +6,8 @@
 -------------------------------------------------------------------------------
 --
 --  Handler for the positional_args_demo root command.
---  Demonstrates type-safe access for all three positional argument kinds.
+--  Demonstrates type-safe captured-handle access for all positional argument
+--  kinds without Execution_Context name or index lookup.
 --
 -------------------------------------------------------------------------------
 

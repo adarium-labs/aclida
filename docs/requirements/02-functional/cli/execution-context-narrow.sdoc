@@ -1,0 +1,337 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Execution Context Narrowing
+
+[TEXT]
+STATEMENT: >>>
+This document specifies the removal of all name- and index-based argument
+lookup accessors from ``Execution_Context``.
+
+The predecessor features ``HANDLER-CAPTURED-ARG-ACCESS``
+(``FUNC-HCAA-001``..``005``) and ``VALIDATION-CALLBACK-ARG-REF``
+(``FUNC-VCAR-001``..``007``) established the captured-handle pattern for
+command handlers and the validation framework respectively, and they
+eliminated every library-internal call site that resolved arguments by name
+or by index.
+
+This feature completes the migration by performing a hard deletion of the
+following public API symbols from ``Execution_Context``:
+
+* ``Get_Argument (Ctx : Execution_Context; Index : Positive)``
+* ``Get_Argument (Ctx : Execution_Context; Name  : String_Type)``
+* ``Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type)``
+* ``Get_Option  (Ctx : Execution_Context; Name : String_Type)``
+* ``Get_Flag    (Ctx : Execution_Context; Name : String_Type)``
+* The ``Arguments`` and ``Options`` collection views on ``Execution_Context``
+
+All 122 identified call sites (5 library-internal, 41 test, 76 example) MUST
+be migrated to captured-handle access before or alongside these deletions.
+Because this is a pre-1.0 release, no ``pragma Obsolescent`` grace period is
+required.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Delete Get_Argument By Index
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the public ``Execution_Context`` accessor
+``Get_Argument (Ctx : Execution_Context; Index : Positive)`` from
+``aclida-cli-context.ads`` and its implementation from
+``aclida-cli-context.adb``. No deprecated alias SHALL be retained.
+<<<
+COMMENT: >>>
+This accessor resolves a positional argument by integer position at runtime,
+which is the index-based lookup pattern banned by ADR-0015. Because the
+project is pre-1.0, ``pragma Obsolescent`` is not required. All call sites
+must have been migrated to captured-handle access before this deletion lands.
+The library-internal sites in ``context.adb`` (lines 125, 168) identified in
+the roadmap inventory are in scope here or in FUNC-ECN-005.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Delete Get_Argument By Name
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the public ``Execution_Context`` accessor
+``Get_Argument (Ctx : Execution_Context; Name : String_Type)`` from
+``aclida-cli-context.ads`` and its implementation from
+``aclida-cli-context.adb``. No deprecated alias SHALL be retained.
+<<<
+COMMENT: >>>
+Name-based argument lookup at runtime is the primary pattern banned by
+ADR-0015. This overload is distinct from the index-based overload covered by
+FUNC-ECN-001; both must be deleted. Any remaining call sites in test or
+example code MUST be migrated to ``Has_Value`` / ``Get_Value`` on a captured
+``Argument_Access`` handle before this deletion lands.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Delete Get_Argument_Ref By Name
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the public ``Execution_Context`` accessor
+``Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type)`` from
+``aclida-cli-context.ads`` and its implementation from
+``aclida-cli-context.adb``. No deprecated alias SHALL be retained.
+<<<
+COMMENT: >>>
+``Get_Argument_Ref`` returns a reference-typed view of a named argument and
+is the reference-semantic variant of the name-based lookup pattern. Its
+removal is required for the same reasons as FUNC-ECN-002. Call sites that
+needed a reference for mutation or aliasing MUST be redesigned using a
+captured ``Argument_Access`` handle.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Delete Get_Option By Name
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the public ``Execution_Context`` accessor
+``Get_Option (Ctx : Execution_Context; Name : String_Type)`` from
+``aclida-cli-context.ads`` and its implementation from
+``aclida-cli-context.adb``. No deprecated alias SHALL be retained.
+<<<
+COMMENT: >>>
+After FUNC-VCAR-004 is implemented, the last library-internal sites calling
+``Get_Option (Name)`` are eliminated. This deletion removes the symbol itself.
+Test and example call sites MUST be migrated to ``Has_Value`` / ``Get_Value``
+on a captured ``Argument_Access`` handle.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Delete Get_Flag By Name
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the public ``Execution_Context`` accessor
+``Get_Flag (Ctx : Execution_Context; Name : String_Type)`` from
+``aclida-cli-context.ads`` and its implementation from
+``aclida-cli-context.adb``. No deprecated alias SHALL be retained.
+<<<
+COMMENT: >>>
+``Get_Flag (Name)`` is the largest single migration target: the roadmap
+inventory identifies 48 example call sites for this overload alone. All 48
+MUST be migrated to ``Flags.Is_Set`` on a captured ``Flag_Access`` handle
+before this deletion lands. Library-internal sites in
+``aclida-cli-commands-root_command.adb`` (lines 1035, 2276) that were not
+already removed by the VCAR feature are also in scope.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Remove Arguments and Options Collection Views
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The framework SHALL remove the ``Arguments`` and ``Options`` collection-view
+accessors on ``Execution_Context`` from ``aclida-cli-context.ads`` and their
+implementations from ``aclida-cli-context.adb``. No deprecated aliases SHALL
+be retained.
+<<<
+COMMENT: >>>
+These collection views expose all parsed arguments or options as an iterable
+container, enabling indirect name- or index-based resolution through
+iteration. Their removal closes the final surface through which call sites
+could reconstruct the banned lookup pattern. Any legitimate use case for
+iterating all values (e.g., diagnostic or debug output) MUST be redesigned
+using captured handles or a purpose-built introspection API that does not
+expose runtime argument identity by name or position.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Migrate All Library-Internal Call Sites
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-ECN-001
+- TYPE: Parent
+  VALUE: FUNC-ECN-002
+- TYPE: Parent
+  VALUE: FUNC-ECN-003
+- TYPE: Parent
+  VALUE: FUNC-ECN-004
+- TYPE: Parent
+  VALUE: FUNC-ECN-005
+STATEMENT: >>>
+Before any of the accessors listed in FUNC-ECN-001 through FUNC-ECN-005 are
+removed, all library-internal call sites in ``aclida-cli-context.adb`` and
+``aclida-cli-commands-root_command.adb`` that invoke those accessors SHALL be
+migrated to captured-handle access, yielding zero remaining library-internal
+usages of the deleted symbols.
+<<<
+COMMENT: >>>
+The roadmap inventory identifies five library-internal sites:
+``context.adb:125``, ``context.adb:168``, ``root_command.adb:1035``,
+``root_command.adb:2276``, and a site that must be synchronised with the
+VCAR feature (FUNC-VCAR-004). These sites represent self-hosted uses of
+the framework's own lookup API and must be the first to be migrated so that
+the library compiles cleanly before test and example migrations begin.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: Migrate All Test Call Sites
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-ECN-001
+- TYPE: Parent
+  VALUE: FUNC-ECN-002
+- TYPE: Parent
+  VALUE: FUNC-ECN-003
+- TYPE: Parent
+  VALUE: FUNC-ECN-004
+- TYPE: Parent
+  VALUE: FUNC-ECN-005
+STATEMENT: >>>
+All 41 test call sites that invoke the accessors listed in FUNC-ECN-001
+through FUNC-ECN-005 SHALL be migrated to captured-handle access before or
+alongside the deletion of those accessors. The test suite SHALL compile and
+pass after migration with no references to the deleted symbols remaining.
+<<<
+COMMENT: >>>
+Test sites typically also verify the runtime semantics of the deleted
+accessors. After migration each test MUST be rewritten to verify equivalent
+semantics through the captured-handle API: ``Has_Value`` / ``Get_Value`` for
+arguments and options, and ``Flags.Is_Set`` for flags. Tests that specifically
+exercised the name-resolution error path (e.g., unknown-name returns) MAY be
+retired if there is no equivalent error surface in the captured-handle API.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-009
+STATUS: Approved
+PRIORITY: Must
+TITLE: Migrate All Example Call Sites
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-ECN-001
+- TYPE: Parent
+  VALUE: FUNC-ECN-002
+- TYPE: Parent
+  VALUE: FUNC-ECN-003
+- TYPE: Parent
+  VALUE: FUNC-ECN-004
+- TYPE: Parent
+  VALUE: FUNC-ECN-005
+STATEMENT: >>>
+All 76 example call sites that invoke the accessors listed in FUNC-ECN-001
+through FUNC-ECN-005 SHALL be migrated to captured-handle access before or
+alongside the deletion of those accessors. All example programs SHALL compile
+and produce correct output after migration.
+<<<
+COMMENT: >>>
+The 76 sites span all example handlers listed in the EXECUTION-CONTEXT-NARROW
+roadmap entry. The 48 ``Get_Flag (Name)`` sites are the largest single
+sub-group. Each example handler should be updated to capture the relevant
+``Argument_Access`` or ``Flag_Access`` handle at registration time, then use
+the typed accessor in the handler body. Where an example previously used the
+context to enumerate all arguments, it MUST be redesigned to use individually
+captured handles.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: No New By-Name or By-Index Execution-Context API
+STATEMENT: >>>
+The ``Execution_Context`` type SHALL NOT gain any new public accessor that
+identifies a registered argument, option, or flag by name (``String_Type``)
+or by integer index. Future public API additions to ``Execution_Context``
+SHALL operate exclusively through captured ``Argument_Access`` or
+``Flag_Access`` handles, or through non-identity-resolution mechanisms such
+as command metadata or help-text introspection.
+<<<
+COMMENT: >>>
+This is a forward constraint, analogous to FUNC-VCAR-005 for the validation
+framework. It prevents incremental regression where convenience accessors
+re-introduce the banned pattern after the main deletion has landed.
+Any proposed exception SHOULD be raised as an ADR update or open design
+question before the symbol is added to the public API.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-ECN-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Execution Semantics Preserved After Migration
+STATEMENT: >>>
+After all call-site migrations and API deletions defined by FUNC-ECN-001
+through FUNC-ECN-009, the observable runtime behaviour of every migrated
+command handler and example program SHALL be equivalent to its
+pre-migration behaviour: argument values, option values, and flag states
+SHALL be the same for any given set of command-line inputs.
+<<<
+COMMENT: >>>
+This is the non-regression requirement for the feature. It is satisfied by
+the existing test suite continuing to pass (with tests rewritten per
+FUNC-ECN-008) and by example programs producing the same output for the
+same inputs. Where a prior behaviour was to raise an exception on an unknown
+name, the absence of that error path in the captured-handle API is not a
+regression: the captured handle is bound at registration time and is always
+valid.
+<<<
+
+[[/SECTION]]

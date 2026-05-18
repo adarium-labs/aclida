@@ -4,8 +4,14 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
+--
+--  Reads all typed option values through the captured handles declared in
+--  Validation_App_Types.  No Ctx.Get_Option_Or or Ctx.Get_Flag calls are
+--  made here (FUNC-HCAA-002, FUNC-ECN-004).
+--
 
 with Ada.Text_IO;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.Errors;
 with Validation_App_Types;
@@ -13,6 +19,7 @@ with Validation_App_Types;
 package body Validation_App_Handler is
 
    package IO renames Ada.Text_IO;
+   package Args renames Aclida.CLI.Arguments;
    package CLI_Types renames Aclida.CLI.Types;
    package Types renames Validation_App_Types;
 
@@ -29,10 +36,15 @@ package body Validation_App_Handler is
    end To_Role;
 
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
-      --  Get option values from context
-      Age_Str  : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("age"), To_String_Type (""));
-      Port_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("port"), To_String_Type ("8080"));
-      Role_Str : constant String := Ctx.Get_Option_Or (Context, To_String_Type ("role"), To_String_Type ("user"));
+
+      --  Read option values through captured handles — no Ctx.Get_Option_Or.
+      --  @relation(FUNC-HCAA-002)
+      Age_Str  : constant String :=
+        (if Types.Age_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Age_Option)) else "");
+      Port_Str : constant String :=
+        (if Types.Port_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Port_Option)) else "8080");
+      Role_Str : constant String :=
+        (if Types.Role_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Role_Option)) else "user");
 
       --  Parsed typed values
       Age_Value  : Types.Age_Type;

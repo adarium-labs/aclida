@@ -43,6 +43,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;   use Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;   use Aclida.CLI.Context;
@@ -63,10 +64,14 @@ package body Aclida_Integration_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package AST renames Aclida.CLI.Parsing.AST;
+   package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
    package Exe renames Aclida.CLI.Execution;
+
+   use type Args.Argument_Access;
+   use type Args.Flag_Access;
    package Val renames Aclida.CLI.Validation;
    package Hlp renames Aclida.CLI.Help;
    package Fmt renames Aclida.CLI.Help.Formatters;
@@ -92,6 +97,10 @@ package body Aclida_Integration_Tests is
    Handler_Option_Value  : Unbounded_String := Null_Unbounded_String;
    Handler_Flag_Value    : Boolean := False;
 
+   --  Captured argument/flag handles used across handler + test setup pairs
+   Shared_File_Arg     : Args.Argument_Access := null;
+   Shared_Verbose_Flag : Args.Flag_Access := null;
+
    Pre_Hook_Called         : Boolean := False;
    Post_Hook_Called        : Boolean := False;
    Pre_Hook_Order          : Natural := 0;
@@ -107,6 +116,8 @@ package body Aclida_Integration_Tests is
       Handler_Arg_Value := Null_Unbounded_String;
       Handler_Option_Value := Null_Unbounded_String;
       Handler_Flag_Value := False;
+      Shared_File_Arg := null;
+      Shared_Verbose_Flag := null;
       Pre_Hook_Called := False;
       Post_Hook_Called := False;
       Pre_Hook_Order := 0;
@@ -124,25 +135,28 @@ package body Aclida_Integration_Tests is
       Execution_Order_Counter := Execution_Order_Counter + 1;
    end Test_Handler;
 
-   --  Handler that checks for specific argument
+   --  Handler that checks for specific argument via captured handle
    procedure Arg_Checking_Handler (Context : in out Ctx.Execution_Context) is
-      Arg_Result : constant Ctx.Argument_Result := Ctx.Get_Argument (Context, 1);
+      pragma Unreferenced (Context);
    begin
       Handler_Called := True;
-      if Ctx.Has_Value (Arg_Result) then
-         Handler_Arg_Value := +Ctx.Get_Value (Arg_Result);
+      if Shared_File_Arg /= null and then Shared_File_Arg.Is_Set then
+         Handler_Arg_Value := +To_Latin_1 (Args.Get_Value (Shared_File_Arg));
       end if;
    end Arg_Checking_Handler;
 
-   --  Handler that checks for option and flag
+   --  Handler that checks for option and flag via retained/captured APIs
    procedure Option_Checking_Handler (Context : in out Ctx.Execution_Context) is
-      Opt_Result : constant Ctx.Option_Result := Ctx.Get_Option (Context, To_String_Type ("output"));
+      Opt_Result : constant Ctx.Option_Result :=
+        Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
    begin
       Handler_Called := True;
       if Ctx.Has_Value (Opt_Result) then
          Handler_Option_Value := +Ctx.Get_Value (Opt_Result);
       end if;
-      Handler_Flag_Value := Ctx.Get_Flag (Context, To_String_Type ("verbose"));
+      if Shared_Verbose_Flag /= null then
+         Handler_Flag_Value := Shared_Verbose_Flag.Is_Set;
+      end if;
    end Option_Checking_Handler;
 
    --  Pre-hook that records execution
@@ -321,7 +335,14 @@ package body Aclida_Integration_Tests is
          Opt.Add_Value (Ext_Opt, To_String_Type ("result.txt"));
          Ctx.Add_Option (Ctx_Obj, Ext_Opt);
 
-         --  Add flag
+         --  Add flag — also populate captured handle so handler can read it
+         Shared_Verbose_Flag :=
+           Args.New_Flag
+             (Long_Name   => To_String_Type ("verbose"),
+              Short_Name  => Character'Val (0),
+              Description => To_String_Type ("Verbose output"));
+         Args.Add_Value_From_String (Shared_Verbose_Flag.all, To_String_Type ("true"));
+
          Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
          Opt.Set_Present (Ext_Opt);
          Ctx.Add_Option (Ctx_Obj, Ext_Opt);
@@ -359,11 +380,14 @@ package body Aclida_Integration_Tests is
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
       Assert (Cmd.Is_Resolved (Resolve_Res), "Resolution should succeed");
 
-      --  Create context and add argument
+      --  Create context and populate captured argument handle
       declare
          Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context (Cmd.Path_Leaf (Resolve_Res.Path), Resolve_Res.Path);
       begin
-         Ctx.Add_Argument (Ctx_Obj, To_String_Type ("file"), To_String_Type ("input.txt"), 1);
+         --  Use captured handle to simulate parser writing the argument value
+         Shared_File_Arg :=
+           Args.New_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
+         Args.Add_Value_From_String (Shared_File_Arg.all, To_String_Type ("input.txt"));
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);
 
@@ -1485,7 +1509,6 @@ package body Aclida_Integration_Tests is
       Assert (not Ctx.Should_Exit (Ctx_Obj), "Should not exit initially");
       Assert (Ctx.Get_Exit_Code (Ctx_Obj) = 0, "Exit code should be 0 initially");
       Assert (not Ctx.Has_Error (Ctx_Obj), "Should not have error initially");
-      Assert (Ctx.Argument_Count (Ctx_Obj) = 0, "Should have no arguments initially");
       Assert (Ctx.Option_Count (Ctx_Obj) = 0, "Should have no options initially");
    end Test_Context_All_Accessors;
 

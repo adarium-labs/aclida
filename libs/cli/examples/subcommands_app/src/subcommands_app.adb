@@ -10,6 +10,9 @@
 --    - Handler procedures attached to commands
 --    - Execution_Context for accessing parsed arguments and flags
 --    - Automatic handler invocation (no if/elsif dispatch needed)
+--    - Captured-handle pattern (FUNC-HCAA-001..005): argument/flag handles
+--      are declared in Subcommands_App_Handlers and passed to Add_Option /
+--      Add_Flag here; the handler bodies read values through those handles.
 --
 --  Command Structure:
 --    subcommands_app
@@ -30,14 +33,12 @@ with Ada.Command_Line;
 with String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Parsing.Parser;
 with Subcommands_App_Handlers;
 
 procedure Subcommands_App is
 
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Par renames Aclida.CLI.Parsing.Parser;
    package Handlers renames Subcommands_App_Handlers;
 
    use String_Types;
@@ -51,22 +52,19 @@ procedure Subcommands_App is
      Root.New_Root_Command
        (Name => To_String_Type ("subcommands_app"), Description => To_String_Type ("A configuration management tool"));
 
-   --  Command definitions with handlers attached directly
-   Get_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
-
-   Set_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
-
+   --  Command definitions (handlers attached via Add_Subcommand)
+   Get_Cmd  : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
+   Set_Cmd  : Cmd.Command := Cmd.Make_Command (To_String_Type ("set"), To_String_Type ("Set a configuration value"));
    List_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("list"), To_String_Type ("List configuration values"));
+
+   --  Command IDs assigned during Add_Subcommand (needed for per-command args)
+   Get_Id  : Cmd.Command_Id;
+   Set_Id  : Cmd.Command_Id;
+   List_Id : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
 begin
-   ---------------------------------------------------------------------------
-   --  Add Command-Specific Options
-   ---------------------------------------------------------------------------
-   --  Add --all flag to list command
-   Cmd.Add_Option (List_Cmd, Par.Def_Flag ('a', To_String_Type ("all"), To_String_Type ("Show all values")));
-
    ---------------------------------------------------------------------------
    --  Set Application Metadata
    ---------------------------------------------------------------------------
@@ -74,14 +72,32 @@ begin
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    ---------------------------------------------------------------------------
-   --  Build Command Hierarchy with Handlers
+   --  Register Subcommands (capture IDs for per-command option registration)
    --
-   --  Using the new Add_Subcommand overloads that accept handlers:
-   --    Add_Subcommand (Root, Cmd, Handler)
+   --  Using the overload that returns Child_Id so we can add per-command
+   --  handles after registration.
    ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Get_Cmd, Handlers.Handle_Get'Access);
-   Root.Add_Subcommand (App, Set_Cmd, Handlers.Handle_Set'Access);
-   Root.Add_Subcommand (App, List_Cmd, Handlers.Handle_List'Access);
+   Root.Add_Subcommand (App, Get_Cmd, Get_Id, Handlers.Handle_Get'Access);
+   Root.Add_Subcommand (App, Set_Cmd, Set_Id, Handlers.Handle_Set'Access);
+   Root.Add_Subcommand (App, List_Cmd, List_Id, Handlers.Handle_List'Access);
+
+   ---------------------------------------------------------------------------
+   --  Register Per-Command Arguments and Flags
+   --
+   --  Handles are declared in Subcommands_App_Handlers so that both the
+   --  registration site (here) and the handler bodies reference the same
+   --  objects (FUNC-HCAA-004).
+   ---------------------------------------------------------------------------
+
+   --  "get <key>" — one required positional argument
+   Root.Add_Option (App, Get_Id, Handlers.Key_Arg);
+
+   --  "set <key> <value>" — two positional arguments
+   Root.Add_Option (App, Set_Id, Handlers.Key_Arg);
+   Root.Add_Option (App, Set_Id, Handlers.Value_Arg);
+
+   --  "list [--all]" — one boolean flag
+   Root.Add_Flag (App, List_Id, Handlers.All_Flag);
 
    ---------------------------------------------------------------------------
    --  Run Application

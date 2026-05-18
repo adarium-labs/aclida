@@ -39,6 +39,7 @@ with Aclida_Env_Mapping_Tests;
 with Aclida_Help_Pipeline_Tests;
 with Aclida_Handler_Captured_Arg_Access_Tests;
 with Aclida_Validation_Callback_Arg_Ref_Tests;
+with Aclida_Execution_Context_Narrow_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -78,6 +79,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Help_Pipeline_Tests.Suite);
       Result.Add_Test (Aclida_Handler_Captured_Arg_Access_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Callback_Arg_Ref_Tests.Suite);
+      Result.Add_Test (Aclida_Execution_Context_Narrow_Tests.Suite);
       return Result;
    end All_Tests;
 

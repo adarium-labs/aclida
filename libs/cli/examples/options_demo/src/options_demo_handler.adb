@@ -5,11 +5,18 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
---  This handler demonstrates TYPE-SAFE value access:
---    - Uses Ctx.Get_Argument_Ref to retrieve typed argument references
---    - Uses typed package Get_Value for direct type-safe access
---    - NO manual Integer'Value or string conversion needed
---    - Type conversion errors are caught during parsing, not here
+--  This handler demonstrates TYPE-SAFE value access via the CAPTURED-HANDLE
+--  pattern (FUNC-HCAA-001..005):
+--
+--  This handler demonstrates TYPE-SAFE value access using the
+--  captured-handle pattern (FUNC-HCAA-002, ADR-0015):
+--    - Reads typed option values through the shared handles declared in
+--      Options_Demo_Types — no Ctx.Get_Argument_Ref calls.
+--    - Type conversion and range/enum validation happened at parse time.
+--
+--  Pattern:
+--    Types.Port_Options.Get_Value (Types.Port_Option)   -> Port_Number
+--    Types.Format_Options.Get_Value (Types.Format_Option) -> Output_Format
 --
 -------------------------------------------------------------------------------
 
@@ -22,12 +29,18 @@ package body Options_Demo_Handler is
    package Types renames Options_Demo_Types;
 
    procedure Handle_Options (Context : in out Ctx.Execution_Context) is
-      --  Get typed values directly - no manual string conversion needed!
-      --  Type conversion happened during parsing via Add_Value_From_String.
+      pragma Unreferenced (Context);
+
+      --  Read typed values directly through the shared handles declared in
+      --  Options_Demo_Types — no Ctx.Get_Argument_Ref calls (FUNC-HCAA-002).
       Port_Value   : constant Types.Port_Number :=
-        Types.Port_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("port")));
+        (if Types.Port_Options.Has_Value (Types.Port_Option)
+         then Types.Port_Options.Get_Value (Types.Port_Option)
+         else 8080);
       Format_Value : constant Types.Output_Format :=
-        Types.Format_Options.Get_Value (Ctx.Get_Argument_Ref (Context, To_String_Type ("format")));
+        (if Types.Format_Options.Has_Value (Types.Format_Option)
+         then Types.Format_Options.Get_Value (Types.Format_Option)
+         else Types.Text);
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;

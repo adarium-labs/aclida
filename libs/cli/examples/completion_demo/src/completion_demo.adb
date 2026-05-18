@@ -22,18 +22,14 @@
 with Ada.Command_Line;
 
 with String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Completion;
 with Completion_Demo_Handler;
 
 procedure Completion_Demo is
 
-   package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Completion renames Aclida.CLI.Completion;
    package Handler renames Completion_Demo_Handler;
 
    use String_Types;
@@ -61,31 +57,12 @@ begin
    Root.Add_Subcommand (App, Generate_Cmd, Generate_Id, Handler.Handle_Generate'Access);
    Root.Add_Subcommand (App, Inspect_Cmd, Inspect_Id, Handler.Handle_Inspect'Access);
 
-   Root.Add_Option
-     (App,
-      Generate_Id,
-      Args.New_Option
-        (Long_Name   => To_String_Type ("output"),
-         Short_Name  => 'o',
-         Description => To_String_Type ("Write generated output to a file"),
-         Value_Hint  => Completion.File_Path));
-
-   Root.Add_Option
-     (App,
-      Generate_Id,
-      Args.New_Option
-        (Long_Name           => To_String_Type ("format"),
-         Short_Name          => 'f',
-         Description         => To_String_Type ("Choose json, yaml, or text"),
-         Completion_Provider => Handler.Provide_Format_Completions'Access));
-
-   Root.Add_Option
-     (App,
-      Inspect_Id,
-      Args.New_Option
-        (Long_Name   => To_String_Type ("config-dir"),
-         Description => To_String_Type ("Inspect a shell configuration directory"),
-         Value_Hint  => Completion.Dir_Path));
+   --  Register captured handles on the appropriate subcommands.
+   --  Completion metadata (Value_Hint, Completion_Provider) is already
+   --  embedded in the handles declared in Completion_Demo_Handler.
+   Root.Add_Option (App, Generate_Id, Handler.Output_Option);
+   Root.Add_Option (App, Generate_Id, Handler.Format_Option);
+   Root.Add_Option (App, Inspect_Id, Handler.Config_Dir_Option);
 
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));

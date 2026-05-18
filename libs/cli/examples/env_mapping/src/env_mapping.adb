@@ -58,6 +58,7 @@ procedure Env_Mapping is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
+   package Handler renames Env_Mapping_Handler;
    use String_Types;
 
    ---------------------------------------------------------------------------
@@ -72,49 +73,7 @@ procedure Env_Mapping is
      Root.New_Root_Command
        (Name        => To_String_Type ("env_mapping"),
         Description => To_String_Type ("Demo: environment variable mapping (FUNC-SHELL-002)"),
-        Handler     => Env_Mapping_Handler.Handle_Env_Mapping'Access);
-
-   ---------------------------------------------------------------------------
-   --  Option: --token  (explicit env name + sensitive)
-   --  @relation(FUNC-SHELL-002-A) @relation(FUNC-SHELL-002-G)
-   ---------------------------------------------------------------------------
-
-   Token_Option : constant Args.Argument_Access :=
-     Args.New_Option
-       (Long_Name   => To_String_Type ("token"),
-        Short_Name  => 't',
-        Description => To_String_Type ("API token used for authentication."));
-
-   ---------------------------------------------------------------------------
-   --  Option: --output-dir  (auto-derived env name via prefix)
-   --  @relation(FUNC-SHELL-002-B)
-   ---------------------------------------------------------------------------
-
-   Output_Dir_Option : constant Args.Argument_Access :=
-     Args.New_Option
-       (Long_Name   => To_String_Type ("output-dir"),
-        Short_Name  => 'o',
-        Description => To_String_Type ("Output directory for build artifacts."));
-
-   ---------------------------------------------------------------------------
-   --  Option: --log-level  (allow empty env var)
-   --  @relation(FUNC-SHELL-002-F)
-   ---------------------------------------------------------------------------
-
-   Log_Level_Option : constant Args.Argument_Access :=
-     Args.New_Option
-       (Long_Name => To_String_Type ("log-level"), Description => To_String_Type ("Log verbosity level."));
-
-   ---------------------------------------------------------------------------
-   --  Option: --search-path  (multi-value via delimiter ':')
-   --  @relation(FUNC-SHELL-002-H)
-   ---------------------------------------------------------------------------
-
-   Search_Path_Option : constant Args.Argument_Access :=
-     Args.New_Option
-       (Long_Name   => To_String_Type ("search-path"),
-        Description => To_String_Type ("Colon-delimited search directories."),
-        Arity_In    => Args.Optional_Single_Arity);
+        Handler     => Handler.Handle_Env_Mapping'Access);
 
    Exit_Status : Root.Exit_Code;
 
@@ -146,8 +105,8 @@ begin
    --  @relation(FUNC-SHELL-002-A) @relation(FUNC-SHELL-002-G)
    ---------------------------------------------------------------------------
 
-   Args.Set_Env_Name (Token_Option.all, To_String_Type ("APP_TOKEN"));
-   Args.Set_Sensitive (Token_Option.all, True);
+   Args.Set_Env_Name (Handler.Token_Option.all, To_String_Type ("APP_TOKEN"));
+   Args.Set_Sensitive (Handler.Token_Option.all, True);
 
    ---------------------------------------------------------------------------
    --  Configure --log-level to accept an empty env var.
@@ -157,16 +116,16 @@ begin
    --  @relation(FUNC-SHELL-002-F)
    ---------------------------------------------------------------------------
 
-   Args.Set_Allow_Empty_Env (Log_Level_Option.all, True);
+   Args.Set_Allow_Empty_Env (Handler.Log_Level_Option.all, True);
 
    ---------------------------------------------------------------------------
    --  Register all options on the root command.
    ---------------------------------------------------------------------------
 
-   Root.Add_Option (App, Token_Option);
-   Root.Add_Option (App, Output_Dir_Option);
-   Root.Add_Option (App, Log_Level_Option);
-   Root.Add_Option (App, Search_Path_Option);
+   Root.Add_Option (App, Handler.Token_Option);
+   Root.Add_Option (App, Handler.Output_Dir_Option);
+   Root.Add_Option (App, Handler.Log_Level_Option);
+   Root.Add_Option (App, Handler.Search_Path_Option);
 
    ---------------------------------------------------------------------------
    --  Run  (handles parsing, env lookup, help, version, dispatch)

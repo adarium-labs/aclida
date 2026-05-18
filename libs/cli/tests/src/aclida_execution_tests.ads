@@ -9,16 +9,36 @@
 --  Comprehensive test suite for the Aclida.CLI.Execution package.
 --
 --  @description
---  This package provides unit tests covering all execution functionality:
---    - Context creation and value access
+--  This package provides unit tests covering execution functionality:
+--    - Context creation and state accessors
+--    - Level-aware option access (FUNC-PARSE-005, retained)
+--    - Metadata key-value store
 --    - Handler attachment and execution
 --    - Pre-run and post-run hooks
 --    - Hook execution order and chaining
 --    - Middleware wrapping and chaining
 --    - Error propagation through the execution chain
 --
+--  The former "Argument Access" and "Typed Argument Access" test sections have
+--  been retired as part of EXECUTION-CONTEXT-NARROW because the APIs they
+--  exercised (Get_Argument, Get_Argument_Ref, Get_Flag, Get_Option(Name),
+--  Get_Option_Or, Get_Option_Values, Add_Argument, Add_Typed_Arg_Ref,
+--  Has_Typed_Arg, Argument_Count) were deleted.
+--  Behavioural equivalence is preserved through captured-handle tests in
+--  Aclida_Handler_Captured_Arg_Access_Tests.
+--
 --  Requirements Verification:
---    @relation(FUNC-VAL-008) @relation(FUNC-VAL-009)
+--    @relation(FUNC-VAL-008)
+--    @relation(FUNC-VAL-009)
+--    @relation(FUNC-ECN-001)
+--    @relation(FUNC-ECN-002)
+--    @relation(FUNC-ECN-003)
+--    @relation(FUNC-ECN-004)
+--    @relation(FUNC-ECN-005)
+--    @relation(FUNC-ECN-006)
+--    @relation(FUNC-ECN-008)
+--    @relation(FUNC-ECN-010)
+--    @relation(FUNC-ECN-011)
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
@@ -42,67 +62,25 @@ package Aclida_Execution_Tests is
    procedure Test_Context_State_Accessors (T : in out Execution_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Argument Access
+   --  Test Cases - Level-Aware Option Access (FUNC-PARSE-005 retained)
    ---------------------------------------------------------------------------
 
-   --  Test adding and retrieving arguments by name
-   procedure Test_Argument_By_Name (T : in out Execution_Test);
+   --  Test Add_Option and Option_Count on the execution context
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Count_After_Add (T : in out Execution_Test);
 
-   --  Test retrieving arguments by index
-   procedure Test_Argument_By_Index (T : in out Execution_Test);
+   --  Test Get_Option with explicit Conflict_Strategy (retained FUNC-PARSE-005 API)
+   --  @relation(FUNC-ECN-004)
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Access_With_Strategy (T : in out Execution_Test);
 
-   --  Test argument not found
-   procedure Test_Argument_Not_Found (T : in out Execution_Test);
+   --  Test Get_Local_Option returns value only from local level
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Get_Local_Option (T : in out Execution_Test);
 
-   --  Test argument with default
-   procedure Test_Argument_With_Default (T : in out Execution_Test);
-
-   ---------------------------------------------------------------------------
-   --  Test Cases - Option Access
-   ---------------------------------------------------------------------------
-
-   --  Test adding and retrieving options
-   procedure Test_Option_Access (T : in out Execution_Test);
-
-   --  Test flag access
-   procedure Test_Flag_Access (T : in out Execution_Test);
-
-   --  Test short flag lookup resolves to long name
-   procedure Test_Short_Flag_Lookup_By_Long_Name (T : in out Execution_Test);
-
-   --  Test short flag lookup by single character
-   procedure Test_Short_Flag_Lookup_By_Char (T : in out Execution_Test);
-
-   --  Test flag with only long name (no short)
-   procedure Test_Flag_Long_Name_Only (T : in out Execution_Test);
-
-   --  Test multiple flags with short/long name combinations
-   procedure Test_Multiple_Flags_Short_Long (T : in out Execution_Test);
-
-   --  Test option not found
-   procedure Test_Option_Not_Found (T : in out Execution_Test);
-
-   --  Test option with default
-   procedure Test_Option_With_Default (T : in out Execution_Test);
-
-   --  Test multi-value option
-   procedure Test_Multi_Value_Option (T : in out Execution_Test);
-
-   ---------------------------------------------------------------------------
-   --  Test Cases - Typed Argument Access
-   ---------------------------------------------------------------------------
-
-   --  Test adding and retrieving typed argument references
-   procedure Test_Typed_Arg_Access (T : in out Execution_Test);
-
-   --  Test typed argument with default value
-   procedure Test_Typed_Arg_Default_Value (T : in out Execution_Test);
-
-   --  Test Has_Typed_Arg check
-   procedure Test_Has_Typed_Arg (T : in out Execution_Test);
-
-   --  Test typed argument not found returns null
-   procedure Test_Typed_Arg_Not_Found (T : in out Execution_Test);
+   --  Test Get_Option with strategy when option is absent returns Not-Found
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Option_Not_Found_Via_Strategy (T : in out Execution_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Metadata

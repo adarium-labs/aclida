@@ -8,11 +8,13 @@
 --  This example demonstrates:
 --    - Package manager CLI patterns
 --    - Global options (--verbose, --quiet, --json)
---    - Subcommand-specific options
+--    - Subcommand-specific options and arguments
 --    - Root_Command with Handler pattern
 --    - Command categories for organized help output
 --    - Option categories for organized help output
---    - Category descriptions (short and multi-line)
+--    - Captured-handle pattern (FUNC-HCAA-001..005): argument/flag handles
+--      are declared in Package_Manager_Handlers and passed to Add_Flag /
+--      Add_Option here; handler bodies read values through those handles.
 --
 --  Command Structure:
 --    pkg
@@ -37,18 +39,14 @@
 with Ada.Command_Line;
 
 with String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Parsing.Parser;
 with Package_Manager_Handlers;
 
 procedure Package_Manager_App is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
-   package Args renames Aclida.CLI.Arguments;
-   package Par renames Aclida.CLI.Parsing.Parser;
    package Handler renames Package_Manager_Handlers;
 
    use String_Types;
@@ -136,33 +134,15 @@ begin
          & "For more information, visit: https://example.com/pkg/docs"));
 
    ---------------------------------------------------------------------------
-   --  Add Global Flags to Root (with Categories)
+   --  Add Global Flags to Root (captured handles from Handler)
+   --  @relation(FUNC-HCAA-004)
    ---------------------------------------------------------------------------
-   Root.Add_Flag
-     (App,
-      Args.New_Flag
-        (Long_Name   => To_String_Type ("verbose"),
-         Short_Name  => 'v',
-         Description => To_String_Type ("Increase output verbosity"),
-         Category    => To_String_Type ("Output Options:")));
-
-   Root.Add_Flag
-     (App,
-      Args.New_Flag
-        (Long_Name   => To_String_Type ("quiet"),
-         Short_Name  => 'q',
-         Description => To_String_Type ("Suppress non-essential output"),
-         Category    => To_String_Type ("Output Options:")));
-
-   Root.Add_Flag
-     (App,
-      Args.New_Flag
-        (Long_Name   => To_String_Type ("json"),
-         Description => To_String_Type ("Output in JSON format"),
-         Category    => To_String_Type ("Format Options:")));
+   Root.Add_Flag (App, Handler.Verbose_Flag);
+   Root.Add_Flag (App, Handler.Quiet_Flag);
+   Root.Add_Flag (App, Handler.Json_Flag);
 
    ---------------------------------------------------------------------------
-   --  Configure Install Command
+   --  Configure Install Command and register
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Install_Cmd,
@@ -172,20 +152,21 @@ begin
          & "Use --version to install a specific version. The package will be"
          & ASCII.LF
          & "added to your project's dependencies."));
-   Cmd.Add_Option
-     (Install_Cmd,
-      Par.Def_Long_Option (To_String_Type ("version"), True, To_String_Type ("Specific version to install")));
-   Cmd.Add_Option
-     (Install_Cmd, Par.Def_Long_Option (To_String_Type ("dev"), False, To_String_Type ("Install as dev dependency")));
    Root.Add_Subcommand (App, Install_Cmd, Install_Id, Handler.Handle_Install'Access);
 
-   ---------------------------------------------------------------------------
-   --  Configure Remove Command
-   ---------------------------------------------------------------------------
-   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id, Handler.Handle_Remove'Access);
+   --  Register per-command argument/option handles after Add_Subcommand
+   Root.Add_Option (App, Install_Id, Handler.Install_Package_Arg);
+   Root.Add_Option (App, Install_Id, Handler.Install_Version_Option);
+   Root.Add_Flag (App, Install_Id, Handler.Install_Dev_Flag);
 
    ---------------------------------------------------------------------------
-   --  Configure Search Command
+   --  Configure Remove Command and register
+   ---------------------------------------------------------------------------
+   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id, Handler.Handle_Remove'Access);
+   Root.Add_Option (App, Remove_Id, Handler.Remove_Package_Arg);
+
+   ---------------------------------------------------------------------------
+   --  Configure Search Command and register
    ---------------------------------------------------------------------------
    Cmd.Set_Long_Description
      (Search_Cmd,
@@ -193,27 +174,25 @@ begin
         ("Search for packages in the index by name or description."
          & ASCII.LF
          & "Use --limit to control the number of results returned."));
-   Cmd.Add_Option
-     (Search_Cmd,
-      Par.Def_Option ('l', To_String_Type ("limit"), True, To_String_Type ("Maximum results to show (default: 10)")));
    Root.Add_Subcommand (App, Search_Cmd, Search_Id, Handler.Handle_Search'Access);
+   Root.Add_Option (App, Search_Id, Handler.Search_Query_Arg);
+   Root.Add_Option (App, Search_Id, Handler.Search_Limit_Option);
 
    ---------------------------------------------------------------------------
-   --  Configure List Command
+   --  Configure List Command and register
    ---------------------------------------------------------------------------
-   Cmd.Add_Option
-     (List_Cmd, Par.Def_Flag ('i', To_String_Type ("installed"), To_String_Type ("Show only installed packages")));
-   Cmd.Add_Option
-     (List_Cmd, Par.Def_Flag ('a', To_String_Type ("available"), To_String_Type ("Show all available packages")));
    Root.Add_Subcommand (App, List_Cmd, List_Id, Handler.Handle_List'Access);
+   Root.Add_Flag (App, List_Id, Handler.List_Installed_Flag);
+   Root.Add_Flag (App, List_Id, Handler.List_Available_Flag);
 
    ---------------------------------------------------------------------------
-   --  Configure Info Command
+   --  Configure Info Command and register
    ---------------------------------------------------------------------------
    Root.Add_Subcommand (App, Info_Cmd, Info_Id, Handler.Handle_Info'Access);
+   Root.Add_Option (App, Info_Id, Handler.Info_Package_Arg);
 
    ---------------------------------------------------------------------------
-   --  Configure Update Command
+   --  Configure Update Command and register
    ---------------------------------------------------------------------------
    Root.Add_Subcommand (App, Update_Cmd, Update_Id, Handler.Handle_Update'Access);
 
@@ -229,7 +208,7 @@ begin
    Root.Set_Category (App, Remove_Id, To_String_Type ("Package Commands:"));
    Root.Set_Category (App, Update_Id, To_String_Type ("Package Commands:"));
 
-   --  Discovery Commands: with a multi-line description (displayed below header)
+   --  Discovery Commands: with multi-line description (displayed below header)
    Root.Set_Category (App, Search_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Category (App, List_Id, To_String_Type ("Discovery Commands:"));
    Root.Set_Category (App, Info_Id, To_String_Type ("Discovery Commands:"));

@@ -14,34 +14,39 @@
 --
 --  1. String positional argument (New_Argument):
 --       converter input.txt ...
---     Value stored as String_Type; accessed via Get_Argument by name.
+--     Value stored as String_Type; accessed via the captured Argument_Access
+--     handle (Types.Input_Arg.Is_Set / Args.Get_Value (Types.Input_Arg)).
 --     No automatic type conversion — the base for future constraints
 --     (file-existence check, URL validation, regex, etc.).
 --
 --  2. String positional argument (New_Argument):
 --       converter ... output.bin ...
---     Same pattern as above — two string args in sequence demonstrate
---     that position order matches registration order.
+--     Same captured-handle pattern as above — two string args in sequence
+--     demonstrate that position order matches registration order.
 --
 --  3. Typed enum positional argument (Constrained.Enumerations.Create_Argument):
 --       converter ... text|binary|csv|json ...
 --     The framework converts the token to Output_Format at parse time.
 --     Invalid values (e.g., "yaml") produce a parse error listing allowed
---     values before the handler is called. Accessed via Get_Argument_Ref +
---     Format_Options.Get_Value — no manual string conversion in the handler.
+--     values before the handler is called. Accessed via the captured handle
+--     Types.Format_Arg + Format_Options.Get_Value — no context name lookup.
 --
 --  4. Typed integer positional argument (Constrained.Integers.Create_Argument):
 --       converter ... [1..16]
 --     Optional (zero-or-one arity) with default 1. Range is validated at
---     parse time. Accessed via Get_Argument_Ref + Worker_Options.Get_Value.
+--     parse time. Accessed via Types.Workers_Arg + Worker_Options.Get_Value.
 --
---  Key API points:
+--  Key API points (FUNC-HCAA-001..005):
 --    - Positional args are registered via Root.Add_Option (same call as named
 --      options — the framework distinguishes them by Is_Argument internally).
 --    - Registration ORDER determines which token maps to which argument.
---    - String args: Get_Argument (Context, Name) -> Argument_Result
---    - Typed args:  Get_Argument_Ref (Context, Name) -> Argument_Access
---                   then Pkg.Get_Value (Ref) -> T  (type-safe, no parsing)
+--    - The factory returns an Argument_Access handle; capture it at the
+--      declaration site (in Positional_Args_Demo_Types) and pass it to
+--      Root.Add_Option. The handler reads through that same handle:
+--        String args:  Types.Input_Arg.Is_Set
+--                      Args.Get_Value (Types.Input_Arg) -> String_Type
+--        Typed args:   Pkg.Has_Value (Types.Format_Arg) -> Boolean
+--                      Pkg.Get_Value (Types.Format_Arg) -> T  (no parsing)
 --
 --  Usage:
 --    converter                                  -> shows missing-args message
