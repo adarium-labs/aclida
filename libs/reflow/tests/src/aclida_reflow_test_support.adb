@@ -18,8 +18,7 @@ package body Aclida_Reflow_Test_Support is
    function Byte_To_Hex (B : Character) return String is
       V : constant Natural := Character'Pos (B);
    begin
-      return [Hex_Chars (Hex_Chars'First + V / 16),
-              Hex_Chars (Hex_Chars'First + V mod 16)];
+      return [Hex_Chars (Hex_Chars'First + V / 16), Hex_Chars (Hex_Chars'First + V mod 16)];
    end Byte_To_Hex;
 
    ---------------------------------------------------------------------------
@@ -40,7 +39,7 @@ package body Aclida_Reflow_Test_Support is
          declare
             H : constant String := Byte_To_Hex (Raw (I));
          begin
-            Result (Pos)     := H (H'First);
+            Result (Pos) := H (H'First);
             Result (Pos + 1) := H (H'Last);
             if I < Raw'Last then
                Result (Pos + 2) := ' ';
@@ -55,21 +54,11 @@ package body Aclida_Reflow_Test_Support is
 
    ---------------------------------------------------------------------------
 
-   procedure Assert_Equal
-     (Actual   : String_Type;
-      Expected : String_Type;
-      Message  : String)
-   is
+   procedure Assert_Equal (Actual : String_Type; Expected : String_Type; Message : String) is
       use AUnit.Assertions;
    begin
       Assert
-        (Actual = Expected,
-         Message
-         & " - expected: ["
-         & Hex_Dump (Expected)
-         & "] got: ["
-         & Hex_Dump (Actual)
-         & "]");
+        (Actual = Expected, Message & " - expected: [" & Hex_Dump (Expected) & "] got: [" & Hex_Dump (Actual) & "]");
    end Assert_Equal;
 
 end Aclida_Reflow_Test_Support;

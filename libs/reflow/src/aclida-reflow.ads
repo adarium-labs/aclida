@@ -130,13 +130,13 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-041)
    --  @relation(FUNC-REFLOW-051)
    type Wrap_Options is record
-      Width             : Positive       := 80;
-      Initial_Indent    : String_Type    := Empty_String;
-      Subsequent_Indent : String_Type    := Empty_String;
-      Tab_Width         : Positive       := 8;
-      Break_On_Hyphens  : Boolean        := True;
-      Preserve_Ansi     : Boolean        := True;
-      Ambiguous_Wide    : Boolean        := False;
+      Width             : Positive := 80;
+      Initial_Indent    : String_Type := Empty_String;
+      Subsequent_Indent : String_Type := Empty_String;
+      Tab_Width         : Positive := 8;
+      Break_On_Hyphens  : Boolean := True;
+      Preserve_Ansi     : Boolean := True;
+      Ambiguous_Wide    : Boolean := False;
       Long_Word_Policy  : Long_Word_Mode := Overflow;
    end record;
 
@@ -191,9 +191,7 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    --  @relation(FUNC-REFLOW-016)
    --  @relation(FUNC-REFLOW-017)
-   function Wrap
-     (Text    : String_Type;
-      Options : Wrap_Options := Default_Wrap_Options) return String_Type
+   function Wrap (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type
    with Pre => Options.Width >= 1;
 
    ---------------------------------------------------------------------------
@@ -228,9 +226,7 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-022)
    --  @relation(FUNC-REFLOW-023)
    --  @relation(FUNC-REFLOW-024)
-   function Fill
-     (Text    : String_Type;
-      Options : Wrap_Options := Default_Wrap_Options) return String_Type
+   function Fill (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type
    with Pre => Options.Width >= 1;
 
    ---------------------------------------------------------------------------
@@ -287,8 +283,8 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-033)
    Default_Ellipsis : constant String_Types.String_Type :=
      String_Types.Get_Value_Or
-       (String_Types.Decode_UTF_8
-          (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)), String_Types.To_String_Type ("..."));
+       (String_Types.Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
+        String_Types.To_String_Type ("..."));
 
    ---------------------------------------------------------------------------
    --  Truncate — Cluster-Walk Truncation with Styled Ellipsis
@@ -331,9 +327,7 @@ package Aclida.Reflow is
    --  @relation(FUNC-REFLOW-033)
    --  @relation(FUNC-REFLOW-034)
    function Truncate
-     (Text     : String_Type;
-      Width    : Positive;
-      Ellipsis : String_Type := Default_Ellipsis) return String_Type
+     (Text : String_Type; Width : Positive; Ellipsis : String_Type := Default_Ellipsis) return String_Type
    with Pre => Width >= 1;
 
 end Aclida.Reflow;

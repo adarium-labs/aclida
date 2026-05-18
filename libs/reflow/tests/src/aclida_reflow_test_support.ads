@@ -46,10 +46,7 @@ package Aclida_Reflow_Test_Support is
    --  @param Expected  The value asserted to equal Actual.
    --  @param Message   Diagnostic prefix prepended to the failure message.
    ---------------------------------------------------------------------------
-   procedure Assert_Equal
-     (Actual   : String_Type;
-      Expected : String_Type;
-      Message  : String);
+   procedure Assert_Equal (Actual : String_Type; Expected : String_Type; Message : String);
 
    ---------------------------------------------------------------------------
    --  Convert a String_Type to a space-separated hex-byte string for use in
@@ -65,16 +62,12 @@ package Aclida_Reflow_Test_Support is
    ---------------------------------------------------------------------------
 
    --  Single ESC byte (0x1B).
-   ESC : constant String_Type :=
-     To_String_Type ([1 => Character'Val (16#1B#)]);
+   ESC : constant String_Type := To_String_Type ([1 => Character'Val (16#1B#)]);
 
    --  Single LF byte (0x0A).
-   LF : constant String_Type :=
-     To_String_Type ([1 => Character'Val (16#0A#)]);
+   LF : constant String_Type := To_String_Type ([1 => Character'Val (16#0A#)]);
 
    --  SGR reset sequence: ESC [ 0 m  (four bytes).
-   RESET_SEQ : constant String_Type :=
-     To_String_Type
-       ([Character'Val (16#1B#), '[', '0', 'm']);
+   RESET_SEQ : constant String_Type := To_String_Type ([Character'Val (16#1B#), '[', '0', 'm']);
 
 end Aclida_Reflow_Test_Support;

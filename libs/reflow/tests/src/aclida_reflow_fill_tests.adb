@@ -10,7 +10,7 @@
 --    @relation(FUNC-REFLOW-023) @relation(FUNC-REFLOW-024)
 
 with AUnit.Test_Cases;
-with String_Types;              use String_Types;
+with String_Types;               use String_Types;
 with Aclida.Reflow;
 with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
@@ -19,8 +19,7 @@ package body Aclida_Reflow_Fill_Tests is
    use type String_Types.String_Type;
 
    --  Disambiguate "&" from Ada.Strings.Unbounded."&" which is also visible.
-   function "&" (L, R : String_Types.String_Type) return String_Types.String_Type
-     renames String_Types."&";
+   function "&" (L, R : String_Types.String_Type) return String_Types.String_Type renames String_Types."&";
 
    package Reflow renames Aclida.Reflow;
 
@@ -79,26 +78,31 @@ package body Aclida_Reflow_Fill_Tests is
 
       --  FUNC-REFLOW-020
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Fill_Single_Paragraph_Equals_Wrap'Access,
-             AUnit.Format ("Fill: single paragraph produces same output as Wrap")));
+        (T,
+         (Test_Fill_Single_Paragraph_Equals_Wrap'Access,
+          AUnit.Format ("Fill: single paragraph produces same output as Wrap")));
 
       --  FUNC-REFLOW-021
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Fill_Two_Paragraphs_One_Blank_Line'Access,
-             AUnit.Format ("Fill: two paragraphs separated by one blank line")));
+        (T,
+         (Test_Fill_Two_Paragraphs_One_Blank_Line'Access,
+          AUnit.Format ("Fill: two paragraphs separated by one blank line")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Fill_Three_Paragraphs_Varying_Blank_Runs'Access,
-             AUnit.Format ("Fill: three paragraphs preserve exact blank-line run count")));
+        (T,
+         (Test_Fill_Three_Paragraphs_Varying_Blank_Runs'Access,
+          AUnit.Format ("Fill: three paragraphs preserve exact blank-line run count")));
 
       --  FUNC-REFLOW-022
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Fill_Initial_Indent_First_Paragraph_Only'Access,
-             AUnit.Format ("Fill: Initial_Indent applies only to first paragraph's first line")));
+        (T,
+         (Test_Fill_Initial_Indent_First_Paragraph_Only'Access,
+          AUnit.Format ("Fill: Initial_Indent applies only to first paragraph's first line")));
 
       --  FUNC-REFLOW-023
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Fill_Embedded_Newlines_Within_Paragraph_Normalised'Access,
-             AUnit.Format ("Fill: embedded newlines within paragraph normalised as in Wrap")));
+        (T,
+         (Test_Fill_Embedded_Newlines_Within_Paragraph_Normalised'Access,
+          AUnit.Format ("Fill: embedded newlines within paragraph normalised as in Wrap")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -117,13 +121,12 @@ package body Aclida_Reflow_Fill_Tests is
    procedure Test_Fill_Single_Paragraph_Equals_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  A single paragraph (no blank lines) must produce the same output as Wrap.
-      Opts         : constant Reflow.Wrap_Options := (Width => 10, others => <>);
-      Input        : constant String_Type         := Make_String ("Hello World foo");
-      Fill_Result  : constant String_Type         := Reflow.Fill (Input, Opts);
-      Wrap_Result  : constant String_Type         := Reflow.Wrap (Input, Opts);
+      Opts        : constant Reflow.Wrap_Options := (Width => 10, others => <>);
+      Input       : constant String_Type := Make_String ("Hello World foo");
+      Fill_Result : constant String_Type := Reflow.Fill (Input, Opts);
+      Wrap_Result : constant String_Type := Reflow.Wrap (Input, Opts);
    begin
-      Assert_Equal (Fill_Result, Wrap_Result,
-                    "Fill on a single paragraph must produce same output as Wrap");
+      Assert_Equal (Fill_Result, Wrap_Result, "Fill on a single paragraph must produce same output as Wrap");
    end Test_Fill_Single_Paragraph_Equals_Wrap;
 
    --  @relation(FUNC-REFLOW-021)
@@ -133,14 +136,11 @@ package body Aclida_Reflow_Fill_Tests is
       --  Input:  "Para one" LF LF "Para two"
       --  With Width=80 both paragraphs fit on one line each.
       --  Expected: "Para one" LF LF "Para two"
-      Input : constant String_Type :=
-        Make_String ("Para one") & LF & LF & Make_String ("Para two");
-      Result : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
-      Expected : constant String_Type :=
-        Make_String ("Para one") & LF & LF & Make_String ("Para two");
+      Input    : constant String_Type := Make_String ("Para one") & LF & LF & Make_String ("Para two");
+      Result   : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
+      Expected : constant String_Type := Make_String ("Para one") & LF & LF & Make_String ("Para two");
    begin
-      Assert_Equal (Result, Expected,
-                    "Fill: two paragraphs separated by one blank line must preserve one blank line");
+      Assert_Equal (Result, Expected, "Fill: two paragraphs separated by one blank line must preserve one blank line");
    end Test_Fill_Two_Paragraphs_One_Blank_Line;
 
    --  @relation(FUNC-REFLOW-021)
@@ -149,14 +149,13 @@ package body Aclida_Reflow_Fill_Tests is
       --  Three paragraphs: P1 and P2 separated by 1 blank line, P2 and P3 by 2.
       --  Input:  "P1" LF LF "P2" LF LF LF "P3"
       --  Expected output preserves 1-blank and 2-blank runs exactly.
-      Input : constant String_Type :=
+      Input    : constant String_Type :=
         Make_String ("P1") & LF & LF & Make_String ("P2") & LF & LF & LF & Make_String ("P3");
-      Result : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
+      Result   : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
       Expected : constant String_Type :=
         Make_String ("P1") & LF & LF & Make_String ("P2") & LF & LF & LF & Make_String ("P3");
    begin
-      Assert_Equal (Result, Expected,
-                    "Fill: blank-line run counts between paragraphs must be preserved exactly");
+      Assert_Equal (Result, Expected, "Fill: blank-line run counts between paragraphs must be preserved exactly");
    end Test_Fill_Three_Paragraphs_Varying_Blank_Runs;
 
    --  @relation(FUNC-REFLOW-022)
@@ -164,20 +163,14 @@ package body Aclida_Reflow_Fill_Tests is
       pragma Unreferenced (T);
       --  Initial_Indent applies only to first paragraph's first line.
       --  Subsequent paragraphs use Subsequent_Indent for their first line.
-      Opts : constant Reflow.Wrap_Options :=
-        (Width             => 80,
-         Initial_Indent    => Make_String (">> "),
-         Subsequent_Indent => Empty_String,
-         others            => <>);
-      Input : constant String_Type :=
-        Make_String ("Para one") & LF & LF & Make_String ("Para two");
-      Result : constant String_Type := Reflow.Fill (Input, Opts);
+      Opts     : constant Reflow.Wrap_Options :=
+        (Width => 80, Initial_Indent => Make_String (">> "), Subsequent_Indent => Empty_String, others => <>);
+      Input    : constant String_Type := Make_String ("Para one") & LF & LF & Make_String ("Para two");
+      Result   : constant String_Type := Reflow.Fill (Input, Opts);
       --  ">> Para one" LF LF "Para two"
-      Expected : constant String_Type :=
-        Make_String (">> Para one") & LF & LF & Make_String ("Para two");
+      Expected : constant String_Type := Make_String (">> Para one") & LF & LF & Make_String ("Para two");
    begin
-      Assert_Equal (Result, Expected,
-                    "Fill: Initial_Indent must apply only to first paragraph's first line");
+      Assert_Equal (Result, Expected, "Fill: Initial_Indent must apply only to first paragraph's first line");
    end Test_Fill_Initial_Indent_First_Paragraph_Only;
 
    --  @relation(FUNC-REFLOW-023)
@@ -186,13 +179,11 @@ package body Aclida_Reflow_Fill_Tests is
       --  A paragraph with internal LF (not a blank line) must have its LF
       --  collapsed as in Wrap step 1.
       --  Input:  "Hello" LF "World" (one paragraph — one LF, not a blank line)
-      Input  : constant String_Type :=
-        Make_String ("Hello") & LF & Make_String ("World");
-      Result : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
+      Input    : constant String_Type := Make_String ("Hello") & LF & Make_String ("World");
+      Result   : constant String_Type := Reflow.Fill (Input, (Width => 80, others => <>));
       Expected : constant String_Type := Make_String ("Hello World");
    begin
-      Assert_Equal (Result, Expected,
-                    "Fill: single LF within a paragraph must be normalised to space");
+      Assert_Equal (Result, Expected, "Fill: single LF within a paragraph must be normalised to space");
    end Test_Fill_Embedded_Newlines_Within_Paragraph_Normalised;
 
    ---------------------------------------------------------------------------
@@ -201,7 +192,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
-      T   : constant Fill_Test_Access                    := new Fill_Test;
+      T   : constant Fill_Test_Access := new Fill_Test;
    begin
       Ret.Add_Test (T);
       return Ret;

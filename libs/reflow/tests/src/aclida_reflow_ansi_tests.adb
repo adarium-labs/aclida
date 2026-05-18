@@ -42,29 +42,25 @@ package body Aclida_Reflow_Ansi_Tests is
    --  ESC [ 3 1 m  -- SGR red foreground
    function Sgr_Red return String_Type is
    begin
-      return String_Types."&" (ESC,
-             To_String_Type (['[', '3', '1', 'm']));
+      return String_Types."&" (ESC, To_String_Type (['[', '3', '1', 'm']));
    end Sgr_Red;
 
    --  ESC [ 1 m  -- SGR bold
    function Sgr_Bold return String_Type is
    begin
-      return String_Types."&" (ESC,
-             To_String_Type (['[', '1', 'm']));
+      return String_Types."&" (ESC, To_String_Type (['[', '1', 'm']));
    end Sgr_Bold;
 
    --  ESC [ 3 1 ; 1 m  -- SGR red+bold combined
    function Sgr_Red_Bold return String_Type is
    begin
-      return String_Types."&" (ESC,
-             To_String_Type (['[', '3', '1', ';', '1', 'm']));
+      return String_Types."&" (ESC, To_String_Type (['[', '3', '1', ';', '1', 'm']));
    end Sgr_Red_Bold;
 
    --  ESC [ 1 ; 0 m  -- SGR combo with reset param
    function Sgr_Combo_Reset return String_Type is
    begin
-      return String_Types."&" (ESC,
-             To_String_Type (['[', '1', ';', '0', 'm']));
+      return String_Types."&" (ESC, To_String_Type (['[', '1', ';', '0', 'm']));
    end Sgr_Combo_Reset;
 
    ---------------------------------------------------------------------------
@@ -72,41 +68,32 @@ package body Aclida_Reflow_Ansi_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-REFLOW-040)
-   procedure Test_Ansi_Sgr_Width_Zero_In_Wrap
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Sgr_Width_Zero_In_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-041)
-   procedure Test_Ansi_Preserve_True_Default
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Preserve_True_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-041)
-   procedure Test_Ansi_Preserve_False_No_Injection
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Preserve_False_No_Injection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-042)
-   procedure Test_Ansi_Reset_Emitted_At_Line_Break
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Reset_Emitted_At_Line_Break (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-043)
-   procedure Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-044)
-   procedure Test_Ansi_Malformed_Escape_Dropped_Silently
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Malformed_Escape_Dropped_Silently (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-045)
-   procedure Test_Ansi_Nested_Sgr_Stacking
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Nested_Sgr_Stacking (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-046)
-   procedure Test_Ansi_Sgr_Zero_Clears_Stack
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Sgr_Zero_Clears_Stack (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-042)
    --  @relation(FUNC-REFLOW-043)
-   procedure Test_Ansi_Golden_Round_Trip
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Golden_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -123,39 +110,47 @@ package body Aclida_Reflow_Ansi_Tests is
    procedure Register_Tests (T : in out Ansi_Test) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Sgr_Width_Zero_In_Wrap'Access,
-             AUnit.Format ("Ansi-040: SGR sequences contribute 0 visible columns in Wrap")));
+        (T,
+         (Test_Ansi_Sgr_Width_Zero_In_Wrap'Access,
+          AUnit.Format ("Ansi-040: SGR sequences contribute 0 visible columns in Wrap")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Preserve_True_Default'Access,
-             AUnit.Format ("Ansi-041: Preserve_Ansi=True re-emits active styles across line breaks")));
+        (T,
+         (Test_Ansi_Preserve_True_Default'Access,
+          AUnit.Format ("Ansi-041: Preserve_Ansi=True re-emits active styles across line breaks")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Preserve_False_No_Injection'Access,
-             AUnit.Format ("Ansi-041: Preserve_Ansi=False does not inject ESC[0m or replay sequences")));
+        (T,
+         (Test_Ansi_Preserve_False_No_Injection'Access,
+          AUnit.Format ("Ansi-041: Preserve_Ansi=False does not inject ESC[0m or replay sequences")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Reset_Emitted_At_Line_Break'Access,
-             AUnit.Format ("Ansi-042: ESC[0m emitted at EOL when active-style stack is non-empty")));
+        (T,
+         (Test_Ansi_Reset_Emitted_At_Line_Break'Access,
+          AUnit.Format ("Ansi-042: ESC[0m emitted at EOL when active-style stack is non-empty")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line'Access,
-             AUnit.Format ("Ansi-043: active styles replayed after indent at start of next line")));
+        (T,
+         (Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line'Access,
+          AUnit.Format ("Ansi-043: active styles replayed after indent at start of next line")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Malformed_Escape_Dropped_Silently'Access,
-             AUnit.Format ("Ansi-044: malformed ESC sequence dropped silently without exception")));
+        (T,
+         (Test_Ansi_Malformed_Escape_Dropped_Silently'Access,
+          AUnit.Format ("Ansi-044: malformed ESC sequence dropped silently without exception")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Nested_Sgr_Stacking'Access,
-             AUnit.Format ("Ansi-045: nested SGR sequences accumulate on the active-style stack")));
+        (T,
+         (Test_Ansi_Nested_Sgr_Stacking'Access,
+          AUnit.Format ("Ansi-045: nested SGR sequences accumulate on the active-style stack")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Sgr_Zero_Clears_Stack'Access,
-             AUnit.Format ("Ansi-046: SGR reset clears the active-style stack")));
+        (T,
+         (Test_Ansi_Sgr_Zero_Clears_Stack'Access, AUnit.Format ("Ansi-046: SGR reset clears the active-style stack")));
 
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Ansi_Golden_Round_Trip'Access,
-             AUnit.Format ("Ansi-042+043: golden round-trip fixture canonical spec s6.4")));
+        (T,
+         (Test_Ansi_Golden_Round_Trip'Access,
+          AUnit.Format ("Ansi-042+043: golden round-trip fixture canonical spec s6.4")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -163,17 +158,14 @@ package body Aclida_Reflow_Ansi_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-REFLOW-040)
-   procedure Test_Ansi_Sgr_Width_Zero_In_Wrap
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Sgr_Width_Zero_In_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  "ABCDE" with SGR red around it -- should fit in Width=5 because
       --  the SGR bytes do not count towards visible width.
-      Input  : constant String_Type :=
+      Input    : constant String_Type :=
         String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("ABCDE")), RESET_SEQ);
-      Result : constant String_Type :=
-        Reflow.Wrap (Input, (Width => 5, others => <>));
-      Raw    : constant String := To_Latin_1 (Result);
+      Result   : constant String_Type := Reflow.Wrap (Input, (Width => 5, others => <>));
+      Raw      : constant String := To_Latin_1 (Result);
       Lf_Count : Natural := 0;
    begin
       for Ch of Raw loop
@@ -181,21 +173,17 @@ package body Aclida_Reflow_Ansi_Tests is
             Lf_Count := Lf_Count + 1;
          end if;
       end loop;
-      Assert (Lf_Count = 0,
-              "Ansi-040: SGR sequences must not contribute to visible width -- no wrap expected");
+      Assert (Lf_Count = 0, "Ansi-040: SGR sequences must not contribute to visible width -- no wrap expected");
    end Test_Ansi_Sgr_Width_Zero_In_Wrap;
 
    --  @relation(FUNC-REFLOW-041)
-   procedure Test_Ansi_Preserve_True_Default
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Preserve_True_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  With Preserve_Ansi=True (default) and a wrap at a line break, the reset
       --  ESC[0m must be injected at the break point.
       Input  : constant String_Type :=
         String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("Hello World")), RESET_SEQ);
-      Opts   : constant Reflow.Wrap_Options :=
-        (Width => 7, Preserve_Ansi => True, others => <>);
+      Opts   : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => True, others => <>);
       Result : constant String_Type := Reflow.Wrap (Input, Opts);
       Raw    : constant String := To_Latin_1 (Result);
    begin
@@ -215,29 +203,24 @@ package body Aclida_Reflow_Ansi_Tests is
                Lf_Pos := I;
             end if;
          end loop;
-         Assert (Reset_Found,
-                 "Preserve_Ansi=True: ESC[0m must appear in wrapped output at line break");
-         Assert (Lf_Pos > 0,
-                 "Preserve_Ansi=True: wrapped output must contain a LF separator");
+         Assert (Reset_Found, "Preserve_Ansi=True: ESC[0m must appear in wrapped output at line break");
+         Assert (Lf_Pos > 0, "Preserve_Ansi=True: wrapped output must contain a LF separator");
       end;
    end Test_Ansi_Preserve_True_Default;
 
    --  @relation(FUNC-REFLOW-041)
-   procedure Test_Ansi_Preserve_False_No_Injection
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Preserve_False_No_Injection (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Preserve_Ansi=False: bytes pass through opaquely; NO additional ESC[0m
       --  or style-replay bytes are injected.
       --  Count occurrences of ESC[0m -- should be exactly 1 (from the original input).
-      Input  : constant String_Type :=
+      Input       : constant String_Type :=
         String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("Hello World")), RESET_SEQ);
-      Opts   : constant Reflow.Wrap_Options :=
-        (Width => 7, Preserve_Ansi => False, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
+      Opts        : constant Reflow.Wrap_Options := (Width => 7, Preserve_Ansi => False, others => <>);
+      Result      : constant String_Type := Reflow.Wrap (Input, Opts);
+      Raw         : constant String := To_Latin_1 (Result);
       Reset_Raw   : constant String := To_Latin_1 (RESET_SEQ);
-      Reset_Count : Natural         := 0;
+      Reset_Count : Natural := 0;
    begin
       for I in Raw'Range loop
          if I + Reset_Raw'Length - 1 <= Raw'Last then
@@ -246,22 +229,19 @@ package body Aclida_Reflow_Ansi_Tests is
             end if;
          end if;
       end loop;
-      Assert (Reset_Count = 1,
-              "Preserve_Ansi=False: exactly one ESC[0m (from input) must appear -- no injected resets");
+      Assert
+        (Reset_Count = 1, "Preserve_Ansi=False: exactly one ESC[0m (from input) must appear -- no injected resets");
    end Test_Ansi_Preserve_False_No_Injection;
 
    --  @relation(FUNC-REFLOW-042)
-   procedure Test_Ansi_Reset_Emitted_At_Line_Break
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Reset_Emitted_At_Line_Break (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  "AB CD" with SGR red active, Width=3.
       --  Line 1: "AB" (2 cols); line 2: "CD" (2 cols).
       --  ESC[0m must appear at end of line 1 before the LF.
       Input     : constant String_Type :=
         String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("AB CD")), RESET_SEQ);
-      Opts      : constant Reflow.Wrap_Options :=
-        (Width => 3, Preserve_Ansi => True, others => <>);
+      Opts      : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
       Result    : constant String_Type := Reflow.Wrap (Input, Opts);
       Raw       : constant String := To_Latin_1 (Result);
       Reset_Raw : constant String := To_Latin_1 (RESET_SEQ);
@@ -273,28 +253,24 @@ package body Aclida_Reflow_Ansi_Tests is
             exit;
          end if;
       end loop;
-      Assert (Lf_Pos > Reset_Raw'Length,
-              "Ansi-042: ESC[0m must precede the LF (Lf_Pos must be > reset length)");
+      Assert (Lf_Pos > Reset_Raw'Length, "Ansi-042: ESC[0m must precede the LF (Lf_Pos must be > reset length)");
       Assert
         (Raw (Lf_Pos - Reset_Raw'Length .. Lf_Pos - 1) = Reset_Raw,
          "Ansi-042: ESC[0m must immediately precede the LF when active-style stack is non-empty");
    end Test_Ansi_Reset_Emitted_At_Line_Break;
 
    --  @relation(FUNC-REFLOW-043)
-   procedure Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  SGR red active across a line break.
       --  On the second line, after the (empty) Subsequent_Indent, ESC[31m must be re-emitted.
-      Input   : constant String_Type :=
+      Input              : constant String_Type :=
         String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("AB CD")), RESET_SEQ);
-      Opts    : constant Reflow.Wrap_Options :=
-        (Width => 3, Preserve_Ansi => True, others => <>);
-      Result  : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw     : constant String := To_Latin_1 (Result);
-      Red_Raw : constant String := To_Latin_1 (Sgr_Red);
-      Lf_Pos  : Natural := 0;
+      Opts               : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Result             : constant String_Type := Reflow.Wrap (Input, Opts);
+      Raw                : constant String := To_Latin_1 (Result);
+      Red_Raw            : constant String := To_Latin_1 (Sgr_Red);
+      Lf_Pos             : Natural := 0;
       Red_Count_After_Lf : Natural := 0;
    begin
       for I in Raw'Range loop
@@ -303,31 +279,25 @@ package body Aclida_Reflow_Ansi_Tests is
             exit;
          end if;
       end loop;
-      Assert (Lf_Pos > 0 and then Lf_Pos < Raw'Last,
-              "Ansi-043: output must contain a LF with content after it");
+      Assert (Lf_Pos > 0 and then Lf_Pos < Raw'Last, "Ansi-043: output must contain a LF with content after it");
       for I in Lf_Pos + 1 .. Raw'Last - Red_Raw'Length + 1 loop
          if Raw (I .. I + Red_Raw'Length - 1) = Red_Raw then
             Red_Count_After_Lf := Red_Count_After_Lf + 1;
          end if;
       end loop;
-      Assert (Red_Count_After_Lf >= 1,
-              "Ansi-043: active SGR style must be replayed at start of next line after indent");
+      Assert
+        (Red_Count_After_Lf >= 1, "Ansi-043: active SGR style must be replayed at start of next line after indent");
    end Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line;
 
    --  @relation(FUNC-REFLOW-044)
-   procedure Test_Ansi_Malformed_Escape_Dropped_Silently
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Malformed_Escape_Dropped_Silently (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  A bare ESC followed by a non-sequence byte should be dropped silently.
       --  Use ESC followed by 0x60 (backtick) -- not a recognised sequence introducer.
-      Bare_Esc : constant String_Type :=
-        String_Types."&" (ESC, To_String_Type ([1 => Character'Val (16#60#)]));
+      Bare_Esc : constant String_Type := String_Types."&" (ESC, To_String_Type ([1 => Character'Val (16#60#)]));
       Input    : constant String_Type :=
-        String_Types."&" (String_Types."&" (Make_String ("Hello"), Bare_Esc),
-                          Make_String ("World"));
-      Opts     : constant Reflow.Wrap_Options :=
-        (Width => 80, Preserve_Ansi => True, others => <>);
+        String_Types."&" (String_Types."&" (Make_String ("Hello"), Bare_Esc), Make_String ("World"));
+      Opts     : constant Reflow.Wrap_Options := (Width => 80, Preserve_Ansi => True, others => <>);
       Result   : constant String_Type := Reflow.Wrap (Input, Opts);
       pragma Unreferenced (Result);
    begin
@@ -335,24 +305,17 @@ package body Aclida_Reflow_Ansi_Tests is
    end Test_Ansi_Malformed_Escape_Dropped_Silently;
 
    --  @relation(FUNC-REFLOW-045)
-   procedure Test_Ansi_Nested_Sgr_Stacking
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Nested_Sgr_Stacking (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Two SGR sequences applied before a wrap point.
       --  After the line break both ESC[31m and ESC[1m must be replayed.
-      Input  : constant String_Type :=
-        String_Types."&"
-          (String_Types."&"
-             (String_Types."&" (Sgr_Red, Sgr_Bold),
-              Make_String ("AB CD")),
-           RESET_SEQ);
-      Opts   : constant Reflow.Wrap_Options :=
-        (Width => 3, Preserve_Ansi => True, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
-      Red_Raw  : constant String := To_Latin_1 (Sgr_Red);
-      Bold_Raw : constant String := To_Latin_1 (Sgr_Bold);
+      Input      : constant String_Type :=
+        String_Types."&" (String_Types."&" (String_Types."&" (Sgr_Red, Sgr_Bold), Make_String ("AB CD")), RESET_SEQ);
+      Opts       : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Result     : constant String_Type := Reflow.Wrap (Input, Opts);
+      Raw        : constant String := To_Latin_1 (Result);
+      Red_Raw    : constant String := To_Latin_1 (Sgr_Red);
+      Bold_Raw   : constant String := To_Latin_1 (Sgr_Bold);
       Lf_Pos     : Natural := 0;
       Red_After  : Boolean := False;
       Bold_After : Boolean := False;
@@ -374,29 +337,23 @@ package body Aclida_Reflow_Ansi_Tests is
             Bold_After := True;
          end if;
       end loop;
-      Assert (Red_After,  "Ansi-045: ESC[31m must be replayed on second line");
+      Assert (Red_After, "Ansi-045: ESC[31m must be replayed on second line");
       Assert (Bold_After, "Ansi-045: ESC[1m must be replayed on second line");
    end Test_Ansi_Nested_Sgr_Stacking;
 
    --  @relation(FUNC-REFLOW-046)
-   procedure Test_Ansi_Sgr_Zero_Clears_Stack
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Sgr_Zero_Clears_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  ESC[31m text ESC[1;0m text2 -- after the reset, style stack is empty.
       --  When text2 wraps there must be no ESC[31m style replay (stack is empty).
-      Input  : constant String_Type :=
+      Input             : constant String_Type :=
         String_Types."&"
-          (String_Types."&"
-             (String_Types."&" (Sgr_Red, Make_String ("A ")),
-              Sgr_Combo_Reset),
-           Make_String ("B C"));
-      Opts   : constant Reflow.Wrap_Options :=
-        (Width => 3, Preserve_Ansi => True, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
-      Raw    : constant String := To_Latin_1 (Result);
-      Red_Raw : constant String := To_Latin_1 (Sgr_Red);
-      Last_Lf : Natural := 0;
+          (String_Types."&" (String_Types."&" (Sgr_Red, Make_String ("A ")), Sgr_Combo_Reset), Make_String ("B C"));
+      Opts              : constant Reflow.Wrap_Options := (Width => 3, Preserve_Ansi => True, others => <>);
+      Result            : constant String_Type := Reflow.Wrap (Input, Opts);
+      Raw               : constant String := To_Latin_1 (Result);
+      Red_Raw           : constant String := To_Latin_1 (Sgr_Red);
+      Last_Lf           : Natural := 0;
       Red_After_Last_Lf : Boolean := False;
    begin
       for I in Raw'Range loop
@@ -411,15 +368,14 @@ package body Aclida_Reflow_Ansi_Tests is
             end if;
          end loop;
       end if;
-      Assert (not Red_After_Last_Lf,
-              "Ansi-046: SGR reset (ESC[1;0m) must clear active-style stack -- no replay after last LF");
+      Assert
+        (not Red_After_Last_Lf,
+         "Ansi-046: SGR reset (ESC[1;0m) must clear active-style stack -- no replay after last LF");
    end Test_Ansi_Sgr_Zero_Clears_Stack;
 
    --  @relation(FUNC-REFLOW-042)
    --  @relation(FUNC-REFLOW-043)
-   procedure Test_Ansi_Golden_Round_Trip
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Ansi_Golden_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Golden fixture from tech-spec canonical spec s6.4:
       --  Input:  "Hello " ESC[31;1m "World" ESC[0m " of Reflow"
@@ -431,30 +387,23 @@ package body Aclida_Reflow_Ansi_Tests is
       --  Line 3: "of Reflow" (9).
       --
       --  Expected: "Hello" LF ESC[31;1m "World" ESC[0m LF "of Reflow"
-      Input : constant String_Type :=
+      Input    : constant String_Type :=
         String_Types."&"
           (String_Types."&"
-             (String_Types."&"
-                (String_Types."&" (Make_String ("Hello "), Sgr_Red_Bold),
-                 Make_String ("World")),
+             (String_Types."&" (String_Types."&" (Make_String ("Hello "), Sgr_Red_Bold), Make_String ("World")),
               RESET_SEQ),
            Make_String (" of Reflow"));
-      Opts : constant Reflow.Wrap_Options :=
-        (Width => 10, Preserve_Ansi => True, others => <>);
-      Result : constant String_Type := Reflow.Wrap (Input, Opts);
+      Opts     : constant Reflow.Wrap_Options := (Width => 10, Preserve_Ansi => True, others => <>);
+      Result   : constant String_Type := Reflow.Wrap (Input, Opts);
       Expected : constant String_Type :=
         String_Types."&"
           (String_Types."&"
              (String_Types."&"
-                (String_Types."&"
-                   (String_Types."&" (Make_String ("Hello"), LF),
-                    Sgr_Red_Bold),
-                 Make_String ("World")),
+                (String_Types."&" (String_Types."&" (Make_String ("Hello"), LF), Sgr_Red_Bold), Make_String ("World")),
               RESET_SEQ),
            String_Types."&" (LF, Make_String ("of Reflow")));
    begin
-      Assert_Equal (Result, Expected,
-                    "Ansi golden s6.4 fixture must match byte-for-byte");
+      Assert_Equal (Result, Expected, "Ansi golden s6.4 fixture must match byte-for-byte");
    end Test_Ansi_Golden_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -463,7 +412,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
-      T   : constant Ansi_Test_Access                    := new Ansi_Test;
+      T   : constant Ansi_Test_Access := new Ansi_Test;
    begin
       Ret.Add_Test (T);
       return Ret;

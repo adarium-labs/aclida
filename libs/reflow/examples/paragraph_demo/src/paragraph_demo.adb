@@ -65,10 +65,8 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("1. Wrap basic (Width=40)");
    declare
-      Input : constant String_Type :=
-        S ("The quick brown fox jumps over the lazy dog and keeps on running.");
-      Output : constant String_Type :=
-        Reflow.Wrap (Input, (Width => 40, others => <>));
+      Input  : constant String_Type := S ("The quick brown fox jumps over the lazy dog and keeps on running.");
+      Output : constant String_Type := Reflow.Wrap (Input, (Width => 40, others => <>));
    begin
       Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
       Ada.Text_IO.New_Line;
@@ -83,14 +81,12 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("2. Wrap with Initial_Indent=""* "" and Subsequent_Indent=""  """);
    declare
-      Input : constant String_Type :=
-        S ("Ada is a structured, statically typed, imperative, and object-oriented "
+      Input  : constant String_Type :=
+        S
+          ("Ada is a structured, statically typed, imperative, and object-oriented "
            & "high-level programming language, extended from Pascal and other languages.");
-      Opts : constant Reflow.Wrap_Options :=
-        (Width             => 50,
-         Initial_Indent    => S ("* "),
-         Subsequent_Indent => S ("  "),
-         others            => <>);
+      Opts   : constant Reflow.Wrap_Options :=
+        (Width => 50, Initial_Indent => S ("* "), Subsequent_Indent => S ("  "), others => <>);
       Output : constant String_Type := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
@@ -112,12 +108,8 @@ begin
    Print_Header ("3. Wrap — long word with Long_Word_Policy=Overflow (Width=20)");
    declare
       --  "Pneumonoultramicroscopicsilicovolcanoconiosis" is 45 chars > Width=20.
-      Input : constant String_Type :=
-        S ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
-      Opts : constant Reflow.Wrap_Options :=
-        (Width            => 20,
-         Long_Word_Policy => Reflow.Overflow,
-         others           => <>);
+      Input  : constant String_Type := S ("Word: Pneumonoultramicroscopicsilicovolcanoconiosis is long.");
+      Opts   : constant Reflow.Wrap_Options := (Width => 20, Long_Word_Policy => Reflow.Overflow, others => <>);
       Output : constant String_Type := Reflow.Wrap (Input, Opts);
    begin
       Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Input));
@@ -138,8 +130,9 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("4. Fill — 3 paragraphs, one double blank line (Width=50)");
    declare
-      Input : constant String_Type :=
-        S ("First paragraph with some text that needs to be wrapped nicely."
+      Input  : constant String_Type :=
+        S
+          ("First paragraph with some text that needs to be wrapped nicely."
            & ASCII.LF
            & ASCII.LF
            & "Second paragraph follows after one blank line "
@@ -149,8 +142,7 @@ begin
            & ASCII.LF
            & "Third paragraph comes after two blank lines "
            & "so the double gap must be preserved in the output.");
-      Output : constant String_Type :=
-        Reflow.Fill (Input, (Width => 50, others => <>));
+      Output : constant String_Type := Reflow.Fill (Input, (Width => 50, others => <>));
    begin
       Ada.Text_IO.Put_Line ("Input (shown with visible LF markers):");
       Ada.Text_IO.Put_Line (To_Latin_1 (Input));
@@ -170,8 +162,7 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("5. Indent + Dedent round-trip");
    declare
-      Original : constant String_Type :=
-        S ("Line one" & ASCII.LF & "Line two" & ASCII.LF & "Line three");
+      Original : constant String_Type := S ("Line one" & ASCII.LF & "Line two" & ASCII.LF & "Line three");
       Indented : constant String_Type := Reflow.Indent (Original, S ("    "));
       Dedented : constant String_Type := Reflow.Dedent (Indented);
    begin
@@ -197,17 +188,13 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("6. Truncate (Width=20)");
    declare
-      Long_Input : constant String_Type :=
-        S ("This sentence is far too wide for a narrow terminal.");
+      Long_Input  : constant String_Type := S ("This sentence is far too wide for a narrow terminal.");
       Short_Input : constant String_Type := S ("Short text");
 
-      Truncated_Default : constant String_Type :=
-        Reflow.Truncate (Long_Input, Width => 20);
-      Truncated_Custom  : constant String_Type :=
-        Reflow.Truncate (Long_Input, Width => 20, Ellipsis => S ("..."));
+      Truncated_Default : constant String_Type := Reflow.Truncate (Long_Input, Width => 20);
+      Truncated_Custom  : constant String_Type := Reflow.Truncate (Long_Input, Width => 20, Ellipsis => S ("..."));
       --  Short text already fits; Truncate must return it unchanged.
-      Truncated_Fits    : constant String_Type :=
-        Reflow.Truncate (Short_Input, Width => 20);
+      Truncated_Fits    : constant String_Type := Reflow.Truncate (Short_Input, Width => 20);
    begin
       Ada.Text_IO.Put_Line ("Input : " & To_Latin_1 (Long_Input));
       Ada.Text_IO.New_Line;
@@ -234,26 +221,18 @@ begin
    --------------------------------------------------------------------------
    Print_Header ("7. ANSI preservation (Wrap, Width=30, Preserve_Ansi=True)");
    declare
-      ESC    : constant Character := Character'Val (16#1B#);
+      ESC : constant Character := Character'Val (16#1B#);
 
       --  SGR sequences built from byte arrays so no literal ESC in source.
-      Red_On  : constant String_Type :=
-        To_String_Type ([ESC, '[', '3', '1', 'm']);
-      Reset   : constant String_Type :=
-        To_String_Type ([ESC, '[', '0', 'm']);
+      Red_On : constant String_Type := To_String_Type ([ESC, '[', '3', '1', 'm']);
+      Reset  : constant String_Type := To_String_Type ([ESC, '[', '0', 'm']);
 
       --  Styled sentence: "Hello " + ESC[31m + "red styled word and more" + ESC[0m
       --  Total visible chars well over 30 so at least one break is forced.
       Input : constant String_Type :=
-        S ("Hello world this is ")
-        & Red_On
-        & S ("red styled word and more text here")
-        & Reset;
+        S ("Hello world this is ") & Red_On & S ("red styled word and more text here") & Reset;
 
-      Opts : constant Reflow.Wrap_Options :=
-        (Width         => 30,
-         Preserve_Ansi => True,
-         others        => <>);
+      Opts : constant Reflow.Wrap_Options := (Width => 30, Preserve_Ansi => True, others => <>);
 
       Output : constant String_Type := Reflow.Wrap (Input, Opts);
    begin

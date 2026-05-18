@@ -37,17 +37,13 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-052)
    ---------------------------------------------------------------------------
 
-   function Visible_Width
-     (Raw_Str : String; Ambiguous_Wide : Boolean) return Natural
-   is
+   function Visible_Width (Raw_Str : String; Ambiguous_Wide : Boolean) return Natural is
       Config : constant Umwi.Configuration :=
-        (Context               =>
-           (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+        (Context               => (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
          Honor_Emoji_Selectors => True,
          Honor_Emoji_Modifiers => True,
          Reject_Illegal        => False);
-      Counts : constant Umwi.Counts :=
-        Umwi.Count (Umwi.UTF8_String (Raw_Str), Config);
+      Counts : constant Umwi.Counts := Umwi.Count (Umwi.UTF8_String (Raw_Str), Config);
    begin
       return Counts.Width;
    end Visible_Width;
@@ -74,8 +70,7 @@ package body Aclida.Reflow is
    end record;
 
    type Ansi_Stack_Index is range 0 .. Max_Stack_Depth;
-   type Ansi_Stack_Array is
-     array (Ansi_Stack_Index range 1 .. Max_Stack_Depth) of Ansi_Stack_Entry;
+   type Ansi_Stack_Array is array (Ansi_Stack_Index range 1 .. Max_Stack_Depth) of Ansi_Stack_Entry;
 
    type Ansi_Stack is record
       Data : Ansi_Stack_Array;
@@ -88,8 +83,7 @@ package body Aclida.Reflow is
       if Stack.Top < Max_Stack_Depth then
          Stack.Top := Stack.Top + 1;
          Stack.Data (Stack.Top).Len := Len;
-         Stack.Data (Stack.Top).Bytes (1 .. Len) :=
-           Seq (Seq'First .. Seq'First + Len - 1);
+         Stack.Data (Stack.Top).Bytes (1 .. Len) := Seq (Seq'First .. Seq'First + Len - 1);
       end if;
    end Push_Style;
 
@@ -215,8 +209,7 @@ package body Aclida.Reflow is
       --  byte's value and the Ambiguous_Wide flag.  We only need W=1 vs W=2.
       function Cp_Display_Width (First_Bv : Natural) return Natural is
          Config : constant Umwi.Configuration :=
-           (Context               =>
-              (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+           (Context               => (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
             Honor_Emoji_Selectors => True,
             Honor_Emoji_Modifiers => True,
             Reject_Illegal        => False);
@@ -323,8 +316,7 @@ package body Aclida.Reflow is
             --  Tab expansion
             elsif C = Character'Val (16#09#) then
                declare
-                  Pad      : constant Natural :=
-                    Tab_Width - (Col mod Tab_Width);
+                  Pad      : constant Natural := Tab_Width - (Col mod Tab_Width);
                   Ws_Start : constant Positive := B_Last + 1;
                begin
                   for K in 1 .. Pad loop
@@ -388,8 +380,7 @@ package body Aclida.Reflow is
                            --  Multi-byte UTF-8 sequence.
                            declare
                               N_Cont    : Natural;
-                              Cp_W      : constant Natural :=
-                                Cp_Display_Width (Dv);
+                              Cp_W      : constant Natural := Cp_Display_Width (Dv);
                               Seq_Start : constant Positive := B_Last + 1;
                            begin
                               if Dv >= 16#F0# then
@@ -412,11 +403,9 @@ package body Aclida.Reflow is
                                     exit when I > Raw'Last;
                                     declare
                                        E  : constant Character := Raw (I);
-                                       Ev : constant Natural :=
-                                         Character'Pos (E);
+                                       Ev : constant Natural := Character'Pos (E);
                                     begin
-                                       exit when
-                                         Ev < 16#80# or else Ev > 16#BF#;
+                                       exit when Ev < 16#80# or else Ev > 16#BF#;
                                        Emit_Char (E);
                                        I := I + 1;
                                     end;
@@ -500,10 +489,7 @@ package body Aclida.Reflow is
       end if;
    end UTF8_Cp_Len;
 
-   function Wrap_Core
-     (Text : String_Type; Options : Wrap_Options; Is_First_Paragraph : Boolean)
-      return String_Type
-   is
+   function Wrap_Core (Text : String_Type; Options : Wrap_Options; Is_First_Paragraph : Boolean) return String_Type is
       Raw     : constant String := To_Latin_1 (Text);
       Max_Exp : constant Natural := Raw'Length * (Options.Tab_Width + 1) + 2;
 
@@ -559,10 +545,7 @@ package body Aclida.Reflow is
 
       procedure Fill_Indent_Buffers is
          Tmp_Init : constant String :=
-           To_Latin_1
-             ((if Is_First_Paragraph
-               then Options.Initial_Indent
-               else Options.Subsequent_Indent));
+           To_Latin_1 ((if Is_First_Paragraph then Options.Initial_Indent else Options.Subsequent_Indent));
          Tmp_Subs : constant String := To_Latin_1 (Options.Subsequent_Indent);
       begin
          Init_Last := Tmp_Init'Length;
@@ -591,14 +574,11 @@ package body Aclida.Reflow is
          end if;
          Indent_Emitted := True;
          if Is_First_Line then
-            Result :=
-              Concat (Result, To_String_Type (Init_Raw (1 .. Init_Last)));
+            Result := Concat (Result, To_String_Type (Init_Raw (1 .. Init_Last)));
          else
-            Result :=
-              Concat (Result, To_String_Type (Subs_Raw (1 .. Subs_Last)));
+            Result := Concat (Result, To_String_Type (Subs_Raw (1 .. Subs_Last)));
          end if;
-         if Need_Replay and then Options.Preserve_Ansi and then Style.Top > 0
-         then
+         if Need_Replay and then Options.Preserve_Ansi and then Style.Top > 0 then
             Result := Concat (Result, Replay_Stack (Style));
             Need_Replay := False;
          end if;
@@ -644,14 +624,7 @@ package body Aclida.Reflow is
 
       Fill_Indent_Buffers;
 
-      Tokenise
-        (Raw,
-         Options.Tab_Width,
-         Options.Ambiguous_Wide,
-         Toks,
-         N_Tok,
-         Exp,
-         Exp_Last);
+      Tokenise (Raw, Options.Tab_Width, Options.Ambiguous_Wide, Toks, N_Tok, Exp, Exp_Last);
 
       Result := Empty_String;
       Is_First_Line := True;
@@ -665,16 +638,12 @@ package body Aclida.Reflow is
       Style_In_Line := False;
       Indent_Emitted := False;
       Pending_Reset_Break := False;
-      Style :=
-        (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
+      Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
 
       for Ti in 1 .. Positive (N_Tok) loop
          declare
             Tok     : constant Token := Toks (Ti);
-            Tok_Str : constant String :=
-              (if Tok.Stop >= Tok.Start
-               then Exp (Tok.Start .. Tok.Stop)
-               else "");
+            Tok_Str : constant String := (if Tok.Stop >= Tok.Start then Exp (Tok.Start .. Tok.Stop) else "");
          begin
             case Tok.Kind is
 
@@ -683,9 +652,7 @@ package body Aclida.Reflow is
                   if Options.Preserve_Ansi then
                      if Is_Sgr_Reset (Tok_Str) then
                         Clear_Stack (Style);
-                     elsif Tok_Str'Length >= 3
-                       and then Tok_Str (Tok_Str'Last) = 'm'
-                     then
+                     elsif Tok_Str'Length >= 3 and then Tok_Str (Tok_Str'Last) = 'm' then
                         Push_Style (Style, Tok_Str);
                      end if;
                   end if;
@@ -693,8 +660,7 @@ package body Aclida.Reflow is
                   --  goes into the pending-ANSI buffer (it travels with the next
                   --  word).  Otherwise, append directly to Line_Buf.
                   if Has_Word and then not Is_Empty (Pend_Ws_Str) then
-                     Pend_Ansi_Str :=
-                       Concat (Pend_Ansi_Str, To_String_Type (Tok_Str));
+                     Pend_Ansi_Str := Concat (Pend_Ansi_Str, To_String_Type (Tok_Str));
                   else
                      Line_Buf := Concat (Line_Buf, To_String_Type (Tok_Str));
                      --  Mark that a style is now rendered into this line.
@@ -712,11 +678,7 @@ package body Aclida.Reflow is
                   --  unstyled text starts a fresh line).  We defer rather than
                   --  breaking immediately so that a trailing reset at end-of-
                   --  input does not produce a spurious empty last line.
-                  if Options.Preserve_Ansi
-                    and then Is_Sgr_Reset (Tok_Str)
-                    and then Style_In_Line
-                    and then Has_Word
-                  then
+                  if Options.Preserve_Ansi and then Is_Sgr_Reset (Tok_Str) and then Style_In_Line and then Has_Word then
                      Style_In_Line := False;
                      Pending_Reset_Break := True;
                   end if;
@@ -729,11 +691,8 @@ package body Aclida.Reflow is
                   if Has_Word then
                      --  There is a previous word; this whitespace is a separator.
                      --  Accumulate into Pend_Ws (may be multiple tokens).
-                     Pend_Ws_Str :=
-                       Concat (Pend_Ws_Str, To_String_Type (Tok_Str));
-                     Pend_Ws_W :=
-                       Pend_Ws_W
-                       + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                     Pend_Ws_Str := Concat (Pend_Ws_Str, To_String_Type (Tok_Str));
+                     Pend_Ws_W := Pend_Ws_W + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
                   elsif Pending_Reset_Break then
                      --  Leading whitespace right after a deferred reset-break:
                      --  discard (it was the separator before the next word and
@@ -743,9 +702,7 @@ package body Aclida.Reflow is
                      --  No word yet on this line and no deferred break: leading
                      --  whitespace (e.g. expanded tab).  Emit into line buffer.
                      Line_Buf := Concat (Line_Buf, To_String_Type (Tok_Str));
-                     Line_Width :=
-                       Line_Width
-                       + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                     Line_Width := Line_Width + Visible_Width (Tok_Str, Options.Ambiguous_Wide);
                   end if;
 
                when Tk_Word  =>
@@ -756,33 +713,21 @@ package body Aclida.Reflow is
                      Break_Line;
                   end if;
                   declare
-                     W        : constant Natural :=
-                       Visible_Width (Tok_Str, Options.Ambiguous_Wide);
+                     W        : constant Natural := Visible_Width (Tok_Str, Options.Ambiguous_Wide);
                      Indent_W : constant Natural := Current_Indent_Width;
-                     Avail    : constant Natural :=
-                       (if Options.Width > Indent_W
-                        then Options.Width - Indent_W
-                        else 0);
+                     Avail    : constant Natural := (if Options.Width > Indent_W then Options.Width - Indent_W else 0);
                   begin
                      if not Has_Word then
                         --  First word on this line.
                         --  Prepend any pending ANSI (can't be set yet).
-                        Line_Buf :=
-                          Concat
-                            (Line_Buf,
-                             Concat (Pend_Ansi_Str, To_String_Type (Tok_Str)));
+                        Line_Buf := Concat (Line_Buf, Concat (Pend_Ansi_Str, To_String_Type (Tok_Str)));
                         Pend_Ansi_Str := Empty_String;
                         Line_Width := Line_Width + W;
                         Has_Word := True;
                      elsif Line_Width + Pend_Ws_W + W <= Avail then
                         --  Word fits on current line.
                         Line_Buf :=
-                          Concat
-                            (Line_Buf,
-                             Concat
-                               (Pend_Ws_Str,
-                                Concat
-                                  (Pend_Ansi_Str, To_String_Type (Tok_Str))));
+                          Concat (Line_Buf, Concat (Pend_Ws_Str, Concat (Pend_Ansi_Str, To_String_Type (Tok_Str))));
                         Line_Width := Line_Width + Pend_Ws_W + W;
                         Pend_Ws_Str := Empty_String;
                         Pend_Ws_W := 0;
@@ -799,33 +744,20 @@ package body Aclida.Reflow is
                            if not Indent_Emitted then
                               Indent_Emitted := True;
                               if Is_First_Line then
-                                 Result :=
-                                   Concat
-                                     (Result,
-                                      To_String_Type
-                                        (Init_Raw (1 .. Init_Last)));
+                                 Result := Concat (Result, To_String_Type (Init_Raw (1 .. Init_Last)));
                               else
-                                 Result :=
-                                   Concat
-                                     (Result,
-                                      To_String_Type
-                                        (Subs_Raw (1 .. Subs_Last)));
+                                 Result := Concat (Result, To_String_Type (Subs_Raw (1 .. Subs_Last)));
                               end if;
                            end if;
                            --  If there is a pending ANSI that was between the
                            --  whitespace and this word, emit it directly (it IS
                            --  the style replay for this line).  Otherwise rely
                            --  on the stack replay.
-                           if Options.Preserve_Ansi
-                             and then not Is_Empty (Saved_Ansi)
-                           then
+                           if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
                               Result := Concat (Result, Saved_Ansi);
                               Need_Replay := False;
                               Style_In_Line := True;
-                           elsif Options.Preserve_Ansi
-                             and then Need_Replay
-                             and then Style.Top > 0
-                           then
+                           elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
                               Result := Concat (Result, Replay_Stack (Style));
                               Need_Replay := False;
                            end if;
@@ -855,9 +787,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-017)
    ---------------------------------------------------------------------------
 
-   function Wrap
-     (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options)
-      return String_Type is
+   function Wrap (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type is
    begin
       if Is_Empty (Text) then
          return Empty_String;
@@ -873,10 +803,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-024)
    ---------------------------------------------------------------------------
 
-   function Fill
-     (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options)
-      return String_Type
-   is
+   function Fill (Text : String_Type; Options : Wrap_Options := Default_Wrap_Options) return String_Type is
       Raw : constant String := To_Latin_1 (Text);
    begin
       if Raw'Length = 0 then
@@ -897,9 +824,7 @@ package body Aclida.Reflow is
             E : constant Natural := Line_Ends (LN);
          begin
             for K in S .. E loop
-               if Raw (K) /= ' '
-                 and then Raw (K) /= Character'Val (16#09#)
-                 and then Raw (K) /= Character'Val (16#0D#)
+               if Raw (K) /= ' ' and then Raw (K) /= Character'Val (16#09#) and then Raw (K) /= Character'Val (16#0D#)
                then
                   return False;
                end if;
@@ -922,9 +847,7 @@ package body Aclida.Reflow is
                   I := I + 1;
                end loop;
                L_End := I - 1;
-               if L_End >= L_Start
-                 and then Raw (L_End) = Character'Val (16#0D#)
-               then
+               if L_End >= L_Start and then Raw (L_End) = Character'Val (16#0D#) then
                   L_End := L_End - 1;
                end if;
                N_Lines := N_Lines + 1;
@@ -970,38 +893,29 @@ package body Aclida.Reflow is
                   begin
                      for PL in Para_Start .. Para_End loop
                         if PL > Para_Start then
-                           Para_Str :=
-                             Concat (Para_Str, To_String_Type (LF_STR));
+                           Para_Str := Concat (Para_Str, To_String_Type (LF_STR));
                         end if;
                         declare
                            S : constant Positive := Line_Starts (PL);
                            E : constant Natural := Line_Ends (PL);
                         begin
                            if E >= S then
-                              Para_Str :=
-                                Concat
-                                  (Para_Str, To_String_Type (Raw (S .. E)));
+                              Para_Str := Concat (Para_Str, To_String_Type (Raw (S .. E)));
                            end if;
                         end;
                      end loop;
 
                      declare
-                        Wrapped : constant String_Type :=
-                          Wrap_Core (Para_Str, Options, Is_First_Para);
+                        Wrapped : constant String_Type := Wrap_Core (Para_Str, Options, Is_First_Para);
                      begin
-                        if not Is_Empty (Result)
-                          and then not Is_Empty (Wrapped)
-                        then
+                        if not Is_Empty (Result) and then not Is_Empty (Wrapped) then
                            --  If Result does not already end with a LF, add one
                            --  as the paragraph-ending newline.
                            declare
                               Res_Raw : constant String := To_Latin_1 (Result);
                            begin
-                              if Res_Raw'Length = 0
-                                or else Res_Raw (Res_Raw'Last) /= LF_CHAR
-                              then
-                                 Result :=
-                                   Concat (Result, To_String_Type (LF_STR));
+                              if Res_Raw'Length = 0 or else Res_Raw (Res_Raw'Last) /= LF_CHAR then
+                                 Result := Concat (Result, To_String_Type (LF_STR));
                               end if;
                            end;
                         end if;
@@ -1029,9 +943,7 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-025)
    ---------------------------------------------------------------------------
 
-   function Indent
-     (Text : String_Type; Prefix : String_Type) return String_Type
-   is
+   function Indent (Text : String_Type; Prefix : String_Type) return String_Type is
       Raw     : constant String := To_Latin_1 (Text);
       Pfx_Raw : constant String := To_Latin_1 (Prefix);
       Result  : String_Type := Empty_String;
@@ -1070,8 +982,7 @@ package body Aclida.Reflow is
             end;
 
             if L_End >= L_Start then
-               Result :=
-                 Concat (Result, To_String_Type (Raw (L_Start .. L_End)));
+               Result := Concat (Result, To_String_Type (Raw (L_Start .. L_End)));
             end if;
 
             if I <= Raw'Last and then Raw (I) = LF_CHAR then
@@ -1132,9 +1043,7 @@ package body Aclida.Reflow is
                      WS_Len : Natural := 0;
                   begin
                      for K in L_Start .. L_End loop
-                        if Raw (K) = ' '
-                          or else Raw (K) = Character'Val (16#09#)
-                        then
+                        if Raw (K) = ' ' or else Raw (K) = Character'Val (16#09#) then
                            WS_Len := WS_Len + 1;
                         else
                            exit;
@@ -1191,20 +1100,14 @@ package body Aclida.Reflow is
                   if Is_Blank then
                      --  Blank line: emit as-is (FUNC-REFLOW-027).
                      if L_End >= L_Start then
-                        Result :=
-                          Concat
-                            (Result, To_String_Type (Raw (L_Start .. L_End)));
+                        Result := Concat (Result, To_String_Type (Raw (L_Start .. L_End)));
                      end if;
                   else
                      declare
-                        Strip_End : constant Natural :=
-                          L_Start + Common_Len - 1;
+                        Strip_End : constant Natural := L_Start + Common_Len - 1;
                      begin
                         if Strip_End < L_End then
-                           Result :=
-                             Concat
-                               (Result,
-                                To_String_Type (Raw (Strip_End + 1 .. L_End)));
+                           Result := Concat (Result, To_String_Type (Raw (Strip_End + 1 .. L_End)));
                         end if;
                      end;
                   end if;
@@ -1233,9 +1136,7 @@ package body Aclida.Reflow is
    ---------------------------------------------------------------------------
 
    function Truncate
-     (Text     : String_Type;
-      Width    : Positive;
-      Ellipsis : String_Type := Default_Ellipsis) return String_Type
+     (Text : String_Type; Width : Positive; Ellipsis : String_Type := Default_Ellipsis) return String_Type
    is
       Raw_Text : constant String := To_Latin_1 (Text);
       Raw_Ell  : constant String := To_Latin_1 (Ellipsis);
@@ -1263,15 +1164,10 @@ package body Aclida.Reflow is
                begin
                   while K <= Raw_Ell'Last loop
                      declare
-                        Cp_Len      : constant Positive :=
-                          UTF8_Cp_Len (Raw_Ell, K);
+                        Cp_Len      : constant Positive := UTF8_Cp_Len (Raw_Ell, K);
                         Next        : constant Positive :=
-                          (if K + Cp_Len - 1 <= Raw_Ell'Last
-                           then K + Cp_Len - 1
-                           else Raw_Ell'Last);
-                        Candidate_W : constant Natural :=
-                          Visible_Width_Narrow
-                            (Raw_Ell (Raw_Ell'First .. Next));
+                          (if K + Cp_Len - 1 <= Raw_Ell'Last then K + Cp_Len - 1 else Raw_Ell'Last);
+                        Candidate_W : constant Natural := Visible_Width_Narrow (Raw_Ell (Raw_Ell'First .. Next));
                      begin
                         if Candidate_W <= Width then
                            Prefix_End := Next;
@@ -1282,8 +1178,7 @@ package body Aclida.Reflow is
                      end;
                   end loop;
                   if Prefix_End >= Raw_Ell'First then
-                     return
-                       To_String_Type (Raw_Ell (Raw_Ell'First .. Prefix_End));
+                     return To_String_Type (Raw_Ell (Raw_Ell'First .. Prefix_End));
                   else
                      return Empty_String;
                   end if;
@@ -1302,17 +1197,14 @@ package body Aclida.Reflow is
                Has_Visible   : Boolean := False;
                II            : Positive := Raw_Text'First;
             begin
-               Style :=
-                 (Data => [others => (Bytes => [others => ' '], Len => 0)],
-                  Top  => 0);
+               Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
 
                while II <= Raw_Text'Last loop
                   declare
                      C : constant Character := Raw_Text (II);
                   begin
                      if C = ESC_CHAR then
-                        if II < Raw_Text'Last and then Raw_Text (II + 1) = '['
-                        then
+                        if II < Raw_Text'Last and then Raw_Text (II + 1) = '[' then
                            declare
                               J           : Positive := II + 2;
                               Final_Found : Boolean := False;
@@ -1320,8 +1212,7 @@ package body Aclida.Reflow is
                            begin
                               while J <= Raw_Text'Last loop
                                  declare
-                                    Bv : constant Natural :=
-                                      Character'Pos (Raw_Text (J));
+                                    Bv : constant Natural := Character'Pos (Raw_Text (J));
                                  begin
                                     if Bv >= 16#40# and then Bv <= 16#7E# then
                                        Final_Found := True;
@@ -1333,14 +1224,11 @@ package body Aclida.Reflow is
                               end loop;
                               if Final_Found then
                                  declare
-                                    Seq : constant String :=
-                                      Raw_Text (Seq_Start .. J - 1);
+                                    Seq : constant String := Raw_Text (Seq_Start .. J - 1);
                                  begin
                                     if Is_Sgr_Reset (Seq) then
                                        Clear_Stack (Style);
-                                    elsif Seq'Length >= 3
-                                      and then Seq (Seq'Last) = 'm'
-                                    then
+                                    elsif Seq'Length >= 3 and then Seq (Seq'Last) = 'm' then
                                        Push_Style (Style, Seq);
                                     end if;
                                  end;
@@ -1364,20 +1252,14 @@ package body Aclida.Reflow is
                      else
                         --  Visible byte: compute width up to end of this code point.
                         declare
-                           Cp_Len      : constant Positive :=
-                             UTF8_Cp_Len (Raw_Text, II);
+                           Cp_Len      : constant Positive := UTF8_Cp_Len (Raw_Text, II);
                            Next        : constant Positive :=
-                             (if II + Cp_Len - 1 <= Raw_Text'Last
-                              then II + Cp_Len - 1
-                              else Raw_Text'Last);
+                             (if II + Cp_Len - 1 <= Raw_Text'Last then II + Cp_Len - 1 else Raw_Text'Last);
                            --  Compute width of just the visible portion from
                            --  Visible_Start to Next.
                            Vis_Str     : constant String :=
-                             (if Has_Visible
-                              then Raw_Text (Visible_Start .. Next)
-                              else Raw_Text (II .. Next));
-                           Candidate_W : constant Natural :=
-                             Visible_Width_Narrow (Vis_Str);
+                             (if Has_Visible then Raw_Text (Visible_Start .. Next) else Raw_Text (II .. Next));
+                           Candidate_W : constant Natural := Visible_Width_Narrow (Vis_Str);
                         begin
                            if Candidate_W <= Budget then
                               if not Has_Visible then
@@ -1397,8 +1279,7 @@ package body Aclida.Reflow is
                declare
                   Kept   : constant String_Type :=
                     (if Prefix_End >= Raw_Text'First
-                     then
-                       To_String_Type (Raw_Text (Raw_Text'First .. Prefix_End))
+                     then To_String_Type (Raw_Text (Raw_Text'First .. Prefix_End))
                      else Empty_String);
                   Result : String_Type := Concat (Kept, Ellipsis);
                begin
