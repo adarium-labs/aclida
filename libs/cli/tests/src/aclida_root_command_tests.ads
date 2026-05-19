@@ -128,6 +128,12 @@ package Aclida_Root_Command_Tests is
    --  Test help includes options section
    procedure Test_Help_Options_Section (T : in out Root_Command_Test);
 
+   --  Test root positional argument registration appears in usage/help
+   procedure Test_Add_Argument_Root_Help (T : in out Root_Command_Test);
+
+   --  Test subcommand positional argument registration appears in usage/help
+   procedure Test_Add_Argument_Subcommand_Help (T : in out Root_Command_Test);
+
    --  Test help for subcommand
    procedure Test_Help_For_Subcommand (T : in out Root_Command_Test);
 

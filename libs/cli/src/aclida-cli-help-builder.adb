@@ -125,10 +125,23 @@ is
       end if;
    end Append_Sec;
 
-   function Command_Supports_Positional_Arguments (The_Cmd : Cmd.Command) return Boolean is
+   function Command_Has_Registered_Positionals
+     (Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id) return Boolean
+   is
+      N : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target_Cmd_Id);
    begin
-      return Cmd.Is_Direct_Mode (The_Cmd) or else Cmd.Is_Hybrid_Mode (The_Cmd);
-   end Command_Supports_Positional_Arguments;
+      for I in 1 .. N loop
+         declare
+            A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Target_Cmd_Id, I);
+         begin
+            if Args.Is_Argument (A) and then not Args.Is_Hidden (A) then
+               return True;
+            end if;
+         end;
+      end loop;
+
+      return False;
+   end Command_Has_Registered_Positionals;
 
    function Build_Positional_Placeholder (Arg : Args.Argument_Access) return String_Type is
       Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
@@ -517,7 +530,7 @@ is
          when Section_Usage                 =>
             declare
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
-               Show_Positionals : constant Boolean := Command_Supports_Positional_Arguments (The_Cmd);
+               Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant String := To_Latin_1 (Root.Get_Name (Root_Cmd));
                Prefix           : constant String := "Usage: " & (if Path_Str'Length > 0 then Path_Str else Name_Str);
                Opts_Tag         : constant String := "[OPTIONS]";
@@ -584,7 +597,7 @@ is
             end;
 
          when Section_Positional_Arguments  =>
-            if not Command_Supports_Positional_Arguments (The_Cmd) then
+            if not Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id) then
                return Invisible_Section;
             end if;
             declare

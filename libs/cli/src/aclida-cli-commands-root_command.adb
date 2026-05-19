@@ -169,7 +169,9 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       --  First pass: count options
       for I in 1 .. Root.Custom_Args.Count loop
-         Count := Count + 1;
+         if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
+            Count := Count + 1;
+         end if;
       end loop;
 
       --  Add built-in options (help, version)
@@ -183,14 +185,16 @@ package body Aclida.CLI.Commands.Root_Command is
          Result : Sug.String_Array (1 .. Count);
          Idx    : Positive := 1;
       begin
-         --  Add custom args
+         --  Add custom options and flags only; positionals are not --options.
          for I in 1 .. Root.Custom_Args.Count loop
-            declare
-               Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
-            begin
-               Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
-               Idx := Idx + 1;
-            end;
+            if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
+               declare
+                  Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
+               begin
+                  Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
+                  Idx := Idx + 1;
+               end;
+            end if;
          end loop;
 
          --  Add built-in options
@@ -335,7 +339,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if To_Latin_1 (Args.Get_Long_Name (Arg)) = Name_Str then
+            if not Args.Is_Argument (Arg) and then To_Latin_1 (Args.Get_Long_Name (Arg)) = Name_Str then
                return Arg;
             end if;
          end;
@@ -576,7 +580,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Version_Flag;
 
    ---------------------------------------------------------------------------
-   --  Flag and Option Management
+   --  Argument, Flag, and Option Management
    ---------------------------------------------------------------------------
 
    --  Sync an argument into the command's Option_Vector so that the completion
@@ -599,6 +603,15 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
 
+   procedure Add_Argument (Root : Root_Command_Access; Arg : Args.Argument_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
+      end if;
+   end Add_Argument;
+
    procedure Add_Flag (Root : Root_Command_Access; Flag : Args.Flag_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
@@ -618,6 +631,16 @@ package body Aclida.CLI.Commands.Root_Command is
          Sync_Option_To_Command (Root.Registry, Root.Root_Id, Opt);
       end if;
    end Add_Option;
+
+   --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
+   procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
+   begin
+      if Root.Custom_Args.Count < Max_Custom_Args then
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Command_Id));
+      end if;
+   end Add_Argument;
 
    --  Per-command flag registration @relation(FUNC-PARSE-005)
    procedure Add_Flag (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Flag : Args.Flag_Access) is
@@ -1605,7 +1628,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Par.Option_Vectors.Append
            (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
 
-         --  Build both lexer and parser option definitions from custom args
+         --  Build both lexer and parser option definitions from custom options/flags.
+         --  Positional arguments are also stored in Custom_Args, but they must
+         --  not become --options.
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
             declare
                Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
@@ -1613,17 +1638,20 @@ package body Aclida.CLI.Commands.Root_Command is
                Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
                Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
             begin
-               --  Add lexer definition (only for options with short names)
-               if Short_Name /= ASCII.NUL then
-                  Lexer_Def_Count := Lexer_Def_Count + 1;
-                  Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
-               end if;
+               if not Args.Is_Argument (Reg_Arg) then
+                  --  Add lexer definition (only for options with short names)
+                  if Short_Name /= ASCII.NUL then
+                     Lexer_Def_Count := Lexer_Def_Count + 1;
+                     Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
+                  end if;
 
-               --  Add parser definition
-               if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
-               else
-                  Par.Option_Vectors.Append (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String));
+                  --  Add parser definition
+                  if Args.Is_Flag (Reg_Arg) then
+                     Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
+                  else
+                     Par.Option_Vectors.Append
+                       (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String));
+                  end if;
                end if;
             end;
          end loop;
@@ -2070,11 +2098,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               Args.Validate (Reg_Arg);
                            exception
                               when E : Constraint_Error =>
-                                 --  Collect validation error with argument name
+                                 --  Collect validation error with an argument-kind-aware label.
                                  Val.Add_Error
                                    (Validation_Errors,
                                     To_String_Type
-                                      ("--" & To_Latin_1 (Arg_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                      ((if Args.Is_Argument (Reg_Arg) then "" else "--")
+                                       & To_Latin_1 (Arg_Name)
+                                       & ": "
+                                       & Ada.Exceptions.Exception_Message (E)));
                            end;
                         end;
                      end loop;

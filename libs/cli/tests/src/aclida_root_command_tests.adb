@@ -391,6 +391,58 @@ package body Aclida_Root_Command_Tests is
       end;
    end Test_Help_Options_Section;
 
+   procedure Test_Add_Argument_Root_Help (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      File_Arg : constant Args.Argument_Access :=
+        Args.New_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
+   begin
+      Root.Set_Direct_Mode (R);
+      Root.Add_Argument (R, File_Arg);
+
+      declare
+         Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
+      begin
+         Assert (Contains (Help_Text, "Usage: app [OPTIONS] <file>"), "Usage should include positional argument");
+         Assert (Contains (Help_Text, "Arguments:"), "Help should include Arguments section");
+         Assert (Contains (Help_Text, "<file>"), "Arguments section should include positional placeholder");
+         Assert (Contains (Help_Text, "Input file"), "Arguments section should include positional description");
+         Assert (not Contains (Help_Text, "--file"), "Positional argument should not appear as an option");
+      end;
+   end Test_Add_Argument_Root_Help;
+
+   procedure Test_Add_Argument_Subcommand_Help (T : in out Root_Command_Test) is
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      Sub      : Cmd.Command := Cmd.Make_Command (To_String_Type ("register"), To_String_Type ("Register account"));
+      Sub_Id   : Cmd.Command_Id;
+      Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      User_Arg : constant Args.Argument_Access :=
+        Args.New_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
+   begin
+      Root.Add_Subcommand (R, Sub, Sub_Id);
+      Root.Add_Argument (R, Sub_Id, User_Arg);
+      Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
+      Cmd.Path_Vectors.Append (Path, Sub_Id);
+
+      declare
+         Help_Text : constant String :=
+           To_Latin_1
+             (Root.Generate_Help
+                (Root_Cmd => R, Command_Id => Sub_Id, Path => Path, Width => Root.Default_Terminal_Width));
+      begin
+         Assert
+           (Contains (Help_Text, "Usage: app register [OPTIONS] <username>"),
+            "Subcommand usage should include positional argument");
+         Assert (Contains (Help_Text, "Arguments:"), "Subcommand help should include Arguments section");
+         Assert (Contains (Help_Text, "<username>"), "Subcommand arguments should include username placeholder");
+         Assert (Contains (Help_Text, "Account username"), "Subcommand arguments should include description");
+         Assert (not Contains (Help_Text, "--username"), "Subcommand positional should not appear as an option");
+      end;
+   end Test_Add_Argument_Subcommand_Help;
+
    procedure Test_Help_For_Subcommand (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -1374,6 +1426,8 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Generate_Help_Basic", Test_Generate_Help_Basic'Access));
       S.Add_Test (Caller.Create ("Test_Help_Usage_Line", Test_Help_Usage_Line'Access));
       S.Add_Test (Caller.Create ("Test_Help_Options_Section", Test_Help_Options_Section'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Argument_Root_Help", Test_Add_Argument_Root_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Argument_Subcommand_Help", Test_Add_Argument_Subcommand_Help'Access));
       S.Add_Test (Caller.Create ("Test_Help_For_Subcommand", Test_Help_For_Subcommand'Access));
       S.Add_Test (Caller.Create ("Test_Help_Subcommands_List", Test_Help_Subcommands_List'Access));
       S.Add_Test (Caller.Create ("Test_Help_Hides_Hidden_Subcommands", Test_Help_Hides_Hidden_Subcommands'Access));

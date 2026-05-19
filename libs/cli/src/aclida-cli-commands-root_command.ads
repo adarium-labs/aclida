@@ -205,8 +205,16 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    ---------------------------------------------------------------------------
-   --  Flag and Option Management
+   --  Argument, Flag, and Option Management
    ---------------------------------------------------------------------------
+
+   --  Add a positional argument to the root command.
+   --  The argument will appear in usage/help output and be bound from
+   --  positional tokens in declaration order.
+   --
+   --  @param Root The root command
+   --  @param Arg The positional argument to add (from Arguments.New_Argument or typed arguments)
+   procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access);
 
    --  Add a custom flag to the root command.
    --  The flag will appear in help output and be accessible via Get_Flag.
@@ -223,9 +231,22 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
 
    ---------------------------------------------------------------------------
-   --  Per-Command Flag and Option Registration (FUNC-PARSE-005)
+   --  Per-Command Argument, Flag, and Option Registration (FUNC-PARSE-005)
    --  @relation(FUNC-PARSE-005)
    ---------------------------------------------------------------------------
+
+   --  Add a positional argument to a specific command in the hierarchy.
+   --  The argument will appear in that command's usage/help output and be
+   --  bound from positional tokens in declaration order.
+   --  @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
+   --
+   --  @param Root The root command
+   --  @param Command_Id The command to register the argument on
+   --  @param Arg The positional argument to add
+   procedure Add_Argument
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Arg        : Aclida.CLI.Arguments.Argument_Access);
 
    --  Add a flag to a specific command in the hierarchy.
    --  @relation(FUNC-PARSE-005)
