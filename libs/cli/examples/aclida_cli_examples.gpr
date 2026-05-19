@@ -14,6 +14,7 @@ aggregate project Aclida_Cli_Examples is
       "advanced_parsing/advanced_parsing.gpr",
       "positional_args_demo/positional_args_demo.gpr",
       "completion_demo/completion_demo.gpr",
-      "env_mapping/env_mapping.gpr");
+      "env_mapping/env_mapping.gpr",
+      "constrained_strings_demo/constrained_strings_demo.gpr");
 
 end Aclida_Cli_Examples;
