@@ -1,0 +1,829 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Types.Constrained.Strings - String Type Arguments
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Types.Constrained.Strings
+--
+--  Purpose:
+--    Full constrained string package for first-class string CLI arguments and
+--    options.  This package owns derived String_Argument and String_Option
+--    types, typed value storage, default values, built-in mainstream string
+--    constraints, custom validator registration, a constraint builder, and
+--    strongly-typed relationship helpers.  It is the recommended construction
+--    surface for string arguments and options in the Aclida CLI framework.
+--
+--  Responsibilities:
+--    * Define String_Argument and String_Option derived from the base hierarchy
+--    * Provide Create_Argument / Create_Option constructors with full metadata
+--      coverage (name, description, arity, deprecation, group, category,
+--      hidden, inheritable, completion, environment variable, and sensitivity)
+--    * Store typed String_Type values with multi-value and default support
+--    * Provide typed accessors (Has_Value, Value_Count, Get_Value, Get_Values,
+--      Get_Value_At) over captured Argument_Access handles
+--    * Validate against built-in string predicates (length, character policy,
+--      allowed/forbidden values, prefix, suffix, substring containment)
+--    * Support type-level and instance-level custom validators receiving
+--      String_Type values and returning Validation_Result
+--    * Provide a Constraint_Builder for composing validation conditions
+--    * Provide strongly-typed relationship helpers (Requires / Forbids variants)
+--    * Override help primitives to describe active constraints and defaults
+--
+--  Design Notes:
+--    Regex validation is intentionally excluded from all built-in operations.
+--    Applications that need regex-based validation supply a custom validator
+--    via Add_Validator or Set_Type_Validator and use their chosen regex engine.
+--    This keeps aclida_cli free of mandatory regex dependencies.
+--
+--    All public runtime operations identify arguments through captured
+--    Argument_Access handles, not by name, index, or Execution_Context
+--    (per ADR-0015 and FUNC-CS-010).
+--
+--    The package is declared generic with an empty formal list for consistency
+--    with the constrained type family.  Generic formals for string policy
+--    knobs may be added with backward-compatible defaults in future phases.
+--
+--  External Effects: None (pure modelling and validation package)
+--  Thread Safety:    Not thread-safe; argument handles must not be shared
+--                    across tasks without external synchronisation.
+--  SPARK Status:     Candidate — spec uses SPARK_Mode => On with preconditions;
+--                    body may opt out locally where tagged dispatch or access
+--                    types prevent proof.
+--
+--  Requirements Coverage:
+--    - FUNC-CS-001: Full constrained string package (not thin accessor)  @relation(FUNC-CS-001)
+--    - FUNC-CS-002: Derived String_Argument and String_Option types        @relation(FUNC-CS-002)
+--    - FUNC-CS-003: Constructor metadata coverage                          @relation(FUNC-CS-003)
+--    - FUNC-CS-004: Default values and multi-value storage                 @relation(FUNC-CS-004)
+--    - FUNC-CS-005: Mainstream built-in string validation                  @relation(FUNC-CS-005)
+--    - FUNC-CS-006: Regex via custom validators only (no built-in regex)   @relation(FUNC-CS-006)
+--    - FUNC-CS-007: Type-level and instance-level validators               @relation(FUNC-CS-007)
+--    - FUNC-CS-008: String constraint builder                              @relation(FUNC-CS-008)
+--    - FUNC-CS-009: String relationship helpers                            @relation(FUNC-CS-009)
+--    - FUNC-CS-010: Captured-handle-only runtime API                       @relation(FUNC-CS-010)
+--    - FUNC-CS-011: Help text descriptions for string constraints           @relation(FUNC-CS-011)
+--    - FUNC-CS-012: SPARK candidate annotations                            @relation(FUNC-CS-012)
+--    - FUNC-CS-013: Package header documentation                           @relation(FUNC-CS-013)
+--
+--  @see Aclida.CLI.Types.Constrained for architecture overview
+--  @see Aclida.CLI.Arguments for polymorphic argument types
+--  @see Aclida.CLI.Validation for Validation_Result and validator chain
+
+with Ada.Containers;
+with SPARK.Containers.Formal.Unbounded_Vectors;
+with Aclida.CLI.Arguments; use Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Completion;
+with Aclida.CLI.Validation;
+with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Concrete_Effects;
+with String_Types;         use String_Types;
+
+generic
+package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
+
+   subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Operator visibility for clients
+   ---------------------------------------------------------------------------
+
+   --  Re-expose Count_Type equality so clients can compare Length with literals.
+   use type Ada.Containers.Count_Type;
+
+   --  Explicit equality for Argument_Access so clients can use /= null checks
+   --  without requiring 'use type' in the client.
+   function "=" (Left, Right : Argument_Access) return Boolean
+   with Inline;
+
+   ---------------------------------------------------------------------------
+   --  Value Vector Type
+   ---------------------------------------------------------------------------
+
+   --  Vector of String_Type values for multi-value storage.
+   package Value_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   subtype Value_Vector is Value_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Validator Types
+   ---------------------------------------------------------------------------
+
+   --  Type-level validator: applied to all instances of this instantiation.
+   --  Receives a String_Type value and returns Validation_Result.
+   type Type_Validator_Access is access function (Value : String_Type) return Validation_Result;
+
+   --  Instance-level validator: attached to a specific argument or option.
+   --  Receives a String_Type value and returns Validation_Result.
+   type Validator_Function is access function (Value : String_Type) return Validation_Result;
+
+   ---------------------------------------------------------------------------
+   --  Derived String Argument Type
+   ---------------------------------------------------------------------------
+
+   --  @summary
+   --  Positional string argument with typed value storage, built-in string
+   --  constraints, and custom validator support.
+   type String_Argument is new Aclida.CLI.Arguments.Argument with private;
+
+   --  Class-wide access type for String_Argument (internal allocation).
+   type String_Argument_Access is access all String_Argument'Class;
+
+   ---------------------------------------------------------------------------
+   --  Derived String Option Type
+   ---------------------------------------------------------------------------
+
+   --  @summary
+   --  Named string option (--long-name / -s) with typed value storage,
+   --  built-in string constraints, and custom validator support.
+   type String_Option is new Aclida.CLI.Arguments.Option with private;
+
+   --  Class-wide access type for String_Option (internal allocation).
+   type String_Option_Access is access all String_Option'Class;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument (positional) — no default              @relation(FUNC-CS-003)
+   ---------------------------------------------------------------------------
+
+   --  Creates a positional string argument with full metadata coverage and no
+   --  default value.  Returns a capturable Argument_Access handle.
+   --
+   --  The returned handle MUST be retained at the registration site and used
+   --  inside the command handler body to read the parsed value through
+   --  Has_Value / Get_Value (per ADR-0015, FUNC-CS-010).
+   --
+   --  @param Name                Argument name shown in usage / help text
+   --  @param Description         Help description
+   --  @param Arity_In            Cardinality constraint (default: exactly 1)
+   --  @param Is_Deprecated       True to emit a deprecation notice
+   --  @param Deprecation_Message Optional guidance for deprecated arguments
+   --  @param Group_ID            Mutual-exclusion group identifier
+   --  @param Category            Help grouping category header
+   --  @param Hidden              True to suppress from help output
+   --  @param Value_Hint          Shell-completion hint kind
+   --  @param Completion_Provider Custom completion callback (null = none)
+   --  @param Env_Name            Environment variable name (empty = none)
+   --  @param Env_Is_Explicit     True if Env_Name was supplied explicitly
+   --  @param Sensitive           True to redact value in errors / logs
+   --  @param Allow_Empty_Env     True to accept empty env var as a value
+   --  @return Capturable Argument_Access handle
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument with single default value               @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   --  Creates a positional string argument with a single default value.
+   --
+   --  All metadata parameters are identical to the no-default overload.
+   --
+   --  @param Default Single default String_Type value
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : String_Type) return Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument with default value collection           @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   --  Creates a positional string argument with a collection of default
+   --  values.  Use when the selected arity permits multiple values.
+   --
+   --  @param Defaults Vector of default String_Type values
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option (named) — no default                      @relation(FUNC-CS-003)
+   ---------------------------------------------------------------------------
+
+   --  Creates a named string option with full metadata coverage and no default.
+   --
+   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
+   --
+   --  @param Long_Name           Long option name (e.g., "output"); may be empty
+   --  @param Short_Name          Short character (e.g., 'o'); NUL if none
+   --  @param Description         Help description
+   --  @param Arity_In            Cardinality constraint (default: 0..1)
+   --  @param Is_Deprecated       True to emit a deprecation notice
+   --  @param Deprecation_Message Optional guidance for deprecated options
+   --  @param Group_ID            Mutual-exclusion group identifier
+   --  @param Category            Help grouping category header
+   --  @param Hidden              True to suppress from help output
+   --  @param Inheritable         True if visible in subcommand "Inherited Options"
+   --  @param Value_Hint          Shell-completion hint kind
+   --  @param Completion_Provider Custom completion callback (null = none)
+   --  @param Env_Name            Environment variable name (empty = none)
+   --  @param Env_Is_Explicit     True if Env_Name was supplied explicitly
+   --  @param Sensitive           True to redact value in errors / logs
+   --  @param Allow_Empty_Env     True to accept empty env var as a value
+   --  @return Capturable Argument_Access handle
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option with single default value                 @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   --  Creates a named string option with a single default value.
+   --
+   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
+   --
+   --  @param Default Single default String_Type value
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : String_Type) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   --  Creates a named string option with a collection of default values.
+   --
+   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
+   --
+   --  @param Defaults Vector of default String_Type values
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   ---------------------------------------------------------------------------
+   --  Typed Value Accessors                                          @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   --  Returns True if the captured argument handle holds at least one typed
+   --  string value (parsed or default).
+   --
+   --  @param Arg Captured Argument_Access handle from Create_Argument/Option
+   --  @return True when one or more string values are available
+   function Has_Value (Arg : Argument_Access) return Boolean;
+
+   --  Returns the number of typed string values stored on the argument.
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return Count of stored string values (0 if none)
+   function Value_Count (Arg : Argument_Access) return Natural;
+
+   --  Returns the first (or only) typed string value.
+   --
+   --  Calling this function when Has_Value returns False is a programming error
+   --  caught by the precondition.
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return First stored string value
+   function Get_Value (Arg : Argument_Access) return String_Type
+   with Pre => Has_Value (Arg);
+
+   --  Returns all typed string values as a Value_Vector.
+   --
+   --  Returns an empty vector when no values have been set.
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return All stored string values in insertion order
+   function Get_Values (Arg : Argument_Access) return Value_Vector;
+
+   --  Returns the typed string value at the specified 1-based index.
+   --
+   --  Calling with an index beyond Value_Count is a programming error caught
+   --  by the precondition.
+   --
+   --  @param Arg   Captured Argument_Access handle
+   --  @param Index 1-based position (1 .. Value_Count)
+   --  @return String value at the given position
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return String_Type
+   with Pre => Index <= Value_Count (Arg);
+
+   ---------------------------------------------------------------------------
+   --  Built-In String Validation Operations                          @relation(FUNC-CS-005)
+   ---------------------------------------------------------------------------
+   --
+   --  Each operation configures a built-in predicate on the String_Argument
+   --  or String_Option identified by the captured Arg handle.  The predicates
+   --  are evaluated during Validate in the order shown in §7.3 of the tech
+   --  spec.  None of these operations perform regex matching; regex validation
+   --  must be supplied via Add_Validator / Set_Type_Validator.
+
+   --  Requires the value length to be at least Min characters (inclusive).
+   procedure Length_At_Least (Arg : Argument_Access; Min : Positive);
+
+   --  Requires the value length to be at most Max characters (inclusive).
+   procedure Length_At_Most (Arg : Argument_Access; Max : Positive);
+
+   --  Requires the value length to be in [Min .. Max] (both inclusive).
+   procedure Length_In_Range (Arg : Argument_Access; Min : Positive; Max : Positive)
+   with Pre => Min <= Max;
+
+   --  Requires the value to be non-empty (length > 0 under exact semantics).
+   procedure Require_Non_Empty (Arg : Argument_Access);
+
+   --  Restricts the value to the given set of allowed strings (case-sensitive).
+   --  Replaces any previously configured allowed-value set on this argument.
+   procedure Allow_Values (Arg : Argument_Access; Allowed : Value_Vector);
+
+   --  Forbids the value from appearing in the given set (case-sensitive).
+   --  Replaces any previously configured forbidden-value set on this argument.
+   procedure Forbid_Values (Arg : Argument_Access; Forbidden : Value_Vector);
+
+   --  Requires every character in the value to be in the given set.
+   --  Replaces any previously configured allowed-character set.
+   --
+   --  @param Allowed_Characters String_Type whose characters form the allowed set
+   procedure Allow_Only_Characters (Arg : Argument_Access; Allowed_Characters : String_Type);
+
+   --  Forbids the value from containing any character in the given set.
+   --  Replaces any previously configured forbidden-character set.
+   --
+   --  @param Forbidden_Characters String_Type whose characters form the forbidden set
+   procedure Forbid_Characters (Arg : Argument_Access; Forbidden_Characters : String_Type);
+
+   --  Requires the value to begin with the given prefix.
+   procedure Require_Prefix (Arg : Argument_Access; Prefix : String_Type);
+
+   --  Requires the value to end with the given suffix.
+   procedure Require_Suffix (Arg : Argument_Access; Suffix : String_Type);
+
+   --  Requires the value to contain the given substring.
+   procedure Require_Substring (Arg : Argument_Access; Substring : String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Validator Registration                                         @relation(FUNC-CS-007)
+   ---------------------------------------------------------------------------
+
+   --  Adds a custom instance-level validator to the captured argument.
+   --
+   --  Instance validators run after built-in string constraints and the
+   --  optional type-level validator (see §7.3 of the tech spec for the
+   --  full evaluation order).  Multiple validators are called in registration
+   --  order.  Use this for custom policies, including regex matching with an
+   --  application-chosen regex engine.
+   --
+   --  @param Arg       Captured Argument_Access handle
+   --  @param Validator Non-null validator function receiving String_Type
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
+
+   --  Sets the type-level validator applied to all instances of this
+   --  generic package instantiation.
+   --
+   --  The type-level validator runs after built-in string constraints and
+   --  before instance-level validators.  Pass null to clear.
+   --
+   --  @param Arg       Captured Argument_Access handle (used as target)
+   --  @param Validator Validator function, or null to clear
+   procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder                                             @relation(FUNC-CS-008)
+   ---------------------------------------------------------------------------
+
+   --  Typed constraint builder for creating validation conditions over a
+   --  captured string argument or option handle.
+   --
+   --  **Usage Example:**
+   --
+   --     Format_Arg : Argument_Access := Strings.Create_Option (...);
+   --
+   --     Constraint : Condition_Interface_Ref :=
+   --       Strings.Constraints (Format_Arg).Equals (To_String_Type ("json"));
+   --
+   --  The Constraint_Builder does NOT expose a Matches or Matches_Regex
+   --  operation.  Regex conditions must be implemented through custom
+   --  validators (Add_Validator / Set_Type_Validator).
+   type Constraint_Builder is tagged private;
+
+   --  Creates a Constraint_Builder for the given captured argument handle.
+   --
+   --  @param Option_Instance Captured Argument_Access from Create_Argument/Option
+   --  @return Constraint_Builder bound to the given handle
+   function Constraints (Option_Instance : Argument_Access) return Constraint_Builder;
+
+   --  Condition: argument value equals Value (case-sensitive).
+   function Equals
+     (Self : Constraint_Builder; Value : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: argument value does not equal Value (case-sensitive).
+   function Not_Equals
+     (Self : Constraint_Builder; Value : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: argument value is a member of Allowed (case-sensitive).
+   function One_Of
+     (Self : Constraint_Builder; Allowed : Value_Vector)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: argument value is not a member of Forbidden (case-sensitive).
+   function Not_One_Of
+     (Self : Constraint_Builder; Forbidden : Value_Vector)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: Length (value) < Max_Length.
+   function Length_Less_Than
+     (Self : Constraint_Builder; Max_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: Length (value) <= Max_Length.
+   function Length_Less_Or_Equal
+     (Self : Constraint_Builder; Max_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: Length (value) > Min_Length.
+   function Length_Greater_Than
+     (Self : Constraint_Builder; Min_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: Length (value) >= Min_Length.
+   function Length_Greater_Or_Equal
+     (Self : Constraint_Builder; Min_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: Min_Len <= Length (value) <= Max_Len.
+   function Length_In_Range
+     (Self : Constraint_Builder; Min_Len : Positive; Max_Len : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
+   with Pre => Min_Len <= Max_Len;
+
+   --  Condition: value begins with Prefix.
+   function Starts_With
+     (Self : Constraint_Builder; Prefix : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: value ends with Suffix.
+   function Ends_With
+     (Self : Constraint_Builder; Suffix : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: value contains Substring.
+   function Contains
+     (Self : Constraint_Builder; Substring : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: every character in value belongs to Allowed_Characters.
+   function Only_Characters
+     (Self : Constraint_Builder; Allowed_Characters : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   --  Condition: no character in value belongs to Forbidden_Characters.
+   function Without_Characters
+     (Self : Constraint_Builder; Forbidden_Characters : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
+
+   ---------------------------------------------------------------------------
+   --  Strongly-Typed Relationship Helpers                            @relation(FUNC-CS-009)
+   ---------------------------------------------------------------------------
+
+   --  Type aliases matching the constrained-family convention.
+   subtype Typed_Rule is Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+   subtype Argument_Access_Array is Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
+
+   --  When_Value_Requires: if value = Expected (case-sensitive), the targets
+   --  must all be present.
+   --
+   --  @param Option_Instance Captured handle to check
+   --  @param Expected        Value that triggers the requirement
+   --  @param Required_Args   Handles that must be present
+   function When_Value_Requires
+     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Value_Forbids: if value = Expected, the targets must all be absent.
+   function When_Value_Forbids
+     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Not_Value_Requires: if value /= Expected, the targets must be present.
+   function When_Not_Value_Requires
+     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Not_Value_Forbids: if value /= Expected, the targets must be absent.
+   function When_Not_Value_Forbids
+     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_One_Of_Requires: if value is in Candidates, targets must be present.
+   function When_One_Of_Requires
+     (Option_Instance : Argument_Access; Candidates : Value_Vector; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_One_Of_Forbids: if value is in Candidates, targets must be absent.
+   function When_One_Of_Forbids
+     (Option_Instance : Argument_Access; Candidates : Value_Vector; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Length_Less_Than_Requires: if Length (value) < Threshold, targets
+   --  must be present.
+   function When_Length_Less_Than_Requires
+     (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule;
+
+   --  When_Length_Less_Than_Forbids: if Length (value) < Threshold, targets
+   --  must be absent.
+   function When_Length_Less_Than_Forbids
+     (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Length_Greater_Than_Requires: if Length (value) > Threshold,
+   --  targets must be present.
+   function When_Length_Greater_Than_Requires
+     (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule;
+
+   --  When_Length_Greater_Than_Forbids: if Length (value) > Threshold,
+   --  targets must be absent.
+   function When_Length_Greater_Than_Forbids
+     (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Length_In_Range_Requires: if Min <= Length (value) <= Max, targets
+   --  must be present.
+   function When_Length_In_Range_Requires
+     (Option_Instance : Argument_Access;
+      Min_Length      : Positive;
+      Max_Length      : Positive;
+      Required_Args   : Argument_Access_Array) return Typed_Rule
+   with Pre => Min_Length <= Max_Length;
+
+   --  When_Length_In_Range_Forbids: if Min <= Length (value) <= Max, targets
+   --  must be absent.
+   function When_Length_In_Range_Forbids
+     (Option_Instance : Argument_Access;
+      Min_Length      : Positive;
+      Max_Length      : Positive;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+   with Pre => Min_Length <= Max_Length;
+
+   --  When_Starts_With_Requires: if value begins with Prefix, targets must be
+   --  present.
+   function When_Starts_With_Requires
+     (Option_Instance : Argument_Access; Prefix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule;
+
+   --  When_Starts_With_Forbids: if value begins with Prefix, targets must be
+   --  absent.
+   function When_Starts_With_Forbids
+     (Option_Instance : Argument_Access; Prefix : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Ends_With_Requires: if value ends with Suffix, targets must be
+   --  present.
+   function When_Ends_With_Requires
+     (Option_Instance : Argument_Access; Suffix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule;
+
+   --  When_Ends_With_Forbids: if value ends with Suffix, targets must be absent.
+   function When_Ends_With_Forbids
+     (Option_Instance : Argument_Access; Suffix : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Contains_Requires: if value contains Substring, targets must be
+   --  present.
+   function When_Contains_Requires
+     (Option_Instance : Argument_Access; Substring : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   --  When_Contains_Forbids: if value contains Substring, targets must be
+   --  absent.
+   function When_Contains_Forbids
+     (Option_Instance : Argument_Access; Substring : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule;
+
+   ---------------------------------------------------------------------------
+   --  Internal Typed Accessors (for constraint system)              @relation(FUNC-CS-010)
+   ---------------------------------------------------------------------------
+
+   --  Returns True if the argument carries a typed String_Type value.
+   --  Used internally by the constraint builder and relationship helpers.
+   --
+   --  @param Arg Captured Argument_Access handle
+   function Has_Typed_Value (Arg : Argument_Access) return Boolean;
+
+   --  Returns the typed String_Type value for constraint evaluation.
+   --
+   --  Calling this when Has_Typed_Value is False is a programming error caught
+   --  by the precondition.
+   --
+   --  @param Arg Captured Argument_Access handle
+   --  @return Typed string value stored on the argument
+   function Get_Typed_Value (Arg : Argument_Access) return String_Type
+   with Pre => Has_Typed_Value (Arg);
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Built-In String Constraint Record
+   ---------------------------------------------------------------------------
+
+   --  All fields default to the "no constraint" state.
+   --  Length bounds of 0 / Natural'Last represent "not set".
+   --  Empty vectors represent "no restriction".
+   type String_Constraint_Set is record
+      --  Length predicates (0 = not active for Min; Natural'Last = not active for Max)
+      Min_Length_Bound  : Natural := 0;
+      Max_Length_Bound  : Natural := Natural'Last;
+      Require_Non_Empty : Boolean := False;
+
+      --  Character set predicates
+      Allowed_Characters       : String_Type := Empty_String;
+      Has_Allowed_Characters   : Boolean := False;
+      Forbidden_Characters     : String_Type := Empty_String;
+      Has_Forbidden_Characters : Boolean := False;
+
+      --  Prefix / suffix / substring predicates
+      Required_Prefix        : String_Type := Empty_String;
+      Has_Required_Prefix    : Boolean := False;
+      Required_Suffix        : String_Type := Empty_String;
+      Has_Required_Suffix    : Boolean := False;
+      Required_Substring     : String_Type := Empty_String;
+      Has_Required_Substring : Boolean := False;
+
+      --  Allowed / forbidden value sets
+      Allowed_Values       : Value_Vector := Value_Vectors.Empty_Vector;
+      Has_Allowed_Values   : Boolean := False;
+      Forbidden_Values     : Value_Vector := Value_Vectors.Empty_Vector;
+      Has_Forbidden_Values : Boolean := False;
+   end record;
+
+   Default_String_Constraints : constant String_Constraint_Set :=
+     (Min_Length_Bound         => 0,
+      Max_Length_Bound         => Natural'Last,
+      Require_Non_Empty        => False,
+      Allowed_Characters       => Empty_String,
+      Has_Allowed_Characters   => False,
+      Forbidden_Characters     => Empty_String,
+      Has_Forbidden_Characters => False,
+      Required_Prefix          => Empty_String,
+      Has_Required_Prefix      => False,
+      Required_Suffix          => Empty_String,
+      Has_Required_Suffix      => False,
+      Required_Substring       => Empty_String,
+      Has_Required_Substring   => False,
+      Allowed_Values           => Value_Vectors.Empty_Vector,
+      Has_Allowed_Values       => False,
+      Forbidden_Values         => Value_Vectors.Empty_Vector,
+      Has_Forbidden_Values     => False);
+
+   ---------------------------------------------------------------------------
+   --  Validator Vector
+   ---------------------------------------------------------------------------
+
+   package Validator_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
+
+   ---------------------------------------------------------------------------
+   --  Constraint_Builder Private Part
+   ---------------------------------------------------------------------------
+
+   type Constraint_Builder is tagged record
+      Option_Ref : Argument_Access;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  String_Argument Private Part
+   ---------------------------------------------------------------------------
+
+   type String_Argument is new Aclida.CLI.Arguments.Argument with record
+      Typed_Values   : Value_Vector := Value_Vectors.Empty_Vector;
+      Default_Values : Value_Vector := Value_Vectors.Empty_Vector;
+      Constraints    : String_Constraint_Set := Default_String_Constraints;
+      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Type_Validator : Type_Validator_Access := null;
+   end record;
+
+   overriding
+   function Is_Set (Arg : access String_Argument) return Boolean;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out String_Argument; Value : String_Type);
+
+   overriding
+   procedure Reset (Arg : in out String_Argument);
+
+   overriding
+   procedure Validate (Arg : access String_Argument);
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  String_Option Private Part
+   ---------------------------------------------------------------------------
+
+   type String_Option is new Aclida.CLI.Arguments.Option with record
+      Typed_Values   : Value_Vector := Value_Vectors.Empty_Vector;
+      Default_Values : Value_Vector := Value_Vectors.Empty_Vector;
+      Constraints    : String_Constraint_Set := Default_String_Constraints;
+      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Type_Validator : Type_Validator_Access := null;
+   end record;
+
+   overriding
+   function Is_Set (Arg : access String_Option) return Boolean;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out String_Option; Value : String_Type);
+
+   overriding
+   procedure Reset (Arg : in out String_Option);
+
+   overriding
+   procedure Validate (Arg : access String_Option);
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : String_Option) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access String_Option) return String_Type;
+
+end Aclida.CLI.Types.Constrained.Strings;

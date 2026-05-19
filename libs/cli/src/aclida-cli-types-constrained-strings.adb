@@ -1,0 +1,1736 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Types.Constrained.Strings - Implementation
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Implementation:
+--    @relation(FUNC-CS-001)
+--    @relation(FUNC-CS-002)
+--    @relation(FUNC-CS-003)
+--    @relation(FUNC-CS-004)
+--    @relation(FUNC-CS-005)
+--    @relation(FUNC-CS-006)
+--    @relation(FUNC-CS-007)
+--    @relation(FUNC-CS-008)
+--    @relation(FUNC-CS-009)
+--    @relation(FUNC-CS-010)
+--    @relation(FUNC-CS-011)
+--    @relation(FUNC-CS-012)
+--    @relation(FUNC-CS-013)
+
+with Ada.Containers;
+with Aclida.Errors;
+with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Condition_Interface;
+
+package body Aclida.CLI.Types.Constrained.Strings
+  with SPARK_Mode => Off
+is
+
+   use type Ada.Containers.Count_Type;
+
+   ---------------------------------------------------------------------------
+   --  Argument_Access equality (re-export for client visibility)   @relation(FUNC-CS-001)
+   ---------------------------------------------------------------------------
+
+   function "=" (Left, Right : Argument_Access) return Boolean is
+   begin
+      return Aclida.CLI.Arguments.Argument_Access (Left) = Aclida.CLI.Arguments.Argument_Access (Right);
+   end "=";
+
+   ---------------------------------------------------------------------------
+   --  Internal helper: check if String_Type contains a substring
+   ---------------------------------------------------------------------------
+
+   function Has_Substring (Source : String_Type; Sub : String_Type) return Boolean is
+      Source_Str : constant String := To_Latin_1 (Source);
+      Sub_Str    : constant String := To_Latin_1 (Sub);
+      Sub_Len    : constant Natural := Sub_Str'Length;
+   begin
+      if Sub_Len = 0 then
+         return True;
+      end if;
+      if Source_Str'Length < Sub_Len then
+         return False;
+      end if;
+      for I in Source_Str'First .. Source_Str'Last - Sub_Len + 1 loop
+         if Source_Str (I .. I + Sub_Len - 1) = Sub_Str then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Substring;
+
+   ---------------------------------------------------------------------------
+   --  Internal: Check built-in string constraints
+   ---------------------------------------------------------------------------
+
+   procedure Check_String_Constraints (C : String_Constraint_Set; Value : String_Type) is
+      S   : constant String := To_Latin_1 (Value);
+      Len : constant Natural := S'Length;
+   begin
+      --  Require_Non_Empty
+      if C.Require_Non_Empty and then Len = 0 then
+         raise Constraint_Error with "Value must not be empty";
+      end if;
+
+      --  Min length
+      if C.Min_Length_Bound > 0 and then Len < C.Min_Length_Bound then
+         raise Constraint_Error
+           with "Value length" & Natural'Image (Len) & " is below minimum" & Natural'Image (C.Min_Length_Bound);
+      end if;
+
+      --  Max length
+      if C.Max_Length_Bound < Natural'Last and then Len > C.Max_Length_Bound then
+         raise Constraint_Error
+           with "Value length" & Natural'Image (Len) & " exceeds maximum" & Natural'Image (C.Max_Length_Bound);
+      end if;
+
+      --  Allowed values
+      if C.Has_Allowed_Values then
+         declare
+            Found : Boolean := False;
+         begin
+            for I in 1 .. Natural (Value_Vectors.Length (C.Allowed_Values)) loop
+               if Value = Value_Vectors.Element (C.Allowed_Values, I) then
+                  Found := True;
+                  exit;
+               end if;
+            end loop;
+            if not Found then
+               raise Constraint_Error with "Value '" & To_Latin_1 (Value) & "' is not in the allowed set";
+            end if;
+         end;
+      end if;
+
+      --  Forbidden values
+      if C.Has_Forbidden_Values then
+         for I in 1 .. Natural (Value_Vectors.Length (C.Forbidden_Values)) loop
+            if Value = Value_Vectors.Element (C.Forbidden_Values, I) then
+               raise Constraint_Error with "Value '" & To_Latin_1 (Value) & "' is in the forbidden set";
+            end if;
+         end loop;
+      end if;
+
+      --  Allowed characters
+      if C.Has_Allowed_Characters then
+         declare
+            Allowed_Str : constant String := To_Latin_1 (C.Allowed_Characters);
+         begin
+            for I in S'Range loop
+               declare
+                  Found : Boolean := False;
+               begin
+                  for J in Allowed_Str'Range loop
+                     if S (I) = Allowed_Str (J) then
+                        Found := True;
+                        exit;
+                     end if;
+                  end loop;
+                  if not Found then
+                     raise Constraint_Error with "Character '" & S (I) & "' is not in the allowed character set";
+                  end if;
+               end;
+            end loop;
+         end;
+      end if;
+
+      --  Forbidden characters
+      if C.Has_Forbidden_Characters then
+         declare
+            Forbidden_Str : constant String := To_Latin_1 (C.Forbidden_Characters);
+         begin
+            for I in S'Range loop
+               for J in Forbidden_Str'Range loop
+                  if S (I) = Forbidden_Str (J) then
+                     raise Constraint_Error with "Character '" & S (I) & "' is in the forbidden character set";
+                  end if;
+               end loop;
+            end loop;
+         end;
+      end if;
+
+      --  Required prefix
+      if C.Has_Required_Prefix then
+         declare
+            Prefix_Str : constant String := To_Latin_1 (C.Required_Prefix);
+         begin
+            if S'Length < Prefix_Str'Length or else S (S'First .. S'First + Prefix_Str'Length - 1) /= Prefix_Str then
+               raise Constraint_Error with "Value must start with '" & Prefix_Str & "'";
+            end if;
+         end;
+      end if;
+
+      --  Required suffix
+      if C.Has_Required_Suffix then
+         declare
+            Suffix_Str : constant String := To_Latin_1 (C.Required_Suffix);
+         begin
+            if S'Length < Suffix_Str'Length or else S (S'Last - Suffix_Str'Length + 1 .. S'Last) /= Suffix_Str then
+               raise Constraint_Error with "Value must end with '" & Suffix_Str & "'";
+            end if;
+         end;
+      end if;
+
+      --  Required substring
+      if C.Has_Required_Substring then
+         if not Has_Substring (Value, C.Required_Substring) then
+            raise Constraint_Error with "Value must contain '" & To_Latin_1 (C.Required_Substring) & "'";
+         end if;
+      end if;
+   end Check_String_Constraints;
+
+   ---------------------------------------------------------------------------
+   --  Internal: Apply all validators on a String_Type value
+   ---------------------------------------------------------------------------
+
+   function Apply_Validators_String
+     (Type_Validator : Type_Validator_Access; Validators : Validator_Vectors.Vector; Value : String_Type)
+      return Validation_Result is
+   begin
+      if Type_Validator /= null then
+         declare
+            Result : constant Validation_Result := Type_Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end if;
+
+      for I in 1 .. Natural (Validator_Vectors.Length (Validators)) loop
+         declare
+            Validator : constant Validator_Function := Validator_Vectors.Element (Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end loop;
+
+      return Validation_Success;
+   end Apply_Validators_String;
+
+   ---------------------------------------------------------------------------
+   --  Internal: Build constraint description string
+   ---------------------------------------------------------------------------
+
+   function Build_Constraint_Description (C : String_Constraint_Set) return String_Type is
+      Desc : String_Type := Empty_String;
+
+      procedure Append (S : String_Type) is
+      begin
+         if Length (Desc) > 0 then
+            Desc := Desc & To_String_Type ("; ");
+         end if;
+         Desc := Desc & S;
+      end Append;
+
+   begin
+      if C.Require_Non_Empty then
+         Append (To_String_Type ("non-empty"));
+      end if;
+      if C.Min_Length_Bound > 0 or else C.Max_Length_Bound < Natural'Last then
+         if C.Min_Length_Bound > 0 and then C.Max_Length_Bound < Natural'Last then
+            Append
+              (To_String_Type ("length ")
+               & To_String_Type (Natural'Image (C.Min_Length_Bound))
+               & To_String_Type ("..")
+               & To_String_Type (Natural'Image (C.Max_Length_Bound)));
+         elsif C.Min_Length_Bound > 0 then
+            Append (To_String_Type ("length >= ") & To_String_Type (Natural'Image (C.Min_Length_Bound)));
+         else
+            Append (To_String_Type ("length <= ") & To_String_Type (Natural'Image (C.Max_Length_Bound)));
+         end if;
+      end if;
+      if C.Has_Allowed_Values then
+         for Allowed_Value of C.Allowed_Values loop
+            Append (Allowed_Value);
+         end loop;
+      end if;
+      if C.Has_Forbidden_Values then
+         Append (To_String_Type ("not in forbidden values"));
+      end if;
+      if C.Has_Allowed_Characters then
+         Append (To_String_Type ("only allowed characters"));
+      end if;
+      if C.Has_Forbidden_Characters then
+         Append (To_String_Type ("no forbidden characters"));
+      end if;
+      if C.Has_Required_Prefix then
+         Append (To_String_Type ("starts with '") & C.Required_Prefix & To_String_Type ("'"));
+      end if;
+      if C.Has_Required_Suffix then
+         Append (To_String_Type ("ends with '") & C.Required_Suffix & To_String_Type ("'"));
+      end if;
+      if C.Has_Required_Substring then
+         Append (To_String_Type ("contains '") & C.Required_Substring & To_String_Type ("'"));
+      end if;
+      return Desc;
+   end Build_Constraint_Description;
+
+   ---------------------------------------------------------------------------
+   --  Internal: Helper to get typed values or defaults for an argument
+   ---------------------------------------------------------------------------
+
+   function Get_Effective_Values_Arg (Arg : String_Argument'Class) return Value_Vector is
+   begin
+      if Value_Vectors.Length (Arg.Typed_Values) > 0 then
+         return Arg.Typed_Values;
+      else
+         return Arg.Default_Values;
+      end if;
+   end Get_Effective_Values_Arg;
+
+   function Get_Effective_Values_Opt (Arg : String_Option'Class) return Value_Vector is
+   begin
+      if Value_Vectors.Length (Arg.Typed_Values) > 0 then
+         return Arg.Typed_Values;
+      else
+         return Arg.Default_Values;
+      end if;
+   end Get_Effective_Values_Opt;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument (no default)                             @relation(FUNC-CS-003)
+   ---------------------------------------------------------------------------
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
+   is
+      Result : constant String_Argument_Access := new String_Argument;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Argument_Access (Result);
+   end Create_Argument;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument with single default                      @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : String_Type) return Argument_Access
+   is
+      Result : constant String_Argument_Access := new String_Argument;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Value_Vectors.Append (Result.Default_Values, Default);
+      return Argument_Access (Result);
+   end Create_Argument;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Argument with default collection                  @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   is
+      Result : constant String_Argument_Access := new String_Argument;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Result.Default_Values := Defaults;
+      return Argument_Access (Result);
+   end Create_Argument;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option (no default)                               @relation(FUNC-CS-003)
+   ---------------------------------------------------------------------------
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
+   is
+      Result : constant String_Option_Access := new String_Option;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Argument_Access (Result);
+   end Create_Option;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option with single default                        @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : String_Type) return Argument_Access
+   is
+      Result : constant String_Option_Access := new String_Option;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Value_Vectors.Append (Result.Default_Values, Default);
+      return Argument_Access (Result);
+   end Create_Option;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Option with default collection                    @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   is
+      Result : constant String_Option_Access := new String_Option;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Result.Default_Values := Defaults;
+      return Argument_Access (Result);
+   end Create_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed Value Accessors                                          @relation(FUNC-CS-004)
+   ---------------------------------------------------------------------------
+
+   function Has_Value (Arg : Argument_Access) return Boolean is
+   begin
+      if Arg.all in String_Argument'Class then
+         declare
+            A : String_Argument'Class renames String_Argument'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (A.Typed_Values) > 0 or else Value_Vectors.Length (A.Default_Values) > 0;
+         end;
+      elsif Arg.all in String_Option'Class then
+         declare
+            O : String_Option'Class renames String_Option'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (O.Typed_Values) > 0 or else Value_Vectors.Length (O.Default_Values) > 0;
+         end;
+      else
+         return False;
+      end if;
+   end Has_Value;
+
+   function Value_Count (Arg : Argument_Access) return Natural is
+   begin
+      if Arg.all in String_Argument'Class then
+         declare
+            A : String_Argument'Class renames String_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (A.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (A.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (A.Default_Values));
+            end if;
+         end;
+      elsif Arg.all in String_Option'Class then
+         declare
+            O : String_Option'Class renames String_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (O.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (O.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (O.Default_Values));
+            end if;
+         end;
+      else
+         return 0;
+      end if;
+   end Value_Count;
+
+   function Get_Value (Arg : Argument_Access) return String_Type is
+   begin
+      if Arg.all in String_Argument'Class then
+         declare
+            A : String_Argument'Class renames String_Argument'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (A.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (A.Typed_Values);
+            else
+               return Value_Vectors.First_Element (A.Default_Values);
+            end if;
+         end;
+      elsif Arg.all in String_Option'Class then
+         declare
+            O : String_Option'Class renames String_Option'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (O.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (O.Typed_Values);
+            else
+               return Value_Vectors.First_Element (O.Default_Values);
+            end if;
+         end;
+      else
+         raise Constraint_Error with "Not a string argument";
+      end if;
+   end Get_Value;
+
+   function Get_Values (Arg : Argument_Access) return Value_Vector is
+   begin
+      if Arg.all in String_Argument'Class then
+         return Get_Effective_Values_Arg (String_Argument'Class (Arg.all));
+      elsif Arg.all in String_Option'Class then
+         return Get_Effective_Values_Opt (String_Option'Class (Arg.all));
+      else
+         return Value_Vectors.Empty_Vector;
+      end if;
+   end Get_Values;
+
+   function Get_Value_At (Arg : Argument_Access; Index : Positive) return String_Type is
+      Values : constant Value_Vector := Get_Values (Arg);
+   begin
+      return Value_Vectors.Element (Values, Index);
+   end Get_Value_At;
+
+   ---------------------------------------------------------------------------
+   --  Internal helpers for constraint modification                   @relation(FUNC-CS-005)
+   ---------------------------------------------------------------------------
+
+   procedure Modify_Arg_Constraints
+     (Arg : Argument_Access; Modify : not null access procedure (C : in out String_Constraint_Set)) is
+   begin
+      if Arg.all in String_Argument'Class then
+         Modify (String_Argument'Class (Arg.all).Constraints);
+      elsif Arg.all in String_Option'Class then
+         Modify (String_Option'Class (Arg.all).Constraints);
+      end if;
+   end Modify_Arg_Constraints;
+
+   ---------------------------------------------------------------------------
+   --  Built-In String Validation Operations                          @relation(FUNC-CS-005)
+   ---------------------------------------------------------------------------
+
+   procedure Length_At_Least (Arg : Argument_Access; Min : Positive) is
+      procedure Set_Min (C : in out String_Constraint_Set) is
+      begin
+         C.Min_Length_Bound := Min;
+      end Set_Min;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Min'Access);
+   end Length_At_Least;
+
+   procedure Length_At_Most (Arg : Argument_Access; Max : Positive) is
+      procedure Set_Max (C : in out String_Constraint_Set) is
+      begin
+         C.Max_Length_Bound := Max;
+      end Set_Max;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Max'Access);
+   end Length_At_Most;
+
+   procedure Length_In_Range (Arg : Argument_Access; Min : Positive; Max : Positive) is
+      procedure Set_Range (C : in out String_Constraint_Set) is
+      begin
+         C.Min_Length_Bound := Min;
+         C.Max_Length_Bound := Max;
+      end Set_Range;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Range'Access);
+   end Length_In_Range;
+
+   procedure Require_Non_Empty (Arg : Argument_Access) is
+      procedure Set_Non_Empty (C : in out String_Constraint_Set) is
+      begin
+         C.Require_Non_Empty := True;
+      end Set_Non_Empty;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Non_Empty'Access);
+   end Require_Non_Empty;
+
+   procedure Allow_Values (Arg : Argument_Access; Allowed : Value_Vector) is
+      procedure Set_Allowed (C : in out String_Constraint_Set) is
+      begin
+         C.Allowed_Values := Allowed;
+         C.Has_Allowed_Values := True;
+      end Set_Allowed;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Allowed'Access);
+   end Allow_Values;
+
+   procedure Forbid_Values (Arg : Argument_Access; Forbidden : Value_Vector) is
+      procedure Set_Forbidden (C : in out String_Constraint_Set) is
+      begin
+         C.Forbidden_Values := Forbidden;
+         C.Has_Forbidden_Values := True;
+      end Set_Forbidden;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Forbidden'Access);
+   end Forbid_Values;
+
+   procedure Allow_Only_Characters (Arg : Argument_Access; Allowed_Characters : String_Type) is
+      procedure Set_Allowed_Chars (C : in out String_Constraint_Set) is
+      begin
+         C.Allowed_Characters := Allowed_Characters;
+         C.Has_Allowed_Characters := True;
+      end Set_Allowed_Chars;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Allowed_Chars'Access);
+   end Allow_Only_Characters;
+
+   procedure Forbid_Characters (Arg : Argument_Access; Forbidden_Characters : String_Type) is
+      procedure Set_Forbidden_Chars (C : in out String_Constraint_Set) is
+      begin
+         C.Forbidden_Characters := Forbidden_Characters;
+         C.Has_Forbidden_Characters := True;
+      end Set_Forbidden_Chars;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Forbidden_Chars'Access);
+   end Forbid_Characters;
+
+   procedure Require_Prefix (Arg : Argument_Access; Prefix : String_Type) is
+      procedure Set_Prefix (C : in out String_Constraint_Set) is
+      begin
+         C.Required_Prefix := Prefix;
+         C.Has_Required_Prefix := True;
+      end Set_Prefix;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Prefix'Access);
+   end Require_Prefix;
+
+   procedure Require_Suffix (Arg : Argument_Access; Suffix : String_Type) is
+      procedure Set_Suffix (C : in out String_Constraint_Set) is
+      begin
+         C.Required_Suffix := Suffix;
+         C.Has_Required_Suffix := True;
+      end Set_Suffix;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Suffix'Access);
+   end Require_Suffix;
+
+   procedure Require_Substring (Arg : Argument_Access; Substring : String_Type) is
+      procedure Set_Substring (C : in out String_Constraint_Set) is
+      begin
+         C.Required_Substring := Substring;
+         C.Has_Required_Substring := True;
+      end Set_Substring;
+   begin
+      Modify_Arg_Constraints (Arg, Set_Substring'Access);
+   end Require_Substring;
+
+   ---------------------------------------------------------------------------
+   --  Validator Registration                                         @relation(FUNC-CS-007)
+   ---------------------------------------------------------------------------
+
+   procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function) is
+   begin
+      if Arg.all in String_Argument'Class then
+         Validator_Vectors.Append (String_Argument'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in String_Option'Class then
+         Validator_Vectors.Append (String_Option'Class (Arg.all).Validators, Validator);
+      end if;
+   end Add_Validator;
+
+   procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access) is
+   begin
+      if Arg.all in String_Argument'Class then
+         String_Argument'Class (Arg.all).Type_Validator := Validator;
+      elsif Arg.all in String_Option'Class then
+         String_Option'Class (Arg.all).Type_Validator := Validator;
+      end if;
+   end Set_Type_Validator;
+
+   ---------------------------------------------------------------------------
+   --  Typed Accessors for Constraint System                          @relation(FUNC-CS-010)
+   ---------------------------------------------------------------------------
+
+   function Has_Typed_Value (Arg : Argument_Access) return Boolean is
+   begin
+      if Arg.all in String_Argument'Class then
+         return Value_Vectors.Length (String_Argument'Class (Arg.all).Typed_Values) > 0;
+      elsif Arg.all in String_Option'Class then
+         return Value_Vectors.Length (String_Option'Class (Arg.all).Typed_Values) > 0;
+      else
+         return False;
+      end if;
+   end Has_Typed_Value;
+
+   function Get_Typed_Value (Arg : Argument_Access) return String_Type is
+   begin
+      if Arg.all in String_Argument'Class then
+         return Value_Vectors.First_Element (String_Argument'Class (Arg.all).Typed_Values);
+      elsif Arg.all in String_Option'Class then
+         return Value_Vectors.First_Element (String_Option'Class (Arg.all).Typed_Values);
+      else
+         raise Constraint_Error with "Not a string argument";
+      end if;
+   end Get_Typed_Value;
+
+   ---------------------------------------------------------------------------
+   --  String_Argument Overrides
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Is_Set (Arg : access String_Argument) return Boolean is
+   begin
+      return Value_Vectors.Length (Arg.Typed_Values) > 0;
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out String_Argument; Value : String_Type) is
+   begin
+      --  Call parent to store string value in base class storage
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
+      --  Store typed value (for strings, typed = raw)
+      Value_Vectors.Append (Arg.Typed_Values, Value);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out String_Argument) is
+   begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Argument (Arg));
+      Value_Vectors.Clear (Arg.Typed_Values);
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access String_Argument) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value : constant String_Type := Value_Vectors.Element (Arg.Typed_Values, I);
+         begin
+            --  Check built-in constraints first
+            Check_String_Constraints (Arg.Constraints, Value);
+
+            --  Then type-level and instance validators
+            declare
+               Result : constant Validation_Result :=
+                 Apply_Validators_String (Arg.Type_Validator, Arg.Validators, Value);
+            begin
+               if Validation_Results.Is_Failure (Result) then
+                  raise Constraint_Error
+                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               end if;
+            end;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type is
+      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+   begin
+      if Length (Desc) > 0 then
+         return To_String_Type ("[") & Desc & To_String_Type ("]");
+      else
+         return Empty_String;
+      end if;
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         return Value_Vectors.First_Element (Arg.Default_Values);
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
+
+   ---------------------------------------------------------------------------
+   --  String_Option Overrides
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Is_Set (Arg : access String_Option) return Boolean is
+   begin
+      return Value_Vectors.Length (Arg.Typed_Values) > 0;
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out String_Option; Value : String_Type) is
+   begin
+      --  Call parent to store string value in base class storage
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
+      --  Store typed value (for strings, typed = raw)
+      Value_Vectors.Append (Arg.Typed_Values, Value);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out String_Option) is
+   begin
+      Aclida.CLI.Arguments.Reset (Aclida.CLI.Arguments.Option (Arg));
+      Value_Vectors.Clear (Arg.Typed_Values);
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access String_Option) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value : constant String_Type := Value_Vectors.Element (Arg.Typed_Values, I);
+         begin
+            --  Check built-in constraints first
+            Check_String_Constraints (Arg.Constraints, Value);
+
+            --  Then type-level and instance validators
+            declare
+               Result : constant Validation_Result :=
+                 Apply_Validators_String (Arg.Type_Validator, Arg.Validators, Value);
+            begin
+               if Validation_Results.Is_Failure (Result) then
+                  raise Constraint_Error
+                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               end if;
+            end;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : String_Option) return String_Type is
+      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+   begin
+      if Length (Desc) > 0 then
+         return To_String_Type ("[") & Desc & To_String_Type ("]");
+      else
+         return Empty_String;
+      end if;
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access String_Option) return String_Type is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         return Value_Vectors.First_Element (Arg.Default_Values);
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Implementation                              @relation(FUNC-CS-008)
+   --
+   --  String conditions are implemented directly here using String_Type
+   --  comparisons, since the generic Typed_Constraints is designed for
+   --  ordered types with relational operators.  String-specific conditions
+   --  (length, prefix, suffix, contains, character sets, value membership)
+   --  are implemented as tagged types local to this package body.
+   ---------------------------------------------------------------------------
+
+   ---------------------------------------------------------------------------
+   --  Internal: String-specific condition types
+   ---------------------------------------------------------------------------
+
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+
+   --  -----------------------------------------------------------------------
+   --  Equals condition
+   --  -----------------------------------------------------------------------
+   type String_Equals_Condition is new Cond_If.Condition_Interface with record
+      Option_Ref : Argument_Access;
+      Expected   : String_Type;
+      Negated    : Boolean := False;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : String_Equals_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : String_Equals_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type;
+
+   function Evaluate
+     (Self       : String_Equals_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if not Is_Present (Self.Option_Ref) then
+         return False;
+      end if;
+      if not Has_Typed_Value (Self.Option_Ref) then
+         return False;
+      end if;
+      declare
+         Val : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         Eq  : constant Boolean := Val = Self.Expected;
+      begin
+         if Self.Negated then
+            return not Eq;
+         else
+            return Eq;
+         end if;
+      end;
+   end Evaluate;
+
+   function To_String (Self : String_Equals_Condition) return String_Type is
+   begin
+      if Self.Negated then
+         return
+           Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+           & To_String_Type (" /= '")
+           & Self.Expected
+           & To_String_Type ("'");
+      else
+         return
+           Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+           & To_String_Type (" = '")
+           & Self.Expected
+           & To_String_Type ("'");
+      end if;
+   end To_String;
+
+   function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+   end Get_Primary_Option_Name;
+
+   --  -----------------------------------------------------------------------
+   --  One_Of / Not_One_Of condition
+   --  -----------------------------------------------------------------------
+   type String_One_Of_Condition is new Cond_If.Condition_Interface with record
+      Option_Ref : Argument_Access;
+      Allowed    : Value_Vector;
+      Negated    : Boolean := False;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : String_One_Of_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : String_One_Of_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type;
+
+   function Evaluate
+     (Self       : String_One_Of_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if not Is_Present (Self.Option_Ref) then
+         return False;
+      end if;
+      if not Has_Typed_Value (Self.Option_Ref) then
+         return False;
+      end if;
+      declare
+         Val   : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         Found : Boolean := False;
+      begin
+         for I in 1 .. Natural (Value_Vectors.Length (Self.Allowed)) loop
+            if Val = Value_Vectors.Element (Self.Allowed, I) then
+               Found := True;
+               exit;
+            end if;
+         end loop;
+         if Self.Negated then
+            return not Found;
+         else
+            return Found;
+         end if;
+      end;
+   end Evaluate;
+
+   function To_String (Self : String_One_Of_Condition) return String_Type is
+   begin
+      if Self.Negated then
+         return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" not in allowed set");
+      else
+         return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" in allowed set");
+      end if;
+   end To_String;
+
+   function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+   end Get_Primary_Option_Name;
+
+   --  -----------------------------------------------------------------------
+   --  Length comparison conditions
+   --  -----------------------------------------------------------------------
+   type Length_Comparison_Kind is (Lt, Le, Gt, Ge, In_Range_Kind);
+
+   type String_Length_Condition is new Cond_If.Condition_Interface with record
+      Option_Ref    : Argument_Access;
+      Kind          : Length_Comparison_Kind;
+      Threshold     : Positive;
+      Max_Threshold : Positive := 1;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : String_Length_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : String_Length_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type;
+
+   function Evaluate
+     (Self       : String_Length_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if not Is_Present (Self.Option_Ref) then
+         return False;
+      end if;
+      if not Has_Typed_Value (Self.Option_Ref) then
+         return False;
+      end if;
+      declare
+         Val : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         Len : constant Natural := Natural (Length (Val));
+      begin
+         case Self.Kind is
+            when Lt            =>
+               return Len < Self.Threshold;
+
+            when Le            =>
+               return Len <= Self.Threshold;
+
+            when Gt            =>
+               return Len > Self.Threshold;
+
+            when Ge            =>
+               return Len >= Self.Threshold;
+
+            when In_Range_Kind =>
+               return Len >= Self.Threshold and then Len <= Self.Max_Threshold;
+         end case;
+      end;
+   end Evaluate;
+
+   function To_String (Self : String_Length_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" length condition");
+   end To_String;
+
+   function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+   end Get_Primary_Option_Name;
+
+   --  -----------------------------------------------------------------------
+   --  Starts_With / Ends_With / Contains conditions
+   --  -----------------------------------------------------------------------
+   type String_Pattern_Kind is (Starts_With_Kind, Ends_With_Kind, Contains_Kind);
+
+   type String_Pattern_Condition is new Cond_If.Condition_Interface with record
+      Option_Ref : Argument_Access;
+      Kind       : String_Pattern_Kind;
+      Pattern    : String_Type;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : String_Pattern_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : String_Pattern_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type;
+
+   function Evaluate
+     (Self       : String_Pattern_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if not Is_Present (Self.Option_Ref) then
+         return False;
+      end if;
+      if not Has_Typed_Value (Self.Option_Ref) then
+         return False;
+      end if;
+      declare
+         Val     : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         S       : constant String := To_Latin_1 (Val);
+         Pat     : constant String := To_Latin_1 (Self.Pattern);
+         Pat_Len : constant Natural := Pat'Length;
+      begin
+         case Self.Kind is
+            when Starts_With_Kind =>
+               return S'Length >= Pat_Len and then S (S'First .. S'First + Pat_Len - 1) = Pat;
+
+            when Ends_With_Kind   =>
+               return S'Length >= Pat_Len and then S (S'Last - Pat_Len + 1 .. S'Last) = Pat;
+
+            when Contains_Kind    =>
+               return Has_Substring (Val, Self.Pattern);
+         end case;
+      end;
+   end Evaluate;
+
+   function To_String (Self : String_Pattern_Condition) return String_Type is
+   begin
+      case Self.Kind is
+         when Starts_With_Kind =>
+            return
+              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+              & To_String_Type (" starts with '")
+              & Self.Pattern
+              & To_String_Type ("'");
+
+         when Ends_With_Kind   =>
+            return
+              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+              & To_String_Type (" ends with '")
+              & Self.Pattern
+              & To_String_Type ("'");
+
+         when Contains_Kind    =>
+            return
+              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+              & To_String_Type (" contains '")
+              & Self.Pattern
+              & To_String_Type ("'");
+      end case;
+   end To_String;
+
+   function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+   end Get_Primary_Option_Name;
+
+   --  -----------------------------------------------------------------------
+   --  Character-set conditions
+   --  -----------------------------------------------------------------------
+   type String_Char_Set_Kind is (Only_Chars_Kind, Without_Chars_Kind);
+
+   type String_Char_Set_Condition is new Cond_If.Condition_Interface with record
+      Option_Ref : Argument_Access;
+      Kind       : String_Char_Set_Kind;
+      Char_Set   : String_Type;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : String_Char_Set_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : String_Char_Set_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type;
+
+   function Evaluate
+     (Self       : String_Char_Set_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if not Is_Present (Self.Option_Ref) then
+         return False;
+      end if;
+      if not Has_Typed_Value (Self.Option_Ref) then
+         return False;
+      end if;
+      declare
+         Val      : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
+         S        : constant String := To_Latin_1 (Val);
+         Char_Str : constant String := To_Latin_1 (Self.Char_Set);
+      begin
+         case Self.Kind is
+            when Only_Chars_Kind    =>
+               for I in S'Range loop
+                  declare
+                     Found : Boolean := False;
+                  begin
+                     for J in Char_Str'Range loop
+                        if S (I) = Char_Str (J) then
+                           Found := True;
+                           exit;
+                        end if;
+                     end loop;
+                     if not Found then
+                        return False;
+                     end if;
+                  end;
+               end loop;
+               return True;
+
+            when Without_Chars_Kind =>
+               for I in S'Range loop
+                  for J in Char_Str'Range loop
+                     if S (I) = Char_Str (J) then
+                        return False;
+                     end if;
+                  end loop;
+               end loop;
+               return True;
+         end case;
+      end;
+   end Evaluate;
+
+   function To_String (Self : String_Char_Set_Condition) return String_Type is
+   begin
+      case Self.Kind is
+         when Only_Chars_Kind    =>
+            return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" uses only allowed characters");
+
+         when Without_Chars_Kind =>
+            return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" has no forbidden characters");
+      end case;
+   end To_String;
+
+   function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type is
+   begin
+      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
+   end Get_Primary_Option_Name;
+
+   ---------------------------------------------------------------------------
+   --  Constraint Builder Functions                                   @relation(FUNC-CS-008)
+   ---------------------------------------------------------------------------
+
+   function Constraints (Option_Instance : Argument_Access) return Constraint_Builder is
+   begin
+      return Constraint_Builder'(Option_Ref => Option_Instance);
+   end Constraints;
+
+   function Equals
+     (Self : Constraint_Builder; Value : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_Equals_Condition'(Option_Ref => Self.Option_Ref, Expected => Value, Negated => False);
+   end Equals;
+
+   function Not_Equals
+     (Self : Constraint_Builder; Value : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_Equals_Condition'(Option_Ref => Self.Option_Ref, Expected => Value, Negated => True);
+   end Not_Equals;
+
+   function One_Of
+     (Self : Constraint_Builder; Allowed : Value_Vector)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref, Allowed => Allowed, Negated => False);
+   end One_Of;
+
+   function Not_One_Of
+     (Self : Constraint_Builder; Forbidden : Value_Vector)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_One_Of_Condition'(Option_Ref => Self.Option_Ref, Allowed => Forbidden, Negated => True);
+   end Not_One_Of;
+
+   function Length_Less_Than
+     (Self : Constraint_Builder; Max_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Length_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Lt, Threshold => Max_Length, Max_Threshold => Max_Length);
+   end Length_Less_Than;
+
+   function Length_Less_Or_Equal
+     (Self : Constraint_Builder; Max_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Length_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Le, Threshold => Max_Length, Max_Threshold => Max_Length);
+   end Length_Less_Or_Equal;
+
+   function Length_Greater_Than
+     (Self : Constraint_Builder; Min_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Length_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Gt, Threshold => Min_Length, Max_Threshold => Min_Length);
+   end Length_Greater_Than;
+
+   function Length_Greater_Or_Equal
+     (Self : Constraint_Builder; Min_Length : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Length_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Ge, Threshold => Min_Length, Max_Threshold => Min_Length);
+   end Length_Greater_Or_Equal;
+
+   function Length_In_Range
+     (Self : Constraint_Builder; Min_Len : Positive; Max_Len : Positive)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Length_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => In_Range_Kind, Threshold => Min_Len, Max_Threshold => Max_Len);
+   end Length_In_Range;
+
+   function Starts_With
+     (Self : Constraint_Builder; Prefix : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref, Kind => Starts_With_Kind, Pattern => Prefix);
+   end Starts_With;
+
+   function Ends_With
+     (Self : Constraint_Builder; Suffix : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref, Kind => Ends_With_Kind, Pattern => Suffix);
+   end Ends_With;
+
+   function Contains
+     (Self : Constraint_Builder; Substring : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return new String_Pattern_Condition'(Option_Ref => Self.Option_Ref, Kind => Contains_Kind, Pattern => Substring);
+   end Contains;
+
+   function Only_Characters
+     (Self : Constraint_Builder; Allowed_Characters : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Char_Set_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Only_Chars_Kind, Char_Set => Allowed_Characters);
+   end Only_Characters;
+
+   function Without_Characters
+     (Self : Constraint_Builder; Forbidden_Characters : String_Type)
+      return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref is
+   begin
+      return
+        new String_Char_Set_Condition'
+          (Option_Ref => Self.Option_Ref, Kind => Without_Chars_Kind, Char_Set => Forbidden_Characters);
+   end Without_Characters;
+
+   ---------------------------------------------------------------------------
+   --  Relationship Helpers Implementation                            @relation(FUNC-CS-009)
+   ---------------------------------------------------------------------------
+
+   function When_Value_Requires
+     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
+           Eff  => Must_Have (Required_Args));
+   end When_Value_Requires;
+
+   function When_Value_Forbids
+     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Value_Forbids;
+
+   function When_Not_Value_Requires
+     (Option_Instance : Argument_Access; Expected : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
+           Eff  => Must_Have (Required_Args));
+   end When_Not_Value_Requires;
+
+   function When_Not_Value_Forbids
+     (Option_Instance : Argument_Access; Expected : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Not_Value_Forbids;
+
+   function When_One_Of_Requires
+     (Option_Instance : Argument_Access; Candidates : Value_Vector; Required_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
+           Eff  => Must_Have (Required_Args));
+   end When_One_Of_Requires;
+
+   function When_One_Of_Forbids
+     (Option_Instance : Argument_Access; Candidates : Value_Vector; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_One_Of_Forbids;
+
+   function When_Length_Less_Than_Requires
+     (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
+           Eff  => Must_Have (Required_Args));
+   end When_Length_Less_Than_Requires;
+
+   function When_Length_Less_Than_Forbids
+     (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Length_Less_Than_Forbids;
+
+   function When_Length_Greater_Than_Requires
+     (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
+           Eff  => Must_Have (Required_Args));
+   end When_Length_Greater_Than_Requires;
+
+   function When_Length_Greater_Than_Forbids
+     (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Length_Greater_Than_Forbids;
+
+   function When_Length_In_Range_Requires
+     (Option_Instance : Argument_Access;
+      Min_Length      : Positive;
+      Max_Length      : Positive;
+      Required_Args   : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
+           Eff  => Must_Have (Required_Args));
+   end When_Length_In_Range_Requires;
+
+   function When_Length_In_Range_Forbids
+     (Option_Instance : Argument_Access;
+      Min_Length      : Positive;
+      Max_Length      : Positive;
+      Forbidden_Args  : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Length_In_Range_Forbids;
+
+   function When_Starts_With_Requires
+     (Option_Instance : Argument_Access; Prefix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
+           Eff  => Must_Have (Required_Args));
+   end When_Starts_With_Requires;
+
+   function When_Starts_With_Forbids
+     (Option_Instance : Argument_Access; Prefix : String_Type; Forbidden_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Starts_With_Forbids;
+
+   function When_Ends_With_Requires
+     (Option_Instance : Argument_Access; Suffix : String_Type; Required_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
+           Eff  => Must_Have (Required_Args));
+   end When_Ends_With_Requires;
+
+   function When_Ends_With_Forbids
+     (Option_Instance : Argument_Access; Suffix : String_Type; Forbidden_Args : Argument_Access_Array) return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Ends_With_Forbids;
+
+   function When_Contains_Requires
+     (Option_Instance : Argument_Access; Substring : String_Type; Required_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
+           Eff  => Must_Have (Required_Args));
+   end When_Contains_Requires;
+
+   function When_Contains_Forbids
+     (Option_Instance : Argument_Access; Substring : String_Type; Forbidden_Args : Argument_Access_Array)
+      return Typed_Rule
+   is
+      use Aclida.CLI.Validation.Typed_Rules;
+      use Aclida.CLI.Validation.Concrete_Conditions;
+      use Aclida.CLI.Validation.Concrete_Effects;
+   begin
+      return
+        Rule
+          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
+           Eff  => Must_Not_Have (Forbidden_Args));
+   end When_Contains_Forbids;
+
+end Aclida.CLI.Types.Constrained.Strings;
