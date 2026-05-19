@@ -207,12 +207,43 @@ package Aclida.CLI.Arguments is
    --  Returns the deprecation message (Empty_String if not deprecated)
    function Get_Deprecation_Message (Argument_Instance : access Abstract_Argument) return String_Type;
 
+   --  Marks this argument as deprecated.
+   --
+   --  When True, the help text and diagnostic output emit a deprecation notice.
+   --  Constrained-type package constructors use this setter to initialise the
+   --  Is_Deprecated field without requiring direct field access.
+   --
+   --  @param Argument_Instance The argument to mark as deprecated
+   --  @param Value             True to enable deprecation notice
+   procedure Set_Deprecated (Argument_Instance : in out Abstract_Argument'Class; Value : Boolean);
+
+   --  Sets the deprecation message displayed when this argument is used.
+   --
+   --  An empty string means no message; only the generic "deprecated" notice
+   --  is shown.  Set_Deprecated must also be called with True for the message
+   --  to appear.
+   --
+   --  @param Argument_Instance The argument to update
+   --  @param Message           Human-readable deprecation guidance
+   procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type);
+
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
    ---------------------------------------------------------------------------
 
    --  Returns True if this argument should be hidden from help text
    function Is_Hidden (Argument_Instance : access Abstract_Argument) return Boolean;
+
+   --  Sets whether this argument is suppressed from help text.
+   --
+   --  Hidden arguments are still accepted at the command line; only the help
+   --  output is suppressed.  Constrained-type package constructors use this
+   --  setter to initialise the Hidden field without requiring direct field
+   --  access on the private record.
+   --
+   --  @param Argument_Instance The argument to configure
+   --  @param Value             True to hide from help output
+   procedure Set_Hidden (Argument_Instance : in out Abstract_Argument'Class; Value : Boolean);
 
    ---------------------------------------------------------------------------
    --  Completion Support

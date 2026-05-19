@@ -113,6 +113,16 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Deprecation_Message;
    end Get_Deprecation_Message;
 
+   procedure Set_Deprecated (Argument_Instance : in out Abstract_Argument'Class; Value : Boolean) is
+   begin
+      Argument_Instance.Is_Deprecated := Value;
+   end Set_Deprecated;
+
+   procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type) is
+   begin
+      Argument_Instance.Deprecation_Message := Message;
+   end Set_Deprecation_Message;
+
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
    ---------------------------------------------------------------------------
@@ -121,6 +131,11 @@ package body Aclida.CLI.Arguments is
    begin
       return Argument_Instance.Hidden;
    end Is_Hidden;
+
+   procedure Set_Hidden (Argument_Instance : in out Abstract_Argument'Class; Value : Boolean) is
+   begin
+      Argument_Instance.Hidden := Value;
+   end Set_Hidden;
 
    function Is_Inheritable (Argument_Instance : Argument_Access) return Boolean is
    begin
