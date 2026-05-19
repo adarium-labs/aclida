@@ -1,0 +1,41 @@
+# Constrained Strings Demo - First-Class String Arguments and Options
+#
+# Demonstrates:
+#   - Package instantiation of Aclida.CLI.Types.Constrained.Strings
+#   - Create_Argument / Create_Option returning captured Argument_Access handles
+#   - Built-in mainstream string validations:
+#       length bounds (Length_At_Least, Length_At_Most, Length_In_Range)
+#       non-empty enforcement (Require_Non_Empty)
+#       allowed value set (Allow_Values)
+#       forbidden value set (Forbid_Values)
+#       required prefix (Require_Prefix)
+#       required suffix (Require_Suffix)
+#       required substring containment (Require_Substring)
+#       allowed character set (Allow_Only_Characters)
+#       forbidden character set (Forbid_Characters)
+#   - Custom validator attached via Add_Validator (regex-like email pattern check)
+#   - Type-level validator via Set_Type_Validator
+#   - Get_Value / Has_Value access through captured handles inside handler
+#   - Constraint_Builder for composing typed conditions
+#   - Relationship helpers (When_Value_Requires / When_Starts_With_Forbids)
+#   - No Execution_Context name/index lookup -- captured handles only
+#
+# Usage:
+#   alr build
+#   ./bin/constrained_strings_demo --help
+#   ./bin/constrained_strings_demo register --username=ada --email=ada@example.com --format=json
+#   ./bin/constrained_strings_demo register --username=x --email=invalid  # validation errors
+#   ./bin/constrained_strings_demo tag --name=svc-backend --output=/tmp/out.log
+#   ./bin/constrained_strings_demo tag --name=no_prefix   # fails prefix check
+
+name = "constrained_strings_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates Aclida.CLI.Types.Constrained.Strings API"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }
