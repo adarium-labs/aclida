@@ -1,0 +1,317 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Constrained Strings Generic Package
+
+[TEXT]
+STATEMENT: >>>
+This document specifies the ``Aclida.CLI.Types.Constrained.Strings`` generic
+package for first-class constrained string arguments and options.
+
+The package SHALL follow the same architecture as the existing constrained
+packages for integers, floats, fixed-point, modular, and enumerations: it owns
+derived ``String_Argument`` and ``String_Option`` types, stores typed values,
+supports defaults, provides type-level and instance-level custom validators,
+offers typed value accessors over captured handles, and exposes a string
+constraint builder for mainstream string predicates.
+
+Regular-expression matching is intentionally excluded from the built-in
+string-specific API.  Regex validation SHALL remain expressible through the
+framework's custom validator mechanism, so applications can choose their own
+regex engine and policy without adding a mandatory dependency to ``aclida_cli``.
+
+Source files:
+
+* ``libs/cli/src/aclida-cli-types-constrained-strings.ads``
+* ``libs/cli/src/aclida-cli-types-constrained-strings.adb``
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Full Constrained String Package Declaration
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-001
+STATEMENT: >>>
+The framework SHALL provide a generic package
+``Aclida.CLI.Types.Constrained.Strings`` in
+``aclida-cli-types-constrained-strings.ads`` that implements string arguments
+and options as a full constrained-type package, not as a thin accessor wrapper.
+<<<
+COMMENT: >>>
+The package is generic to match the constrained-type family.  The initial
+generic formal list MAY be empty because the stored value type is the project
+``String_Type``.  Future generic formals MAY be added for string policy knobs
+when they can be supplied with backward-compatible defaults.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Derived String Argument And Option Types
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-016
+STATEMENT: >>>
+The package SHALL define ``String_Argument`` derived from
+``Aclida.CLI.Arguments.Argument`` and ``String_Option`` derived from
+``Aclida.CLI.Arguments.Option``, together with corresponding class-wide access
+types for package-internal allocation and dispatch.
+<<<
+COMMENT: >>>
+This keeps strings aligned with the constrained numeric and enumeration
+packages and prepares the API for a future where callers use constrained
+packages rather than ``Aclida.CLI.Arguments.New_Argument`` and
+``New_Option`` directly.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Constructor Coverage For Argument Metadata
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-001
+STATEMENT: >>>
+The package SHALL provide ``Create_Argument`` and ``Create_Option`` overloads
+that return capturable ``Argument_Access`` handles and can initialize the same
+mainstream metadata currently available on ``Aclida.CLI.Arguments`` factories,
+including name, description, arity, deprecation state, deprecation message,
+group identifier, category, hidden flag, value hint, custom completion provider,
+environment variable name, environment explicitness, sensitivity,
+empty-environment allowance, and option inheritable state.
+<<<
+COMMENT: >>>
+Constructor coverage is required because ``New_Argument`` and ``New_Option``
+may be removed from the base arguments package in a future cleanup.  The string
+constrained package must therefore be viable as the default string
+argument/option construction surface.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Default Values And Multi-Value Storage
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-007
+STATEMENT: >>>
+The package SHALL support string default values and multi-value storage with a
+``Value_Vector`` equivalent to the constrained-family vector API.  It SHALL
+provide constructor overloads for no default, a single default value, and a
+default value collection when the selected arity permits multiple values.
+<<<
+COMMENT: >>>
+The public access API must include ``Has_Value``, ``Value_Count``,
+``Get_Value``, ``Get_Values``, and ``Get_Value_At`` over captured
+``Argument_Access`` handles, consistent with the existing constrained packages.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mainstream Built-In String Validation
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-006
+STATEMENT: >>>
+The package SHALL provide built-in string validation for mainstream predicates:
+minimum length, maximum length, inclusive length range, non-empty after exact
+storage semantics, membership in an allowed value set, exclusion from a
+forbidden value set, allowed character set, forbidden character set, required
+prefix, required suffix, and required substring containment.
+<<<
+COMMENT: >>>
+These predicates cover common CLI string needs without requiring application
+authors to write custom validators for ordinary length, choice, and character
+policy checks.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Regex Via Custom Validators Only
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-002
+STATEMENT: >>>
+The package SHALL NOT expose a regex-specific built-in validation function or
+builder operation.  Regex validation SHALL be supported through type-level or
+instance-level custom validators attached to the string argument or option.
+<<<
+COMMENT: >>>
+This avoids selecting or depending on a regex implementation in ``aclida_cli``.
+Applications that need regex semantics can provide a custom validator using
+their preferred regex engine, error text, and performance policy.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Type-Level And Instance-Level Validators
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-002
+STATEMENT: >>>
+The package SHALL define string validator access types and provide
+``Add_Validator`` and ``Set_Type_Validator`` operations equivalent to the
+existing constrained packages.  Validation SHALL execute built-in string
+constraints, the optional type-level validator, and instance-level validators
+in a deterministic order before command handlers are invoked.
+<<<
+COMMENT: >>>
+Validator functions SHALL receive ``String_Type`` values and return
+``Validation_Result`` so they integrate with the existing validation and error
+formatting pipeline.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: String Constraint Builder
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-010
+STATEMENT: >>>
+The package SHALL provide a ``Constraint_Builder`` for captured string
+arguments/options.  The builder SHALL create type-safe validation conditions
+for equality, inequality, allowed values, forbidden values, length comparisons,
+length ranges, prefix, suffix, substring containment, allowed character set,
+and forbidden character set.
+<<<
+COMMENT: >>>
+The builder gives string arguments parity with the constrained numeric and
+enumeration packages while keeping regex out of the built-in condition set.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-009
+STATUS: Approved
+PRIORITY: Should
+TITLE: String Relationship Helpers
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-011
+STATEMENT: >>>
+The package SHOULD provide strongly typed relationship helpers for common
+string conditions, including value equality, value inequality, allowed-value
+membership, length comparisons, prefix, suffix, and substring containment, each
+with ``Requires`` and ``Forbids`` variants over captured argument handles.
+<<<
+COMMENT: >>>
+These helpers mirror the constrained-family convenience APIs used to construct
+typed validation rules without string-name lookup.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-010
+STATUS: Approved
+PRIORITY: Must
+TITLE: Captured-Handle API Only
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HCAA-005
+STATEMENT: >>>
+The package SHALL NOT accept ``Execution_Context`` or string name/index
+parameters for public value access, validation builder, or relationship helper
+operations.  Public runtime operations SHALL identify arguments and options
+through captured ``Argument_Access`` handles.
+<<<
+COMMENT: >>>
+This enforces ADR-0015 and keeps the package compatible with the post
+``EXECUTION-CONTEXT-NARROW`` API direction.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: Help Text Descriptions For String Constraints
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-001
+STATEMENT: >>>
+The package SHALL override help-description primitives so that built-in string
+constraints and defaults can be rendered in generated help text, including
+length bounds, allowed values, forbidden values when appropriate, character
+policy summaries, and default values.
+<<<
+COMMENT: >>>
+The exact wording may be implementation-defined, but it must be deterministic
+and suitable for CLI help output.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-012
+STATUS: Approved
+PRIORITY: Should
+TITLE: SPARK Candidate Annotations
+STATEMENT: >>>
+The package specification SHALL include ``pragma SPARK_Mode (On)`` or an
+equivalent aspect and initial contracts for public accessors and builders
+sufficient to mark the spec as a SPARK candidate, consistent with the roadmap
+classification for ``CONSTRAINED-STRINGS``.
+<<<
+COMMENT: >>>
+The body MAY selectively opt out of SPARK where current container, dispatching,
+or string operations prevent proof.  The public spec should still expose clear
+contracts and avoid exception-based validation semantics.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CS-013
+STATUS: Approved
+PRIORITY: Should
+TITLE: Package Header Documentation
+STATEMENT: >>>
+The package specification SHALL include package-level documentation following
+the project coding-style mandate, describing purpose, responsibilities, SPARK
+status, constructors, built-in string constraints, custom-validator regex
+extension, captured-handle usage, and the relationship to the constrained type
+family.
+<<<
+COMMENT: >>>
+The header must make explicit that regex belongs in custom validators and that
+the package is intended as the mainstream string construction surface.
+<<<
+
+[[/SECTION]]

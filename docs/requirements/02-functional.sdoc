@@ -76,6 +76,7 @@ following documents:
 * ``02-functional/cli/parse.sdoc``
 * ``02-functional/cli/shell.sdoc``
 * ``02-functional/cli/val.sdoc``
+* ``02-functional/cli/constrained-strings.sdoc`` — Constrained Strings generic package: typed string access via captured Argument_Access handles
 
 The ``aclida_style`` functional requirements are split into the following
 documents:
