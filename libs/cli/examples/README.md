@@ -54,6 +54,34 @@ cd subcommands_app && alr build && ./bin/subcommands_app get database.host
 cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080
 ```
 
+### 15. constrained_strings_demo
+**First-class constrained string arguments and options**
+
+- Demonstrates: `Aclida.CLI.Types.Constrained.Strings` full API
+- Requirements covered: FUNC-CS-001 through FUNC-CS-010
+- Features:
+  - Package instantiation (empty generic, matching the constrained family)
+  - `Create_Argument` / `Create_Option` with captured `Argument_Access` handles
+  - Built-in string constraints: `Length_In_Range`, `Allow_Only_Characters`,
+    `Require_Non_Empty`, `Allow_Values`, `Require_Prefix`, `Require_Suffix`,
+    `Require_Substring`
+  - Custom instance-level validator via `Add_Validator` (simulated email check)
+  - Type-level validator via `Set_Type_Validator` (no leading/trailing spaces)
+  - `Has_Value` / `Get_Value` / `Get_Values` / `Get_Value_At` in handlers —
+    no `Execution_Context` name/index lookup
+  - `Constraint_Builder` API: `Equals`, `Starts_With`, `Length_In_Range`
+  - Relationship helpers: `When_Value_Requires`, `When_Starts_With_Forbids`,
+    `When_Length_In_Range_Requires`
+
+```bash
+cd constrained_strings_demo && alr build
+./bin/constrained_strings_demo --help
+./bin/constrained_strings_demo register ada --email=ada@example.com --format=json
+./bin/constrained_strings_demo register x --email=ada@example.com   # length error
+./bin/constrained_strings_demo tag svc-backend --output=/tmp/run.log
+./bin/constrained_strings_demo tag no_prefix                        # prefix error
+```
+
 ### 6. help_demo
 **Help pipeline customization API (HELP-PIPELINE-REDESIGN)**
 
