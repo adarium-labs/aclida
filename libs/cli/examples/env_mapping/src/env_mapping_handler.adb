@@ -24,12 +24,16 @@ package body Env_Mapping_Handler is
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
-      Token_Value : constant String :=
+      Token_Value      : constant String :=
         (if Strings.Has_Value (Token_Option) then To_Latin_1 (Strings.Get_Value (Token_Option)) else "<not set>");
       Output_Dir_Value : constant String :=
-        (if Strings.Has_Value (Output_Dir_Option) then To_Latin_1 (Strings.Get_Value (Output_Dir_Option)) else "<not set>");
-      Log_Level_Value : constant String :=
-        (if Strings.Has_Value (Log_Level_Option) then To_Latin_1 (Strings.Get_Value (Log_Level_Option)) else "<not set>");
+        (if Strings.Has_Value (Output_Dir_Option)
+         then To_Latin_1 (Strings.Get_Value (Output_Dir_Option))
+         else "<not set>");
+      Log_Level_Value  : constant String :=
+        (if Strings.Has_Value (Log_Level_Option)
+         then To_Latin_1 (Strings.Get_Value (Log_Level_Option))
+         else "<not set>");
 
       package STV renames Strings.Value_Vectors;
       Search_Path_Values : constant Strings.Value_Vector := Strings.Get_Values (Search_Path_Option);

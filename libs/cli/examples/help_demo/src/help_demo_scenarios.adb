@@ -196,7 +196,8 @@ package body Help_Demo_Scenarios is
               To_String_Type (Top_Line & ASCII.LF & "| ")
               & Section.Content.Text
               & To_String_Type (" |" & ASCII.LF & Bot_Line & ASCII.LF);
-         when others =>
+
+         when others                =>
             return Section.Title & To_String_Type ("" & ASCII.LF);
       end case;
    end Ascii_Box_Description_Renderer;

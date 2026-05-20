@@ -60,9 +60,7 @@ package Constrained_Strings_Demo_Types is
    --    • only alphanumeric chars + '-' (FUNC-CS-005: allowed character set)
    --  Note: Built-in constraints are registered in Register_All below.
    Username_Arg : Argument_Access :=
-     Strings.Create_Argument
-       (Name        => To_String_Type ("username"),
-        Description => To_String_Type ("Account username"));
+     Strings.Create_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
 
    --  Option --email / -e: email address
    --    • custom validator attached via Add_Validator (regex-like check)

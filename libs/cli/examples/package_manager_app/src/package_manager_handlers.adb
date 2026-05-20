@@ -105,7 +105,9 @@ package body Package_Manager_Handlers is
       declare
          Query : constant String := To_Latin_1 (Strings.Get_Value (Search_Query_Arg));
          Limit : constant Result_Limit :=
-           (if Limit_Options.Has_Value (Search_Limit_Option) then Limit_Options.Get_Value (Search_Limit_Option) else 10);
+           (if Limit_Options.Has_Value (Search_Limit_Option)
+            then Limit_Options.Get_Value (Search_Limit_Option)
+            else 10);
          Count : Natural := 0;
       begin
          if not Quiet then

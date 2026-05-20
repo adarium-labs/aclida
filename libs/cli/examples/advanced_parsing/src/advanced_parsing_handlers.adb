@@ -64,9 +64,11 @@ package body Advanced_Parsing_Handlers is
       case Target is
          when Advanced_Parsing_Types.Application =>
             IO.Put_Line ("Building application binary... done.");
-         when Advanced_Parsing_Types.Docker =>
+
+         when Advanced_Parsing_Types.Docker      =>
             IO.Put_Line ("Building Docker image... done.");
-         when Advanced_Parsing_Types.Archive =>
+
+         when Advanced_Parsing_Types.Archive     =>
             IO.Put_Line ("Building release archive... done.");
       end case;
    end Handle_Build;
@@ -93,7 +95,8 @@ package body Advanced_Parsing_Handlers is
             declare
                Param : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, I);
             begin
-               IO.Put ("  [" & Natural'Image (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
+               IO.Put
+                 ("  [" & Natural'Image (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
                if Length (Param.Value) > 0 then
                   IO.Put ("=" & To_Latin_1 (Param.Value));
                end if;

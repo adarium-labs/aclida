@@ -792,7 +792,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
       Allowed : constant String :=
         To_Latin_1 (String_Args.Alphanumeric_Characters (Case_Sensitive => String_Args.Lowercase));
@@ -845,7 +846,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg     : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
+      Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => To_String_Type ("abc-"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("d"));
@@ -882,13 +883,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("identifier"));
    begin
       String_Args.Allow_Only_Characters
-        (Arg,
-         Allowed_Characters => String_Args.Alphanumeric_Characters & To_String_Type ("-_"));
+        (Arg, Allowed_Characters => String_Args.Alphanumeric_Characters & To_String_Type ("-_"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("bad!"));
 
       declare
@@ -903,7 +904,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Characters_Error_Displays_Forbidden_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg     : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
+      Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => To_String_Type (" "));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("has space"));
@@ -1735,7 +1736,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras
-     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("identifier"));
    begin

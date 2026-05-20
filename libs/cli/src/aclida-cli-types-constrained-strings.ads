@@ -429,14 +429,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  When Case_Sensitive is False, both lowercase and uppercase ASCII letters
    --  are included. When True, the helper returns the lowercase alphabetic set.
-   function Numeric_Characters return String_Type is (To_String_Type ("0123456789"));
+   function Numeric_Characters return String_Type
+   is (To_String_Type ("0123456789"));
 
    --  Returns a reusable alphanumeric character set for Allow_Only_Characters.
    --
    --  When Case_Sensitive is False, both lowercase and uppercase ASCII letters
    --  plus digits are included.
-   function Alphanumeric_Characters (Case_Sensitive : Case_Sensitivity := False) return String_Type is 
-   (Alphabetic_Characters (Case_Sensitive) & Numeric_Characters);
+   function Alphanumeric_Characters (Case_Sensitive : Case_Sensitivity := False) return String_Type
+   is (Alphabetic_Characters (Case_Sensitive) & Numeric_Characters);
 
    --  Requires every character in the value to be in the given set.
    --  Replaces any previously configured allowed-character set.

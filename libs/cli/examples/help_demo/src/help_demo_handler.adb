@@ -16,11 +16,14 @@ package body Help_Demo_Handler is
       case Value is
          when Terminal =>
             return Hlp.Format_Terminal;
+
          when Markdown =>
             return Hlp.Format_Markdown;
-         when Man =>
+
+         when Man      =>
             return Hlp.Format_Man_Page;
-         when Color =>
+
+         when Color    =>
             return Hlp.Format_Terminal_Color;
       end case;
    end Get_Help_Format;
@@ -55,13 +58,13 @@ package body Help_Demo_Handler is
       pragma Unreferenced (Context);
       Format_Value : constant Help_Output_Format :=
         (if Format_Options.Has_Value (Format_Option) then Format_Options.Get_Value (Format_Option) else Terminal);
-      Input_Str  : constant String :=
+      Input_Str    : constant String :=
         (if Strings.Has_Value (Input_Option) then To_Latin_1 (Strings.Get_Value (Input_Option)) else "");
-      Output_Str : constant String :=
+      Output_Str   : constant String :=
         (if Strings.Has_Value (Output_Option) then To_Latin_1 (Strings.Get_Value (Output_Option)) else "");
-      Verbose    : constant Boolean := Verbose_Flag.Is_Set;
-      Format_Str : constant String := Help_Output_Format'Image (Format_Value);
-      Help_Format : constant Hlp.Help_Format := Get_Help_Format (Format_Value);
+      Verbose      : constant Boolean := Verbose_Flag.Is_Set;
+      Format_Str   : constant String := Help_Output_Format'Image (Format_Value);
+      Help_Format  : constant Hlp.Help_Format := Get_Help_Format (Format_Value);
       pragma Unreferenced (Help_Format);
    begin
       if Format_Value /= Terminal and then Input_Str = "" then
