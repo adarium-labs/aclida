@@ -19,6 +19,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Handler_Captured_Arg_Access_Tests is
 
@@ -26,6 +27,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package Exe renames Aclida.CLI.Execution;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Args.Argument_Access;
    use type Args.Flag_Access;
@@ -47,9 +49,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    ---------------------------------------------------------------------------
    ---------------------------------------------------------------------------
 
-   --  FUNC-HCAA-001: factory functions return a non-null capturable handle
-   procedure Test_New_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_New_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-HCAA-001: registration constructors return a non-null capturable handle
+   procedure Test_Create_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_New_Flag_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  FUNC-HCAA-002: captured handles reflect values after population
@@ -105,13 +107,13 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       if Shared_Name_Arg /= null then
          Handler_Arg_Is_Set := Shared_Name_Arg.Is_Set;
          if Shared_Name_Arg.Is_Set then
-            Handler_Arg_Value_Seen := Args.Get_Value (Shared_Name_Arg);
+            Handler_Arg_Value_Seen := String_Args.Get_Value (Shared_Name_Arg);
          end if;
       end if;
       if Shared_Port_Option /= null then
          Handler_Opt_Is_Set := Shared_Port_Option.Is_Set;
          if Shared_Port_Option.Is_Set then
-            Handler_Opt_Value_Seen := Args.Get_Value (Shared_Port_Option);
+            Handler_Opt_Value_Seen := String_Args.Get_Value (Shared_Port_Option);
          end if;
       end if;
       if Shared_Verbose_Flag /= null then
@@ -136,23 +138,23 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HCAA-001)
-   procedure Test_New_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Create_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Args.New_Argument (To_String_Type ("filename"), To_String_Type ("Input file name"));
+         String_Args.Create_Argument (To_String_Type ("filename"), To_String_Type ("Input file name"));
    begin
-      Assert (Handle /= null, "New_Argument SHALL return a non-null capturable Argument_Access");
-   end Test_New_Argument_Returns_Capturable_Handle;
+      Assert (Handle /= null, "Create_Argument SHALL return a non-null capturable Argument_Access");
+   end Test_Create_Argument_Returns_Capturable_Handle;
 
    --  @relation(FUNC-HCAA-001)
-   procedure Test_New_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Create_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Args.New_Option
+         String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
    begin
-      Assert (Handle /= null, "New_Option SHALL return a non-null capturable Argument_Access");
-   end Test_New_Option_Returns_Capturable_Handle;
+      Assert (Handle /= null, "Create_Option SHALL return a non-null capturable Argument_Access");
+   end Test_Create_Option_Returns_Capturable_Handle;
 
    --  @relation(FUNC-HCAA-001)
    procedure Test_New_Flag_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -170,7 +172,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Captured_Argument_Value_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Args.New_Argument (To_String_Type ("src"), To_String_Type ("Source path"));
+        String_Args.Create_Argument (To_String_Type ("src"), To_String_Type ("Source path"));
    begin
       --  Pre-condition: not yet populated
       Assert (not Handle.Is_Set, "Captured argument handle SHALL report Is_Set = False before population");
@@ -181,7 +183,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --  Assert
       Assert (Handle.Is_Set, "Captured argument handle SHALL report Is_Set = True after value population");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = "main.adb",
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = "main.adb",
          "Get_Value on captured handle SHALL return the populated string value");
    end Test_Captured_Argument_Value_Access;
 
@@ -189,7 +191,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Captured_Option_Value_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
    begin
       Assert (not Handle.Is_Set, "Captured option handle SHALL report Is_Set = False before population");
@@ -198,7 +200,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
       Assert (Handle.Is_Set, "Captured option handle SHALL report Is_Set = True after value population");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = "result.txt",
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = "result.txt",
          "Get_Value on captured option handle SHALL return the populated value");
    end Test_Captured_Option_Value_Access;
 
@@ -224,7 +226,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       pragma Unreferenced (T);
       --  Capture the handle at "registration time"
       Handle : constant Args.Argument_Access :=
-        Args.New_Argument (To_String_Type ("target"), To_String_Type ("Build target"));
+        String_Args.Create_Argument (To_String_Type ("target"), To_String_Type ("Build target"));
    begin
       --  Populate at "execution time" — same object, same reference
       Args.Add_Value_From_String (Handle.all, To_String_Type ("release"));
@@ -234,7 +236,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
          "The captured handle SHALL refer to the same object whose runtime state "
          & "reflects the value set during execution");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = "release",
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = "release",
          "Registration-to-execution handle identity: value written to the object "
          & "SHALL be visible through the captured handle");
    end Test_Handle_Identity_Registration_To_Execution;
@@ -248,9 +250,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Reset_Shared_State;
 
       --  Register fresh handles (as application code would at startup)
-      Shared_Name_Arg := Args.New_Argument (To_String_Type ("name"), To_String_Type ("Entity name"));
+      Shared_Name_Arg := String_Args.Create_Argument (To_String_Type ("name"), To_String_Type ("Entity name"));
       Shared_Port_Option :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Port number"));
       Shared_Verbose_Flag :=
         Args.New_Flag
@@ -301,12 +303,12 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       --  @relation(FUNC-HCAA-001)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_New_Argument_Returns_Capturable_Handle'Access,
-          AUnit.Format ("New_Argument returns non-null capturable handle")));
+         (Test_Create_Argument_Returns_Capturable_Handle'Access,
+          AUnit.Format ("Create_Argument returns non-null capturable handle")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_New_Option_Returns_Capturable_Handle'Access,
-          AUnit.Format ("New_Option returns non-null capturable handle")));
+         (Test_Create_Option_Returns_Capturable_Handle'Access,
+          AUnit.Format ("Create_Option returns non-null capturable handle")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_New_Flag_Returns_Capturable_Handle'Access,

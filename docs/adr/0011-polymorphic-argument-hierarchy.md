@@ -91,11 +91,11 @@ type Argument_Access is access all Abstract_Argument'Class;
 
 --  Store mixed parameters uniformly
 Args : array (1 .. 10) of Argument_Access;
-Args (1) := New_Argument ("file", "Input file");
-Args (2) := New_Option ("output", 'o', "Output file");       --  Both short and long
+Args (1) := String_Args.Create_Argument ("file", "Input file");
+Args (2) := String_Args.Create_Option ("output", 'o', "Output file");       --  Both short and long
 Args (3) := New_Flag ("verbose", 'v', "Enable verbose output"); --  Both short and long
 Args (4) := New_Flag (Short_Name => 'S', Description => "Special mode"); --  Short-only
-Args (5) := New_Option ("config-file", Description => "Config path");    --  Long-only
+Args (5) := String_Args.Create_Option ("config-file", Description => "Config path");    --  Long-only
 
 --  Generate help polymorphically
 for Arg of Args loop

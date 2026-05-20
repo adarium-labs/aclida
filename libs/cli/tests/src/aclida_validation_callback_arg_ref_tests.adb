@@ -32,6 +32,7 @@ with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Types.Constrained.Strings;
 with String_Types;     use String_Types;
 
 package body Aclida_Validation_Callback_Arg_Ref_Tests is
@@ -43,6 +44,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
    package Eff renames Aclida.CLI.Validation.Concrete_Effects;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Cond_If.Argument_Present_Function;
    use type Cond_If.Argument_Value_Function;
@@ -80,7 +82,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
 
    --  Argument with a known value — used for value-retrieval callback tests
    Value_Arg : constant Args.Argument_Access :=
-     Args.New_Option
+     String_Args.Create_Option
        (Long_Name => To_String_Type ("value-arg"), Description => To_String_Type ("Mock option with a value"));
 
    ---------------------------------------------------------------------------

@@ -7,6 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
@@ -30,6 +31,24 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    package Currency_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Currency);
    package Duration_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Duration_Seconds);
 
+   use type Completion_Provider_Access;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return Single_Result (To_String_Type ("10.00"), To_String_Type ("Example amount"));
+   end Static_Completion_Provider;
+
+   function Make_Currency_Vector (A, B : Currency) return Currency_Args.Value_Vector is
+      Result : Currency_Args.Value_Vector;
+   begin
+      Currency_Args.Value_Vectors.Append (Result, A);
+      Currency_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Currency_Vector;
+
    ---------------------------------------------------------------------------
    --  Test Case: Currency Operations
    ---------------------------------------------------------------------------
@@ -47,6 +66,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Parse_Invalid_Currency_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Currency_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Currency_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -66,7 +88,13 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Currency_Not_Number'Access, AUnit.Format ("Parse non-numeric currency")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -165,9 +193,83 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
          "First value should be approximately 10.50");
       Assert (Currency_Args.Get_Value_At (Amount_Opt, 2) = 25.00, "Second value should be 25.00");
       Assert
-        (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 3)) - 99.99) < 0.02,
-         "Third value should be approximately 99.99");
+         (abs (Long_Float (Currency_Args.Get_Value_At (Amount_Opt, 3)) - 99.99) < 0.02,
+          "Third value should be approximately 99.99");
    end Test_Multiple_Values;
+
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option
+          (Long_Name           => To_String_Type ("amount"),
+           Short_Name          => 'a',
+           Description         => To_String_Type ("Transaction amount"),
+           Is_Deprecated       => True,
+           Deprecation_Message => To_String_Type ("Use --value instead"),
+           Group_ID            => To_String_Type ("payments"),
+           Category            => To_String_Type ("Payment Options"),
+           Hidden              => True,
+           Inheritable         => False,
+           Value_Hint          => File_Path,
+           Completion_Provider => Static_Completion_Provider'Access,
+           Env_Name            => To_String_Type ("APP_AMOUNT"),
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Allow_Empty_Env     => True,
+           Default             => 100.00);
+   begin
+      Assert
+        (Aclida.CLI.Arguments.Get_Description (Amount_Opt) = To_String_Type ("Transaction amount"),
+         "Description should match");
+      Assert (Aclida.CLI.Arguments.Is_Deprecated (Amount_Opt), "Option should be deprecated");
+      Assert
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Amount_Opt) = To_String_Type ("Use --value instead"),
+         "Deprecation message should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Group_ID (Amount_Opt) = To_String_Type ("payments"),
+         "Group ID should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Category (Amount_Opt) = To_String_Type ("Payment Options"),
+         "Category should match");
+      Assert (Aclida.CLI.Arguments.Is_Hidden (Amount_Opt), "Option should be hidden");
+      Assert
+        (Aclida.CLI.Arguments.Is_Inheritable (Amount_Opt) = False,
+         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Get_Value_Hint (Amount_Opt) = File_Path, "Value hint should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Completion_Provider (Amount_Opt) = Static_Completion_Provider'Access,
+         "Completion provider should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Env_Name (Amount_Opt) = To_String_Type ("APP_AMOUNT"),
+         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Amount_Opt), "Env should be explicit");
+      Assert (Aclida.CLI.Arguments.Is_Sensitive (Amount_Opt), "Sensitive flag should match");
+      Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Amount_Opt), "Allow_Empty_Env should match");
+   end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Currency_Args.Value_Vector := Make_Currency_Vector (10.00, 25.00);
+      Amount_Arg : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Argument (Name => To_String_Type ("amounts"), Defaults => Defaults);
+   begin
+      Assert (Currency_Args.Has_Value (Amount_Arg), "Argument with defaults should have value");
+      Assert (Currency_Args.Value_Count (Amount_Arg) = 2, "Argument should expose both default values");
+      Assert (Currency_Args.Get_Value_At (Amount_Arg, 1) = 10.00, "First default should match");
+      Assert (Currency_Args.Get_Value_At (Amount_Arg, 2) = 25.00, "Second default should match");
+   end Test_Create_Argument_Default_Collection;
+
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Currency_Args.Value_Vector := Make_Currency_Vector (10.00, 25.00);
+      Amount_Opt : Currency_Args.Argument_Access :=
+        Currency_Args.Create_Option (Long_Name => To_String_Type ("amounts"), Defaults => Defaults);
+   begin
+      Assert (Currency_Args.Has_Value (Amount_Opt), "Option with defaults should have value");
+      Assert (Currency_Args.Value_Count (Amount_Opt) = 2, "Option should expose both default values");
+      Assert (Currency_Args.Get_Value_At (Amount_Opt, 1) = 10.00, "First default should match");
+      Assert (Currency_Args.Get_Value_At (Amount_Opt, 2) = 25.00, "Second default should match");
+   end Test_Create_Option_Default_Collection;
 
    ---------------------------------------------------------------------------
    --  Test Case: Custom Validators

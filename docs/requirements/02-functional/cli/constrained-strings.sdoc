@@ -93,9 +93,8 @@ types for package-internal allocation and dispatch.
 <<<
 COMMENT: >>>
 This keeps strings aligned with the constrained numeric and enumeration
-packages and prepares the API for a future where callers use constrained
-packages rather than ``Aclida.CLI.Arguments.New_Argument`` and
-``New_Option`` directly.
+packages and makes the constrained package the standard construction
+surface for string arguments and options.
 <<<
 
 [REQUIREMENT]
@@ -116,10 +115,9 @@ environment variable name, environment explicitness, sensitivity,
 empty-environment allowance, and option inheritable state.
 <<<
 COMMENT: >>>
-Constructor coverage is required because ``New_Argument`` and ``New_Option``
-may be removed from the base arguments package in a future cleanup.  The string
-constrained package must therefore be viable as the default string
-argument/option construction surface.
+Constructor coverage is required because the constrained package is the default
+construction surface for string arguments and options. It must therefore cover
+the same mainstream metadata as the legacy base-package constructors covered.
 <<<
 
 [REQUIREMENT]

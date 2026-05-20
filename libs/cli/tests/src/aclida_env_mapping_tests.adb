@@ -23,10 +23,12 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Errors;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Env_Mapping_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package VS renames Aclida.CLI.Value_Source;
    package Errs renames Aclida.CLI.Errors;
    package RC renames Aclida.CLI.Commands.Root_Command;
@@ -118,7 +120,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"token", Description => +"API token");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
       Assert
@@ -130,7 +133,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"token", Description => +"API token");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
    begin
       Args.Set_Env_Name (Opt.all, +"APP_TOKEN");
       Assert (Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must be True after calling Set_Env_Name");
@@ -140,7 +144,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Default_Env_Is_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port number");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"port", Description => +"Port number");
    begin
       Assert (not Args.Is_Env_Explicit (Opt), "Is_Env_Explicit must default to False for newly created options");
    end Test_Default_Env_Is_Not_Explicit;
@@ -149,7 +154,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"password", Description => +"Password");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
    begin
       Assert (not Args.Is_Sensitive (Opt), "Is_Sensitive must default to False for newly created options");
    end Test_Default_Sensitive_Is_False;
@@ -158,7 +164,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Sensitive_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"password", Description => +"Password");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -168,7 +175,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
       Assert (not Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must default to False");
    end Test_Default_Allow_Empty_Env_Is_False;
@@ -177,7 +184,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
       Args.Set_Allow_Empty_Env (Opt.all, True);
       Assert (Args.Has_Allow_Empty_Env (Opt), "Has_Allow_Empty_Env must be True after Set_Allow_Empty_Env (True)");
@@ -246,7 +253,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Default_Value_Source_Is_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
       Assert (Args.Get_Value_Source (Opt) = VS.Unset, "Freshly created option must have Value_Source = Unset");
    end Test_Default_Value_Source_Is_Unset;
@@ -255,7 +262,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.CLI);
       Assert (Args.Get_Value_Source (Opt) = VS.CLI, "Value_Source must be CLI after Set_Value_Source (CLI)");
@@ -265,7 +272,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Environment);
       Assert
@@ -277,7 +284,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"port", Description => +"Port");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
       Args.Set_Value_Source (Opt.all, VS.Default);
       Assert
@@ -594,7 +601,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"api-key", Description => +"API key");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Assert (Args.Is_Sensitive (Opt), "Is_Sensitive must be True after Set_Sensitive (True)");
@@ -604,7 +612,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"name", Description => +"Name");
+      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
       Args.Set_Sensitive (Opt.all, True);
       Args.Set_Sensitive (Opt.all, False);
@@ -615,7 +623,8 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"api-key", Description => +"API key");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");
    begin
       Args.Set_Env_Name (Opt.all, +"MYAPP_API_KEY");
       Args.Set_Sensitive (Opt.all, True);

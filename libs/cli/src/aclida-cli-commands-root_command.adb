@@ -38,6 +38,7 @@ with Aclida.CLI.Suggestions;
 
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -53,6 +54,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
    package Ari renames Aclida.CLI.Arity;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
@@ -1142,7 +1144,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Register captured variadic command-path argument for the built-in handler.
       Help_Command_Path_Arg :=
-        Args.New_Argument
+         String_Args.Create_Argument
           (Name        => To_String_Type ("command"),
            Description => To_String_Type ("Command path to show help for"),
            Arity_In    => Ari.Any_Count);
@@ -2241,7 +2243,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Completion_Subcommand_Id := Child_Id;
 
       Completion_Shell_Arg :=
-        Args.New_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("shell"),
            Description => To_String_Type ("Shell to generate completions for"),
            Arity_In    => Ari.Optional);
@@ -2260,7 +2262,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Complete_Subcommand_Id := Child_Id;
 
       Complete_Words_Arg :=
-        Args.New_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("words"),
            Description => To_String_Type ("Command-line words to complete"),
            Arity_In    => Ari.Any_Count,

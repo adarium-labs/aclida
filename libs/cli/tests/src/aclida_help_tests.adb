@@ -45,6 +45,7 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Strings;
 with String_Types;               use String_Types;
 
 package body Aclida_Help_Tests is
@@ -53,6 +54,7 @@ package body Aclida_Help_Tests is
    package Arg renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
    package Root renames Aclida.CLI.Commands.Root_Command;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -587,7 +589,7 @@ package body Aclida_Help_Tests is
    procedure Test_Format_Positional_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Test_Arg  : constant Arg.Argument_Access :=
-        Arg.New_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("source"),
            Description => To_String_Type ("Source file to process"),
            Arity_In    => Ari.Exactly (1));
@@ -616,7 +618,7 @@ package body Aclida_Help_Tests is
    procedure Test_Format_Deprecated_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Deprecated_Arg : constant Arg.Argument_Access :=
-        Arg.New_Argument
+        String_Args.Create_Argument
           (Name                => To_String_Type ("old-option"),
            Description         => To_String_Type ("Legacy option"),
            Arity_In            => Ari.Exactly (1),
@@ -722,7 +724,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       --  Test deprecated argument formatting
       Deprecated_Arg : constant Arg.Argument_Access :=
-        Arg.New_Argument
+        String_Args.Create_Argument
           (Name                => To_String_Type ("old-opt"),
            Description         => To_String_Type ("Old option"),
            Arity_In            => Ari.Exactly (1),
@@ -821,13 +823,13 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       --  Create options and assign categories via Set_Category
       Conn_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
       Port_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
       Out_Opt  : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("format"), Short_Name => 'f', Description => To_String_Type ("Output format"));
    begin
       --  Assign categories via Set_Category
@@ -862,10 +864,10 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       --  Create a mix of categorized and uncategorized options
       Categorized_Opt   : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
       Uncategorized_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name   => To_String_Type ("verbose"),
            Short_Name  => 'v',
            Description => To_String_Type ("Enable verbose output"));
@@ -902,7 +904,7 @@ package body Aclida_Help_Tests is
    procedure Test_Help_Category_Reassignment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Opt_1 : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server host"));
    begin
       --  Initially no category
@@ -1076,7 +1078,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Arg.Set_Sensitive (Token_Opt.all, True);
@@ -1099,7 +1101,7 @@ package body Aclida_Help_Tests is
       App        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Output_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option (Long_Name => To_String_Type ("output-dir"), Description => To_String_Type ("Output directory"));
+        String_Args.Create_Option (Long_Name => To_String_Type ("output-dir"), Description => To_String_Type ("Output directory"));
    begin
       Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
       Root.Add_Option (App, Output_Opt);
@@ -1123,7 +1125,7 @@ package body Aclida_Help_Tests is
       App           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Secret_Opt    : constant Arg.Argument_Access :=
-        Arg.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("secret-token"), Description => To_String_Type ("Secret authentication token"));
    begin
       Arg.Set_Env_Name (Secret_Opt.all, To_String_Type (Env_Var_Name));
@@ -1154,7 +1156,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
@@ -1174,7 +1176,7 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        Arg.New_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);

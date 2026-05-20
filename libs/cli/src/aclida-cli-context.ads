@@ -26,8 +26,9 @@
 --    runtime state directly through the captured handle:
 --
 --       --  Registration site
+--       package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 --       Name_Arg     : constant Arguments.Argument_Access :=
---         Arguments.New_Argument (To_String_Type ("name"), ...);
+--         String_Args.Create_Argument (To_String_Type ("name"), ...);
 --       Verbose_Flag : constant Arguments.Flag_Access :=
 --         Arguments.New_Flag (Long_Name => To_String_Type ("verbose"), ...);
 --

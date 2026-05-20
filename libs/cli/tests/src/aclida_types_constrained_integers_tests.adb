@@ -7,6 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
@@ -34,6 +35,24 @@ package body Aclida_Types_Constrained_Integers_Tests is
    package Percent_Args is new Aclida.CLI.Types.Constrained.Integers (T => Percentage);
    package Temp_Args is new Aclida.CLI.Types.Constrained.Integers (T => Temperature);
 
+   use type Completion_Provider_Access;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return Single_Result (To_String_Type ("8080"), To_String_Type ("Development port"));
+   end Static_Completion_Provider;
+
+   function Make_Port_Vector (A, B : Port_Number) return Port_Args.Value_Vector is
+      Result : Port_Args.Value_Vector;
+   begin
+      Port_Args.Value_Vectors.Append (Result, A);
+      Port_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Port_Vector;
+
    ---------------------------------------------------------------------------
    --  Test Case: Port Number Operations
    ---------------------------------------------------------------------------
@@ -52,6 +71,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Port_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -71,8 +93,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Port_Not_Number'Access, AUnit.Format ("Parse non-numeric port value")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Reset_Values'Access, AUnit.Format ("Reset stored values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -164,6 +192,80 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --  After reset, typed values are cleared but defaults remain accessible
       Assert (Port_Args.Has_Value (Port_Opt), "Should still have default value after reset");
    end Test_Reset_Values;
+
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Port_Opt : Port_Args.Argument_Access :=
+        Port_Args.Create_Option
+          (Long_Name           => To_String_Type ("port"),
+           Short_Name          => 'p',
+           Description         => To_String_Type ("Server port number"),
+           Is_Deprecated       => True,
+           Deprecation_Message => To_String_Type ("Use --listen-port instead"),
+           Group_ID            => To_String_Type ("network"),
+           Category            => To_String_Type ("Network Options"),
+           Hidden              => True,
+           Inheritable         => False,
+           Value_Hint          => File_Path,
+           Completion_Provider => Static_Completion_Provider'Access,
+           Env_Name            => To_String_Type ("APP_PORT"),
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Allow_Empty_Env     => True,
+           Default             => 8080);
+   begin
+      Assert
+        (Aclida.CLI.Arguments.Get_Description (Port_Opt) = To_String_Type ("Server port number"),
+         "Description should match");
+      Assert (Aclida.CLI.Arguments.Is_Deprecated (Port_Opt), "Option should be deprecated");
+      Assert
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt) = To_String_Type ("Use --listen-port instead"),
+         "Deprecation message should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"),
+         "Group ID should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = To_String_Type ("Network Options"),
+         "Category should match");
+      Assert (Aclida.CLI.Arguments.Is_Hidden (Port_Opt), "Option should be hidden");
+      Assert
+        (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False,
+         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Get_Value_Hint (Port_Opt) = File_Path, "Value hint should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Completion_Provider (Port_Opt) = Static_Completion_Provider'Access,
+         "Completion provider should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Env_Name (Port_Opt) = To_String_Type ("APP_PORT"),
+         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Port_Opt), "Env should be explicit");
+      Assert (Aclida.CLI.Arguments.Is_Sensitive (Port_Opt), "Sensitive flag should match");
+      Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Port_Opt), "Allow_Empty_Env should match");
+   end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
+      Port_Arg : Port_Args.Argument_Access :=
+        Port_Args.Create_Argument (Name => To_String_Type ("ports"), Defaults => Defaults);
+   begin
+      Assert (Port_Args.Has_Value (Port_Arg), "Argument with defaults should have value");
+      Assert (Port_Args.Value_Count (Port_Arg) = 2, "Argument should expose both default values");
+      Assert (Port_Args.Get_Value_At (Port_Arg, 1) = 8080, "First default should match");
+      Assert (Port_Args.Get_Value_At (Port_Arg, 2) = 8443, "Second default should match");
+   end Test_Create_Argument_Default_Collection;
+
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
+      Port_Opt : Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("ports"), Defaults => Defaults);
+   begin
+      Assert (Port_Args.Has_Value (Port_Opt), "Option with defaults should have value");
+      Assert (Port_Args.Value_Count (Port_Opt) = 2, "Option should expose both default values");
+      Assert (Port_Args.Get_Value_At (Port_Opt, 1) = 8080, "First default should match");
+      Assert (Port_Args.Get_Value_At (Port_Opt, 2) = 8443, "Second default should match");
+   end Test_Create_Option_Default_Collection;
 
    ---------------------------------------------------------------------------
    --  Test Case: Custom Validators

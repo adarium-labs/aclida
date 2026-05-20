@@ -44,6 +44,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Completion;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -104,33 +105,126 @@ package Aclida.CLI.Types.Constrained.Floats is
    --  Argument/Option Creation (returning polymorphic Argument_Access)
    ---------------------------------------------------------------------------
 
-   --  Creates a floating-point argument (positional) with no default value.
+   --  Creates a floating-point argument (positional) with no default value and
+   --  full metadata coverage.
    function Create_Argument
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access;
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access;
 
-   --  Creates a floating-point argument with a single default value.
+   --  Creates a floating-point argument with a single default value and full
+   --  metadata coverage.
    function Create_Argument
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
-      Default     : T) return Argument_Access;
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access;
 
-   --  Creates a floating-point option (named) with no default value.
-   function Create_Option
-     (Long_Name   : String_Type;
-      Short_Name  : Character_Type := Character'Val (0);
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access;
+   --  Creates a floating-point argument with a default value collection and
+   --  full metadata coverage.
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access;
 
-   --  Creates a floating-point option with a single default value.
+   --  Creates a floating-point option (named) with no default value and full
+   --  metadata coverage.
    function Create_Option
-     (Long_Name   : String_Type;
-      Short_Name  : Character_Type := Character'Val (0);
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Default     : T) return Argument_Access;
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   --  Creates a floating-point option with a single default value and full
+   --  metadata coverage.
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   --  Creates a floating-point option with a default value collection and full
+   --  metadata coverage.
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
    --  Typed Value Access (for Argument_Access holding our types)

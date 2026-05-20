@@ -26,7 +26,8 @@
 --
 --    The preferred way to read argument, option, and flag values inside a
 --    command handler is to capture the access value returned by the factory
---    function (New_Argument / New_Option / New_Flag) at registration time and
+--    function (New_Flag, or constrained-package Create_Argument /
+--    Create_Option constructors) at registration time and
 --    read runtime state through that handle inside the handler body.  This
 --    avoids string-based name lookups and index-based lookups, which are
 --    fragile and scheduled for removal in downstream feature
@@ -35,7 +36,8 @@
 --    Pattern summary:
 --
 --       --  Registration site (library-level or record field)
---       My_Name_Arg   : constant Argument_Access := New_Argument (...);
+--       package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+--       My_Name_Arg   : constant Argument_Access := String_Args.Create_Argument (...);
 --       My_Verbose    : constant Flag_Access     := New_Flag (...);
 --
 --       --  Handler body
@@ -68,7 +70,8 @@
 --      Allow_Empty_Env — if True, an empty env var is accepted as a value
 --
 --  Requirements Coverage:
---    - FUNC-HCAA-001: Capturable registration handles (New_Argument / New_Option / New_Flag) @relation(FUNC-HCAA-001)
+--    - FUNC-HCAA-001: Capturable registration handles
+--      (Create_Argument / Create_Option / New_Flag) @relation(FUNC-HCAA-001)
 --    - FUNC-HCAA-002: Typed value access through captured handles (Get_Value / Is_Set) @relation(FUNC-HCAA-002)
 --    - FUNC-HCAA-003: Flag state access through captured Flag_Access (Is_Set) @relation(FUNC-HCAA-003)
 --    - FUNC-HCAA-004: Registration-to-execution handle identity @relation(FUNC-HCAA-004)
@@ -440,108 +443,12 @@ package Aclida.CLI.Arguments is
    --  Concrete type for positional arguments with string value storage.
    type Argument is new Abstract_Argument with private;
 
-   --  Creates a new positional argument and returns a capturable handle.
-   --
-   --  The returned Argument_Access MUST be captured by the caller and
-   --  retained for use inside the command handler body.  The handler reads
-   --  the parsed value by calling Is_Set / Get_Value on that captured handle
-   --  rather than looking up the argument by name or index through the
-   --  execution context (see ADR-0015, FUNC-HCAA-001, FUNC-HCAA-002,
-   --  FUNC-HCAA-005).
-   --
-   --  **Usage Example:**
-   --
-   --     My_Arg : constant Argument_Access :=
-   --       New_Argument (To_String_Type ("filename"), ...);
-   --     ...
-   --     --  Inside the handler:
-   --     if My_Arg.Is_Set then
-   --        Ada.Text_IO.Put_Line (To_Latin_1 (Get_Value (My_Arg)));
-   --     end if;
-   --
-   --  See also: libs/cli/examples/advanced_parsing/
-   --
-   --  @param Name                Argument name shown in help text
-   --  @param Description         Help text description
-   --  @param Arity_In            Cardinality constraint (default: exactly 1)
-   --  @param Is_Deprecated       True if argument is deprecated
-   --  @param Deprecation_Message Message shown when deprecated
-   --  @param Group_ID            Mutual-exclusion group identifier
-   --  @param Category            Help grouping category
-   --  @param Hidden              If True, suppress from help output
-   --  @param Value_Hint          Shell-completion hint kind
-   --  @param Completion_Provider Custom completion callback (null = none)
-   --  @return Capturable Argument_Access handle; retain for handler use
-   --  @relation(FUNC-HCAA-001)
-   function New_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Required_Single_Arity;
-      Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False;
-      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
-      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access;
-
    ---------------------------------------------------------------------------
    --  Concrete Option Type (Named Options)
    ---------------------------------------------------------------------------
 
    --  Concrete type for named options (--long-name / -s).
    type Option is new Argument with private;
-
-   --  Creates a new named option and returns a capturable handle.
-   --
-   --  The returned Argument_Access MUST be captured by the caller and
-   --  retained for use inside the command handler body.  The handler reads
-   --  the parsed value by calling Is_Set / Get_Value on that captured handle
-   --  rather than looking up the option by name through the execution context
-   --  (see ADR-0015, FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-005).
-   --
-   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
-   --
-   --  **Usage Example:**
-   --
-   --     Output_Opt : constant Argument_Access :=
-   --       New_Option (Long_Name => To_String_Type ("output"), ...);
-   --     ...
-   --     --  Inside the handler:
-   --     if Output_Opt.Is_Set then
-   --        Ada.Text_IO.Put_Line (To_Latin_1 (Get_Value (Output_Opt)));
-   --     end if;
-   --
-   --  See also: libs/cli/examples/advanced_parsing/
-   --
-   --  @param Long_Name           Long option name (e.g., "output")
-   --  @param Short_Name          Short option character (e.g., 'o'); NUL if none
-   --  @param Description         Help text description
-   --  @param Arity_In            Cardinality constraint (default: 0..1)
-   --  @param Is_Deprecated       True if option is deprecated
-   --  @param Deprecation_Message Message shown when deprecated
-   --  @param Group_ID            Mutual-exclusion group identifier
-   --  @param Category            Help grouping category
-   --  @param Hidden              If True, suppress from help output
-   --  @param Inheritable         If True, visible in subcommand "Inherited Options"
-   --  @param Value_Hint          Shell-completion hint kind
-   --  @param Completion_Provider Custom completion callback (null = none)
-   --  @return Capturable Argument_Access handle; retain for handler use
-   --  @relation(FUNC-HCAA-001)
-   function New_Option
-     (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
-      Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
-      Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False;
-      Inheritable         : Boolean := True;
-      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
-      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
 
    ---------------------------------------------------------------------------
    --  Concrete Flag Type (Boolean Flags)
@@ -794,11 +701,6 @@ private
       --  Whether this option can be inherited by subcommands in help
       Inheritable : Boolean := True;
    end record;
-
-   --  Package-level access type for Option allocation.
-   --  Using a local access type in New_Option caused field clobbering with
-   --  SPARK container initialization; package-level avoids collection issues.
-   type Option_Ptr is access all Option;
 
    ---------------------------------------------------------------------------
    --  Flag Type - Private Part

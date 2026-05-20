@@ -49,6 +49,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;   use Aclida.CLI.Context;
 with Aclida.CLI.Execution; use Aclida.CLI.Execution;
 with Aclida.CLI.Validation;
+with Aclida.CLI.Types.Constrained.Strings;
 
 --  Phase 6 UX packages
 with Aclida.CLI.Help;
@@ -68,6 +69,7 @@ package body Aclida_Integration_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package Exe renames Aclida.CLI.Execution;
 
    use type Args.Argument_Access;
@@ -141,7 +143,7 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := True;
       if Shared_File_Arg /= null and then Shared_File_Arg.Is_Set then
-         Handler_Arg_Value := +To_Latin_1 (Args.Get_Value (Shared_File_Arg));
+         Handler_Arg_Value := +To_Latin_1 (String_Args.Get_Value (Shared_File_Arg));
       end if;
    end Arg_Checking_Handler;
 
@@ -386,7 +388,7 @@ package body Aclida_Integration_Tests is
       begin
          --  Use captured handle to simulate parser writing the argument value
          Shared_File_Arg :=
-           Args.New_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
+           String_Args.Create_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
          Args.Add_Value_From_String (Shared_File_Arg.all, To_String_Type ("input.txt"));
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);

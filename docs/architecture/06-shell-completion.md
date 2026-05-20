@@ -80,7 +80,8 @@ procedure Set_Completion_Provider (Argument_Instance : in out Abstract_Argument'
 function Get_Completion_Provider (Argument_Instance : access Abstract_Argument) return Completion_Provider_Access;
 ```
 
-New parameters in factory functions `New_Argument`, `New_Option`, `New_Flag`:
+New parameters on argument constructors such as `Create_Argument`,
+`Create_Option`, and `New_Flag`:
 ```ada
 Value_Hint          : Value_Hint_Kind := No_Hint;
 Completion_Provider : Completion_Provider_Access := null;
@@ -354,7 +355,8 @@ Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
 - `Set_Value_Hint` / `Get_Value_Hint`
 - `Set_Completion_Provider` / `Get_Completion_Provider`
 
-**New parameters in factory functions** (`New_Argument`, `New_Option`, `New_Flag`):
+**New parameters in argument constructors** (`Create_Argument`,
+`Create_Option`, `New_Flag`):
 - `Value_Hint : Value_Hint_Kind := No_Hint`
 - `Completion_Provider : Completion_Provider_Access := null`
 

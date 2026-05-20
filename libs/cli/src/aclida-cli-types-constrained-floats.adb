@@ -14,6 +14,7 @@
 with Ada.Containers;
 with Aclida.Conversion;
 with Aclida.Errors;
+with Aclida.CLI.Completion;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -84,38 +85,134 @@ package body Aclida.CLI.Types.Constrained.Floats is
    ---------------------------------------------------------------------------
 
    function Create_Argument
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity) return Argument_Access
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
    is
       Result : constant Float_Argument_Access := new Float_Argument;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
       return Argument_Access (Result);
    end Create_Argument;
 
    function Create_Argument
-     (Name        : String_Type;
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
-      Default     : T) return Argument_Access
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access
    is
       Result : constant Float_Argument_Access := new Float_Argument;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
       Value_Vectors.Append (Result.Default_Values, Default);
       return Argument_Access (Result);
    end Create_Argument;
 
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   is
+      Result : constant Float_Argument_Access := new Float_Argument;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Result.Default_Values := Defaults;
+      return Argument_Access (Result);
+   end Create_Argument;
+
    function Create_Option
-     (Long_Name   : String_Type;
-      Short_Name  : Character_Type := Character'Val (0);
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity) return Argument_Access
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access
    is
       Result : constant Float_Option_Access := new Float_Option;
    begin
@@ -123,15 +220,40 @@ package body Aclida.CLI.Types.Constrained.Floats is
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
       return Argument_Access (Result);
    end Create_Option;
 
    function Create_Option
-     (Long_Name   : String_Type;
-      Short_Name  : Character_Type := Character'Val (0);
-      Description : String_Type := Empty_String;
-      Arity_In    : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
-      Default     : T) return Argument_Access
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access
    is
       Result : constant Float_Option_Access := new Float_Option;
    begin
@@ -139,7 +261,62 @@ package body Aclida.CLI.Types.Constrained.Floats is
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
       Value_Vectors.Append (Result.Default_Values, Default);
+      return Argument_Access (Result);
+   end Create_Option;
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : String_Type := Empty_String;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   is
+      Result : constant Float_Option_Access := new Float_Option;
+   begin
+      Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
+      Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
+      Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Inheritable (Argument_Access (Result), Inheritable);
+      Aclida.CLI.Arguments.Set_Value_Hint (Result.all, Value_Hint);
+      Aclida.CLI.Arguments.Set_Completion_Provider (Result.all, Completion_Provider);
+      if Env_Is_Explicit then
+         Aclida.CLI.Arguments.Set_Env_Name (Result.all, Env_Name);
+      end if;
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Result.Default_Values := Defaults;
       return Argument_Access (Result);
    end Create_Option;
 

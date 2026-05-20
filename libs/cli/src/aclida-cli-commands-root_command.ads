@@ -213,7 +213,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  positional tokens in declaration order.
    --
    --  @param Root The root command
-   --  @param Arg The positional argument to add (from Arguments.New_Argument or typed arguments)
+   --  @param Arg The positional argument to add (from a package-specific
+   --    Create_Argument constructor)
    procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access);
 
    --  Add a custom flag to the root command.
@@ -227,7 +228,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  The option will appear in help output and be accessible via Get_Option.
    --
    --  @param Root The root command
-   --  @param Opt The option to add (from Arguments.New_Option or typed options)
+   --  @param Opt The option to add (from a package-specific Create_Option
+   --    constructor)
    procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
 
    ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
+with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
 
 package body Aclida_Conflict_Resolution_Tests is
@@ -27,6 +28,7 @@ package body Aclida_Conflict_Resolution_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
    package Ctx renames Aclida.CLI.Context;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Opt.Conflict_Strategy;
 
@@ -172,7 +174,7 @@ package body Aclida_Conflict_Resolution_Tests is
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
       Output   : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
    begin
       Make_App_With_Sub (App, Child_Id);
@@ -190,7 +192,7 @@ package body Aclida_Conflict_Resolution_Tests is
       --  is the same). This verifies the per-command Add_Option accepts any
       --  Argument_Access.
       Port     : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
    begin
       Make_App_With_Sub (App, Child_Id);
@@ -508,7 +510,7 @@ package body Aclida_Conflict_Resolution_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
    begin
       --  Existing API: Add_Option(Root, Opt) without Command_Id

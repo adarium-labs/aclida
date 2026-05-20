@@ -7,6 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Arguments;
@@ -34,6 +35,24 @@ package body Aclida_Types_Constrained_Modular_Tests is
    package Byte_Args is new Aclida.CLI.Types.Constrained.Modular (T => Byte);
    package Port_Args is new Aclida.CLI.Types.Constrained.Modular (T => Port_Mod);
 
+   use type Completion_Provider_Access;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return Single_Result (To_String_Type ("100"), To_String_Type ("Example hash"));
+   end Static_Completion_Provider;
+
+   function Make_Hash_Vector (A, B : Hash_32) return Hash_Args.Value_Vector is
+      Result : Hash_Args.Value_Vector;
+   begin
+      Hash_Args.Value_Vectors.Append (Result, A);
+      Hash_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Hash_Vector;
+
    ---------------------------------------------------------------------------
    --  Test Case: Hash Operations
    ---------------------------------------------------------------------------
@@ -53,6 +72,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Parse_Invalid_Hash_Too_Large (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Hash_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Hash_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -75,7 +97,13 @@ package body Aclida_Types_Constrained_Modular_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Hash_Not_Number'Access, AUnit.Format ("Parse non-numeric hash")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -180,6 +208,80 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert (Hash_Args.Get_Value_At (Hash_Opt, 2) = 200, "Second value should be 200");
       Assert (Hash_Args.Get_Value_At (Hash_Opt, 3) = 300, "Third value should be 300");
    end Test_Multiple_Values;
+
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Hash_Opt : Hash_Args.Argument_Access :=
+        Hash_Args.Create_Option
+          (Long_Name           => To_String_Type ("hash"),
+           Short_Name          => 'h',
+           Description         => To_String_Type ("Hash value (32-bit)"),
+           Is_Deprecated       => True,
+           Deprecation_Message => To_String_Type ("Use --checksum instead"),
+           Group_ID            => To_String_Type ("digest"),
+           Category            => To_String_Type ("Digest Options"),
+           Hidden              => True,
+           Inheritable         => False,
+           Value_Hint          => File_Path,
+           Completion_Provider => Static_Completion_Provider'Access,
+           Env_Name            => To_String_Type ("APP_HASH"),
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Allow_Empty_Env     => True,
+           Default             => 12345);
+   begin
+      Assert
+        (Aclida.CLI.Arguments.Get_Description (Hash_Opt) = To_String_Type ("Hash value (32-bit)"),
+         "Description should match");
+      Assert (Aclida.CLI.Arguments.Is_Deprecated (Hash_Opt), "Option should be deprecated");
+      Assert
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt) = To_String_Type ("Use --checksum instead"),
+         "Deprecation message should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"),
+         "Group ID should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = To_String_Type ("Digest Options"),
+         "Category should match");
+      Assert (Aclida.CLI.Arguments.Is_Hidden (Hash_Opt), "Option should be hidden");
+      Assert
+        (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False,
+         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Get_Value_Hint (Hash_Opt) = File_Path, "Value hint should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Completion_Provider (Hash_Opt) = Static_Completion_Provider'Access,
+         "Completion provider should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Env_Name (Hash_Opt) = To_String_Type ("APP_HASH"),
+         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Hash_Opt), "Env should be explicit");
+      Assert (Aclida.CLI.Arguments.Is_Sensitive (Hash_Opt), "Sensitive flag should match");
+      Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Hash_Opt), "Allow_Empty_Env should match");
+   end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Hash_Args.Value_Vector := Make_Hash_Vector (100, 200);
+      Hash_Arg : Hash_Args.Argument_Access :=
+        Hash_Args.Create_Argument (Name => To_String_Type ("hashes"), Defaults => Defaults);
+   begin
+      Assert (Hash_Args.Has_Value (Hash_Arg), "Argument with defaults should have value");
+      Assert (Hash_Args.Value_Count (Hash_Arg) = 2, "Argument should expose both default values");
+      Assert (Hash_Args.Get_Value_At (Hash_Arg, 1) = 100, "First default should match");
+      Assert (Hash_Args.Get_Value_At (Hash_Arg, 2) = 200, "Second default should match");
+   end Test_Create_Argument_Default_Collection;
+
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Hash_Args.Value_Vector := Make_Hash_Vector (100, 200);
+      Hash_Opt : Hash_Args.Argument_Access :=
+        Hash_Args.Create_Option (Long_Name => To_String_Type ("hashes"), Defaults => Defaults);
+   begin
+      Assert (Hash_Args.Has_Value (Hash_Opt), "Option with defaults should have value");
+      Assert (Hash_Args.Value_Count (Hash_Opt) = 2, "Option should expose both default values");
+      Assert (Hash_Args.Get_Value_At (Hash_Opt, 1) = 100, "First default should match");
+      Assert (Hash_Args.Get_Value_At (Hash_Opt, 2) = 200, "Second default should match");
+   end Test_Create_Option_Default_Collection;
 
    ---------------------------------------------------------------------------
    --  Test Case: Custom Validators

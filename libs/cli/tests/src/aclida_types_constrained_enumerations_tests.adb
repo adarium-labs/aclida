@@ -7,6 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
@@ -34,6 +35,32 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Format_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
    package Comp_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Compression);
 
+   use type Completion_Provider_Access;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return Single_Result (To_String_Type ("info"), To_String_Type ("Informational logging"));
+   end Static_Completion_Provider;
+
+   function Make_Log_Vector (A, B : Log_Level) return Log_Args.Value_Vector is
+      Result : Log_Args.Value_Vector;
+   begin
+      Log_Args.Value_Vectors.Append (Result, A);
+      Log_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Log_Vector;
+
+   function Make_Compression_Vector (A, B : Compression) return Comp_Args.Value_Vector is
+      Result : Comp_Args.Value_Vector;
+   begin
+      Comp_Args.Value_Vectors.Append (Result, A);
+      Comp_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Compression_Vector;
+
    ---------------------------------------------------------------------------
    --  Test Case: Log Level Operations
    ---------------------------------------------------------------------------
@@ -51,6 +78,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Log_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -69,7 +100,17 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (T, (Test_Parse_Case_Insensitive'Access, AUnit.Format ("Parse case-insensitive enumeration")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Invalid_Enum'Access, AUnit.Format ("Parse invalid enumeration")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Default_Collection_Preserves_Representations'Access,
+          AUnit.Format ("Default collections preserve representation behavior")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -153,6 +194,95 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert (Log_Args.Get_Value_At (Log_Opt, 2) = Info, "Second value should be Info");
       Assert (Log_Args.Get_Value_At (Log_Opt, 3) = Error, "Third value should be Error");
    end Test_Multiple_Values;
+
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Log_Opt : Log_Args.Argument_Access :=
+        Log_Args.Create_Option
+          (Long_Name           => To_String_Type ("log-level"),
+           Short_Name          => 'l',
+           Description         => To_String_Type ("Logging verbosity"),
+           Is_Deprecated       => True,
+           Deprecation_Message => To_String_Type ("Use --verbosity instead"),
+           Group_ID            => To_String_Type ("logging"),
+           Category            => To_String_Type ("Logging Options"),
+           Hidden              => True,
+           Inheritable         => False,
+           Value_Hint          => File_Path,
+           Completion_Provider => Static_Completion_Provider'Access,
+           Env_Name            => To_String_Type ("APP_LOG_LEVEL"),
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Allow_Empty_Env     => True,
+           Default             => Info);
+   begin
+      Assert
+        (Aclida.CLI.Arguments.Get_Description (Log_Opt) = To_String_Type ("Logging verbosity"),
+         "Description should match");
+      Assert (Aclida.CLI.Arguments.Is_Deprecated (Log_Opt), "Option should be deprecated");
+      Assert
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt) = To_String_Type ("Use --verbosity instead"),
+         "Deprecation message should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"),
+         "Group ID should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = To_String_Type ("Logging Options"),
+         "Category should match");
+      Assert (Aclida.CLI.Arguments.Is_Hidden (Log_Opt), "Option should be hidden");
+      Assert
+        (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False,
+         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Get_Value_Hint (Log_Opt) = File_Path, "Value hint should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Completion_Provider (Log_Opt) = Static_Completion_Provider'Access,
+         "Completion provider should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Env_Name (Log_Opt) = To_String_Type ("APP_LOG_LEVEL"),
+         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Log_Opt), "Env should be explicit");
+      Assert (Aclida.CLI.Arguments.Is_Sensitive (Log_Opt), "Sensitive flag should match");
+      Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Log_Opt), "Allow_Empty_Env should match");
+   end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
+      Log_Arg  : Log_Args.Argument_Access :=
+        Log_Args.Create_Argument (Name => To_String_Type ("levels"), Defaults => Defaults);
+   begin
+      Assert (Log_Args.Has_Value (Log_Arg), "Argument with defaults should have value");
+      Assert (Log_Args.Value_Count (Log_Arg) = 2, "Argument should expose both default values");
+      Assert (Log_Args.Get_Value_At (Log_Arg, 1) = Debug, "First default should match");
+      Assert (Log_Args.Get_Value_At (Log_Arg, 2) = Info, "Second default should match");
+   end Test_Create_Argument_Default_Collection;
+
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
+      Log_Opt  : Log_Args.Argument_Access :=
+        Log_Args.Create_Option (Long_Name => To_String_Type ("levels"), Defaults => Defaults);
+   begin
+      Assert (Log_Args.Has_Value (Log_Opt), "Option with defaults should have value");
+      Assert (Log_Args.Value_Count (Log_Opt) = 2, "Option should expose both default values");
+      Assert (Log_Args.Get_Value_At (Log_Opt, 1) = Debug, "First default should match");
+      Assert (Log_Args.Get_Value_At (Log_Opt, 2) = Info, "Second default should match");
+   end Test_Create_Option_Default_Collection;
+
+   procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Comp_Args.Value_Vector := Make_Compression_Vector (Gzip, Bzip2);
+      Comp_Opt : Comp_Args.Argument_Access :=
+        Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Defaults => Defaults);
+   begin
+      Comp_Args.Reset_Representation_Configuration;
+      Comp_Args.Set_Value_Representation (Gzip, To_String_Type ("gz"));
+      Comp_Args.Set_Value_Representation (Bzip2, To_String_Type ("bz2"));
+      Assert
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
+         "Default string should continue to use enum representation");
+      Comp_Args.Reset_Representation_Configuration;
+   end Test_Default_Collection_Preserves_Representations;
 
    ---------------------------------------------------------------------------
    --  Test Case: Custom Validators
@@ -279,7 +409,8 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Protocol_Opt : Protocol_Args.Argument_Access := Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
+      Protocol_Opt : Protocol_Args.Argument_Access :=
+        Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
       Desc         : String_Type;
    begin
       Protocol_Args.Reset_Representation_Configuration;
@@ -297,13 +428,16 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Format_Opt : Format_Args.Argument_Access :=
+        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
       Format_Args.Reset_Representation_Configuration;
       Format_Args.Configure_Representation (Separator => '_');
 
       Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("plain_text"));
-      Assert (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
+      Assert
+        (Format_Args.Get_Value (Format_Opt) = Plain_Text,
+         "Underscore separator should be accepted when configured");
       Assert
         (Format_Args.Valid_Values_Description = To_String_Type ("json, xml, csv, plain_text"),
          "Description should preserve underscore separator when configured");
@@ -313,7 +447,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Comp_Opt : Comp_Args.Argument_Access := Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);
+      Comp_Opt : Comp_Args.Argument_Access :=
+        Comp_Args.Create_Option
+          (Long_Name => To_String_Type ("compression"),
+           Default   => Gzip);
    begin
       Comp_Args.Reset_Representation_Configuration;
       Comp_Args.Set_Value_Representation (None, To_String_Type ("off"));

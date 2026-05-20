@@ -22,6 +22,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Root_Command_Tests is
 
@@ -30,6 +31,7 @@ package body Aclida_Root_Command_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Root renames Aclida.CLI.Commands.Root_Command;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Cmd.Command_Id_Extended;
    use type Root.Root_Command_Access;
@@ -396,7 +398,7 @@ package body Aclida_Root_Command_Tests is
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
       File_Arg : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
+        String_Args.Create_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
    begin
       Root.Set_Direct_Mode (R);
       Root.Add_Argument (R, File_Arg);
@@ -420,7 +422,7 @@ package body Aclida_Root_Command_Tests is
       Sub_Id   : Cmd.Command_Id;
       Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
       User_Arg : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
+        String_Args.Create_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
       Root.Add_Argument (R, Sub_Id, User_Arg);
@@ -1045,7 +1047,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       --  Test that category can be set on an option after creation
       Opt : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("host"), Short_Name => 'H', Description => To_String_Type ("Server hostname"));
    begin
       --  Set category after creation
@@ -1059,7 +1061,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       --  Test that category can be set via Set_Category procedure
       Opt : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
    begin
       --  Initially no category
@@ -1075,7 +1077,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Multiple_Option_Categories_In_Help (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       R           : Root.Root_Command_Access;
-      --  Use only flags (not options) to avoid pre-existing New_Option bug
+      --  Use only flags here; this case exercises category rendering, not option factories.
       Host_Flag   : Args.Flag_Access;
       Port_Flag   : Args.Flag_Access;
       Format_Flag : Args.Flag_Access;
@@ -1129,7 +1131,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Mixed_Categorized_Uncategorized_Options (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       R            : Root.Root_Command_Access;
-      --  Use only flags to avoid pre-existing New_Option bug
+      --  Use only flags here; this case exercises mixed-category rendering, not option factories.
       Host_Flag    : Args.Flag_Access;
       Verbose_Flag : Args.Flag_Access;
    begin
@@ -1190,7 +1192,7 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Option_Category_Alphabetical_Order (T : in out Root_Command_Test) is
       pragma Unreferenced (T);
       R          : Root.Root_Command_Access;
-      --  Use only flags to avoid pre-existing New_Option bug
+      --  Use only flags here; this case exercises ordering, not option factories.
       Zebra_Flag : Args.Flag_Access;
       Alpha_Flag : Args.Flag_Access;
       Mid_Flag   : Args.Flag_Access;

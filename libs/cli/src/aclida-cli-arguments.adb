@@ -204,33 +204,6 @@ package body Aclida.CLI.Arguments is
    --  Argument Type Implementation
    ---------------------------------------------------------------------------
 
-   function New_Argument
-     (Name                : String_Type;
-      Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Required_Single_Arity;
-      Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False;
-      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
-      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
-   is
-      Result : constant Argument_Access := new Argument;
-   begin
-      Result.Name := Name;
-      Result.Description := Description;
-      Result.Argument_Arity := Arity_In;
-      Result.Is_Deprecated := Is_Deprecated;
-      Result.Deprecation_Message := Deprecation_Message;
-      Result.Group_ID := Group_ID;
-      Result.Category := Category;
-      Result.Hidden := Hidden;
-      Result.Value_Hint := Value_Hint;
-      Result.Completion_Provider := Completion_Provider;
-      return Result;
-   end New_Argument;
-
    overriding
    function Is_Set (Argument_Instance : access Argument) return Boolean is
       use type Ada.Containers.Count_Type;
@@ -258,41 +231,6 @@ package body Aclida.CLI.Arguments is
       --  Typed arguments override with type-specific validation.
       null;
    end Validate;
-
-   ---------------------------------------------------------------------------
-   --  Option Type Implementation
-   ---------------------------------------------------------------------------
-
-   function New_Option
-     (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
-      Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Optional_Single_Arity;
-      Is_Deprecated       : Boolean := False;
-      Deprecation_Message : String_Type := Empty_String;
-      Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
-      Hidden              : Boolean := False;
-      Inheritable         : Boolean := True;
-      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
-      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null) return Argument_Access
-   is
-      Result : constant Option_Ptr := new Option;
-   begin
-      Set_Name (Result.all, Long_Name);
-      Set_Description (Result.all, Description);
-      Set_Arity (Result.all, Arity_In);
-      Result.Is_Deprecated := Is_Deprecated;
-      Result.Deprecation_Message := Deprecation_Message;
-      Result.Group_ID := Group_ID;
-      Result.Category := Category;
-      Result.Hidden := Hidden;
-      Result.Inheritable := Inheritable;
-      Result.Short_Name := Short_Name;
-      Result.Value_Hint := Value_Hint;
-      Result.Completion_Provider := Completion_Provider;
-      return Argument_Access (Result);
-   end New_Option;
 
    ---------------------------------------------------------------------------
    --  Flag Type Implementation

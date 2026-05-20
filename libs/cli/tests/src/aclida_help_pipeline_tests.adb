@@ -24,6 +24,7 @@ with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arity;
 
 package body Aclida_Help_Pipeline_Tests is
@@ -35,6 +36,7 @@ package body Aclida_Help_Pipeline_Tests is
    package Renderer renames Aclida.CLI.Help.Renderer;
    package Help renames Aclida.CLI.Help;
    package Ari renames Aclida.CLI.Arity;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    --  Make user-defined "=" on Options_Format_Config directly visible for
    --  infix comparisons in roundtrip assertions.
@@ -733,18 +735,18 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
       Input   : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+        String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
       Output  : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+        String_Args.Create_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
       Format  : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
+        String_Args.Create_Argument (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
       Workers : constant Args.Argument_Access :=
-        Args.New_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("workers"),
            Description => To_String_Type ("Number of worker threads"),
            Arity_In    => Ari.Optional);
       Sources : constant Args.Argument_Access :=
-        Args.New_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("sources"),
            Description => To_String_Type ("Source inputs"),
            Arity_In    => Ari.One_Plus);
@@ -1142,12 +1144,12 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("grouped_app"), Description => To_String_Type ("Test grouped options fixture"));
       Opt1 : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name   => To_String_Type ("host"),
            Short_Name  => 'H',
            Description => To_String_Type ("Hostname to connect to"));
       Opt2 : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("quiet"), Short_Name => 'q', Description => To_String_Type ("Suppress output"));
    begin
       Args.Set_Category (Opt1.all, To_String_Type ("Connection:"));

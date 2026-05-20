@@ -29,6 +29,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Execution_Context_Narrow_Tests is
 
@@ -37,6 +38,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
    package AST renames Aclida.CLI.Parsing.AST;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Args.Argument_Access;
    use type Args.Flag_Access;
@@ -81,7 +83,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Argument_Values_Via_Captured_Handle is
       --  Arrange: register handle at "registration time"
       Handle : constant Args.Argument_Access :=
-        Args.New_Argument (To_String_Type ("source"), To_String_Type ("Source file"));
+        String_Args.Create_Argument (To_String_Type ("source"), To_String_Type ("Source file"));
    begin
       --  Pre-condition
       Assert (not Handle.Is_Set, "Handle SHALL report Is_Set = False before population");
@@ -92,7 +94,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Assert: handler can read value through captured handle (no Ctx lookup)
       Assert (Handle.Is_Set, "Captured handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = "main.adb",
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = "main.adb",
          "FUNC-ECN-001/002: argument value SHALL be accessible via captured handle");
    end Test_Argument_Values_Via_Captured_Handle;
 
@@ -105,7 +107,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Option_Values_Via_Captured_Handle is
       --  Arrange
       Handle : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("output"), Short_Name => 'o', Description => To_String_Type ("Output file"));
    begin
       Assert (not Handle.Is_Set, "Option handle SHALL report Is_Set = False before population");
@@ -114,7 +116,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       Assert (Handle.Is_Set, "Option handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = "result.bin",
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = "result.bin",
          "FUNC-ECN-003: option value SHALL be accessible via captured Argument_Access handle");
    end Test_Option_Values_Via_Captured_Handle;
 
@@ -318,7 +320,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  3. Read in handler via captured handle
       --  This is the post-ECN equivalent of the former Add_Option → Get_Option(Name) path.
       Handle   : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
       Expected : constant String := "8080";
    begin
@@ -328,7 +330,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Assert: value is observable through the captured handle in the handler
       Assert (Handle.Is_Set, "FUNC-ECN-011: captured handle SHALL report Is_Set = True after population");
       Assert
-        (To_Latin_1 (Args.Get_Value (Handle)) = Expected,
+        (To_Latin_1 (String_Args.Get_Value (Handle)) = Expected,
          "FUNC-ECN-011: option value via captured handle SHALL equal value provided at parse time");
    end Test_Option_Semantics_Preserved;
 

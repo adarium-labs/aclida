@@ -7,6 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
@@ -34,6 +35,24 @@ package body Aclida_Types_Constrained_Floats_Tests is
    package Prob_Args is new Aclida.CLI.Types.Constrained.Floats (T => Probability);
    package Pct_Args is new Aclida.CLI.Types.Constrained.Floats (T => Percentage);
 
+   use type Completion_Provider_Access;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
+
+   function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return Single_Result (To_String_Type ("20.0"), To_String_Type ("Room temperature"));
+   end Static_Completion_Provider;
+
+   function Make_Temperature_Vector (A, B : Temperature) return Temp_Args.Value_Vector is
+      Result : Temp_Args.Value_Vector;
+   begin
+      Temp_Args.Value_Vectors.Append (Result, A);
+      Temp_Args.Value_Vectors.Append (Result, B);
+      return Result;
+   end Make_Temperature_Vector;
+
    ---------------------------------------------------------------------------
    --  Test Case: Temperature Operations
    ---------------------------------------------------------------------------
@@ -52,6 +71,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Parse_Invalid_Temp_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Temp_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Temp_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -72,7 +94,13 @@ package body Aclida_Types_Constrained_Floats_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Temp_Not_Number'Access, AUnit.Format ("Parse non-numeric temperature")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -163,6 +191,80 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 2) - 25.5) < 0.001, "Second value should be 25.5");
       Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 3) - 30.0) < 0.001, "Third value should be 30.0");
    end Test_Multiple_Values;
+
+   procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Temp_Opt : Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option
+          (Long_Name           => To_String_Type ("temperature"),
+           Short_Name          => 't',
+           Description         => To_String_Type ("Temperature in Celsius"),
+           Is_Deprecated       => True,
+           Deprecation_Message => To_String_Type ("Use --temp instead"),
+           Group_ID            => To_String_Type ("weather"),
+           Category            => To_String_Type ("Weather Options"),
+           Hidden              => True,
+           Inheritable         => False,
+           Value_Hint          => File_Path,
+           Completion_Provider => Static_Completion_Provider'Access,
+           Env_Name            => To_String_Type ("APP_TEMP"),
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Allow_Empty_Env     => True,
+           Default             => 20.0);
+   begin
+      Assert
+        (Aclida.CLI.Arguments.Get_Description (Temp_Opt) = To_String_Type ("Temperature in Celsius"),
+         "Description should match");
+      Assert (Aclida.CLI.Arguments.Is_Deprecated (Temp_Opt), "Option should be deprecated");
+      Assert
+        (Aclida.CLI.Arguments.Get_Deprecation_Message (Temp_Opt) = To_String_Type ("Use --temp instead"),
+         "Deprecation message should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"),
+         "Group ID should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = To_String_Type ("Weather Options"),
+         "Category should match");
+      Assert (Aclida.CLI.Arguments.Is_Hidden (Temp_Opt), "Option should be hidden");
+      Assert
+        (Aclida.CLI.Arguments.Is_Inheritable (Temp_Opt) = False,
+         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Get_Value_Hint (Temp_Opt) = File_Path, "Value hint should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Completion_Provider (Temp_Opt) = Static_Completion_Provider'Access,
+         "Completion provider should match");
+      Assert
+        (Aclida.CLI.Arguments.Get_Env_Name (Temp_Opt) = To_String_Type ("APP_TEMP"),
+         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Temp_Opt), "Env should be explicit");
+      Assert (Aclida.CLI.Arguments.Is_Sensitive (Temp_Opt), "Sensitive flag should match");
+      Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Temp_Opt), "Allow_Empty_Env should match");
+   end Test_Create_Option_With_Metadata_Parity;
+
+   procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
+      Temp_Arg : Temp_Args.Argument_Access :=
+        Temp_Args.Create_Argument (Name => To_String_Type ("temperatures"), Defaults => Defaults);
+   begin
+      Assert (Temp_Args.Has_Value (Temp_Arg), "Argument with defaults should have value");
+      Assert (Temp_Args.Value_Count (Temp_Arg) = 2, "Argument should expose both default values");
+      Assert (abs (Temp_Args.Get_Value_At (Temp_Arg, 1) - 20.0) < 0.001, "First default should match");
+      Assert (abs (Temp_Args.Get_Value_At (Temp_Arg, 2) - 25.5) < 0.001, "Second default should match");
+   end Test_Create_Argument_Default_Collection;
+
+   procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
+      Temp_Opt : Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperatures"), Defaults => Defaults);
+   begin
+      Assert (Temp_Args.Has_Value (Temp_Opt), "Option with defaults should have value");
+      Assert (Temp_Args.Value_Count (Temp_Opt) = 2, "Option should expose both default values");
+      Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 1) - 20.0) < 0.001, "First default should match");
+      Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 2) - 25.5) < 0.001, "Second default should match");
+   end Test_Create_Option_Default_Collection;
 
    ---------------------------------------------------------------------------
    --  Test Case: Custom Validators

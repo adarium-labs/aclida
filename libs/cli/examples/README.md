@@ -29,6 +29,8 @@ cd flags_demo && alr build && ./bin/flags_demo --verbose --debug
 
 - Demonstrates: `Add_Option`, `Get_Option_Or`, typed values
 - Features: Port numbers, configurable enum representations, option validation
+- Construction note: constrained typed packages use `Create_Argument` /
+  `Create_Option` for string and typed value-bearing arguments/options
 
 ```bash
 cd options_demo && alr build && ./bin/options_demo --port=8080 --format=pretty-json --profile=safe_mode

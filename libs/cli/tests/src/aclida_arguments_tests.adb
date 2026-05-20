@@ -14,11 +14,13 @@ with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Strings;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package body Aclida_Arguments_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Ada.Containers.Count_Type;
    use type Args.Argument_Access;
@@ -99,7 +101,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
+        String_Args.Create_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
    begin
       Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "mygroup", "Group ID should be 'mygroup'");
 
@@ -110,7 +112,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
+        String_Args.Create_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
       Args.Add_Value_From_String (Arg.all, To_String_Type ("value1"));
@@ -177,7 +179,7 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg  : Args.Argument_Access := Args.New_Argument (Name => To_String_Type ("test"));
+      Arg  : Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
@@ -200,7 +202,7 @@ package body Aclida_Arguments_Tests is
       Flag_True  : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("color"), Default_Value => True);
       --  Argument (positional) has no default value by default
-      Positional : constant Args.Argument_Access := Args.New_Argument (Name => To_String_Type ("input"));
+      Positional : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("input"));
    begin
       --  Flags should return their default value as a string
       Assert
@@ -261,10 +263,11 @@ package body Aclida_Arguments_Tests is
       pragma Unreferenced (T);
 
       --  Create different argument types.
-      --  Note: New_Option has a known bug so we use New_Argument and New_Flag
-      --  which are the two main branches of the type hierarchy.
+      --  Use constrained string positional arguments plus boolean flags to
+      --  verify polymorphic storage across the main hierarchy branches.
       Positional : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
       Flag_1     : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
@@ -300,7 +303,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
 
-      Positional  : constant Args.Argument_Access := Args.New_Argument (Name => To_String_Type ("file"));
+      Positional  : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("file"));
       Flag        : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("debug"), Short_Name => 'd');
       Flag_As_Arg : constant Args.Argument_Access := Args.To_Argument_Access (Flag);
@@ -327,10 +330,11 @@ package body Aclida_Arguments_Tests is
    procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
 
-      --  Note: New_Option has a known bug, so we test uniform handling with
-      --  New_Argument (positional) and New_Flag which are the two main branches.
+      --  Test uniform handling with constrained string positional arguments
+      --  and boolean flags, which cover the main hierarchy branches.
       Positional : constant Args.Argument_Access :=
-        Args.New_Argument (Name => To_String_Type ("source"), Description => To_String_Type ("Source file path"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("source"), Description => To_String_Type ("Source file path"));
       Flag_1     : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name => To_String_Type ("force"), Short_Name => 'f', Description => To_String_Type ("Force overwrite"));

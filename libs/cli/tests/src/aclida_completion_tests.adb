@@ -24,12 +24,14 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida_Completion_Tests is
 
    package UB renames Ada.Strings.Unbounded;
 
    package Args renames Aclida.CLI.Arguments;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package Cmd renames Aclida.CLI.Command;
    package Engine renames Aclida.CLI.Completion.Engine;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -355,9 +357,9 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Argument_Completion_Test_Case);
 
-   procedure Test_New_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_New_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_New_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Set_And_Get_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Set_And_Get_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Completion_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -373,13 +375,13 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Argument_Completion_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_New_Argument_With_Value_Hint'Access, AUnit.Format ("New_Argument supports Value_Hint")));
+        (T, (Test_Create_Argument_With_Value_Hint'Access, AUnit.Format ("Create_Argument supports Value_Hint")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_New_Argument_With_Completion_Provider'Access,
-          AUnit.Format ("New_Argument supports Completion_Provider")));
+         (Test_Create_Argument_With_Completion_Provider'Access,
+          AUnit.Format ("Create_Argument supports Completion_Provider")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_New_Option_With_Value_Hint'Access, AUnit.Format ("New_Option supports Value_Hint")));
+        (T, (Test_Create_Option_With_Value_Hint'Access, AUnit.Format ("Create_Option supports Value_Hint")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Set_And_Get_Value_Hint'Access, AUnit.Format ("Set_Value_Hint and Get_Value_Hint roundtrip")));
       AUnit.Test_Cases.Add_Routine
@@ -390,39 +392,40 @@ package body Aclida_Completion_Tests is
         (T, (Test_Default_Completion_Metadata'Access, AUnit.Format ("Arguments default to No_Hint and null provider")));
    end Register_Tests;
 
-   procedure Test_New_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Create_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
-        Args.New_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
+        String_Args.Create_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
    begin
-      Assert (Args.Get_Value_Hint (Positional) = File_Path, "New_Argument should store Value_Hint");
-   end Test_New_Argument_With_Value_Hint;
+      Assert (Args.Get_Value_Hint (Positional) = File_Path, "Create_Argument should store Value_Hint");
+   end Test_Create_Argument_With_Value_Hint;
 
-   procedure Test_New_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Create_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
-        Args.New_Argument
+        String_Args.Create_Argument
           (Name                => +"format",
            Description         => +"Output format",
            Completion_Provider => Static_Completion_Provider'Access);
    begin
       Assert
         (Args.Get_Completion_Provider (Positional) = Static_Completion_Provider'Access,
-         "New_Argument should store Completion_Provider");
-   end Test_New_Argument_With_Completion_Provider;
+         "Create_Argument should store Completion_Provider");
+   end Test_Create_Argument_With_Completion_Provider;
 
-   procedure Test_New_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Create_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
    begin
-      Assert (Args.Get_Value_Hint (Opt) = File_Path, "New_Option should store Value_Hint");
-   end Test_New_Option_With_Value_Hint;
+      Assert (Args.Get_Value_Hint (Opt) = File_Path, "Create_Option should store Value_Hint");
+   end Test_Create_Option_With_Value_Hint;
 
    procedure Test_Set_And_Get_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"host", Description => +"Target host");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"host", Description => +"Target host");
    begin
       Args.Set_Value_Hint (Opt.all, Hostname);
       Assert (Args.Get_Value_Hint (Opt) = Hostname, "Set_Value_Hint should update the stored hint");
@@ -430,7 +433,8 @@ package body Aclida_Completion_Tests is
 
    procedure Test_Set_And_Get_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Args.New_Option (Long_Name => +"format", Description => +"Output format");
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"format", Description => +"Output format");
    begin
       Args.Set_Completion_Provider (Opt.all, Static_Completion_Provider'Access);
       Assert
@@ -441,7 +445,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Default_Completion_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Positional    : constant Args.Argument_Access :=
-        Args.New_Argument (Name => +"input", Description => +"Input value");
+        String_Args.Create_Argument (Name => +"input", Description => +"Input value");
       Flag_Argument : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output");
    begin
@@ -731,7 +735,7 @@ package body Aclida_Completion_Tests is
    begin
       --  Create option with completion provider
       Format_Arg :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name           => +"format",
            Short_Name          => 'f',
            Description         => +"Output format",
@@ -760,7 +764,7 @@ package body Aclida_Completion_Tests is
    begin
       --  Create option with value hint
       Output_Arg :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name => +"output", Short_Name => 'o', Description => +"Output file", Value_Hint => File_Path);
 
       --  Register at parser level
@@ -831,10 +835,11 @@ package body Aclida_Completion_Tests is
       Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--");
       Result       : Completion_Result;
    begin
-      Visible_Filter_Arg := Args.New_Option (Long_Name => +"visible", Description => +"Visible option");
-      Hidden_Filter_Arg := Args.New_Option (Long_Name => +"hidden", Description => +"Hidden option", Hidden => True);
+      Visible_Filter_Arg := String_Args.Create_Option (Long_Name => +"visible", Description => +"Visible option");
+      Hidden_Filter_Arg :=
+        String_Args.Create_Option (Long_Name => +"hidden", Description => +"Hidden option", Hidden => True);
       Deprecated_Filter_Arg :=
-        Args.New_Option
+        String_Args.Create_Option
           (Long_Name           => +"deprecated",
            Description         => +"Deprecated option",
            Is_Deprecated       => True,
