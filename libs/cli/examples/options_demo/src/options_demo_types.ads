@@ -8,7 +8,8 @@
 --  This package defines the custom types and typed option instantiations
 --  for the options_demo example, demonstrating:
 --    - Constrained integer type with range validation (Port_Number)
---    - Enumeration type with allowed values in help (Output_Format)
+--    - Enumeration type with configurable user-facing representations
+--      (Output_Format, Output_Profile)
 --
 -------------------------------------------------------------------------------
 
@@ -19,6 +20,8 @@ with String_Types; use String_Types;
 
 package Options_Demo_Types is
 
+   pragma Elaborate_Body;
+
    ---------------------------------------------------------------------------
    --  Custom Types with Constraints
    ---------------------------------------------------------------------------
@@ -26,8 +29,15 @@ package Options_Demo_Types is
    --  Port number: 0-65_535 with automatic range validation
    type Port_Number is range 0 .. 65_535;
 
-   --  Output format: enumeration with automatic allowed values in help
-   type Output_Format is (Text, Json, Xml);
+   --  Output format: enum names trimmed for CLI/help, with one explicit mapping.
+   type Output_Format is
+     (Format_Plain_Text_Enum,
+      Format_Json_Enum,
+      Format_Xml_Enum,
+      Format_Pretty_Json_Enum);
+
+   --  Output profile: enum names trimmed and rendered with underscore separator.
+   type Output_Profile is (Profile_Fast_Mode_Enum, Profile_Safe_Mode_Enum);
 
    ---------------------------------------------------------------------------
    --  Typed Option Package Instantiations
@@ -38,6 +48,9 @@ package Options_Demo_Types is
 
    --  Enumeration option package for Output_Format
    package Format_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
+
+   --  Enumeration option package for Output_Profile
+   package Profile_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Profile);
 
    ---------------------------------------------------------------------------
    --  Option Definitions (shared between main and handler)
@@ -52,13 +65,22 @@ package Options_Demo_Types is
         Description => To_String_Type ("Server port number"),
         Default     => 8080);
 
-   --  Typed enum option with allowed values in help
-   --  Help will show: "Output format (text, json, xml)"
+   --  Typed enum option with configurable values in help
+   --  Help will show: "Output format (plain-text, json, xml-doc, pretty-json)"
    Format_Option : Aclida.CLI.Arguments.Argument_Access :=
-     Format_Options.Create_Option
-       (Long_Name   => To_String_Type ("format"),
-        Short_Name  => 'f',
-        Description => To_String_Type ("Output format"),
-        Default     => Text);
+      Format_Options.Create_Option
+        (Long_Name   => To_String_Type ("format"),
+         Short_Name  => 'f',
+         Description => To_String_Type ("Output format"),
+         Default     => Format_Plain_Text_Enum);
+
+   --  Typed enum option rendered with underscore-separated values.
+   --  Help will show: "Output profile (fast_mode, safe_mode)"
+   Profile_Option : Aclida.CLI.Arguments.Argument_Access :=
+      Profile_Options.Create_Option
+        (Long_Name   => To_String_Type ("profile"),
+         Short_Name  => 'r',
+         Description => To_String_Type ("Output profile naming style"),
+         Default     => Profile_Fast_Mode_Enum);
 
 end Options_Demo_Types;

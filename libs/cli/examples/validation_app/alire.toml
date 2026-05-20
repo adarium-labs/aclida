@@ -2,19 +2,19 @@
 #
 # Demonstrates:
 #   - Constrained.Integers for age (0..150) and port (1..65535)
-#   - Constrained.Enumerations for role (user, admin, guest)
+#   - Constrained.Enumerations for role with custom CLI/help values
 #   - Custom validators beyond range checking
 #   - Validation error output
 #
 # Usage:
-#   alr build && ./bin/validation_app --age=25 --port=8080
+#   alr build && ./bin/validation_app --age=25 --port=8080 --role=admin-user
 #   alr build && ./bin/validation_app --age=200  # Out of range error
 #   alr build && ./bin/validation_app --help
 
 name = "validation_app"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Demonstrates typed validation with custom validators"
+description = "Demonstrates typed validation with configurable enum representations"
 licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]

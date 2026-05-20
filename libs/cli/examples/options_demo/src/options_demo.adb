@@ -7,27 +7,24 @@
 --
 --  This example demonstrates TYPED OPTIONS with the new API:
 --    - Integer option with range validation (port: 0..65_535)
---    - Enum option showing allowed values in help (format: text|json|xml)
+--    - Enum options with configurable CLI/help representations
 --    - Automatic type conversion and validation
 --    - Default values for typed options
 --
 --  Usage:
---    options_demo                     -> Uses defaults (port=8080, format=text)
---    options_demo --port=3000         -> Set port (validated against 0..65_535)
---    options_demo --format=json       -> Set format (validated against enum)
---    options_demo --port=9000 --format=xml -> Multiple options
---    options_demo --help              -> Shows type info in help
---    options_demo --port=99999        -> Error: value out of range
---
---  POSIX Short Option Syntax (per Utility Conventions):
---    options_demo -p1234              -> Attached value (no space)
---    options_demo -fjson              -> Attached value (letters)
---    options_demo -p 5678             -> Space-separated value
---    options_demo -p3000 -fxml        -> Multiple options with attached values
+--    options_demo -> Uses defaults (port=8080, format=plain-text)
+--    options_demo --port=3000 -> Set port (validated against 0..65_535)
+--    options_demo --format=pretty-json -> Set format using trimmed enum name
+--    options_demo --format=xml-doc -> Use explicit per-value representation
+--    options_demo --profile=safe_mode -> Use underscore separator configuration
+--    options_demo --port=9000 --format=xml-doc --profile=safe_mode -> Multiple options
+--    options_demo --help -> Shows configured values in help
+--    options_demo --port=99999 -> Error: value out of range
 --
 --  Key API Features Demonstrated:
 --    - Constrained.Integers generic for type-safe integer options
---    - Constrained.Enumerations generic for type-safe enum options
+--    - Constrained.Enumerations generic with prefix/suffix trimming,
+--      separator selection, and explicit per-value strings
 --    - Create_Option with Default parameter
 --    - Get_Value for type-safe value access in handlers
 --    - Automatic range/enum validation
@@ -49,38 +46,22 @@ procedure Options_Demo is
 
    use String_Types;
 
-   ---------------------------------------------------------------------------
-   --  Create Root Command with Handler
-   ---------------------------------------------------------------------------
-
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("options_demo"),
-        Description => To_String_Type ("Demonstrates typed options with validation"),
+        Description => To_String_Type ("Demonstrates typed options and enum representations"),
         Handler     => Handler.Handle_Options'Access);
 
    Exit_Status : Root.Exit_Code;
 
 begin
-   ---------------------------------------------------------------------------
-   --  Set Application Metadata
-   ---------------------------------------------------------------------------
    Root.Set_Version (App, To_String_Type ("1.0.0"));
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
-   ---------------------------------------------------------------------------
-   --  Register Typed Options
-   --
-   --  The typed options are defined in Options_Demo_Types:
-   --    - Port_Option: Integer option with range 0..65_535, default 8080
-   --    - Format_Option: Enum option with values text|json|xml, default text
-   ---------------------------------------------------------------------------
    Root.Add_Option (App, Types.Port_Option);
    Root.Add_Option (App, Types.Format_Option);
+   Root.Add_Option (App, Types.Profile_Option);
 
-   ---------------------------------------------------------------------------
-   --  Run Application
-   ---------------------------------------------------------------------------
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 

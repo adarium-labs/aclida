@@ -320,6 +320,7 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Enum_Equals (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Not_Equals (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Enum_Condition_Uses_Custom_Representation (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Enum_Constraint_Test) return AUnit.Message_String is
@@ -334,6 +335,10 @@ package body Aclida_Typed_Constraints_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Enum_Equals'Access, AUnit.Format ("Enum equals condition")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Enum_Not_Equals'Access, AUnit.Format ("Enum not equals condition")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Enum_All_Values'Access, AUnit.Format ("All enum values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Enum_Condition_Uses_Custom_Representation'Access,
+          AUnit.Format ("Enum condition string uses custom representation")));
    end Register_Tests;
 
    procedure Test_Enum_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -359,7 +364,7 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Enum_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
    begin
       --  Test each enum value can be used in a constraint
       for Level in Log_Level loop
@@ -370,6 +375,24 @@ package body Aclida_Typed_Constraints_Tests is
          end;
       end loop;
    end Test_Enum_All_Values;
+
+   procedure Test_Enum_Condition_Uses_Custom_Representation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Level_Option : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+   begin
+      Log_Args.Reset_Representation_Configuration;
+      Log_Args.Set_Value_Representation (Fatal, To_String_Type ("fatal-error"));
+
+      declare
+         Condition   : constant Cond_If.Condition_Interface_Ref := Log_Args.Constraints (Level_Option).Equals (Fatal);
+         Condition_S : constant String := To_Latin_1 (Condition.To_String);
+      begin
+         Assert (Condition_S = "option --level = fatal-error", "Condition string should use custom enum representation");
+      end;
+
+      Log_Args.Reset_Representation_Configuration;
+   end Test_Enum_Condition_Uses_Custom_Representation;
 
    ---------------------------------------------------------------------------
    --  Suite Construction

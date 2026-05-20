@@ -2,18 +2,19 @@
 #
 # Demonstrates:
 #   - Constrained.Integers: Integer option with range validation (port: 0..65535)
-#   - Constrained.Enumerations: Enum option with allowed values (format: text|json|xml)
+#   - Constrained.Enumerations: Enum options with trimmed and explicit CLI values
 #   - Create_Option with Default parameter
 #   - Get_Value for type-safe value access in handlers
 #
 # Usage:
-#   alr build && ./bin/options_demo --port=3000 --format=json
+#   alr build && ./bin/options_demo --port=3000 --format=pretty-json --profile=safe_mode
+#   alr build && ./bin/options_demo --format=xml-doc
 #   alr build && ./bin/options_demo --help
 
 name = "options_demo"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Demonstrates typed options with automatic validation"
+description = "Demonstrates typed options with configurable enum representations"
 licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]

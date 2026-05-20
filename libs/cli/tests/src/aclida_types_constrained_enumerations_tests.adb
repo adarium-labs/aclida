@@ -231,6 +231,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Format_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -241,8 +244,14 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Valid_Values_Description'Access, AUnit.Format ("Valid values description")));
+         (T, (Test_Valid_Values_Description'Access, AUnit.Format ("Valid values description")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Underscore_Enum'Access, AUnit.Format ("Parse enum with underscore")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Prefix_And_Suffix_Are_Removed'Access, AUnit.Format ("Trim prefix and suffix from enum values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Separator_Is_Configurable'Access, AUnit.Format ("Configure enum separator")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Explicit_Value_Representation_Is_Used'Access, AUnit.Format ("Use explicit enum representations")));
    end Register_Tests;
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -264,6 +273,65 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("PLAIN_TEXT"));
       Assert (Format_Args.Value_Count (Format_Opt) = 2, "Should have 2 values after second parse");
    end Test_Underscore_Enum;
+
+   type Protocol_Type is (Proto_HTTP_Enum_T, Proto_GRPC_Enum_T, Proto_UDP_Enum_T);
+   package Protocol_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Protocol_Type);
+
+   procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Protocol_Opt : Protocol_Args.Argument_Access := Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
+      Desc         : String_Type;
+   begin
+      Protocol_Args.Reset_Representation_Configuration;
+      Protocol_Args.Configure_Representation
+        (Prefix => To_String_Type ("proto_"), Suffix => To_String_Type ("_enum_t"));
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Protocol_Opt.all, To_String_Type ("grpc"));
+      Assert (Protocol_Args.Get_Value (Protocol_Opt) = Proto_GRPC_Enum_T, "Should parse trimmed representation");
+
+      Desc := Protocol_Args.Valid_Values_Description;
+      Assert (Desc = To_String_Type ("http, grpc, udp"), "Description should use trimmed representations");
+
+      Protocol_Args.Reset_Representation_Configuration;
+   end Test_Prefix_And_Suffix_Are_Removed;
+
+   procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+   begin
+      Format_Args.Reset_Representation_Configuration;
+      Format_Args.Configure_Representation (Separator => '_');
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("plain_text"));
+      Assert (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
+      Assert
+        (Format_Args.Valid_Values_Description = To_String_Type ("json, xml, csv, plain_text"),
+         "Description should preserve underscore separator when configured");
+
+      Format_Args.Reset_Representation_Configuration;
+   end Test_Separator_Is_Configurable;
+
+   procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Comp_Opt : Comp_Args.Argument_Access := Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);
+   begin
+      Comp_Args.Reset_Representation_Configuration;
+      Comp_Args.Set_Value_Representation (None, To_String_Type ("off"));
+      Comp_Args.Set_Value_Representation (Gzip, To_String_Type ("gz"));
+      Comp_Args.Set_Value_Representation (Bzip2, To_String_Type ("bz2"));
+      Comp_Args.Set_Value_Representation (Lzma, To_String_Type ("lzma2"));
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Comp_Opt.all, To_String_Type ("bz2"));
+      Assert (Comp_Args.Get_Value_At (Comp_Opt, 1) = Bzip2, "Explicit representation should parse to enum value");
+      Assert
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Comp_Opt) = To_String_Type ("gz"),
+         "Default string should use explicit representation");
+      Assert
+        (Comp_Args.Valid_Values_Description = To_String_Type ("off, gz, bz2, lzma2"),
+         "Allowed values should use explicit representations");
+
+      Comp_Args.Reset_Representation_Configuration;
+   end Test_Explicit_Value_Representation_Is_Used;
 
    ---------------------------------------------------------------------------
    --  Suite Construction

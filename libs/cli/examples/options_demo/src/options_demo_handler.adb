@@ -5,22 +5,17 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 --
---  This handler demonstrates TYPE-SAFE value access via the CAPTURED-HANDLE
---  pattern (FUNC-HCAA-001..005):
---
 --  This handler demonstrates TYPE-SAFE value access using the
 --  captured-handle pattern (FUNC-HCAA-002, ADR-0015):
 --    - Reads typed option values through the shared handles declared in
 --      Options_Demo_Types — no Ctx.Get_Argument_Ref calls.
 --    - Type conversion and range/enum validation happened at parse time.
---
---  Pattern:
---    Types.Port_Options.Get_Value (Types.Port_Option)   -> Port_Number
---    Types.Format_Options.Get_Value (Types.Format_Option) -> Output_Format
+--    - Enum representations can differ from Ada enumeration literal names.
 --
 -------------------------------------------------------------------------------
 
 with Ada.Text_IO;
+with String_Types; use String_Types;
 with Options_Demo_Types;
 
 package body Options_Demo_Handler is
@@ -31,49 +26,60 @@ package body Options_Demo_Handler is
    procedure Handle_Options (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
-      --  Read typed values directly through the shared handles declared in
-      --  Options_Demo_Types — no Ctx.Get_Argument_Ref calls (FUNC-HCAA-002).
-      Port_Value   : constant Types.Port_Number :=
+      Port_Value : constant Types.Port_Number :=
         (if Types.Port_Options.Has_Value (Types.Port_Option)
          then Types.Port_Options.Get_Value (Types.Port_Option)
          else 8080);
+
       Format_Value : constant Types.Output_Format :=
         (if Types.Format_Options.Has_Value (Types.Format_Option)
          then Types.Format_Options.Get_Value (Types.Format_Option)
-         else Types.Text);
+         else Types.Format_Plain_Text_Enum);
+
+      Profile_Value : constant Types.Output_Profile :=
+        (if Types.Profile_Options.Has_Value (Types.Profile_Option)
+         then Types.Profile_Options.Get_Value (Types.Profile_Option)
+         else Types.Profile_Fast_Mode_Enum);
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
 
-      --  Port value is already validated and typed
       IO.Put_Line ("Port (-p, --port):");
       IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
       IO.Put_Line ("  Range: 0 .. 65_535 (validated during parsing)");
       IO.New_Line;
 
-      --  Format value is already validated and typed
       IO.Put_Line ("Format (-f, --format):");
-      IO.Put_Line ("  Value: " & Types.Output_Format'Image (Format_Value));
-      IO.Put_Line ("  Allowed: text, json, xml");
+      IO.Put_Line ("  Ada literal: " & Types.Output_Format'Image (Format_Value));
+      IO.Put_Line ("  CLI value: " & To_Latin_1 (Types.Format_Options.Representation_Of (Format_Value)));
+      IO.Put_Line ("  Allowed: plain-text, json, xml-doc, pretty-json");
       IO.New_Line;
 
-      --  Demonstrate using typed values for logic
-      case Format_Value is
-         when Types.Text =>
-            IO.Put_Line ("Output: Plain text format selected");
+      IO.Put_Line ("Profile (-r, --profile):");
+      IO.Put_Line ("  Ada literal: " & Types.Output_Profile'Image (Profile_Value));
+      IO.Put_Line ("  CLI value: " & To_Latin_1 (Types.Profile_Options.Representation_Of (Profile_Value)));
+      IO.Put_Line ("  Allowed: fast_mode, safe_mode");
+      IO.New_Line;
 
-         when Types.Json =>
+      case Format_Value is
+         when Types.Format_Plain_Text_Enum =>
+            IO.Put_Line ("Output: Plain text format selected via trimmed prefix/suffix");
+
+         when Types.Format_Json_Enum =>
             IO.Put_Line ("Output: JSON format selected");
 
-         when Types.Xml  =>
-            IO.Put_Line ("Output: XML format selected");
+         when Types.Format_Xml_Enum =>
+            IO.Put_Line ("Output: XML document format selected via explicit representation");
+
+         when Types.Format_Pretty_Json_Enum =>
+            IO.Put_Line ("Output: Pretty JSON format selected");
       end case;
 
       IO.New_Line;
-      IO.Put_Line ("Try: options_demo --port=3000 --format=json");
+      IO.Put_Line ("Try: options_demo --port=3000 --format=pretty-json --profile=safe_mode");
+      IO.Put_Line ("Try: options_demo --format=xml-doc (explicit value mapping)");
       IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");
-
    end Handle_Options;
 
 end Options_Demo_Handler;

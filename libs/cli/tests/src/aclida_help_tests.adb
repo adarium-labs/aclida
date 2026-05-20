@@ -44,6 +44,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Enumerations;
 with String_Types;               use String_Types;
 
 package body Aclida_Help_Tests is
@@ -928,6 +929,9 @@ package body Aclida_Help_Tests is
    ---------------------------------------------------------------------------
    type Default_Value_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
+   type Help_Mode is (Mode_Help_Text_Enum, Mode_Quick_Start_Enum);
+   package Help_Mode_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Help_Mode);
+
    overriding
    function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String;
 
@@ -935,6 +939,7 @@ package body Aclida_Help_Tests is
    procedure Register_Tests (T : in out Default_Value_Help_Test_Case);
 
    procedure Test_Default_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String is
@@ -950,6 +955,10 @@ package body Aclida_Help_Tests is
         (T,
          (Test_Default_Value_In_Help'Access,
           AUnit.Format ("Flag default value appears in formatted help"))); --  @relation(FUNC-VAL-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Enum_Representations_Appear_In_Help'Access,
+          AUnit.Format ("Enum default and allowed values use configured representation")));
    end Register_Tests;
 
    --  @relation(FUNC-VAL-007)
@@ -975,6 +984,28 @@ package body Aclida_Help_Tests is
       Assert (Contains (Formatted, "color"), "Formatted flag should contain option name");
       Assert (Contains (Formatted, "default"), "Formatted flag should show default indicator");
    end Test_Default_Value_In_Help;
+
+   procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Enum_Arg  : constant Arg.Argument_Access :=
+        Help_Mode_Args.Create_Option
+          (Long_Name   => To_String_Type ("mode"),
+           Description => To_String_Type ("Select help mode"),
+           Default     => Mode_Help_Text_Enum);
+   begin
+      Help_Mode_Args.Reset_Representation_Configuration;
+      Help_Mode_Args.Configure_Representation
+        (Prefix => To_String_Type ("mode_"), Suffix => To_String_Type ("_enum"));
+
+      declare
+         Formatted : constant String := Format_Option_Or_Flag (Enum_Arg);
+      begin
+         Assert (Contains (Formatted, "[default: help-text]"), "Help should show configured enum default representation");
+         Assert (Contains (Formatted, "Allowed: help-text, quick-start"), "Help should show configured enum allowed values");
+      end;
+
+      Help_Mode_Args.Reset_Representation_Configuration;
+   end Test_Enum_Representations_Appear_In_Help;
 
    ---------------------------------------------------------------------------
    --  Test Case: Env Var Annotation in Help (FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-E)

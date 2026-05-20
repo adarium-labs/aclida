@@ -7,7 +7,8 @@
 --
 --  This package demonstrates:
 --    - Constrained.Integers with custom type (Age: 0..150)
---    - Constrained.Enumerations for roles (User, Admin, Guest)
+--    - Constrained.Enumerations for roles with configurable CLI/help
+--      representations
 --    - Custom validators beyond range checking
 --
 -------------------------------------------------------------------------------
@@ -21,18 +22,18 @@ with String_Types; use String_Types;
 
 package Validation_App_Types is
 
+   pragma Elaborate_Body;
+
    ---------------------------------------------------------------------------
    --  Custom Constrained Types
    ---------------------------------------------------------------------------
 
-   --  Age must be 0-150 (validated automatically by Ada type system)
    type Age_Type is range 0 .. 150;
 
-   --  Port must be in valid range (demonstrates another integer type)
    type Port_Number is range 1 .. 65_535;
 
-   --  User roles (validated automatically, shown in help)
-   type User_Role is (User, Admin, Guest);
+   --  User roles use Ada-oriented names while CLI/help shows friendlier values.
+   type User_Role is (Role_Regular_User_Enum, Role_Administrator_Enum, Role_Guest_Mode_Enum);
 
    ---------------------------------------------------------------------------
    --  Typed Option Package Instantiations
@@ -48,61 +49,47 @@ package Validation_App_Types is
    --  Custom Validators
    ---------------------------------------------------------------------------
 
-   --  Custom validator: age must be at least 18 for admin role
-   --  (Demonstrates custom validation beyond range checking)
    function Validate_Adult_Age (Value : Age_Type) return Aclida.CLI.Types.Validation_Result;
 
-   --  Custom validator: port must not be privileged (>1024)
    function Validate_Non_Privileged_Port (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Option Definitions
    ---------------------------------------------------------------------------
 
-   --  Age option with automatic 0..150 range validation
-   --  Note: Custom validator (Validate_Adult_Age) is registered in body
    Age_Option : Aclida.CLI.Arguments.Argument_Access :=
-     Age_Options.Create_Option
-       (Long_Name   => To_String_Type ("age"),
-        Short_Name  => 'a',
-        Description => To_String_Type ("User age (must be 18+)"));
+      Age_Options.Create_Option
+        (Long_Name   => To_String_Type ("age"),
+         Short_Name  => 'a',
+         Description => To_String_Type ("User age (must be 18+)"));
 
-   --  Port option with range validation and custom validator
-   --  for privileged ports.
-   --  Note: Custom validator (Validate_Non_Privileged_Port)
-   --  is registered in body
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
-     Port_Options.Create_Option
-       (Long_Name   => To_String_Type ("port"),
-        Short_Name  => 'p',
-        Description => To_String_Type ("Server port (non-privileged)"),
-        Default     => 8080);
-
-   ---------------------------------------------------------------------------
-   --  Register Custom Validators (call at elaboration)
-   ---------------------------------------------------------------------------
+      Port_Options.Create_Option
+        (Long_Name   => To_String_Type ("port"),
+         Short_Name  => 'p',
+         Description => To_String_Type ("Server port (non-privileged)"),
+         Default     => 8080);
 
    procedure Register_Validators;
 
-   --  Role option with enum validation (shows allowed values in help)
+   --  Role option demonstrates trimmed and explicit enum representations.
    Role_Option : Aclida.CLI.Arguments.Argument_Access :=
-     Role_Options.Create_Option
-       (Long_Name   => To_String_Type ("role"),
-        Short_Name  => 'r',
-        Description => To_String_Type ("User role"),
-        Default     => User);
+      Role_Options.Create_Option
+        (Long_Name   => To_String_Type ("role"),
+         Short_Name  => 'r',
+         Description => To_String_Type ("User role (custom enum representation demo)"),
+         Default     => Role_Regular_User_Enum);
 
    ---------------------------------------------------------------------------
    --  Deprecated Option Example
    ---------------------------------------------------------------------------
 
-   --  Deprecated flag to demonstrate deprecation display in help
    Old_Verbose_Flag : Aclida.CLI.Arguments.Flag_Access :=
-     Aclida.CLI.Arguments.New_Flag
-       (Long_Name           => To_String_Type ("old-verbose"),
-        Short_Name          => 'V',
-        Description         => To_String_Type ("Old verbose mode"),
-        Is_Deprecated       => True,
-        Deprecation_Message => To_String_Type ("use --verbose instead"));
+      Aclida.CLI.Arguments.New_Flag
+        (Long_Name           => To_String_Type ("old-verbose"),
+         Short_Name          => 'V',
+         Description         => To_String_Type ("Old verbose mode"),
+         Is_Deprecated       => True,
+         Deprecation_Message => To_String_Type ("use --verbose instead"));
 
 end Validation_App_Types;

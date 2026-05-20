@@ -6,14 +6,16 @@
 -------------------------------------------------------------------------------
 --
 --  Reads all typed option values through the captured handles declared in
---  Validation_App_Types.  No Ctx.Get_Option_Or or Ctx.Get_Flag calls are
+--  Validation_App_Types. No Ctx.Get_Option_Or or Ctx.Get_Flag calls are
 --  made here (FUNC-HCAA-002, FUNC-ECN-004).
 --
+-------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.Errors;
+with String_Types; use String_Types;
 with Validation_App_Types;
 
 package body Validation_App_Handler is
@@ -23,43 +25,27 @@ package body Validation_App_Handler is
    package CLI_Types renames Aclida.CLI.Types;
    package Types renames Validation_App_Types;
 
-   --  Helper to convert string to role
-   function To_Role (S : String) return Types.User_Role is
-   begin
-      if S = "admin" or else S = "Admin" or else S = "ADMIN" then
-         return Types.Admin;
-      elsif S = "guest" or else S = "Guest" or else S = "GUEST" then
-         return Types.Guest;
-      else
-         return Types.User;
-      end if;
-   end To_Role;
-
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
-
-      --  Read option values through captured handles — no Ctx.Get_Option_Or.
-      --  @relation(FUNC-HCAA-002)
-      Age_Str  : constant String :=
+      Age_Str : constant String :=
         (if Types.Age_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Age_Option)) else "");
       Port_Str : constant String :=
         (if Types.Port_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Port_Option)) else "8080");
-      Role_Str : constant String :=
-        (if Types.Role_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Role_Option)) else "user");
 
-      --  Parsed typed values
+      Role_Value : constant Types.User_Role :=
+        (if Types.Role_Options.Has_Value (Types.Role_Option)
+         then Types.Role_Options.Get_Value (Types.Role_Option)
+         else Types.Role_Regular_User_Enum);
+
+      Role_Str : constant String := To_Latin_1 (Types.Role_Options.Representation_Of (Role_Value));
+
       Age_Value  : Types.Age_Type;
       Port_Value : Types.Port_Number;
-      Role_Value : Types.User_Role;
 
-      --  Validation state
       Has_Errors : Boolean := False;
    begin
       IO.Put_Line ("=== Validating Input ===");
       IO.New_Line;
 
-      -------------------------------------------------------------------------
-      --  Validate Age (required, range 0..150)
-      -------------------------------------------------------------------------
       if Age_Str = "" then
          IO.Put_Line ("ERROR: --age is required");
          Has_Errors := True;
@@ -68,7 +54,6 @@ package body Validation_App_Handler is
             Age_Value := Types.Age_Type'Value (Age_Str);
             IO.Put_Line ("Age:  " & Types.Age_Type'Image (Age_Value) & " (valid, range 0..150)");
 
-            --  Apply custom validator for age >= 18
             declare
                Result : constant CLI_Types.Validation_Result := Types.Validate_Adult_Age (Age_Value);
             begin
@@ -84,14 +69,10 @@ package body Validation_App_Handler is
          end;
       end if;
 
-      -------------------------------------------------------------------------
-      --  Validate Port (range 1..65_535, custom non-privileged check)
-      -------------------------------------------------------------------------
       begin
          Port_Value := Types.Port_Number'Value (Port_Str);
          IO.Put_Line ("Port: " & Types.Port_Number'Image (Port_Value) & " (valid, range 1..65_535)");
 
-         --  Apply custom validator for non-privileged ports
          declare
             Result : constant CLI_Types.Validation_Result := Types.Validate_Non_Privileged_Port (Port_Value);
          begin
@@ -106,16 +87,10 @@ package body Validation_App_Handler is
             Has_Errors := True;
       end;
 
-      -------------------------------------------------------------------------
-      --  Validate Role (enum: user, admin, guest)
-      -------------------------------------------------------------------------
-      Role_Value := To_Role (Role_Str);
-      IO.Put_Line ("Role: " & Types.User_Role'Image (Role_Value) & " (valid, allowed: user, admin, guest)");
+      IO.Put_Line ("Role: " & Types.User_Role'Image (Role_Value) & " (CLI value: " & Role_Str & ")");
+      IO.Put_Line ("  Allowed: regular-user, admin-user, guest-mode");
       IO.New_Line;
 
-      -------------------------------------------------------------------------
-      --  Final Result
-      -------------------------------------------------------------------------
       if Has_Errors then
          IO.Put_Line ("Validation FAILED. Please correct errors above.");
          Ctx.Set_Exit_Code (Context, 1);
@@ -125,9 +100,9 @@ package body Validation_App_Handler is
          IO.Put_Line ("=== Registration Summary ===");
          IO.Put_Line ("  Age:  " & Types.Age_Type'Image (Age_Value));
          IO.Put_Line ("  Port: " & Types.Port_Number'Image (Port_Value));
-         IO.Put_Line ("  Role: " & Types.User_Role'Image (Role_Value));
+         IO.Put_Line ("  Role literal: " & Types.User_Role'Image (Role_Value));
+         IO.Put_Line ("  Role CLI value: " & Role_Str);
       end if;
-
    end Handle_Registration;
 
 end Validation_App_Handler;

@@ -163,6 +163,32 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
 
    ---------------------------------------------------------------------------
+   --  Enumeration Representation Configuration
+   ---------------------------------------------------------------------------
+
+   DEFAULT_SEPARATOR : constant Character_Type := '-';
+
+   --  Configures derived enum string representations for this package
+   --  instantiation.
+   procedure Configure_Representation
+     (Prefix    : String_Type := Empty_String;
+      Suffix    : String_Type := Empty_String;
+      Separator : Character_Type := DEFAULT_SEPARATOR);
+
+   --  Sets an explicit user-facing representation for a single enum value.
+   --  Explicit representations override prefix/suffix/separator derivation.
+   procedure Set_Value_Representation (Value : T; Representation : String_Type);
+
+   --  Clears the explicit representation for a single enum value.
+   procedure Clear_Value_Representation (Value : T);
+
+   --  Resets all representation customization for this package instantiation.
+   procedure Reset_Representation_Configuration;
+
+   --  Returns the user-facing representation for an enum value.
+   function Representation_Of (Value : T) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
 
@@ -287,6 +313,8 @@ private
 
    --  Maximum number of instance validators
    Max_Validators : constant := 8;
+
+   type Value_Representation_Array is array (T) of String_Type;
 
    package Validator_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);

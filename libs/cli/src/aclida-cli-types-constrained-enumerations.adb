@@ -22,6 +22,90 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    use type Ada.Containers.Count_Type;
 
+   Representation_Prefix      : String_Type := Empty_String;
+   Representation_Suffix      : String_Type := Empty_String;
+   Representation_Separator   : Character_Type := DEFAULT_SEPARATOR;
+   Explicit_Representations   : Value_Representation_Array := (others => Empty_String);
+
+   function To_Lowercase (Input : String) return String is
+      Result : String := Input;
+   begin
+      for I in Result'Range loop
+         Result (I) := Ada.Characters.Handling.To_Lower (Result (I));
+      end loop;
+      return Result;
+   end To_Lowercase;
+
+   function Starts_With (Text : String; Prefix : String) return Boolean is
+   begin
+      return
+        Prefix'Length = 0
+        or else (Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix);
+   end Starts_With;
+
+   function Ends_With (Text : String; Suffix : String) return Boolean is
+   begin
+      return
+        Suffix'Length = 0
+        or else (Text'Length >= Suffix'Length and then Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix);
+   end Ends_With;
+
+   function Replace_Underscores (Input : String) return String is
+      Result    : String := Input;
+      Separator : constant Character := Character'Val (Character_Type'Pos (Representation_Separator));
+   begin
+      for I in Result'Range loop
+         if Result (I) = '_' then
+            Result (I) := Separator;
+         end if;
+      end loop;
+      return Result;
+   end Replace_Underscores;
+
+   function Derived_Representation (Value : T) return String_Type is
+      Base_Image   : constant String := To_Lowercase (T'Image (Value));
+      Prefix_Image : constant String := To_Lowercase (To_Latin_1 (Representation_Prefix));
+      Suffix_Image : constant String := To_Lowercase (To_Latin_1 (Representation_Suffix));
+      First_Index  : Positive := Base_Image'First;
+      Last_Index   : Natural := Base_Image'Last;
+   begin
+      if Prefix_Image'Length > 0 and then Starts_With (Base_Image, Prefix_Image) then
+         First_Index := Base_Image'First + Prefix_Image'Length;
+      end if;
+
+      if Suffix_Image'Length > 0 and then Ends_With (Base_Image, Suffix_Image) then
+         Last_Index := Base_Image'Last - Suffix_Image'Length;
+      end if;
+
+      if Last_Index < First_Index then
+         return Empty_String;
+      end if;
+
+      declare
+         Trimmed_Image : String := Base_Image (First_Index .. Last_Index);
+      begin
+         Trimmed_Image := Replace_Underscores (Trimmed_Image);
+         return To_String_Type (Trimmed_Image);
+      end;
+   end Derived_Representation;
+
+   function Matches_Representation (Input : String; Value : T) return Boolean is
+   begin
+      return To_Lowercase (Input) = To_Lowercase (To_Latin_1 (Representation_Of (Value)));
+   end Matches_Representation;
+
+   function Try_Parse_Representation (Input : String; Parsed_Value : out T) return Boolean is
+   begin
+      for Value in T'First .. T'Last loop
+         if Matches_Representation (Input, Value) then
+            Parsed_Value := Value;
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Try_Parse_Representation;
+
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
    ---------------------------------------------------------------------------
@@ -313,6 +397,48 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Set_Type_Validator;
 
    ---------------------------------------------------------------------------
+   --  Enumeration Representation Configuration
+   ---------------------------------------------------------------------------
+
+   procedure Configure_Representation
+     (Prefix    : String_Type := Empty_String;
+      Suffix    : String_Type := Empty_String;
+      Separator : Character_Type := DEFAULT_SEPARATOR)
+   is
+   begin
+      Representation_Prefix := Prefix;
+      Representation_Suffix := Suffix;
+      Representation_Separator := Separator;
+   end Configure_Representation;
+
+   procedure Set_Value_Representation (Value : T; Representation : String_Type) is
+   begin
+      Explicit_Representations (Value) := Representation;
+   end Set_Value_Representation;
+
+   procedure Clear_Value_Representation (Value : T) is
+   begin
+      Explicit_Representations (Value) := Empty_String;
+   end Clear_Value_Representation;
+
+   procedure Reset_Representation_Configuration is
+   begin
+      Representation_Prefix := Empty_String;
+      Representation_Suffix := Empty_String;
+      Representation_Separator := DEFAULT_SEPARATOR;
+      Explicit_Representations := (others => Empty_String);
+   end Reset_Representation_Configuration;
+
+   function Representation_Of (Value : T) return String_Type is
+   begin
+      if Length (Explicit_Representations (Value)) > 0 then
+         return Explicit_Representations (Value);
+      end if;
+
+      return Derived_Representation (Value);
+   end Representation_Of;
+
+   ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
 
@@ -327,13 +453,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       for E in T'First .. T'Last loop
          declare
-            Img       : constant String := T'Image (E);
-            Lower_Img : String := Img;
+            Display_Value : constant String := To_Latin_1 (Representation_Of (E));
          begin
-            for I in Lower_Img'Range loop
-               Lower_Img (I) := Ada.Characters.Handling.To_Lower (Lower_Img (I));
-            end loop;
-
             if not First then
                if Pos + 2 <= Max_Result_Length then
                   Result (Pos + 1 .. Pos + 2) := ", ";
@@ -341,9 +462,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                end if;
             end if;
 
-            if Pos + Lower_Img'Length <= Max_Result_Length then
-               Result (Pos + 1 .. Pos + Lower_Img'Length) := Lower_Img;
-               Pos := Pos + Lower_Img'Length;
+            if Pos + Display_Value'Length <= Max_Result_Length then
+               Result (Pos + 1 .. Pos + Display_Value'Length) := Display_Value;
+               Pos := Pos + Display_Value'Length;
             end if;
 
             First := False;
@@ -358,14 +479,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    function Value_String (Value : T) return String is
-      Img    : constant String := T'Image (Value);
-      Result : String := Img;
    begin
-      --  Convert to lowercase for consistency with enum parsing
-      for I in Result'Range loop
-         Result (I) := Ada.Characters.Handling.To_Lower (Result (I));
-      end loop;
-      return Result;
+      return To_Latin_1 (Representation_Of (Value));
    end Value_String;
 
    ---------------------------------------------------------------------------
@@ -390,19 +505,20 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
-      --  Parse the enumeration value (T'Value is case-insensitive)
-      begin
-         Parsed_Value := T'Value (Input);
-      exception
-         when Constraint_Error =>
-            raise Constraint_Error
-              with
-                "Invalid enumeration value: '"
-                & Input
-                & "'. "
-                & "Valid values are: "
-                & To_Latin_1 (Valid_Values_Description);
-      end;
+      if not Try_Parse_Representation (Input, Parsed_Value) then
+         begin
+            Parsed_Value := T'Value (Input);
+         exception
+            when Constraint_Error =>
+               raise Constraint_Error
+                 with
+                   "Invalid enumeration value: '"
+                   & Input
+                   & "'. "
+                   & "Valid values are: "
+                   & To_Latin_1 (Valid_Values_Description);
+         end;
+      end if;
 
       --  Store typed value
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
@@ -442,16 +558,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         declare
-            Val       : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img       : constant String := T'Image (Val);
-            Lower_Img : String := Img;
-         begin
-            for I in Lower_Img'Range loop
-               Lower_Img (I) := Ada.Characters.Handling.To_Lower (Lower_Img (I));
-            end loop;
-            return To_String_Type (Lower_Img);
-         end;
+         return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -475,19 +582,20 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
-      --  Parse the enumeration value
-      begin
-         Parsed_Value := T'Value (Input);
-      exception
-         when Constraint_Error =>
-            raise Constraint_Error
-              with
-                "Invalid enumeration value: '"
-                & Input
-                & "'. "
-                & "Valid values are: "
-                & To_Latin_1 (Valid_Values_Description);
-      end;
+      if not Try_Parse_Representation (Input, Parsed_Value) then
+         begin
+            Parsed_Value := T'Value (Input);
+         exception
+            when Constraint_Error =>
+               raise Constraint_Error
+                 with
+                   "Invalid enumeration value: '"
+                   & Input
+                   & "'. "
+                   & "Valid values are: "
+                   & To_Latin_1 (Valid_Values_Description);
+         end;
+      end if;
 
       --  Store typed value
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
@@ -527,16 +635,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         declare
-            Val       : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img       : constant String := T'Image (Val);
-            Lower_Img : String := Img;
-         begin
-            for I in Lower_Img'Range loop
-               Lower_Img (I) := Ada.Characters.Handling.To_Lower (Lower_Img (I));
-            end loop;
-            return To_String_Type (Lower_Img);
-         end;
+         return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -549,7 +648,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Image function for enum values
    function Image (Value : T) return String is
    begin
-      return T'Image (Value);
+      return To_Latin_1 (Representation_Of (Value));
    end Image;
 
    --  For enums, we only use Equals and Not_Equals, but we need all comparison

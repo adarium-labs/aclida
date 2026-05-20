@@ -28,10 +28,10 @@ cd flags_demo && alr build && ./bin/flags_demo --verbose --debug
 **Typed options with values**
 
 - Demonstrates: `Add_Option`, `Get_Option_Or`, typed values
-- Features: Port numbers, output formats, option validation
+- Features: Port numbers, configurable enum representations, option validation
 
 ```bash
-cd options_demo && alr build && ./bin/options_demo --port=8080 --format=json
+cd options_demo && alr build && ./bin/options_demo --port=8080 --format=pretty-json --profile=safe_mode
 ```
 
 ### 4. subcommands_app
@@ -48,10 +48,10 @@ cd subcommands_app && alr build && ./bin/subcommands_app get database.host
 **Typed validation with custom validators**
 
 - Demonstrates: `Constrained.Integers`, `Constrained.Enumerations`, `Validation_Result`
-- Features: Age range (0..150), port range (1..65535), role enum validation
+- Features: Age range (0..150), port range (1..65535), role enum validation with custom CLI/help values
 
 ```bash
-cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080
+cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080 --role=admin-user
 ```
 
 ### 15. constrained_strings_demo
