@@ -25,4 +25,8 @@ project Env_Mapping is
       for Default_Switches ("Ada") use ("-E");  --  Store tracebacks
    end Binder;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Env_Mapping;

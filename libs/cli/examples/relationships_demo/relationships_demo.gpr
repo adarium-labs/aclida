@@ -26,4 +26,8 @@ project Relationships_Demo is
       for Default_Switches ("Ada") use ("-E");
    end Binder;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Relationships_Demo;

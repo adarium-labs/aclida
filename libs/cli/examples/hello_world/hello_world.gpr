@@ -25,4 +25,8 @@ project Hello_World is
       for Default_Switches ("Ada") use ("-E");  --  Store tracebacks
    end Binder;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Hello_World;

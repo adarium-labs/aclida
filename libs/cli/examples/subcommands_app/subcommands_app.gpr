@@ -12,7 +12,12 @@ project Subcommands_App is
         ("-gnatwa",    --  All warnings
          "-gnatyy",    --  Default style checks
          "-gnatQ",     --  Don't quit on errors
+         "-gnatyM120",
          "-gnat2022"); --  Ada 2022 mode
    end Compiler;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Subcommands_App;

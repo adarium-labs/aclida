@@ -9,7 +9,7 @@ project Advanced_Parsing is
    for Main use ("advanced_parsing.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use Advanced_Parsing_Config.Ada_Compiler_Switches & ("-gnat2022");
+      for Default_Switches ("Ada") use Advanced_Parsing_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnatyM120");
    end Compiler;
 
    package Binder is
@@ -19,5 +19,10 @@ project Advanced_Parsing is
    package Install is
       for Artifacts (".") use ("share");
    end Install;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 
 end Advanced_Parsing;

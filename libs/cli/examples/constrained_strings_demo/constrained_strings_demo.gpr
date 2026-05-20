@@ -15,4 +15,8 @@ project Constrained_Strings_Demo is
          "-gnat2022"); --  Ada 2022 mode
    end Compiler;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Constrained_Strings_Demo;

@@ -21,4 +21,8 @@ project Help_Demo is
                                          "-D8m"); --  8 MB secondary stack (help builder copies large registries)
    end Binder;
 
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
 end Help_Demo;
