@@ -19,10 +19,6 @@ package body Git_Like_App_Handlers is
 
    package IO renames Ada.Text_IO;
 
-   ---------------------------------------------------------------------------
-   --  Root Handler
-   ---------------------------------------------------------------------------
-
    procedure Handle_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -38,13 +34,8 @@ package body Git_Like_App_Handlers is
       IO.Put_Line ("Run 'mygit <command> --help' for command help.");
    end Handle_Root;
 
-   ---------------------------------------------------------------------------
-   --  Status Handler
-   ---------------------------------------------------------------------------
-
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  @relation(FUNC-HCAA-003)
       Verbose : constant Boolean := Verbose_Flag.Is_Set;
    begin
       if Verbose then
@@ -56,15 +47,10 @@ package body Git_Like_App_Handlers is
       IO.Put_Line ("nothing to commit, working tree clean");
    end Handle_Status;
 
-   ---------------------------------------------------------------------------
-   --  Commit Handler
-   ---------------------------------------------------------------------------
-
    procedure Handle_Commit (Context : in out Ctx.Execution_Context) is
-      --  @relation(FUNC-HCAA-002) @relation(FUNC-HCAA-003)
-      Message_Set : constant Boolean := Commit_Message_Option.Is_Set;
+      Message_Set : constant Boolean := Strings.Has_Value (Commit_Message_Option);
       Message_Str : constant String :=
-        (if Message_Set then To_Latin_1 (Args.Get_Value (Commit_Message_Option)) else "");
+        (if Message_Set then To_Latin_1 (Strings.Get_Value (Commit_Message_Option)) else "");
       All_Set     : constant Boolean := Commit_All_Flag.Is_Set;
    begin
       if not Message_Set or else Message_Str = "" then
@@ -82,13 +68,8 @@ package body Git_Like_App_Handlers is
       IO.Put_Line (" 2 files changed, 15 insertions(+), 3 deletions(-)");
    end Handle_Commit;
 
-   ---------------------------------------------------------------------------
-   --  Branch Handler
-   ---------------------------------------------------------------------------
-
    procedure Handle_Branch (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  @relation(FUNC-HCAA-003)
       All_Set : constant Boolean := Branch_All_Flag.Is_Set;
    begin
       IO.Put_Line ("* main");
@@ -100,25 +81,17 @@ package body Git_Like_App_Handlers is
       end if;
    end Handle_Branch;
 
-   ---------------------------------------------------------------------------
-   --  Remote Handlers (nested subcommands)
-   ---------------------------------------------------------------------------
-
-   --  mygit remote - lists remotes (when no subcommand given)
    procedure Handle_Remote (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  @relation(FUNC-HCAA-003)
       Verbose : constant Boolean := Remote_Verbose_Flag.Is_Set;
    begin
       IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git" else ""));
       IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git" else ""));
    end Handle_Remote;
 
-   --  mygit remote add <name> <url>
    procedure Handle_Remote_Add (Context : in out Ctx.Execution_Context) is
-      --  @relation(FUNC-HCAA-002)
-      Name_Set : constant Boolean := Remote_Add_Name_Arg.Is_Set;
-      URL_Set  : constant Boolean := Remote_Add_URL_Arg.Is_Set;
+      Name_Set : constant Boolean := Strings.Has_Value (Remote_Add_Name_Arg);
+      URL_Set  : constant Boolean := Strings.Has_Value (Remote_Add_URL_Arg);
    begin
       if not Name_Set or else not URL_Set then
          IO.Put_Line ("usage: mygit remote add <name> <url>");
@@ -128,15 +101,13 @@ package body Git_Like_App_Handlers is
 
       IO.Put_Line
         ("Added remote '"
-         & To_Latin_1 (Args.Get_Value (Remote_Add_Name_Arg))
+         & To_Latin_1 (Strings.Get_Value (Remote_Add_Name_Arg))
          & "' -> "
-         & To_Latin_1 (Args.Get_Value (Remote_Add_URL_Arg)));
+         & To_Latin_1 (Strings.Get_Value (Remote_Add_URL_Arg)));
    end Handle_Remote_Add;
 
-   --  mygit remote remove <name>
    procedure Handle_Remote_Remove (Context : in out Ctx.Execution_Context) is
-      --  @relation(FUNC-HCAA-002)
-      Name_Set : constant Boolean := Remote_Remove_Name_Arg.Is_Set;
+      Name_Set : constant Boolean := Strings.Has_Value (Remote_Remove_Name_Arg);
    begin
       if not Name_Set then
          IO.Put_Line ("usage: mygit remote remove <name>");
@@ -144,13 +115,11 @@ package body Git_Like_App_Handlers is
          return;
       end if;
 
-      IO.Put_Line ("Removed remote '" & To_Latin_1 (Args.Get_Value (Remote_Remove_Name_Arg)) & "'");
+      IO.Put_Line ("Removed remote '" & To_Latin_1 (Strings.Get_Value (Remote_Remove_Name_Arg)) & "'");
    end Handle_Remote_Remove;
 
-   --  mygit remote list
    procedure Handle_Remote_List (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  @relation(FUNC-HCAA-003)
       Verbose : constant Boolean := Remote_List_Verbose_Flag.Is_Set;
    begin
       IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git (fetch)" else ""));
@@ -159,11 +128,6 @@ package body Git_Like_App_Handlers is
       IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git (push)" else ""));
    end Handle_Remote_List;
 
-   ---------------------------------------------------------------------------
-   --  Stash Handlers (nested subcommands)
-   ---------------------------------------------------------------------------
-
-   --  mygit stash - lists stashes (when no subcommand given)
    procedure Handle_Stash (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -171,13 +135,11 @@ package body Git_Like_App_Handlers is
       IO.Put_Line ("stash@{1}: On main: def5678 Earlier work");
    end Handle_Stash;
 
-   --  mygit stash push [-m <message>]
    procedure Handle_Stash_Push (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  @relation(FUNC-HCAA-002)
-      Message_Set : constant Boolean := Stash_Push_Message_Option.Is_Set;
+      Message_Set : constant Boolean := Strings.Has_Value (Stash_Push_Message_Option);
       Message_Str : constant String :=
-        (if Message_Set then To_Latin_1 (Args.Get_Value (Stash_Push_Message_Option)) else "");
+        (if Message_Set then To_Latin_1 (Strings.Get_Value (Stash_Push_Message_Option)) else "");
    begin
       IO.Put_Line ("Saved working directory and index state");
       if Message_Str /= "" then
@@ -185,7 +147,6 @@ package body Git_Like_App_Handlers is
       end if;
    end Handle_Stash_Push;
 
-   --  mygit stash pop
    procedure Handle_Stash_Pop (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -195,7 +156,6 @@ package body Git_Like_App_Handlers is
       IO.Put_Line ("        modified:   src/main.adb");
    end Handle_Stash_Pop;
 
-   --  mygit stash list
    procedure Handle_Stash_List (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin

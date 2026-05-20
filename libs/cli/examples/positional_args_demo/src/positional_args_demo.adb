@@ -12,14 +12,14 @@
 --
 --  Argument kinds shown:
 --
---  1. String positional argument (New_Argument):
+--  1. Typed string positional argument (Create_Argument):
 --       converter input.txt ...
 --     Value stored as String_Type; accessed via the captured Argument_Access
 --     handle (Types.Input_Arg.Is_Set / Args.Get_Value (Types.Input_Arg)).
 --     No automatic type conversion — the base for future constraints
 --     (file-existence check, URL validation, regex, etc.).
 --
---  2. String positional argument (New_Argument):
+--  2. Typed string positional argument (Create_Argument):
 --       converter ... output.bin ...
 --     Same captured-handle pattern as above — two string args in sequence
 --     demonstrate that position order matches registration order.

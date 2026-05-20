@@ -4,10 +4,6 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
---
---  Reads all option values through the captured handles declared in the spec.
---  No Ctx.Get_Option_Or calls are made here (FUNC-HCAA-002, FUNC-ECN-004).
---
 
 with Ada.Text_IO;
 
@@ -17,6 +13,15 @@ with String_Types;          use String_Types;
 package body Completion_Demo_Handler is
 
    package IO renames Ada.Text_IO;
+
+   procedure Register_Constraints is
+      Allowed_Formats : Strings.Value_Vector := Strings.Value_Vectors.Empty_Vector;
+   begin
+      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("json"));
+      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("yaml"));
+      Strings.Value_Vectors.Append (Allowed_Formats, To_String_Type ("text"));
+      Strings.Allow_Values (Format_Option, Allowed_Formats);
+   end Register_Constraints;
 
    function Provide_Format_Completions (Incomplete : String_Type) return Completion.Completion_Result is
       pragma Unreferenced (Incomplete);
@@ -44,12 +49,10 @@ package body Completion_Demo_Handler is
 
    procedure Handle_Generate (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  Read values through captured handles — no Ctx.Get_Option_Or.
-      --  @relation(FUNC-HCAA-002)
       Output_Path : constant String :=
-        (if Output_Option.Is_Set then To_Latin_1 (Args.Get_Value (Output_Option)) else "stdout");
+        (if Strings.Has_Value (Output_Option) then To_Latin_1 (Strings.Get_Value (Output_Option)) else "stdout");
       Format_Name : constant String :=
-        (if Format_Option.Is_Set then To_Latin_1 (Args.Get_Value (Format_Option)) else "text");
+        (if Strings.Has_Value (Format_Option) then To_Latin_1 (Strings.Get_Value (Format_Option)) else "text");
    begin
       IO.Put_Line ("=== Completion Generate Demo ===");
       IO.Put_Line ("Output option (--output, Value_Hint => File_Path): " & Output_Path);
@@ -58,10 +61,8 @@ package body Completion_Demo_Handler is
 
    procedure Handle_Inspect (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      --  Read value through captured handle — no Ctx.Get_Option_Or.
-      --  @relation(FUNC-HCAA-002)
       Config_Directory : constant String :=
-        (if Config_Dir_Option.Is_Set then To_Latin_1 (Args.Get_Value (Config_Dir_Option)) else "<unset>");
+        (if Strings.Has_Value (Config_Dir_Option) then To_Latin_1 (Strings.Get_Value (Config_Dir_Option)) else "<unset>");
    begin
       IO.Put_Line ("=== Completion Inspect Demo ===");
       IO.Put_Line ("Config directory (--config-dir, Value_Hint => Dir_Path): " & Config_Directory);

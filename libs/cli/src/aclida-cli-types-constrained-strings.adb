@@ -20,6 +20,7 @@
 --    @relation(FUNC-CS-012)
 --    @relation(FUNC-CS-013)
 
+with Aclida.CLI.Types.Constrained.Strings;
 with Ada.Containers;
 with Aclida.Errors;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -32,6 +33,18 @@ package body Aclida.CLI.Types.Constrained.Strings
 is
 
    use type Ada.Containers.Count_Type;
+
+   LOWER_ALPHA_CHARACTERS        : constant String := "abcdefghijklmnopqrstuvwxyz";
+   UPPER_ALPHA_CHARACTERS        : constant String := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+   DECIMAL_DIGIT_CHARACTERS      : constant String := "0123456789";
+   LOWER_ALPHA_STRING            : constant String_Type := To_String_Type (LOWER_ALPHA_CHARACTERS);
+   UPPER_ALPHA_STRING            : constant String_Type := To_String_Type (UPPER_ALPHA_CHARACTERS);
+   ALPHABETIC_STRING             : constant String_Type := LOWER_ALPHA_STRING & UPPER_ALPHA_STRING;
+   DIGIT_STRING                  : constant String_Type := To_String_Type (DECIMAL_DIGIT_CHARACTERS);
+   LOWER_ALPHANUMERIC_STRING     : constant String_Type := LOWER_ALPHA_STRING & DIGIT_STRING;
+   ALPHANUMERIC_STRING           : constant String_Type := ALPHABETIC_STRING & DIGIT_STRING;
+
+   type Character_Set is array (Character) of Boolean;
 
    ---------------------------------------------------------------------------
    --  Argument_Access equality (re-export for client visibility)   @relation(FUNC-CS-001)
@@ -64,6 +77,175 @@ is
       end loop;
       return False;
    end Has_Substring;
+
+   function To_Single_Character_String (C : Character) return String is
+   begin
+      return [1 => C];
+   end To_Single_Character_String;
+
+   function To_Character_Set (Characters : String) return Character_Set is
+      Result : Character_Set := (others => False);
+   begin
+      for C of Characters loop
+         Result (C) := True;
+      end loop;
+
+      return Result;
+   end To_Character_Set;
+
+   function Format_Character_Literal (C : Character) return String_Type;
+   function Format_Character_Literals_Only (Characters : String_Type) return String_Type;
+
+   function Is_Subset (Candidate : Character_Set; Container : Character_Set) return Boolean is
+   begin
+      for C in Candidate'Range loop
+         if Candidate (C) and then not Container (C) then
+            return False;
+         end if;
+      end loop;
+
+      return True;
+   end Is_Subset;
+
+   function Extract_Extra_Characters (Characters : String; Base_Set : Character_Set) return String_Type is
+      Seen   : Character_Set := Base_Set;
+      Result : String_Type := Empty_String;
+   begin
+      for C of Characters loop
+         if not Seen (C) then
+            Seen (C) := True;
+            Result := Result & To_String_Type (To_Single_Character_String (C));
+         end if;
+      end loop;
+
+      return Result;
+   end Extract_Extra_Characters;
+
+   function Format_Recognized_Character_Set (Characters : String_Type) return String_Type is
+      Provided_String         : constant String := To_Latin_1 (Characters);
+      Provided_Set            : constant Character_Set := To_Character_Set (Provided_String);
+      Lower_Alpha_Set         : constant Character_Set := To_Character_Set (LOWER_ALPHA_CHARACTERS);
+      Upper_Alpha_Set         : constant Character_Set := To_Character_Set (UPPER_ALPHA_CHARACTERS);
+      Alphabetic_Set          : constant Character_Set :=
+        To_Character_Set (LOWER_ALPHA_CHARACTERS & UPPER_ALPHA_CHARACTERS);
+      Digit_Set               : constant Character_Set := To_Character_Set (DECIMAL_DIGIT_CHARACTERS);
+      Lower_Alphanumeric_Set  : constant Character_Set :=
+        To_Character_Set (LOWER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
+      Upper_Alphanumeric_Set  : constant Character_Set :=
+        To_Character_Set (UPPER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
+      Alphanumeric_Set        : constant Character_Set :=
+        To_Character_Set (LOWER_ALPHA_CHARACTERS & UPPER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
+      Base_Name               : String_Type := Empty_String;
+      Base_Set                : Character_Set := (others => False);
+      Extra_Characters        : String_Type := Empty_String;
+   begin
+      if Is_Subset (Alphanumeric_Set, Provided_Set) then
+         Base_Name := To_String_Type ("alphanumeric");
+         Base_Set  := Alphanumeric_Set;
+      elsif Is_Subset (Alphabetic_Set, Provided_Set) then
+         Base_Name := To_String_Type ("alphabetic");
+         Base_Set  := Alphabetic_Set;
+      elsif Is_Subset (Lower_Alphanumeric_Set, Provided_Set) then
+         Base_Name := To_String_Type ("lower-alphanumeric");
+         Base_Set  := Lower_Alphanumeric_Set;
+      elsif Is_Subset (Upper_Alphanumeric_Set, Provided_Set) then
+         Base_Name := To_String_Type ("upper-alphanumeric");
+         Base_Set  := Upper_Alphanumeric_Set;
+      elsif Is_Subset (Lower_Alpha_Set, Provided_Set) then
+         Base_Name := To_String_Type ("lower-alpha");
+         Base_Set  := Lower_Alpha_Set;
+      elsif Is_Subset (Upper_Alpha_Set, Provided_Set) then
+         Base_Name := To_String_Type ("upper-alpha");
+         Base_Set  := Upper_Alpha_Set;
+      elsif Is_Subset (Digit_Set, Provided_Set) then
+         Base_Name := To_String_Type ("digits");
+         Base_Set  := Digit_Set;
+      end if;
+
+      if Length (Base_Name) = 0 then
+         return Empty_String;
+      end if;
+
+      Extra_Characters := Extract_Extra_Characters (Provided_String, Base_Set);
+
+      if Length (Extra_Characters) = 0 then
+         return Base_Name;
+      end if;
+
+      return Base_Name
+        & To_String_Type (" + [")
+        & Format_Character_Literals_Only (Extra_Characters)
+        & To_String_Type ("]");
+   end Format_Recognized_Character_Set;
+
+   function Format_Character_Literal (C : Character) return String_Type is
+   begin
+      case C is
+         when ASCII.HT =>
+            return To_String_Type ("'\\t'");
+         when ASCII.LF =>
+            return To_String_Type ("'\\n'");
+         when ASCII.CR =>
+            return To_String_Type ("'\\r'");
+         when ASCII.NUL =>
+            return To_String_Type ("'\\0'");
+         when '\' =>
+            return To_String_Type ("'\\\\'");
+         when others =>
+            return To_String_Type ("'") & To_String_Type (To_Single_Character_String (C)) & To_String_Type ("'");
+      end case;
+   end Format_Character_Literal;
+
+   function Format_Character_Literals_Only (Characters : String_Type) return String_Type is
+      S      : constant String := To_Latin_1 (Characters);
+      Result : String_Type := Empty_String;
+   begin
+      for I in S'Range loop
+         if I > S'First then
+            Result := Result & To_String_Type (", ");
+         end if;
+
+         Result := Result & Format_Character_Literal (S (I));
+      end loop;
+
+      return Result;
+   end Format_Character_Literals_Only;
+
+   function Format_Value_List (Values : Value_Vector) return String_Type is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
+         if I > 1 then
+            Result := Result & To_String_Type (", ");
+         end if;
+
+         Result := Result & To_String_Type ("'") & Value_Vectors.Element (Values, I) & To_String_Type ("'");
+      end loop;
+
+      return Result;
+   end Format_Value_List;
+
+   function Format_Character_List (Characters : String_Type) return String_Type is
+      Named_Set : constant String_Type := Format_Recognized_Character_Set (Characters);
+   begin
+      if Length (Named_Set) > 0 then
+         return Named_Set;
+      end if;
+
+      return Format_Character_Literals_Only (Characters);
+   end Format_Character_List;
+
+   function Alphabetic_Characters (Case_Sensitive : Case_Sensitivity := False) return String_Type is
+   begin
+      case Case_Sensitive is
+      when False => 
+         return ALPHABETIC_STRING;
+      when Uppercase =>
+         return UPPER_ALPHA_STRING;
+      when Lowercase =>
+         return LOWER_ALPHA_STRING;
+      end case;
+   end Alphabetic_Characters;
 
    ---------------------------------------------------------------------------
    --  Internal: Check built-in string constraints
@@ -102,7 +284,11 @@ is
                end if;
             end loop;
             if not Found then
-               raise Constraint_Error with "Value '" & To_Latin_1 (Value) & "' is not in the allowed set";
+               raise Constraint_Error
+                 with "Value '"
+                 & To_Latin_1 (Value)
+                 & "' is not in allowed values: "
+                 & To_Latin_1 (Format_Value_List (C.Allowed_Values));
             end if;
          end;
       end if;
@@ -111,7 +297,11 @@ is
       if C.Has_Forbidden_Values then
          for I in 1 .. Natural (Value_Vectors.Length (C.Forbidden_Values)) loop
             if Value = Value_Vectors.Element (C.Forbidden_Values, I) then
-               raise Constraint_Error with "Value '" & To_Latin_1 (Value) & "' is in the forbidden set";
+               raise Constraint_Error
+                 with "Value '"
+                 & To_Latin_1 (Value)
+                 & "' is in forbidden values: "
+                 & To_Latin_1 (Format_Value_List (C.Forbidden_Values));
             end if;
          end loop;
       end if;
@@ -132,7 +322,11 @@ is
                      end if;
                   end loop;
                   if not Found then
-                     raise Constraint_Error with "Character '" & S (I) & "' is not in the allowed character set";
+                     raise Constraint_Error
+                       with "Character "
+                       & To_Latin_1 (Format_Character_Literal (S (I)))
+                       & " is not in allowed characters: "
+                       & To_Latin_1 (Format_Character_List (C.Allowed_Characters));
                   end if;
                end;
             end loop;
@@ -147,7 +341,11 @@ is
             for I in S'Range loop
                for J in Forbidden_Str'Range loop
                   if S (I) = Forbidden_Str (J) then
-                     raise Constraint_Error with "Character '" & S (I) & "' is in the forbidden character set";
+                     raise Constraint_Error
+                       with "Character "
+                       & To_Latin_1 (Format_Character_Literal (S (I)))
+                       & " is in forbidden characters: "
+                       & To_Latin_1 (Format_Character_List (C.Forbidden_Characters));
                   end if;
                end loop;
             end loop;
@@ -249,18 +447,16 @@ is
          end if;
       end if;
       if C.Has_Allowed_Values then
-         for Allowed_Value of C.Allowed_Values loop
-            Append (Allowed_Value);
-         end loop;
+         Append (To_String_Type ("allowed values: ") & Format_Value_List (C.Allowed_Values));
       end if;
       if C.Has_Forbidden_Values then
-         Append (To_String_Type ("not in forbidden values"));
+         Append (To_String_Type ("forbidden values: ") & Format_Value_List (C.Forbidden_Values));
       end if;
       if C.Has_Allowed_Characters then
-         Append (To_String_Type ("only allowed characters"));
+         Append (To_String_Type ("allowed characters: ") & Format_Character_List (C.Allowed_Characters));
       end if;
       if C.Has_Forbidden_Characters then
-         Append (To_String_Type ("no forbidden characters"));
+         Append (To_String_Type ("forbidden characters: ") & Format_Character_List (C.Forbidden_Characters));
       end if;
       if C.Has_Required_Prefix then
          Append (To_String_Type ("starts with '") & C.Required_Prefix & To_String_Type ("'"));

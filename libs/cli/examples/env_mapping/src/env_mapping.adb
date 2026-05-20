@@ -96,6 +96,8 @@ begin
    Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
    Root.Set_Env_Section_In_Help (App, false);  --  @relation(FUNC-HELP-010)
 
+   Handler.Register_Constraints;
+
    ---------------------------------------------------------------------------
    --  Configure --token with explicit env name + sensitive flag.
    --

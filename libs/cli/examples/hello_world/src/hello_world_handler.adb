@@ -24,8 +24,8 @@ package body Hello_World_Handler is
    --
    --  Handle kinds used
    --  ------------------
-   --  Name_Arg     : Argument_Access (positional)  — Is_Set + Get_Value
-   --  Greeting_Opt : Argument_Access (named option) — Is_Set + Get_Value
+   --  Name_Arg     : Argument_Access (positional)  — Strings.Has_Value + Get_Value
+   --  Greeting_Opt : Argument_Access (named option) — Strings.Has_Value + Get_Value
    --  Excited_Flag : Flag_Access     (boolean flag) — Is_Set
    --
    --  @relation(FUNC-HCAA-002)
@@ -39,11 +39,11 @@ package body Hello_World_Handler is
       --  Resolve the greeting word from the captured option handle.
       --  No context lookup — read directly through Greeting_Opt.
       Greeting : constant String :=
-        (if Greeting_Opt.Is_Set then To_Latin_1 (Args.Get_Value (Greeting_Opt)) else "Hello");
+        (if Strings.Has_Value (Greeting_Opt) then To_Latin_1 (Strings.Get_Value (Greeting_Opt)) else "Hello");
 
       --  Resolve the name from the captured positional handle.
       --  No context lookup — read directly through Name_Arg.
-      Name : constant String := (if Name_Arg.Is_Set then To_Latin_1 (Args.Get_Value (Name_Arg)) else "World");
+      Name : constant String := (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World");
 
       --  Read the exclamation flag from the captured flag handle.
       --  No context lookup -- read directly through Excited_Flag.

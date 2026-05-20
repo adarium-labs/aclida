@@ -9,8 +9,8 @@
 --  for the positional_args_demo example, demonstrating all three positional
 --  argument kinds:
 --
---    1. String (New_Argument) — untyped, value stored as String_Type.
---       The foundation for future constraints (URL, file path, regex, etc.).
+--    1. Typed String (Create_Argument from Constrained.Strings) — value stored
+--       as String_Type with the typed string API.
 --
 --    2. Typed Enum (Create_Argument from Constrained.Enumerations) — the
 --       framework converts the token to the enum type automatically and
@@ -28,11 +28,13 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
 
 package Positional_Args_Demo_Types is
 
    package Args renames Aclida.CLI.Arguments;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
    --  Typed Enum: Output Format
@@ -59,24 +61,23 @@ package Positional_Args_Demo_Types is
    --  Argument Definitions (shared between main procedure and handler)
    ---------------------------------------------------------------------------
 
-   --  1. String positional argument: <input>
+   --  1. Typed string positional argument: <input>
    --
-   --  Created with New_Argument — no type conversion, value stays as
-   --  String_Type. Required (default arity is Required_Single_Arity).
-   --  Handler accesses it via: Input_Arg.Is_Set + Args.Get_Value (Input_Arg).
+   --  Created with Strings.Create_Argument. Required (default arity is
+   --  Required_Single_Arity). Handler accesses it via:
+   --    Strings.Has_Value (Input_Arg) + Strings.Get_Value (Input_Arg).
    --
    --  Future extension point: add a custom validator that checks whether
    --  the value is a valid file path, URL, regex pattern, etc.
    Input_Arg : Args.Argument_Access :=
-     Args.New_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+     Strings.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
 
-   --  2. String positional argument: <output>
+   --  2. Typed string positional argument: <output>
    --
-   --  Same untyped pattern as Input_Arg. Both demonstrate that string
-   --  positional args share the same New_Argument factory regardless of
-   --  their semantic role.
+   --  Same typed string pattern as Input_Arg. Both demonstrate that string
+   --  positional args should now be created through Constrained.Strings.
    Output_Arg : Args.Argument_Access :=
-     Args.New_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+     Strings.Create_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
 
    --  3. Typed enum positional argument: <format>
    --

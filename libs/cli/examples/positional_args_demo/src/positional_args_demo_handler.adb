@@ -12,9 +12,9 @@
 --  shared between the registration site and this handler.  No
 --  Ctx.Get_Argument or Ctx.Get_Argument_Ref calls are made here.
 --
---  String positional args (New_Argument):
---    Handle.Is_Set  -> Boolean
---    Args.Get_Value (Handle)  -> String_Type
+--  Typed string positional args (Constrained.Strings.Create_Argument):
+--    String_Opts.Has_Value (Handle)  -> Boolean
+--    String_Opts.Get_Value (Handle)  -> String_Type
 --
 --  Typed positional args (Create_Argument):
 --    Pkg.Has_Value (Handle)   -> Boolean
@@ -23,33 +23,16 @@
 --  Type validation (range / enum membership) happens during parsing,
 --  before this handler is ever called.
 --
---  String positional args (New_Argument):
---    if Types.Input_Arg.Is_Set then
---       Ada.Text_IO.Put_Line (To_Latin_1 (Args.Get_Value (Types.Input_Arg)));
---    end if;
---
---  Typed positional args (Create_Argument):
---    Value := Pkg.Get_Value (Types.Format_Arg);   -- direct Ada type, no manual parsing
---
---  The captured handles are library-level constants in
---  Positional_Args_Demo_Types — the same objects registered with
---  Root.Add_Option in the main procedure.  No by-name context lookup
---  (Ctx.Get_Argument / Ctx.Get_Argument_Ref) is required or available.
---
---  Type validation (range / enum membership) happens during parsing,
---  before this handler is ever called.
---
 -------------------------------------------------------------------------------
 
 with Ada.Text_IO;
-with Aclida.CLI.Arguments;
 with Positional_Args_Demo_Types;
 
 package body Positional_Args_Demo_Handler is
 
    package IO renames Ada.Text_IO;
-   package Args renames Aclida.CLI.Arguments;
    package Types renames Positional_Args_Demo_Types;
+   package String_Opts renames Types.Strings;
    package Format_Opts renames Types.Format_Options;
    package Worker_Opts renames Types.Worker_Options;
 
@@ -57,26 +40,19 @@ package body Positional_Args_Demo_Handler is
       pragma Unreferenced (Context);
 
       -------------------------------------------------------------------------
-      --  1 & 2. String positional arguments
-      --
-      --  Read directly through captured handles (FUNC-HCAA-002).
-      --  Is_Set returns True when the token was supplied on the command line.
-      --  Get_Value returns the raw String_Type value.
+      --  1 & 2. Typed string positional arguments
       -------------------------------------------------------------------------
 
-      Input_Set  : constant Boolean := Types.Input_Arg.Is_Set;
-      Output_Set : constant Boolean := Types.Output_Arg.Is_Set;
+      Input_Set  : constant Boolean := String_Opts.Has_Value (Types.Input_Arg);
+      Output_Set : constant Boolean := String_Opts.Has_Value (Types.Output_Arg);
 
       Input_Value  : constant String :=
-        (if Input_Set then To_Latin_1 (Args.Get_Value (Types.Input_Arg)) else "(not provided)");
+        (if Input_Set then To_Latin_1 (String_Opts.Get_Value (Types.Input_Arg)) else "(not provided)");
       Output_Value : constant String :=
-        (if Output_Set then To_Latin_1 (Args.Get_Value (Types.Output_Arg)) else "(not provided)");
+        (if Output_Set then To_Latin_1 (String_Opts.Get_Value (Types.Output_Arg)) else "(not provided)");
 
       -------------------------------------------------------------------------
       --  3. Typed enum positional argument
-      --
-      --  Format_Opts.Has_Value / Get_Value through the shared handle —
-      --  no Ctx.Get_Argument_Ref call needed (FUNC-HCAA-002).
       -------------------------------------------------------------------------
 
       Format : constant Types.Output_Format :=
@@ -84,9 +60,6 @@ package body Positional_Args_Demo_Handler is
 
       -------------------------------------------------------------------------
       --  4. Typed integer positional argument
-      --
-      --  Same pattern — Worker_Opts through the shared handle.
-      --  When absent, the default (1) is already stored in the argument.
       -------------------------------------------------------------------------
 
       Workers : constant Types.Worker_Count :=
@@ -97,21 +70,21 @@ package body Positional_Args_Demo_Handler is
       IO.New_Line;
 
       -------------------------------------------------------------------------
-      --  Display argument 1: string <input>
+      --  Display argument 1: typed string <input>
       -------------------------------------------------------------------------
-      IO.Put_Line ("1. String Positional Argument  <input>  [required]");
-      IO.Put_Line ("   Kind:        Untyped (New_Argument)");
-      IO.Put_Line ("   Access:      Types.Input_Arg.Is_Set / Args.Get_Value (Types.Input_Arg)");
+      IO.Put_Line ("1. Typed String Positional Argument  <input>  [required]");
+      IO.Put_Line ("   Kind:        Strings.Create_Argument");
+      IO.Put_Line ("   Access:      Strings.Has_Value / Strings.Get_Value (Types.Input_Arg)");
       IO.Put_Line ("   Future:      Add validator for file-path / URL / regex");
       IO.Put_Line ("   Value:       " & Input_Value);
       IO.New_Line;
 
       -------------------------------------------------------------------------
-      --  Display argument 2: string <output>
+      --  Display argument 2: typed string <output>
       -------------------------------------------------------------------------
-      IO.Put_Line ("2. String Positional Argument  <output>  [required]");
-      IO.Put_Line ("   Kind:        Untyped (New_Argument)");
-      IO.Put_Line ("   Access:      Types.Output_Arg.Is_Set / Args.Get_Value (Types.Output_Arg)");
+      IO.Put_Line ("2. Typed String Positional Argument  <output>  [required]");
+      IO.Put_Line ("   Kind:        Strings.Create_Argument");
+      IO.Put_Line ("   Access:      Strings.Has_Value / Strings.Get_Value (Types.Output_Arg)");
       IO.Put_Line ("   Value:       " & Output_Value);
       IO.New_Line;
 

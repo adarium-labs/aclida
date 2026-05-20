@@ -4,15 +4,6 @@
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
---
---  Implements all seven scenarios that demonstrate the new help-pipeline
---  customization API.  Each scenario creates a Root_Command, applies a
---  specific feature, calls Generate_Help, and prints the result.
---
---  These scenarios exercise the currently implemented runtime help
---  customization surface.
---
--------------------------------------------------------------------------------
 
 with Ada.Text_IO;
 with String_Types; use String_Types;
@@ -20,6 +11,9 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
 
 package body Help_Demo_Scenarios is
 
@@ -28,10 +22,11 @@ package body Help_Demo_Scenarios is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Hlp renames Aclida.CLI.Help;
-
-   ---------------------------------------------------------------------------
-   --  Forward declarations for internal helpers
-   ---------------------------------------------------------------------------
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
+   type Demo_Log_Level is (Debug, Info, Warn, Error);
+   type Demo_Port is range 1 .. 65_535;
+   package Log_Level_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Demo_Log_Level);
+   package Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Demo_Port);
 
    procedure Print_Banner (Title : String);
    function Build_Demo_App return Root.Root_Command_Access;
@@ -45,10 +40,6 @@ package body Help_Demo_Scenarios is
    procedure Scenario_6_Width_Variation;
    procedure Scenario_7_String_Type_Output;
 
-   ---------------------------------------------------------------------------
-   --  Internal: print a scenario banner
-   ---------------------------------------------------------------------------
-
    Separator : constant String := "======================================================================";
 
    procedure Print_Banner (Title : String) is
@@ -59,14 +50,6 @@ package body Help_Demo_Scenarios is
       IO.Put_Line (Separator);
       IO.New_Line;
    end Print_Banner;
-
-   ---------------------------------------------------------------------------
-   --  Internal: Build_Demo_App
-   --
-   --  Returns a Root_Command_Access pre-populated with version, long
-   --  description, epilogue, two option categories ("Connection", "Output"),
-   --  two options, one flag, and one subcommand.
-   ---------------------------------------------------------------------------
 
    function Build_Demo_App return Root.Root_Command_Access is
 
@@ -93,7 +76,6 @@ package body Help_Demo_Scenarios is
 
       Root.Set_Epilogue (App, To_String_Type ("See https://aclida.example.com for full documentation."));
 
-      --  Category descriptions  @relation(FUNC-HELP-012)
       Root.Set_Option_Category_Description
         (App,
          Category    => To_String_Type ("Connection"),
@@ -104,31 +86,37 @@ package body Help_Demo_Scenarios is
          Category    => To_String_Type ("Output"),
          Description => To_String_Type ("Options that control logging and output verbosity."));
 
-      --  Connection options
       Root.Add_Option
         (App,
-         Args.New_Option
+         Strings.Create_Option
            (Long_Name   => To_String_Type ("host"),
             Short_Name  => 'H',
             Description => To_String_Type ("Hostname or IP address to bind"),
             Category    => To_String_Type ("Connection")));
 
-      Root.Add_Option
-        (App,
-         Args.New_Option
-           (Long_Name   => To_String_Type ("port"),
-            Short_Name  => 'p',
-            Description => To_String_Type ("TCP port to listen on (default: 8080)"),
-            Category    => To_String_Type ("Connection")));
+      declare
+         Port_Option : constant Args.Argument_Access :=
+           Port_Options.Create_Option
+             (Long_Name   => To_String_Type ("port"),
+              Short_Name  => 'p',
+              Description => To_String_Type ("TCP port to listen on"),
+              Default     => 8080);
+      begin
+         Args.Set_Category (Port_Option.all, To_String_Type ("Connection"));
+         Root.Add_Option (App, Port_Option);
+      end;
 
-      --  Output options
-      Root.Add_Option
-        (App,
-         Args.New_Option
-           (Long_Name   => To_String_Type ("log-level"),
-            Short_Name  => 'L',
-            Description => To_String_Type ("Log level: debug, info, warn, error"),
-            Category    => To_String_Type ("Output")));
+      declare
+         Log_Level_Option : constant Args.Argument_Access :=
+           Log_Level_Options.Create_Option
+             (Long_Name   => To_String_Type ("log-level"),
+              Short_Name  => 'L',
+              Description => To_String_Type ("Log level"),
+              Default     => Info);
+      begin
+         Args.Set_Category (Log_Level_Option.all, To_String_Type ("Output"));
+         Root.Add_Option (App, Log_Level_Option);
+      end;
 
       Root.Add_Flag
         (App,
@@ -138,19 +126,10 @@ package body Help_Demo_Scenarios is
             Description => To_String_Type ("Enable verbose diagnostic output"),
             Category    => To_String_Type ("Output")));
 
-      --  Subcommand
       Root.Add_Subcommand (App, Serve_Cmd, null);
 
       return App;
    end Build_Demo_App;
-
-   ---------------------------------------------------------------------------
-   --  Scenario 1 -- Default rendering
-   --  @relation(FUNC-HELP-001)
-   --
-   --  Build a representative app and call Generate_Help with Width => 80.
-   --  No customization applied; shows standard section ordering.
-   ---------------------------------------------------------------------------
 
    procedure Scenario_1_Default_Rendering is
       App       : constant Root.Root_Command_Access := Build_Demo_App;
@@ -160,14 +139,6 @@ package body Help_Demo_Scenarios is
       Help_Text := Root.Generate_Help (App, Width => 80);
       IO.Put_Line (To_Latin_1 (Help_Text));
    end Scenario_1_Default_Rendering;
-
-   ---------------------------------------------------------------------------
-   --  Scenario 2 -- Custom section order
-   --  @relation(FUNC-HELP-004)
-   --
-   --  Use Set_Section_Order to put Section_Examples before Section_Options.
-   --  The order array must list every Section_Kind (none are hidden here).
-   ---------------------------------------------------------------------------
 
    procedure Scenario_2_Custom_Section_Order is
 
@@ -197,14 +168,6 @@ package body Help_Demo_Scenarios is
       IO.Put_Line (To_Latin_1 (Help_Text));
    end Scenario_2_Custom_Section_Order;
 
-   ---------------------------------------------------------------------------
-   --  Scenario 3 -- Hide sections
-   --  @relation(FUNC-HELP-004)
-   --
-   --  Hide Section_See_Also and Section_Inherited_Options before rendering.
-   --  Show_Section is also demonstrated to exercise that API.
-   ---------------------------------------------------------------------------
-
    procedure Scenario_3_Hide_Sections is
 
       use Hlp;
@@ -221,17 +184,6 @@ package body Help_Demo_Scenarios is
       IO.Put_Line ("(See_Also section restored via Show_Section)");
    end Scenario_3_Hide_Sections;
 
-   ---------------------------------------------------------------------------
-   --  ASCII-box renderer for Section_Description
-   --  @relation(FUNC-HELP-004)
-   --
-   --  NOTE on Set_Section_Header / Set_Section_Footer:
-   --    These procedures are NOT part of the approved Phase 3 spec
-   --    (docs/tech-specs/help-pipeline-redesign.md section 4.4).  This
-   --    custom Renderer_Func achieves the equivalent visual effect by
-   --    prepending and appending border lines around the section body.
-   ---------------------------------------------------------------------------
-
    function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type is
       pragma Unreferenced (Width);
 
@@ -244,16 +196,10 @@ package body Help_Demo_Scenarios is
               To_String_Type (Top_Line & ASCII.LF & "| ")
               & Section.Content.Text
               & To_String_Type (" |" & ASCII.LF & Bot_Line & ASCII.LF);
-
-         when others                =>
+         when others =>
             return Section.Title & To_String_Type ("" & ASCII.LF);
       end case;
    end Ascii_Box_Description_Renderer;
-
-   ---------------------------------------------------------------------------
-   --  Scenario 4 -- Custom section renderer
-   --  @relation(FUNC-HELP-004)
-   ---------------------------------------------------------------------------
 
    procedure Scenario_4_Custom_Section_Renderer is
 
@@ -269,14 +215,6 @@ package body Help_Demo_Scenarios is
       Root.Clear_Section_Renderer (App, Section_Description);
       IO.Put_Line ("(Renderer cleared -- default rendering restored)");
    end Scenario_4_Custom_Section_Renderer;
-
-   ---------------------------------------------------------------------------
-   --  Scenario 5 -- Group display priority
-   --  @relation(FUNC-HELP-009)
-   --
-   --  By default groups sort alphabetically: "Connection" < "Output".
-   --  Assign "Output" priority -10 so it sorts before "Connection".
-   ---------------------------------------------------------------------------
 
    procedure Scenario_5_Group_Display_Priority is
 
@@ -301,14 +239,6 @@ package body Help_Demo_Scenarios is
       end;
    end Scenario_5_Group_Display_Priority;
 
-   ---------------------------------------------------------------------------
-   --  Scenario 6 -- Width variation
-   --  @relation(FUNC-HELP-001)
-   --
-   --  Render the same app at Width => 40 and Width => 120 to confirm the
-   --  two-pass layout wraps text differently.
-   ---------------------------------------------------------------------------
-
    procedure Scenario_6_Width_Variation is
       App         : constant Root.Root_Command_Access := Build_Demo_App;
       Help_At_40  : String_Type;
@@ -324,14 +254,6 @@ package body Help_Demo_Scenarios is
       IO.Put_Line (To_Latin_1 (Help_At_120));
    end Scenario_6_Width_Variation;
 
-   ---------------------------------------------------------------------------
-   --  Scenario 7 -- String_Type Generate_Help output
-   --  @relation(FUNC-HELP-001)
-   --
-   --  Generate_Help now returns String_Type; callers convert explicitly at
-   --  the output site with To_Latin_1.
-   ---------------------------------------------------------------------------
-
    procedure Scenario_7_String_Type_Output is
       App         : constant Root.Root_Command_Access := Build_Demo_App;
       Help_String : constant String_Type := Root.Generate_Help (App);
@@ -340,10 +262,6 @@ package body Help_Demo_Scenarios is
       IO.Put_Line ("(String_Type length: " & Natural'Image (Length (Help_String)) & " chars)");
       IO.Put_Line (To_Latin_1 (Help_String));
    end Scenario_7_String_Type_Output;
-
-   ---------------------------------------------------------------------------
-   --  Run_All_Scenarios
-   ---------------------------------------------------------------------------
 
    procedure Run_All_Scenarios is
    begin

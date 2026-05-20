@@ -10,7 +10,7 @@
 --
 --  Pattern overview
 --  ----------------
---  1. At registration time, factory functions (New_Argument / New_Option /
+--  1. At registration time, factory functions (Create_Argument / Create_Option /
 --     New_Flag) return access values.  These are captured as library-level
 --     constants in Hello_World_Handler.
 --  2. The handles are registered with the Root_Command (Add_Option / Add_Flag).
@@ -20,8 +20,8 @@
 --
 --  Three handle kinds demonstrated
 --  ---------------------------------
---  Handler.Name_Arg    — Argument_Access  from New_Argument  (positional)
---  Handler.Greeting_Opt — Argument_Access from New_Option    (named --greeting/-g)
+--  Handler.Name_Arg    — Argument_Access  from Create_Argument  (positional)
+--  Handler.Greeting_Opt — Argument_Access from Create_Option    (named --greeting/-g)
 --  Handler.Excited_Flag — Flag_Access     from New_Flag      (--excited/-e)
 --
 --  Requirements: FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003,

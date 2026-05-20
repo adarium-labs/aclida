@@ -8,6 +8,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
+with Ada.Exceptions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arguments;
@@ -477,8 +478,17 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Forbid_Values_Rejects_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Only_Characters_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Only_Characters_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alphabetic_Helper_Default_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Forbid_Characters_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Forbid_Characters_Rejects_Forbidden (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allow_Values_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allow_Only_Characters_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Forbid_Characters_Error_Displays_Forbidden_Set (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Prefix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Suffix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -531,12 +541,40 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Allow_Only_Characters: rejects value with disallowed character")));
       AUnit.Test_Cases.Add_Routine
         (T,
+         (Test_Alphabetic_Helper_Default_Is_Case_Insensitive'Access,
+          AUnit.Format ("Alphabetic_Characters helper returns both cases by default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits'Access,
+          AUnit.Format ("Alphanumeric_Characters helper returns lowercase plus digits in case-sensitive mode")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
          (Test_Forbid_Characters_Accepts_Valid'Access,
           AUnit.Format ("Forbid_Characters: accepts value without forbidden characters")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Forbid_Characters_Rejects_Forbidden'Access,
           AUnit.Format ("Forbid_Characters: rejects value containing forbidden character")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allow_Values_Error_Displays_Allowed_Set'Access,
+          AUnit.Format ("Allow_Values: error text lists actual allowed values")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allow_Only_Characters_Error_Displays_Allowed_Set'Access,
+          AUnit.Format ("Allow_Only_Characters: error text lists actual allowed characters")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name'Access,
+          AUnit.Format ("Allow_Only_Characters: error text uses semantic name for recognized character sets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras'Access,
+          AUnit.Format ("Allow_Only_Characters: error text combines semantic names with extra literal characters")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Forbid_Characters_Error_Displays_Forbidden_Set'Access,
+          AUnit.Format ("Forbid_Characters: error text lists actual forbidden characters")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Require_Prefix_Accepts_Correct'Access,
@@ -575,6 +613,36 @@ package body Aclida_Types_Constrained_Strings_Tests is
       end;
       return Failed;
    end Validation_Raises;
+
+   function Validation_Error_Message (Arg : String_Args.Argument_Access) return String is
+   begin
+      begin
+         Aclida.CLI.Arguments.Validate (Arg);
+         return "";
+      exception
+         when E : Constraint_Error =>
+            return Ada.Exceptions.Exception_Message (E);
+      end;
+   end Validation_Error_Message;
+
+   function Contains (Source : String; Fragment : String) return Boolean is
+   begin
+      if Fragment'Length = 0 then
+         return True;
+      end if;
+
+      if Source'Length < Fragment'Length then
+         return False;
+      end if;
+
+      for I in Source'First .. Source'Last - Fragment'Length + 1 loop
+         if Source (I .. I + Fragment'Length - 1) = Fragment then
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Contains;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_At_Least_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -713,6 +781,28 @@ package body Aclida_Types_Constrained_Strings_Tests is
    end Test_Allow_Only_Characters_Rejects_Invalid;
 
    --  @relation(FUNC-CS-005)
+   procedure Test_Alphabetic_Helper_Default_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Allowed : constant String := To_Latin_1 (String_Args.Alphabetic_Characters);
+   begin
+      Assert (Contains (Allowed, "abc"), "Alphabetic_Characters must include lowercase letters by default");
+      Assert (Contains (Allowed, "ABC"), "Alphabetic_Characters must include uppercase letters by default");
+      Assert (not Contains (Allowed, "0"), "Alphabetic_Characters must not include digits");
+   end Test_Alphabetic_Helper_Default_Is_Case_Insensitive;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Allowed : constant String :=
+        To_Latin_1 (String_Args.Alphanumeric_Characters (Case_Sensitive => String_Args.Lowercase));
+   begin
+      Assert (Contains (Allowed, "abc"), "Case-sensitive alphanumeric helper must include lowercase letters");
+      Assert (Contains (Allowed, "012"), "Case-sensitive alphanumeric helper must include digits");
+      Assert (not Contains (Allowed, "ABC"), "Case-sensitive alphanumeric helper must exclude uppercase letters");
+   end Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits;
+
+   --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Characters_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
@@ -731,6 +821,100 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("has space"));
       Assert (Validation_Raises (Arg), "'has space' must fail Forbid_Characters (' ')");
    end Test_Forbid_Characters_Rejects_Forbidden;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Allow_Values_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Allowed : String_Args.Value_Vector :=
+        Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
+   begin
+      String_Args.Allow_Values (Arg, Allowed);
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("xml"));
+
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert (Contains (Message, "allowed values"), "Validation error must mention allowed values");
+         Assert (Contains (Message, "'json'"), "Validation error must display 'json'");
+         Assert (Contains (Message, "'yaml'"), "Validation error must display 'yaml'");
+         Assert (Contains (Message, "'toml'"), "Validation error must display 'toml'");
+      end;
+   end Test_Allow_Values_Error_Displays_Allowed_Set;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Allow_Only_Characters_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg     : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, Allowed_Characters => To_String_Type ("abc-"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("d"));
+
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert (Contains (Message, "allowed characters"), "Validation error must mention allowed characters");
+         Assert (Contains (Message, "'a'"), "Validation error must display 'a'");
+         Assert (Contains (Message, "'b'"), "Validation error must display 'b'");
+         Assert (Contains (Message, "'c'"), "Validation error must display 'c'");
+         Assert (Contains (Message, "'-'"), "Validation error must display '-'");
+      end;
+   end Test_Allow_Only_Characters_Error_Displays_Allowed_Set;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("identifier"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, Allowed_Characters => String_Args.Alphabetic_Characters);
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("abc1"));
+
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert (Contains (Message, "allowed characters"), "Validation error must mention allowed characters");
+         Assert (Contains (Message, "alphabetic"), "Validation error must use the semantic set name");
+         Assert
+           (not Contains (Message, "'a'"),
+            "Validation error must not expand recognized alphabetic sets into literal characters");
+      end;
+   end Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("identifier"));
+   begin
+      String_Args.Allow_Only_Characters
+        (Arg,
+         Allowed_Characters => String_Args.Alphanumeric_Characters & To_String_Type ("-_"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("bad!"));
+
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert (Contains (Message, "alphanumeric"), "Validation error must keep the semantic base name");
+         Assert (Contains (Message, "'-'"), "Validation error must display the extra hyphen character");
+         Assert (Contains (Message, "'_'"), "Validation error must display the extra underscore character");
+      end;
+   end Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Forbid_Characters_Error_Displays_Forbidden_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg     : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
+   begin
+      String_Args.Forbid_Characters (Arg, Forbidden_Characters => To_String_Type (" "));
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("has space"));
+
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert (Contains (Message, "forbidden characters"), "Validation error must mention forbidden characters");
+         Assert (Contains (Message, "' '"), "Validation error must display the forbidden space character");
+      end;
+   end Test_Forbid_Characters_Error_Displays_Forbidden_Set;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Prefix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1457,6 +1641,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    procedure Test_Allowed_Values_Description_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allowed_Values_Description_Contains_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allowed_Character_Description_Uses_Semantic_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Value_As_String_Returns_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Value_As_String_Empty_Without_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -1478,6 +1665,14 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Get_Allowed_Values_Description reflects length bounds")));
       AUnit.Test_Cases.Add_Routine
         (T,
+         (Test_Allowed_Character_Description_Uses_Semantic_Name'Access,
+          AUnit.Format ("Get_Allowed_Values_Description uses semantic names for recognized character sets")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras'Access,
+          AUnit.Format ("Get_Allowed_Values_Description combines semantic names with extra literal characters")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
          (Test_Default_Value_As_String_Returns_Default'Access,
           AUnit.Format ("Get_Default_Value_As_String returns the default string")));
       AUnit.Test_Cases.Add_Routine
@@ -1495,9 +1690,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Values (Arg, Allowed);
       declare
-         Desc : constant String_Type := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
+         Desc     : constant String_Type := Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all);
+         Desc_Str : constant String := To_Latin_1 (Desc);
       begin
          Assert (Length (Desc) > 0, "Get_Allowed_Values_Description must be non-empty when Allow_Values is set");
+         Assert (Contains (Desc_Str, "'json'"), "Help description must display 'json'");
+         Assert (Contains (Desc_Str, "'yaml'"), "Help description must display 'yaml'");
+         Assert (Contains (Desc_Str, "'toml'"), "Help description must display 'toml'");
       end;
    end Test_Allowed_Values_Description_Non_Empty;
 
@@ -1512,8 +1711,44 @@ package body Aclida_Types_Constrained_Strings_Tests is
          Desc_Str : constant String := To_Latin_1 (Desc);
       begin
          Assert (Desc_Str'Length > 0, "Get_Allowed_Values_Description must be non-empty with length bounds");
+         Assert (Contains (Desc_Str, "3"), "Help description must display the minimum bound");
+         Assert (Contains (Desc_Str, "32"), "Help description must display the maximum bound");
       end;
    end Test_Allowed_Values_Description_Contains_Bounds;
+
+   --  @relation(FUNC-CS-011)
+   procedure Test_Allowed_Character_Description_Uses_Semantic_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("identifier"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters);
+
+      declare
+         Desc_Str : constant String := To_Latin_1 (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all));
+      begin
+         Assert (Contains (Desc_Str, "alphanumeric"), "Help description must use the recognized alphanumeric name");
+         Assert
+           (not Contains (Desc_Str, "'a'"),
+            "Help description must not expand recognized alphanumeric sets into literals");
+      end;
+   end Test_Allowed_Character_Description_Uses_Semantic_Name;
+
+   --  @relation(FUNC-CS-011)
+   procedure Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("identifier"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, String_Args.Alphanumeric_Characters & To_String_Type ("-_"));
+
+      declare
+         Desc_Str : constant String := To_Latin_1 (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all));
+      begin
+         Assert (Contains (Desc_Str, "alphanumeric"), "Help description must keep the semantic base name");
+         Assert (Contains (Desc_Str, "'-'"), "Help description must list extra literal characters");
+         Assert (Contains (Desc_Str, "'_'"), "Help description must list underscore as an extra literal character");
+      end;
+   end Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras;
 
    --  @relation(FUNC-CS-011)
    procedure Test_Default_Value_As_String_Returns_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is

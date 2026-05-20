@@ -28,8 +28,8 @@
 --     (application|docker|archive), with automatic enum validation and
 --     a default of Application.
 --
---  6. String Positional Argument:
---     The run subcommand takes <host> as an untyped (string) optional
+--  6. Typed String Positional Argument:
+--     The run subcommand takes <host> as a typed string optional
 --     positional argument. String args are the base for future constraints
 --     (URL validation, file path checks, etc.).
 --
