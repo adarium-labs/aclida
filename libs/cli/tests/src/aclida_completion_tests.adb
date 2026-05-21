@@ -1766,26 +1766,26 @@ package body Aclida_Completion_Tests is
         & ASCII.LF
         & "alr build >/dev/null"
         & ASCII.LF
-         & "./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
-         & Version_Path
-         & "' 2>&1"
-         & ASCII.LF
-         & "set +e"
-         & ASCII.LF
-         & "./bin/positional_args_demo convert only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
-         & Missing_Path
-         & "' 2>&1"
-         & ASCII.LF
-         & "status=$?"
-         & ASCII.LF
-         & "set -e"
-         & ASCII.LF
-         & "test ""$status"" -eq 2"
-         & ASCII.LF
-         & "./bin/positional_args_demo convert input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
-         & Success_Path
-         & "' 2>&1"
-         & ASCII.LF;
+        & "./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Version_Path
+        & "' 2>&1"
+        & ASCII.LF
+        & "set +e"
+        & ASCII.LF
+        & "./bin/positional_args_demo convert only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Missing_Path
+        & "' 2>&1"
+        & ASCII.LF
+        & "status=$?"
+        & ASCII.LF
+        & "set -e"
+        & ASCII.LF
+        & "test ""$status"" -eq 2"
+        & ASCII.LF
+        & "./bin/positional_args_demo convert input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & Success_Path
+        & "' 2>&1"
+        & ASCII.LF;
    begin
       if Bash = "" then
          return;

@@ -34,12 +34,12 @@ is
 
    use type Ada.Containers.Count_Type;
 
-   LOWER_ALPHA_CHARACTERS    : constant String := "abcdefghijklmnopqrstuvwxyz";
-   UPPER_ALPHA_CHARACTERS    : constant String := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-   DECIMAL_DIGIT_CHARACTERS  : constant String := "0123456789";
-   LOWER_ALPHA_STRING        : constant String_Type := To_String_Type (LOWER_ALPHA_CHARACTERS);
-   UPPER_ALPHA_STRING        : constant String_Type := To_String_Type (UPPER_ALPHA_CHARACTERS);
-   ALPHABETIC_STRING         : constant String_Type := LOWER_ALPHA_STRING & UPPER_ALPHA_STRING;
+   LOWER_ALPHA_CHARACTERS   : constant String := "abcdefghijklmnopqrstuvwxyz";
+   UPPER_ALPHA_CHARACTERS   : constant String := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+   DECIMAL_DIGIT_CHARACTERS : constant String := "0123456789";
+   LOWER_ALPHA_STRING       : constant String_Type := To_String_Type (LOWER_ALPHA_CHARACTERS);
+   UPPER_ALPHA_STRING       : constant String_Type := To_String_Type (UPPER_ALPHA_CHARACTERS);
+   ALPHABETIC_STRING        : constant String_Type := LOWER_ALPHA_STRING & UPPER_ALPHA_STRING;
 
    type Character_Set is array (Character) of Boolean;
 

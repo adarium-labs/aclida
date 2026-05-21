@@ -185,22 +185,22 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-013)
-    --  @relation(FUNC-HELP-014)
-    procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test);
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test);
 
-    --  @relation(FUNC-HELP-013)
-    procedure Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line (T : in out Help_Pipeline_Test);
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line (T : in out Help_Pipeline_Test);
 
-    --  @relation(FUNC-HELP-013)
-    --  @relation(FUNC-HELP-014)
-    procedure Test_Variadic_Option_Ellipsis_In_Options_Table (T : in out Help_Pipeline_Test);
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Variadic_Option_Ellipsis_In_Options_Table (T : in out Help_Pipeline_Test);
 
-    --  @relation(FUNC-HELP-013)
-    --  @relation(FUNC-HELP-014)
-    procedure Test_Variadic_Option_No_Old_Form_In_Options_Table (T : in out Help_Pipeline_Test);
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Variadic_Option_No_Old_Form_In_Options_Table (T : in out Help_Pipeline_Test);
 
-    --  @relation(FUNC-HELP-008)
-    procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test);
+   --  @relation(FUNC-HELP-008)
+   procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
    --  @relation(FUNC-HELP-008) @relation(FUNC-SHELL-002-E)

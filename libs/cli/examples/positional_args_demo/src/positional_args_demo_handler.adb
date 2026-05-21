@@ -115,132 +115,130 @@ package body Positional_Args_Demo_Handler is
       -------------------------------------------------------------------------
       IO.Put_Line ("--- Simulated Output ---");
 
-       if Input_Set and then Output_Set then
-          IO.Put_Line ("Converting " & Input_Value & " -> " & Output_Value);
-          IO.Put_Line ("Format:  " & Types.Output_Format'Image (Format));
-          IO.Put_Line ("Workers:" & Types.Worker_Count'Image (Workers));
-       else
-          IO.New_Line;
-          IO.Put_Line ("Missing required arguments. Try:");
-          IO.Put_Line ("  converter convert input.txt output.bin binary");
-          IO.Put_Line ("  converter convert input.txt output.json json 4");
-          IO.Put_Line ("  converter convert --help");
-       end if;
+      if Input_Set and then Output_Set then
+         IO.Put_Line ("Converting " & Input_Value & " -> " & Output_Value);
+         IO.Put_Line ("Format:  " & Types.Output_Format'Image (Format));
+         IO.Put_Line ("Workers:" & Types.Worker_Count'Image (Workers));
+      else
+         IO.New_Line;
+         IO.Put_Line ("Missing required arguments. Try:");
+         IO.Put_Line ("  converter convert input.txt output.bin binary");
+         IO.Put_Line ("  converter convert input.txt output.json json 4");
+         IO.Put_Line ("  converter convert --help");
+      end if;
 
-       IO.New_Line;
-       IO.Put_Line ("Validation errors (try these):");
-       IO.Put_Line ("  converter convert a.txt b.txt bad_format    -> enum validation error");
-       IO.Put_Line ("  converter convert a.txt b.txt csv 99        -> range validation error");
+      IO.New_Line;
+      IO.Put_Line ("Validation errors (try these):");
+      IO.Put_Line ("  converter convert a.txt b.txt bad_format    -> enum validation error");
+      IO.Put_Line ("  converter convert a.txt b.txt csv 99        -> range validation error");
 
-    end Handle_Convert;
+   end Handle_Convert;
 
-    -------------------------------------------------------------------------
-    --  Archive Subcommand Handler
-    -------------------------------------------------------------------------
-    --  Demonstrates variadic positional argument access (1..infinity).
-    --  Uses the captured-handle pattern for both single and multi-value args.
-    --
-    --  API demonstrated:
-    --    Strings.Has_Value (Handle)       -> Boolean
-    --    Strings.Get_Value (Handle)       -> String_Type  (first/only value)
-    --    Strings.Value_Count (Handle)     -> Natural      (number of values)
-    --    Strings.Get_Values (Handle)      -> Value_Vector (all values)
-    --    Strings.Get_Value_At (Handle, N)   -> String_Type  (Nth value)
-    -------------------------------------------------------------------------
+   -------------------------------------------------------------------------
+   --  Archive Subcommand Handler
+   -------------------------------------------------------------------------
+   --  Demonstrates variadic positional argument access (1..infinity).
+   --  Uses the captured-handle pattern for both single and multi-value args.
+   --
+   --  API demonstrated:
+   --    Strings.Has_Value (Handle)       -> Boolean
+   --    Strings.Get_Value (Handle)       -> String_Type  (first/only value)
+   --    Strings.Value_Count (Handle)     -> Natural      (number of values)
+   --    Strings.Get_Values (Handle)      -> Value_Vector (all values)
+   --    Strings.Get_Value_At (Handle, N)   -> String_Type  (Nth value)
+   -------------------------------------------------------------------------
 
-    procedure Handle_Archive (Context : in out Ctx.Execution_Context) is
-       pragma Unreferenced (Context);
+   procedure Handle_Archive (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
 
-       Output_Set   : constant Boolean := String_Opts.Has_Value (Types.Archive_Output_Arg);
-       Output_Value : constant String :=
-         (if Output_Set then To_Latin_1 (String_Opts.Get_Value (Types.Archive_Output_Arg)) else "(not provided)");
+      Output_Set   : constant Boolean := String_Opts.Has_Value (Types.Archive_Output_Arg);
+      Output_Value : constant String :=
+        (if Output_Set then To_Latin_1 (String_Opts.Get_Value (Types.Archive_Output_Arg)) else "(not provided)");
 
-       Source_Count : constant Natural := String_Opts.Value_Count (Types.Archive_Sources_Arg);
+      Source_Count : constant Natural := String_Opts.Value_Count (Types.Archive_Sources_Arg);
 
-    begin
-       IO.Put_Line ("=== Archive Subcommand ===");
-       IO.New_Line;
+   begin
+      IO.Put_Line ("=== Archive Subcommand ===");
+      IO.New_Line;
 
-       -------------------------------------------------------------------------
-       --  Display single output argument
-       -------------------------------------------------------------------------
-       IO.Put_Line ("1. Single Required Positional Argument  <output>");
-       IO.Put_Line ("   Kind:        Strings.Create_Argument (default arity: exactly 1)");
-       IO.Put_Line ("   Access:      Strings.Has_Value / Strings.Get_Value");
-       IO.Put_Line ("   Value:       " & Output_Value);
-       IO.New_Line;
+      -------------------------------------------------------------------------
+      --  Display single output argument
+      -------------------------------------------------------------------------
+      IO.Put_Line ("1. Single Required Positional Argument  <output>");
+      IO.Put_Line ("   Kind:        Strings.Create_Argument (default arity: exactly 1)");
+      IO.Put_Line ("   Access:      Strings.Has_Value / Strings.Get_Value");
+      IO.Put_Line ("   Value:       " & Output_Value);
+      IO.New_Line;
 
-       -------------------------------------------------------------------------
-       --  Display variadic sources argument
-       -------------------------------------------------------------------------
-       IO.Put_Line ("2. Required Variadic Positional Argument  <sources...>");
-       IO.Put_Line ("   Kind:        Strings.Create_Argument with Arity => Ari.One_Plus");
-       IO.Put_Line ("   Arity:       1 .. infinity (at least one source required)");
-       IO.Put_Line ("   Access:      Strings.Value_Count, Strings.Get_Values, Strings.Get_Value_At");
-       IO.Put_Line ("   Count:       " & Natural'Image (Source_Count));
-       IO.New_Line;
+      -------------------------------------------------------------------------
+      --  Display variadic sources argument
+      -------------------------------------------------------------------------
+      IO.Put_Line ("2. Required Variadic Positional Argument  <sources...>");
+      IO.Put_Line ("   Kind:        Strings.Create_Argument with Arity => Ari.One_Plus");
+      IO.Put_Line ("   Arity:       1 .. infinity (at least one source required)");
+      IO.Put_Line ("   Access:      Strings.Value_Count, Strings.Get_Values, Strings.Get_Value_At");
+      IO.Put_Line ("   Count:       " & Natural'Image (Source_Count));
+      IO.New_Line;
 
-       if Source_Count > 0 then
-          IO.Put_Line ("   Sources:");
-          for I in 1 .. Source_Count loop
-             declare
-                Source_Value : constant String :=
-                  To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
-             begin
-                IO.Put_Line ("     [" & Natural'Image (I) & "]  " & Source_Value);
-             end;
-          end loop;
-       else
-          IO.Put_Line ("   (no sources provided)");
-       end if;
+      if Source_Count > 0 then
+         IO.Put_Line ("   Sources:");
+         for I in 1 .. Source_Count loop
+            declare
+               Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
+            begin
+               IO.Put_Line ("     [" & Natural'Image (I) & "]  " & Source_Value);
+            end;
+         end loop;
+      else
+         IO.Put_Line ("   (no sources provided)");
+      end if;
 
-       IO.New_Line;
+      IO.New_Line;
 
-       -------------------------------------------------------------------------
-       --  Simulate what the command would do
-       -------------------------------------------------------------------------
-       IO.Put_Line ("--- Simulated Output ---");
+      -------------------------------------------------------------------------
+      --  Simulate what the command would do
+      -------------------------------------------------------------------------
+      IO.Put_Line ("--- Simulated Output ---");
 
-       if Output_Set and then Source_Count > 0 then
-          IO.Put_Line ("Creating archive: " & Output_Value);
-          IO.Put_Line ("Files included:   " & Natural'Image (Source_Count));
-          for I in 1 .. Source_Count loop
-             declare
-                Source_Value : constant String :=
-                  To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
-             begin
-                IO.Put_Line ("  + " & Source_Value);
-             end;
-          end loop;
-       else
-          IO.New_Line;
-          IO.Put_Line ("Missing required arguments. Try:");
-          IO.Put_Line ("  converter archive output.tar file1.txt file2.txt");
-          IO.Put_Line ("  converter archive backup.zip src/*.c");
-          IO.Put_Line ("  converter archive --help");
-       end if;
+      if Output_Set and then Source_Count > 0 then
+         IO.Put_Line ("Creating archive: " & Output_Value);
+         IO.Put_Line ("Files included:   " & Natural'Image (Source_Count));
+         for I in 1 .. Source_Count loop
+            declare
+               Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
+            begin
+               IO.Put_Line ("  + " & Source_Value);
+            end;
+         end loop;
+      else
+         IO.New_Line;
+         IO.Put_Line ("Missing required arguments. Try:");
+         IO.Put_Line ("  converter archive output.tar file1.txt file2.txt");
+         IO.Put_Line ("  converter archive backup.zip src/*.c");
+         IO.Put_Line ("  converter archive --help");
+      end if;
 
-        IO.New_Line;
-        IO.Put_Line ("Variadic indicator in help:");
-        IO.Put_Line ("  <sources...>  (or <sources…> with U+2026 on UTF-8 backends)");
+      IO.New_Line;
+      IO.Put_Line ("Variadic indicator in help:");
+      IO.Put_Line ("  <sources...>  (or <sources…> with U+2026 on UTF-8 backends)");
 
-     end Handle_Archive;
+   end Handle_Archive;
 
-    procedure Handle_Root (Context : in out Ctx.Execution_Context) is
-       pragma Unreferenced (Context);
-    begin
-       IO.Put_Line ("=== Positional Arguments Demo ===");
-       IO.New_Line;
-       IO.Put_Line ("Demonstrates positional argument kinds and variadic indicators.");
-       IO.New_Line;
-       IO.Put_Line ("Available subcommands:");
-       IO.Put_Line ("  convert   - Convert a file to a different format");
-       IO.Put_Line ("              Usage: converter convert <input> <output> <format> [workers]");
-       IO.New_Line;
-       IO.Put_Line ("  archive   - Create an archive from source files");
-       IO.Put_Line ("              Usage: converter archive <output> <sources...>");
-       IO.New_Line;
-       IO.Put_Line ("Run 'converter --help' for full help.");
-    end Handle_Root;
+   procedure Handle_Root (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("=== Positional Arguments Demo ===");
+      IO.New_Line;
+      IO.Put_Line ("Demonstrates positional argument kinds and variadic indicators.");
+      IO.New_Line;
+      IO.Put_Line ("Available subcommands:");
+      IO.Put_Line ("  convert   - Convert a file to a different format");
+      IO.Put_Line ("              Usage: converter convert <input> <output> <format> [workers]");
+      IO.New_Line;
+      IO.Put_Line ("  archive   - Create an archive from source files");
+      IO.Put_Line ("              Usage: converter archive <output> <sources...>");
+      IO.New_Line;
+      IO.Put_Line ("Run 'converter --help' for full help.");
+   end Handle_Root;
 
-  end Positional_Args_Demo_Handler;
+end Positional_Args_Demo_Handler;

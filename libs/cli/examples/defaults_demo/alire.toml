@@ -1,0 +1,42 @@
+# Defaults Demo Example - Project-Wide Configuration & Constants
+#
+# Demonstrates: All five Defaults.* child packages providing named
+# constants, string_Type templates, capacity bounds, and runtime
+# override records (FUNC-CONF-001 .. FUNC-CONF-061).
+#
+#   Aclida.Defaults.Help       - help layout dimensions, section titles,
+#                                 annotation templates, IR capacity bounds,
+#                                 Help_Defaults override record
+#   Aclida.Defaults.Errors     - error message templates, suggestion
+#                                 thresholds, validation/execution capacities,
+#                                 Error_Defaults override record
+#   Aclida.Defaults.Completion - max completion items
+#   Aclida.Defaults.Parsing    - token/option capacity bounds
+#   Aclida.Defaults.Commands   - command hierarchy limits, built-in flag
+#                                 names, Exit_Code constants
+#
+# Usage:
+#   alr build
+#   ./bin/defaults_demo          # prints all scenario outputs
+#
+# Requirements:
+#   @relation(FUNC-CONF-001) @relation(FUNC-CONF-002)
+#   @relation(FUNC-CONF-003) @relation(FUNC-CONF-010)
+#   @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
+#   @relation(FUNC-CONF-020) @relation(FUNC-CONF-021)
+#   @relation(FUNC-CONF-030) @relation(FUNC-CONF-040)
+#   @relation(FUNC-CONF-050) @relation(FUNC-CONF-051)
+#   @relation(FUNC-CONF-052) @relation(FUNC-CONF-060)
+#   @relation(FUNC-CONF-061)
+
+name = "defaults_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates project-wide configuration constants from Aclida.Defaults"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

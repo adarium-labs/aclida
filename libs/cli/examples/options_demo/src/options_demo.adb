@@ -61,10 +61,10 @@ begin
    Root.Set_Version (App, To_String_Type ("1.0.0"));
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
-    Root.Add_Option (App, Types.Port_Option);
-    Root.Add_Option (App, Types.Format_Option);
-    Root.Add_Option (App, Types.Profile_Option);
-    Root.Add_Option (App, Types.Include_Option);
+   Root.Add_Option (App, Types.Port_Option);
+   Root.Add_Option (App, Types.Format_Option);
+   Root.Add_Option (App, Types.Profile_Option);
+   Root.Add_Option (App, Types.Include_Option);
 
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));

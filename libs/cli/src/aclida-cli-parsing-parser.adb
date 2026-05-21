@@ -43,8 +43,7 @@ is
      (Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def
-   is
+      Is_Variadic    : Boolean := False) return Option_Def is
    begin
       return
         (Short_Name     => No_Short_Option,
@@ -397,8 +396,7 @@ is
                                  if Opt_Def.Is_Variadic then
                                     while Context.Current_Index < Tok.Last_Index (Tokens) loop
                                        declare
-                                          Lookahead : constant Tok.Token :=
-                                            Peek_Next (Tokens, Context.Current_Index);
+                                          Lookahead : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                                        begin
                                           exit when Lookahead.Kind /= Tok.Argument;
                                           AST.Add_Option

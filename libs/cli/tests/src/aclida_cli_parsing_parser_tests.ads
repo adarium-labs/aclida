@@ -108,18 +108,18 @@ package Aclida_CLI_Parsing_Parser_Tests is
    --  Test multiple variadic separators are all recorded
    procedure Test_Multiple_Variadic_Separators (T : in out Parser_Test);
 
-    --  Test variadic separator with options after
-    procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test);
+   --  Test variadic separator with options after
+   procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test);
 
-    --  Test variadic separator with variadic option values before it
-    procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test);
+   --  Test variadic separator with variadic option values before it
+   procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test);
 
-    --  Test variadic separator then another option after variadic values
-    procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test);
+   --  Test variadic separator then another option after variadic values
+   procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test);
 
-    ---------------------------------------------------------------------------
-    --  Test Cases - Parse_String Interface
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse_String Interface
+   ---------------------------------------------------------------------------
 
    --  Test Parse_String with simple input
    procedure Test_Parse_String_Simple (T : in out Parser_Test);
@@ -140,22 +140,22 @@ package Aclida_CLI_Parsing_Parser_Tests is
    --  Test Parse_With_Options with missing required value
    procedure Test_Missing_Value_Error (T : in out Parser_Test);
 
-    ---------------------------------------------------------------------------
-    --  Test Cases - Variadic Options
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Cases - Variadic Options
+   ---------------------------------------------------------------------------
 
-    --  Test variadic option consuming multiple space-separated values
-    procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test);
+   --  Test variadic option consuming multiple space-separated values
+   procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test);
 
-    --  Test variadic option followed by a flag
-    procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test);
+   --  Test variadic option followed by a flag
+   procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test);
 
-    --  Test variadic option followed by positional args after delimiter
-    procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test);
+   --  Test variadic option followed by positional args after delimiter
+   procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test);
 
-    ---------------------------------------------------------------------------
-    --  Test Cases - Parse Tree Queries
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Cases - Parse Tree Queries
+   ---------------------------------------------------------------------------
 
    --  Test Has_Option query
    procedure Test_Has_Option_Query (T : in out Parser_Test);

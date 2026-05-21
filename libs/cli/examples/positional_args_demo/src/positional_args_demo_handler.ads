@@ -19,16 +19,16 @@ package Positional_Args_Demo_Handler is
    package Ctx renames Aclida.CLI.Context;
    use String_Types;
 
-    --  Handler for the converter root command.
-    --  Displays each positional argument's kind, declaration pattern, and value.
-    procedure Handle_Convert (Context : in out Ctx.Execution_Context);
+   --  Handler for the converter root command.
+   --  Displays each positional argument's kind, declaration pattern, and value.
+   procedure Handle_Convert (Context : in out Ctx.Execution_Context);
 
-    --  Handler for the archive subcommand.
-    --  Demonstrates variadic positional argument access (1..infinity).
-    procedure Handle_Archive (Context : in out Ctx.Execution_Context);
+   --  Handler for the archive subcommand.
+   --  Demonstrates variadic positional argument access (1..infinity).
+   procedure Handle_Archive (Context : in out Ctx.Execution_Context);
 
-    --  Handler for the root command (no positional args).
-    --  Prints a brief welcome message listing available subcommands.
-    procedure Handle_Root (Context : in out Ctx.Execution_Context);
+   --  Handler for the root command (no positional args).
+   --  Prints a brief welcome message listing available subcommands.
+   procedure Handle_Root (Context : in out Ctx.Execution_Context);
 
- end Positional_Args_Demo_Handler;
+end Positional_Args_Demo_Handler;

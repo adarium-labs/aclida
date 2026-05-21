@@ -267,7 +267,7 @@ is
 
    --  Global state for middleware chain (needed for access type callbacks)
    --  This is a limitation for SPARK mode - we use a simple approach
-   Chain_State   : Middleware_Chain_State;
+   Chain_State : Middleware_Chain_State;
 
    --  Forward declaration
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);

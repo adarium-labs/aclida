@@ -22,15 +22,15 @@ with String_Types; use String_Types;
 
 package Options_Demo_Types is
 
-    pragma Elaborate_Body;
+   pragma Elaborate_Body;
 
-    package Args renames Aclida.CLI.Arguments;
-    package Ari renames Aclida.CLI.Arity;
-    package Strings is new Aclida.CLI.Types.Constrained.Strings;
+   package Args renames Aclida.CLI.Arguments;
+   package Ari renames Aclida.CLI.Arity;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
-    ---------------------------------------------------------------------------
-    --  Custom Types with Constraints
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Custom Types with Constraints
+   ---------------------------------------------------------------------------
 
    --  Port number: 0-65_535 with automatic range validation
    type Port_Number is range 0 .. 65_535;
@@ -76,24 +76,24 @@ package Options_Demo_Types is
         Description => To_String_Type ("Output format"),
         Default     => Format_Plain_Text_Enum);
 
-    --  Typed enum option rendered with underscore-separated values.
-    --  Help will show: "Output profile (fast_mode, safe_mode)"
-    Profile_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Profile_Options.Create_Option
-        (Long_Name   => To_String_Type ("profile"),
-         Short_Name  => 'r',
-         Description => To_String_Type ("Output profile naming style"),
-         Default     => Profile_Fast_Mode_Enum);
+   --  Typed enum option rendered with underscore-separated values.
+   --  Help will show: "Output profile (fast_mode, safe_mode)"
+   Profile_Option : Aclida.CLI.Arguments.Argument_Access :=
+     Profile_Options.Create_Option
+       (Long_Name   => To_String_Type ("profile"),
+        Short_Name  => 'r',
+        Description => To_String_Type ("Output profile naming style"),
+        Default     => Profile_Fast_Mode_Enum);
 
-    --  Variadic string option: accepts multiple file patterns.
-    --  Uses Ari.Any_Count (0..infinity) so the option is optional but,
-    --  when provided, can be specified multiple times.
-    --  Help left column will show: --include <INCLUDE...>
-    Include_Option : Args.Argument_Access :=
-      Strings.Create_Option
-        (Long_Name   => To_String_Type ("include"),
-         Short_Name  => 'i',
-         Description => To_String_Type ("File patterns to include (can be repeated)"),
-         Arity_In    => Ari.Any_Count);
+   --  Variadic string option: accepts multiple file patterns.
+   --  Uses Ari.Any_Count (0..infinity) so the option is optional but,
+   --  when provided, can be specified multiple times.
+   --  Help left column will show: --include <INCLUDE...>
+   Include_Option : Args.Argument_Access :=
+     Strings.Create_Option
+       (Long_Name   => To_String_Type ("include"),
+        Short_Name  => 'i',
+        Description => To_String_Type ("File patterns to include (can be repeated)"),
+        Arity_In    => Ari.Any_Count);
 
- end Options_Demo_Types;
+end Options_Demo_Types;

@@ -34,9 +34,9 @@ with String_Types; use String_Types;
 
 package Positional_Args_Demo_Types is
 
-    package Args renames Aclida.CLI.Arguments;
-    package Ari renames Aclida.CLI.Arity;
-    package Strings is new Aclida.CLI.Types.Constrained.Strings;
+   package Args renames Aclida.CLI.Arguments;
+   package Ari renames Aclida.CLI.Arity;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
    --  Typed Enum: Output Format
@@ -92,39 +92,38 @@ package Positional_Args_Demo_Types is
      Format_Options.Create_Argument
        (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
 
-    --  4. Typed integer positional argument: [workers]
-    --
-    --  Created with Worker_Options.Create_Argument + Default => 1.
-    --  The Optional_Single_Arity makes the argument non-mandatory; when
-    --  absent the stored default (1) is already available via Get_Value.
-    --  Handler accesses it via:
-    --    Worker_Options.Get_Value (Workers_Arg)
-    Workers_Arg : Args.Argument_Access :=
-      Worker_Options.Create_Argument
-        (Name        => To_String_Type ("workers"),
-         Description => To_String_Type ("Number of worker threads"),
-         Arity_In    => Args.Optional_Single_Arity,
-         Default     => 1);
+   --  4. Typed integer positional argument: [workers]
+   --
+   --  Created with Worker_Options.Create_Argument + Default => 1.
+   --  The Optional_Single_Arity makes the argument non-mandatory; when
+   --  absent the stored default (1) is already available via Get_Value.
+   --  Handler accesses it via:
+   --    Worker_Options.Get_Value (Workers_Arg)
+   Workers_Arg : Args.Argument_Access :=
+     Worker_Options.Create_Argument
+       (Name        => To_String_Type ("workers"),
+        Description => To_String_Type ("Number of worker threads"),
+        Arity_In    => Args.Optional_Single_Arity,
+        Default     => 1);
 
-    --  5. Archive output positional argument: <output>
-    --
-    --  Required single string positional for the archive subcommand.
-    --  Demonstrates per-subcommand argument registration.
-    Archive_Output_Arg : Args.Argument_Access :=
-      Strings.Create_Argument
-        (Name        => To_String_Type ("output"),
-         Description => To_String_Type ("Output archive file path"));
+   --  5. Archive output positional argument: <output>
+   --
+   --  Required single string positional for the archive subcommand.
+   --  Demonstrates per-subcommand argument registration.
+   Archive_Output_Arg : Args.Argument_Access :=
+     Strings.Create_Argument
+       (Name => To_String_Type ("output"), Description => To_String_Type ("Output archive file path"));
 
-    --  6. Archive sources positional argument: <source>...
-    --
-    --  Required variadic positional argument for the archive subcommand.
-    --  Uses Ari.One_Plus (1..infinity) so at least one source is required.
-    --  In help this renders as <sources…> (or <sources...> on ASCII backends).
-    --  Handler accesses all values via Strings.Get_Values (Archive_Sources_Arg).
-    Archive_Sources_Arg : Args.Argument_Access :=
-      Strings.Create_Argument
-        (Name        => To_String_Type ("sources"),
-         Description => To_String_Type ("Source files to archive"),
-         Arity_In    => Ari.One_Plus);
+   --  6. Archive sources positional argument: <source>...
+   --
+   --  Required variadic positional argument for the archive subcommand.
+   --  Uses Ari.One_Plus (1..infinity) so at least one source is required.
+   --  In help this renders as <sources…> (or <sources...> on ASCII backends).
+   --  Handler accesses all values via Strings.Get_Values (Archive_Sources_Arg).
+   Archive_Sources_Arg : Args.Argument_Access :=
+     Strings.Create_Argument
+       (Name        => To_String_Type ("sources"),
+        Description => To_String_Type ("Source files to archive"),
+        Arity_In    => Ari.One_Plus);
 
- end Positional_Args_Demo_Types;
+end Positional_Args_Demo_Types;

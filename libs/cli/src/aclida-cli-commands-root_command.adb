@@ -1509,7 +1509,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Main Entry Point
    ---------------------------------------------------------------------------
 
-
    ---------------------------------------------------------------------------
    --  Option Definition Builder (Extracted from Run)
    ---------------------------------------------------------------------------
@@ -1536,8 +1535,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Lexer_Def_Count := Lexer_Def_Count + 1;
          Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
       end if;
-      Par.Option_Vectors.Append
-        (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
+      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
 
       --  Build both lexer and parser option definitions from custom options/flags.
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -1561,15 +1559,14 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
                   begin
-                      Par.Option_Vectors.Append
-                        (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
+                     Par.Option_Vectors.Append
+                       (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
                   end;
                end if;
             end if;
          end;
       end loop;
    end Build_Option_Definitions;
-
 
    ---------------------------------------------------------------------------
    --  Early Exit Processor (Extracted from Run)
@@ -1581,8 +1578,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
       Should_Return : out Boolean;
-      Exit_Code_Out : out Exit_Code)
-   is
+      Exit_Code_Out : out Exit_Code) is
    begin
       Should_Return := False;
       Exit_Code_Out := Exit_Success;
@@ -1622,7 +1618,6 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Process_Early_Exit;
 
-
    ---------------------------------------------------------------------------
    --  AST to Handles Synchronizer (Extracted from Run)
    ---------------------------------------------------------------------------
@@ -1650,8 +1645,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                   Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
                   Remaining_Tokens : constant Natural :=
-                    (if Next_Positional_Index > 0
-                       and then Next_Positional_Index <= Parse_Tree.Argument_Count
+                    (if Next_Positional_Index > 0 and then Next_Positional_Index <= Parse_Tree.Argument_Count
                      then Parse_Tree.Argument_Count - Next_Positional_Index + 1
                      else 0);
                   Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
@@ -1678,10 +1672,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            when E : Constraint_Error =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type
-                                   (To_Latin_1 (Arg_Name)
-                                    & ": "
-                                    & Ada.Exceptions.Exception_Message (E)));
+                                 To_String_Type (To_Latin_1 (Arg_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
                         end;
                      end;
                   end loop;
@@ -1717,14 +1708,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
-                              Reg_Arg : constant Args.Argument_Access :=
-                                Root_Cmd.Custom_Args.Args (J).Arg;
+                              Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                            begin
-                              if Args.Is_Flag (Reg_Arg)
-                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
-                              then
-                                 Resolved_Long :=
-                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                              if Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
+                                 Resolved_Long := To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                  Resolved_Short := Short_Char;
                                  Matched_Flag := Reg_Arg;
                                  Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
@@ -1739,9 +1726,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if Args.Is_Flag (Reg_Arg)
-                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
-                           then
+                           if Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Flag := Reg_Arg;
                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
@@ -1790,14 +1775,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
-                              Reg_Arg : constant Args.Argument_Access :=
-                                Root_Cmd.Custom_Args.Args (J).Arg;
+                              Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                            begin
-                              if not Args.Is_Flag (Reg_Arg)
-                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
-                              then
-                                 Resolved_Long :=
-                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                              if not Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
+                                 Resolved_Long := To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                  Resolved_Short := Short_Char;
                                  Matched_Arg := Reg_Arg;
                                  Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
@@ -1812,9 +1793,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if not Args.Is_Flag (Reg_Arg)
-                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name
-                           then
+                           if not Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Arg := Reg_Arg;
                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
@@ -1835,10 +1814,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Val.Add_Error
                              (Validation_Errors,
                               To_String_Type
-                                ("--"
-                                 & To_String (Resolved_Long)
-                                 & ": "
-                                 & Ada.Exceptions.Exception_Message (E)));
+                                ("--" & To_String (Resolved_Long) & ": " & Ada.Exceptions.Exception_Message (E)));
                      end;
                   end if;
 

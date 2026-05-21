@@ -167,39 +167,39 @@ is
       return Open & Name & Suffix & Close;
    end Build_Positional_Placeholder;
 
-    --  Build left-column text: [-X, ]--name[ <META>]
-    --  @relation(FUNC-HELP-001)
-    function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
-       Long_Name : constant String := To_Latin_1 (Args.Get_Name (Arg));
-       Short_Ch  : constant Character := Args.Get_Short_Name (Arg);
-       Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
-       Long_Pfx  : constant String :=
-         (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
-       Meta      : String (1 .. Long_Name'Length);
-       Meta_Suffix : constant String :=
-         (if not Is_Flg and then Args.Is_Variadic (Arg) then To_Latin_1 (Variadic_Ellipsis) else "");
-    begin
-       for K in Long_Name'Range loop
-          if Long_Name (K) = '-' then
-             Meta (K) := '_';
-          else
-             Meta (K) := Ada.Characters.Handling.To_Upper (Long_Name (K));
-          end if;
-       end loop;
-       if Short_Ch /= ASCII.NUL then
-          if Is_Flg then
-             return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
-          else
-             return To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta & Meta_Suffix & ">");
-          end if;
-       else
-          if Is_Flg then
-             return To_String_Type (Long_Pfx & Long_Name);
-          else
-             return To_String_Type ("--" & Long_Name & " <" & Meta & Meta_Suffix & ">");
-          end if;
-       end if;
-    end Build_Left_Column;
+   --  Build left-column text: [-X, ]--name[ <META>]
+   --  @relation(FUNC-HELP-001)
+   function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
+      Long_Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
+      Short_Ch    : constant Character := Args.Get_Short_Name (Arg);
+      Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
+      Long_Pfx    : constant String :=
+        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
+      Meta        : String (1 .. Long_Name'Length);
+      Meta_Suffix : constant String :=
+        (if not Is_Flg and then Args.Is_Variadic (Arg) then To_Latin_1 (Variadic_Ellipsis) else "");
+   begin
+      for K in Long_Name'Range loop
+         if Long_Name (K) = '-' then
+            Meta (K) := '_';
+         else
+            Meta (K) := Ada.Characters.Handling.To_Upper (Long_Name (K));
+         end if;
+      end loop;
+      if Short_Ch /= ASCII.NUL then
+         if Is_Flg then
+            return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
+         else
+            return To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta & Meta_Suffix & ">");
+         end if;
+      else
+         if Is_Flg then
+            return To_String_Type (Long_Pfx & Long_Name);
+         else
+            return To_String_Type ("--" & Long_Name & " <" & Meta & Meta_Suffix & ">");
+         end if;
+      end if;
+   end Build_Left_Column;
 
    --  Build and populate the annotation list for one option/flag entry.
    --  Order: Arity, Default, Allowed, Env, Deprecated (Â§4.2.1 canonical order).

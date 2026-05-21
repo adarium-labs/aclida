@@ -130,6 +130,26 @@ cd package_manager_app && alr build && ./bin/pkg install aunit
 cd completion_demo && alr build && ./bin/completion_demo --help
 ```
 
+### 10. defaults_demo
+**Project-wide configuration constants and runtime overrides**
+
+- Demonstrates: All five `Aclida.Defaults.*` child packages providing named
+  constants, string_Type templates, capacity bounds, and runtime override records
+- Requirements: FUNC-CONF-001 .. FUNC-CONF-061
+- Features:
+  - Help layout dimensions (`Default_Terminal_Width`, `Default_Indent`, etc.)
+  - Help section titles and usage tags (`Title_Options`, `Tag_Command`, etc.)
+  - Annotation format templates (`Annotation_Default_Prefix`, etc.)
+  - `Help_Defaults` / `Error_Defaults` runtime override records
+  - Error message templates and suggestion thresholds
+  - Parsing, command, and completion capacity bounds
+  - Built-in flag name/description string constants
+  - Named `Exit_Code` constants instead of magic numbers
+
+```bash
+cd defaults_demo && alr build && ./bin/defaults_demo
+```
+
 ## API Patterns Demonstrated
 
 ### Root_Command Pattern
