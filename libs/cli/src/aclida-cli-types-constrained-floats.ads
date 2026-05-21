@@ -362,9 +362,6 @@ package Aclida.CLI.Types.Constrained.Floats is
 
 private
 
-   --  Maximum number of instance validators
-   Max_Validators : constant := 8;
-
    package Validator_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
 

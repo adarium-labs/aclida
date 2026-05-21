@@ -405,9 +405,6 @@ package Aclida.CLI.Types.Constrained.Enumerations is
 
 private
 
-   --  Maximum number of instance validators
-   Max_Validators : constant := 8;
-
    type Value_Representation_Array is array (T) of String_Type;
 
    package Validator_Vectors is new
