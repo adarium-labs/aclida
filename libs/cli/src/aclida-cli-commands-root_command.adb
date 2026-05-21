@@ -1509,6 +1509,357 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Main Entry Point
    ---------------------------------------------------------------------------
 
+
+   ---------------------------------------------------------------------------
+   --  Option Definition Builder (Extracted from Run)
+   ---------------------------------------------------------------------------
+
+   procedure Build_Option_Definitions
+     (Root_Cmd        : Root_Command_Access;
+      Help_Short      : Character_Type;
+      Version_Short   : Character_Type;
+      Lexer_Defs      : in out Lex.Lexer_Option_Def_Array;
+      Lexer_Def_Count : in out Natural;
+      Parser_Defs     : in out Par.Option_Vector)
+   is
+      use type Cmd.Command_Id_Extended;
+   begin
+      --  Add built-in help flag to parser/lexer definitions
+      if Help_Short /= ASCII.NUL then
+         Lexer_Def_Count := Lexer_Def_Count + 1;
+         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Help_Short, Requires_Value => False);
+      end if;
+      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
+
+      --  Add built-in version flag to parser/lexer definitions
+      if Version_Short /= ASCII.NUL then
+         Lexer_Def_Count := Lexer_Def_Count + 1;
+         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
+      end if;
+      Par.Option_Vectors.Append
+        (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
+
+      --  Build both lexer and parser option definitions from custom options/flags.
+      for I in 1 .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
+            Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
+            Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
+         begin
+            if not Args.Is_Argument (Reg_Arg) then
+               --  Add lexer definition (only for options with short names)
+               if Short_Name /= ASCII.NUL then
+                  Lexer_Def_Count := Lexer_Def_Count + 1;
+                  Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
+               end if;
+
+               --  Add parser definition
+               if Args.Is_Flag (Reg_Arg) then
+                  Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
+               else
+                  declare
+                     Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
+                  begin
+                      Par.Option_Vectors.Append
+                        (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
+                  end;
+               end if;
+            end if;
+         end;
+      end loop;
+   end Build_Option_Definitions;
+
+
+   ---------------------------------------------------------------------------
+   --  Early Exit Processor (Extracted from Run)
+   ---------------------------------------------------------------------------
+
+   procedure Process_Early_Exit
+     (Root_Cmd      : Root_Command_Access;
+      Arg_Count     : Natural;
+      Help_Short    : Character_Type;
+      Version_Short : Character_Type;
+      Should_Return : out Boolean;
+      Exit_Code_Out : out Exit_Code)
+   is
+   begin
+      Should_Return := False;
+      Exit_Code_Out := Exit_Success;
+
+      if Arg_Count > 0 then
+         declare
+            Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
+         begin
+            for I in 1 .. Arg_Count loop
+               Cmd_Args (I) := To_String_Type (Ada.Command_Line.Argument (I));
+            end loop;
+
+            case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
+               when Show_Version =>
+                  declare
+                     Ver      : constant String_Type := Get_Version (Root_Cmd);
+                     App_Name : constant String_Type := Get_Name (Root_Cmd);
+                  begin
+                     if String_Types.Length (Ver) > 0 then
+                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                     else
+                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+                     end if;
+                  end;
+                  Should_Return := True;
+                  Exit_Code_Out := Exit_Success;
+
+               when Show_Help    =>
+                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
+                  Should_Return := True;
+                  Exit_Code_Out := Exit_Success;
+
+               when Continue     =>
+                  null;  --  Proceed to full parsing
+            end case;
+         end;
+      end if;
+   end Process_Early_Exit;
+
+
+   ---------------------------------------------------------------------------
+   --  AST to Handles Synchronizer (Extracted from Run)
+   ---------------------------------------------------------------------------
+
+   procedure Sync_AST_To_Handles
+     (Root_Cmd          : Root_Command_Access;
+      Resolved_Cmd_Id   : Cmd.Command_Id;
+      Parse_Tree        : AST.Parse_Tree;
+      Remaining_Args    : Natural;
+      Context           : in out Ctx.Execution_Context;
+      Validation_Errors : in out Val.Aggregate_Result)
+   is
+      use type Cmd.Command_Id_Extended;
+   begin
+      --  Step 7.3: Bind positional tokens onto registered
+      --  positional arguments in declaration order.
+      declare
+         Next_Positional_Index : Natural := Remaining_Args;
+      begin
+         for J in 1 .. Root_Cmd.Custom_Args.Count loop
+            if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+              and then Args.Is_Argument (Root_Cmd.Custom_Args.Args (J).Arg)
+            then
+               declare
+                  Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                  Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
+                  Remaining_Tokens : constant Natural :=
+                    (if Next_Positional_Index > 0
+                       and then Next_Positional_Index <= Parse_Tree.Argument_Count
+                     then Parse_Tree.Argument_Count - Next_Positional_Index + 1
+                     else 0);
+                  Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
+                  Min_For_Later    : constant Natural :=
+                    Minimum_Remaining_Positionals (Root_Cmd, Resolved_Cmd_Id, J + 1);
+                  Max_For_Arg      : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
+                  Assign_Count     : constant Natural :=
+                    (if Remaining_Tokens = 0
+                     then 0
+                     elsif Remaining_Tokens >= Min_For_Arg + Min_For_Later
+                     then Natural'Min (Max_For_Arg, Remaining_Tokens - Min_For_Later)
+                     else Natural'Min (Max_For_Arg, Remaining_Tokens));
+               begin
+                  for K in 1 .. Assign_Count loop
+                     declare
+                        Positional_Value : constant String_Type :=
+                          To_String_Type (AST.Get_Argument (Parse_Tree, Next_Positional_Index));
+                     begin
+                        Next_Positional_Index := Next_Positional_Index + 1;
+
+                        begin
+                           Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                        exception
+                           when E : Constraint_Error =>
+                              Val.Add_Error
+                                (Validation_Errors,
+                                 To_String_Type
+                                   (To_Latin_1 (Arg_Name)
+                                    & ": "
+                                    & Ada.Exceptions.Exception_Message (E)));
+                        end;
+                     end;
+                  end loop;
+
+               end;
+            end if;
+         end loop;
+
+      end;
+
+      --  Step 7.4: Populate flags and options from parse tree
+      --  Iterate through AST nodes and add any flags/options to context
+      for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
+         declare
+            Node : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
+         begin
+            if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
+               declare
+                  AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
+                  Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
+                  Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
+                  Resolved_Short : Character_Type := ASCII.NUL;
+                  Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
+                  Matched_Flag   : Args.Argument_Access := null;
+               begin
+                  --  For short flags, look up the registered
+                  --  custom flag to find the corresponding
+                  --  long name and origin command
+                  Matched_Flag := null;
+                  if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
+                     declare
+                        Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
+                     begin
+                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                           declare
+                              Reg_Arg : constant Args.Argument_Access :=
+                                Root_Cmd.Custom_Args.Args (J).Arg;
+                           begin
+                              if Args.Is_Flag (Reg_Arg)
+                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
+                              then
+                                 Resolved_Long :=
+                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                                 Resolved_Short := Short_Char;
+                                 Matched_Flag := Reg_Arg;
+                                 Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                                 exit;
+                              end if;
+                           end;
+                        end loop;
+                     end;
+                  else
+                     --  For long flags, find short name and origin
+                     for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                        declare
+                           Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                        begin
+                           if Args.Is_Flag (Reg_Arg)
+                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
+                           then
+                              Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                              Matched_Flag := Reg_Arg;
+                              Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                              exit;
+                           end if;
+                        end;
+                     end loop;
+                  end if;
+
+                  --  Write-back: update the registered Flag object so
+                  --  the captured Flag_Access handle sees Is_Set = True.
+                  --  @relation(FUNC-HCAA-003)
+                  --  @relation(FUNC-HCAA-004)
+                  if Matched_Flag /= null then
+                     Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
+                  end if;
+
+                  --  Create Extended_Option with resolved names and origin
+                  declare
+                     Ext_Opt : Opt.Extended_Option :=
+                       Opt.Make_Flag
+                         (Short       => Resolved_Short,
+                          Long        => To_String_Type (To_String (Resolved_Long)),
+                          Description => Empty_String);
+                  begin
+                     Opt.Set_Present (Ext_Opt);
+                     Ext_Opt.Origin_Command_Id := Origin_Id;
+                     Ctx.Add_Option (Context, Ext_Opt);
+                  end;
+               end;
+            elsif Node.Kind = AST.Node_Option then
+               --  Handle options with values
+               declare
+                  Opt_Name       : constant String := AST.Get_Name (Node.Option_Data);
+                  Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
+                  Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
+                  Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
+                  Resolved_Short : Character_Type := ASCII.NUL;
+                  Matched_Arg    : Args.Argument_Access := null;
+                  Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
+               begin
+                  --  Resolve short option names to long names and origin
+                  if not Is_Long_Opt and then Opt_Name'Length = 1 then
+                     declare
+                        Short_Char : constant Character_Type := Opt_Name (Opt_Name'First);
+                     begin
+                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                           declare
+                              Reg_Arg : constant Args.Argument_Access :=
+                                Root_Cmd.Custom_Args.Args (J).Arg;
+                           begin
+                              if not Args.Is_Flag (Reg_Arg)
+                                and then Args.Get_Short_Name (Reg_Arg) = Short_Char
+                              then
+                                 Resolved_Long :=
+                                   To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                                 Resolved_Short := Short_Char;
+                                 Matched_Arg := Reg_Arg;
+                                 Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                                 exit;
+                              end if;
+                           end;
+                        end loop;
+                     end;
+                  else
+                     --  For long options, find short name and origin
+                     for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                        declare
+                           Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                        begin
+                           if not Args.Is_Flag (Reg_Arg)
+                             and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name
+                           then
+                              Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                              Matched_Arg := Reg_Arg;
+                              Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                              exit;
+                           end if;
+                        end;
+                     end loop;
+                  end if;
+
+                  --  Invoke type conversion on the registered
+                  --  typed argument (if found) and store reference
+                  if Matched_Arg /= null then
+                     begin
+                        Args.Add_Value_From_String (Matched_Arg.all, To_String_Type (Opt_Value));
+                     exception
+                        when E : Constraint_Error =>
+                           --  Collect type conversion error
+                           Val.Add_Error
+                             (Validation_Errors,
+                              To_String_Type
+                                ("--"
+                                 & To_String (Resolved_Long)
+                                 & ": "
+                                 & Ada.Exceptions.Exception_Message (E)));
+                     end;
+                  end if;
+
+                  declare
+                     Ext_Opt : Opt.Extended_Option :=
+                       Opt.Make_Option
+                         (Short       => Resolved_Short,
+                          Long        => To_String_Type (To_String (Resolved_Long)),
+                          Description => Empty_String);
+                  begin
+                     Opt.Set_Present (Ext_Opt);
+                     Opt.Add_Value (Ext_Opt, To_String_Type (Opt_Value));
+                     Ext_Opt.Origin_Command_Id := Origin_Id;
+                     Ctx.Add_Option (Context, Ext_Opt);
+                  end;
+               end;
+            end if;
+         end;
+      end loop;
+   end Sync_AST_To_Handles;
+
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
       use type Cmd.Command_Id_Extended;
       use type Args.Flag_Access;
@@ -1562,38 +1913,15 @@ package body Aclida.CLI.Commands.Root_Command is
          else 'V');
 
       --  Step 1-2: Check for --version and --help early exit before full parsing
-      --  Uses the extracted pure helper for testability
-      if Arg_Count > 0 then
-         declare
-            Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
-         begin
-            for I in 1 .. Arg_Count loop
-               Cmd_Args (I) := To_String_Type (Ada.Command_Line.Argument (I));
-            end loop;
-
-            case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
-               when Show_Version =>
-                  declare
-                     Ver      : constant String_Type := Get_Version (Root_Cmd);
-                     App_Name : constant String_Type := Get_Name (Root_Cmd);
-                  begin
-                     if String_Types.Length (Ver) > 0 then
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
-                     else
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
-                     end if;
-                  end;
-                  return Exit_Success;
-
-               when Show_Help    =>
-                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
-                  return Exit_Success;
-
-               when Continue     =>
-                  null;  --  Proceed to full parsing
-            end case;
-         end;
-      end if;
+      declare
+         Should_Return : Boolean;
+         Exit_Code_Out : Exit_Code;
+      begin
+         Process_Early_Exit (Root_Cmd, Arg_Count, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
+         if Should_Return then
+            return Exit_Code_Out;
+         end if;
+      end;
 
       --  Step 3: Build argument vector for lexer
       for I in 1 .. Arg_Count loop
@@ -1613,54 +1941,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Parser option definitions for semantic analysis
          Parser_Defs : Par.Option_Vector (Par.Max_Options);
       begin
-         --  Add built-in help flag to parser/lexer definitions
-         --  Uses conflict-resolved short name (Help_Short)
-         if Help_Short /= ASCII.NUL then
-            Lexer_Def_Count := Lexer_Def_Count + 1;
-            Lexer_Defs (Lexer_Def_Count) := (Short_Name => Help_Short, Requires_Value => False);
-         end if;
-         Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
-
-         --  Add built-in version flag to parser/lexer definitions
-         --  Uses conflict-resolved short name (Version_Short)
-         if Version_Short /= ASCII.NUL then
-            Lexer_Def_Count := Lexer_Def_Count + 1;
-            Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
-         end if;
-         Par.Option_Vectors.Append
-           (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
-
-         --  Build both lexer and parser option definitions from custom options/flags.
-         --  Positional arguments are also stored in Custom_Args, but they must
-         --  not become --options.
-         for I in 1 .. Root_Cmd.Custom_Args.Count loop
-            declare
-               Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-               Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
-               Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
-               Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
-            begin
-               if not Args.Is_Argument (Reg_Arg) then
-                  --  Add lexer definition (only for options with short names)
-                  if Short_Name /= ASCII.NUL then
-                     Lexer_Def_Count := Lexer_Def_Count + 1;
-                     Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
-                  end if;
-
-                  --  Add parser definition
-                  if Args.Is_Flag (Reg_Arg) then
-                     Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
-                  else
-                     declare
-                        Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
-                     begin
-                         Par.Option_Vectors.Append
-                           (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
-                     end;
-                  end if;
-               end if;
-            end;
-         end loop;
+         Build_Option_Definitions (Root_Cmd, Help_Short, Version_Short, Lexer_Defs, Lexer_Def_Count, Parser_Defs);
 
          --  Step 5: Tokenize with option-aware lexer (POSIX Guideline 5)
          declare
@@ -1826,227 +2107,14 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
                      Context.Conflict_Strategy := Root_Cmd.Conflict;
 
-                     --  Step 7.3: Bind positional tokens onto registered
-                     --  positional arguments in declaration order.
-                     declare
-                        Next_Positional_Index : Natural := Resolution.Remaining_Args;
-                     begin
-                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                           if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
-                             and then Args.Is_Argument (Root_Cmd.Custom_Args.Args (J).Arg)
-                           then
-                              declare
-                                 Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                                 Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
-                                 Remaining_Tokens : constant Natural :=
-                                   (if Next_Positional_Index > 0
-                                      and then Next_Positional_Index <= Parse_Result.Tree.Argument_Count
-                                    then Parse_Result.Tree.Argument_Count - Next_Positional_Index + 1
-                                    else 0);
-                                 Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
-                                 Min_For_Later    : constant Natural :=
-                                   Minimum_Remaining_Positionals (Root_Cmd, Resolved_Cmd_Id, J + 1);
-                                 Max_For_Arg      : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
-                                 Assign_Count     : constant Natural :=
-                                   (if Remaining_Tokens = 0
-                                    then 0
-                                    elsif Remaining_Tokens >= Min_For_Arg + Min_For_Later
-                                    then Natural'Min (Max_For_Arg, Remaining_Tokens - Min_For_Later)
-                                    else Natural'Min (Max_For_Arg, Remaining_Tokens));
-                              begin
-                                 for K in 1 .. Assign_Count loop
-                                    declare
-                                       Positional_Value : constant String_Type :=
-                                         To_String_Type (AST.Get_Argument (Parse_Result.Tree, Next_Positional_Index));
-                                    begin
-                                       Next_Positional_Index := Next_Positional_Index + 1;
-
-                                       begin
-                                          Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
-                                       exception
-                                          when E : Constraint_Error =>
-                                             Val.Add_Error
-                                               (Validation_Errors,
-                                                To_String_Type
-                                                  (To_Latin_1 (Arg_Name)
-                                                   & ": "
-                                                   & Ada.Exceptions.Exception_Message (E)));
-                                       end;
-                                    end;
-                                 end loop;
-
-                              end;
-                           end if;
-                        end loop;
-
-                     end;
-
-                     --  Step 7.4: Populate flags and options from parse tree
-                     --  Iterate through AST nodes and add any flags/options to context
-                     for I in AST.First_Index (Parse_Result.Tree.Nodes) .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
-                        declare
-                           Node : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);
-                        begin
-                           if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
-                              declare
-                                 AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
-                                 Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
-                                 Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
-                                 Resolved_Short : Character_Type := ASCII.NUL;
-                                 Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                                 Matched_Flag   : Args.Argument_Access := null;
-                              begin
-                                 --  For short flags, look up the registered
-                                 --  custom flag to find the corresponding
-                                 --  long name and origin command
-                                 Matched_Flag := null;
-                                 if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
-                                    declare
-                                       Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
-                                    begin
-                                       for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                                          declare
-                                             Reg_Arg : constant Args.Argument_Access :=
-                                               Root_Cmd.Custom_Args.Args (J).Arg;
-                                          begin
-                                             if Args.Is_Flag (Reg_Arg)
-                                               and then Args.Get_Short_Name (Reg_Arg) = Short_Char
-                                             then
-                                                Resolved_Long :=
-                                                  To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
-                                                Resolved_Short := Short_Char;
-                                                Matched_Flag := Reg_Arg;
-                                                Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                                exit;
-                                             end if;
-                                          end;
-                                       end loop;
-                                    end;
-                                 else
-                                    --  For long flags, find short name and origin
-                                    for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                                       declare
-                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                                       begin
-                                          if Args.Is_Flag (Reg_Arg)
-                                            and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
-                                          then
-                                             Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                                             Matched_Flag := Reg_Arg;
-                                             Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                             exit;
-                                          end if;
-                                       end;
-                                    end loop;
-                                 end if;
-
-                                 --  Write-back: update the registered Flag object so
-                                 --  the captured Flag_Access handle sees Is_Set = True.
-                                 --  @relation(FUNC-HCAA-003)
-                                 --  @relation(FUNC-HCAA-004)
-                                 if Matched_Flag /= null then
-                                    Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
-                                 end if;
-
-                                 --  Create Extended_Option with resolved names and origin
-                                 declare
-                                    Ext_Opt : Opt.Extended_Option :=
-                                      Opt.Make_Flag
-                                        (Short       => Resolved_Short,
-                                         Long        => To_String_Type (To_String (Resolved_Long)),
-                                         Description => Empty_String);
-                                 begin
-                                    Opt.Set_Present (Ext_Opt);
-                                    Ext_Opt.Origin_Command_Id := Origin_Id;
-                                    Ctx.Add_Option (Context, Ext_Opt);
-                                 end;
-                              end;
-                           elsif Node.Kind = AST.Node_Option then
-                              --  Handle options with values
-                              declare
-                                 Opt_Name       : constant String := AST.Get_Name (Node.Option_Data);
-                                 Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
-                                 Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
-                                 Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
-                                 Resolved_Short : Character_Type := ASCII.NUL;
-                                 Matched_Arg    : Args.Argument_Access := null;
-                                 Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                              begin
-                                 --  Resolve short option names to long names and origin
-                                 if not Is_Long_Opt and then Opt_Name'Length = 1 then
-                                    declare
-                                       Short_Char : constant Character_Type := Opt_Name (Opt_Name'First);
-                                    begin
-                                       for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                                          declare
-                                             Reg_Arg : constant Args.Argument_Access :=
-                                               Root_Cmd.Custom_Args.Args (J).Arg;
-                                          begin
-                                             if not Args.Is_Flag (Reg_Arg)
-                                               and then Args.Get_Short_Name (Reg_Arg) = Short_Char
-                                             then
-                                                Resolved_Long :=
-                                                  To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
-                                                Resolved_Short := Short_Char;
-                                                Matched_Arg := Reg_Arg;
-                                                Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                                exit;
-                                             end if;
-                                          end;
-                                       end loop;
-                                    end;
-                                 else
-                                    --  For long options, find short name and origin
-                                    for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                                       declare
-                                          Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                                       begin
-                                          if not Args.Is_Flag (Reg_Arg)
-                                            and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name
-                                          then
-                                             Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                                             Matched_Arg := Reg_Arg;
-                                             Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                             exit;
-                                          end if;
-                                       end;
-                                    end loop;
-                                 end if;
-
-                                 --  Invoke type conversion on the registered
-                                 --  typed argument (if found) and store reference
-                                 if Matched_Arg /= null then
-                                    begin
-                                       Args.Add_Value_From_String (Matched_Arg.all, To_String_Type (Opt_Value));
-                                    exception
-                                       when E : Constraint_Error =>
-                                          --  Collect type conversion error
-                                          Val.Add_Error
-                                            (Validation_Errors,
-                                             To_String_Type
-                                               ("--"
-                                                & To_String (Resolved_Long)
-                                                & ": "
-                                                & Ada.Exceptions.Exception_Message (E)));
-                                    end;
-                                 end if;
-
-                                 declare
-                                    Ext_Opt : Opt.Extended_Option :=
-                                      Opt.Make_Option
-                                        (Short       => Resolved_Short,
-                                         Long        => To_String_Type (To_String (Resolved_Long)),
-                                         Description => Empty_String);
-                                 begin
-                                    Opt.Set_Present (Ext_Opt);
-                                    Opt.Add_Value (Ext_Opt, To_String_Type (Opt_Value));
-                                    Ext_Opt.Origin_Command_Id := Origin_Id;
-                                    Ctx.Add_Option (Context, Ext_Opt);
-                                 end;
-                              end;
-                           end if;
-                        end;
-                     end loop;
+                     --  Step 7.3 & 7.4: Sync AST to captured handles
+                     Sync_AST_To_Handles
+                       (Root_Cmd,
+                        Resolved_Cmd_Id,
+                        Parse_Result.Tree,
+                        Resolution.Remaining_Args,
+                        Context,
+                        Validation_Errors);
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then

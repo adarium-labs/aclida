@@ -40,9 +40,6 @@ is
    LOWER_ALPHA_STRING        : constant String_Type := To_String_Type (LOWER_ALPHA_CHARACTERS);
    UPPER_ALPHA_STRING        : constant String_Type := To_String_Type (UPPER_ALPHA_CHARACTERS);
    ALPHABETIC_STRING         : constant String_Type := LOWER_ALPHA_STRING & UPPER_ALPHA_STRING;
-   DIGIT_STRING              : constant String_Type := To_String_Type (DECIMAL_DIGIT_CHARACTERS);
-   LOWER_ALPHANUMERIC_STRING : constant String_Type := LOWER_ALPHA_STRING & DIGIT_STRING;
-   ALPHANUMERIC_STRING       : constant String_Type := ALPHABETIC_STRING & DIGIT_STRING;
 
    type Character_Set is array (Character) of Boolean;
 

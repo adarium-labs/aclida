@@ -103,18 +103,6 @@ is
       end case;
    end Annotation_Text;
 
-   function Join_Annotations (Annotations : Annotation_List) return String_Type is
-      Result    : String_Type := Empty_String;
-      Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
-   begin
-      for I in 1 .. Ann_Count loop
-         Append_With_Separator
-           (Result, To_String_Type ("  "), Annotation_Text (Annotation_Vectors.Element (Annotations, I)));
-      end loop;
-
-      return Result;
-   end Join_Annotations;
-
    function Deprecated_Annotation_Text (Annotations : Annotation_List) return String_Type is
       Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
    begin
