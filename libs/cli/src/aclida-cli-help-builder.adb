@@ -12,6 +12,8 @@
 --    @relation(FUNC-HELP-006)
 --    @relation(FUNC-HELP-007)
 --    @relation(FUNC-HELP-008)
+--    @relation(FUNC-HELP-013)
+--    @relation(FUNC-HELP-014)
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arguments;
@@ -23,6 +25,17 @@ is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
+
+   --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 (three bytes: 0xE2 0x80 0xA6).
+   --  Used to mark variadic positional placeholders without embedding a
+   --  non-Latin-1 literal directly. Falls back to three dots when unsupported
+   --  by the selected string backend.
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
+   Variadic_Ellipsis : constant String_Type :=
+     Get_Value_Or
+       (Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
+        To_String_Type ("..."));
 
    function Find_Group_Index (Groups : Group_List; Title : String_Type) return Natural is
       Count : constant Natural := Natural (Group_Vectors.Length (Groups));
@@ -143,16 +156,15 @@ is
       return False;
    end Command_Has_Registered_Positionals;
 
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
    function Build_Positional_Placeholder (Arg : Args.Argument_Access) return String_Type is
-      Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
-      Result : String_Type :=
-        (if Args.Is_Required (Arg) then To_String_Type ("<" & Name & ">") else To_String_Type ("[" & Name & "]"));
+      Name   : constant String_Type := Args.Get_Name (Arg);
+      Open   : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type ("<") else To_String_Type ("["));
+      Close  : constant String_Type := (if Args.Is_Required (Arg) then To_String_Type (">") else To_String_Type ("]"));
+      Suffix : constant String_Type := (if Args.Is_Variadic (Arg) then Variadic_Ellipsis else Empty_String);
    begin
-      if Args.Is_Variadic (Arg) then
-         Result := Result & To_String_Type ("...");
-      end if;
-
-      return Result;
+      return Open & Name & Suffix & Close;
    end Build_Positional_Placeholder;
 
    --  Build left-column text: [-X, ]--name[ <META>]
@@ -531,28 +543,23 @@ is
             declare
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
-               Name_Str         : constant String := To_Latin_1 (Root.Get_Name (Root_Cmd));
-               Prefix           : constant String := "Usage: " & (if Path_Str'Length > 0 then Path_Str else Name_Str);
-               Opts_Tag         : constant String := "[OPTIONS]";
-               Cmd_Tag          : constant String := "[COMMAND]";
+               Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
+               Prefix           : constant String_Type :=
+                 To_String_Type ("Usage: ") & (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
+               Opts_Tag         : constant String_Type := To_String_Type ("[OPTIONS]");
+               Cmd_Tag          : constant String_Type := To_String_Type ("[COMMAND]");
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
-               Buf              : String (1 .. 1024) := [others => ' '];
-               P                : Natural := 0;
+               Usage_Text       : String_Type := Empty_String;
 
-               procedure Append_Text (Text : String) is
+               procedure Append_Text (Text : String_Type) is
                begin
-                  for C of Text loop
-                     if P < Buf'Last then
-                        P := P + 1;
-                        Buf (P) := C;
-                     end if;
-                  end loop;
+                  Usage_Text := Usage_Text & Text;
                end Append_Text;
             begin
                Append_Text (Prefix);
-               Append_Text (" " & Opts_Tag);
+               Append_Text (To_String_Type (" ") & Opts_Tag);
                if Has_Sub then
-                  Append_Text (" " & Cmd_Tag);
+                  Append_Text (To_String_Type (" ") & Cmd_Tag);
                end if;
 
                if Show_Positionals then
@@ -561,7 +568,7 @@ is
                         A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                      begin
                         if Args.Is_Argument (A) and then not Args.Is_Hidden (A) then
-                           Append_Text (" " & To_Latin_1 (Build_Positional_Placeholder (A)));
+                           Append_Text (To_String_Type (" ") & Build_Positional_Placeholder (A));
                         end if;
                      end;
                   end loop;
@@ -572,8 +579,7 @@ is
                   Title       => Empty_String,
                   Description => Empty_String,
                   Visible     => True,
-                  Content     =>
-                    (Kind => Content_Free_Text, Text => To_String_Type (Buf (1 .. P)), Wrap_On_Render => False));
+                  Content     => (Kind => Content_Free_Text, Text => Usage_Text, Wrap_On_Render => False));
             end;
 
          when Section_Description           =>

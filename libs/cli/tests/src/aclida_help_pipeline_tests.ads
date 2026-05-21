@@ -25,6 +25,8 @@
 --    @relation(FUNC-HELP-001)
 --    @relation(FUNC-HELP-002)
 --    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-013)
+--    @relation(FUNC-HELP-014)
 --
 --  External Effects: None (test suite definition only)
 --  Thread Safety: Not applicable
@@ -158,13 +160,36 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Deprecated_Annotation_In_Output (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-013)
    procedure Test_Usage_Line_Lists_Positional_Arguments_In_Order (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-014)
    procedure Test_Positional_Arguments_Render_In_Arguments_Section (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
    procedure Test_Options_Section_Excludes_Positional_Arguments (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Required_Variadic_Token_In_Usage_Line (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Required_Variadic_Token_In_Arguments_Table (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-008)
    procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test);
@@ -213,7 +238,6 @@ package Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-012)
    procedure Test_Blank_Line_Between_Groups (T : in out Help_Pipeline_Test);
 
-   ---------------------------------------------------------------------------
    --  Suite E: End-to-End Integration via Generate_Help
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-002) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------

@@ -225,3 +225,75 @@ Example output with long/multi-line description::
 <<<
 
 [[/SECTION]]
+[[SECTION]]
+TITLE: Variadic Argument Visual Indicators
+
+[REQUIREMENT]
+UID: FUNC-HELP-013
+STATUS: Approved
+PRIORITY: Should
+TITLE: Variadic Positional Argument Ellipsis in Usage Line
+STATEMENT: >>>
+The framework SHALL render variadic positional arguments with an ellipsis
+suffix in the usage line of generated help output.
+
+* A variadic positional argument (one that accepts more than one value) SHALL
+  be rendered as ``<name…>`` in the usage line, where ``…`` is the Unicode
+  ellipsis character (U+2026) or the ASCII sequence ``...`` when the output
+  target does not support Unicode.
+* A non-variadic positional argument SHALL continue to be rendered as
+  ``<name>`` without any ellipsis.
+* The ellipsis indicator SHALL be applied consistently regardless of whether
+  the argument has a minimum, maximum, or unbounded arity.
+
+Example::
+
+  Usage:
+    archive [options] <output> <files…>
+
+where ``output`` accepts exactly one value and ``files`` is variadic.
+<<<
+COMMENT: >>>
+Follows the convention established by cobra (``[files...]``) and clap (``<files>...``).
+The Aclida convention uses the suffix form ``<name…>`` to keep the usage token
+self-contained and consistent with the angle-bracket positional style already
+used by FUNC-HELP-001.
+
+Rendering source: ``aclida-cli-help-builder.adb`` (usage-line construction).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HELP-014
+STATUS: Approved
+PRIORITY: Should
+TITLE: Variadic Positional Argument Ellipsis in Arguments Table
+STATEMENT: >>>
+The framework SHALL render variadic positional arguments with an ellipsis
+suffix in the name column of the Arguments table in generated help output.
+
+* A variadic positional argument SHALL be displayed as ``<name…>`` (or the
+  ASCII fallback ``<name...>``) in the left-hand name column of the
+  ``Arguments:`` section.
+* A non-variadic positional argument SHALL continue to be displayed as
+  ``<name>`` without any ellipsis.
+* The ellipsis indicator SHALL appear only in the name column; the
+  description and arity annotation columns are not affected by this
+  requirement.
+
+Example::
+
+  Arguments:
+    <output>    Destination archive path
+    <files…>    Source files to include  (1 or more values)
+
+<<<
+COMMENT: >>>
+Complements FUNC-HELP-013: the same ellipsis visual cue that appears in the
+usage line is repeated in the arguments table so that users who scroll past
+the usage summary still see the variadic indicator.
+
+Rendering source: ``aclida-cli-help-renderer.adb`` (arguments-table row
+formatting).
+<<<
+
+[[/SECTION]]

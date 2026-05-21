@@ -9,6 +9,8 @@
 --    @relation(FUNC-HELP-001)
 --    @relation(FUNC-HELP-002)
 --    @relation(FUNC-HELP-004)
+--    @relation(FUNC-HELP-013)
+--    @relation(FUNC-HELP-014)
 
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -735,11 +737,14 @@ package body Aclida_Help_Pipeline_Tests is
         Root.New_Root_Command
           (Name => To_String_Type ("converter"), Description => To_String_Type ("Test positional fixture"));
       Input   : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file path"));
       Output  : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("output"), Description => To_String_Type ("Output file path"));
       Format  : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("format"), Description => To_String_Type ("Output format"));
       Workers : constant Args.Argument_Access :=
         String_Args.Create_Argument
           (Name        => To_String_Type ("workers"),
@@ -762,6 +767,51 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option (R, Sources);
       return R;
    end Make_Positional_Root;
+
+   ---------------------------------------------------------------------------
+   --  Helper: build a root command that has an optional-variadic positional.
+   --  "tags" uses Ari.Any_Count (Zero_Or_More) so it is both optional AND
+   --  variadic; the expected token is "[tags…]" / "[tags...]".
+   ---------------------------------------------------------------------------
+   function Make_Optional_Variadic_Root return Root.Root_Command_Access is
+      package Args renames Aclida.CLI.Arguments;
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => To_String_Type ("archive"), Description => To_String_Type ("Test optional-variadic fixture"));
+      Dest : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => To_String_Type ("output"), Description => To_String_Type ("Destination path"));
+      Tags : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => To_String_Type ("tags"), Description => To_String_Type ("Optional tags"), Arity_In => Ari.Any_Count);
+   begin
+      Root.Set_Direct_Mode (R);
+      Root.Add_Option (R, Dest);
+      Root.Add_Option (R, Tags);
+      return R;
+   end Make_Optional_Variadic_Root;
+
+   ---------------------------------------------------------------------------
+   --  Helper: build the expected variadic-token String_Type for a given name
+   --  and bracket style.  Reproduces the same Get_Value_Or/Decode_UTF_8
+   --  recipe that the implementation will use, so the comparison is
+   --  backend-safe (works on both UTF-8 and ASCII-fallback backends).
+   --
+   --  Required => True  → "<name…>"  (or "<name...>" on ASCII backends)
+   --  Required => False → "[name…]"  (or "[name...]" on ASCII backends)
+   ---------------------------------------------------------------------------
+   function Build_Variadic_Token (Name : String; Required : Boolean) return String_Type is
+      Ellipsis : constant String_Type :=
+        String_Types.Get_Value_Or
+          (String_Types.Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
+           To_String_Type ("..."));
+   begin
+      if Required then
+         return To_String_Type ("<") & To_String_Type (Name) & Ellipsis & To_String_Type (">");
+      else
+         return To_String_Type ("[") & To_String_Type (Name) & Ellipsis & To_String_Type ("]");
+      end if;
+   end Build_Variadic_Token;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Usage_Line_Starts_With_Program_Name (T : in out Help_Pipeline_Test) is
@@ -897,60 +947,220 @@ package body Aclida_Help_Pipeline_Tests is
    end Test_Visible_Flag_Default_In_Output;
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-013)
    procedure Test_Usage_Line_Lists_Positional_Arguments_In_Order (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+      R                   : constant Root.Root_Command_Access := Make_Positional_Root;
+      Full_Output         : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Src_Token  : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      --  Non-variadic placeholders are pure ASCII; To_Latin_1 is safe for them.
+      Expected_Usage_Head : constant String := "Usage: converter [OPTIONS] <input> <output> <format> [workers] ";
+      Output              : constant String := To_Latin_1 (Full_Output);
    begin
+      --  Verify the static ASCII prefix of the usage line is present.
       Assert
-        (Contains (Output, "Usage: converter [OPTIONS] <input> <output> <format> [workers] <sources>..."),
-         "Usage line must list positional placeholders in registration order and mark variadic arguments with '...'");
+        (Contains (Output, Expected_Usage_Head), "Usage line must list positional placeholders in registration order");
+      --  Verify the variadic token using a String_Type comparison so the test
+      --  is correct on both UTF-8 and ASCII-fallback anystrings backends.
+      Assert
+        (String_Types.Index (Full_Output, Expected_Src_Token) > 0,
+         "Usage line must end with the variadic token <sources"
+         & To_Latin_1 (Build_Variadic_Token ("", Required => True))
+         & " (U+2026 or ASCII fallback '...') self-contained inside the brackets");
    end Test_Usage_Line_Lists_Positional_Arguments_In_Order;
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-014)
    procedure Test_Positional_Arguments_Render_In_Arguments_Section (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Pos_Hdr    : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
-      Args_Block : constant String := Output (Pos_Hdr .. Output'Last);
-      Pos_In     : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<input>");
-      Pos_Out    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<output>");
-      Pos_Fmt    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<format>");
-      Pos_Wrk    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "[workers]");
-      Pos_Src    : constant Natural := Ada.Strings.Fixed.Index (Args_Block, "<sources>...");
+      R                  : constant Root.Root_Command_Access := Make_Positional_Root;
+      Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      --  Non-variadic tokens are pure ASCII; Latin-1 String ops are safe for them.
+      Output             : constant String := To_Latin_1 (Full_Output);
+      Pos_Hdr            : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
+      Args_Block_Str     : constant String := Output (Pos_Hdr .. Output'Last);
+      --  For the variadic token we also search the String_Type slice so the
+      --  comparison is backend-safe (UTF-8 vs ASCII).
+      Hdr_Offset         : constant Natural := String_Types.Index (Full_Output, To_String_Type ("Arguments:"));
+      Args_Block_ST      : constant String_Type :=
+        String_Types.Slice (Full_Output, Hdr_Offset, String_Types.Length (Full_Output));
+      Pos_In             : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<input>");
+      Pos_Out            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<output>");
+      Pos_Fmt            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<format>");
+      Pos_Wrk            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "[workers]");
+      Pos_Src            : constant Natural := String_Types.Index (Args_Block_ST, Expected_Src_Token);
+      --  Also locate [workers] via String_Type for the ordering check.
+      Pos_Wrk_ST         : constant Natural := String_Types.Index (Args_Block_ST, To_String_Type ("[workers]"));
    begin
       Assert (Pos_Hdr > 0, "Positional arguments must render in an Arguments section");
       Assert (Pos_In > 0, "Input argument must render inside the Arguments section");
       Assert (Pos_Out > Pos_In, "Positional arguments must preserve registration order");
       Assert (Pos_Fmt > Pos_Out, "Positional arguments must preserve registration order");
       Assert (Pos_Wrk > Pos_Fmt, "Optional positional arguments must preserve registration order");
-      Assert (Pos_Src > Pos_Wrk, "Variadic positional arguments must preserve registration order");
+      Assert
+        (Pos_Src > 0,
+         "Variadic positional argument must render as self-contained token <sources"
+         & To_Latin_1 (Build_Variadic_Token ("", Required => True))
+         & " in the Arguments table name column");
+      --  Ordering: both Pos_Src and Pos_Wrk_ST are offsets inside Args_Block_ST,
+      --  so they are directly comparable.
+      Assert (Pos_Src > Pos_Wrk_ST, "Variadic positional arguments must preserve registration order");
    end Test_Positional_Arguments_Render_In_Arguments_Section;
 
    --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
    procedure Test_Options_Section_Excludes_Positional_Arguments (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      R             : constant Root.Root_Command_Access := Make_Positional_Root;
-      Output        : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Pos_Options   : constant Natural := Ada.Strings.Fixed.Index (Output, "Options:");
-      Pos_Arguments : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
-      Options_Block : constant String := Output (Pos_Options .. Output'Last);
+      R                  : constant Root.Root_Command_Access := Make_Positional_Root;
+      Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      Output             : constant String := To_Latin_1 (Full_Output);
+      Pos_Options        : constant Natural := Ada.Strings.Fixed.Index (Output, "Options:");
+      Pos_Arguments      : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
+      Options_Block_Str  : constant String := Output (Pos_Options .. Output'Last);
+      --  String_Type slice of the Options section for the variadic token check.
+      Options_Offset     : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Options:"));
+      Options_Block_ST   : constant String_Type :=
+        String_Types.Slice (Full_Output, Options_Offset, String_Types.Length (Full_Output));
    begin
       Assert (Pos_Options > 0, "Options section must be present");
       Assert (Pos_Arguments > 0, "Arguments section must be present");
       Assert (Pos_Arguments < Pos_Options, "Arguments section must precede Options for this fixture");
-      Assert (Contains (Options_Block, "--[no-]verbose"), "Named options remain in the Options section");
-      Assert (not Contains (Options_Block, "<input>"), "Positional arguments must not appear in the Options section");
-      Assert (not Contains (Options_Block, "<output>"), "Positional arguments must not appear in the Options section");
-      Assert (not Contains (Options_Block, "<format>"), "Positional arguments must not appear in the Options section");
+      Assert (Contains (Options_Block_Str, "--[no-]verbose"), "Named options remain in the Options section");
       Assert
-        (not Contains (Options_Block, "[workers]"),
+        (not Contains (Options_Block_Str, "<input>"), "Positional arguments must not appear in the Options section");
+      Assert
+        (not Contains (Options_Block_Str, "<output>"), "Positional arguments must not appear in the Options section");
+      Assert
+        (not Contains (Options_Block_Str, "<format>"), "Positional arguments must not appear in the Options section");
+      Assert
+        (not Contains (Options_Block_Str, "[workers]"),
          "Optional positional arguments must not appear in the Options section");
+      --  The variadic token check uses String_Type so it is correct on all backends.
       Assert
-        (not Contains (Options_Block, "<sources>..."),
+        (String_Types.Index (Options_Block_ST, Expected_Src_Token) = 0,
          "Variadic positional arguments must not appear in the Options section");
    end Test_Options_Section_Excludes_Positional_Arguments;
+
+   ---------------------------------------------------------------------------
+   --  FUNC-HELP-013 / FUNC-HELP-014: Variadic Ellipsis Indicator Tests
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Required_Variadic_Token_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  The required-variadic positional "sources" must appear in the usage
+      --  line as <sources…> (U+2026) or <sources...> (ASCII fallback).
+      --  Build the expected token with the same recipe the implementation uses.
+      R              : constant Root.Root_Command_Access := Make_Positional_Root;
+      Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+   begin
+      Assert
+        (String_Types.Index (Full_Output, Expected_Token) > 0,
+         "Usage line must render required-variadic positional as <name"
+         & Character'Val (16#E2#)
+         & Character'Val (16#80#)
+         & Character'Val (16#A6#)
+         & "> (U+2026) or <name...> fallback, self-contained inside angle brackets");
+   end Test_Required_Variadic_Token_In_Usage_Line;
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  The old form "<sources>..." (ellipsis outside brackets) must NOT appear.
+      R      : constant Root.Root_Command_Access := Make_Positional_Root;
+      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+   begin
+      Assert
+        (not Contains (Output, "<sources>..."),
+         "Usage line must NOT use the old form <name>... (ellipsis outside brackets)");
+   end Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line;
+
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Required_Variadic_Token_In_Arguments_Table (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  The required-variadic positional "sources" must appear in the
+      --  Arguments section left column as <sources…> / <sources...>.
+      R              : constant Root.Root_Command_Access := Make_Positional_Root;
+      Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
+      Hdr_Offset     : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Arguments:"));
+      Args_Block     : constant String_Type :=
+        String_Types.Slice (Full_Output, Hdr_Offset, String_Types.Length (Full_Output));
+   begin
+      Assert
+        (String_Types.Index (Args_Block, Expected_Token) > 0,
+         "Arguments table name column must render required-variadic positional as "
+         & "<name"
+         & Character'Val (16#E2#)
+         & Character'Val (16#80#)
+         & Character'Val (16#A6#)
+         & "> (U+2026) or <name...> fallback");
+   end Test_Required_Variadic_Token_In_Arguments_Table;
+
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  The old form "<sources>..." must NOT appear anywhere in the output.
+      R      : constant Root.Root_Command_Access := Make_Positional_Root;
+      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+   begin
+      Assert
+        (not Contains (Output, "<sources>..."),
+         "Arguments table must NOT use the old form <name>... (ellipsis outside brackets)");
+   end Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table;
+
+   --  @relation(FUNC-HELP-013)
+   --  @relation(FUNC-HELP-014)
+   procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  An optional-variadic positional (Zero_Or_More / Any_Count) must use
+      --  the bracket form [name…] / [name...], NOT <name…>.
+      --  This also covers the requirement that non-required variadics keep
+      --  square brackets (not angle brackets).
+      R                    : constant Root.Root_Command_Access := Make_Optional_Variadic_Root;
+      Full_Output          : constant String_Type := Root.Generate_Help (R, Width => 120);
+      Expected_Token       : constant String_Type := Build_Variadic_Token ("tags", Required => False);
+      --  The wrong form would be using angle brackets for an optional argument.
+      Wrong_Required_Token : constant String_Type := Build_Variadic_Token ("tags", Required => True);
+   begin
+      Assert
+        (String_Types.Index (Full_Output, Expected_Token) > 0,
+         "Optional-variadic positional must render as [name"
+         & Character'Val (16#E2#)
+         & Character'Val (16#80#)
+         & Character'Val (16#A6#)
+         & "] (square brackets, U+2026 or '...' fallback)");
+      Assert
+        (String_Types.Index (Full_Output, Wrong_Required_Token) = 0,
+         "Optional-variadic positional must NOT render with angle brackets <name"
+         & Character'Val (16#E2#)
+         & Character'Val (16#80#)
+         & Character'Val (16#A6#)
+         & ">");
+   end Test_Optional_Variadic_Token_Shape;
+
+   --  @relation(FUNC-HELP-013)
+   procedure Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      --  A non-variadic positional ("input", "output", "format") must NOT
+      --  have any ellipsis suffix in the usage line.
+      R      : constant Root.Root_Command_Access := Make_Positional_Root;
+      Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+   begin
+      Assert
+        (not Contains (Output, "<input>...") and then not Contains (Output, "<input" & Character'Val (16#E2#) & ">"),
+         "Non-variadic positional <input> must not have an ellipsis suffix");
+      Assert
+        (not Contains (Output, "<output>...") and then not Contains (Output, "<output" & Character'Val (16#E2#) & ">"),
+         "Non-variadic positional <output> must not have an ellipsis suffix");
+      Assert
+        (not Contains (Output, "<format>...") and then not Contains (Output, "<format" & Character'Val (16#E2#) & ">"),
+         "Non-variadic positional <format> must not have an ellipsis suffix");
+   end Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line;
 
    --  @relation(FUNC-HELP-008)
    procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test) is
@@ -1315,6 +1525,25 @@ package body Aclida_Help_Pipeline_Tests is
         (Caller.Create
            ("Test_Options_Section_Excludes_Positional_Arguments",
             Test_Options_Section_Excludes_Positional_Arguments'Access));
+      --  FUNC-HELP-013 / FUNC-HELP-014 variadic indicator tests
+      S.Add_Test
+        (Caller.Create
+           ("Test_Required_Variadic_Token_In_Usage_Line", Test_Required_Variadic_Token_In_Usage_Line'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line",
+            Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Required_Variadic_Token_In_Arguments_Table", Test_Required_Variadic_Token_In_Arguments_Table'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table",
+            Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table'Access));
+      S.Add_Test (Caller.Create ("Test_Optional_Variadic_Token_Shape", Test_Optional_Variadic_Token_Shape'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line", Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Deprecated_Text_Precedes_Description_In_Default_Output",
