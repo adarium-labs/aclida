@@ -266,8 +266,7 @@ package body Aclida_Arguments_Tests is
       --  Use constrained string positional arguments plus boolean flags to
       --  verify polymorphic storage across the main hierarchy branches.
       Positional : constant Args.Argument_Access :=
-        String_Args.Create_Argument
-          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+        String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
       Flag_1     : constant Args.Flag_Access :=
         Args.New_Flag
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));

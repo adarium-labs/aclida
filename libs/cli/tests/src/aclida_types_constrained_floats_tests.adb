@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
-with String_Types;     use String_Types;
+with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Floats_Tests is
 
@@ -94,7 +94,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Temp_Not_Number'Access, AUnit.Format ("Parse non-numeric temperature")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
       AUnit.Test_Cases.Add_Routine
@@ -220,23 +220,16 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Temp_Opt) = To_String_Type ("Use --temp instead"),
          "Deprecation message should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"),
-         "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = To_String_Type ("Weather Options"),
-         "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = To_String_Type ("Weather Options"), "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Temp_Opt), "Option should be hidden");
-      Assert
-        (Aclida.CLI.Arguments.Is_Inheritable (Temp_Opt) = False,
-         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Is_Inheritable (Temp_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Temp_Opt) = File_Path, "Value hint should match");
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Temp_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Env_Name (Temp_Opt) = To_String_Type ("APP_TEMP"),
-         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Temp_Opt) = To_String_Type ("APP_TEMP"), "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Temp_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Temp_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Temp_Opt), "Allow_Empty_Env should match");

@@ -30,11 +30,7 @@ package Options_Demo_Types is
    type Port_Number is range 0 .. 65_535;
 
    --  Output format: enum names trimmed for CLI/help, with one explicit mapping.
-   type Output_Format is
-     (Format_Plain_Text_Enum,
-      Format_Json_Enum,
-      Format_Xml_Enum,
-      Format_Pretty_Json_Enum);
+   type Output_Format is (Format_Plain_Text_Enum, Format_Json_Enum, Format_Xml_Enum, Format_Pretty_Json_Enum);
 
    --  Output profile: enum names trimmed and rendered with underscore separator.
    type Output_Profile is (Profile_Fast_Mode_Enum, Profile_Safe_Mode_Enum);
@@ -68,19 +64,19 @@ package Options_Demo_Types is
    --  Typed enum option with configurable values in help
    --  Help will show: "Output format (plain-text, json, xml-doc, pretty-json)"
    Format_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Format_Options.Create_Option
-        (Long_Name   => To_String_Type ("format"),
-         Short_Name  => 'f',
-         Description => To_String_Type ("Output format"),
-         Default     => Format_Plain_Text_Enum);
+     Format_Options.Create_Option
+       (Long_Name   => To_String_Type ("format"),
+        Short_Name  => 'f',
+        Description => To_String_Type ("Output format"),
+        Default     => Format_Plain_Text_Enum);
 
    --  Typed enum option rendered with underscore-separated values.
    --  Help will show: "Output profile (fast_mode, safe_mode)"
    Profile_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Profile_Options.Create_Option
-        (Long_Name   => To_String_Type ("profile"),
-         Short_Name  => 'r',
-         Description => To_String_Type ("Output profile naming style"),
-         Default     => Profile_Fast_Mode_Enum);
+     Profile_Options.Create_Option
+       (Long_Name   => To_String_Type ("profile"),
+        Short_Name  => 'r',
+        Description => To_String_Type ("Output profile naming style"),
+        Default     => Profile_Fast_Mode_Enum);
 
 end Options_Demo_Types;

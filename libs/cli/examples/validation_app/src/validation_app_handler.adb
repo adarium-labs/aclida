@@ -26,7 +26,7 @@ package body Validation_App_Handler is
    package Types renames Validation_App_Types;
 
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
-      Age_Str : constant String :=
+      Age_Str  : constant String :=
         (if Types.Age_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Age_Option)) else "");
       Port_Str : constant String :=
         (if Types.Port_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Port_Option)) else "8080");

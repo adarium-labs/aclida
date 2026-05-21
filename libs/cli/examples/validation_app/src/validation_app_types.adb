@@ -32,8 +32,7 @@ package body Validation_App_Types is
    end Validate_Non_Privileged_Port;
 
 begin
-   Role_Options.Configure_Representation
-     (Prefix => To_String_Type ("role_"), Suffix => To_String_Type ("_enum"));
+   Role_Options.Configure_Representation (Prefix => To_String_Type ("role_"), Suffix => To_String_Type ("_enum"));
    Role_Options.Set_Value_Representation (Role_Administrator_Enum, To_String_Type ("admin-user"));
 
 end Validation_App_Types;

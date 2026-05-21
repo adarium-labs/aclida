@@ -1144,7 +1144,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Register captured variadic command-path argument for the built-in handler.
       Help_Command_Path_Arg :=
-         String_Args.Create_Argument
+        String_Args.Create_Argument
           (Name        => To_String_Type ("command"),
            Description => To_String_Type ("Command path to show help for"),
            Arity_In    => Ari.Any_Count);

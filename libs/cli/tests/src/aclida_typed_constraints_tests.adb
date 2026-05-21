@@ -364,7 +364,7 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Enum_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
-         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
+        Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
    begin
       --  Test each enum value can be used in a constraint
       for Level in Log_Level loop
@@ -388,7 +388,8 @@ package body Aclida_Typed_Constraints_Tests is
          Condition   : constant Cond_If.Condition_Interface_Ref := Log_Args.Constraints (Level_Option).Equals (Fatal);
          Condition_S : constant String := To_Latin_1 (Condition.To_String);
       begin
-         Assert (Condition_S = "option --level = fatal-error", "Condition string should use custom enum representation");
+         Assert
+           (Condition_S = "option --level = fatal-error", "Condition string should use custom enum representation");
       end;
 
       Log_Args.Reset_Representation_Configuration;

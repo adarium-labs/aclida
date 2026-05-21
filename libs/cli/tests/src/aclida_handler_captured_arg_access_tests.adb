@@ -141,7 +141,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Create_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-         String_Args.Create_Argument (To_String_Type ("filename"), To_String_Type ("Input file name"));
+        String_Args.Create_Argument (To_String_Type ("filename"), To_String_Type ("Input file name"));
    begin
       Assert (Handle /= null, "Create_Argument SHALL return a non-null capturable Argument_Access");
    end Test_Create_Argument_Returns_Capturable_Handle;
@@ -150,7 +150,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    procedure Test_Create_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
-         String_Args.Create_Option
+        String_Args.Create_Option
           (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Server port"));
    begin
       Assert (Handle /= null, "Create_Option SHALL return a non-null capturable Argument_Access");

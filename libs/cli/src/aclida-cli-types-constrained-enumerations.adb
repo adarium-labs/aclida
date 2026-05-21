@@ -23,10 +23,10 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    use type Ada.Containers.Count_Type;
 
-   Representation_Prefix      : String_Type := Empty_String;
-   Representation_Suffix      : String_Type := Empty_String;
-   Representation_Separator   : Character_Type := DEFAULT_SEPARATOR;
-   Explicit_Representations   : Value_Representation_Array := (others => Empty_String);
+   Representation_Prefix    : String_Type := Empty_String;
+   Representation_Suffix    : String_Type := Empty_String;
+   Representation_Separator : Character_Type := DEFAULT_SEPARATOR;
+   Explicit_Representations : Value_Representation_Array := (others => Empty_String);
 
    function To_Lowercase (Input : String) return String is
       Result : String := Input;
@@ -580,8 +580,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    procedure Configure_Representation
      (Prefix    : String_Type := Empty_String;
       Suffix    : String_Type := Empty_String;
-      Separator : Character_Type := DEFAULT_SEPARATOR)
-   is
+      Separator : Character_Type := DEFAULT_SEPARATOR) is
    begin
       Representation_Prefix := Prefix;
       Representation_Suffix := Suffix;

@@ -62,13 +62,13 @@ package body Options_Demo_Handler is
       IO.New_Line;
 
       case Format_Value is
-         when Types.Format_Plain_Text_Enum =>
+         when Types.Format_Plain_Text_Enum  =>
             IO.Put_Line ("Output: Plain text format selected via trimmed prefix/suffix");
 
-         when Types.Format_Json_Enum =>
+         when Types.Format_Json_Enum        =>
             IO.Put_Line ("Output: JSON format selected");
 
-         when Types.Format_Xml_Enum =>
+         when Types.Format_Xml_Enum         =>
             IO.Put_Line ("Output: XML document format selected via explicit representation");
 
          when Types.Format_Pretty_Json_Enum =>

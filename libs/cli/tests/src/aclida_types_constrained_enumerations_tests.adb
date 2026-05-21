@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
-with String_Types;     use String_Types;
+with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
 
@@ -100,7 +100,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (T, (Test_Parse_Case_Insensitive'Access, AUnit.Format ("Parse case-insensitive enumeration")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Invalid_Enum'Access, AUnit.Format ("Parse invalid enumeration")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
       AUnit.Test_Cases.Add_Routine
@@ -223,23 +223,16 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt) = To_String_Type ("Use --verbosity instead"),
          "Deprecation message should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"),
-         "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = To_String_Type ("Logging Options"),
-         "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = To_String_Type ("Logging Options"), "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Log_Opt), "Option should be hidden");
-      Assert
-        (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False,
-         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Log_Opt) = File_Path, "Value hint should match");
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Log_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Env_Name (Log_Opt) = To_String_Type ("APP_LOG_LEVEL"),
-         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Log_Opt) = To_String_Type ("APP_LOG_LEVEL"), "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Log_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Log_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Log_Opt), "Allow_Empty_Env should match");
@@ -374,7 +367,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Valid_Values_Description'Access, AUnit.Format ("Valid values description")));
+        (T, (Test_Valid_Values_Description'Access, AUnit.Format ("Valid values description")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Underscore_Enum'Access, AUnit.Format ("Parse enum with underscore")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Prefix_And_Suffix_Are_Removed'Access, AUnit.Format ("Trim prefix and suffix from enum values")));
@@ -428,16 +421,14 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Format_Opt : Format_Args.Argument_Access :=
-        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
       Format_Args.Reset_Representation_Configuration;
       Format_Args.Configure_Representation (Separator => '_');
 
       Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("plain_text"));
       Assert
-        (Format_Args.Get_Value (Format_Opt) = Plain_Text,
-         "Underscore separator should be accepted when configured");
+        (Format_Args.Get_Value (Format_Opt) = Plain_Text, "Underscore separator should be accepted when configured");
       Assert
         (Format_Args.Valid_Values_Description = To_String_Type ("json, xml, csv, plain_text"),
          "Description should preserve underscore separator when configured");
@@ -448,9 +439,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Comp_Opt : Comp_Args.Argument_Access :=
-        Comp_Args.Create_Option
-          (Long_Name => To_String_Type ("compression"),
-           Default   => Gzip);
+        Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);
    begin
       Comp_Args.Reset_Representation_Configuration;
       Comp_Args.Set_Value_Representation (None, To_String_Type ("off"));

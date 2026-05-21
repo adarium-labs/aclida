@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
-with String_Types;     use String_Types;
+with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Integers_Tests is
 
@@ -93,7 +93,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Port_Not_Number'Access, AUnit.Format ("Parse non-numeric port value")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Reset_Values'Access, AUnit.Format ("Reset stored values")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
@@ -221,23 +221,16 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt) = To_String_Type ("Use --listen-port instead"),
          "Deprecation message should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"),
-         "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = To_String_Type ("Network Options"),
-         "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = To_String_Type ("Network Options"), "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Port_Opt), "Option should be hidden");
-      Assert
-        (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False,
-         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Port_Opt) = File_Path, "Value hint should match");
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Port_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Env_Name (Port_Opt) = To_String_Type ("APP_PORT"),
-         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Port_Opt) = To_String_Type ("APP_PORT"), "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Port_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Port_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Port_Opt), "Allow_Empty_Env should match");

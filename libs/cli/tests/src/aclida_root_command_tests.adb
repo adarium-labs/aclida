@@ -422,7 +422,8 @@ package body Aclida_Root_Command_Tests is
       Sub_Id   : Cmd.Command_Id;
       Path     : Cmd.Command_Path (Cmd.Max_Path_Depth);
       User_Arg : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
+        String_Args.Create_Argument
+          (Name => To_String_Type ("username"), Description => To_String_Type ("Account username"));
    begin
       Root.Add_Subcommand (R, Sub, Sub_Id);
       Root.Add_Argument (R, Sub_Id, User_Arg);

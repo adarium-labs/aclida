@@ -989,21 +989,22 @@ package body Aclida_Help_Tests is
 
    procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Enum_Arg  : constant Arg.Argument_Access :=
+      Enum_Arg : constant Arg.Argument_Access :=
         Help_Mode_Args.Create_Option
           (Long_Name   => To_String_Type ("mode"),
            Description => To_String_Type ("Select help mode"),
            Default     => Mode_Help_Text_Enum);
    begin
       Help_Mode_Args.Reset_Representation_Configuration;
-      Help_Mode_Args.Configure_Representation
-        (Prefix => To_String_Type ("mode_"), Suffix => To_String_Type ("_enum"));
+      Help_Mode_Args.Configure_Representation (Prefix => To_String_Type ("mode_"), Suffix => To_String_Type ("_enum"));
 
       declare
          Formatted : constant String := Format_Option_Or_Flag (Enum_Arg);
       begin
-         Assert (Contains (Formatted, "[default: help-text]"), "Help should show configured enum default representation");
-         Assert (Contains (Formatted, "Allowed: help-text, quick-start"), "Help should show configured enum allowed values");
+         Assert
+           (Contains (Formatted, "[default: help-text]"), "Help should show configured enum default representation");
+         Assert
+           (Contains (Formatted, "Allowed: help-text, quick-start"), "Help should show configured enum allowed values");
       end;
 
       Help_Mode_Args.Reset_Representation_Configuration;
@@ -1078,7 +1079,8 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Arg.Set_Sensitive (Token_Opt.all, True);
@@ -1101,7 +1103,8 @@ package body Aclida_Help_Tests is
       App        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Output_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("output-dir"), Description => To_String_Type ("Output directory"));
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("output-dir"), Description => To_String_Type ("Output directory"));
    begin
       Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));
       Root.Add_Option (App, Output_Opt);
@@ -1156,7 +1159,8 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
@@ -1176,7 +1180,8 @@ package body Aclida_Help_Tests is
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
       Token_Opt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("token"), Description => To_String_Type ("Authentication token"));
    begin
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);

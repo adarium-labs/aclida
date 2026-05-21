@@ -6,12 +6,12 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Arguments;
-with String_Types;     use String_Types;
+with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Modular_Tests is
 
@@ -97,7 +97,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Invalid_Hash_Not_Number'Access, AUnit.Format ("Parse non-numeric hash")));
       AUnit.Test_Cases.Add_Routine
-         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
+        (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Metadata_Parity'Access, AUnit.Format ("Create option with full metadata parity")));
       AUnit.Test_Cases.Add_Routine
@@ -237,23 +237,16 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Assert
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt) = To_String_Type ("Use --checksum instead"),
          "Deprecation message should match");
+      Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"),
-         "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = To_String_Type ("Digest Options"),
-         "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = To_String_Type ("Digest Options"), "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Hash_Opt), "Option should be hidden");
-      Assert
-        (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False,
-         "Option should not be inheritable");
+      Assert (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Hash_Opt) = File_Path, "Value hint should match");
       Assert
         (Aclida.CLI.Arguments.Get_Completion_Provider (Hash_Opt) = Static_Completion_Provider'Access,
          "Completion provider should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Env_Name (Hash_Opt) = To_String_Type ("APP_HASH"),
-         "Env name should match");
+      Assert (Aclida.CLI.Arguments.Get_Env_Name (Hash_Opt) = To_String_Type ("APP_HASH"), "Env name should match");
       Assert (Aclida.CLI.Arguments.Is_Env_Explicit (Hash_Opt), "Env should be explicit");
       Assert (Aclida.CLI.Arguments.Is_Sensitive (Hash_Opt), "Sensitive flag should match");
       Assert (Aclida.CLI.Arguments.Has_Allow_Empty_Env (Hash_Opt), "Allow_Empty_Env should match");

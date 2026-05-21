@@ -8,13 +8,10 @@
 package body Options_Demo_Types is
 
 begin
-   Format_Options.Configure_Representation
-     (Prefix => To_String_Type ("format_"), Suffix => To_String_Type ("_enum"));
+   Format_Options.Configure_Representation (Prefix => To_String_Type ("format_"), Suffix => To_String_Type ("_enum"));
    Format_Options.Set_Value_Representation (Format_Xml_Enum, To_String_Type ("xml-doc"));
 
    Profile_Options.Configure_Representation
-     (Prefix => To_String_Type ("profile_"),
-      Suffix => To_String_Type ("_enum"),
-      Separator => '_');
+     (Prefix => To_String_Type ("profile_"), Suffix => To_String_Type ("_enum"), Separator => '_');
 
 end Options_Demo_Types;

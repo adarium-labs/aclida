@@ -58,38 +58,38 @@ package Validation_App_Types is
    ---------------------------------------------------------------------------
 
    Age_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Age_Options.Create_Option
-        (Long_Name   => To_String_Type ("age"),
-         Short_Name  => 'a',
-         Description => To_String_Type ("User age (must be 18+)"));
+     Age_Options.Create_Option
+       (Long_Name   => To_String_Type ("age"),
+        Short_Name  => 'a',
+        Description => To_String_Type ("User age (must be 18+)"));
 
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Port_Options.Create_Option
-        (Long_Name   => To_String_Type ("port"),
-         Short_Name  => 'p',
-         Description => To_String_Type ("Server port (non-privileged)"),
-         Default     => 8080);
+     Port_Options.Create_Option
+       (Long_Name   => To_String_Type ("port"),
+        Short_Name  => 'p',
+        Description => To_String_Type ("Server port (non-privileged)"),
+        Default     => 8080);
 
    procedure Register_Validators;
 
    --  Role option demonstrates trimmed and explicit enum representations.
    Role_Option : Aclida.CLI.Arguments.Argument_Access :=
-      Role_Options.Create_Option
-        (Long_Name   => To_String_Type ("role"),
-         Short_Name  => 'r',
-         Description => To_String_Type ("User role (custom enum representation demo)"),
-         Default     => Role_Regular_User_Enum);
+     Role_Options.Create_Option
+       (Long_Name   => To_String_Type ("role"),
+        Short_Name  => 'r',
+        Description => To_String_Type ("User role (custom enum representation demo)"),
+        Default     => Role_Regular_User_Enum);
 
    ---------------------------------------------------------------------------
    --  Deprecated Option Example
    ---------------------------------------------------------------------------
 
    Old_Verbose_Flag : Aclida.CLI.Arguments.Flag_Access :=
-      Aclida.CLI.Arguments.New_Flag
-        (Long_Name           => To_String_Type ("old-verbose"),
-         Short_Name          => 'V',
-         Description         => To_String_Type ("Old verbose mode"),
-         Is_Deprecated       => True,
-         Deprecation_Message => To_String_Type ("use --verbose instead"));
+     Aclida.CLI.Arguments.New_Flag
+       (Long_Name           => To_String_Type ("old-verbose"),
+        Short_Name          => 'V',
+        Description         => To_String_Type ("Old verbose mode"),
+        Is_Deprecated       => True,
+        Deprecation_Message => To_String_Type ("use --verbose instead"));
 
 end Validation_App_Types;
