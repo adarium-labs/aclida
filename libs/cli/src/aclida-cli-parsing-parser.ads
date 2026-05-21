@@ -167,6 +167,7 @@ is
       Short_Name     : Character_Type;  --  Short option char (NUL if none)
       Long_Name      : String_Type;     --  Long option name (empty if none)
       Requires_Value : Boolean;         --  True if option needs a value
+      Is_Variadic    : Boolean;         --  True if option accepts multiple values
       Description    : String_Type;     --  Help text
    end record;
 
@@ -174,28 +175,41 @@ is
    No_Short_Option : constant Character := ASCII.NUL;
 
    --  Create an option definition with short and long names
-   function Def_Option
-     (Short          : Character_Type;
-      Long           : String_Type;
-      Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String) return Option_Def
-   with Post => Def_Option'Result.Short_Name = Short and then Def_Option'Result.Requires_Value = Requires_Value;
+    function Def_Option
+      (Short          : Character_Type;
+       Long           : String_Type;
+       Requires_Value : Boolean := True;
+       Description    : String_Type := Empty_String;
+       Is_Variadic    : Boolean := False) return Option_Def
+    with
+      Post =>
+        Def_Option'Result.Short_Name = Short
+        and then Def_Option'Result.Requires_Value = Requires_Value
+        and then Def_Option'Result.Is_Variadic = Is_Variadic;
 
-   --  Create an option definition with long name only
-   function Def_Long_Option
-     (Long : String_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String) return Option_Def
-   with
-     Post =>
-       Def_Long_Option'Result.Short_Name = No_Short_Option
-       and then Def_Long_Option'Result.Requires_Value = Requires_Value;
+    --  Create an option definition with long name only
+    function Def_Long_Option
+      (Long           : String_Type;
+       Requires_Value : Boolean := True;
+       Description    : String_Type := Empty_String;
+       Is_Variadic    : Boolean := False) return Option_Def
+    with
+      Post =>
+        Def_Long_Option'Result.Short_Name = No_Short_Option
+        and then Def_Long_Option'Result.Requires_Value = Requires_Value
+        and then Def_Long_Option'Result.Is_Variadic = Is_Variadic;
 
-   --  Create an option definition with short name only
-   function Def_Short_Option
-     (Short : Character_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String)
-      return Option_Def
-   with
-     Post =>
-       Def_Short_Option'Result.Short_Name = Short and then Def_Short_Option'Result.Requires_Value = Requires_Value;
+    --  Create an option definition with short name only
+    function Def_Short_Option
+      (Short          : Character_Type;
+       Requires_Value : Boolean := True;
+       Description    : String_Type := Empty_String;
+       Is_Variadic    : Boolean := False) return Option_Def
+    with
+      Post =>
+        Def_Short_Option'Result.Short_Name = Short
+        and then Def_Short_Option'Result.Requires_Value = Requires_Value
+        and then Def_Short_Option'Result.Is_Variadic = Is_Variadic;
 
    --  Create a flag definition (boolean option, no value)
    function Def_Flag

@@ -256,11 +256,55 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert
         (AST.Get_Option_Value (Result.Tree, To_String_Type ("output")) = "result.txt",
          "Output option value should be 'result.txt'");
-   end Test_Variadic_Sep_Then_Options;
+    end Test_Variadic_Sep_Then_Options;
 
-   ---------------------------------------------------------------------------
-   --  Test Cases - Parse_String Interface
-   ---------------------------------------------------------------------------
+    procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test) is
+       pragma Unreferenced (T);
+       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ baz qux"));
+       Options    : Par.Option_Vector (Par.Max_Options);
+    begin
+       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+
+       declare
+          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+       begin
+          Assert (Par.Is_Success (Result), "Variadic option with ++ separator should succeed");
+          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
+          Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional arguments after ++");
+          Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
+          Assert (AST.Get_Argument (Result.Tree, 1) = "baz", "First positional arg should be 'baz'");
+          Assert (AST.Get_Argument (Result.Tree, 2) = "qux", "Second positional arg should be 'qux'");
+       end;
+    end Test_Variadic_Option_Before_Sep;
+
+    procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test) is
+       pragma Unreferenced (T);
+       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ --port 3000"));
+       Options    : Par.Option_Vector (Par.Max_Options);
+    begin
+       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
+
+       declare
+          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+       begin
+          Assert (Par.Is_Success (Result), "Variadic option with ++ then option should succeed");
+          Assert (Result.Tree.Option_Count = 3, "Should have 3 option entries");
+          Assert (Result.Tree.Has_Variadic_Sep, "Should have variadic separator marker");
+          Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("port")) = "3000", "Port should be 3000");
+       end;
+    end Test_Variadic_Option_Sep_Then_Option;
+
+    ---------------------------------------------------------------------------
+    --  Test Cases - Parse_String Interface
+    ---------------------------------------------------------------------------
 
    procedure Test_Parse_String_Simple (T : in out Parser_Test) is
       pragma Unreferenced (T);
@@ -578,11 +622,80 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (AST.Get_Argument (Result.Tree, 1) = "first.txt", "First argument should match");
       Assert (AST.Get_Argument (Result.Tree, 2) = "second.txt", "Second argument should match");
       Assert (AST.Get_Argument (Result.Tree, 3) = "third.txt", "Third argument should match");
-   end Test_Get_Argument_Query;
+    end Test_Get_Argument_Query;
 
-   ---------------------------------------------------------------------------
-   --  Test Suite Setup
-   ---------------------------------------------------------------------------
+    ---------------------------------------------------------------------------
+    --  Test Cases - Variadic Options
+    ---------------------------------------------------------------------------
+
+    procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test) is
+       pragma Unreferenced (T);
+       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar baz"));
+       Options    : Par.Option_Vector (Par.Max_Options);
+    begin
+       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+
+       declare
+          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+       begin
+          Assert (Par.Is_Success (Result), "Variadic option with multiple values should succeed");
+          Assert (Result.Tree.Option_Count = 3, "Should have 3 option entries (one per value)");
+          Assert (Result.Tree.Argument_Count = 0, "Should have 0 positional arguments");
+          Assert
+            (AST.Get_Option_Value (Result.Tree, To_String_Type ("i")) = "foo",
+             "First option value should be 'foo'");
+       end;
+    end Test_Variadic_Option_Multiple_Values;
+
+    procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test) is
+       pragma Unreferenced (T);
+       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -v"));
+       Options    : Par.Option_Vector (Par.Max_Options);
+    begin
+       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output")));
+
+       declare
+          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+       begin
+          Assert (Par.Is_Success (Result), "Variadic option followed by flag should succeed");
+          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
+          Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
+          Assert (Result.Tree.Argument_Count = 0, "Should have 0 positional arguments");
+          Assert (AST.Has_Flag (Result.Tree, To_String_Type ("v")), "Should have verbose flag");
+       end;
+    end Test_Variadic_Option_Followed_By_Flag;
+
+    procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test) is
+       pragma Unreferenced (T);
+       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -- output.txt"));
+       Options    : Par.Option_Vector (Par.Max_Options);
+    begin
+       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+
+       Par.Option_Vectors.Append
+         (Options, Par.Def_Option ('i', To_String_Type ("include"), True, To_String_Type ("Include patterns"), True));
+
+       declare
+          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+       begin
+          Assert (Par.Is_Success (Result), "Variadic option with delimiter should succeed");
+          Assert (Result.Tree.Option_Count = 2, "Should have 2 option entries");
+          Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional argument after delimiter");
+          Assert (AST.Get_Argument (Result.Tree, 1) = "output.txt", "Positional arg should be 'output.txt'");
+       end;
+    end Test_Variadic_Option_Followed_By_Positional;
+
+    ---------------------------------------------------------------------------
+    --  Test Suite Setup
+    ---------------------------------------------------------------------------
 
    package Caller is new AUnit.Test_Caller (Parser_Test);
 
@@ -614,11 +727,15 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test (Caller.Create ("Test_Stdio_Marker", Test_Stdio_Marker'Access));
       S.Add_Test (Caller.Create ("Test_Options_After_Delimiter", Test_Options_After_Delimiter'Access));
 
-      --  Variadic separator tests
-      S.Add_Test (Caller.Create ("Test_Variadic_Separator_In_Tree", Test_Variadic_Separator_In_Tree'Access));
-      S.Add_Test (Caller.Create ("Test_Has_Variadic_Sep_Flag", Test_Has_Variadic_Sep_Flag'Access));
-      S.Add_Test (Caller.Create ("Test_Multiple_Variadic_Separators", Test_Multiple_Variadic_Separators'Access));
-      S.Add_Test (Caller.Create ("Test_Variadic_Sep_Then_Options", Test_Variadic_Sep_Then_Options'Access));
+       --  Variadic separator tests
+       S.Add_Test (Caller.Create ("Test_Variadic_Separator_In_Tree", Test_Variadic_Separator_In_Tree'Access));
+       S.Add_Test (Caller.Create ("Test_Has_Variadic_Sep_Flag", Test_Has_Variadic_Sep_Flag'Access));
+       S.Add_Test (Caller.Create ("Test_Multiple_Variadic_Separators", Test_Multiple_Variadic_Separators'Access));
+       S.Add_Test (Caller.Create ("Test_Variadic_Sep_Then_Options", Test_Variadic_Sep_Then_Options'Access));
+       S.Add_Test
+         (Caller.Create ("Test_Variadic_Option_Before_Sep", Test_Variadic_Option_Before_Sep'Access));
+       S.Add_Test
+         (Caller.Create ("Test_Variadic_Option_Sep_Then_Option", Test_Variadic_Option_Sep_Then_Option'Access));
 
       --  Parse_String tests
       S.Add_Test (Caller.Create ("Test_Parse_String_Simple", Test_Parse_String_Simple'Access));
@@ -638,13 +755,22 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create ("Test_Space_Sep_Option_Followed_By_Option", Test_Space_Sep_Option_Followed_By_Option'Access));
       S.Add_Test (Caller.Create ("Test_Space_Sep_Option_At_End", Test_Space_Sep_Option_At_End'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Space_Sep_Option_Before_Delimiter", Test_Space_Sep_Option_Before_Delimiter'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Space_Sep_Option_Before_Variadic_Sep", Test_Space_Sep_Option_Before_Variadic_Sep'Access));
-      S.Add_Test (Caller.Create ("Test_Space_Sep_With_Positional_Args", Test_Space_Sep_With_Positional_Args'Access));
+       S.Add_Test
+         (Caller.Create ("Test_Space_Sep_Option_Before_Delimiter", Test_Space_Sep_Option_Before_Delimiter'Access));
+       S.Add_Test
+         (Caller.Create ("Test_Space_Sep_Option_Before_Variadic_Sep", Test_Space_Sep_Option_Before_Variadic_Sep'Access));
+       S.Add_Test (Caller.Create ("Test_Space_Sep_With_Positional_Args", Test_Space_Sep_With_Positional_Args'Access));
 
-      --  Parse tree query tests
+       --  Variadic option tests
+       S.Add_Test
+         (Caller.Create ("Test_Variadic_Option_Multiple_Values", Test_Variadic_Option_Multiple_Values'Access));
+       S.Add_Test
+         (Caller.Create ("Test_Variadic_Option_Followed_By_Flag", Test_Variadic_Option_Followed_By_Flag'Access));
+       S.Add_Test
+         (Caller.Create
+            ("Test_Variadic_Option_Followed_By_Positional", Test_Variadic_Option_Followed_By_Positional'Access));
+
+       --  Parse tree query tests
       S.Add_Test (Caller.Create ("Test_Has_Option_Query", Test_Has_Option_Query'Access));
       S.Add_Test (Caller.Create ("Test_Get_Option_Value_Query", Test_Get_Option_Value_Query'Access));
       S.Add_Test (Caller.Create ("Test_Has_Flag_Query", Test_Has_Flag_Query'Access));

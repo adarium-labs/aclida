@@ -1651,8 +1651,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Args.Is_Flag (Reg_Arg) then
                      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
                   else
-                     Par.Option_Vectors.Append
-                       (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String));
+                     declare
+                        Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
+                     begin
+                         Par.Option_Vectors.Append
+                           (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
+                     end;
                   end if;
                end if;
             end;

@@ -28,34 +28,55 @@ is
      (Short          : Character_Type;
       Long           : String_Type;
       Requires_Value : Boolean := True;
-      Description    : String_Type := Empty_String) return Option_Def is
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False) return Option_Def is
    begin
-      return (Short_Name => Short, Long_Name => Long, Requires_Value => Requires_Value, Description => Description);
+      return
+        (Short_Name     => Short,
+         Long_Name      => Long,
+         Requires_Value => Requires_Value,
+         Description    => Description,
+         Is_Variadic    => Is_Variadic);
    end Def_Option;
 
    function Def_Long_Option
-     (Long : String_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String) return Option_Def
+     (Long           : String_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False) return Option_Def
    is
    begin
       return
         (Short_Name     => No_Short_Option,
          Long_Name      => Long,
          Requires_Value => Requires_Value,
-         Description    => Description);
+         Description    => Description,
+         Is_Variadic    => Is_Variadic);
    end Def_Long_Option;
 
    function Def_Short_Option
-     (Short : Character_Type; Requires_Value : Boolean := True; Description : String_Type := Empty_String)
-      return Option_Def is
+     (Short          : Character_Type;
+      Requires_Value : Boolean := True;
+      Description    : String_Type := Empty_String;
+      Is_Variadic    : Boolean := False) return Option_Def is
    begin
       return
-        (Short_Name => Short, Long_Name => Empty_String, Requires_Value => Requires_Value, Description => Description);
+        (Short_Name     => Short,
+         Long_Name      => Empty_String,
+         Requires_Value => Requires_Value,
+         Description    => Description,
+         Is_Variadic    => Is_Variadic);
    end Def_Short_Option;
 
    function Def_Flag
      (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def is
    begin
-      return (Short_Name => Short, Long_Name => Long, Requires_Value => False, Description => Description);
+      return
+        (Short_Name     => Short,
+         Long_Name      => Long,
+         Requires_Value => False,
+         Is_Variadic    => False,
+         Description    => Description);
    end Def_Flag;
 
    function Options_Equal (Left, Right : Option_Def) return Boolean is
@@ -63,7 +84,8 @@ is
       return
         Left.Short_Name = Right.Short_Name
         and then Left.Long_Name = Right.Long_Name
-        and then Left.Requires_Value = Right.Requires_Value;
+        and then Left.Requires_Value = Right.Requires_Value
+        and then Left.Is_Variadic = Right.Is_Variadic;
    end Options_Equal;
 
    ---------------------------------------------------------------------------
@@ -369,6 +391,22 @@ is
                                  --  Consume argument as option value
                                  AST.Add_Option (Result.Tree, AST.Make_Option (Token_Value, Next_Tok.Value, Is_Long));
                                  Context.Current_Index := Context.Current_Index + 1;
+
+                                 --  For variadic options, consume additional
+                                 --  consecutive Argument tokens as values
+                                 if Opt_Def.Is_Variadic then
+                                    while Context.Current_Index < Tok.Last_Index (Tokens) loop
+                                       declare
+                                          Lookahead : constant Tok.Token :=
+                                            Peek_Next (Tokens, Context.Current_Index);
+                                       begin
+                                          exit when Lookahead.Kind /= Tok.Argument;
+                                          AST.Add_Option
+                                            (Result.Tree, AST.Make_Option (Token_Value, Lookahead.Value, Is_Long));
+                                          Context.Current_Index := Context.Current_Index + 1;
+                                       end;
+                                    end loop;
+                                 end if;
                               else
                                  --  Missing required value
                                  Result.Status := Parse_Error;
