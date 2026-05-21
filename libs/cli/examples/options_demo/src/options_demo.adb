@@ -17,6 +17,7 @@
 --    options_demo --format=pretty-json -> Set format using trimmed enum name
 --    options_demo --format=xml-doc -> Use explicit per-value representation
 --    options_demo --profile=safe_mode -> Use underscore separator configuration
+--    options_demo --include="*.txt" --include="*.md" -> Variadic string option
 --    options_demo --port=9000 --format=xml-doc --profile=safe_mode -> Multiple options
 --    options_demo --help -> Shows configured values in help
 --    options_demo --port=99999 -> Error: value out of range
@@ -25,8 +26,10 @@
 --    - Constrained.Integers generic for type-safe integer options
 --    - Constrained.Enumerations generic with prefix/suffix trimming,
 --      separator selection, and explicit per-value strings
+--    - Constrained.Strings generic for variadic string options
 --    - Create_Option with Default parameter
---    - Get_Value for type-safe value access in handlers
+--    - Create_Option with Arity => Ari.Any_Count (variadic, 0..infinity)
+--    - Get_Value / Get_Values / Value_Count for type-safe value access in handlers
 --    - Automatic range/enum validation
 --
 -------------------------------------------------------------------------------
@@ -58,9 +61,10 @@ begin
    Root.Set_Version (App, To_String_Type ("1.0.0"));
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
-   Root.Add_Option (App, Types.Port_Option);
-   Root.Add_Option (App, Types.Format_Option);
-   Root.Add_Option (App, Types.Profile_Option);
+    Root.Add_Option (App, Types.Port_Option);
+    Root.Add_Option (App, Types.Format_Option);
+    Root.Add_Option (App, Types.Profile_Option);
+    Root.Add_Option (App, Types.Include_Option);
 
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));

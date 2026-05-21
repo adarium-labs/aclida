@@ -789,10 +789,31 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option (R, Dest);
       Root.Add_Option (R, Tags);
       return R;
-   end Make_Optional_Variadic_Root;
+    end Make_Optional_Variadic_Root;
 
-   ---------------------------------------------------------------------------
-   --  Helper: build the expected variadic-token String_Type for a given name
+    ---------------------------------------------------------------------------
+    --  Helper: build a root command that has a required-variadic option.
+    --  "files" uses Ari.One_Plus so the expected left-column token is
+    --  "--files <FILES…>" / "--files <FILES...>".
+    ---------------------------------------------------------------------------
+    function Make_Variadic_Option_Root return Root.Root_Command_Access is
+       package Args renames Aclida.CLI.Arguments;
+       R     : constant Root.Root_Command_Access :=
+         Root.New_Root_Command
+           (Name => To_String_Type ("filetool"), Description => To_String_Type ("Test variadic option fixture"));
+       Files : constant Args.Argument_Access :=
+         String_Args.Create_Option
+           (Long_Name   => To_String_Type ("files"),
+            Short_Name  => 'f',
+            Description => To_String_Type ("Files to process"),
+            Arity_In    => Ari.One_Plus);
+    begin
+       Root.Add_Option (R, Files);
+       return R;
+    end Make_Variadic_Option_Root;
+
+    ---------------------------------------------------------------------------
+    --  Helper: build the expected variadic-token String_Type for a given name
    --  and bracket style.  Reproduces the same Get_Value_Or/Decode_UTF_8
    --  recipe that the implementation will use, so the comparison is
    --  backend-safe (works on both UTF-8 and ASCII-fallback backends).
@@ -1160,10 +1181,47 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (not Contains (Output, "<format>...") and then not Contains (Output, "<format" & Character'Val (16#E2#) & ">"),
          "Non-variadic positional <format> must not have an ellipsis suffix");
-   end Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line;
+    end Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line;
 
-   --  @relation(FUNC-HELP-008)
-   procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test) is
+    --  @relation(FUNC-HELP-013)
+    --  @relation(FUNC-HELP-014)
+    procedure Test_Variadic_Option_Ellipsis_In_Options_Table (T : in out Help_Pipeline_Test) is
+       pragma Unreferenced (T);
+       --  A required-variadic option must render its meta placeholder with an
+       --  ellipsis inside the angle brackets: --files <FILES…>.
+       R              : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
+       Full_Output    : constant String_Type := Root.Generate_Help (R, Width => 120);
+       Expected_Token : constant String_Type := Build_Variadic_Token ("FILES", Required => True);
+       --  Search inside the Options section only.
+       Opts_Offset    : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Options:"));
+       Opts_Block     : constant String_Type :=
+         String_Types.Slice (Full_Output, Opts_Offset, String_Types.Length (Full_Output));
+    begin
+       Assert
+         (String_Types.Index (Opts_Block, Expected_Token) > 0,
+          "Options table left column must render variadic option meta as <name"
+          & Character'Val (16#E2#)
+          & Character'Val (16#80#)
+          & Character'Val (16#A6#)
+          & "> (U+2026) or <name...> fallback");
+    end Test_Variadic_Option_Ellipsis_In_Options_Table;
+
+    --  @relation(FUNC-HELP-013)
+    --  @relation(FUNC-HELP-014)
+    procedure Test_Variadic_Option_No_Old_Form_In_Options_Table (T : in out Help_Pipeline_Test) is
+       pragma Unreferenced (T);
+       --  The old form "<FILES>..." (ellipsis outside brackets) must NOT appear
+       --  in the Options section for a variadic option.
+       R      : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
+       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
+    begin
+       Assert
+         (not Contains (Output, "<FILES>..."),
+          "Options table must NOT use the old form <name>... (ellipsis outside brackets)");
+    end Test_Variadic_Option_No_Old_Form_In_Options_Table;
+
+    --  @relation(FUNC-HELP-008)
+    procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -1544,6 +1602,14 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line", Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Variadic_Option_Ellipsis_In_Options_Table",
+            Test_Variadic_Option_Ellipsis_In_Options_Table'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Variadic_Option_No_Old_Form_In_Options_Table",
+            Test_Variadic_Option_No_Old_Form_In_Options_Table'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Deprecated_Text_Precedes_Description_In_Default_Output",

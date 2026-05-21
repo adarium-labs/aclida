@@ -36,13 +36,16 @@ package body Options_Demo_Handler is
          then Types.Format_Options.Get_Value (Types.Format_Option)
          else Types.Format_Plain_Text_Enum);
 
-      Profile_Value : constant Types.Output_Profile :=
-        (if Types.Profile_Options.Has_Value (Types.Profile_Option)
-         then Types.Profile_Options.Get_Value (Types.Profile_Option)
-         else Types.Profile_Fast_Mode_Enum);
-   begin
-      IO.Put_Line ("=== Options Demo Output ===");
-      IO.New_Line;
+       Profile_Value : constant Types.Output_Profile :=
+         (if Types.Profile_Options.Has_Value (Types.Profile_Option)
+          then Types.Profile_Options.Get_Value (Types.Profile_Option)
+          else Types.Profile_Fast_Mode_Enum);
+
+       Include_Count : constant Natural :=
+         Types.Strings.Value_Count (Types.Include_Option);
+    begin
+       IO.Put_Line ("=== Options Demo Output ===");
+       IO.New_Line;
 
       IO.Put_Line ("Port (-p, --port):");
       IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
@@ -61,25 +64,44 @@ package body Options_Demo_Handler is
       IO.Put_Line ("  Allowed: fast_mode, safe_mode");
       IO.New_Line;
 
-      case Format_Value is
-         when Types.Format_Plain_Text_Enum  =>
-            IO.Put_Line ("Output: Plain text format selected via trimmed prefix/suffix");
+       case Format_Value is
+          when Types.Format_Plain_Text_Enum  =>
+             IO.Put_Line ("Output: Plain text format selected via trimmed prefix/suffix");
 
-         when Types.Format_Json_Enum        =>
-            IO.Put_Line ("Output: JSON format selected");
+          when Types.Format_Json_Enum        =>
+             IO.Put_Line ("Output: JSON format selected");
 
-         when Types.Format_Xml_Enum         =>
-            IO.Put_Line ("Output: XML document format selected via explicit representation");
+          when Types.Format_Xml_Enum         =>
+             IO.Put_Line ("Output: XML document format selected via explicit representation");
 
-         when Types.Format_Pretty_Json_Enum =>
-            IO.Put_Line ("Output: Pretty JSON format selected");
-      end case;
+          when Types.Format_Pretty_Json_Enum =>
+             IO.Put_Line ("Output: Pretty JSON format selected");
+       end case;
 
-      IO.New_Line;
-      IO.Put_Line ("Try: options_demo --port=3000 --format=pretty-json --profile=safe_mode");
-      IO.Put_Line ("Try: options_demo --format=xml-doc (explicit value mapping)");
-      IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
-      IO.Put_Line ("Try: options_demo --help (to see type info in help)");
+       IO.New_Line;
+
+       -------------------------------------------------------------------------
+       --  Variadic string option: --include
+       -------------------------------------------------------------------------
+       IO.Put_Line ("Include (-i, --include):");
+       IO.Put_Line ("  Count:  " & Natural'Image (Include_Count));
+       if Include_Count > 0 then
+          IO.Put_Line ("  Values:");
+          for I in 1 .. Include_Count loop
+             IO.Put_Line
+               ("    [" & Natural'Image (I) & "]  " &
+                To_Latin_1 (Types.Strings.Get_Value_At (Types.Include_Option, I)));
+          end loop;
+       else
+          IO.Put_Line ("  (no include patterns specified)");
+       end if;
+       IO.New_Line;
+
+       IO.Put_Line ("Try: options_demo --port=3000 --format=pretty-json --profile=safe_mode");
+        IO.Put_Line ("Try: options_demo --include=*.txt --include=*.md (variadic option)");
+       IO.Put_Line ("Try: options_demo --format=xml-doc (explicit value mapping)");
+       IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
+       IO.Put_Line ("Try: options_demo --help (to see type info in help)");
    end Handle_Options;
 
 end Options_Demo_Handler;
