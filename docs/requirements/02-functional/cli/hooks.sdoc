@@ -1,0 +1,390 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Expanded Hook Points
+
+[TEXT]
+STATEMENT: >>>
+This document specifies requirements for expanding Aclida's hook
+infrastructure beyond the existing Pre_Run_Hook, Post_Run_Hook, and
+Middleware_Procedure mechanism (FUNC-CMD-004, FUNC-CMD-005).
+
+The current hook system provides per-command and global pre/post-run hooks
+with priority ordering and a middleware chain with a Next callback pattern.
+Six gaps have been identified by comparing Aclida against Cobra (Go),
+Click (Python), and Picocli (Java):
+
+1. No hooks execute before parsing begins (parse-time hooks).
+2. No hooks execute after validation but before pre-run hooks.
+3. Hooks are identified by type (Pre_Run / Post_Run) rather than by named
+   lifecycle points – there is no way to register a hook at
+   ``On_Parse_Error`` or ``On_Command_Not_Found``.
+4. Hooks communicate by mutating Execution_Context; there is no structured
+   result or typed data flow between consecutive hooks.
+5. The middleware chain relies on global mutable state that is incompatible
+   with SPARK formal proof.
+6. No application-level On_Initialize / On_Finalize hooks that run regardless
+   of command resolution success.
+
+These requirements close those gaps while preserving backward compatibility
+with the existing FUNC-CMD-004 and FUNC-CMD-005 contracts.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-001
+STATUS: Draft
+PRIORITY: Should
+TITLE: Parse-Time Hooks
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL support parse-time hooks that execute before the lexer
+processes the first command-line token and before command resolution begins.
+
+* Parse-time hooks SHALL receive the raw argument vector before any
+  tokenisation, parsing, or AST construction.
+* A parse-time hook MAY modify the argument vector (e.g., environment
+  variable expansion, config-file injection, alias resolution).
+* A parse-time hook MAY short-circuit execution by returning a result
+  that prevents further processing, in which case subsequent hooks,
+  validation, and the command handler SHALL NOT execute.
+* The framework SHALL execute parse-time hooks in priority order (lower
+  number runs first) before entering Phase_Pre_Hooks.
+
+Parse-time hooks are distinct from pre-run hooks (FUNC-CMD-004), which
+execute after parsing and validation are complete.
+<<<
+COMMENT: >>>
+Inspired by Click's eager parameters and Picocli's IParameterPreprocessor.
+Use cases include: injecting configuration defaults from files, resolving
+command aliases, stripping private arguments before delegation, and
+audit-logging raw input before any transformation.
+
+Design tradeoff: allowing hooks to modify the argument vector introduces
+observability challenges (the original input is lost). Implementations
+SHOULD preserve the original argument vector in Execution_Context metadata
+before applying hook modifications, so that telemetry and error reporting
+can reference the user's actual input.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-002
+STATUS: Draft
+PRIORITY: Should
+TITLE: Validation-Time Hooks
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+- TYPE: Parent
+  VALUE: VIS-011
+STATEMENT: >>>
+The framework SHALL support validation-time hooks that execute after built-in
+validation (type checking, arity enforcement, constraint evaluation per
+FUNC-VAL-*) completes successfully and before pre-run hooks execute.
+
+* Validation-time hooks SHALL receive an Execution_Context with fully
+  populated, type-validated argument values.
+* A validation-time hook MAY reject the validated input by setting error
+  state, causing the command handler and pre-run hooks to be skipped.
+* A validation-time hook MAY enrich the context with computed values
+  (e.g., derived fields, cross-argument consistency checks, database lookups)
+  that are available to subsequent pre-run hooks and the command handler.
+* The framework SHALL execute validation-time hooks in priority order
+  between the validation phase and the pre-run phase.
+
+Validation-time hooks are distinct from pre-run hooks (FUNC-CMD-004) and
+from built-in constraint validation (FUNC-VAL-*).
+<<<
+COMMENT: >>>
+Inspired by Cobra's PreRun, which runs after args are parsed and validated.
+This enables business-rule enforcement that depends on multiple validated
+values simultaneously – something that single-argument validators FUNC-VAL-002
+cannot express. Examples: "if department=engineering, then manager_id is
+required"; "start_date must precede end_date".
+
+The ordering guarantee (validation → validation-time hooks → pre-run hooks)
+ensures that pre-run hooks and the handler always see a context whose
+argument values have passed both type-safety and business-rule checks.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-003
+STATUS: Draft
+PRIORITY: Must
+TITLE: Named Hook Points
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL define a set of named, discoverable hook points that
+correspond to specific lifecycle events and error conditions. Each named hook
+point SHALL accept multiple hook registrations with deterministic priority
+ordering.
+
+The framework SHALL provide at least the following named hook points:
+
+* ``On_Initialize`` — application-level setup (see FUNC-HOOK-006)
+* ``On_Pre_Parse`` — before argument tokenisation (see FUNC-HOOK-001)
+* ``On_Post_Parse`` — after parsing completes, before validation
+* ``On_Validation_Success`` — after validation succeeds (see FUNC-HOOK-002)
+* ``On_Validation_Failure`` — when validation fails
+* ``On_Command_Not_Found`` — when no command matches the input
+* ``On_Parse_Error`` — when tokenisation or AST construction fails
+* ``On_Pre_Handler`` — before the command handler (replaces Pre_Run_Hook)
+* ``On_Post_Handler`` — after the command handler (replaces Post_Run_Hook)
+* ``On_Finalize`` — application-level teardown (see FUNC-HOOK-006)
+
+Each named hook point SHALL:
+
+* Accept multiple hook registrations with distinct priorities.
+* Execute hooks in ascending priority order (lower number runs first).
+* Provide a stable enumeration of available hook points for introspection
+  and debugging.
+<<<
+COMMENT: >>>
+This generalises the current binary hook model (Pre_Run_Hook / Post_Run_Hook /
+Middleware_Procedure) into a named-point model. The existing hook types are
+preserved as ``On_Pre_Handler`` and ``On_Post_Handler``. Named hook points
+enable telemetry integration (e.g., emitting a span per hook point) and
+error customisation (e.g., overriding the default "command not found"
+behaviour).
+
+The error-condition hook points (On_Parse_Error, On_Validation_Failure,
+On_Command_Not_Found) differ from lifecycle hook points in that they are
+triggered by failure conditions rather than normal execution flow. A hook
+registered at On_Command_Not_Found receives the unresolved command name and
+MAY provide a custom error message, suggest alternatives, or delegate to
+a default command.
+
+Migration note: Pre_Run_Hook and Post_Run_Hook registrations SHALL remain
+functional, mapping internally to On_Pre_Handler and On_Post_Handler
+respectively. The existing registration API (FUNC-CMD-004) is not removed.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-004
+STATUS: Draft
+PRIORITY: Should
+TITLE: Hook Result Propagation
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+- TYPE: Parent
+  VALUE: VIS-011
+STATEMENT: >>>
+The framework SHALL support structured result propagation between hooks at
+the same named hook point, replacing sole reliance on Execution_Context
+mutation for inter-hook communication.
+
+* Each hook invocation SHALL return a Hook_Result that indicates one of:
+  Continue (proceed to next hook), Short_Circuit (skip remaining hooks and
+  proceed to the next lifecycle phase), or Error (abort execution with a
+  diagnostic message).
+* The framework SHALL provide a typed, scope-limited Hook_Context that is
+  distinct from Execution_Context and carries data from one hook to the next
+  within the same hook point.
+* The Hook_Context SHALL be discarded after all hooks at a given named hook
+  point have completed; data that must survive into subsequent phases SHALL
+  be stored in Execution_Context metadata explicitly.
+* The existing Execution_Context mutation pattern (Set_Metadata, Set_Error)
+  SHALL continue to function for backward compatibility.
+<<<
+COMMENT: >>>
+Current hooks communicate exclusively by mutating Execution_Context fields
+(Should_Exit, Error_Msg, Metadata) and by setting error state. This has two
+problems: (1) there is no way for a hook to signal "skip remaining hooks at
+this point but continue execution", and (2) hooks cannot pass typed data to
+the next hook without polluting the global metadata namespace.
+
+The Hook_Result type solves (1) by providing explicit control flow.
+The Hook_Context solves (2) by providing a scope-limited key-value store
+that is automatically cleared between hook points. This design is inspired
+by middleware result patterns in Cobra and Click.
+
+SPARK considerations: Hook_Result is a discriminant-less enumeration, which
+is fully provable. Hook_Context may use a bounded formal container similar
+to the existing Metadata_Vector (Max_Metadata = 16) with String_Type
+key-value pairs, keeping it within SPARK-compatible bounds.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-005
+STATUS: Draft
+PRIORITY: Could
+TITLE: SPARK-Compatible Hook State
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-011
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL provide a SPARK-compatible state management mechanism
+for hook execution that enables formal verification of hook execution
+contracts.
+
+* The hook execution engine SHALL be implementable in a SPARK_Mode => On
+  subset, using functional state threading rather than global mutable
+  state pattern.
+* Individual hook registrations SHALL be verifiable without requiring
+  whole-program proof – the contract of each hook SHALL be expressible
+  through preconditions and postconditions on the Execution_Context
+  parameter.
+* The middleware chain (FUNC-CMD-005) SHALL provide a provable
+  Next callback mechanism that does not depend on heap-allocated
+  closures or side-effect-ordered dispatch.
+* Existing hook registration and execution semantics (priority ordering,
+  global vs. per-command scope, short-circuit on error) SHALL be preserved
+  under the SPARK-compatible redesign.
+<<<
+COMMENT: >>>
+The current Implementation_Engine and Chain_State use access-to-subprogram
+types and global mutable vectors (SPARK.Containers.Formal.Vectors) which
+are SPARK-compatible in container form, but the middleware Next callback
+pattern relies on access-to-subprogram closure semantics that cannot be
+fully proven. This requirement envisions a redesign where:
+
+1. Hook chains are represented as immutable vectors sorted by priority,
+   and the execution engine threads the context through each hook
+   functionally rather than via mutation.
+
+2. The Next callback in middleware is replaced by an explicit continuation
+   index into the sorted middleware vector, eliminating the need for
+   heap-allocated closures.
+
+3. Each hook's contract is specified via pre/post conditions on
+   Execution_Context, enabling per-hook proof without whole-program
+   analysis.
+
+This is rated "Could" because it may require significant refactoring of
+the existing execution engine and the payoff is primarily relevant for
+safety-critical deployments that require formal verification of the entire
+hook pipeline.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-006
+STATUS: Draft
+PRIORITY: Must
+TITLE: Global Lifecycle Hooks
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL support application-level On_Initialize and On_Finalize
+hooks that execute once per application invocation, independent of whether
+a command is successfully resolved.
+
+* On_Initialize hooks SHALL execute before any parsing, validation, or
+  command-specific hooks (before On_Pre_Parse), and SHALL run even if
+  the command line is empty or invalid.
+* On_Finalize hooks SHALL execute after all other hooks and the command
+  handler have completed, including error paths. On_Finalize hooks
+  SHALL be guaranteed to run unless On_Initialize short-circuits the
+  entire execution.
+* On_Initialize and On_Finalize hooks SHALL support the same priority
+  ordering mechanism as other named hook points.
+* On_Initialize hooks registered on a subcommand SHALL execute only when
+  that subcommand is resolved; On_Initialize hooks registered on the
+  root command SHALL execute for every invocation.
+
+On_Initialize is distinct from Pre_Run_Hook (FUNC-CMD-004) in that it
+runs before parsing, not after validation. On_Finalize is distinct from
+Post_Run_Hook in that it runs even on error paths.
+<<<
+COMMENT: >>>
+Inspired by Cobra's OnInitialize and OnFinalify. Use cases include:
+resource acquisition and release (database connections, file handles),
+global configuration loading, distributed tracing setup/teardown, and
+audit logging of invocation start/end.
+
+The guarantee that On_Finalize always runs (barring On_Initialize
+short-circuit) enables safe resource cleanup. This is similar to
+Python's ``with`` statement or Ada's controlled types, but at the
+application lifecycle level rather than the object level.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-HOOK-007
+STATUS: Draft
+PRIORITY: Must
+TITLE: Hook Composition and Deterministic Ordering
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL support composition of multiple hooks at each named hook
+point with deterministic execution ordering and clearly defined composition
+semantics.
+
+* Multiple hooks MAY be registered at the same named hook point.
+* Hooks SHALL execute in ascending priority order (lower numeric priority
+  runs first); hooks with equal priority SHALL execute in registration order.
+* Global hooks (registered on the root command) and per-command hooks
+  (registered on a specific subcommand) SHALL compose at the same named
+  hook point, with global hooks executing before per-command hooks at the
+  same priority level.
+* Each named hook point SHALL define its short-circuit semantics:
+  - Lifecycle hook points (On_Pre_Parse, On_Post_Parse,
+    On_Validation_Success, On_Pre_Handler, On_Post_Handler) SHALL
+    stop executing remaining hooks when any hook returns Error or
+    Short_Circuit.
+  - Event hook points (On_Parse_Error, On_Validation_Failure,
+    On_Command_Not_Found) SHALL invoke all registered hooks regardless
+    of individual results, enabling multiple error handlers to contribute
+    (e.g., logging + custom error formatting).
+  - On_Initialize and On_Finalize hooks SHALL stop executing remaining
+    hooks only on Error; Short_Circuit at these points is treated as
+    Continue.
+* The framework SHALL provide introspection APIs to query:
+  - The list of all defined named hook points.
+  - The number and priority order of hooks registered at a given point.
+  - Whether a specific hook is registered as global or per-command.
+<<<
+COMMENT: >>>
+This requirement refines and extends the priority ordering already present
+in FUNC-CMD-004 (Pre_Run_Hook entries with Command_Id and Priority) and
+FUNC-CMD-005 (Middleware entries with Command_Id and Priority). The key
+additions are: (1) deterministic tie-breaking by registration order, (2)
+clear short-circuit vs. always-run semantics per hook point category, and
+(3) introspection APIs for debugging and telemetry.
+
+The distinction between lifecycle hook points (stop on error/short-circuit)
+and event hook points (always run all hooks) mirrors real-world usage:
+a telemetry hook at On_Parse_Error should still fire even if a
+custom-error-formatting hook has already handled the error, whereas a
+pre-handler hook that fails authentication should prevent subsequent
+pre-handler hooks from running.
+<<<
+
+[[/SECTION]]

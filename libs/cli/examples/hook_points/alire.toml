@@ -1,0 +1,41 @@
+# Hook Points Example - Expanded Hook Points API Demonstration
+#
+# Demonstrates: FUNC-HOOK-001..007 (named hook points, Hook_Result,
+#   Hook_Context, composition, deterministic ordering, global lifecycle)
+#
+#   a. On_Initialize hook  -- startup banner, config loading
+#   b. On_Finalize hook    -- statistics summary, cleanup
+#   c. On_Pre_Handler hook -- authentication / pre-flight check (per-command)
+#   d. On_Validation_Success hook -- log validated arguments
+#   e. Hook_Result         -- Hook_Continue, Hook_Short_Circuit, Hook_Error
+#   f. Hook_Context        -- scope-limited key/value data flow between hooks
+#
+#   The example simulates a "deploy" CLI tool with:
+#     deploy <env>              -- deploy to an environment
+#     deploy rollback <env>      -- rollback a deployment
+#     deploy status <env>        -- check deployment status
+#
+#   Hook pipeline demonstrated:
+#     On_Initialize -> On_Pre_Parse -> [parse] -> On_Post_Parse ->
+#     [validate] -> On_Validation_Success / On_Validation_Failure ->
+#     On_Pre_Handler -> [handler] -> On_Post_Handler -> On_Finalize
+#
+# Usage:
+#   alr build
+#   ./bin/hook_points_example deploy production
+#   ./bin/hook_points_example deploy staging --dry-run
+#   ./bin/hook_points_example deploy rollback production
+#   ./bin/hook_points_example deploy status staging
+#   ./bin/hook_points_example --help
+
+name = "hook_points_example"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates the named hook points API (FUNC-HOOK-001..007)"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

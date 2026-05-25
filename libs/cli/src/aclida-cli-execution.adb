@@ -24,7 +24,8 @@ is
         (Handlers   => Handler_Vectors.Empty_Vector (Max_Handlers),
          Pre_Hooks  => Pre_Hook_Vectors.Empty_Vector (Max_Hooks),
          Post_Hooks => Post_Hook_Vectors.Empty_Vector (Max_Hooks),
-         Middleware => Middleware_Vectors.Empty_Vector (Max_Middleware));
+         Middleware => Middleware_Vectors.Empty_Vector (Max_Middleware),
+         Hooks      => Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
    end Create_Engine;
 
    ---------------------------------------------------------------------------
@@ -125,6 +126,51 @@ is
    begin
       Post_Hook_Vectors.Append (Engine.Post_Hooks, Entry_Val);
    end Register_Global_Post_Hook;
+
+   ---------------------------------------------------------------------------
+   --  Named Hook Point Registration (FUNC-HOOK-003 through FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Register a hook at a named point for a specific command.
+   --  Delegates to Aclida.CLI.Hooks.Register_Hook_In_Vector on Engine.Hooks.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Hook
+     (Engine     : in out Execution_Engine;
+      Hook_Point : Hks.Hook_Point_Name;
+      Hook       : Hks.Hook_Procedure;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100) is
+   begin
+      Hks.Register_Hook_In_Vector (Engine.Hooks, Hook_Point, Hook, Command_Id, Priority);
+   end Register_Hook;
+
+   --  Register a global hook at a named point (applies to all commands).
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   procedure Register_Global_Hook
+     (Engine     : in out Execution_Engine;
+      Hook_Point : Hks.Hook_Point_Name;
+      Hook       : Hks.Hook_Procedure;
+      Priority   : Natural := 100) is
+   begin
+      Hks.Register_Global_Hook_In_Vector (Engine.Hooks, Hook_Point, Hook, Priority);
+   end Register_Global_Hook;
+
+   ---------------------------------------------------------------------------
+   --  Named Hook Point Execution (FUNC-HOOK-001 through FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Execute hooks at a named point. Delegates to Aclida.CLI.Hooks.
+   --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-002) @relation(FUNC-HOOK-007)
+   procedure Execute_Hooks_At_Point
+     (Engine     : Execution_Engine;
+      Hook_Point : Hks.Hook_Point_Name;
+      Command_Id : Cmd.Command_Id;
+      Context    : in out Ctx.Execution_Context;
+      Aborted    : out Boolean;
+      Error_Msg  : out String_Type) is
+   begin
+      Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Aborted, Error_Msg);
+   end Execute_Hooks_At_Point;
 
    ---------------------------------------------------------------------------
    --  Middleware Registration
@@ -381,10 +427,35 @@ is
          return;
       end if;
 
-      --  Run pre-hooks
-      Run_Pre_Hooks (Engine, Command_Id, Context);
+      --  Run On_Pre_Handler hooks (new named point, FUNC-HOOK-003)
+      declare
+         Aborted       : Boolean;
+         Error_Msg     : String_Type;
+         Short_Circuit : Boolean;
+      begin
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Engine.Hooks,
+            Hook_Point => Hks.On_Pre_Handler,
+            Command_Id => Command_Id,
+            Context    => Context,
+            Aborted    => Aborted,
+            Error_Msg  => Error_Msg);
 
-      --  Check if pre-hook aborted
+         Short_Circuit := Aborted and then Error_Msg = Empty_String;
+
+         if Aborted and then not Short_Circuit then
+            --  Hook_Error: abort execution
+            Result := (Status => Exec_Pre_Hook_Error, Exit_Code => 1, Error_Msg => Error_Msg);
+            return;
+         end if;
+
+         --  Run legacy pre-hooks only if not short-circuited (backward compat)
+         if not Short_Circuit then
+            Run_Pre_Hooks (Engine, Command_Id, Context);
+         end if;
+      end;
+
+      --  Check if pre-hook aborted (legacy error check)
       if Ctx.Has_Error (Context) then
          Result :=
            (Status    => Exec_Pre_Hook_Error,
@@ -417,8 +488,33 @@ is
       declare
          Had_Error : constant Boolean := Ctx.Has_Error (Context);
       begin
-         --  Run post-hooks (always run for cleanup)
-         Run_Post_Hooks (Engine, Command_Id, Context);
+         --  Run On_Post_Handler hooks (new named point, FUNC-HOOK-003)
+         declare
+            Aborted       : Boolean;
+            Error_Msg     : String_Type;
+            Short_Circuit : Boolean;
+         begin
+            Hks.Execute_Hooks_At_Point
+              (Hooks      => Engine.Hooks,
+               Hook_Point => Hks.On_Post_Handler,
+               Command_Id => Command_Id,
+               Context    => Context,
+               Aborted    => Aborted,
+               Error_Msg  => Error_Msg);
+
+            Short_Circuit := Aborted and then Error_Msg = Empty_String;
+
+            if Aborted and then not Short_Circuit then
+               --  Hook_Error: abort execution
+               Result := (Status => Exec_Post_Hook_Error, Exit_Code => 1, Error_Msg => Error_Msg);
+               return;
+            end if;
+
+            --  Run legacy post-hooks only if not short-circuited (backward compat)
+            if not Short_Circuit then
+               Run_Post_Hooks (Engine, Command_Id, Context);
+            end if;
+         end;
 
          --  Check for post-hook errors
          if Ctx.Has_Error (Context) and then not Had_Error then

@@ -1,0 +1,244 @@
+-------------------------------------------------------------------------------
+--  Hook Points Handlers - Implementation
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Implementation of all hook procedures and command handlers for the
+--  hook_points_example. These are defined at library level to satisfy
+--  Ada accessibility requirements for access-to-subprogram types.
+--
+-------------------------------------------------------------------------------
+
+with Ada.Text_IO;
+
+package body Hook_Points_Handlers is
+
+   package IO renames Ada.Text_IO;
+
+   -------------------------------------------------------------------------
+   --  (a) On_Initialize_Load_Config
+   --  Global lifecycle hook. Guaranteed category: fires before parsing.
+   --  Demonstrates: Hook_Context for intra-point data flow, Hook_Continue.
+   --  @relation(FUNC-HOOK-006)
+   -------------------------------------------------------------------------
+
+   procedure On_Initialize_Load_Config
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("[On_Initialize] Loading configuration...");
+
+      --  Use Hook_Ctx to pass data to later hooks at this same hook point.
+      --  Hook_Context is scope-limited: it is cleared between hook points,
+      --  so data that must survive into subsequent phases should be stored
+      --  in Execution_Context metadata instead.
+      Hks.Hook_Context_Vectors.Append
+        (Container => Hook_Ctx,
+         New_Item  => (Key => To_String_Type ("config_loaded"), Value => To_String_Type ("true")));
+
+      IO.Put_Line ("[On_Initialize] Configuration loaded successfully.");
+      Result := Hks.Hook_Continue;
+   end On_Initialize_Load_Config;
+
+   -------------------------------------------------------------------------
+   --  (b) On_Finalize_Print_Stats
+   --  Global lifecycle hook. Guaranteed category: fires even on error paths.
+   --  Demonstrates: reading Execution_Context metadata, Hook_Continue.
+   --  @relation(FUNC-HOOK-006)
+   -------------------------------------------------------------------------
+
+   procedure On_Finalize_Print_Stats
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      IO.Put_Line ("[On_Finalize] Cleaning up resources...");
+
+      --  Read metadata set by earlier hooks or handlers
+      if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count")) then
+         IO.Put_Line
+           ("[On_Finalize] Total deployments this session: "
+            & Ctx.Get_Metadata (Context, To_String_Type ("deployments_count")));
+      end if;
+
+      if Ctx.Has_Metadata (Context, To_String_Type ("last_environment")) then
+         IO.Put_Line
+           ("[On_Finalize] Last environment: " & Ctx.Get_Metadata (Context, To_String_Type ("last_environment")));
+      end if;
+
+      IO.Put_Line ("[On_Finalize] Shutdown complete.");
+      Result := Hks.Hook_Continue;
+   end On_Finalize_Print_Stats;
+
+   -------------------------------------------------------------------------
+   --  (c) On_Pre_Handler_Auth_Check
+   --  Per-command hook for 'deploy'. Lifecycle category.
+   --  Demonstrates: per-command hook registration, Hook_Context for
+   --  intra-point communication, Hook_Continue.
+   --  @relation(FUNC-HOOK-003)
+   -------------------------------------------------------------------------
+
+   procedure On_Pre_Handler_Auth_Check
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("[On_Pre_Handler] Authentication check...");
+
+      --  Store authentication result in Hook_Context for intra-point
+      --  communication with any other hooks registered at On_Pre_Handler.
+      Hks.Hook_Context_Vectors.Append
+        (Container => Hook_Ctx,
+         New_Item  => (Key => To_String_Type ("authenticated"), Value => To_String_Type ("true")));
+
+      IO.Put_Line ("[On_Pre_Handler] Authentication verified.");
+      Result := Hks.Hook_Continue;
+   end On_Pre_Handler_Auth_Check;
+
+   -------------------------------------------------------------------------
+   --  (d) On_Validation_Success_Log
+   --  Global hook that fires after all validation passes.
+   --  Demonstrates: Hook_Continue, reading command context.
+   --  @relation(FUNC-HOOK-002)
+   -------------------------------------------------------------------------
+
+   procedure On_Validation_Success_Log
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
+   begin
+      --  Log the command path that was validated
+      if Ctx.Has_Command (Context) then
+         IO.Put_Line ("[On_Validation_Success] Command validated: " & Ctx.Get_Command_Name (Context));
+      end if;
+
+      --  Mark that validation logging has occurred via Hook_Context.
+      --  Hook_Context data only survives within this hook point; it is
+      --  cleared before the next hook point executes (On_Pre_Handler).
+      Hks.Hook_Context_Vectors.Append
+        (Container => Hook_Ctx,
+         New_Item  => (Key => To_String_Type ("validation_logged"), Value => To_String_Type ("true")));
+
+      Result := Hks.Hook_Continue;
+   end On_Validation_Success_Log;
+
+   -------------------------------------------------------------------------
+   --  (e) On_Pre_Handler_Dry_Run_Check
+   --  Per-command hook for 'deploy'. Lifecycle category.
+   --  Demonstrates: Hook_Short_Circuit to skip handler execution,
+   --  Hook_Continue to proceed normally, Execution_Context metadata.
+   --  @relation(FUNC-HOOK-004)
+   -------------------------------------------------------------------------
+
+   procedure On_Pre_Handler_Dry_Run_Check
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if Dry_Run_Flag.Is_Set then
+         IO.Put_Line ("[On_Pre_Handler] --dry-run flag set; skipping actual deployment.");
+         IO.Put_Line
+           ("[On_Pre_Handler] Would deploy to: "
+            & (if Strings.Has_Value (Environment_Arg)
+               then To_Latin_1 (Strings.Get_Value (Environment_Arg))
+               else "(unspecified)"));
+
+         --  Set metadata so On_Finalize can report it
+         Ctx.Set_Metadata (Context, To_String_Type ("dry_run"), To_String_Type ("true"));
+         Ctx.Set_Exit_Code (Context, 0);
+
+         --  Hook_Short_Circuit at a Lifecycle point stops remaining hooks
+         --  at this point and proceeds to the next phase.
+         Result := Hks.Hook_Short_Circuit;
+      else
+         IO.Put_Line ("[On_Pre_Handler] Proceeding with real deployment...");
+         Result := Hks.Hook_Continue;
+      end if;
+   end On_Pre_Handler_Dry_Run_Check;
+
+   -------------------------------------------------------------------------
+   --  On_Post_Handler_Report
+   --  Global lifecycle hook that runs after the handler completes.
+   --  Demonstrates: reading metadata written by handlers.
+   -------------------------------------------------------------------------
+
+   procedure On_Post_Handler_Report
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      IO.Put_Line ("[On_Post_Handler] Post-deployment reporting...");
+
+      if Ctx.Has_Metadata (Context, To_String_Type ("deploy_result")) then
+         IO.Put_Line
+           ("[On_Post_Handler] Deploy result: " & Ctx.Get_Metadata (Context, To_String_Type ("deploy_result")));
+      end if;
+
+      Result := Hks.Hook_Continue;
+   end On_Post_Handler_Report;
+
+   -------------------------------------------------------------------------
+   --  Command Handlers
+   -------------------------------------------------------------------------
+
+   --  Handler for 'deploy' command -- the main deployment action
+   procedure Handle_Deploy (Context : in out Ctx.Execution_Context) is
+   begin
+      IO.Put_Line ("[Handler:deploy] Executing deployment...");
+
+      if Strings.Has_Value (Environment_Arg) then
+         IO.Put_Line ("[Handler:deploy] Deploying to: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+      end if;
+
+      --  Store deployment info in context metadata for later hooks
+      Ctx.Set_Metadata
+        (Context,
+         To_String_Type ("last_environment"),
+         (if Strings.Has_Value (Environment_Arg)
+          then Strings.Get_Value (Environment_Arg)
+          else To_String_Type ("unknown")));
+
+      Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
+
+      --  Increment deployment counter in metadata
+      declare
+         Count_Str : constant String :=
+           (if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count"))
+            then Ctx.Get_Metadata (Context, To_String_Type ("deployments_count"))
+            else "0");
+         New_Count : constant String := Natural'Image (Natural'Value (Count_Str) + 1);
+      begin
+         Ctx.Set_Metadata (Context, To_String_Type ("deployments_count"), To_String_Type (New_Count));
+      end;
+
+      IO.Put_Line ("[Handler:deploy] Deployment complete.");
+   end Handle_Deploy;
+
+   --  Handler for 'rollback' command
+   procedure Handle_Rollback (Context : in out Ctx.Execution_Context) is
+   begin
+      IO.Put_Line ("[Handler:rollback] Rolling back deployment...");
+
+      if Strings.Has_Value (Environment_Arg) then
+         IO.Put_Line ("[Handler:rollback] Rolling back: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+      end if;
+
+      Ctx.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("rolled_back"));
+
+      IO.Put_Line ("[Handler:rollback] Rollback complete.");
+   end Handle_Rollback;
+
+   --  Handler for 'status' command
+   procedure Handle_Status (Context : in out Ctx.Execution_Context) is
+   begin
+      IO.Put_Line ("[Handler:status] Checking deployment status...");
+
+      if Strings.Has_Value (Environment_Arg) then
+         IO.Put_Line ("[Handler:status] Status for: " & To_Latin_1 (Strings.Get_Value (Environment_Arg)));
+      end if;
+
+      IO.Put_Line ("[Handler:status] Status: healthy");
+   end Handle_Status;
+
+end Hook_Points_Handlers;

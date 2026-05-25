@@ -46,6 +46,7 @@ with Aclida_Defaults_Errors_Tests;
 with Aclida_Defaults_Completion_Tests;
 with Aclida_Defaults_Parsing_Tests;
 with Aclida_Defaults_Commands_Tests;
+with Aclida_CLI_Hooks_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -92,6 +93,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Defaults_Completion_Tests.Suite);
       Result.Add_Test (Aclida_Defaults_Parsing_Tests.Suite);
       Result.Add_Test (Aclida_Defaults_Commands_Tests.Suite);
+      Result.Add_Test (Aclida_CLI_Hooks_Tests.Suite);
       return Result;
    end All_Tests;
 

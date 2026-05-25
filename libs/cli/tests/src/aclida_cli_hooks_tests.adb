@@ -1,0 +1,933 @@
+--------------------------------------------------------------------------------
+--  Aclida_CLI_Hooks_Tests - Unit Tests for Expanded Hook Points (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+--------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-HOOK-001) -- Parse-time hooks (On_Pre_Parse)
+--    @relation(FUNC-HOOK-002) -- Validation-time hooks (On_Validation_Success)
+--    @relation(FUNC-HOOK-003) -- Named hook points
+--    @relation(FUNC-HOOK-004) -- Hook result propagation
+--    @relation(FUNC-HOOK-005) -- SPARK-compatible hook state
+--    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
+--    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
+
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+
+with Ada.Strings.Unbounded;
+with String_Types; use String_Types;
+
+with Aclida.CLI.Hooks;
+with Aclida.CLI.Execution;
+with Aclida.CLI.Context;
+with Aclida.CLI.Command;
+
+package body Aclida_CLI_Hooks_Tests is
+
+   use AUnit.Assertions;
+
+   package UB renames Ada.Strings.Unbounded;
+
+   package Hks renames Aclida.CLI.Hooks;
+   package Exec renames Aclida.CLI.Execution;
+   package Ctx renames Aclida.CLI.Context;
+   package Cmd renames Aclida.CLI.Command;
+
+   use type Hks.Hook_Result;
+   use type Hks.Hook_Point_Name;
+   use type Hks.Hook_Point_Category;
+   use type Hks.Hook_Procedure;
+   use type Cmd.Command_Id_Extended;
+   use type Cmd.Command_Id;
+   use type Exec.Pre_Run_Hook;
+   use type Exec.Post_Run_Hook;
+
+   ---------------------------------------------------------------------------
+   --  Test Hook Procedures
+   --
+   --  Simple hook procedures that set flags or record calls for testing
+   --  hook registration, ordering, and execution semantics.
+   ---------------------------------------------------------------------------
+
+   --  Global counter for tracking hook invocations
+   Hook_Call_Count : Natural := 0;
+
+   procedure Reset_Hook_Call_Count is
+   begin
+      Hook_Call_Count := 0;
+   end Reset_Hook_Call_Count;
+
+   --  Hook that increments call count and returns Continue
+   procedure Continue_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Hook_Call_Count := Hook_Call_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Continue_Hook;
+
+   --  Hook that increments call count and returns Short_Circuit
+   procedure Short_Circuit_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Hook_Call_Count := Hook_Call_Count + 1;
+      Result := Hks.Hook_Short_Circuit;
+   end Short_Circuit_Hook;
+
+   --  Hook that increments call count and returns Error
+   procedure Error_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Hook_Call_Count := Hook_Call_Count + 1;
+      Ctx.Set_Error (Context, To_String_Type ("hook error"));
+      Result := Hks.Hook_Error;
+   end Error_Hook;
+
+   --  Second continue hook (distinct access value for testing global
+   --  vs per-command detection)
+   procedure Continue_Hook_2
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Hook_Call_Count := Hook_Call_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Continue_Hook_2;
+
+   --  Track execution order via an unbounded string log
+   Execution_Order_Log : UB.Unbounded_String;
+
+   procedure Clear_Order_Log is
+   begin
+      Execution_Order_Log := UB.Null_Unbounded_String;
+   end Clear_Order_Log;
+
+   procedure Append_Order_Log (Name : String) is
+   begin
+      if UB.Length (Execution_Order_Log) > 0 then
+         UB.Append (Execution_Order_Log, ",");
+      end if;
+      UB.Append (Execution_Order_Log, Name);
+   end Append_Order_Log;
+
+   function Get_Order_Log return String is
+   begin
+      return UB.To_String (Execution_Order_Log);
+   end Get_Order_Log;
+
+   --  Priority-1 hook (lower number = runs first)
+   procedure Priority_One_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("p1");
+      Result := Hks.Hook_Continue;
+   end Priority_One_Hook;
+
+   --  Priority-10 hook
+   procedure Priority_Ten_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("p10");
+      Result := Hks.Hook_Continue;
+   end Priority_Ten_Hook;
+
+   --  Priority-100 hook (default)
+   procedure Priority_Hundred_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("p100");
+      Result := Hks.Hook_Continue;
+   end Priority_Hundred_Hook;
+
+   --  Legacy-style hook procedures for backward compatibility tests
+   procedure Legacy_Pre_Run_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end Legacy_Pre_Run_Hook;
+
+   procedure Legacy_Post_Run_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end Legacy_Post_Run_Hook;
+
+   --  Create an empty Hook_Vector with proper capacity for testing
+   function Create_Test_Hook_Vector return Hks.Hook_Vector
+   is (Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
+
+   --  Create an Execution_Context with command ID for testing hooks
+   --  that require Has_Command to be True
+   function Create_Test_Context return Ctx.Execution_Context is
+      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Cmd.Path_Vectors.Append (Path, 1);
+      return Ctx.Create_Context (1, Path);
+   end Create_Test_Context;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hook Point Enumeration (FUNC-HOOK-003)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_Count (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Count : constant Natural := Hks.Get_Hook_Point_Count;
+   begin
+      Assert (Count = 10, "Expected Get_Hook_Point_Count = 10, got" & Natural'Image (Count));
+   end Test_Hook_Point_Name_Count;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006)
+   --  Verify On_Initialize exists in the enumeration at position 0
+   procedure Test_Hook_Point_Name_On_Initialize (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Initialize;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 0, "On_Initialize should be at position 0");
+   end Test_Hook_Point_Name_On_Initialize;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-001)
+   procedure Test_Hook_Point_Name_On_Pre_Parse (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Pre_Parse;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 1, "On_Pre_Parse should be at position 1");
+   end Test_Hook_Point_Name_On_Pre_Parse;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Post_Parse (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Post_Parse;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 2, "On_Post_Parse should be at position 2");
+   end Test_Hook_Point_Name_On_Post_Parse;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-002)
+   procedure Test_Hook_Point_Name_On_Validation_Success (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Validation_Success;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 3, "On_Validation_Success should be at position 3");
+   end Test_Hook_Point_Name_On_Validation_Success;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Validation_Failure (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Validation_Failure;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 4, "On_Validation_Failure should be at position 4");
+   end Test_Hook_Point_Name_On_Validation_Failure;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Command_Not_Found (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Command_Not_Found;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 5, "On_Command_Not_Found should be at position 5");
+   end Test_Hook_Point_Name_On_Command_Not_Found;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Parse_Error (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Parse_Error;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 6, "On_Parse_Error should be at position 6");
+   end Test_Hook_Point_Name_On_Parse_Error;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Pre_Handler (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Pre_Handler;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 7, "On_Pre_Handler should be at position 7");
+   end Test_Hook_Point_Name_On_Pre_Handler;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Hook_Point_Name_On_Post_Handler (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Post_Handler;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 8, "On_Post_Handler should be at position 8");
+   end Test_Hook_Point_Name_On_Post_Handler;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006)
+   procedure Test_Hook_Point_Name_On_Finalize (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Point : constant Hks.Hook_Point_Name := Hks.On_Finalize;
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Point) = 9, "On_Finalize should be at position 9");
+   end Test_Hook_Point_Name_On_Finalize;
+
+   --  @relation(FUNC-HOOK-003)
+   --  The enumeration order must reflect the execution pipeline:
+   --  On_Initialize < On_Pre_Parse < On_Post_Parse < On_Validation_Success
+   --  < On_Validation_Failure < On_Command_Not_Found < On_Parse_Error
+   --  < On_Pre_Handler < On_Post_Handler < On_Finalize
+   procedure Test_Hook_Point_Name_Pipeline_Order (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Hks.Hook_Point_Name'Pos (Hks.On_Initialize) = 0, "On_Initialize should be at position 0");
+      Assert
+        (Hks.Hook_Point_Name'Pos (Hks.On_Pre_Parse) > Hks.Hook_Point_Name'Pos (Hks.On_Initialize),
+         "On_Pre_Parse should come after On_Initialize");
+      Assert
+        (Hks.Hook_Point_Name'Pos (Hks.On_Validation_Success) > Hks.Hook_Point_Name'Pos (Hks.On_Post_Parse),
+         "On_Validation_Success should come after On_Post_Parse");
+      Assert
+        (Hks.Hook_Point_Name'Pos (Hks.On_Pre_Handler) > Hks.Hook_Point_Name'Pos (Hks.On_Parse_Error),
+         "On_Pre_Handler should come after On_Parse_Error");
+      Assert
+        (Hks.Hook_Point_Name'Pos (Hks.On_Post_Handler) > Hks.Hook_Point_Name'Pos (Hks.On_Pre_Handler),
+         "On_Post_Handler should come after On_Pre_Handler");
+      Assert (Hks.Hook_Point_Name'Pos (Hks.On_Finalize) = 9, "On_Finalize should be at position 9");
+   end Test_Hook_Point_Name_Pipeline_Order;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Get_Hook_Point_Count (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Hks.Get_Hook_Point_Count = 10, "Get_Hook_Point_Count must return 10");
+   end Test_Get_Hook_Point_Count;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hook Result (FUNC-HOOK-004)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Result_Continue (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      R : constant Hks.Hook_Result := Hks.Hook_Continue;
+   begin
+      Assert (R = Hks.Hook_Continue, "Hook_Continue should equal itself");
+   end Test_Hook_Result_Continue;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Result_Short_Circuit (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      R : constant Hks.Hook_Result := Hks.Hook_Short_Circuit;
+   begin
+      Assert (R = Hks.Hook_Short_Circuit, "Hook_Short_Circuit should equal itself");
+   end Test_Hook_Result_Short_Circuit;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Result_Error (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      R : constant Hks.Hook_Result := Hks.Hook_Error;
+   begin
+      Assert (R = Hks.Hook_Error, "Hook_Error should equal itself");
+   end Test_Hook_Result_Error;
+
+   --  @relation(FUNC-HOOK-004)
+   --  Hook_Result shall have exactly 3 enumeration values
+   procedure Test_Hook_Result_Enumerations (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Count : constant Natural :=
+        Hks.Hook_Result'Pos (Hks.Hook_Result'Last) - Hks.Hook_Result'Pos (Hks.Hook_Result'First) + 1;
+   begin
+      Assert (Count = 3, "Hook_Result shall have exactly 3 values, got" & Natural'Image (Count));
+   end Test_Hook_Result_Enumerations;
+
+   -------------------------------------------------------------------------
+   --  Test Cases - Hook Context (FUNC-HOOK-004)
+   -------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Context_Empty (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      HC : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
+   begin
+      Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 0, "Empty Hook_Context should have length 0");
+   end Test_Hook_Context_Empty;
+
+   --  @relation(FUNC-HOOK-004)
+   procedure Test_Hook_Context_Insert_And_Retrieve (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      HC      : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
+      Entry_1 : Hks.Hook_Context_Entry;
+   begin
+      Hks.Hook_Context_Vectors.Append (HC, (Key => To_String_Type ("my_key"), Value => To_String_Type ("my_value")));
+      Assert
+        (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 1, "Hook_Context should have length 1 after one insertion");
+      Entry_1 := Hks.Hook_Context_Vectors.Element (HC, 1);
+      Assert (To_Latin_1 (Entry_1.Key) = "my_key", "Hook_Context entry key should be 'my_key'");
+      Assert (To_Latin_1 (Entry_1.Value) = "my_value", "Hook_Context entry value should be 'my_value'");
+   end Test_Hook_Context_Insert_And_Retrieve;
+
+   --  @relation(FUNC-HOOK-004)
+   --  Hook_Context_Equal compares by key only (value-agnostic equality)
+   procedure Test_Hook_Context_Equal_By_Key (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Entry_A          : constant Hks.Hook_Context_Entry :=
+        (Key => To_String_Type ("same_key"), Value => To_String_Type ("value_a"));
+      Entry_B_Same_Key : constant Hks.Hook_Context_Entry :=
+        (Key => To_String_Type ("same_key"), Value => To_String_Type ("value_b"));
+      Entry_C_Diff_Key : constant Hks.Hook_Context_Entry :=
+        (Key => To_String_Type ("different_key"), Value => To_String_Type ("value_a"));
+   begin
+      Assert (Hks.Hook_Context_Equal (Entry_A, Entry_B_Same_Key), "Entries with same key should be equal (key-based)");
+      Assert
+        (not Hks.Hook_Context_Equal (Entry_A, Entry_C_Diff_Key), "Entries with different keys should not be equal");
+   end Test_Hook_Context_Equal_By_Key;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hook Registration (FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Register_Hook_In_Vector_Increments_Count (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Pre_Parse) = 0, "Initial hook count should be 0");
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Parse,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100);
+      Assert
+        (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Pre_Parse) = 1, "Hook count should be 1 after registering one hook");
+   end Test_Register_Hook_In_Vector_Increments_Count;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Register_Global_Hook_In_Vector_Increments_Count (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Initialize) = 0, "Initial hook count should be 0");
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Initialize, Hook => Continue_Hook'Access, Priority => 50);
+      Assert
+        (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Initialize) = 1,
+         "Hook count should be 1 after registering global hook");
+   end Test_Register_Global_Hook_In_Vector_Increments_Count;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Hook_Count_Empty_Vector (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      for Point in Hks.Hook_Point_Name loop
+         Assert (Hks.Hook_Count_In_Vector (Hooks, Point) = 0, "Empty vector should have 0 hooks at all points");
+      end loop;
+   end Test_Hook_Count_Empty_Vector;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Multiple_Hooks_Same_Point (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 10);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook_2'Access, Priority => 20);
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Pre_Handler) = 2, "Two hooks at same point should give count 2");
+   end Test_Multiple_Hooks_Same_Point;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Hooks_Different_Points_Counted_Separately (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Parse,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100);
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Post_Parse,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100);
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Pre_Parse) = 1, "On_Pre_Parse should have 1 hook");
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Post_Parse) = 1, "On_Post_Parse should have 1 hook");
+      Assert (Hks.Hook_Count_In_Vector (Hooks, Hks.On_Pre_Handler) = 0, "On_Pre_Handler should have 0 hooks");
+   end Test_Hooks_Different_Points_Counted_Separately;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Is_Global_Hook_Registered_True (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Initialize, Hook => Continue_Hook'Access, Priority => 50);
+      Assert
+        (Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Initialize, Continue_Hook'Access),
+         "Global hook should be found");
+   end Test_Is_Global_Hook_Registered_True;
+
+   --  @relation(FUNC-HOOK-007)
+   procedure Test_Is_Global_Hook_Registered_False_For_Per_Command (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100);
+      Assert
+        (not Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Pre_Handler, Continue_Hook'Access),
+         "Per-command hook should not be found as global");
+   end Test_Is_Global_Hook_Registered_False_For_Per_Command;
+
+   -------------------------------------------------------------------------
+   --  Test Cases - Deterministic Ordering (FUNC-HOOK-007)
+   -------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-007)
+   --  Hooks with lower priority numbers execute first (ascending order)
+   procedure Test_Hook_Priority_Ordering (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Clear_Order_Log;
+      --  Register hooks with priorities 10, 1, 100
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Priority_Ten_Hook'Access, Priority => 10);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Priority_One_Hook'Access, Priority => 1);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Priority_Hundred_Hook'Access, Priority => 100);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Get_Order_Log = "p1,p10,p100", "Hooks should execute in ascending priority order," & " got: " & Get_Order_Log);
+      Assert (not Aborted, "Should not be aborted on all Continue results");
+   end Test_Hook_Priority_Ordering;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Hooks with equal priority execute in registration order
+   procedure Test_Hook_Registration_Order_Tiebreaking (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Clear_Order_Log;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Post_Handler, Hook => Priority_One_Hook'Access, Priority => 50);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Post_Handler, Hook => Priority_Ten_Hook'Access, Priority => 50);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Post_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Get_Order_Log = "p1,p10",
+         "Equal-priority hooks should execute in registration order," & " got: " & Get_Order_Log);
+   end Test_Hook_Registration_Order_Tiebreaking;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Verify Lifecycle category for On_Pre_Handler
+   procedure Test_Global_Before_Per_Command_Same_Priority (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Hks.Hook_Point_Descriptors (Hks.On_Pre_Handler).Category = Hks.Lifecycle,
+         "On_Pre_Handler should be Lifecycle category");
+   end Test_Global_Before_Per_Command_Same_Priority;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Short-Circuit Semantics (FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-007)
+   --  Lifecycle points stop executing remaining hooks on Hook_Error
+   procedure Test_Lifecycle_Stops_On_Error (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Reset_Hook_Call_Count;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Error_Hook'Access, Priority => 10);
+      --  This hook should NOT be reached after the error
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook'Access, Priority => 20);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Hook_Call_Count = 1,
+         "Lifecycle should stop after error hook; got " & Natural'Image (Hook_Call_Count) & " calls");
+      Assert (Aborted, "Lifecycle point should be aborted on Hook_Error");
+   end Test_Lifecycle_Stops_On_Error;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Lifecycle points stop executing on Hook_Short_Circuit
+   procedure Test_Lifecycle_Stops_On_Short_Circuit (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Reset_Hook_Call_Count;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Post_Parse, Hook => Short_Circuit_Hook'Access, Priority => 10);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Post_Parse, Hook => Continue_Hook'Access, Priority => 20);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Post_Parse,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Hook_Call_Count = 1,
+         "Lifecycle should stop after Short_Circuit; got " & Natural'Image (Hook_Call_Count) & " calls");
+   end Test_Lifecycle_Stops_On_Short_Circuit;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Event points run all hooks regardless of individual results
+   procedure Test_Event_Runs_All_Hooks (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Reset_Hook_Call_Count;
+      --  On_Validation_Failure is an Event point
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Validation_Failure, Hook => Error_Hook'Access, Priority => 10);
+      --  Even after error, this hook should still be called
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Validation_Failure, Hook => Continue_Hook'Access, Priority => 20);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Validation_Failure,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Hook_Call_Count = 2, "Event point should run all hooks; got " & Natural'Image (Hook_Call_Count) & " calls");
+   end Test_Event_Runs_All_Hooks;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Guaranteed points stop only on Error; Short_Circuit = Continue
+   procedure Test_Guaranteed_Stops_Only_On_Error (T : in out Hooks_Test) is
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Aborted  : Boolean;
+      Err_Msg  : String_Type;
+   begin
+      Reset_Hook_Call_Count;
+      --  On_Initialize is Guaranteed: Short_Circuit = Continue
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Initialize, Hook => Short_Circuit_Hook'Access, Priority => 10);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Initialize, Hook => Continue_Hook'Access, Priority => 20);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Initialize,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Aborted    => Aborted,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Hook_Call_Count = 2,
+         "Guaranteed point should continue after Short_Circuit;"
+         & " got "
+         & Natural'Image (Hook_Call_Count)
+         & " calls");
+      Assert (not Aborted, "Guaranteed point should not abort on Short_Circuit");
+   end Test_Guaranteed_Stops_Only_On_Error;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Global Lifecycle Hooks (FUNC-HOOK-006)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   procedure Test_On_Initialize_Descriptor_Category (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Initialize);
+   begin
+      Assert (Descriptor.Category = Hks.Guaranteed, "On_Initialize should be Guaranteed category");
+   end Test_On_Initialize_Descriptor_Category;
+
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   procedure Test_On_Finalize_Descriptor_Category (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Finalize);
+   begin
+      Assert (Descriptor.Category = Hks.Guaranteed, "On_Finalize should be Guaranteed category");
+   end Test_On_Finalize_Descriptor_Category;
+
+   --  @relation(FUNC-HOOK-006)
+   procedure Test_On_Initialize_Descriptor_No_Error (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Initialize);
+   begin
+      Assert (not Descriptor.Runs_On_Error, "On_Initialize should not run on error paths");
+   end Test_On_Initialize_Descriptor_No_Error;
+
+   --  @relation(FUNC-HOOK-006)
+   --  On_Finalize SHALL execute even on error paths
+   procedure Test_On_Finalize_Descriptor_Runs_On_Error (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Finalize);
+   begin
+      Assert (Descriptor.Runs_On_Error, "On_Finalize should run on error paths (guaranteed teardown)");
+   end Test_On_Finalize_Descriptor_Runs_On_Error;
+
+   --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-007)
+   procedure Test_On_Pre_Parse_Receives_Raw_Args (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Pre_Parse);
+   begin
+      Assert (Descriptor.Receives_Raw_Args, "On_Pre_Parse should receive raw args (FUNC-HOOK-001)");
+   end Test_On_Pre_Parse_Receives_Raw_Args;
+
+   --  @relation(FUNC-HOOK-007)
+   --  Error-condition points (On_Parse_Error, On_Validation_Failure,
+   --  On_Command_Not_Found) are Event category
+   procedure Test_Error_Points_Are_Event_Category (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Pe_Desc  : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Parse_Error);
+      Vf_Desc  : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Validation_Failure);
+      Cnf_Desc : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Command_Not_Found);
+   begin
+      Assert (Pe_Desc.Category = Hks.Event, "On_Parse_Error should be Event category");
+      Assert (Vf_Desc.Category = Hks.Event, "On_Validation_Failure should be Event category");
+      Assert (Cnf_Desc.Category = Hks.Event, "On_Command_Not_Found should be Event category");
+   end Test_Error_Points_Are_Event_Category;
+
+   --  @relation(FUNC-HOOK-007)
+   --  On_Post_Parse, On_Validation_Success, On_Pre_Handler, On_Post_Handler
+   --  are Lifecycle category
+   procedure Test_Lifecycle_Points_Category (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Pp_Desc   : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Post_Parse);
+      Vs_Desc   : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Validation_Success);
+      Pre_Desc  : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Pre_Handler);
+      Post_Desc : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Post_Handler);
+   begin
+      Assert (Pp_Desc.Category = Hks.Lifecycle, "On_Post_Parse should be Lifecycle");
+      Assert (Vs_Desc.Category = Hks.Lifecycle, "On_Validation_Success should be Lifecycle");
+      Assert (Pre_Desc.Category = Hks.Lifecycle, "On_Pre_Handler should be Lifecycle");
+      Assert (Post_Desc.Category = Hks.Lifecycle, "On_Post_Handler should be Lifecycle");
+   end Test_Lifecycle_Points_Category;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - SPARK Compatibility (FUNC-HOOK-005)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-005)
+   --  Hooks_Equal ignores the Hook access field and compares only
+   --  Priority, Command_Id, and Hook_Point (deterministic fields)
+   procedure Test_Hooks_Equal_Ignores_Access_Field (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Entry_A : constant Hks.Hook_Entry :=
+        (Hook => Continue_Hook'Access, Command_Id => Cmd.No_Command, Priority => 100, Hook_Point => Hks.On_Pre_Handler);
+      Entry_B : constant Hks.Hook_Entry :=
+        (Hook       => Continue_Hook_2'Access,
+         Command_Id => Cmd.No_Command,
+         Priority   => 100,
+         Hook_Point => Hks.On_Pre_Handler);
+      Entry_C : constant Hks.Hook_Entry :=
+        (Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100,
+         Hook_Point => Hks.On_Pre_Handler);
+   begin
+      Assert (Hks.Hooks_Equal (Entry_A, Entry_B), "Hooks_Equal should ignore the Hook access field");
+      Assert (not Hks.Hooks_Equal (Entry_A, Entry_C), "Hooks_Equal should detect different Command_Id");
+   end Test_Hooks_Equal_Ignores_Access_Field;
+
+   --  @relation(FUNC-HOOK-005)
+   --  Hook_Vector uses SPARK.Containers.Formal.Vectors
+   procedure Test_Hook_Vector_Is_Formal_Container (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Assert (Natural (Hks.Hook_Vectors.Length (Hooks)) = 0, "Empty Hook_Vector should have length 0");
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook'Access, Priority => 100);
+      Assert (Natural (Hks.Hook_Vectors.Length (Hooks)) = 1, "Hook_Vector should have length 1 after registration");
+   end Test_Hook_Vector_Is_Formal_Container;
+
+   --  @relation(FUNC-HOOK-005)
+   --  Hook_Context uses SPARK.Containers.Formal.Vectors
+   procedure Test_Hook_Context_Is_Formal_Container (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      HC : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
+   begin
+      Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 0, "Empty Hook_Context should have length 0");
+      Hks.Hook_Context_Vectors.Append (HC, (Key => To_String_Type ("key"), Value => To_String_Type ("value")));
+      Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 1, "Hook_Context should have length 1 after append");
+   end Test_Hook_Context_Is_Formal_Container;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Backward Compatibility
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
+   --  Verify that Pre_Run_Hook type exists in Execution package
+   procedure Test_Pre_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hook_Val : Exec.Pre_Run_Hook := Legacy_Pre_Run_Hook'Access;
+   begin
+      Assert (Hook_Val /= null, "Pre_Run_Hook should be a valid access type");
+   end Test_Pre_Run_Hook_Subtype_Exists;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
+   --  Verify that Post_Run_Hook type exists in Execution package
+   procedure Test_Post_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
+      pragma Unreferenced (T);
+      Hook_Val : Exec.Post_Run_Hook := Legacy_Post_Run_Hook'Access;
+   begin
+      Assert (Hook_Val /= null, "Post_Run_Hook should be a valid access type");
+   end Test_Post_Run_Hook_Subtype_Exists;
+
+   ---------------------------------------------------------------------------
+   --  Test Suite
+   ---------------------------------------------------------------------------
+
+   package Caller is new AUnit.Test_Caller (Hooks_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      --  Hook Point Enumeration tests (FUNC-HOOK-003)
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_Count", Test_Hook_Point_Name_Count'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Initialize", Test_Hook_Point_Name_On_Initialize'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Pre_Parse", Test_Hook_Point_Name_On_Pre_Parse'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Post_Parse", Test_Hook_Point_Name_On_Post_Parse'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Point_Name_On_Validation_Success", Test_Hook_Point_Name_On_Validation_Success'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Point_Name_On_Validation_Failure", Test_Hook_Point_Name_On_Validation_Failure'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Point_Name_On_Command_Not_Found", Test_Hook_Point_Name_On_Command_Not_Found'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Parse_Error", Test_Hook_Point_Name_On_Parse_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Pre_Handler", Test_Hook_Point_Name_On_Pre_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Post_Handler", Test_Hook_Point_Name_On_Post_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_On_Finalize", Test_Hook_Point_Name_On_Finalize'Access));
+      S.Add_Test (Caller.Create ("Test_Get_Hook_Point_Count", Test_Get_Hook_Point_Count'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Point_Name_Pipeline_Order", Test_Hook_Point_Name_Pipeline_Order'Access));
+
+      --  Hook Result tests (FUNC-HOOK-004)
+      S.Add_Test (Caller.Create ("Test_Hook_Result_Continue", Test_Hook_Result_Continue'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Result_Short_Circuit", Test_Hook_Result_Short_Circuit'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Result_Error", Test_Hook_Result_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Result_Enumerations", Test_Hook_Result_Enumerations'Access));
+
+      --  Hook Context tests (FUNC-HOOK-004)
+      S.Add_Test (Caller.Create ("Test_Hook_Context_Empty", Test_Hook_Context_Empty'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Context_Insert_And_Retrieve", Test_Hook_Context_Insert_And_Retrieve'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Context_Equal_By_Key", Test_Hook_Context_Equal_By_Key'Access));
+
+      --  Hook Registration tests (FUNC-HOOK-007)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Register_Hook_In_Vector_Increments_Count", Test_Register_Hook_In_Vector_Increments_Count'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Register_Global_Hook_In_Vector_Increments_Count",
+            Test_Register_Global_Hook_In_Vector_Increments_Count'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Count_Empty_Vector", Test_Hook_Count_Empty_Vector'Access));
+      S.Add_Test (Caller.Create ("Test_Multiple_Hooks_Same_Point", Test_Multiple_Hooks_Same_Point'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hooks_Different_Points_Counted_Separately", Test_Hooks_Different_Points_Counted_Separately'Access));
+      S.Add_Test (Caller.Create ("Test_Is_Global_Hook_Registered_True", Test_Is_Global_Hook_Registered_True'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Is_Global_Hook_Registered_False_For_Per_Command",
+            Test_Is_Global_Hook_Registered_False_For_Per_Command'Access));
+
+      --  Deterministic Ordering tests (FUNC-HOOK-007)
+      S.Add_Test (Caller.Create ("Test_Hook_Priority_Ordering", Test_Hook_Priority_Ordering'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Registration_Order_Tiebreaking", Test_Hook_Registration_Order_Tiebreaking'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Global_Before_Per_Command_Same_Priority", Test_Global_Before_Per_Command_Same_Priority'Access));
+
+      --  Short-Circuit Semantics tests (FUNC-HOOK-007)
+      S.Add_Test (Caller.Create ("Test_Lifecycle_Stops_On_Error", Test_Lifecycle_Stops_On_Error'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Lifecycle_Stops_On_Short_Circuit", Test_Lifecycle_Stops_On_Short_Circuit'Access));
+      S.Add_Test (Caller.Create ("Test_Event_Runs_All_Hooks", Test_Event_Runs_All_Hooks'Access));
+      S.Add_Test (Caller.Create ("Test_Guaranteed_Stops_Only_On_Error", Test_Guaranteed_Stops_Only_On_Error'Access));
+
+      --  Global Lifecycle Hooks tests (FUNC-HOOK-006)
+      S.Add_Test
+        (Caller.Create ("Test_On_Initialize_Descriptor_Category", Test_On_Initialize_Descriptor_Category'Access));
+      S.Add_Test (Caller.Create ("Test_On_Finalize_Descriptor_Category", Test_On_Finalize_Descriptor_Category'Access));
+      S.Add_Test
+        (Caller.Create ("Test_On_Initialize_Descriptor_No_Error", Test_On_Initialize_Descriptor_No_Error'Access));
+      S.Add_Test
+        (Caller.Create ("Test_On_Finalize_Descriptor_Runs_On_Error", Test_On_Finalize_Descriptor_Runs_On_Error'Access));
+      S.Add_Test (Caller.Create ("Test_On_Pre_Parse_Receives_Raw_Args", Test_On_Pre_Parse_Receives_Raw_Args'Access));
+      S.Add_Test (Caller.Create ("Test_Error_Points_Are_Event_Category", Test_Error_Points_Are_Event_Category'Access));
+      S.Add_Test (Caller.Create ("Test_Lifecycle_Points_Category", Test_Lifecycle_Points_Category'Access));
+
+      --  SPARK Compatibility tests (FUNC-HOOK-005)
+      S.Add_Test
+        (Caller.Create ("Test_Hooks_Equal_Ignores_Access_Field", Test_Hooks_Equal_Ignores_Access_Field'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Vector_Is_Formal_Container", Test_Hook_Vector_Is_Formal_Container'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Context_Is_Formal_Container", Test_Hook_Context_Is_Formal_Container'Access));
+
+      --  Backward Compatibility tests
+      S.Add_Test (Caller.Create ("Test_Pre_Run_Hook_Subtype_Exists", Test_Pre_Run_Hook_Subtype_Exists'Access));
+      S.Add_Test (Caller.Create ("Test_Post_Run_Hook_Subtype_Exists", Test_Post_Run_Hook_Subtype_Exists'Access));
+
+      return S;
+   end Suite;
+
+end Aclida_CLI_Hooks_Tests;

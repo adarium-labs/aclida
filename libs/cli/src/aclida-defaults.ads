@@ -31,6 +31,7 @@
 --      with Aclida.Defaults.Completion; -- completion limits
 --      with Aclida.Defaults.Parsing;    -- parser capacity bounds
 --      with Aclida.Defaults.Commands;   -- command hierarchy and exit codes
+--      with Aclida.Defaults.Hooks;      -- hook system capacity bounds
 --
 --  External Effects: None (pure constant definitions only)
 --  Thread Safety: Not applicable (constant definitions only)

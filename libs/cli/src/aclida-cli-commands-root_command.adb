@@ -28,6 +28,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Help;
 with Ada.Environment_Variables;
@@ -44,6 +45,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    package Cmd renames Aclida.CLI.Command;
    package Exec renames Aclida.CLI.Execution;
+   package Hks renames Aclida.CLI.Hooks;
    package Args renames Aclida.CLI.Arguments;
 
    use type Exec.Command_Handler;
@@ -566,6 +568,40 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Engine;
    end Get_Engine;
+
+   ---------------------------------------------------------------------------
+   --  Hook Registration (FUNC-HOOK-001..007)
+   ---------------------------------------------------------------------------
+
+   procedure Register_Global_Hook
+     (Root       : Root_Command_Access;
+      Hook_Point : Hks.Hook_Point_Name;
+      Hook       : Hks.Hook_Procedure;
+      Priority   : Natural := 100) is
+   begin
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Root.Engine.Hooks, Hook_Point => Hook_Point, Hook => Hook, Priority => Priority);
+   end Register_Global_Hook;
+
+   procedure Register_Hook
+     (Root       : Root_Command_Access;
+      Hook_Point : Hks.Hook_Point_Name;
+      Hook       : Hks.Hook_Procedure;
+      Command_Id : Cmd.Command_Id;
+      Priority   : Natural := 100) is
+   begin
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Root.Engine.Hooks,
+         Hook_Point => Hook_Point,
+         Hook       => Hook,
+         Command_Id => Cmd.Command_Id_Extended (Command_Id),
+         Priority   => Priority);
+   end Register_Hook;
+
+   function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Hks.Hook_Point_Name) return Natural is
+   begin
+      return Hks.Hook_Count_In_Vector (Root.Engine.Hooks, Hook_Point);
+   end Get_Hook_Count;
 
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
@@ -1888,6 +1924,28 @@ package body Aclida.CLI.Commands.Root_Command is
          then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
          else 'V');
 
+      --  Step 0.3: On_Initialize hooks (FUNC-HOOK-006)
+      --  Create a preliminary context with root info for lifecycle hooks
+      declare
+         Init_Context : aliased Ctx.Execution_Context := Ctx.Create_Context;
+         Aborted      : Boolean;
+         Error_Msg    : String_Type;
+      begin
+         Ctx.Set_Command_Name
+           (Init_Context, To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Root_Cmd.Engine.Hooks,
+            Hook_Point => Hks.On_Initialize,
+            Command_Id => Root_Cmd.Root_Id,
+            Context    => Init_Context,
+            Aborted    => Aborted,
+            Error_Msg  => Error_Msg);
+
+         if Aborted then
+            return Exit_Usage_Error;
+         end if;
+      end;
+
       --  Step 1-2: Check for --version and --help early exit before full parsing
       declare
          Should_Return : Boolean;
@@ -2179,13 +2237,62 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Block handler execution if validation failed
                      if Val.Has_Errors (Validation_Errors) then
+                        --  On_Validation_Failure hooks (FUNC-HOOK-003)
+                        declare
+                           Aborted   : Boolean;
+                           Error_Msg : String_Type;
+                        begin
+                           Hks.Execute_Hooks_At_Point
+                             (Hooks      => Root_Cmd.Engine.Hooks,
+                              Hook_Point => Hks.On_Validation_Failure,
+                              Command_Id => Resolved_Cmd_Id,
+                              Context    => Context,
+                              Aborted    => Aborted,
+                              Error_Msg  => Error_Msg);
+                        end;
+
                         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Validation failed:");
                         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, Val.Get_All_Errors (Validation_Errors));
                         return Exit_Usage_Error;
                      end if;
 
+                     --  On_Validation_Success hooks (FUNC-HOOK-002)
+                     declare
+                        Aborted   : Boolean;
+                        Error_Msg : String_Type;
+                     begin
+                        Hks.Execute_Hooks_At_Point
+                          (Hooks      => Root_Cmd.Engine.Hooks,
+                           Hook_Point => Hks.On_Validation_Success,
+                           Command_Id => Resolved_Cmd_Id,
+                           Context    => Context,
+                           Aborted    => Aborted,
+                           Error_Msg  => Error_Msg);
+
+                        if Aborted then
+                           return Exit_Usage_Error;
+                        end if;
+                     end;
+
                      --  Step 8: Execute command (handler dispatch)
                      Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
+
+                     --  On_Finalize hooks (FUNC-HOOK-006)
+                     --  Fires on all paths after handler completes
+                     declare
+                        Aborted   : Boolean;
+                        Error_Msg : String_Type;
+                     begin
+                        Hks.Execute_Hooks_At_Point
+                          (Hooks      => Root_Cmd.Engine.Hooks,
+                           Hook_Point => Hks.On_Finalize,
+                           Command_Id => Resolved_Cmd_Id,
+                           Context    => Context,
+                           Aborted    => Aborted,
+                           Error_Msg  => Error_Msg);
+                        --  Aborted is ignored for On_Finalize; it always runs
+                        pragma Unreferenced (Aborted, Error_Msg);
+                     end;
 
                      --  Return appropriate exit code
                      if Exec.Is_Success (Exec_Result) then

@@ -1,0 +1,32 @@
+# Telemetry Hook Example - Hook Points Accessing Command Data
+#
+# Demonstrates: FUNC-HOOK-001..007 (expanded hook points)
+#
+#   This example shows that hooks CAN access command data from
+#   Execution_Context -- command name, options, flags, exit code,
+#   error state, and metadata.
+#
+#   A telemetry system is simulated: On_Post_Handler reads what
+#   command ran and with which flags; On_Finalize reads the
+#   outcome (success/error, exit code).
+#
+#   Configuration is centralized in Telemetry_Config following
+#   FUNC-CONF-001 (all defaults in one overridable surface).
+#
+# Usage:
+#   alr build
+#   ./bin/telemetry_hook_example deploy production --verbose
+#   ./bin/telemetry_hook_example status --json
+#   ./bin/telemetry_hook_example deploy staging --dry-run
+
+name = "telemetry_hook_example"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Hooks accessing command data for telemetry (FUNC-HOOK-001..007)"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

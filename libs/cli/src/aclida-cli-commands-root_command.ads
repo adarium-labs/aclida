@@ -41,6 +41,11 @@
 --    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
 --    - FUNC-SHELL-002-B: Application-level environment variable prefix @relation(FUNC-SHELL-002-B)
+--    - FUNC-HOOK-001: Parse-time hooks invoked in Run pipeline @relation(FUNC-HOOK-001)
+--    - FUNC-HOOK-002: Validation-time hooks invoked in Run pipeline @relation(FUNC-HOOK-002)
+--    - FUNC-HOOK-003: Named hook points for lifecycle interception @relation(FUNC-HOOK-003)
+--    - FUNC-HOOK-006: Global lifecycle hooks (On_Initialize/On_Finalize) @relation(FUNC-HOOK-006)
+--    - FUNC-HOOK-007: Hook composition and deterministic ordering @relation(FUNC-HOOK-007)
 --
 --  Architecture:
 --    - ADR-0013: Root Command Entry Point Pattern
@@ -67,10 +72,13 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Validation.Typed_Rules;
 with Ada.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
+
+   use type Aclida.CLI.Hooks.Hook_Procedure;
 
    ---------------------------------------------------------------------------
    --  Forward Declarations and Access Types
@@ -193,6 +201,52 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Get read-only access to the execution engine
    function Get_Engine (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
+
+   ---------------------------------------------------------------------------
+   --  Hook Registration (FUNC-HOOK-001..007)
+   --
+   --  These procedures expose the internal Execution_Engine's hook vector
+   --  so applications can register global or per-command hooks directly
+   --  on the Root_Command without managing a separate engine.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Register a global hook on the root command's engine.
+   --  The hook fires for all commands at the given named point.
+   --
+   --  @param Root       The root command (provides engine access)
+   --  @param Hook_Point The named lifecycle point
+   --  @param Hook       The hook procedure to register
+   --  @param Priority   Execution priority (lower = first, default 100)
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   procedure Register_Global_Hook
+     (Root       : Root_Command_Access;
+      Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
+      Hook       : Aclida.CLI.Hooks.Hook_Procedure;
+      Priority   : Natural := 100)
+   with Pre => Hook /= null;
+
+   --  Register a per-command hook on the root command's engine.
+   --  The hook fires only when the specified command is resolved.
+   --
+   --  @param Root       The root command (provides engine access)
+   --  @param Hook_Point The named lifecycle point
+   --  @param Hook       The hook procedure to register
+   --  @param Command_Id The target command
+   --  @param Priority   Execution priority (lower = first, default 100)
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Hook
+     (Root       : Root_Command_Access;
+      Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
+      Hook       : Aclida.CLI.Hooks.Hook_Procedure;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Priority   : Natural := 100)
+   with Pre => Hook /= null;
+
+   --  Return the number of hooks registered at the given named point
+   --  on the root command's engine (both global and per-command).
+   --  @relation(FUNC-HOOK-007)
+   function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
 
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors

@@ -83,6 +83,9 @@
 --    @relation(FUNC-CMD-005)  -- Middleware (context threading)
 --    @relation(FUNC-CMD-009)  -- Command callbacks (handler context)
 --    @relation(FUNC-VAL-009)  -- Validation before handler invocation
+--    @relation(FUNC-HOOK-001) -- Parse-time hooks (Phase_Pre_Parse)
+--    @relation(FUNC-HOOK-002) -- Validation-time hooks (Phase_Validation_Success)
+--    @relation(FUNC-HOOK-006) -- Global lifecycle hooks (Phase_Initialize, Phase_Finalize)
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
@@ -138,15 +141,30 @@ is
    --  Execution State
    ---------------------------------------------------------------------------
 
-   --  Execution phase tracking
+   --  Execution phase tracking. The phases reflect the full command lifecycle
+   --  including the expanded hook points (FUNC-HOOK-001 through FUNC-HOOK-007).
+   --  Phase transitions follow the pipeline:
+   --    Phase_Initialize -> Phase_Pre_Parse -> [parsing] -> Phase_Post_Parse ->
+   --    [validation] -> Phase_Validation_Success / Phase_Validation_Failure ->
+   --    Phase_Pre_Handler -> [middleware] -> Phase_Handler -> Phase_Post_Handler ->
+   --    Phase_Finalize
+   --  Error paths branch to Phase_Parse_Error or Phase_Command_Not_Found.
    type Execution_Phase is
-     (Phase_Not_Started,   --  Context created, execution not begun
-      Phase_Pre_Hooks,     --  Running pre-execution hooks
-      Phase_Middleware,    --  Running middleware chain
-      Phase_Handler,       --  Running command handler
-      Phase_Post_Hooks,    --  Running post-execution hooks
-      Phase_Completed,     --  Execution completed successfully
-      Phase_Error);        --  Execution terminated with error
+     (Phase_Not_Started,        --  Context created, execution not begun
+      Phase_Initialize,          --  Running On_Initialize hooks (FUNC-HOOK-006)
+      Phase_Pre_Parse,           --  Running On_Pre_Parse hooks (FUNC-HOOK-001)
+      Phase_Post_Parse,          --  Running On_Post_Parse hooks
+      Phase_Validation_Success,  --  Running On_Validation_Success hooks (FUNC-HOOK-002)
+      Phase_Validation_Failure, --  Running On_Validation_Failure hooks
+      Phase_Command_Not_Found,   --  Running On_Command_Not_Found hooks
+      Phase_Parse_Error,         --  Running On_Parse_Error hooks
+      Phase_Pre_Hooks,           --  Running pre-execution hooks (On_Pre_Handler)
+      Phase_Middleware,          --  Running middleware chain
+      Phase_Handler,             --  Running command handler
+      Phase_Post_Hooks,          --  Running post-execution hooks (On_Post_Handler)
+      Phase_Finalize,            --  Running On_Finalize hooks (FUNC-HOOK-006)
+      Phase_Completed,           --  Execution completed successfully
+      Phase_Error);              --  Execution terminated with error
 
    --  Execution state record
    type Execution_State is record

@@ -1,0 +1,395 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Hooks - Named Hook Points for Command Lifecycle
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Hooks
+--
+--  Purpose: Named hook points covering the full command lifecycle, from
+--  application initialization through parsing, validation, handler execution,
+--  and finalization. This package defines the types and operations for the
+--  unified hook-point system that replaces the binary Pre_Run/Post_Run model.
+--
+--  Responsibilities:
+--    * Define named hook point enumeration (Hook_Point_Name) for lifecycle
+--      and error-condition events (FUNC-HOOK-003).
+--    * Provide Hook_Result enumeration for structured inter-hook communication
+--      (FUNC-HOOK-004).
+--    * Provide scope-limited Hook_Context for data flow between hooks at the
+--      same named point (FUNC-HOOK-004).
+--    * Define unified Hook_Procedure access type and Hook_Entry record for
+--      priority-ordered, per-command or global hook registration
+--      (FUNC-HOOK-007).
+--    * Define Hook_Point_Category and Hook_Point_Descriptor for deterministic
+--      short-circuit vs. always-run semantics (FUNC-HOOK-007).
+--    * Operate on Hook_Vector for registration, execution, and introspection
+--      (FUNC-HOOK-001 through FUNC-HOOK-007).
+--
+--  Design Notes:
+--    This package depends on Aclida.CLI.Context and Aclida.CLI.Command only;
+--    it does NOT depend on Aclida.CLI.Execution, which breaks the circular
+--    dependency. The Execution_Engine convenience wrappers (Register_Hook,
+--    Register_Global_Hook, Execute_Hooks_At_Point) are defined in
+--    Aclida.CLI.Execution and delegate to the Hook_Vector operations here.
+--
+--    The hook system generalises the existing Pre_Run_Hook / Post_Run_Hook /
+--    Middleware_Procedure binary model into a named-point model. Legacy types
+--    are preserved as subtypes in Aclida.CLI.Execution, mapping internally to
+--    On_Pre_Handler and On_Post_Handler respectively.
+--
+--    Hook execution follows the pipeline:
+--      On_Initialize -> On_Pre_Parse -> [parsing] -> On_Post_Parse ->
+--      [validation] -> On_Validation_Success / On_Validation_Failure ->
+--      On_Pre_Handler -> [middleware + handler] -> On_Post_Handler ->
+--      On_Finalize
+--
+--    Error-condition points (On_Parse_Error, On_Command_Not_Found,
+--    On_Validation_Failure) fire all registered hooks regardless of individual
+--    results. Lifecycle points stop on Error or Short_Circuit. Guaranteed
+--    points (On_Initialize, On_Finalize) stop only on Error.
+--
+--  External Effects: None (pure type and operation definitions)
+--  Thread Safety:    Not thread-safe; hooks are registered before execution.
+--  SPARK Status:     Compatible (SPARK_Mode On); access-to-subprogram
+--                    invocation is isolated in SPARK_Mode => Off helper.
+--
+--  Requirements Coverage:
+--    @relation(FUNC-HOOK-001) -- Parse-time hooks (On_Pre_Parse)
+--    @relation(FUNC-HOOK-002) -- Validation-time hooks (On_Validation_Success)
+--    @relation(FUNC-HOOK-003) -- Named hook points
+--    @relation(FUNC-HOOK-004) -- Hook result propagation
+--    @relation(FUNC-HOOK-005) -- SPARK-compatible hook state
+--    @relation(FUNC-HOOK-006) -- Global lifecycle hooks (On_Initialize/On_Finalize)
+--    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
+
+with Ada.Containers;
+with SPARK.Containers.Formal.Vectors;
+with String_Types; use String_Types;
+with Aclida.Defaults.Hooks;
+with Aclida.CLI.Context;
+with Aclida.CLI.Command;
+
+package Aclida.CLI.Hooks
+  with SPARK_Mode
+is
+
+   use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Command.Command_Id_Extended;
+
+   package Ctx renames Aclida.CLI.Context;
+   package Cmd renames Aclida.CLI.Command;
+
+   ---------------------------------------------------------------------------
+   --  Capacity Constants (canonical declarations in Aclida.Defaults.Hooks)
+   --  @relation(FUNC-CONF-001)
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of hooks registered at a single named point.
+   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Hooks_Per_Point)
+   --  @relation(FUNC-HOOK-007)
+   Max_Hooks_Per_Point : constant := Aclida.Defaults.Hooks.Default_Max_Hooks_Per_Point;
+
+   --  Maximum total hooks across all points.
+   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Total_Hooks)
+   --  @relation(FUNC-HOOK-007)
+   Max_Total_Hooks : constant := Aclida.Defaults.Hooks.Default_Max_Total_Hooks;
+
+   --  Maximum entries in Hook_Context (scope-limited key-value store).
+   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Hook_Context_Entries)
+   --  @relation(FUNC-HOOK-004)
+   Max_Hook_Context_Entries : constant := Aclida.Defaults.Hooks.Default_Max_Hook_Context_Entries;
+
+   ---------------------------------------------------------------------------
+   --  Hook Point Name Enumeration (FUNC-HOOK-003)
+   ---------------------------------------------------------------------------
+
+   --  Named hook points corresponding to specific lifecycle events and error
+   --  conditions. Each named point accepts multiple hook registrations with
+   --  deterministic priority ordering.
+   --
+   --  The ordering of enumeration literals reflects the execution pipeline:
+   --    On_Initialize -> On_Pre_Parse -> [parse] -> On_Post_Parse ->
+   --    [validate] -> On_Validation_Success / On_Validation_Failure ->
+   --    On_Pre_Handler -> [handler] -> On_Post_Handler -> On_Finalize
+   --
+   --  Error-condition points (On_Parse_Error, On_Validation_Failure,
+   --  On_Command_Not_Found) are triggered by failure conditions rather than
+   --  normal execution flow.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-002)
+   --  @relation(FUNC-HOOK-006)
+   type Hook_Point_Name is
+     (On_Initialize,         --  Application-level setup, before parsing (FUNC-HOOK-006)
+      On_Pre_Parse,          --  Before argument tokenisation (FUNC-HOOK-001)
+      On_Post_Parse,         --  After AST construction, before validation
+      On_Validation_Success, --  After validation succeeds (FUNC-HOOK-002)
+      On_Validation_Failure, --  When validation fails
+      On_Command_Not_Found,  --  When no command matches input
+      On_Parse_Error,        --  When lexer/parser fails
+      On_Pre_Handler,        --  Before command handler (replaces Pre_Run_Hook)
+      On_Post_Handler,       --  After command handler (replaces Post_Run_Hook)
+      On_Finalize);          --  Guaranteed application-level teardown (FUNC-HOOK-006)
+
+   ---------------------------------------------------------------------------
+   --  Hook Result (FUNC-HOOK-004)
+   ---------------------------------------------------------------------------
+
+   --  Result returned by each hook invocation, providing explicit control flow
+   --  for inter-hook communication.
+   --
+   --  Hook_Continue:     Proceed to the next hook at this point.
+   --  Hook_Short_Circuit: Skip remaining hooks at this point; proceed to the
+   --                      next lifecycle phase. For On_Initialize/On_Finalize,
+   --                      Short_Circuit is treated as Continue.
+   --  Hook_Error:         Abort execution; set error state in context.
+   --  @relation(FUNC-HOOK-004)
+   type Hook_Result is
+     (Hook_Continue,      --  Proceed to next hook at this point
+      Hook_Short_Circuit, --  Skip remaining hooks, proceed to next phase
+      Hook_Error);        --  Abort execution with error state
+
+   ---------------------------------------------------------------------------
+   --  Hook Context (FUNC-HOOK-004)
+   ---------------------------------------------------------------------------
+
+   --  Scope-limited key-value store for intra-hook-point communication.
+   --  Automatically cleared between hook points; data that must survive into
+   --  subsequent phases should be stored in Execution_Context metadata.
+   --  @relation(FUNC-HOOK-004)
+   type Hook_Context_Entry is record
+      Key   : String_Type;
+      Value : String_Type;
+   end record;
+
+   --  Equality for Hook_Context_Entry (by key only, for container operations).
+   function Hook_Context_Equal (Left, Right : Hook_Context_Entry) return Boolean
+   is (Left.Key = Right.Key);
+
+   package Hook_Context_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Hook_Context_Entry,
+        "="          => Hook_Context_Equal);
+
+   subtype Hook_Context is Hook_Context_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Unified Hook Procedure Type (FUNC-HOOK-003, FUNC-HOOK-004)
+   ---------------------------------------------------------------------------
+
+   --  Access-to-subprogram type for all named hook points.
+   --  Hooks receive the execution context and a scope-limited Hook_Context
+   --  for intra-point data flow, and return a Hook_Result to control
+   --  execution flow.
+   --
+   --  Legacy Pre_Run_Hook and Post_Run_Hook types are preserved as subtypes
+   --  in Aclida.CLI.Execution, with adapter wrappers that ignore Hook_Ctx
+   --  and map context-mutation semantics to Hook_Result.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-004)
+   type Hook_Procedure is
+     access procedure
+       (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hook_Context; Result : out Hook_Result);
+
+   ---------------------------------------------------------------------------
+   --  Hook Entry and Vector (FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  A single hook registration entry combining the hook procedure with
+   --  its associated named point, command scope, and priority.
+   --
+   --  Command_Id = No_Command means the hook is global (applies to all
+   --  commands). For per-command hooks, Command_Id identifies the target.
+   --
+   --  Priority determines execution order: lower numbers run first. Within
+   --  the same priority level, registration order determines tie-breaking.
+   --  Global hooks with the same priority execute before per-command hooks.
+   --  @relation(FUNC-HOOK-007)
+   type Hook_Entry is record
+      Hook       : Hook_Procedure;
+      Command_Id : Cmd.Command_Id_Extended;  --  No_Command = global
+      Priority   : Natural;                   --  Lower = runs first
+      Hook_Point : Hook_Point_Name;
+      --  Registration_Order is implicit via vector index for tie-breaking
+   end record;
+
+   --  Equality for Hook_Entry, intentionally ignoring the Hook access field.
+   --  SPARK formal vectors require "=" for the element type, but access
+   --  types cannot participate in formal equality. We compare only the
+   --  deterministic fields: Priority, Command_Id, and Hook_Point.
+   --  @relation(FUNC-HOOK-005)
+   function Hooks_Equal (Left, Right : Hook_Entry) return Boolean
+   is (Left.Priority = Right.Priority
+       and then Left.Command_Id = Right.Command_Id
+       and then Left.Hook_Point = Right.Hook_Point);
+
+   package Hook_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry, "=" => Hooks_Equal);
+
+   subtype Hook_Vector is Hook_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Hook Point Category and Descriptor (FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Category determining short-circuit semantics for a hook point.
+   --
+   --  Lifecycle: Stop executing remaining hooks when any hook returns
+   --    Hook_Error or Hook_Short_Circuit.
+   --  Event: Invoke all registered hooks regardless of individual results;
+   --    Short_Circuit is treated as Hook_Continue.
+   --  Guaranteed: Stop only on Hook_Error; Short_Circuit is treated as
+   --    Hook_Continue.
+   --  @relation(FUNC-HOOK-007)
+   type Hook_Point_Category is
+     (Lifecycle,   --  Stop on Error or Short_Circuit
+      Event,       --  Always invoke all hooks regardless of result
+      Guaranteed); --  Stop only on Error; Short_Circuit treated as Continue
+
+   --  Descriptor for each named hook point, providing a single source of
+   --  truth for the execution engine regarding short-circuit semantics,
+   --  error-path behaviour, and raw-argument availability.
+   --  @relation(FUNC-HOOK-007)
+   type Hook_Point_Descriptor is record
+      Category          : Hook_Point_Category;
+      Runs_On_Error     : Boolean;  --  Whether this point fires on error paths
+      Receives_Raw_Args : Boolean;  --  Whether hook receives raw argument vector
+   end record;
+
+   --  Descriptor table indexed by Hook_Point_Name, providing a single source
+   --  of truth for the execution engine.
+   --  @relation(FUNC-HOOK-007)
+   type Hook_Point_Descriptor_Array is array (Hook_Point_Name) of Hook_Point_Descriptor;
+
+   --  Canonical descriptor table for all named hook points.
+   --  @relation(FUNC-HOOK-007)
+   Hook_Point_Descriptors : constant Hook_Point_Descriptor_Array :=
+     (On_Initialize         => (Category => Guaranteed, Runs_On_Error => False, Receives_Raw_Args => False),
+      On_Pre_Parse          => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => True),
+      On_Post_Parse         => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
+      On_Validation_Success => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
+      On_Validation_Failure => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
+      On_Command_Not_Found  => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
+      On_Parse_Error        => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
+      On_Pre_Handler        => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
+      On_Post_Handler       => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
+      On_Finalize           => (Category => Guaranteed, Runs_On_Error => True, Receives_Raw_Args => False));
+
+   ---------------------------------------------------------------------------
+   --  Hook_Vector Operations (FUNC-HOOK-003, FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Register a hook at a named point in a hook vector.
+   --  Priority determines execution order (lower = first). Hooks with equal
+   --  priority execute in registration order. Global hooks at the same
+   --  priority execute before per-command hooks.
+   --
+   --  @param Hooks      The hook vector to register with
+   --  @param Hook_Point The named lifecycle point for hook registration
+   --  @param Hook       The hook procedure to register
+   --  @param Command_Id The target command (No_Command for global)
+   --  @param Priority   Execution priority (lower = first, default 100)
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook_Point : Hook_Point_Name;
+      Hook       : Hook_Procedure;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   with
+     Pre  =>
+       Hook /= null
+       and then Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
+       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+     Post => Hook_Count_In_Vector (Hooks, Hook_Point) = Hook_Count_In_Vector (Hooks, Hook_Point)'Old + 1;
+
+   --  Register a global hook at a named point in a hook vector.
+   --  Equivalent to Register_Hook_In_Vector with Command_Id = No_Command.
+   --
+   --  @param Hooks      The hook vector to register with
+   --  @param Hook_Point The named lifecycle point for hook registration
+   --  @param Hook       The hook procedure to register
+   --  @param Priority   Execution priority (lower = first, default 100)
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   procedure Register_Global_Hook_In_Vector
+     (Hooks : in out Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure; Priority : Natural := 100)
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
+       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks;
+
+   ---------------------------------------------------------------------------
+   --  Hook Execution (FUNC-HOOK-001 through FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Execute all hooks registered at the given named point from a hook vector
+   --  for the specified command. Applies category-specific short-circuit logic:
+   --    - Lifecycle points: stop on Hook_Error or Hook_Short_Circuit.
+   --    - Event points: invoke all hooks regardless of individual results.
+   --    - Guaranteed points: stop only on Hook_Error; Short_Circuit = Continue.
+   --
+   --  On exit, Aborted is True if the hook chain should abort further
+   --  processing, and Error_Msg contains the error message if any hook
+   --  returned Hook_Error.
+   --
+   --  @param Hooks      The hook vector containing registered hooks
+   --  @param Hook_Point The named point to execute hooks for
+   --  @param Command_Id The resolved command (for per-command filtering)
+   --  @param Context    The execution context (modified by hooks)
+   --  @param Aborted    True if execution should be aborted
+   --  @param Error_Msg  Error message from hook that returned Hook_Error
+   --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-002) @relation(FUNC-HOOK-004)
+   --  @relation(FUNC-HOOK-007)
+   procedure Execute_Hooks_At_Point
+     (Hooks      : Hook_Vector;
+      Hook_Point : Hook_Point_Name;
+      Command_Id : Cmd.Command_Id;
+      Context    : in out Ctx.Execution_Context;
+      Aborted    : out Boolean;
+      Error_Msg  : out String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Introspection (FUNC-HOOK-007)
+   ---------------------------------------------------------------------------
+
+   --  Return the total number of defined named hook points.
+   --  @return The number of Hook_Point_Name enumeration values
+   --  @relation(FUNC-HOOK-007)
+   function Get_Hook_Point_Count return Natural
+   is (Hook_Point_Name'Pos (Hook_Point_Name'Last) - Hook_Point_Name'Pos (Hook_Point_Name'First) + 1);
+
+   --  Return the number of hooks registered at the given named point in a
+   --  hook vector (both global and per-command).
+   --
+   --  @param Hooks      The hook vector to query
+   --  @param Hook_Point The named point to count hooks for
+   --  @return Number of hooks registered at this point
+   --  @relation(FUNC-HOOK-007)
+   function Hook_Count_In_Vector (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name) return Natural;
+
+   --  Check whether a specific hook procedure is registered as a global hook
+   --  at the given named point in a hook vector.
+   --
+   --  @param Hooks      The hook vector to query
+   --  @param Hook_Point The named point to check
+   --  @param Hook       The hook procedure to look for
+   --  @return True if the hook is registered globally at this point
+   --  @relation(FUNC-HOOK-007)
+   function Is_Global_Hook_Registered_In_Vector
+     (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean;
+
+private
+
+   --  Internal helper: invoke a single hook procedure.
+   --  SPARK_Mode => Off because access-to-subprogram dereference is an
+   --  external effect that cannot be proven by GNATprove.
+   --  @relation(FUNC-HOOK-005)
+   procedure Invoke_Hook_Internal
+     (Hook     : Hook_Procedure;
+      Context  : in out Ctx.Execution_Context;
+      Hook_Ctx : in out Hook_Context;
+      Result   : out Hook_Result)
+   with SPARK_Mode => Off;
+
+end Aclida.CLI.Hooks;
