@@ -1,0 +1,30 @@
+# Command Prerequisites Example - Login-gated command execution
+#
+# Demonstrates: FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018, FUNC-CMD-019
+#
+# Usage:
+#   alr build
+#   ./bin/prerequisites_example publish
+#     -> Error: You must login first
+#   ./bin/prerequisites_example login
+#     -> Created session at /tmp/aclida_session.txt
+#   ./bin/prerequisites_example publish
+#     -> Publishing artifact...
+#   ./bin/prerequisites_example logout
+#     -> Removed session
+#
+# The publish command has one prerequisite: a session file must exist.
+# If you run publish without login first, the prerequisite fails with
+# a clear error message and the handler never runs.
+
+name = "prerequisites_example"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Demonstrates login-gated command execution via prerequisites"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

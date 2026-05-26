@@ -92,6 +92,7 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with String_Types; use String_Types;
@@ -102,6 +103,7 @@ is
 
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Command.Command_Id_Extended;
+   use type Aclida.CLI.Prerequisites.Evaluation_Mode;
 
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
@@ -146,8 +148,8 @@ is
    --  Phase transitions follow the pipeline:
    --    Phase_Initialize -> Phase_Pre_Parse -> [parsing] -> Phase_Post_Parse ->
    --    [validation] -> Phase_Validation_Success / Phase_Validation_Failure ->
-   --    Phase_Pre_Handler -> [middleware] -> Phase_Handler -> Phase_Post_Handler ->
-   --    Phase_Finalize
+   --    Phase_Prerequisites -> Phase_Pre_Handler -> [middleware] ->
+   --    Phase_Handler -> Phase_Post_Handler -> Phase_Finalize
    --  Error paths branch to Phase_Parse_Error or Phase_Command_Not_Found.
    type Execution_Phase is
      (Phase_Not_Started,        --  Context created, execution not begun
@@ -158,6 +160,7 @@ is
       Phase_Validation_Failure, --  Running On_Validation_Failure hooks
       Phase_Command_Not_Found,   --  Running On_Command_Not_Found hooks
       Phase_Parse_Error,         --  Running On_Parse_Error hooks
+      Phase_Prerequisites,       --  Evaluating command prerequisites
       Phase_Pre_Hooks,           --  Running pre-execution hooks (On_Pre_Handler)
       Phase_Middleware,          --  Running middleware chain
       Phase_Handler,             --  Running command handler
@@ -172,6 +175,15 @@ is
       Error_Msg   : String_Type;  --  Error message if Phase = Phase_Error
       Exit_Code   : Integer;      --  Requested exit code (0 = success)
       Should_Exit : Boolean;      --  True if execution should terminate
+   end record;
+
+   --  Typed prerequisite-control state threaded through execution.
+   --  @relation(FUNC-CMD-018) @relation(FUNC-CMD-020)
+   type Prerequisite_State is record
+      Mode            : Aclida.CLI.Prerequisites.Evaluation_Mode := Aclida.CLI.Prerequisites.Evaluate_Normally;
+      Last_Index      : Natural := 0;
+      Failed          : Boolean := False;
+      Failure_Message : String_Type := Empty_String;
    end record;
 
    ---------------------------------------------------------------------------
@@ -193,9 +205,10 @@ is
    --  @relation(FUNC-ECN-006)
    type Execution_Context is record
       --  Command reference
-      Command_Id   : Cmd.Command_Id_Extended;                 --  Resolved command ID
-      Command_Name : String_Type;                             --  Resolved command name
-      Command_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
+      Command_Id         : Cmd.Command_Id_Extended;                 --  Resolved command ID
+      Command_Name       : String_Type;                             --  Resolved command name
+      Command_Path       : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
+      Command_Definition : Cmd.Command;                            --  Resolved command definition
 
       --  Option values retained for level-aware FUNC-PARSE-005 accessors.
       --  @relation(FUNC-PARSE-005)
@@ -209,6 +222,9 @@ is
 
       --  Metadata
       Metadata : Metadata_Vector (Max_Metadata);
+
+      --  Prerequisite evaluation state
+      Prerequisites : Prerequisite_State;
 
       --  Conflict resolution strategy (copied from Root_Command at Run time)
       --  @relation(FUNC-PARSE-005)

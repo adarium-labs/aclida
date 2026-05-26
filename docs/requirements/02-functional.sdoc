@@ -68,6 +68,7 @@ The ``aclida_cli`` functional requirements are currently split into the
 following documents:
 
 * ``02-functional/cli/cmd.sdoc``
+* ``02-functional/cli/cmd-prerequisites.sdoc`` — Declarative command prerequisites and state-gated execution rules
 * ``02-functional/cli/handler-captured-arg-access.sdoc`` — Handler access through registration-captured argument and flag handles
 * ``02-functional/cli/validation-callback-arg-ref.sdoc`` — Validation callback redesign: argument handles replace by-name callback parameters
 * ``02-functional/cli/execution-context-narrow.sdoc`` — Execution context narrowing: delete all name- and index-based accessors from Execution_Context

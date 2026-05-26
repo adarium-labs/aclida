@@ -1,0 +1,146 @@
+[DOCUMENT]
+TITLE: Functional Requirements - Command Prerequisites
+UID: REQ-FUNC-CMD-PREREQ
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Command Prerequisites
+
+[REQUIREMENT]
+UID: FUNC-CMD-016
+STATUS: Approved
+PRIORITY: Must
+TITLE: Declarative Prerequisite Registration
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL allow commands to declaratively register prerequisites
+that must be satisfied before the command's handler is executed.
+
+* Prerequisites SHALL be associable with specific commands or subcommands.
+* The registration API SHALL support chaining multiple prerequisites.
+* Each prerequisite SHALL be evaluated against the current execution state
+  (Execution_Context).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-017
+STATUS: Approved
+PRIORITY: Must
+TITLE: Prerequisite Check Types
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+The framework SHALL support at least the following types of prerequisite checks:
+
+* **State-based**: Checks for a specific state flag or metadata key in the
+  Execution_Context.
+* **File existence**: Checks if a specific file or directory exists on the
+  filesystem.
+* **Environment variable**: Checks if a required environment variable is set
+  (and optionally matches a value).
+* **Custom predicate**: A user-defined function/predicate that receives the
+  Execution_Context and returns a boolean result.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-018
+STATUS: Approved
+PRIORITY: Should
+TITLE: Prerequisite Evaluation Order and Short-Circuit
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-011
+STATEMENT: >>>
+The framework SHALL evaluate prerequisites in the order they were registered.
+
+* Evaluation SHALL stop (short-circuit) at the first failed prerequisite.
+* If a prerequisite fails, the command handler and any subsequent
+  prerequisites SHALL NOT be executed.
+* Pre-run hooks (FUNC-CMD-004) SHALL execute only if all prerequisites
+  are satisfied.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-019
+STATUS: Approved
+PRIORITY: Must
+TITLE: Error Messages and Failure Reporting
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-011
+STATEMENT: >>>
+The framework SHALL provide a mechanism for prerequisites to return custom
+error messages when they are not satisfied.
+
+* If no custom message is provided, the framework SHALL generate a default
+  informative error message based on the prerequisite type.
+* Prerequisite failures SHALL be reported through the standard Aclida error
+  path, resulting in a non-zero exit code.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-020
+STATUS: Approved
+PRIORITY: Should
+TITLE: Integration with Hooks and Middleware
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-013
+STATEMENT: >>>
+Command prerequisites SHALL integrate seamlessly with the existing lifecycle
+hooks and middleware:
+
+* Prerequisites SHALL be evaluated after `On_Validation_Success` but before
+  `On_Pre_Handler`.
+* Middleware MAY inspect or bypass prerequisite checks if necessary
+  (e.g., for testing or forced execution).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CMD-021
+STATUS: Approved
+PRIORITY: Could
+TITLE: SPARK-Compatible Prerequisite Expressions
+RELATIONS:
+- TYPE: Parent
+  VALUE: VIS-011
+STATEMENT: >>>
+The framework SHOULD support SPARK-compatible prerequisite expressions to
+enable formal verification of state-gated execution.
+
+* Predicates used as prerequisites SHALL be annotatable with SPARK_Mode => On.
+* The execution engine SHALL ensure that prerequisites do not introduce
+  side effects that violate SPARK contracts.
+<<<
+
+[[/SECTION]]

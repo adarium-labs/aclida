@@ -2137,6 +2137,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   begin
                      --  Set command name in context
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
+                     Context.Command_Definition := Resolved_Cmd;
 
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
                      Context.Conflict_Strategy := Root_Cmd.Conflict;

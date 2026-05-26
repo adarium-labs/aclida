@@ -47,6 +47,7 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Prerequisites;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Command
@@ -82,7 +83,8 @@ is
    type Command_Mode is
      (Mode_Normal, -- standard hierarchical mode
       Mode_Direct, -- all positional arguments are treated as command arguments
-      Mode_Hybrid); -- subcommands are checked first, but if no match is found, the argument is treated as a positional argument
+      Mode_Hybrid); -- subcommands are checked first; if no match is found,
+                    -- the argument is treated as a positional argument
 
    ---------------------------------------------------------------------------
    --  Command Identifier Types
@@ -145,6 +147,11 @@ is
 
       --  Option definitions (for this command)
       Options : Par.Option_Vector (Par.Max_Options);
+
+      --  Declarative prerequisite chain evaluated before handler execution.
+      --  @relation(FUNC-CMD-016)
+      Prerequisites : Aclida.CLI.Prerequisites.Prerequisite_Vector
+        (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
 
       --  Command state
       Is_Root : Boolean;  --  True if this is a root/application command
@@ -291,6 +298,26 @@ is
    --  Add an option definition to the command
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def)
    with Pre => Par.Option_Length (Cmd.Options) < Par.Max_Options;
+
+   --  Append a prerequisite to the command in evaluation order.
+   --  @relation(FUNC-CMD-016)
+   procedure Add_Prerequisite
+     (Cmd  : in out Command;
+      Item : Aclida.CLI.Prerequisites.Prerequisite_Definition)
+   with Pre => Prerequisite_Count (Cmd) < Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command;
+
+   --  Get the number of registered prerequisites.
+   --  @relation(FUNC-CMD-016)
+   function Prerequisite_Count (Cmd : Command) return Natural
+   is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
+
+   --  Get a prerequisite definition by 1-based index.
+   --  @relation(FUNC-CMD-016)
+   function Get_Prerequisite
+     (Cmd   : Command;
+      Index : Positive)
+      return Aclida.CLI.Prerequisites.Prerequisite_Definition
+   with Pre => Index <= Prerequisite_Count (Cmd);
 
    --  Set parent ID (internal use)
    procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended);
