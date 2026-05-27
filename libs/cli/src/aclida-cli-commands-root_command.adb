@@ -67,14 +67,17 @@ package body Aclida.CLI.Commands.Root_Command is
    package Sug renames Aclida.CLI.Suggestions;
 
    function Find_Category_Priority_Index
-     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
+     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type)
+      return Natural
    is
-      Count : constant Natural := Natural (Category_Priority_Vectors.Length (Priorities));
+      Count : constant Natural :=
+        Natural (Category_Priority_Vectors.Length (Priorities));
    begin
       for I in 1 .. Count loop
          declare
             Priority_Entry : constant Category_Priority_Entry :=
-              Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (I));
+              Category_Priority_Vectors.Element
+                (Priorities, Category_Priority_Vectors.Extended_Index (I));
          begin
             if String_Types."=" (Priority_Entry.Category, Category) then
                return I;
@@ -85,32 +88,45 @@ package body Aclida.CLI.Commands.Root_Command is
    end Find_Category_Priority_Index;
 
    procedure Set_Category_Priority
-     (Priorities : in out Category_Priority_Vectors.Vector; Category : String_Type; Priority : Integer)
+     (Priorities : in out Category_Priority_Vectors.Vector;
+      Category   : String_Type;
+      Priority   : Integer)
    is
-      Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
+      Index : constant Natural :=
+        Find_Category_Priority_Index (Priorities, Category);
    begin
       if Index = 0 then
-         Category_Priority_Vectors.Append (Priorities, (Category => Category, Priority => Priority));
+         Category_Priority_Vectors.Append
+           (Priorities, (Category => Category, Priority => Priority));
       else
          declare
             Updated : Category_Priority_Entry :=
-              Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index));
+              Category_Priority_Vectors.Element
+                (Priorities, Category_Priority_Vectors.Extended_Index (Index));
          begin
             Updated.Priority := Priority;
             Category_Priority_Vectors.Replace_Element
-              (Priorities, Category_Priority_Vectors.Extended_Index (Index), Updated);
+              (Priorities,
+               Category_Priority_Vectors.Extended_Index (Index),
+               Updated);
          end;
       end if;
    end Set_Category_Priority;
 
-   function Get_Category_Priority (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Integer
+   function Get_Category_Priority
+     (Priorities : Category_Priority_Vectors.Vector; Category : String_Type)
+      return Integer
    is
-      Index : constant Natural := Find_Category_Priority_Index (Priorities, Category);
+      Index : constant Natural :=
+        Find_Category_Priority_Index (Priorities, Category);
    begin
       if Index = 0 then
          return 0;
       end if;
-      return Category_Priority_Vectors.Element (Priorities, Category_Priority_Vectors.Extended_Index (Index)).Priority;
+      return
+        Category_Priority_Vectors.Element
+          (Priorities, Category_Priority_Vectors.Extended_Index (Index))
+          .Priority;
    end Get_Category_Priority;
 
    ---------------------------------------------------------------------------
@@ -119,9 +135,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Collect subcommand names from a command for typo suggestion matching
    function Collect_Subcommand_Names
-     (Registry : Cmd.Command_Registry; Command_Id : Cmd.Command_Id) return Sug.String_Array
+     (Registry : Cmd.Command_Registry; Command_Id : Cmd.Command_Id)
+      return Sug.String_Array
    is
-      The_Command : constant Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
+      The_Command : constant Cmd.Command :=
+        Cmd.Get_Command (Registry, Command_Id);
       Count       : constant Natural := Cmd.Subcommand_Count (The_Command);
 
       --  Count visible (non-hidden) subcommands first
@@ -133,8 +151,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
       for I in 1 .. Count loop
          declare
-            Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
-            Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+            Sub_Id  : constant Cmd.Command_Id :=
+              Cmd.Get_Subcommand_Id (The_Command, I);
+            Sub_Cmd : constant Cmd.Command :=
+              Cmd.Get_Command (Registry, Sub_Id);
          begin
             if not Cmd.Is_Hidden (Sub_Cmd) then
                Visible_Count := Visible_Count + 1;
@@ -152,12 +172,15 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          for I in 1 .. Count loop
             declare
-               Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
-               Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+               Sub_Id  : constant Cmd.Command_Id :=
+                 Cmd.Get_Subcommand_Id (The_Command, I);
+               Sub_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Registry, Sub_Id);
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   Index := Index + 1;
-                  Result (Index) := To_Unbounded_String (Cmd.Get_Name (Sub_Cmd));
+                  Result (Index) :=
+                    To_Unbounded_String (Cmd.Get_Name (Sub_Cmd));
                end if;
             end;
          end loop;
@@ -167,7 +190,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Collect option names from registered custom arguments for suggestion matching
    --  Returns option names with -- prefix for long options
-   function Collect_Option_Names (Root : Root_Command_Access) return Sug.String_Array is
+   function Collect_Option_Names
+     (Root : Root_Command_Access) return Sug.String_Array
+   is
       --  Count options (flags and options with long names)
       Count : Natural := 0;
    begin
@@ -193,7 +218,8 @@ package body Aclida.CLI.Commands.Root_Command is
          for I in 1 .. Root.Custom_Args.Count loop
             if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
                declare
-                  Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
+                  Arg_Name : constant String :=
+                    To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
                begin
                   Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
                   Idx := Idx + 1;
@@ -214,17 +240,23 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Returns empty string if no suggestions, otherwise:
    --    " Did you mean 'X'?" for single suggestion
    --    " Did you mean one of: X, Y, Z?" for multiple suggestions
-   function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String is
+   function Format_Suggestions
+     (Suggestions : Sug.Suggestion_Array) return String
+   is
       Count : constant Natural := Sug.Suggestion_Count (Suggestions);
    begin
       if Count = 0 then
          return "";
       elsif Count = 1 then
-         return " Did you mean '" & To_String (Suggestions (Suggestions'First).Name) & "'?";
+         return
+           " Did you mean '"
+           & To_String (Suggestions (Suggestions'First).Name)
+           & "'?";
       else
          --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
          declare
-            Result : Unbounded_String := To_Unbounded_String (" Did you mean one of: ");
+            Result : Unbounded_String :=
+              To_Unbounded_String (" Did you mean one of: ");
             First  : Boolean := True;
          begin
             for I in Suggestions'Range loop
@@ -248,7 +280,9 @@ package body Aclida.CLI.Commands.Root_Command is
    end Parsed_Value_Count;
 
    function Minimum_Remaining_Positionals
-     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Start_After : Natural) return Natural
+     (Root_Cmd    : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Start_After : Natural) return Natural
    is
       Result : Natural := 0;
    begin
@@ -258,12 +292,15 @@ package body Aclida.CLI.Commands.Root_Command is
 
       for I in Start_After .. Root_Cmd.Custom_Args.Count loop
          declare
-            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            Reg_Arg : constant Args.Argument_Access :=
+              Root_Cmd.Custom_Args.Args (I).Arg;
          begin
-            if Root_Cmd.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            if Root_Cmd.Custom_Args.Args (I).Command_Id
+              = Cmd.Command_Id_Extended (Command_Id)
               and then Args.Is_Argument (Reg_Arg)
             then
-               Result := Result + Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
+               Result :=
+                 Result + Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
             end if;
          end;
       end loop;
@@ -277,7 +314,8 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => To_String_Type ("help"),
            Short_Name         => 'h',
-           Description        => To_String_Type ("Display this help message and exit"),
+           Description        =>
+             To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
@@ -289,7 +327,8 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => To_String_Type ("version"),
            Short_Name         => 'V',
-           Description        => To_String_Type ("Display version information and exit"),
+           Description        =>
+             To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True,
@@ -303,7 +342,8 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.New_Flag
           (Long_Name          => To_String_Type ("help"),
            Short_Name         => '?',
-           Description        => To_String_Type ("Display this help message and exit"),
+           Description        =>
+             To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
@@ -315,7 +355,8 @@ package body Aclida.CLI.Commands.Root_Command is
       return
         Args.New_Flag
           (Long_Name          => To_String_Type ("version"),
-           Description        => To_String_Type ("Display version information and exit"),
+           Description        =>
+             To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True,
@@ -329,10 +370,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
 
-   --  Lookup function for completion engine — resolves an option long name
+   --  Lookup function for completion engine â resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
-   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Argument_Access is
+   function Lookup_Argument_By_Long_Name
+     (Long_Name : String_Type) return Args.Argument_Access
+   is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Current_Root = null then
@@ -341,9 +384,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
       for I in 1 .. Current_Root.Custom_Args.Count loop
          declare
-            Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
+            Arg : constant Args.Argument_Access :=
+              Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if not Args.Is_Argument (Arg) and then To_Latin_1 (Args.Get_Long_Name (Arg)) = Name_Str then
+            if not Args.Is_Argument (Arg)
+              and then To_Latin_1 (Args.Get_Long_Name (Arg)) = Name_Str
+            then
                return Arg;
             end if;
          end;
@@ -353,13 +399,16 @@ package body Aclida.CLI.Commands.Root_Command is
    end Lookup_Argument_By_Long_Name;
 
    ---------------------------------------------------------------------------
-   --  Should_Early_Exit — Pure helper for Run early-exit detection
+   --  Should_Early_Exit â Pure helper for Run early-exit detection
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments : Args.String_Type_Array; Help_Short : Character; Version_Short : Character) return Early_Exit_Kind
+     (Arguments     : Args.String_Type_Array;
+      Help_Short    : Character;
+      Version_Short : Character) return Early_Exit_Kind
    is
-      function Matches_Short_Char (Arg : String_Type; Short : Character) return Boolean is
+      function Matches_Short_Char
+        (Arg : String_Type; Short : Character) return Boolean is
       begin
          return
            Short /= ASCII.NUL
@@ -369,7 +418,9 @@ package body Aclida.CLI.Commands.Root_Command is
       end Matches_Short_Char;
    begin
       --  If first argument is __complete, bypass early exit entirely
-      if Arguments'Length > 0 and then To_Latin_1 (Arguments (Arguments'First)) = "__complete" then
+      if Arguments'Length > 0
+        and then To_Latin_1 (Arguments (Arguments'First)) = "__complete"
+      then
          return Continue;
       end if;
 
@@ -378,7 +429,9 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg_Str : constant String := To_Latin_1 (Arguments (I));
          begin
-            if Arg_Str = "--version" or else Matches_Short_Char (Arguments (I), Version_Short) then
+            if Arg_Str = "--version"
+              or else Matches_Short_Char (Arguments (I), Version_Short)
+            then
                return Show_Version;
             end if;
          end;
@@ -389,7 +442,9 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg_Str : constant String := To_Latin_1 (Arguments (I));
          begin
-            if Arg_Str = "--help" or else Matches_Short_Char (Arguments (I), Help_Short) then
+            if Arg_Str = "--help"
+              or else Matches_Short_Char (Arguments (I), Help_Short)
+            then
                return Show_Help;
             end if;
 
@@ -410,7 +465,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Callback: check if a registered argument was provided by the user.
    --  Stateless: identity carried by the captured Argument_Access handle.
    --  @relation(FUNC-VCAR-001)
-   function Rel_Is_Argument_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
+   function Rel_Is_Argument_Present
+     (Argument_Ref : not null Args.Argument_Access) return Boolean is
    begin
       return Args.Is_Set (Argument_Ref);
    end Rel_Is_Argument_Present;
@@ -418,7 +474,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Callback: retrieve the parsed value of a registered argument.
    --  Returns Empty_String when the argument was not provided.
    --  @relation(FUNC-VCAR-001)
-   function Rel_Get_Argument_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
+   function Rel_Get_Argument_Value
+     (Argument_Ref : not null Args.Argument_Access) return String_Type is
    begin
       if Args.Is_Set (Argument_Ref) then
          return Args.Get_Value (Argument_Ref);
@@ -432,10 +489,13 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Check if a short name is already used by a custom argument
-   function Has_Short_Name_Conflict (Root : Root_Command_Access; Short_Name : Character_Type) return Boolean is
+   function Has_Short_Name_Conflict
+     (Root : Root_Command_Access; Short_Name : Character_Type) return Boolean
+   is
    begin
       for I in 1 .. Root.Custom_Args.Count loop
-         if Args.Get_Short_Name (Root.Custom_Args.Args (I).Arg) = Short_Name then
+         if Args.Get_Short_Name (Root.Custom_Args.Args (I).Arg) = Short_Name
+         then
             return True;
          end if;
       end loop;
@@ -468,8 +528,9 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function New_Root_Command
-     (Name : String_Type; Description : String_Type := Empty_String; Handler : Exec.Command_Handler := null)
-      return Root_Command_Access
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Handler     : Exec.Command_Handler := null) return Root_Command_Access
    is
       Result   : constant Root_Command_Access := new Root_Command;
       Root_Cmd : Cmd.Command;
@@ -479,7 +540,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Result.Registry := Cmd.Create_Registry;
 
       --  Create the root command entry
-      Root_Cmd := Cmd.Make_Root_Command (Name => Name, Description => Description);
+      Root_Cmd :=
+        Cmd.Make_Root_Command (Name => Name, Description => Description);
 
       --  Add root command to registry
       Cmd.Add_Command (Result.Registry, Root_Cmd, Root_Id);
@@ -514,31 +576,40 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Get_Name (Root : Root_Command_Access) return String_Type is
-      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       return To_String_Type (Cmd.Get_Name (Root_Cmd));
    end Get_Name;
 
    function Get_Description (Root : Root_Command_Access) return String_Type is
-      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       return To_String_Type (Cmd.Get_Description (Root_Cmd));
    end Get_Description;
 
-   function Get_Long_Description (Root : Root_Command_Access) return String_Type is
-      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   function Get_Long_Description
+     (Root : Root_Command_Access) return String_Type
+   is
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       return To_String_Type (Cmd.Get_Long_Description (Root_Cmd));
    end Get_Long_Description;
 
-   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type) is
+   procedure Set_Long_Description
+     (Root : Root_Command_Access; Long_Description : String_Type)
+   is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       Cmd.Set_Long_Description (Root_Cmd, Long_Description);
       Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
    end Set_Long_Description;
 
-   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) is
+   procedure Set_Mode
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode)
+   is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       Cmd.Set_Mode (Root_Cmd, Mode);
@@ -554,17 +625,20 @@ package body Aclida.CLI.Commands.Root_Command is
       Set_Mode (Root, Aclida.CLI.Command.Mode_Hybrid);
    end Set_Hybrid_Mode;
 
-   function Get_Command_Id (Root : Root_Command_Access) return Cmd.Command_Id is
+   function Get_Command_Id (Root : Root_Command_Access) return Cmd.Command_Id
+   is
    begin
       return Root.Root_Id;
    end Get_Command_Id;
 
-   function Get_Registry (Root : Root_Command_Access) return Cmd.Command_Registry is
+   function Get_Registry
+     (Root : Root_Command_Access) return Cmd.Command_Registry is
    begin
       return Root.Registry;
    end Get_Registry;
 
-   function Get_Engine (Root : Root_Command_Access) return Exec.Execution_Engine is
+   function Get_Engine
+     (Root : Root_Command_Access) return Exec.Execution_Engine is
    begin
       return Root.Engine;
    end Get_Engine;
@@ -580,7 +654,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Priority   : Natural := 100) is
    begin
       Hks.Register_Global_Hook_In_Vector
-        (Hooks => Root.Engine.Hooks, Hook_Point => Hook_Point, Hook => Hook, Priority => Priority);
+        (Hooks      => Root.Engine.Hooks,
+         Hook_Point => Hook_Point,
+         Hook       => Hook,
+         Priority   => Priority);
    end Register_Global_Hook;
 
    procedure Register_Hook
@@ -598,7 +675,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Priority   => Priority);
    end Register_Hook;
 
-   function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Hks.Hook_Point_Name) return Natural is
+   function Get_Hook_Count
+     (Root : Root_Command_Access; Hook_Point : Hks.Hook_Point_Name)
+      return Natural is
    begin
       return Hks.Hook_Count_In_Vector (Root.Engine.Hooks, Hook_Point);
    end Get_Hook_Count;
@@ -607,12 +686,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Built-in Flag Accessors
    ---------------------------------------------------------------------------
 
-   function Get_Help_Flag (Root : Root_Command_Access) return Args.Flag_Access is
+   function Get_Help_Flag (Root : Root_Command_Access) return Args.Flag_Access
+   is
    begin
       return Root.Help_Flag;
    end Get_Help_Flag;
 
-   function Get_Version_Flag (Root : Root_Command_Access) return Args.Flag_Access is
+   function Get_Version_Flag
+     (Root : Root_Command_Access) return Args.Flag_Access is
    begin
       return Root.Version_Flag;
    end Get_Version_Flag;
@@ -624,7 +705,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Sync an argument into the command's Option_Vector so that the completion
    --  engine (which reads Cmd.Options) can see user-defined flags and options.
    procedure Sync_Option_To_Command
-     (Registry : in out Cmd.Command_Registry; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access)
+     (Registry   : in out Cmd.Command_Registry;
+      Command_Id : Cmd.Command_Id;
+      Arg        : Args.Argument_Access)
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       Short       : constant Character := Args.Get_Short_Name (Arg);
@@ -634,14 +717,17 @@ package body Aclida.CLI.Commands.Root_Command is
       if Args.Is_Flag (Arg) then
          Cmd.Add_Option (The_Command, Par.Def_Flag (Short, Long, Desc));
       elsif Short = ASCII.NUL then
-         Cmd.Add_Option (The_Command, Par.Def_Long_Option (Long, Description => Desc));
+         Cmd.Add_Option
+           (The_Command, Par.Def_Long_Option (Long, Description => Desc));
       else
-         Cmd.Add_Option (The_Command, Par.Def_Option (Short, Long, Description => Desc));
+         Cmd.Add_Option
+           (The_Command, Par.Def_Option (Short, Long, Description => Desc));
       end if;
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
 
-   procedure Add_Argument (Root : Root_Command_Access; Arg : Args.Argument_Access) is
+   procedure Add_Argument
+     (Root : Root_Command_Access; Arg : Args.Argument_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -655,12 +741,15 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
-         Sync_Option_To_Command (Root.Registry, Root.Root_Id, Args.Argument_Access (Flag));
+           (Arg        => Args.Argument_Access (Flag),
+            Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
+         Sync_Option_To_Command
+           (Root.Registry, Root.Root_Id, Args.Argument_Access (Flag));
       end if;
    end Add_Flag;
 
-   procedure Add_Option (Root : Root_Command_Access; Opt : Args.Argument_Access) is
+   procedure Add_Option
+     (Root : Root_Command_Access; Opt : Args.Argument_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -671,7 +760,10 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Option;
 
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
-   procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
+   procedure Add_Argument
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Arg        : Args.Argument_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -681,18 +773,26 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Argument;
 
    --  Per-command flag registration @relation(FUNC-PARSE-005)
-   procedure Add_Flag (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Flag : Args.Flag_Access) is
+   procedure Add_Flag
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Flag       : Args.Flag_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Command_Id));
-         Sync_Option_To_Command (Root.Registry, Command_Id, Args.Argument_Access (Flag));
+           (Arg        => Args.Argument_Access (Flag),
+            Command_Id => Cmd.Command_Id_Extended (Command_Id));
+         Sync_Option_To_Command
+           (Root.Registry, Command_Id, Args.Argument_Access (Flag));
       end if;
    end Add_Flag;
 
    --  Per-command option registration @relation(FUNC-PARSE-005)
-   procedure Add_Option (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Opt : Args.Argument_Access) is
+   procedure Add_Option
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Opt        : Args.Argument_Access) is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -703,14 +803,17 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Option;
 
    --  @relation(FUNC-PARSE-005)
-   procedure Set_Conflict_Strategy (Root : Root_Command_Access; Strategy : Aclida.CLI.Command.Options.Conflict_Strategy)
-   is
+   procedure Set_Conflict_Strategy
+     (Root     : Root_Command_Access;
+      Strategy : Aclida.CLI.Command.Options.Conflict_Strategy) is
    begin
       Root.Conflict := Strategy;
    end Set_Conflict_Strategy;
 
    --  @relation(FUNC-PARSE-005)
-   function Get_Conflict_Strategy (Root : Root_Command_Access) return Aclida.CLI.Command.Options.Conflict_Strategy is
+   function Get_Conflict_Strategy
+     (Root : Root_Command_Access)
+      return Aclida.CLI.Command.Options.Conflict_Strategy is
    begin
       return Root.Conflict;
    end Get_Conflict_Strategy;
@@ -719,12 +822,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Inherited Options Display
    ---------------------------------------------------------------------------
 
-   procedure Set_Show_Inherited_Options (Root : Root_Command_Access; Enabled : Boolean) is
+   procedure Set_Show_Inherited_Options
+     (Root : Root_Command_Access; Enabled : Boolean) is
    begin
       Root.Show_Inherited_Options := Enabled;
    end Set_Show_Inherited_Options;
 
-   function Has_Show_Inherited_Options (Root : Root_Command_Access) return Boolean is
+   function Has_Show_Inherited_Options
+     (Root : Root_Command_Access) return Boolean is
    begin
       return Root.Show_Inherited_Options;
    end Has_Show_Inherited_Options;
@@ -733,7 +838,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Typed Constraint API Implementation
    ---------------------------------------------------------------------------
 
-   procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) is
+   procedure Add_Constraint
+     (Root : Root_Command_Access;
+      Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) is
    begin
       --  Simply store the typed rule in the vector
       --  It will be evaluated during the validation phase in Run()
@@ -746,20 +853,30 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Subcommand Management
    ---------------------------------------------------------------------------
 
-   procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command) is
-      Child_Id : Aclida.CLI.Command.Command_Id;
-   begin
-      Aclida.CLI.Command.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Cmd, Child_Id => Child_Id);
-   end Add_Subcommand;
-
    procedure Add_Subcommand
-     (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command; Handler : Exec.Command_Handler)
+     (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command)
    is
       Child_Id : Aclida.CLI.Command.Command_Id;
    begin
       Aclida.CLI.Command.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
+   end Add_Subcommand;
+
+   procedure Add_Subcommand
+     (Root    : Root_Command_Access;
+      Cmd     : in out Aclida.CLI.Command.Command;
+      Handler : Exec.Command_Handler)
+   is
+      Child_Id : Aclida.CLI.Command.Command_Id;
+   begin
+      Aclida.CLI.Command.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler for this subcommand
       if Handler /= null then
@@ -774,7 +891,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Handler  : Exec.Command_Handler := null) is
    begin
       Aclida.CLI.Command.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler if provided
       if Handler /= null then
@@ -795,7 +915,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Child_Id : Aclida.CLI.Command.Command_Id;
    begin
       Aclida.CLI.Command.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Parent_Id, Cmd => Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Parent_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler if provided
       if Handler /= null then
@@ -811,7 +934,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Handler   : Exec.Command_Handler := null) is
    begin
       Aclida.CLI.Command.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Parent_Id, Cmd => Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Parent_Id,
+         Cmd       => Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler if provided
       if Handler /= null then
@@ -819,25 +945,37 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Subcommand;
 
-   function Find_Subcommand (Root : Root_Command_Access; Name : String_Type) return Cmd.Command_Id_Extended is
+   function Find_Subcommand
+     (Root : Root_Command_Access; Name : String_Type)
+      return Cmd.Command_Id_Extended is
    begin
-      return Cmd.Find_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Name => Name);
+      return
+        Cmd.Find_Subcommand
+          (Registry => Root.Registry, Parent_Id => Root.Root_Id, Name => Name);
    end Find_Subcommand;
 
    function Find_Subcommand
-     (Root : Root_Command_Access; Parent_Id : Cmd.Command_Id; Name : String_Type) return Cmd.Command_Id_Extended is
+     (Root      : Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Name      : String_Type) return Cmd.Command_Id_Extended is
    begin
-      return Cmd.Find_Subcommand (Registry => Root.Registry, Parent_Id => Parent_Id, Name => Name);
+      return
+        Cmd.Find_Subcommand
+          (Registry => Root.Registry, Parent_Id => Parent_Id, Name => Name);
    end Find_Subcommand;
 
    function Subcommand_Count (Root : Root_Command_Access) return Natural is
-      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+      Root_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       return Cmd.Subcommand_Count (Root_Cmd);
    end Subcommand_Count;
 
-   function Subcommand_Count (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Natural is
-      The_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
+   function Subcommand_Count
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Natural
+   is
+      The_Cmd : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Command_Id);
    begin
       return Cmd.Subcommand_Count (The_Cmd);
    end Subcommand_Count;
@@ -846,14 +984,22 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Handler Registration
    ---------------------------------------------------------------------------
 
-   procedure Set_Handler (Root : Root_Command_Access; Handler : Exec.Handler_Procedure) is
+   procedure Set_Handler
+     (Root : Root_Command_Access; Handler : Exec.Handler_Procedure) is
    begin
-      Exec.Attach_Handler (Engine => Root.Engine, Command_Id => Root.Root_Id, Handler => Handler);
+      Exec.Attach_Handler
+        (Engine     => Root.Engine,
+         Command_Id => Root.Root_Id,
+         Handler    => Handler);
    end Set_Handler;
 
-   procedure Set_Handler (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Handler : Exec.Handler_Procedure) is
+   procedure Set_Handler
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Handler    : Exec.Handler_Procedure) is
    begin
-      Exec.Attach_Handler (Engine => Root.Engine, Command_Id => Command_Id, Handler => Handler);
+      Exec.Attach_Handler
+        (Engine => Root.Engine, Command_Id => Command_Id, Handler => Handler);
    end Set_Handler;
 
    ---------------------------------------------------------------------------
@@ -877,8 +1023,12 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Set_Category;
 
-   function Get_Category (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return String_Type is
-      Command : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
+   function Get_Category
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id)
+      return String_Type
+   is
+      Command : constant Cmd.Command :=
+        Cmd.Get_Command (Root.Registry, Command_Id);
    begin
       return To_String_Type (Cmd.Get_Category (Command));
    end Get_Category;
@@ -888,38 +1038,60 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Command_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
+     (Root        : Root_Command_Access;
+      Category    : String_Type;
+      Description : String_Type) is
    begin
-      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
-         Category_Description_Maps.Replace (Root.Command_Category_Descriptions, Category, Description);
+      if Category_Description_Maps.Contains
+           (Root.Command_Category_Descriptions, Category)
+      then
+         Category_Description_Maps.Replace
+           (Root.Command_Category_Descriptions, Category, Description);
       else
-         Category_Description_Maps.Insert (Root.Command_Category_Descriptions, Category, Description);
+         Category_Description_Maps.Insert
+           (Root.Command_Category_Descriptions, Category, Description);
       end if;
    end Set_Command_Category_Description;
 
    procedure Set_Option_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
+     (Root        : Root_Command_Access;
+      Category    : String_Type;
+      Description : String_Type) is
    begin
-      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
-         Category_Description_Maps.Replace (Root.Option_Category_Descriptions, Category, Description);
+      if Category_Description_Maps.Contains
+           (Root.Option_Category_Descriptions, Category)
+      then
+         Category_Description_Maps.Replace
+           (Root.Option_Category_Descriptions, Category, Description);
       else
-         Category_Description_Maps.Insert (Root.Option_Category_Descriptions, Category, Description);
+         Category_Description_Maps.Insert
+           (Root.Option_Category_Descriptions, Category, Description);
       end if;
    end Set_Option_Category_Description;
 
-   function Get_Command_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
+   function Get_Command_Category_Description
+     (Root : Root_Command_Access; Category : String_Type) return String_Type is
    begin
-      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
-         return Category_Description_Maps.Element (Root.Command_Category_Descriptions, Category);
+      if Category_Description_Maps.Contains
+           (Root.Command_Category_Descriptions, Category)
+      then
+         return
+           Category_Description_Maps.Element
+             (Root.Command_Category_Descriptions, Category);
       else
          return Empty_String;
       end if;
    end Get_Command_Category_Description;
 
-   function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
+   function Get_Option_Category_Description
+     (Root : Root_Command_Access; Category : String_Type) return String_Type is
    begin
-      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
-         return Category_Description_Maps.Element (Root.Option_Category_Descriptions, Category);
+      if Category_Description_Maps.Contains
+           (Root.Option_Category_Descriptions, Category)
+      then
+         return
+           Category_Description_Maps.Element
+             (Root.Option_Category_Descriptions, Category);
       else
          return Empty_String;
       end if;
@@ -943,7 +1115,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Author Metadata
    ---------------------------------------------------------------------------
 
-   procedure Set_Authors (Root : Root_Command_Access; Authors : Args.String_Type_Array) is
+   procedure Set_Authors
+     (Root : Root_Command_Access; Authors : Args.String_Type_Array) is
    begin
       --  Clear existing authors and add new ones
       String_Type_Vectors.Clear (Root.Authors);
@@ -957,8 +1130,11 @@ package body Aclida.CLI.Commands.Root_Command is
       String_Type_Vectors.Append (Root.Authors, Author);
    end Add_Author;
 
-   function Get_Authors (Root : Root_Command_Access) return Args.String_Type_Array is
-      Count : constant Natural := Natural (String_Type_Vectors.Length (Root.Authors));
+   function Get_Authors
+     (Root : Root_Command_Access) return Args.String_Type_Array
+   is
+      Count : constant Natural :=
+        Natural (String_Type_Vectors.Length (Root.Authors));
    begin
       if Count = 0 then
          return Args.String_Type_Array'(1 .. 0 => Empty_String);
@@ -968,7 +1144,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Result : Args.String_Type_Array (1 .. Count);
       begin
          for I in 1 .. Count loop
-            Result (I) := String_Type_Vectors.Element (Root.Authors, String_Type_Vectors.Extended_Index (I));
+            Result (I) :=
+              String_Type_Vectors.Element
+                (Root.Authors, String_Type_Vectors.Extended_Index (I));
          end loop;
          return Result;
       end;
@@ -978,7 +1156,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
-   procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type) is
+   procedure Set_Metadata
+     (Root : Root_Command_Access; Key : String_Type; Value : String_Type) is
    begin
       if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
          Metadata_Maps.Replace (Root.Metadata_Map, Key, Value);
@@ -987,7 +1166,8 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Set_Metadata;
 
-   function Get_Metadata (Root : Root_Command_Access; Key : String_Type) return String_Type is
+   function Get_Metadata
+     (Root : Root_Command_Access; Key : String_Type) return String_Type is
    begin
       if Metadata_Maps.Contains (Root.Metadata_Map, Key) then
          return Metadata_Maps.Element (Root.Metadata_Map, Key);
@@ -996,7 +1176,8 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Get_Metadata;
 
-   function Has_Metadata (Root : Root_Command_Access; Key : String_Type) return Boolean is
+   function Has_Metadata
+     (Root : Root_Command_Access; Key : String_Type) return Boolean is
    begin
       return Metadata_Maps.Contains (Root.Metadata_Map, Key);
    end Has_Metadata;
@@ -1005,7 +1186,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Epilogue (Bottom-of-Help Text)
    ---------------------------------------------------------------------------
 
-   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type) is
+   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type)
+   is
    begin
       Root.Epilogue := Epilogue;
    end Set_Epilogue;
@@ -1019,21 +1201,28 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Recursive Help Flag Addition
    ---------------------------------------------------------------------------
 
-   procedure Add_Builtin_Help_Arg_Recursive (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) is
+   procedure Add_Builtin_Help_Arg_Recursive
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id)
+   is
       use type Args.Flag_Access;
 
       The_Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
 
       --  Get the conflict-resolved help short name
       Help_Short : constant Character :=
-        (if Root.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag)) else 'h');
+        (if Root.Help_Flag /= null
+         then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag))
+         else 'h');
    begin
       --  Add help flag option definition to this command's options
       --  This ensures the parser recognizes the help flag for this command
       --  The actual help handling is done centrally in Run() after resolution
       Cmd.Add_Option
         (The_Command,
-         Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit")));
+         Par.Def_Flag
+           (Help_Short,
+            To_String_Type ("help"),
+            To_String_Type ("Display this help message and exit")));
 
       --  Update the command in registry with the added option
       Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
@@ -1041,7 +1230,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Recursively process all subcommands
       for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
          declare
-            Sub_Id : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Command, I);
+            Sub_Id : constant Cmd.Command_Id :=
+              Cmd.Get_Subcommand_Id (The_Command, I);
          begin
             Add_Builtin_Help_Arg_Recursive (Root, Sub_Id);
          end;
@@ -1059,10 +1249,12 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Help_Command_Path_Arg /= null
          then Args.Get_Values (Help_Command_Path_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
-      Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
+      Arg_Count   : constant Natural :=
+        Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1085,24 +1277,35 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Arg_Value : constant String :=
                     To_Latin_1
-                      (Args.String_Type_Vectors.Element (Path_Values, Args.String_Type_Vectors.Extended_Index (I)));
+                      (Args.String_Type_Vectors.Element
+                         (Path_Values,
+                          Args.String_Type_Vectors.Extended_Index (I)));
                   Sub_Id    : Cmd.Command_Id_Extended;
                begin
                   if Arg_Value'Length > 0 then
                      --  Look for subcommand with this name
-                     Sub_Id := Cmd.Find_Subcommand (Current_Root.Registry, Current_Id, To_String_Type (Arg_Value));
+                     Sub_Id :=
+                       Cmd.Find_Subcommand
+                         (Current_Root.Registry,
+                          Current_Id,
+                          To_String_Type (Arg_Value));
 
                      if Sub_Id = Cmd.No_Command then
                         --  Unknown command - provide suggestions
                         declare
                            Available   : constant Sug.String_Array :=
-                             Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
+                             Collect_Subcommand_Names
+                               (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Command (To_String_Type (Arg_Value), Available);
+                             Sug.Suggest_Command
+                               (To_String_Type (Arg_Value), Available);
                         begin
                            Ada.Text_IO.Put_Line
                              (Ada.Text_IO.Standard_Error,
-                              "Error: Unknown command '" & Arg_Value & "'." & Format_Suggestions (Suggestions));
+                              "Error: Unknown command '"
+                              & Arg_Value
+                              & "'."
+                              & Format_Suggestions (Suggestions));
                         end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
@@ -1117,7 +1320,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
+               Ada.Text_IO.Put
+                 (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1127,7 +1331,8 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
          return;
       end if;
 
@@ -1136,7 +1341,8 @@ package body Aclida.CLI.Commands.Root_Command is
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
-            Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+            Ada.Text_IO.Put_Line
+              (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
          else
             Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
          end if;
@@ -1149,7 +1355,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access) is
       Help_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("help"), To_String_Type ("Display help for a command"));
+        Cmd.Make_Direct_Command
+          (To_String_Type ("help"),
+           To_String_Type ("Display help for a command"));
       Child_Id : Cmd.Command_Id;
    begin
       --  Set long description for the help command
@@ -1170,7 +1378,11 @@ package body Aclida.CLI.Commands.Root_Command is
             & "  <app> help remote add   Show help for 'remote add' command"));
 
       --  Add the help subcommand to root
-      Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Help_Cmd, Child_Id => Child_Id);
+      Cmd.Add_Subcommand
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Help_Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Help'Access);
@@ -1188,18 +1400,24 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Help_Command_Path_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg        => Help_Command_Path_Arg,
+            Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
    end Add_Builtin_Help_Subcommand;
 
    procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access) is
       Version_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("version"), To_String_Type ("Display version information"));
+        Cmd.Make_Direct_Command
+          (To_String_Type ("version"),
+           To_String_Type ("Display version information"));
       Child_Id    : Cmd.Command_Id;
    begin
       --  Add the version subcommand to root
       Cmd.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Version_Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Version_Cmd,
+         Child_Id  => Child_Id);
 
       --  Register handler
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Version'Access);
@@ -1212,14 +1430,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Path Utilities
    ---------------------------------------------------------------------------
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String is
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String
+   is
       Result   : Unbounded_String := Null_Unbounded_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
       for I in 1 .. Path_Len loop
          declare
             Cmd_Id  : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
-            The_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
+            The_Cmd : constant Cmd.Command :=
+              Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
          begin
             if I > 1 then
                Append (Result, " ");
@@ -1231,7 +1452,9 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String (Result);
    end Get_Path_String;
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context) return String is
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context)
+      return String is
    begin
       return Get_Path_String (Root_Cmd, Ctx.Get_Command_Path (Context));
    end Get_Path_String;
@@ -1242,10 +1465,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Public overloads are thin wrappers over Help.Builder + Help.Renderer.
    ---------------------------------------------------------------------------
 
-   --  String_Type overloads (new pipeline — thin wrappers)
+   --  String_Type overloads (new pipeline â thin wrappers)
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Default_Terminal_Width) return String_Type
+     (Root_Cmd : Root_Command_Access;
+      Width    : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
+      return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1261,7 +1486,9 @@ package body Aclida.CLI.Commands.Root_Command is
    end Generate_Help;
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id; Width : Positive := Default_Terminal_Width)
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
       return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
@@ -1281,13 +1508,18 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Default_Terminal_Width) return String_Type
+      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
+      return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
         new Aclida.CLI.Help.Help_Document'
           (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width));
+             (Root_Cmd   => Root_Cmd,
+              Command_Id => Command_Id,
+              Path       => Path,
+              Use_Path   => True,
+              Width      => Width));
    begin
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
@@ -1296,7 +1528,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Section-Level Customization API (FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
-   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array) is
+   procedure Set_Section_Order
+     (Root : Root_Command_Access; Order : Section_Order_Array) is
    begin
       Root.Section_Order.Set := True;
       Root.Section_Order.Length := Order'Length;
@@ -1305,33 +1538,41 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
    end Set_Section_Order;
 
-   procedure Hide_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   procedure Hide_Section
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
    begin
-      if Kind = Aclida.CLI.Help.Section_Usage or else Kind = Aclida.CLI.Help.Section_Header then
+      if Kind = Aclida.CLI.Help.Section_Usage
+        or else Kind = Aclida.CLI.Help.Section_Header
+      then
          return;
       end if;
 
       Root.Hidden_Sections (Kind) := True;
    end Hide_Section;
 
-   procedure Show_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   procedure Show_Section
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
    begin
       Root.Hidden_Sections (Kind) := False;
    end Show_Section;
 
    procedure Set_Section_Renderer
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind; Renderer : Aclida.CLI.Help.Renderer_Func) is
+     (Root     : Root_Command_Access;
+      Kind     : Aclida.CLI.Help.Section_Kind;
+      Renderer : Aclida.CLI.Help.Renderer_Func) is
    begin
       Root.Section_Renderers (Kind) := Renderer;
    end Set_Section_Renderer;
 
-   procedure Clear_Section_Renderer (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
+   procedure Clear_Section_Renderer
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) is
    begin
       Root.Section_Renderers (Kind) := null;
    end Clear_Section_Renderer;
 
    function Get_Section_Renderer
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Aclida.CLI.Help.Renderer_Func is
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind)
+      return Aclida.CLI.Help.Renderer_Func is
    begin
       return Root.Section_Renderers (Kind);
    end Get_Section_Renderer;
@@ -1341,7 +1582,9 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Section_Order.Set;
    end Has_Section_Order;
 
-   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array is
+   function Get_Section_Order_Array
+     (Root : Root_Command_Access) return Section_Order_Array
+   is
       Len    : constant Natural := Root.Section_Order.Length;
       Result : Section_Order_Array (1 .. Len);
    begin
@@ -1351,7 +1594,9 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Get_Section_Order_Array;
 
-   function Is_Section_Hidden (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Boolean is
+   function Is_Section_Hidden
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind)
+      return Boolean is
    begin
       return Root.Hidden_Sections (Kind);
    end Is_Section_Hidden;
@@ -1361,25 +1606,32 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Command_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer)
+   is
    begin
-      Set_Category_Priority (Root.Command_Category_Priorities, Category, Priority);
+      Set_Category_Priority
+        (Root.Command_Category_Priorities, Category, Priority);
    end Set_Command_Category_Display_Priority;
 
    procedure Set_Option_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type; Priority : Integer) is
+     (Root : Root_Command_Access; Category : String_Type; Priority : Integer)
+   is
    begin
-      Set_Category_Priority (Root.Option_Category_Priorities, Category, Priority);
+      Set_Category_Priority
+        (Root.Option_Category_Priorities, Category, Priority);
    end Set_Option_Category_Display_Priority;
 
    --  @relation(FUNC-HELP-007)
-   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   function Get_Command_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type) return Integer is
    begin
-      return Get_Category_Priority (Root.Command_Category_Priorities, Category);
+      return
+        Get_Category_Priority (Root.Command_Category_Priorities, Category);
    end Get_Command_Category_Display_Priority;
 
    --  @relation(FUNC-HELP-007)
-   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer is
+   function Get_Option_Category_Display_Priority
+     (Root : Root_Command_Access; Category : String_Type) return Integer is
    begin
       return Get_Category_Priority (Root.Option_Category_Priorities, Category);
    end Get_Option_Category_Display_Priority;
@@ -1389,9 +1641,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Get_Custom_Arg_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural
+   function Get_Custom_Arg_Count
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
+      return Natural
    is
-      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Target : constant Cmd.Command_Id_Extended :=
+        Cmd.Command_Id_Extended (Command_Id);
       Count  : Natural := 0;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
@@ -1403,10 +1658,12 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Custom_Arg_Count;
 
    function Get_Custom_Arg
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
-      return Args.Argument_Access
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Index      : Positive) return Args.Argument_Access
    is
-      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Target : constant Cmd.Command_Id_Extended :=
+        Cmd.Command_Id_Extended (Command_Id);
       Count  : Natural := 0;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
@@ -1421,7 +1678,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Custom_Arg;
 
    ---------------------------------------------------------------------------
-   --  Options Formatter Configuration (Pass B — §4.7)
+   --  Options Formatter Configuration (Pass B â Â§4.7)
    --  @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
@@ -1438,7 +1695,9 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 1 .. Left.Length loop
          if Left.Fields (I).Field /= Right.Fields (I).Field
            or else Left.Fields (I).Placement /= Right.Fields (I).Placement
-           or else not String_Types."=" (Left.Fields (I).Separator, Right.Fields (I).Separator)
+           or else not String_Types."="
+                         (Left.Fields (I).Separator,
+                          Right.Fields (I).Separator)
          then
             return False;
          end if;
@@ -1453,7 +1712,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
       procedure Add (F : Option_Field; P : Field_Placement; Sep : String) is
       begin
-         Config.Fields (K) := (Field => F, Placement => P, Separator => To_String_Type (Sep));
+         Config.Fields (K) :=
+           (Field => F, Placement => P, Separator => To_String_Type (Sep));
          K := K + 1;
          Config.Length := Config.Length + 1;
       end Add;
@@ -1474,7 +1734,9 @@ package body Aclida.CLI.Commands.Root_Command is
    end Default_Options_Format_Config;
 
    --  @relation(FUNC-HELP-004)
-   function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean is
+   function Is_Valid_Options_Format_Config
+     (Config : Options_Format_Config) return Boolean
+   is
       Seen        : array (Option_Field) of Boolean := [others => False];
       Has_Left_Id : Boolean := False;
    begin
@@ -1482,7 +1744,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Config.Length > Max_Option_Field_Specs then
          return False;
       end if;
-      --  Length = 0 → treated as "use default" → valid
+      --  Length = 0 â treated as "use default" â valid
       if Config.Length = 0 then
          return True;
       end if;
@@ -1523,17 +1785,20 @@ package body Aclida.CLI.Commands.Root_Command is
    end Is_Valid_Options_Format_Config;
 
    --  @relation(FUNC-HELP-004)
-   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config) is
+   procedure Set_Options_Format_Config
+     (Root : Root_Command_Access; Config : Options_Format_Config) is
    begin
       if not Is_Valid_Options_Format_Config (Config) then
-         raise Ada.Assertions.Assertion_Error with "invalid Options_Format_Config";
+         raise Ada.Assertions.Assertion_Error
+           with "invalid Options_Format_Config";
       end if;
 
       Root.Opt_Format_Config := Config;
    end Set_Options_Format_Config;
 
    --  @relation(FUNC-HELP-004)
-   function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config is
+   function Get_Options_Format_Config
+     (Root : Root_Command_Access) return Options_Format_Config is
    begin
       if Root.Opt_Format_Config.Length = 0 then
          return Default_Options_Format_Config;
@@ -1562,21 +1827,29 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Add built-in help flag to parser/lexer definitions
       if Help_Short /= ASCII.NUL then
          Lexer_Def_Count := Lexer_Def_Count + 1;
-         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Help_Short, Requires_Value => False);
+         Lexer_Defs (Lexer_Def_Count) :=
+           (Short_Name => Help_Short, Requires_Value => False);
       end if;
-      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
+      Par.Option_Vectors.Append
+        (Parser_Defs,
+         Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
 
       --  Add built-in version flag to parser/lexer definitions
       if Version_Short /= ASCII.NUL then
          Lexer_Def_Count := Lexer_Def_Count + 1;
-         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
+         Lexer_Defs (Lexer_Def_Count) :=
+           (Short_Name => Version_Short, Requires_Value => False);
       end if;
-      Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
+      Par.Option_Vectors.Append
+        (Parser_Defs,
+         Par.Def_Flag
+           (Version_Short, To_String_Type ("version"), Empty_String));
 
       --  Build both lexer and parser option definitions from custom options/flags.
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
-            Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            Reg_Arg      : constant Args.Argument_Access :=
+              Root_Cmd.Custom_Args.Args (I).Arg;
             Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
             Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
             Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
@@ -1585,18 +1858,28 @@ package body Aclida.CLI.Commands.Root_Command is
                --  Add lexer definition (only for options with short names)
                if Short_Name /= ASCII.NUL then
                   Lexer_Def_Count := Lexer_Def_Count + 1;
-                  Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
+                  Lexer_Defs (Lexer_Def_Count) :=
+                    (Short_Name => Short_Name, Requires_Value => Requires_Val);
                end if;
 
                --  Add parser definition
                if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
+                  Par.Option_Vectors.Append
+                    (Parser_Defs,
+                     Par.Def_Flag (Short_Name, Long_Name, Empty_String));
                else
                   declare
-                     Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
+                     Is_Variadic : constant Boolean :=
+                       Args.Is_Variadic (Reg_Arg);
                   begin
                      Par.Option_Vectors.Append
-                       (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
+                       (Parser_Defs,
+                        Par.Def_Option
+                          (Short_Name,
+                           Long_Name,
+                           True,
+                           Empty_String,
+                           Is_Variadic));
                   end;
                end if;
             end if;
@@ -1634,9 +1917,11 @@ package body Aclida.CLI.Commands.Root_Command is
                      App_Name : constant String_Type := Get_Name (Root_Cmd);
                   begin
                      if String_Types.Length (Ver) > 0 then
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                        Ada.Text_IO.Put_Line
+                          (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
                      else
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+                        Ada.Text_IO.Put_Line
+                          (To_Latin_1 (App_Name) & " (no version set)");
                      end if;
                   end;
                   Should_Return := True;
@@ -1674,41 +1959,57 @@ package body Aclida.CLI.Commands.Root_Command is
          Next_Positional_Index : Natural := Remaining_Args;
       begin
          for J in 1 .. Root_Cmd.Custom_Args.Count loop
-            if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+            if Root_Cmd.Custom_Args.Args (J).Command_Id
+              = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
               and then Args.Is_Argument (Root_Cmd.Custom_Args.Args (J).Arg)
             then
                declare
-                  Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                  Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
+                  Reg_Arg          : constant Args.Argument_Access :=
+                    Root_Cmd.Custom_Args.Args (J).Arg;
+                  Arg_Name         : constant String_Type :=
+                    Args.Get_Name (Reg_Arg);
                   Remaining_Tokens : constant Natural :=
-                    (if Next_Positional_Index > 0 and then Next_Positional_Index <= Parse_Tree.Argument_Count
+                    (if Next_Positional_Index > 0
+                       and then Next_Positional_Index
+                                <= Parse_Tree.Argument_Count
                      then Parse_Tree.Argument_Count - Next_Positional_Index + 1
                      else 0);
-                  Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
+                  Min_For_Arg      : constant Natural :=
+                    Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
                   Min_For_Later    : constant Natural :=
-                    Minimum_Remaining_Positionals (Root_Cmd, Resolved_Cmd_Id, J + 1);
-                  Max_For_Arg      : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
+                    Minimum_Remaining_Positionals
+                      (Root_Cmd, Resolved_Cmd_Id, J + 1);
+                  Max_For_Arg      : constant Natural :=
+                    Ari.Maximum_Allowed (Args.Get_Arity (Reg_Arg));
                   Assign_Count     : constant Natural :=
                     (if Remaining_Tokens = 0
                      then 0
                      elsif Remaining_Tokens >= Min_For_Arg + Min_For_Later
-                     then Natural'Min (Max_For_Arg, Remaining_Tokens - Min_For_Later)
+                     then
+                       Natural'Min
+                         (Max_For_Arg, Remaining_Tokens - Min_For_Later)
                      else Natural'Min (Max_For_Arg, Remaining_Tokens));
                begin
                   for K in 1 .. Assign_Count loop
                      declare
                         Positional_Value : constant String_Type :=
-                          To_String_Type (AST.Get_Argument (Parse_Tree, Next_Positional_Index));
+                          To_String_Type
+                            (AST.Get_Argument
+                               (Parse_Tree, Next_Positional_Index));
                      begin
                         Next_Positional_Index := Next_Positional_Index + 1;
 
                         begin
-                           Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                           Args.Add_Value_From_String
+                             (Reg_Arg.all, Positional_Value);
                         exception
                            when E : Constraint_Error =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type (To_Latin_1 (Arg_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                 To_String_Type
+                                   (To_Latin_1 (Arg_Name)
+                                    & ": "
+                                    & Ada.Exceptions.Exception_Message (E)));
                         end;
                      end;
                   end loop;
@@ -1721,15 +2022,19 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Step 7.4: Populate flags and options from parse tree
       --  Iterate through AST nodes and add any flags/options to context
-      for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
+      for I in
+        AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes)
+      loop
          declare
             Node : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
          begin
             if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
                declare
-                  AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
+                  AST_Flag_Name  : constant String :=
+                    AST.Get_Name (Node.Flag_Data);
                   Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
-                  Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
+                  Resolved_Long  : Unbounded_String :=
+                    To_Unbounded_String (AST_Flag_Name);
                   Resolved_Short : Character_Type := ASCII.NUL;
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                   Matched_Flag   : Args.Argument_Access := null;
@@ -1740,17 +2045,25 @@ package body Aclida.CLI.Commands.Root_Command is
                   Matched_Flag := null;
                   if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
                      declare
-                        Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
+                        Short_Char : constant Character_Type :=
+                          AST_Flag_Name (AST_Flag_Name'First);
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
-                              Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                              Reg_Arg : constant Args.Argument_Access :=
+                                Root_Cmd.Custom_Args.Args (J).Arg;
                            begin
-                              if Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
-                                 Resolved_Long := To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                              if Args.Is_Flag (Reg_Arg)
+                                and then Args.Get_Short_Name (Reg_Arg)
+                                         = Short_Char
+                              then
+                                 Resolved_Long :=
+                                   To_Unbounded_String
+                                     (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                  Resolved_Short := Short_Char;
                                  Matched_Flag := Reg_Arg;
-                                 Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                                 Origin_Id :=
+                                   Root_Cmd.Custom_Args.Args (J).Command_Id;
                                  exit;
                               end if;
                            end;
@@ -1760,12 +2073,17 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  For long flags, find short name and origin
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                           Reg_Arg : constant Args.Argument_Access :=
+                             Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name then
+                           if Args.Is_Flag (Reg_Arg)
+                             and then To_Latin_1 (Args.Get_Name (Reg_Arg))
+                                      = AST_Flag_Name
+                           then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Flag := Reg_Arg;
-                              Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                              Origin_Id :=
+                                Root_Cmd.Custom_Args.Args (J).Command_Id;
                               exit;
                            end if;
                         end;
@@ -1777,7 +2095,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  @relation(FUNC-HCAA-003)
                   --  @relation(FUNC-HCAA-004)
                   if Matched_Flag /= null then
-                     Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
+                     Args.Add_Value_From_String
+                       (Matched_Flag.all, Empty_String);
                   end if;
 
                   --  Create Extended_Option with resolved names and origin
@@ -1785,7 +2104,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ext_Opt : Opt.Extended_Option :=
                        Opt.Make_Flag
                          (Short       => Resolved_Short,
-                          Long        => To_String_Type (To_String (Resolved_Long)),
+                          Long        =>
+                            To_String_Type (To_String (Resolved_Long)),
                           Description => Empty_String);
                   begin
                      Opt.Set_Present (Ext_Opt);
@@ -1796,10 +2116,14 @@ package body Aclida.CLI.Commands.Root_Command is
             elsif Node.Kind = AST.Node_Option then
                --  Handle options with values
                declare
-                  Opt_Name       : constant String := AST.Get_Name (Node.Option_Data);
-                  Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
-                  Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
-                  Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
+                  Opt_Name       : constant String :=
+                    AST.Get_Name (Node.Option_Data);
+                  Opt_Value      : constant String :=
+                    AST.Get_Value (Node.Option_Data);
+                  Is_Long_Opt    : constant Boolean :=
+                    Node.Option_Data.Is_Long;
+                  Resolved_Long  : Unbounded_String :=
+                    To_Unbounded_String (Opt_Name);
                   Resolved_Short : Character_Type := ASCII.NUL;
                   Matched_Arg    : Args.Argument_Access := null;
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
@@ -1807,17 +2131,25 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Resolve short option names to long names and origin
                   if not Is_Long_Opt and then Opt_Name'Length = 1 then
                      declare
-                        Short_Char : constant Character_Type := Opt_Name (Opt_Name'First);
+                        Short_Char : constant Character_Type :=
+                          Opt_Name (Opt_Name'First);
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
-                              Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                              Reg_Arg : constant Args.Argument_Access :=
+                                Root_Cmd.Custom_Args.Args (J).Arg;
                            begin
-                              if not Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
-                                 Resolved_Long := To_Unbounded_String (To_Latin_1 (Args.Get_Name (Reg_Arg)));
+                              if not Args.Is_Flag (Reg_Arg)
+                                and then Args.Get_Short_Name (Reg_Arg)
+                                         = Short_Char
+                              then
+                                 Resolved_Long :=
+                                   To_Unbounded_String
+                                     (To_Latin_1 (Args.Get_Name (Reg_Arg)));
                                  Resolved_Short := Short_Char;
                                  Matched_Arg := Reg_Arg;
-                                 Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                                 Origin_Id :=
+                                   Root_Cmd.Custom_Args.Args (J).Command_Id;
                                  exit;
                               end if;
                            end;
@@ -1827,12 +2159,17 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  For long options, find short name and origin
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                           Reg_Arg : constant Args.Argument_Access :=
+                             Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if not Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name then
+                           if not Args.Is_Flag (Reg_Arg)
+                             and then To_Latin_1 (Args.Get_Name (Reg_Arg))
+                                      = Opt_Name
+                           then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Arg := Reg_Arg;
-                              Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                              Origin_Id :=
+                                Root_Cmd.Custom_Args.Args (J).Command_Id;
                               exit;
                            end if;
                         end;
@@ -1843,14 +2180,18 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  typed argument (if found) and store reference
                   if Matched_Arg /= null then
                      begin
-                        Args.Add_Value_From_String (Matched_Arg.all, To_String_Type (Opt_Value));
+                        Args.Add_Value_From_String
+                          (Matched_Arg.all, To_String_Type (Opt_Value));
                      exception
                         when E : Constraint_Error =>
                            --  Collect type conversion error
                            Val.Add_Error
                              (Validation_Errors,
                               To_String_Type
-                                ("--" & To_String (Resolved_Long) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                ("--"
+                                 & To_String (Resolved_Long)
+                                 & ": "
+                                 & Ada.Exceptions.Exception_Message (E)));
                      end;
                   end if;
 
@@ -1858,7 +2199,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ext_Opt : Opt.Extended_Option :=
                        Opt.Make_Option
                          (Short       => Resolved_Short,
-                          Long        => To_String_Type (To_String (Resolved_Long)),
+                          Long        =>
+                            To_String_Type (To_String (Resolved_Long)),
                           Description => Empty_String);
                   begin
                      Opt.Set_Present (Ext_Opt);
@@ -1881,7 +2223,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
 
       --  Helper to check if argument matches a short option
-      function Matches_Short (Arg : String_Type; Short : Character_Type) return Boolean is
+      function Matches_Short
+        (Arg : String_Type; Short : Character_Type) return Boolean is
       begin
          return
            Short /= ASCII.NUL
@@ -1918,10 +2261,13 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Get the actual short names from the created flags
       Help_Short :=
-        (if Root_Cmd.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag)) else 'h');
+        (if Root_Cmd.Help_Flag /= null
+         then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag))
+         else 'h');
       Version_Short :=
         (if Root_Cmd.Version_Flag /= null
-         then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
+         then
+           Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
          else 'V');
 
       --  Step 0.3: On_Initialize hooks (FUNC-HOOK-006)
@@ -1932,7 +2278,10 @@ package body Aclida.CLI.Commands.Root_Command is
          Error_Msg    : String_Type;
       begin
          Ctx.Set_Command_Name
-           (Init_Context, To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
+           (Init_Context,
+            To_String_Type
+              (Cmd.Get_Name
+                 (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Initialize,
@@ -1951,7 +2300,13 @@ package body Aclida.CLI.Commands.Root_Command is
          Should_Return : Boolean;
          Exit_Code_Out : Exit_Code;
       begin
-         Process_Early_Exit (Root_Cmd, Arg_Count, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
+         Process_Early_Exit
+           (Root_Cmd,
+            Arg_Count,
+            Help_Short,
+            Version_Short,
+            Should_Return,
+            Exit_Code_Out);
          if Should_Return then
             return Exit_Code_Out;
          end if;
@@ -1969,21 +2324,31 @@ package body Aclida.CLI.Commands.Root_Command is
       declare
          --  Lexer option definitions for tokenization
          --  +2 for built-in help and version flags
-         Lexer_Defs      : Lex.Lexer_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + 2);
+         Lexer_Defs      :
+           Lex.Lexer_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + 2);
          Lexer_Def_Count : Natural := 0;
 
          --  Parser option definitions for semantic analysis
          Parser_Defs : Par.Option_Vector (Par.Max_Options);
       begin
-         Build_Option_Definitions (Root_Cmd, Help_Short, Version_Short, Lexer_Defs, Lexer_Def_Count, Parser_Defs);
+         Build_Option_Definitions
+           (Root_Cmd,
+            Help_Short,
+            Version_Short,
+            Lexer_Defs,
+            Lexer_Def_Count,
+            Parser_Defs);
 
          --  Step 5: Tokenize with option-aware lexer (POSIX Guideline 5)
          declare
             Lex_Result : constant Lex.Tokenize_Result :=
-              Lex.Tokenize_Args_With_Options (Args_Vector, Lexer_Defs (1 .. Lexer_Def_Count));
+              Lex.Tokenize_Args_With_Options
+                (Args_Vector, Lexer_Defs (1 .. Lexer_Def_Count));
          begin
             if not Lex.Is_Success (Lex_Result) then
-               Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Lex_Result.Error_Message));
+               Ada.Text_IO.Put_Line
+                 (Ada.Text_IO.Standard_Error,
+                  "Error: " & To_Latin_1 (Lex_Result.Error_Message));
                return Exit_Usage_Error;
             end if;
 
@@ -1991,33 +2356,49 @@ package body Aclida.CLI.Commands.Root_Command is
             declare
                --  Pass the configured unknown parameter mode @relation(FUNC-PARSE-007)
                Parse_Result : constant Par.Parse_Result :=
-                 Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+                 Par.Parse_With_Options
+                   (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
             begin
                if not Par.Is_Success (Parse_Result) then
                   declare
-                     Error_Msg          : constant String := To_Latin_1 (Parse_Result.Error_Message);
-                     Unknown_Opt_Prefix : constant String := "Unknown option: ";
+                     Error_Msg          : constant String :=
+                       To_Latin_1 (Parse_Result.Error_Message);
+                     Unknown_Opt_Prefix : constant String :=
+                       "Unknown option: ";
                   begin
                      --  Check if this is an unknown option error
                      if Error_Msg'Length > Unknown_Opt_Prefix'Length
-                       and then Error_Msg (Error_Msg'First .. Error_Msg'First + Unknown_Opt_Prefix'Length - 1)
+                       and then Error_Msg
+                                  (Error_Msg'First
+                                   .. Error_Msg'First
+                                      + Unknown_Opt_Prefix'Length
+                                      - 1)
                                 = Unknown_Opt_Prefix
                      then
                         --  Extract the unknown option name
                         declare
                            Unknown_Opt : constant String :=
-                             Error_Msg (Error_Msg'First + Unknown_Opt_Prefix'Length .. Error_Msg'Last);
-                           Available   : constant Sug.String_Array := Collect_Option_Names (Root_Cmd);
+                             Error_Msg
+                               (Error_Msg'First
+                                + Unknown_Opt_Prefix'Length
+                                .. Error_Msg'Last);
+                           Available   : constant Sug.String_Array :=
+                             Collect_Option_Names (Root_Cmd);
                            Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Option (To_String_Type (Unknown_Opt), Available);
+                             Sug.Suggest_Option
+                               (To_String_Type (Unknown_Opt), Available);
                         begin
                            Ada.Text_IO.Put_Line
                              (Ada.Text_IO.Standard_Error,
-                              "Error: Unknown option '" & Unknown_Opt & "'." & Format_Suggestions (Suggestions));
+                              "Error: Unknown option '"
+                              & Unknown_Opt
+                              & "'."
+                              & Format_Suggestions (Suggestions));
                         end;
                      else
                         --  Other parse errors - show as-is
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: " & Error_Msg);
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error, "Error: " & Error_Msg);
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -2027,14 +2408,17 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Resolution : Cmd.Resolution_Result :=
                     Cmd.Resolve_Command
-                      (Registry => Root_Cmd.Registry, Tree => Parse_Result.Tree, Implicit_Root => True);
+                      (Registry      => Root_Cmd.Registry,
+                       Tree          => Parse_Result.Tree,
+                       Implicit_Root => True);
                begin
                   if not Cmd.Is_Resolved (Resolution) then
                      --  Handle resolution errors
                      case Resolution.Status is
                         when Cmd.Resolution_Unknown_Cmd =>
                            declare
-                              Unknown_Name : constant String := To_Latin_1 (Resolution.Error_Name);
+                              Unknown_Name : constant String :=
+                                To_Latin_1 (Resolution.Error_Name);
                               --  Get parent command for suggestion lookup
                               --  Use last resolved command or root if none resolved
                               Parent_Id    : constant Cmd.Command_Id :=
@@ -2042,21 +2426,29 @@ package body Aclida.CLI.Commands.Root_Command is
                                  then Cmd.Path_Leaf (Resolution.Path)
                                  else Root_Cmd.Root_Id);
                               Available    : constant Sug.String_Array :=
-                                Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
+                                Collect_Subcommand_Names
+                                  (Root_Cmd.Registry, Parent_Id);
                               Suggestions  : constant Sug.Suggestion_Array :=
-                                Sug.Suggest_Command (To_String_Type (Unknown_Name), Available);
+                                Sug.Suggest_Command
+                                  (To_String_Type (Unknown_Name), Available);
                            begin
                               Ada.Text_IO.Put_Line
                                 (Ada.Text_IO.Standard_Error,
-                                 "Error: Unknown command '" & Unknown_Name & "'." & Format_Suggestions (Suggestions));
+                                 "Error: Unknown command '"
+                                 & Unknown_Name
+                                 & "'."
+                                 & Format_Suggestions (Suggestions));
                            end;
 
                         when Cmd.Resolution_No_Root     =>
-                           Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command configured");
+                           Ada.Text_IO.Put_Line
+                             (Ada.Text_IO.Standard_Error,
+                              "Error: No root command configured");
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
+                           Ada.Text_IO.Put
+                             (To_Latin_1 (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
                         when Cmd.Resolution_Success     =>
@@ -2066,17 +2458,27 @@ package body Aclida.CLI.Commands.Root_Command is
                   end if;
 
                   declare
-                     Resolved_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
+                     Resolved_Id : constant Cmd.Command_Id :=
+                       Cmd.Path_Leaf (Resolution.Path);
                   begin
                      if Resolved_Id = Root_Cmd.Root_Id
-                       and then Cmd.Is_Direct_Mode (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))
+                       and then Cmd.Is_Direct_Mode
+                                  (Cmd.Get_Command
+                                     (Root_Cmd.Registry, Root_Cmd.Root_Id))
                        and then Resolution.Remaining_Args > 0
-                       and then Resolution.Remaining_Args = Parse_Result.Tree.Argument_Count
-                       and then AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args) = "version"
+                       and then Resolution.Remaining_Args
+                                = Parse_Result.Tree.Argument_Count
+                       and then AST.Get_Argument
+                                  (Parse_Result.Tree,
+                                   Resolution.Remaining_Args)
+                                = "version"
                        and then Version_Subcommand_Id /= Cmd.No_Command
                      then
-                        Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Version_Subcommand_Id));
-                        Resolution.Remaining_Args := Resolution.Remaining_Args + 1;
+                        Cmd.Path_Vectors.Append
+                          (Resolution.Path,
+                           Cmd.Command_Id (Version_Subcommand_Id));
+                        Resolution.Remaining_Args :=
+                          Resolution.Remaining_Args + 1;
                      end if;
                   end;
 
@@ -2086,36 +2488,49 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Skip this check in Direct Mode (FUNC-CMD-006) @relation(FUNC-CMD-006) where all args
                   --  are treated as positional arguments, not subcommands.
                   declare
-                     Resolved_Id        : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
-                     Resolved_Cmd_Check : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Id);
-                     Has_Subcommands    : constant Boolean := Cmd.Subcommand_Count (Resolved_Cmd_Check) > 0;
-                     Is_Direct          : constant Boolean := Cmd.Is_Direct_Mode (Resolved_Cmd_Check);
+                     Resolved_Id        : constant Cmd.Command_Id :=
+                       Cmd.Path_Leaf (Resolution.Path);
+                     Resolved_Cmd_Check : constant Cmd.Command :=
+                       Cmd.Get_Command (Root_Cmd.Registry, Resolved_Id);
+                     Has_Subcommands    : constant Boolean :=
+                       Cmd.Subcommand_Count (Resolved_Cmd_Check) > 0;
+                     Is_Direct          : constant Boolean :=
+                       Cmd.Is_Direct_Mode (Resolved_Cmd_Check);
                   begin
                      if Resolved_Id = Root_Cmd.Root_Id
                        and then Has_Subcommands
                        and then not Is_Direct
                        and then Resolution.Remaining_Args > 0
-                       and then Resolution.Remaining_Args <= Parse_Result.Tree.Argument_Count
+                       and then Resolution.Remaining_Args
+                                <= Parse_Result.Tree.Argument_Count
                      then
                         declare
                            First_Arg : constant String :=
-                             AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
+                             AST.Get_Argument
+                               (Parse_Result.Tree, Resolution.Remaining_Args);
                         begin
                            --  Check if first remaining arg looks like a command
                            --  (doesn't start with '-')
-                           if First_Arg'Length > 0 and then First_Arg (First_Arg'First) /= '-' then
+                           if First_Arg'Length > 0
+                             and then First_Arg (First_Arg'First) /= '-'
+                           then
                               --  Potential unknown command - provide suggestions
                               declare
                                  Available   : constant Sug.String_Array :=
-                                   Collect_Subcommand_Names (Root_Cmd.Registry, Resolved_Id);
+                                   Collect_Subcommand_Names
+                                     (Root_Cmd.Registry, Resolved_Id);
                                  Suggestions : constant Sug.Suggestion_Array :=
-                                   Sug.Suggest_Command (To_String_Type (First_Arg), Available);
+                                   Sug.Suggest_Command
+                                     (To_String_Type (First_Arg), Available);
                               begin
                                  --  Always show unknown command error
                                  --  Include suggestions if available
                                  Ada.Text_IO.Put_Line
                                    (Ada.Text_IO.Standard_Error,
-                                    "Error: Unknown command '" & First_Arg & "'." & Format_Suggestions (Suggestions));
+                                    "Error: Unknown command '"
+                                    & First_Arg
+                                    & "'."
+                                    & Format_Suggestions (Suggestions));
                                  return Exit_Usage_Error;
                               end;
                            end if;
@@ -2125,18 +2540,23 @@ package body Aclida.CLI.Commands.Root_Command is
 
                   --  Step 7: Create execution context
                   declare
-                     Resolved_Cmd_Id   : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
-                     Resolved_Cmd      : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name     : constant String := Cmd.Get_Name (Resolved_Cmd);
+                     Resolved_Cmd_Id   : constant Cmd.Command_Id :=
+                       Cmd.Path_Leaf (Resolution.Path);
+                     Resolved_Cmd      : constant Cmd.Command :=
+                       Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
+                     Resolved_Name     : constant String :=
+                       Cmd.Get_Name (Resolved_Cmd);
                      Context           : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result       : Exec.Execution_Result;
                      Help_Requested    : Boolean := False;
                      --  Aggregate for collecting parse/validation errors
-                     Validation_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
+                     Validation_Errors : Val.Aggregate_Result :=
+                       Val.Create_Aggregate;
                   begin
                      --  Set command name in context
-                     Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
+                     Ctx.Set_Command_Name
+                       (Context, To_String_Type (Resolved_Name));
                      Context.Command_Definition := Resolved_Cmd;
 
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
@@ -2152,9 +2572,12 @@ package body Aclida.CLI.Commands.Root_Command is
                         Validation_Errors);
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
-                     if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
-                        for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
-                           Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
+                     if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector)
+                     then
+                        for I in 1 .. AST.Unknown_Count (Parse_Result.Tree)
+                        loop
+                           Ctx.Add_Unknown_Parameter
+                             (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
                      end if;
 
@@ -2163,9 +2586,13 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
                         for I in 1 .. Arg_Count loop
                            declare
-                              Arg : constant String := Ada.Command_Line.Argument (I);
+                              Arg : constant String :=
+                                Ada.Command_Line.Argument (I);
                            begin
-                              if Arg = "--help" or else Matches_Short (To_String_Type (Arg), Help_Short) then
+                              if Arg = "--help"
+                                or else Matches_Short
+                                          (To_String_Type (Arg), Help_Short)
+                              then
                                  Help_Requested := True;
                                  exit;
                               end if;
@@ -2174,7 +2601,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         if Help_Requested then
                            --  Print help for the resolved subcommand with full path
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                           Ada.Text_IO.Put
+                             (To_Latin_1
+                                (Generate_Help
+                                   (Root_Cmd,
+                                    Resolved_Cmd_Id,
+                                    Resolution.Path)));
                            return Exit_Success;
                         end if;
                      end if;
@@ -2183,21 +2615,29 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Also runs custom validators registered via Add_Validator
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                           Arg_Name : constant String_Type := Args.Get_Name (Reg_Arg);
+                           Reg_Arg  : constant Args.Argument_Access :=
+                             Root_Cmd.Custom_Args.Args (J).Arg;
+                           Arg_Name : constant String_Type :=
+                             Args.Get_Name (Reg_Arg);
                         begin
-                           if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+                           if Root_Cmd.Custom_Args.Args (J).Command_Id
+                             = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
                              and then Args.Is_Argument (Reg_Arg)
                            then
                               declare
                                  Arity_Result : constant Ari.Arity_Result :=
-                                   Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Parsed_Value_Count (Reg_Arg));
+                                   Ari.Validate_Arity
+                                     (Args.Get_Arity (Reg_Arg),
+                                      Parsed_Value_Count (Reg_Arg));
                               begin
                                  if not Arity_Result.Is_Valid then
                                     Val.Add_Error
                                       (Validation_Errors,
                                        To_String_Type
-                                         (To_Latin_1 (Arg_Name) & ": " & To_Latin_1 (Arity_Result.Error_Message)));
+                                         (To_Latin_1 (Arg_Name)
+                                          & ": "
+                                          & To_Latin_1
+                                              (Arity_Result.Error_Message)));
                                  end if;
                               end;
                            end if;
@@ -2211,10 +2651,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Val.Add_Error
                                    (Validation_Errors,
                                     To_String_Type
-                                      ((if Args.Is_Argument (Reg_Arg) then "" else "--")
+                                      ((if Args.Is_Argument (Reg_Arg)
+                                        then ""
+                                        else "--")
                                        & To_Latin_1 (Arg_Name)
                                        & ": "
-                                       & Ada.Exceptions.Exception_Message (E)));
+                                       & Ada.Exceptions.Exception_Message
+                                           (E)));
                            end;
                         end;
                      end loop;
@@ -2222,15 +2665,20 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Step 7.7: Validate option relationships (FUNC-VAL-003) @relation(FUNC-VAL-003)
                      --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
                      --  Validate typed constraint rules
-                     if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then
+                     if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules)
+                     then
                         for TR of Root_Cmd.Typed_Rules loop
                            declare
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (TR, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
+                                  (TR,
+                                   Rel_Is_Argument_Present'Access,
+                                   Rel_Get_Argument_Value'Access);
                            begin
-                              if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Val.Add_Result (Validation_Errors, Typed_Result);
+                              if Val.Single_Results.Is_Failure (Typed_Result)
+                              then
+                                 Val.Add_Result
+                                   (Validation_Errors, Typed_Result);
                               end if;
                            end;
                         end loop;
@@ -2252,8 +2700,11 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                         end;
 
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Validation failed:");
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, Val.Get_All_Errors (Validation_Errors));
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error, "Validation failed:");
+                        Ada.Text_IO.Put_Line
+                          (Ada.Text_IO.Standard_Error,
+                           Val.Get_All_Errors (Validation_Errors));
                         return Exit_Usage_Error;
                      end if;
 
@@ -2276,7 +2727,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      end;
 
                      --  Step 8: Execute command (handler dispatch)
-                     Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
+                     Exec.Execute_Command
+                       (Engine  => Root_Cmd.Engine,
+                        Context => Context,
+                        Result  => Exec_Result);
 
                      --  On_Finalize hooks (FUNC-HOOK-006)
                      --  Fires on all paths after handler completes
@@ -2303,12 +2757,19 @@ package body Aclida.CLI.Commands.Root_Command is
                         case Exec_Result.Status is
                            when Exec.Exec_No_Handler =>
                               --  No handler means show help for this command
-                              Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                              Ada.Text_IO.Put
+                                (To_Latin_1
+                                   (Generate_Help
+                                      (Root_Cmd,
+                                       Resolved_Cmd_Id,
+                                       Resolution.Path)));
                               return Exit_Success;
 
                            when others               =>
                               Ada.Text_IO.Put_Line
-                                (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Exec_Result.Error_Msg));
+                                (Ada.Text_IO.Standard_Error,
+                                 "Error: "
+                                 & To_Latin_1 (Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
@@ -2320,7 +2781,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    exception
       when others =>
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Internal error: An unexpected error occurred");
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error,
+            "Internal error: An unexpected error occurred");
          return Exit_Internal;
    end Run;
 
@@ -2329,13 +2792,15 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Unknown_Parameter_Mode
-     (Root : Root_Command_Access; Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode) is
+     (Root : Root_Command_Access;
+      Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode) is
    begin
       Root.Unknown_Mode := Mode;
    end Set_Unknown_Parameter_Mode;
 
    function Get_Unknown_Parameter_Mode
-     (Root : Root_Command_Access) return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode is
+     (Root : Root_Command_Access)
+      return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode is
    begin
       return Root.Unknown_Mode;
    end Get_Unknown_Parameter_Mode;
@@ -2368,9 +2833,13 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access) is
       Completion_Cmd : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("completion"), To_String_Type ("Generate shell completion scripts"));
+        Cmd.Make_Direct_Command
+          (To_String_Type ("completion"),
+           To_String_Type ("Generate shell completion scripts"));
       Complete_Cmd   : Cmd.Command :=
-        Cmd.Make_Direct_Command (To_String_Type ("__complete"), To_String_Type ("Internal: handle TAB completion"));
+        Cmd.Make_Direct_Command
+          (To_String_Type ("__complete"),
+           To_String_Type ("Internal: handle TAB completion"));
       Child_Id       : Cmd.Command_Id;
    begin
       --  Set long description for the completion command
@@ -2394,7 +2863,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Add the visible completion subcommand
       Cmd.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Completion_Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Completion_Cmd,
+         Child_Id  => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
       Completion_Subcommand_Id := Child_Id;
 
@@ -2407,13 +2879,17 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg        => Completion_Shell_Arg,
+            Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
 
       --  Add the hidden __complete subcommand (called by shell scripts)
       Cmd.Set_Hidden (Complete_Cmd);
       Cmd.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Complete_Cmd, Child_Id => Child_Id);
+        (Registry  => Root.Registry,
+         Parent_Id => Root.Root_Id,
+         Cmd       => Complete_Cmd,
+         Child_Id  => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Complete'Access);
       Complete_Subcommand_Id := Child_Id;
 
@@ -2427,23 +2903,30 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Complete_Words_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg        => Complete_Words_Arg,
+            Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
    end Add_Builtin_Completion_Subcommand;
 
-   procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context) is
+   procedure Handle_Completion
+     (Context : in out Aclida.CLI.Context.Execution_Context)
+   is
       use Aclida.CLI.Completion.Shells;
 
       Shell_Values : constant Args.String_Type_Vectors.Vector :=
         (if Completion_Shell_Arg /= null
          then Args.Get_Values (Completion_Shell_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
-      Arg_Count    : constant Natural := Natural (Args.String_Type_Vectors.Length (Shell_Values));
+      Arg_Count    : constant Natural :=
+        Natural (Args.String_Type_Vectors.Length (Shell_Values));
       App_Name     : constant String_Type :=
-        (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
+        (if Current_Root /= null
+         then Get_Name (Current_Root)
+         else To_String_Type ("app"));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -2455,24 +2938,32 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Parse the shell name from the first positional argument
          declare
             Arg_Value : constant String :=
-              To_Latin_1 (Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1)));
+              To_Latin_1
+                (Args.String_Type_Vectors.Element
+                   (Shell_Values,
+                    Args.String_Type_Vectors.Extended_Index (1)));
             Shell     : Shell_Kind;
          begin
             if Arg_Value'Length = 0 then
                Ada.Text_IO.Put_Line (To_Latin_1 (Generate_Usage (App_Name)));
             elsif Parse_Shell_Name (To_String_Type (Arg_Value), Shell) then
-               Ada.Text_IO.Put (To_Latin_1 (Generate_Script (Shell, App_Name)));
+               Ada.Text_IO.Put
+                 (To_Latin_1 (Generate_Script (Shell, App_Name)));
             else
                Ada.Text_IO.Put_Line
                  (Ada.Text_IO.Standard_Error,
-                  "Error: Unknown shell '" & Arg_Value & "'. Supported: bash, zsh, fish, powershell");
+                  "Error: Unknown shell '"
+                  & Arg_Value
+                  & "'. Supported: bash, zsh, fish, powershell");
                Ctx.Set_Exit_Code (Context, 1);
             end if;
          end;
       end if;
    end Handle_Completion;
 
-   procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context) is
+   procedure Handle_Complete
+     (Context : in out Aclida.CLI.Context.Execution_Context)
+   is
       use Aclida.CLI.Completion.Engine;
       use Aclida.CLI.Completion.Shells;
 
@@ -2480,16 +2971,18 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Complete_Words_Arg /= null
          then Args.Get_Values (Complete_Words_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
-      Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
+      Arg_Count   : constant Natural :=
+        Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Ada.Text_IO.Put_Line
+           (Ada.Text_IO.Standard_Error, "Error: No root command set");
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       if Arg_Count = 0 then
-         --  No words to complete — nothing to do
+         --  No words to complete â nothing to do
          return;
       end if;
 
@@ -2501,14 +2994,17 @@ package body Aclida.CLI.Commands.Root_Command is
          Shell  : Shell_Kind := Bash;
       begin
          for I in 1 .. Arg_Count loop
-            Words (I) := Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
+            Words (I) :=
+              Args.String_Type_Vectors.Element
+                (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
          end loop;
 
          --  Read cursor position from environment, default to last word
          Cursor := Arg_Count;
          if Ada.Environment_Variables.Exists ("ACLIDA_COMP_CWORD") then
             declare
-               Cword_Str : constant String := Ada.Environment_Variables.Value ("ACLIDA_COMP_CWORD");
+               Cword_Str : constant String :=
+                 Ada.Environment_Variables.Value ("ACLIDA_COMP_CWORD");
             begin
                declare
                   Cword_Val : constant Natural := Natural'Value (Cword_Str);
@@ -2537,7 +3033,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Detect shell from environment variable, default to Bash
          if Ada.Environment_Variables.Exists ("ACLIDA_COMPLETE_SHELL") then
             declare
-               Shell_Env : constant String := Ada.Environment_Variables.Value ("ACLIDA_COMPLETE_SHELL");
+               Shell_Env : constant String :=
+                 Ada.Environment_Variables.Value ("ACLIDA_COMPLETE_SHELL");
                Parsed    : Shell_Kind;
             begin
                if Parse_Shell_Name (To_String_Type (Shell_Env), Parsed) then
@@ -2551,15 +3048,16 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    exception
       when others =>
-         --  Never crash during TAB completion — output nothing on failure
+         --  Never crash during TAB completion â output nothing on failure
          null;
    end Handle_Complete;
 
    ---------------------------------------------------------------------------
-   --  Environment Variable Prefix — Stub bodies (FUNC-SHELL-002-B)
+   --  Environment Variable Prefix â Stub bodies (FUNC-SHELL-002-B)
    ---------------------------------------------------------------------------
 
-   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type) is
+   procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type)
+   is
    begin
       Root.Env_Prefix := Prefix;
    end Set_Env_Prefix;
@@ -2569,12 +3067,14 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Env_Prefix;
    end Get_Env_Prefix;
 
-   procedure Set_Env_Section_In_Help (Root : Root_Command_Access; Enabled : Boolean := True) is
+   procedure Set_Env_Section_In_Help
+     (Root : Root_Command_Access; Enabled : Boolean := True) is
    begin
       Root.Env_Section_In_Help := Enabled;
    end Set_Env_Section_In_Help;
 
-   function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean is
+   function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean
+   is
    begin
       return Root.Env_Section_In_Help;
    end Get_Env_Section_In_Help;

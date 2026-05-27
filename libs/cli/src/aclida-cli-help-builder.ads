@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help.Builder - Command IR → Help IR Transformation
+--  Aclida.CLI.Help.Builder - Command IR â Help IR Transformation
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -36,7 +36,7 @@
 --
 --  External Effects: None (pure transformation)
 --  Thread Safety: Not applicable (pure function)
---  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec §5.
+--  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec Â§5.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -58,6 +58,7 @@
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
 with Aclida.CLI.Command;
+with Aclida.Defaults.Help;
 limited with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Builder
@@ -72,7 +73,7 @@ is
    --  Assemble a fully self-contained Help_Document for the given command.
    --
    --  The circular-dependency between Builder and Root_Command is broken
-   --  via a `limited with` (tech-spec §6): the spec only sees the access
+   --  via a `limited with` (tech-spec Â§6): the spec only sees the access
    --  type; the body `with`s the full Root_Command spec to call accessors.
    --
    --  @param Root_Cmd   The root command (section customization + metadata)
@@ -88,7 +89,8 @@ is
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.CLI.Help.Default_Terminal_Width) return Aclida.CLI.Help.Help_Document;
+      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
+      return Aclida.CLI.Help.Help_Document;
    --  @relation(FUNC-HELP-001)
 
 end Aclida.CLI.Help.Builder;

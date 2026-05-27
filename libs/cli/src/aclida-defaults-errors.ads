@@ -8,33 +8,31 @@
 --  Package: Aclida.Defaults.Errors
 --
 --  Purpose:
---    Centralise every error-related default value: message templates, suggestion
---    thresholds, and re-exported capacity constants from Validation, Context,
---    and Execution packages.  Downstream code references these named constants
---    instead of hard-coded values.
+--    Centralise every error-related default value: message templates,
+--    suggestion thresholds, and capacity constants.  Downstream code
+--    references these named constants instead of hard-coded values.
 --
 --  Responsibilities:
 --    * Declare error message template string constants (FUNC-CONF-020)
 --    * Declare suggestion threshold numeric constants (FUNC-CONF-021)
---    * Re-export validation/execution capacity constants (FUNC-CONF-061)
+--    * Declare validation/execution capacity constants (FUNC-CONF-061)
 --    * Provide an Error_Defaults record for runtime override (FUNC-CONF-003)
 --
 --  Design Notes:
 --    String_Type constants are exposed as expression functions because
---    String_Type is a private type whose internal representation may not be
---    SPARK-visible for direct constant initialization.
+--    String_Type is a private type whose internal representation may not
+--    be SPARK-visible for direct constant initialization.
 --
---    Re-exported capacity constants (Max_Chain_Validators, Max_Collected_Errors,
---    etc.) are aliases of the canonical declarations in their original packages.
---    This package provides a convenient index for developers and enables future
---    refactoring toward configurable capacities.  The originals in
---    Aclida.CLI.Validation, Aclida.CLI.Context, and Aclida.CLI.Execution
---    remain authoritative.
+--    Capacity bounds are the canonical declarations for the error and
+--    validation system.  Feature packages reference them so that SPARK
+--    container capacity types match their use site while still exposing
+--    a centralised configuration surface.
 --
---    The Error_Defaults record contains only the suggestion-threshold fields
---    (not the string templates) to match the pattern established by
---    Aclida.Defaults.Help.  String templates are localisation concerns
---    and are overridden by replacing the function, not via a record field.
+--    The Error_Defaults record contains only the suggestion-threshold
+--    and capacity fields (not the string templates) to match the pattern
+--    established by Aclida.Defaults.Help.  String templates are
+--    localisation concerns and are overridden by replacing the function,
+--    not via a record field.
 --
 --  External Effects: None (pure constant definitions only)
 --  Thread Safety: Not applicable (constant definitions only)
@@ -45,11 +43,6 @@
 --    @relation(FUNC-CONF-003) @relation(FUNC-CONF-020)
 --    @relation(FUNC-CONF-021) @relation(FUNC-CONF-061)
 
-with Aclida.CLI.Errors;
-with Aclida.CLI.Suggestions;
-with Aclida.CLI.Validation;
-with Aclida.CLI.Context;
-with Aclida.CLI.Execution;
 with String_Types; use String_Types;
 
 package Aclida.Defaults.Errors
@@ -88,71 +81,52 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum edit distance for "did you mean?" suggestions
-   --  (canonical: Aclida.CLI.Suggestions.Max_Distance)
-   Default_Max_Levenshtein_Distance : constant Natural := Aclida.CLI.Suggestions.Max_Distance;
+   Default_Max_Levenshtein_Distance : constant Natural := 3;
 
    --  Maximum number of suggestions displayed per error
-   --  (canonical: Aclida.CLI.Errors.Max_Display_Suggestions,
-   --   also Aclida.CLI.Suggestions.Max_Suggestions)
-   Default_Max_Suggestions : constant Natural := Aclida.CLI.Errors.Max_Display_Suggestions;
+   Default_Max_Suggestions : constant Natural := 3;
 
    --  Maximum formatted error-message length in characters
-   --  (canonical: Aclida.CLI.Errors.Max_Error_Length)
-   Default_Max_Error_Length : constant Natural := Aclida.CLI.Errors.Max_Error_Length;
+   Default_Max_Error_Length : constant Natural := 2048;
 
    --  Maximum template substitutions in Format_With_Template
-   --  (canonical: Aclida.CLI.Errors.Max_Substitutions)
-   Default_Max_Substitutions : constant Natural := Aclida.CLI.Errors.Max_Substitutions;
+   Default_Max_Substitutions : constant Natural := 8;
 
    --  Maximum string length for Levenshtein comparison
-   --  (canonical: Aclida.CLI.Suggestions.Max_String_Length)
-   Default_Max_String_Length : constant Positive := Aclida.CLI.Suggestions.Max_String_Length;
+   Default_Max_String_Length : constant Positive := 256;
 
    ---------------------------------------------------------------------------
-   --  Re-exported Capacity Constants  @relation(FUNC-CONF-061)
-   --
-   --  These are convenience aliases.  Canonical declarations remain in their
-   --  original packages because SPARK container capacity types must match
-   --  their use site.  The Defaults re-export provides a single discovery
-   --  point for all error- and validation-related capacity bounds.
+   --  Capacity Constants  @relation(FUNC-CONF-061)
    ---------------------------------------------------------------------------
 
    --  Maximum validators in a validation chain
-   --  (canonical: Aclida.CLI.Validation.Max_Chain_Validators)
-   Default_Max_Chain_Validators : constant Positive := Aclida.CLI.Validation.Max_Chain_Validators;
+   Default_Max_Chain_Validators : constant Positive := 16;
 
    --  Maximum errors collected by Aggregate_Result
-   --  (canonical: Aclida.CLI.Validation.Max_Collected_Errors)
-   Default_Max_Collected_Errors : constant Positive := Aclida.CLI.Validation.Max_Collected_Errors;
+   Default_Max_Collected_Errors : constant Positive := 32;
 
    --  Maximum metadata entries per context
-   --  (canonical: Aclida.CLI.Context.Max_Metadata)
-   Default_Max_Metadata : constant Positive := Aclida.CLI.Context.Max_Metadata;
+   Default_Max_Metadata : constant Positive := 16;
 
    --  Maximum options per context
-   --  (canonical: Aclida.CLI.Context.Max_Options)
-   Default_Max_Options_Context : constant Positive := Aclida.CLI.Context.Max_Options;
+   Default_Max_Options_Context : constant Positive := 64;
 
    --  Maximum pre/post hooks per engine
-   --  (canonical: Aclida.CLI.Execution.Max_Hooks)
-   Default_Max_Hooks : constant Positive := Aclida.CLI.Execution.Max_Hooks;
+   Default_Max_Hooks : constant Positive := 16;
 
    --  Maximum middleware per engine
-   --  (canonical: Aclida.CLI.Execution.Max_Middleware)
-   Default_Max_Middleware : constant Positive := Aclida.CLI.Execution.Max_Middleware;
+   Default_Max_Middleware : constant Positive := 16;
 
    --  Maximum handlers per engine
-   --  (canonical: Aclida.CLI.Execution.Max_Handlers)
-   Default_Max_Handlers : constant Positive := Aclida.CLI.Execution.Max_Handlers;
+   Default_Max_Handlers : constant Positive := 256;
 
    ---------------------------------------------------------------------------
    --  Runtime Override Record  @relation(FUNC-CONF-003)
    ---------------------------------------------------------------------------
 
-   --  Aggregated error defaults for runtime override.
-   --  Fields correspond one-to-one with the package-level numeric suggestion
-   --  threshold constants.  String templates are localisation concerns and
-   --  are not included in the record; override them by providing custom
+   --  Aggregated error defaults for runtime override or generic
+   --  instantiation.  String templates are localisation concerns and are
+   --  not included in the record; override them by providing custom
    --  message functions rather than via record fields.
    type Error_Defaults is record
       Max_Levenshtein_Distance : Natural;

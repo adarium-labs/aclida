@@ -14,12 +14,12 @@
 --    surface retained so that Help.Formatters keeps compiling until Part 2.
 --
 --  Responsibilities:
---    * Define Section_Kind enum (12 canonical values — new pipeline IR)
+--    * Define Section_Kind enum (12 canonical values â new pipeline IR)
 --    * Define Annotation, Definition_Entry, Section_Content IR records
 --    * Define Section_Group, Help_Section, Help_Document IR records
 --    * Define Renderer_Func access type (shared by Root_Command and Renderer)
 --    * Define Example_Entry, Command_Help_Data (consumed by both paths)
---    * Define Help_Format, Help_Config, Help_Text (legacy surface — Formatters
+--    * Define Help_Format, Help_Config, Help_Text (legacy surface â Formatters
 --      compatibility; removed in Part 2 when Formatters is rewired)
 --    * Define Get_Arity_Description, Format_Argument, Format_Option_Or_Flag,
 --      Format_Flag (retained for Root_Command.adb until Generate_Help_Internal
@@ -29,19 +29,19 @@
 --    Legacy types (Help_Format, Help_Config, Help_Text, Command_Help_Data,
 --    Example_Entry and the registry-based Generate_Help overload) are retained
 --    here with stub bodies so that Help.Formatters continues to compile.  All
---    stub bodies raise Program_Error — they are not part of the active runtime
+--    stub bodies raise Program_Error â they are not part of the active runtime
 --    help path.  Part 2 (HELP-PIPELINE-EXPORTERS) will remove this legacy
 --    surface.
 --
 --    SPARK note: access types (Renderer_Func) are declared in this package
 --    spec.  The SPARK_Mode aspect is applied at the package level; individual
 --    declarations that are incompatible with SPARK are isolated in the private
---    section or omitted from proof goals per tech-spec §5.
+--    section or omitted from proof goals per tech-spec Â§5.
 --
 --  External Effects: None (pure type / constant definitions)
 --  Thread Safety: Not applicable (type definitions only)
 --  SPARK Status: SPARK_Mode => On; Renderer_Func access type is a SPARK_Mode
---    island Off in callers (Help.Renderer) per tech-spec §5.
+--    island Off in callers (Help.Renderer) per tech-spec Â§5.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -65,6 +65,7 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
+with Aclida.Defaults.Help;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Help
@@ -79,11 +80,15 @@ is
 
    ---------------------------------------------------------------------------
    --  Shared Constants
+   --  Backward-compatible re-exports from Aclida.Defaults.Help.
+   --  New code should reference Aclida.Defaults.Help directly.
    ---------------------------------------------------------------------------
 
-   Default_Terminal_Width : constant := 80;
-   Default_Indent         : constant := 2;
-   Default_Option_Width   : constant := 24;
+   Default_Terminal_Width : constant :=
+     Aclida.Defaults.Help.Default_Terminal_Width;
+   Default_Indent         : constant := Aclida.Defaults.Help.Default_Indent;
+   Default_Option_Width   : constant :=
+     Aclida.Defaults.Help.Default_Option_Width;
 
    ---------------------------------------------------------------------------
    --  Section Kind Enumeration (12 canonical values)
@@ -102,7 +107,7 @@ is
       Section_Options,                --  table of own options/flags (with categories)
       Section_Inherited_Options,      --  table of inheritable options from ancestors
       Section_Subcommands,            --  table of subcommands grouped by category
-      Section_Environment_Variables,  --  env-name → option summary
+      Section_Environment_Variables,  --  env-name â option summary
       Section_Examples,               --  optional examples block (when present)
       Section_See_Also,               --  optional cross-reference block (when present)
       Section_Epilogue,               --  free-form text at bottom (root only)
@@ -126,7 +131,11 @@ is
 
    type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
       case Kind is
-         when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated =>
+         when Annot_Default_Value
+            | Annot_Arity
+            | Annot_Allowed_Values
+            | Annot_Deprecated
+         =>
             Text : String_Type;
 
          when Annot_Env =>
@@ -145,10 +154,14 @@ is
                      and then Left.Allow_Empty = Right.Allow_Empty,
                    when others    => Left.Text = Right.Text));
 
-   Max_Annotations_Per_Entry : constant := 8;
+   Max_Annotations_Per_Entry : constant :=
+     Aclida.Defaults.Help.Default_Max_Annotations_Per_Entry;
 
    package Annotation_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Annotation, "=" => Annotations_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Annotation,
+        "="          => Annotations_Equal);
 
    subtype Annotation_List is Annotation_Vectors.Vector;
 
@@ -163,15 +176,18 @@ is
       Right_Column  : String_Type;    --  description (raw, unwrapped)
       Annotations   : Annotation_List (Max_Annotations_Per_Entry);
       Is_Deprecated : Boolean;
-      Is_Hidden     : Boolean;        --  filtered by builder; carried for completeness
+      Is_Hidden     :
+        Boolean;        --  filtered by builder; carried for completeness
    end record;
 
-   function Definition_Entries_Equal (Left, Right : Definition_Entry) return Boolean
+   function Definition_Entries_Equal
+     (Left, Right : Definition_Entry) return Boolean
    is (Left.Left_Column = Right.Left_Column
        and then Left.Is_Deprecated = Right.Is_Deprecated
        and then Left.Is_Hidden = Right.Is_Hidden);
 
-   Max_Entries_Per_Section : constant := 32;
+   Max_Entries_Per_Section : constant :=
+     Aclida.Defaults.Help.Default_Max_Entries_Per_Section;
 
    package Definition_Vectors is new
      SPARK.Containers.Formal.Vectors
@@ -193,16 +209,20 @@ is
    ---------------------------------------------------------------------------
 
    type Section_Group is record
-      Title            : String_Type;       --  e.g. "Package Commands:" or "" uncategorised
-      Description      : String_Type;       --  category description (FUNC-HELP-012)
-      Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
+      Title            :
+        String_Type;       --  e.g. "Package Commands:" or "" uncategorised
+      Description      :
+        String_Type;       --  category description (FUNC-HELP-012)
+      Display_Priority : Integer :=
+        0;      --  group-ordering hint, lower = earlier
       Entries          : Definition_List (Max_Entries_Per_Section);
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
    is (Left.Title = Right.Title);
 
-   Max_Groups_Per_Section : constant := 8;
+   Max_Groups_Per_Section : constant :=
+     Aclida.Defaults.Help.Default_Max_Groups_Per_Section;
 
    package Group_Vectors is new
      SPARK.Containers.Formal.Vectors
@@ -219,16 +239,20 @@ is
    --  let the renderer dispatch on shape rather than on Section_Kind heuristics.
    ---------------------------------------------------------------------------
 
-   type Section_Content_Kind is (Content_Free_Text, Content_Definition_List, Content_Group_List);
+   type Section_Content_Kind is
+     (Content_Free_Text, Content_Definition_List, Content_Group_List);
 
    --  Content_Group_List: definition lists grouped under a sub-header; used
    --  for category grouping inside Options / Subcommands (FUNC-HELP-009).
 
-   type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is record
+   type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is
+   record
       case Kind is
          when Content_Free_Text =>
-            Text           : String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
-            Wrap_On_Render : Boolean;      --  False = epilogue-style preservation
+            Text           :
+              String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
+            Wrap_On_Render :
+              Boolean;      --  False = epilogue-style preservation
 
          when Content_Definition_List =>
             Entries : Definition_List (Max_Entries_Per_Section);
@@ -246,7 +270,8 @@ is
 
    type Help_Section is record
       Kind        : Section_Kind;
-      Title       : String_Type;    --  "" → renderer chooses the implicit title
+      Title       :
+        String_Type;    --  "" â renderer chooses the implicit title
       Description : String_Type;    --  optional pre-list explanatory text
       Visible     : Boolean;        --  Hide_Section flips this to False
       Content     : Section_Content;
@@ -262,17 +287,21 @@ is
    --  renderer override needs to touch Root_Command or Command_Registry.
    ---------------------------------------------------------------------------
 
-   Max_Sections : constant := 16;
+   Max_Sections : constant := Aclida.Defaults.Help.Default_Max_Sections;
 
    package Section_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Help_Section,
+        "="          => Help_Sections_Equal);
 
    subtype Section_Vector is Section_Vectors.Vector;
 
    type Help_Document is record
       Sections : Section_Vector (Max_Sections);  --  ordered
       Width    : Positive;                       --  target rendering width
-      App_Name : String_Type;                    --  carried for renderer convenience
+      App_Name :
+        String_Type;                    --  carried for renderer convenience
    end record;
 
    ---------------------------------------------------------------------------
@@ -283,10 +312,12 @@ is
    --  (calls the overrides) share the same type without a package cycle.
    --
    --  SPARK note: calls through Renderer_Func are inside SPARK_Mode => Off
-   --  islands in Help.Renderer per tech-spec §5 (R4).
+   --  islands in Help.Renderer per tech-spec Â§5 (R4).
    ---------------------------------------------------------------------------
 
-   type Renderer_Func is access function (Section : Help_Section; Width : Positive) return String_Type;
+   type Renderer_Func is
+     access function
+       (Section : Help_Section; Width : Positive) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Example Entry and Command Help Data
@@ -301,10 +332,13 @@ is
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
    is (Left.Command = Right.Command);
 
-   Max_Examples : constant := 16;
+   Max_Examples : constant := Aclida.Defaults.Help.Default_Max_Examples;
 
    package Example_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Example_Entry,
+        "="          => Examples_Equal);
 
    subtype Example_Vector is Example_Vectors.Vector;
 
@@ -313,11 +347,13 @@ is
 
    --  Create an example entry.
    --  @relation(FUNC-HELP-003)
-   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry
+   function Make_Example
+     (Description : String_Type; Command : String_Type) return Example_Entry
    with
      Post =>
        To_Latin_1 (Make_Example'Result.Description) = To_Latin_1 (Description)
-       and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
+       and then To_Latin_1 (Make_Example'Result.Command)
+                = To_Latin_1 (Command);
 
    --  Extended command help data (examples, see-also, extra description).
    type Command_Help_Data is record
@@ -330,25 +366,36 @@ is
 
    --  Add an example to help data.
    --  Precondition: the examples vector is not at capacity.
-   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
+   procedure Add_Example
+     (Data        : in out Command_Help_Data;
+      Description : String_Type;
+      Command     : String_Type)
    with
      Pre  => Example_Count (Data.Examples) < Max_Examples,
-     Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
+     Post =>
+       Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
 
    --  Add a see-also cross-reference.
    procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
-   with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
+   with
+     Pre =>
+       Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
 
    --  Set the extended description override.
-   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
+   procedure Set_Extra_Description
+     (Data : in out Command_Help_Data; Desc : String_Type);
 
    ---------------------------------------------------------------------------
-   --  Legacy Surface — retained for Help.Formatters compatibility
+   --  Legacy Surface â retained for Help.Formatters compatibility
    --  (Part 2 will remove these types and the registry-based Generate_Help)
    ---------------------------------------------------------------------------
 
    --  Help output format.  @relation(FUNC-HELP-002)
-   type Help_Format is (Format_Terminal, Format_Terminal_Color, Format_Man_Page, Format_Markdown);
+   type Help_Format is
+     (Format_Terminal,
+      Format_Terminal_Color,
+      Format_Man_Page,
+      Format_Markdown);
 
    --  Template configuration for help layout.
    --  @relation(FUNC-HELP-004)
@@ -363,9 +410,10 @@ is
       Show_Subcommands : Boolean;
       Show_Examples    : Boolean;
       Show_See_Also    : Boolean;
-      Terminal_Width   : Positive;
-      Indent           : Natural;
-      Option_Width     : Natural;
+      Terminal_Width   : Positive :=
+        Aclida.Defaults.Help.Default_Terminal_Width;
+      Indent           : Natural := Aclida.Defaults.Help.Default_Indent;
+      Option_Width     : Natural := Aclida.Defaults.Help.Default_Option_Width;
       Use_Colors       : Boolean;
    end record;
 
@@ -389,7 +437,7 @@ is
    --  Legacy help configuration.
    type Help_Config is record
       Format   : Help_Format;
-      Width    : Positive := Default_Terminal_Width;
+      Width    : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
       Template : Help_Template;
    end record;
 
@@ -398,7 +446,10 @@ is
    with Post => Default_Config'Result.Format = Format_Terminal;
 
    --  Create configuration for a specific format.
-   function Make_Config (Format : Help_Format; Width : Positive := Default_Terminal_Width) return Help_Config;
+   function Make_Config
+     (Format : Help_Format;
+      Width  : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
+      return Help_Config;
 
    --  Legacy help text result (returned by legacy Generate_Help).
    type Help_Text is record
@@ -425,11 +476,13 @@ is
    ---------------------------------------------------------------------------
    --  Legacy registry-based Generate_Help
    --  Retained for Help.Formatters body (aclida-cli-help-formatters.adb).
-   --  Stub body raises Program_Error — not on the active runtime help path.
+   --  Stub body raises Program_Error â not on the active runtime help path.
    ---------------------------------------------------------------------------
 
    --  2-argument overload retained for existing callers (integration tests).
-   function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text
+   function Generate_Help
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id)
+      return Help_Text
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    function Generate_Help
@@ -451,19 +504,29 @@ is
    function Get_Arity_Description (Arity : Ari.Arity) return String;
 
    --  Format a polymorphic argument for help display.
-   function Format_Argument (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
+   function Format_Argument
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
+      return String;
 
    --  Format an option or flag for help display.
    function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Default_Option_Width) return String;
+     (Arg       : Args.Argument_Access;
+      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
+      return String;
 
    --  Format a flag for help display.
-   function Format_Flag (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Default_Option_Width) return String;
+   function Format_Flag
+     (Flag_Arg  : Args.Flag_Access;
+      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
+      return String;
 
 private
 
    --  Internal word-wrap helper (accessible to child packages: Help.Formatters).
-   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String;
+   function Wrap_Text
+     (Text : String_Type; Width : Positive; Indent : Natural := 0)
+      return String;
 
    --  Internal pad-right helper.
    function Pad_Right (Text : String; Width : Positive) return String;

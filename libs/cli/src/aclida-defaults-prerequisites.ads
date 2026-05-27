@@ -36,6 +36,20 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of prerequisites registered on a single command.
-   Default_Max_Prerequisites_Per_Command : constant := 16;
+   Default_Max_Prerequisites_Per_Command : constant Positive := 16;
+
+   ---------------------------------------------------------------------------
+   --  Runtime Override Record  @relation(FUNC-CONF-003)
+   ---------------------------------------------------------------------------
+
+   --  Aggregated prerequisite defaults for runtime override or generic
+   --  instantiation.
+   type Prerequisites_Defaults is record
+      Max_Prerequisites_Per_Command : Positive;
+   end record;
+
+   --  Default configuration initialised to framework standard values
+   Default_Prerequisites_Config : constant Prerequisites_Defaults :=
+     (Max_Prerequisites_Per_Command => Default_Max_Prerequisites_Per_Command);
 
 end Aclida.Defaults.Prerequisites;

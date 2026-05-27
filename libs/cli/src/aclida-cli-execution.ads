@@ -16,6 +16,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Prerequisites;
+with Aclida.Defaults.Errors;
 
 package Aclida.CLI.Execution
   with SPARK_Mode
@@ -34,33 +35,37 @@ is
    --  Constants
    ---------------------------------------------------------------------------
 
-   Max_Hooks      : constant := 16;
-   Max_Middleware : constant := 16;
-   Max_Handlers   : constant := 256;
+   Max_Hooks      : constant := Aclida.Defaults.Errors.Default_Max_Hooks;
+   Max_Middleware : constant := Aclida.Defaults.Errors.Default_Max_Middleware;
+   Max_Handlers   : constant := Aclida.Defaults.Errors.Default_Max_Handlers;
 
    ---------------------------------------------------------------------------
    --  Handler Type
    ---------------------------------------------------------------------------
 
-   type Handler_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+   type Handler_Procedure is
+     access procedure (Context : in out Ctx.Execution_Context);
    subtype Command_Handler is Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Hook Types
    ---------------------------------------------------------------------------
 
-   type Pre_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
-   type Post_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
+   type Pre_Run_Hook is
+     access procedure (Context : in out Ctx.Execution_Context);
+   type Post_Run_Hook is
+     access procedure (Context : in out Ctx.Execution_Context);
 
    ---------------------------------------------------------------------------
    --  Middleware Types
    ---------------------------------------------------------------------------
 
-   type Next_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+   type Next_Procedure is
+     access procedure (Context : in out Ctx.Execution_Context);
 
-   type Middleware_Procedure is access procedure
-     (Context : in out Ctx.Execution_Context;
-      Next    : Next_Procedure);
+   type Middleware_Procedure is
+     access procedure
+       (Context : in out Ctx.Execution_Context; Next : Next_Procedure);
 
    --  @relation(FUNC-CMD-020)
    type Middleware_Stage is (Stage_Pre_Prerequisites, Stage_Handler);
@@ -76,10 +81,14 @@ is
    end record;
 
    function Pre_Hooks_Equal (Left, Right : Pre_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
+   is (Left.Priority = Right.Priority
+       and then Left.Command_Id = Right.Command_Id);
 
    package Pre_Hook_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Pre_Hook_Entry, "=" => Pre_Hooks_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Pre_Hook_Entry,
+        "="          => Pre_Hooks_Equal);
 
    subtype Pre_Hook_Vector is Pre_Hook_Vectors.Vector;
 
@@ -90,11 +99,14 @@ is
    end record;
 
    function Post_Hooks_Equal (Left, Right : Post_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
+   is (Left.Priority = Right.Priority
+       and then Left.Command_Id = Right.Command_Id);
 
    package Post_Hook_Vectors is new
      SPARK.Containers.Formal.Vectors
-       (Index_Type => Positive, Element_Type => Post_Hook_Entry, "=" => Post_Hooks_Equal);
+       (Index_Type   => Positive,
+        Element_Type => Post_Hook_Entry,
+        "="          => Post_Hooks_Equal);
 
    subtype Post_Hook_Vector is Post_Hook_Vectors.Vector;
 
@@ -110,14 +122,15 @@ is
    end record;
 
    function Middleware_Equal (Left, Right : Middleware_Entry) return Boolean
-   is
-     (Left.Priority = Right.Priority
-      and then Left.Command_Id = Right.Command_Id
-      and then Left.Stage = Right.Stage);
+   is (Left.Priority = Right.Priority
+       and then Left.Command_Id = Right.Command_Id
+       and then Left.Stage = Right.Stage);
 
    package Middleware_Vectors is new
      SPARK.Containers.Formal.Vectors
-       (Index_Type => Positive, Element_Type => Middleware_Entry, "=" => Middleware_Equal);
+       (Index_Type   => Positive,
+        Element_Type => Middleware_Entry,
+        "="          => Middleware_Equal);
 
    subtype Middleware_Vector is Middleware_Vectors.Vector;
 
@@ -134,7 +147,10 @@ is
    is (Left.Command_Id = Right.Command_Id);
 
    package Handler_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Handler_Entry, "=" => Handlers_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Handler_Entry,
+        "="          => Handlers_Equal);
 
    subtype Handler_Vector is Handler_Vectors.Vector;
 
@@ -177,8 +193,11 @@ is
      Pre  => Handler /= null and then Handler_Count (Engine) < Max_Handlers,
      Post => Handler_Count (Engine) >= Handler_Count (Engine)'Old;
 
-   function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
-   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Procedure;
+   function Has_Handler
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
+   function Get_Handler
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id)
+      return Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Hook Registration
@@ -228,14 +247,22 @@ is
       Hook       : Hks.Hook_Procedure;
       Command_Id : Cmd.Command_Id_Extended;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point)
+                < Hks.Max_Hooks_Per_Point;
 
    procedure Register_Global_Hook
      (Engine     : in out Execution_Engine;
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point)
+                < Hks.Max_Hooks_Per_Point;
 
    ---------------------------------------------------------------------------
    --  Named Hook Point Execution
@@ -254,15 +281,20 @@ is
    --  Named Hook Point Introspection
    ---------------------------------------------------------------------------
 
-   function Hook_Count_For_Point (Engine : Execution_Engine; Hook_Point : Hks.Hook_Point_Name) return Natural
+   function Hook_Count_For_Point
+     (Engine : Execution_Engine; Hook_Point : Hks.Hook_Point_Name)
+      return Natural
    is (Hks.Hook_Count_In_Vector (Engine.Hooks, Hook_Point));
 
    function Total_Hook_Count (Engine : Execution_Engine) return Natural
    is (Natural (Hks.Hook_Vectors.Length (Engine.Hooks)));
 
    function Is_Global_Hook_Registered
-     (Engine : Execution_Engine; Hook_Point : Hks.Hook_Point_Name; Hook : Hks.Hook_Procedure) return Boolean
-   is (Hks.Is_Global_Hook_Registered_In_Vector (Engine.Hooks, Hook_Point, Hook));
+     (Engine     : Execution_Engine;
+      Hook_Point : Hks.Hook_Point_Name;
+      Hook       : Hks.Hook_Procedure) return Boolean
+   is (Hks.Is_Global_Hook_Registered_In_Vector
+         (Engine.Hooks, Hook_Point, Hook));
 
    ---------------------------------------------------------------------------
    --  Middleware Registration
@@ -310,15 +342,18 @@ is
    is (Result.Status = Exec_Success);
 
    procedure Execute_Command
-     (Engine : Execution_Engine;
+     (Engine  : Execution_Engine;
       Context : in out Ctx.Execution_Context;
-      Result : out Execution_Result)
+      Result  : out Execution_Result)
    with Pre => Ctx.Has_Command (Context);
 
-   procedure Execute (Engine : Execution_Engine; Context : in out Ctx.Execution_Context)
+   procedure Execute
+     (Engine : Execution_Engine; Context : in out Ctx.Execution_Context)
    with Pre => Ctx.Has_Command (Context);
 
-   function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
+   function Execute_Command
+     (Engine : Execution_Engine; Context : in out Ctx.Execution_Context)
+      return Execution_Result
    with SPARK_Mode => Off, Pre => Ctx.Has_Command (Context);
 
 private
@@ -331,9 +366,13 @@ private
       Context    : in out Ctx.Execution_Context);
 
    procedure Run_Pre_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
+     (Engine     : Execution_Engine;
+      Command_Id : Cmd.Command_Id;
+      Context    : in out Ctx.Execution_Context);
 
    procedure Run_Post_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
+     (Engine     : Execution_Engine;
+      Command_Id : Cmd.Command_Id;
+      Context    : in out Ctx.Execution_Context);
 
 end Aclida.CLI.Execution;

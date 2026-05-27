@@ -44,6 +44,7 @@
 --      Format_Terminal_Color (Registry, Cmd_Id, Width => 100);
 
 with Aclida.CLI.Command;
+with Aclida.Defaults.Help;
 
 package Aclida.CLI.Help.Formatters
   with SPARK_Mode
@@ -77,7 +78,8 @@ is
    function ANSI_Reset return String;
 
    --  Apply color to text (wraps with ANSI codes)
-   function Colorize (Text : String_Type; Color : Terminal_Color) return String;
+   function Colorize
+     (Text : String_Type; Color : Terminal_Color) return String;
 
    --  Apply bold to text
    function Bold (Text : String_Type) return String;
@@ -93,7 +95,7 @@ is
    function Format_Terminal
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
@@ -101,7 +103,7 @@ is
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
@@ -124,14 +126,16 @@ is
 
    --  Format help as Markdown
    function Format_Markdown
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help as Markdown with table-based options
    function Format_Markdown_Tables
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
 end Aclida.CLI.Help.Formatters;

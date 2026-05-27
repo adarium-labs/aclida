@@ -16,19 +16,15 @@
 --    * Declare command hierarchy capacity constants (FUNC-CONF-050)
 --    * Declare built-in help/version flag name and description strings
 --      (FUNC-CONF-051)
---    * Re-export exit-code constants from Root_Command (FUNC-CONF-052)
+--    * Declare exit-code constants (FUNC-CONF-052)
+--    * Provide a Commands_Defaults record for runtime override (FUNC-CONF-003)
 --
 --  Design Notes:
---    Capacity bounds are aliases of the canonical declarations in
---    Aclida.CLI.Command and Aclida.CLI.Command.Options.  The Defaults
---    package provides a convenient single reference point; canonical
---    declarations stay in their original packages because SPARK container
---    capacity types must match their use site.
---
---    Exit-code constants are semantically equivalent to those in
---    Aclida.CLI.Commands.Root_Command.  The Defaults.Commands versions
---    are preferred for application code that wants a single with point
---    for all command-level configuration.
+--    Capacity bounds are the canonical declarations for the command system.
+--    Feature packages (Aclida.CLI.Command, Aclida.CLI.Command.Options,
+--    Aclida.CLI.Commands.Root_Command) reference them so that SPARK
+--    container capacity types match their use site while still exposing a
+--    centralised configuration surface.
 --
 --    String_Type constants are exposed as expression functions because
 --    String_Type is a private type whose internal representation may not
@@ -40,13 +36,10 @@
 --
 --  Requirements Coverage:
 --    @relation(FUNC-CONF-001) @relation(FUNC-CONF-002)
---    @relation(FUNC-CONF-050) @relation(FUNC-CONF-051)
---    @relation(FUNC-CONF-052)
+--    @relation(FUNC-CONF-003) @relation(FUNC-CONF-050)
+--    @relation(FUNC-CONF-051) @relation(FUNC-CONF-052)
 
 with Ada.Command_Line;
-with Aclida.CLI.Command;
-with Aclida.CLI.Command.Options;
-with Aclida.CLI.Commands.Root_Command;
 with String_Types; use String_Types;
 
 package Aclida.Defaults.Commands
@@ -58,32 +51,25 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum top-level commands in a registry
-   --  (canonical: Aclida.CLI.Command.Max_Commands)
-   Default_Max_Commands : constant Positive := Aclida.CLI.Command.Max_Commands;
+   Default_Max_Commands : constant Positive := 256;
 
    --  Maximum aliases per command
-   --  (canonical: Aclida.CLI.Command.Max_Aliases)
-   Default_Max_Aliases : constant Positive := Aclida.CLI.Command.Max_Aliases;
+   Default_Max_Aliases : constant Positive := 8;
 
    --  Maximum subcommands per parent command
-   --  (canonical: Aclida.CLI.Command.Max_Subcommands)
-   Default_Max_Subcommands : constant Positive := Aclida.CLI.Command.Max_Subcommands;
+   Default_Max_Subcommands : constant Positive := 64;
 
    --  Maximum nested command depth
-   --  (canonical: Aclida.CLI.Command.Max_Path_Depth)
-   Default_Max_Path_Depth : constant Positive := Aclida.CLI.Command.Max_Path_Depth;
+   Default_Max_Path_Depth : constant Positive := 16;
 
    --  Maximum aliases per option
-   --  (canonical: Aclida.CLI.Command.Options.Max_Option_Aliases)
-   Default_Max_Option_Aliases : constant Positive := Aclida.CLI.Command.Options.Max_Option_Aliases;
+   Default_Max_Option_Aliases : constant Positive := 4;
 
    --  Maximum values stored per option
-   --  (canonical: Aclida.CLI.Command.Options.Max_Stored_Values)
-   Default_Max_Stored_Values : constant Positive := Aclida.CLI.Command.Options.Max_Stored_Values;
+   Default_Max_Stored_Values : constant Positive := 64;
 
    --  Maximum extended options per command
-   --  (canonical: Aclida.CLI.Command.Options.Max_Extended_Options)
-   Default_Max_Extended_Options : constant Positive := Aclida.CLI.Command.Options.Max_Extended_Options;
+   Default_Max_Extended_Options : constant Positive := 64;
 
    ---------------------------------------------------------------------------
    --  Built-In Flag Names and Descriptions  @relation(FUNC-CONF-051)
@@ -114,19 +100,41 @@ is
    subtype Exit_Code is Ada.Command_Line.Exit_Status;
 
    --  Normal termination
-   --  (canonical: Aclida.CLI.Commands.Root_Command.Exit_Success)
-   Exit_Success : constant Exit_Code := Aclida.CLI.Commands.Root_Command.Exit_Success;
+   Exit_Success : constant Exit_Code := Ada.Command_Line.Success;
 
    --  General error
-   --  (canonical: Aclida.CLI.Commands.Root_Command.Exit_Failure)
-   Exit_Failure : constant Exit_Code := Aclida.CLI.Commands.Root_Command.Exit_Failure;
+   Exit_Failure : constant Exit_Code := Ada.Command_Line.Failure;
 
    --  Usage / argument error
-   --  (canonical: Aclida.CLI.Commands.Root_Command.Exit_Usage_Error)
-   Exit_Usage_Error : constant Exit_Code := Aclida.CLI.Commands.Root_Command.Exit_Usage_Error;
+   Exit_Usage_Error : constant Exit_Code := 2;
 
    --  Internal / unexpected failure
-   --  (canonical: Aclida.CLI.Commands.Root_Command.Exit_Internal)
-   Exit_Internal : constant Exit_Code := Aclida.CLI.Commands.Root_Command.Exit_Internal;
+   Exit_Internal : constant Exit_Code := 3;
+
+   ---------------------------------------------------------------------------
+   --  Runtime Override Record  @relation(FUNC-CONF-003)
+   ---------------------------------------------------------------------------
+
+   --  Aggregated command defaults for runtime override or generic
+   --  instantiation.
+   type Commands_Defaults is record
+      Max_Commands         : Positive;
+      Max_Aliases          : Positive;
+      Max_Subcommands      : Positive;
+      Max_Path_Depth       : Positive;
+      Max_Option_Aliases   : Positive;
+      Max_Stored_Values    : Positive;
+      Max_Extended_Options : Positive;
+   end record;
+
+   --  Default configuration initialised to framework standard values
+   Default_Commands_Config : constant Commands_Defaults :=
+     (Max_Commands         => Default_Max_Commands,
+      Max_Aliases          => Default_Max_Aliases,
+      Max_Subcommands      => Default_Max_Subcommands,
+      Max_Path_Depth       => Default_Max_Path_Depth,
+      Max_Option_Aliases   => Default_Max_Option_Aliases,
+      Max_Stored_Values    => Default_Max_Stored_Values,
+      Max_Extended_Options => Default_Max_Extended_Options);
 
 end Aclida.Defaults.Commands;

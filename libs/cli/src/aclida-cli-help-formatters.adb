@@ -70,7 +70,8 @@ is
       return ESC & "[0m";
    end ANSI_Reset;
 
-   function Colorize (Text : String_Type; Color : Terminal_Color) return String is
+   function Colorize (Text : String_Type; Color : Terminal_Color) return String
+   is
    begin
       return ANSI_Code (Color) & To_Latin_1 (Text) & ANSI_Reset;
    end Colorize;
@@ -95,7 +96,10 @@ is
       UB.Append (Result, "  ");
       if O.Short_Name /= ASCII.NUL then
          UB.Append (Result, Colorize (To_String_Type ("-"), Color_Green));
-         UB.Append (Result, Colorize (To_String_Type (String'(1 => O.Short_Name)), Color_Green));
+         UB.Append
+           (Result,
+            Colorize
+              (To_String_Type (String'(1 => O.Short_Name)), Color_Green));
          if Length (O.Long_Name) > 0 then
             UB.Append (Result, ", ");
          end if;
@@ -104,29 +108,40 @@ is
       end if;
 
       if Length (O.Long_Name) > 0 then
-         UB.Append (Result, Colorize (To_String_Type ("--" & To_Latin_1 (O.Long_Name)), Color_Green));
+         UB.Append
+           (Result,
+            Colorize
+              (To_String_Type ("--" & To_Latin_1 (O.Long_Name)), Color_Green));
       end if;
 
       if O.Requires_Value then
          UB.Append (Result, " ");
-         UB.Append (Result, Colorize (To_String_Type ("<VALUE>"), Color_Yellow));
+         UB.Append
+           (Result, Colorize (To_String_Type ("<VALUE>"), Color_Yellow));
       end if;
 
       return UB.To_String (Result);
    end Build_Option_String_Color;
 
    function Build_Options_Section_Color
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Width : Positive; Opt_Width : Natural) return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Width     : Positive;
+      Opt_Width : Natural) return String
    is
       pragma Unreferenced (Width);
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
       Options : constant Cmd.Par.Option_Vector := C.Options;
-      Col_W   : constant Natural := (if Opt_Width > 0 then Opt_Width else Default_Option_Width);
+      Col_W   : constant Natural :=
+        (if Opt_Width > 0
+         then Opt_Width
+         else Aclida.Defaults.Help.Default_Option_Width);
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
          declare
-            O         : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (Options, I);
+            O         : constant Cmd.Par.Option_Def :=
+              Cmd.Par.Option_Vectors.Element (Options, I);
             Opt_Str   : constant String := Build_Option_String_Color (O);
             Desc      : constant String := To_Latin_1 (O.Description);
             --  Approximate visible length (without ANSI codes)
@@ -167,16 +182,22 @@ is
    end Build_Options_Section_Color;
 
    function Build_Subcommands_Section_Color
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Cmd_Width : Natural) return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Cmd_Width : Natural) return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Default_Option_Width);
+      Col_W  : constant Natural :=
+        (if Cmd_Width > 0
+         then Cmd_Width
+         else Aclida.Defaults.Help.Default_Option_Width);
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
             Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
-            Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+            Sub_Cmd : constant Cmd.Command :=
+              Cmd.Get_Command (Registry, Sub_Id);
          begin
             --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-001)
             if Cmd.Is_Hidden (Sub_Cmd) then
@@ -188,10 +209,12 @@ is
                Desc : constant String := Cmd.Get_Description (Sub_Cmd);
             begin
                UB.Append (Result, "  ");
-               UB.Append (Result, Colorize (To_String_Type (Name), Color_Cyan));
+               UB.Append
+                 (Result, Colorize (To_String_Type (Name), Color_Cyan));
 
                if Name'Length + 2 < Col_W then
-                  UB.Append (Result, String'(1 .. Col_W - 2 - Name'Length => ' '));
+                  UB.Append
+                    (Result, String'(1 .. Col_W - 2 - Name'Length => ' '));
                else
                   UB.Append (Result, String'(1 => LF));
                   UB.Append (Result, String'(1 .. Col_W => ' '));
@@ -214,7 +237,7 @@ is
    function Format_Terminal
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       Config : constant Help_Config := Make_Config (Format_Terminal, Width);
@@ -225,7 +248,7 @@ is
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
@@ -236,7 +259,8 @@ is
       UB.Append (Result, Bold (To_String_Type ("NAME")));
       UB.Append (Result, String'(1 => LF));
       UB.Append (Result, "  ");
-      UB.Append (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
+      UB.Append
+        (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
       if Desc'Length > 0 then
          UB.Append (Result, " - ");
          UB.Append (Result, Desc);
@@ -248,22 +272,28 @@ is
       UB.Append (Result, Bold (To_String_Type ("SYNOPSIS")));
       UB.Append (Result, String'(1 => LF));
       UB.Append (Result, "  ");
-      UB.Append (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
+      UB.Append
+        (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
       if Cmd.Par.Option_Length (C.Options) > 0 then
          UB.Append (Result, " ");
-         UB.Append (Result, Colorize (To_String_Type ("[OPTIONS]"), Color_Yellow));
+         UB.Append
+           (Result, Colorize (To_String_Type ("[OPTIONS]"), Color_Yellow));
       end if;
       if Cmd.Has_Subcommands (C) then
          if Cmd.Is_Hybrid_Mode (C) then
             UB.Append (Result, " ");
-            UB.Append (Result, Colorize (To_String_Type ("[COMMAND | ARGS...]"), Color_Cyan));
+            UB.Append
+              (Result,
+               Colorize (To_String_Type ("[COMMAND | ARGS...]"), Color_Cyan));
          else
             UB.Append (Result, " ");
-            UB.Append (Result, Colorize (To_String_Type ("<COMMAND>"), Color_Cyan));
+            UB.Append
+              (Result, Colorize (To_String_Type ("<COMMAND>"), Color_Cyan));
          end if;
       elsif Cmd.Is_Direct_Mode (C) then
          UB.Append (Result, " ");
-         UB.Append (Result, Colorize (To_String_Type ("[ARGS...]"), Color_Yellow));
+         UB.Append
+           (Result, Colorize (To_String_Type ("[ARGS...]"), Color_Yellow));
       end if;
       UB.Append (Result, String'(1 => LF));
       UB.Append (Result, String'(1 => LF));
@@ -282,7 +312,13 @@ is
       if Cmd.Par.Option_Length (C.Options) > 0 then
          UB.Append (Result, Bold (To_String_Type ("OPTIONS")));
          UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, Build_Options_Section_Color (Registry, Cmd_Id, Width, Default_Option_Width));
+         UB.Append
+           (Result,
+            Build_Options_Section_Color
+              (Registry,
+               Cmd_Id,
+               Width,
+               Aclida.Defaults.Help.Default_Option_Width));
          UB.Append (Result, String'(1 => LF));
       end if;
 
@@ -290,7 +326,10 @@ is
       if Cmd.Has_Subcommands (C) then
          UB.Append (Result, Bold (To_String_Type ("COMMANDS")));
          UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, Build_Subcommands_Section_Color (Registry, Cmd_Id, Default_Option_Width));
+         UB.Append
+           (Result,
+            Build_Subcommands_Section_Color
+              (Registry, Cmd_Id, Aclida.Defaults.Help.Default_Option_Width));
          UB.Append (Result, String'(1 => LF));
       end if;
 
@@ -300,7 +339,8 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry :=
+                 Example_Vectors.Element (Help_Data.Examples, I);
             begin
                UB.Append (Result, "  ");
                UB.Append (Result, Dim (Ex.Description));
@@ -318,11 +358,16 @@ is
          UB.Append (Result, Bold (To_String_Type ("SEE ALSO")));
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, "  ");
-         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
+         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also))
+         loop
             if I > 1 then
                UB.Append (Result, ", ");
             end if;
-            UB.Append (Result, Colorize (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I), Color_Cyan));
+            UB.Append
+              (Result,
+               Colorize
+                 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I),
+                  Color_Cyan));
          end loop;
          UB.Append (Result, String'(1 => LF));
       end if;
@@ -350,13 +395,17 @@ is
       --  Convert to uppercase for man page title
       for Char of Name loop
          if Char in 'a' .. 'z' then
-            UB.Append (Result, String'(1 => Character'Val (Character'Pos (Char) - 32)));
+            UB.Append
+              (Result,
+               String'(1 => Character'Val (Character'Pos (Char) - 32)));
          else
             UB.Append (Result, String'(1 => Char));
          end if;
       end loop;
       UB.Append (Result, " ");
-      UB.Append (Result, Positive'Image (Section) (2 .. Positive'Image (Section)'Last));
+      UB.Append
+        (Result,
+         Positive'Image (Section) (2 .. Positive'Image (Section)'Last));
       UB.Append (Result, String'(1 => LF));
 
       --  NAME section
@@ -406,7 +455,8 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
-               O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
+               O : constant Cmd.Par.Option_Def :=
+                 Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
                UB.Append (Result, ".TP");
                UB.Append (Result, String'(1 => LF));
@@ -438,8 +488,10 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Cmd.Subcommand_Count (C) loop
             declare
-               Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
-               Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+               Sub_Id  : constant Cmd.Command_Id :=
+                 Cmd.Get_Subcommand_Id (C, I);
+               Sub_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Registry, Sub_Id);
             begin
                UB.Append (Result, ".TP");
                UB.Append (Result, String'(1 => LF));
@@ -458,7 +510,8 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry :=
+                 Example_Vectors.Element (Help_Data.Examples, I);
             begin
                UB.Append (Result, ".PP");
                UB.Append (Result, String'(1 => LF));
@@ -483,12 +536,15 @@ is
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
          UB.Append (Result, ".SH SEE ALSO");
          UB.Append (Result, String'(1 => LF));
-         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
+         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also))
+         loop
             if I > 1 then
                UB.Append (Result, ", ");
             end if;
             UB.Append (Result, ".BR ");
-            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            UB.Append
+              (Result,
+               To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
             UB.Append (Result, " (1)");
          end loop;
          UB.Append (Result, String'(1 => LF));
@@ -502,8 +558,9 @@ is
    ---------------------------------------------------------------------------
 
    function Format_Markdown
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       Config : constant Help_Config := Make_Config (Format_Markdown);
    begin
@@ -511,8 +568,9 @@ is
    end Format_Markdown;
 
    function Format_Markdown_Tables
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+     (Registry  : Cmd.Command_Registry;
+      Cmd_Id    : Cmd.Command_Id;
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
@@ -568,7 +626,8 @@ is
 
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
-               O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
+               O : constant Cmd.Par.Option_Def :=
+                 Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
                UB.Append (Result, "| `");
                if O.Short_Name /= ASCII.NUL then
@@ -603,8 +662,10 @@ is
 
          for I in 1 .. Cmd.Subcommand_Count (C) loop
             declare
-               Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
-               Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
+               Sub_Id  : constant Cmd.Command_Id :=
+                 Cmd.Get_Subcommand_Id (C, I);
+               Sub_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Registry, Sub_Id);
             begin
                UB.Append (Result, "| `");
                UB.Append (Result, Cmd.Get_Name (Sub_Cmd));
@@ -625,7 +686,8 @@ is
 
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry :=
+                 Example_Vectors.Element (Help_Data.Examples, I);
             begin
                UB.Append (Result, "**");
                UB.Append (Result, To_Latin_1 (Ex.Description));
@@ -648,9 +710,12 @@ is
          UB.Append (Result, "## See Also");
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, String'(1 => LF));
-         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
+         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also))
+         loop
             UB.Append (Result, "- `");
-            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            UB.Append
+              (Result,
+               To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
             UB.Append (Result, "`");
             UB.Append (Result, String'(1 => LF));
          end loop;

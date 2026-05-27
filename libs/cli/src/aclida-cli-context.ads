@@ -96,6 +96,7 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with String_Types; use String_Types;
+with Aclida.Defaults.Errors;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -116,10 +117,11 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum metadata entries
-   Max_Metadata : constant := 16;
+   Max_Metadata : constant := Aclida.Defaults.Errors.Default_Max_Metadata;
 
    --  Maximum number of parsed options (retained for level-aware FUNC-PARSE-005 APIs)
-   Max_Options : constant := 64;
+   Max_Options : constant :=
+     Aclida.Defaults.Errors.Default_Max_Options_Context;
 
    ---------------------------------------------------------------------------
    --  Metadata Entry Type
@@ -135,7 +137,10 @@ is
    is (Left.Key = Right.Key);
 
    package Metadata_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => Metadata_Equal);
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Metadata_Entry,
+        "="          => Metadata_Equal);
 
    subtype Metadata_Vector is Metadata_Vectors.Vector;
 
@@ -180,7 +185,8 @@ is
    --  Typed prerequisite-control state threaded through execution.
    --  @relation(FUNC-CMD-018) @relation(FUNC-CMD-020)
    type Prerequisite_State is record
-      Mode            : Aclida.CLI.Prerequisites.Evaluation_Mode := Aclida.CLI.Prerequisites.Evaluate_Normally;
+      Mode            : Aclida.CLI.Prerequisites.Evaluation_Mode :=
+        Aclida.CLI.Prerequisites.Evaluate_Normally;
       Last_Index      : Natural := 0;
       Failed          : Boolean := False;
       Failure_Message : String_Type := Empty_String;
@@ -205,17 +211,22 @@ is
    --  @relation(FUNC-ECN-006)
    type Execution_Context is record
       --  Command reference
-      Command_Id         : Cmd.Command_Id_Extended;                 --  Resolved command ID
-      Command_Name       : String_Type;                             --  Resolved command name
-      Command_Path       : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
-      Command_Definition : Cmd.Command;                            --  Resolved command definition
+      Command_Id         :
+        Cmd.Command_Id_Extended;                 --  Resolved command ID
+      Command_Name       :
+        String_Type;                             --  Resolved command name
+      Command_Path       :
+        Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
+      Command_Definition :
+        Cmd.Command;                            --  Resolved command definition
 
       --  Option values retained for level-aware FUNC-PARSE-005 accessors.
       --  @relation(FUNC-PARSE-005)
       Options : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
 
       --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
-      Unknown_Params : AST.Unknown_Parameter_Vector (AST.MAX_UNKNOWN_PARAMETERS);
+      Unknown_Params :
+        AST.Unknown_Parameter_Vector (AST.MAX_UNKNOWN_PARAMETERS);
 
       --  Execution state
       State : Execution_State;
@@ -245,11 +256,14 @@ is
 
    --  Create context with command reference.
    --  @relation(FUNC-CMD-009)
-   function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context
+   function Create_Context
+     (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path)
+      return Execution_Context
    with
      Pre  => Cmd.Path_Length (Path) > 0,
      Post =>
-       Get_Command_Id (Create_Context'Result) = Cmd.Command_Id_Extended (Command_Id)
+       Get_Command_Id (Create_Context'Result)
+       = Cmd.Command_Id_Extended (Command_Id)
        and then Get_Phase (Create_Context'Result) = Phase_Not_Started;
 
    ---------------------------------------------------------------------------
@@ -257,7 +271,8 @@ is
    ---------------------------------------------------------------------------
 
    --  Get the resolved command ID.
-   function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended
+   function Get_Command_Id
+     (Ctx : Execution_Context) return Cmd.Command_Id_Extended
    is (Ctx.Command_Id);
 
    --  Get the resolved command name.
@@ -278,7 +293,8 @@ is
 
    --  Get command ID at specific path index (1-based).
    --  Index 1 = root, Index 2 = first subcommand, etc.
-   function Get_Path_Command_Id (Ctx : Execution_Context; Index : Positive) return Cmd.Command_Id
+   function Get_Path_Command_Id
+     (Ctx : Execution_Context; Index : Positive) return Cmd.Command_Id
    with Pre => Index <= Get_Path_Depth (Ctx);
 
    --  Get current execution phase.
@@ -312,7 +328,8 @@ is
       Value : String_Type;
    end record;
 
-   No_Option : constant Option_Result := (Found => False, Value => Empty_String);
+   No_Option : constant Option_Result :=
+     (Found => False, Value => Empty_String);
 
    --  Check if lookup found an option.
    --  @relation(FUNC-PARSE-005)
@@ -338,9 +355,9 @@ is
    --  information.  They are retained because the captured-handle pattern
    --  does not yet expose per-level option history; that migration is deferred
    --  to a future LEVEL-AWARE-CAPTURED-OPTIONS feature (see design note in the
-   --  package header and tech-spec §2.2 Q2).
+   --  package header and tech-spec Â§2.2 Q2).
    --
-   --  IMPORTANT: FUNC-ECN-010 applies — do NOT add new overloads that identify
+   --  IMPORTANT: FUNC-ECN-010 applies â do NOT add new overloads that identify
    --  an option by plain Name : String_Type without a Strategy discriminant.
 
    --  Get option using the configured conflict resolution strategy.
@@ -352,7 +369,9 @@ is
    --  @return Option_Result with the resolved value
    --  @relation(FUNC-PARSE-005)
    function Get_Option
-     (Ctx : Execution_Context; Name : String_Type; Strategy : Opt.Conflict_Strategy) return Option_Result;
+     (Ctx      : Execution_Context;
+      Name     : String_Type;
+      Strategy : Opt.Conflict_Strategy) return Option_Result;
 
    --  Get option from the local (leaf) command only.
    --  Ignores options from parent commands.
@@ -361,7 +380,8 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at local level
    --  @relation(FUNC-PARSE-005)
-   function Get_Local_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Local_Option
+     (Ctx : Execution_Context; Name : String_Type) return Option_Result;
 
    --  Get option from the immediate parent command only.
    --
@@ -369,7 +389,8 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at parent level
    --  @relation(FUNC-PARSE-005)
-   function Get_Parent_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Parent_Option
+     (Ctx : Execution_Context; Name : String_Type) return Option_Result;
 
    --  Get option from the root command only.
    --
@@ -377,7 +398,8 @@ is
    --  @param Name Option name (short or long)
    --  @return Option_Result with value if found at root level
    --  @relation(FUNC-PARSE-005)
-   function Get_Root_Option (Ctx : Execution_Context; Name : String_Type) return Option_Result;
+   function Get_Root_Option
+     (Ctx : Execution_Context; Name : String_Type) return Option_Result;
 
    --  Get all values for an option from every level in the command path,
    --  ordered from root to leaf.  Useful for merge scenarios or debugging.
@@ -386,7 +408,8 @@ is
    --  @param Name Option name (short or long)
    --  @return Value vector containing all values from root to leaf
    --  @relation(FUNC-PARSE-005)
-   function Get_Option_Chain (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
+   function Get_Option_Chain
+     (Ctx : Execution_Context; Name : String_Type) return Opt.Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Unknown Parameter Access (FUNC-PARSE-007)
@@ -407,7 +430,8 @@ is
    --  @param Index The 1-based index
    --  @return The unknown parameter record
    --  @relation(FUNC-PARSE-007)
-   function Get_Unknown_Parameter (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter
+   function Get_Unknown_Parameter
+     (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter
    with Pre => Index <= Unknown_Parameter_Count (Ctx);
 
    --  Check if any unknown parameters were collected.
@@ -423,7 +447,8 @@ is
    --  @param Ctx   The execution context (modified in place)
    --  @param Param The unknown parameter to add
    --  @relation(FUNC-PARSE-007)
-   procedure Add_Unknown_Parameter (Ctx : in out Execution_Context; Param : AST.Unknown_Parameter)
+   procedure Add_Unknown_Parameter
+     (Ctx : in out Execution_Context; Param : AST.Unknown_Parameter)
    with Pre => Unknown_Parameter_Count (Ctx) < AST.MAX_UNKNOWN_PARAMETERS;
 
    ---------------------------------------------------------------------------
@@ -431,10 +456,12 @@ is
    ---------------------------------------------------------------------------
 
    --  Get metadata by key.
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String;
+   function Get_Metadata
+     (Ctx : Execution_Context; Key : String_Type) return String;
 
    --  Check if metadata key exists.
-   function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean;
+   function Has_Metadata
+     (Ctx : Execution_Context; Key : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Context Modification
@@ -447,27 +474,36 @@ is
    --  @param Ctx The execution context (modified in place)
    --  @param Opt The extended option record to append
    --  @relation(FUNC-PARSE-005)
-   procedure Add_Option (Ctx : in out Execution_Context; Opt : Aclida.CLI.Command.Options.Extended_Option)
-   with Pre => Option_Count (Ctx) < Max_Options, Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
+   procedure Add_Option
+     (Ctx : in out Execution_Context;
+      Opt : Aclida.CLI.Command.Options.Extended_Option)
+   with
+     Pre  => Option_Count (Ctx) < Max_Options,
+     Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
 
    --  Set metadata value.
-   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
+   procedure Set_Metadata
+     (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
 
    --  Set execution phase.
-   procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase);
+   procedure Set_Phase
+     (Ctx : in out Execution_Context; Phase : Execution_Phase);
 
    --  Set error state.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
 
    --  Request exit with code (sets Should_Exit = True).
-   procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
+   procedure Request_Exit
+     (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
 
    --  Set exit code without requesting exit.
    --  Use this when handler completes but wants non-zero exit code.
-   procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
+   procedure Set_Exit_Code
+     (Ctx : in out Execution_Context; Exit_Code : Integer);
 
    --  Set the command name (for context population).
-   procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type);
+   procedure Set_Command_Name
+     (Ctx : in out Execution_Context; Name : String_Type);
 
    --  Clear error state.
    procedure Clear_Error (Ctx : in out Execution_Context);

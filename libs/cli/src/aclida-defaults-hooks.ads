@@ -38,13 +38,30 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of hooks registered at a single named point.
-   Default_Max_Hooks_Per_Point : constant := 16;
+   Default_Max_Hooks_Per_Point : constant Positive := 16;
 
    --  Maximum total hooks across all points.
    --  10 points * 16 hooks per point = 160, capped at 128 for SPARK bounds.
-   Default_Max_Total_Hooks : constant := 128;
+   Default_Max_Total_Hooks : constant Positive := 128;
 
    --  Maximum entries in Hook_Context (scope-limited key-value store).
-   Default_Max_Hook_Context_Entries : constant := 16;
+   Default_Max_Hook_Context_Entries : constant Positive := 16;
+
+   ---------------------------------------------------------------------------
+   --  Runtime Override Record  @relation(FUNC-CONF-003)
+   ---------------------------------------------------------------------------
+
+   --  Aggregated hook defaults for runtime override or generic instantiation.
+   type Hooks_Defaults is record
+      Max_Hooks_Per_Point      : Positive;
+      Max_Total_Hooks          : Positive;
+      Max_Hook_Context_Entries : Positive;
+   end record;
+
+   --  Default configuration initialised to framework standard values
+   Default_Hooks_Config : constant Hooks_Defaults :=
+     (Max_Hooks_Per_Point      => Default_Max_Hooks_Per_Point,
+      Max_Total_Hooks          => Default_Max_Total_Hooks,
+      Max_Hook_Context_Entries => Default_Max_Hook_Context_Entries);
 
 end Aclida.Defaults.Hooks;
