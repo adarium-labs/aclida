@@ -244,7 +244,7 @@ is
    end Build_Left_Column;
 
    --  Build and populate the annotation list for one option/flag entry.
-   --  Order: Arity, Default, Allowed, Env, Deprecated (ÃÂ§4.2.1 canonical order).
+    --  Order: Arity, Default, Allowed, Env, Deprecated (§4.2.1 canonical order).
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
    --  @relation(FUNC-HELP-008)
    procedure Build_Annotations
@@ -300,7 +300,7 @@ is
             end if;
          end if;
       end;
-      --  4. Env annotation Ã¢ÂÂ explicit or prefix-derived
+      --  4. Env annotation — explicit or prefix-derived
       declare
          Has_Explicit : constant Boolean := Args.Is_Env_Explicit (Arg);
          Long_Name    : constant String_Type := Args.Get_Long_Name (Arg);
@@ -314,7 +314,7 @@ is
                if Has_Explicit then
                   Ann.Env_Name := Args.Get_Env_Name (Arg);
                else
-                  --  Derive env name: PREFIX_LONG_NAME (uppercase, dashesÃ¢ÂÂunderscores)
+                  --  Derive env name: PREFIX_LONG_NAME (uppercase, dashes→underscores)
                   declare
                      Raw     : constant String :=
                        To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
@@ -601,7 +601,7 @@ is
                      Buf (P) := C;
                   end loop;
                end if;
-               --  Single-line authors: "Authors: A, B, C" (ÃÂ§4.2.1 Pass A).
+               --  Single-line authors: "Authors: A, B, C" (§4.2.1 Pass A).
                if Authors'Length > 0 then
                   declare
                      LF       : constant Character := ASCII.LF;
@@ -739,7 +739,7 @@ is
             end;
 
          when Section_Options               =>
-            --  Fully populated options section (ÃÂ§4.2.2 Pass A).
+            --  Fully populated options section (§4.2.2 Pass A).
             declare
                type Help_Section_Ptr is access Help_Section;
                Sid     : constant Cmd.Command_Id := Cmd_Id;

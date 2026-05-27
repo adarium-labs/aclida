@@ -384,7 +384,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
 
-   --  Lookup function for completion engine Ã¢ÂÂ resolves an option long name
+    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
    function Lookup_Argument_By_Long_Name
@@ -413,7 +413,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Lookup_Argument_By_Long_Name;
 
    ---------------------------------------------------------------------------
-   --  Should_Early_Exit Ã¢ÂÂ Pure helper for Run early-exit detection
+    --  Should_Early_Exit — Pure helper for Run early-exit detection
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
@@ -1486,7 +1486,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Public overloads are thin wrappers over Help.Builder + Help.Renderer.
    ---------------------------------------------------------------------------
 
-   --  String_Type overloads (new pipeline Ã¢ÂÂ thin wrappers)
+    --  String_Type overloads (new pipeline — thin wrappers)
 
    function Generate_Help
      (Root_Cmd : Root_Command_Access;
@@ -1699,7 +1699,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Custom_Arg;
 
    ---------------------------------------------------------------------------
-   --  Options Formatter Configuration (Pass B Ã¢ÂÂ ÃÂ§4.7)
+    --  Options Formatter Configuration (Pass B — §4.7)
    --  @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
@@ -1765,7 +1765,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Config.Length > Max_Option_Field_Specs then
          return False;
       end if;
-      --  Length = 0 Ã¢ÂÂ treated as "use default" Ã¢ÂÂ valid
+      --  Length = 0 → treated as "use default" → valid
       if Config.Length = 0 then
          return True;
       end if;
@@ -3009,7 +3009,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       if Arg_Count = 0 then
-         --  No words to complete Ã¢ÂÂ nothing to do
+         --  No words to complete — nothing to do
          return;
       end if;
 
@@ -3075,12 +3075,12 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    exception
       when others =>
-         --  Never crash during TAB completion Ã¢ÂÂ output nothing on failure
+         --  Never crash during TAB completion — output nothing on failure
          null;
    end Handle_Complete;
 
    ---------------------------------------------------------------------------
-   --  Environment Variable Prefix Ã¢ÂÂ Stub bodies (FUNC-SHELL-002-B)
+    --  Environment Variable Prefix — Stub bodies (FUNC-SHELL-002-B)
    ---------------------------------------------------------------------------
 
    procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type)

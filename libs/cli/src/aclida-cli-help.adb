@@ -614,7 +614,7 @@ is
    end Get_Arity_Description;
 
    ---------------------------------------------------------------------------
-   --  Polymorphic Argument Formatting (stubs Ã¢ÂÂ used by Generate_Help_Internal
+   --  Polymorphic Argument Formatting (stubs — used by Generate_Help_Internal
    --  which is deleted in Slice 5; retained for backward compatibility)
    ---------------------------------------------------------------------------
 
