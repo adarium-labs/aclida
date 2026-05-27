@@ -79,18 +79,6 @@ is
    package Cmd renames Aclida.CLI.Command;
 
    ---------------------------------------------------------------------------
-   --  Shared Constants
-   --  Backward-compatible re-exports from Aclida.Defaults.Help.
-   --  New code should reference Aclida.Defaults.Help directly.
-   ---------------------------------------------------------------------------
-
-   Default_Terminal_Width : constant :=
-     Aclida.Defaults.Help.Default_Terminal_Width;
-   Default_Indent         : constant := Aclida.Defaults.Help.Default_Indent;
-   Default_Option_Width   : constant :=
-     Aclida.Defaults.Help.Default_Option_Width;
-
-   ---------------------------------------------------------------------------
    --  Section Kind Enumeration (12 canonical values)
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
    --
