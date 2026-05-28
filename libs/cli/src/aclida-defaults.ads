@@ -67,26 +67,26 @@ package Aclida.Defaults is
    --  Help String Defaults  @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
    ---------------------------------------------------------------------------
 
-    function Title_Options_Default return String_Type;
-    function Title_Arguments_Default return String_Type;
-    function Title_Commands_Default return String_Type;
-    function Title_Environment_Default return String_Type;
-    function Title_Examples_Default return String_Type;
-    function Title_See_Also_Default return String_Type;
-    function Title_Inherited_Options_Default return String_Type;
-    function Tag_Options_Default return String_Type;
-    function Tag_Command_Default return String_Type;
-    function Prefix_Usage_Default return String_Type;
-    function Annotation_Default_Prefix_Default return String_Type;
-    function Annotation_Default_Suffix_Default return String_Type;
-    function Annotation_Allowed_Prefix_Default return String_Type;
-    function Annotation_Env_Prefix_Default return String_Type;
-    function Annotation_Env_Suffix_Default return String_Type;
-    function Annotation_Env_Sensitive_Default return String_Type;
-    function Annotation_Env_Allow_Empty_Default return String_Type;
-    function Annotation_Deprecated_Prefix_Default return String_Type;
-    function Annotation_Deprecated_Suffix_Default return String_Type;
-    function Annotation_Deprecated_Bare_Default return String_Type;
+   function Title_Options_Default return String_Type;
+   function Title_Arguments_Default return String_Type;
+   function Title_Commands_Default return String_Type;
+   function Title_Environment_Default return String_Type;
+   function Title_Examples_Default return String_Type;
+   function Title_See_Also_Default return String_Type;
+   function Title_Inherited_Options_Default return String_Type;
+   function Tag_Options_Default return String_Type;
+   function Tag_Command_Default return String_Type;
+   function Prefix_Usage_Default return String_Type;
+   function Annotation_Default_Prefix_Default return String_Type;
+   function Annotation_Default_Suffix_Default return String_Type;
+   function Annotation_Allowed_Prefix_Default return String_Type;
+   function Annotation_Env_Prefix_Default return String_Type;
+   function Annotation_Env_Suffix_Default return String_Type;
+   function Annotation_Env_Sensitive_Default return String_Type;
+   function Annotation_Env_Allow_Empty_Default return String_Type;
+   function Annotation_Deprecated_Prefix_Default return String_Type;
+   function Annotation_Deprecated_Suffix_Default return String_Type;
+   function Annotation_Deprecated_Bare_Default return String_Type;
 
    ---------------------------------------------------------------------------
    --  Error Threshold Defaults  @relation(FUNC-CONF-021)
@@ -102,11 +102,11 @@ package Aclida.Defaults is
    --  Error String Defaults  @relation(FUNC-CONF-020)
    ---------------------------------------------------------------------------
 
-    function Msg_Unknown_Command_Default return String_Type;
-    function Msg_Unknown_Option_Default return String_Type;
-    function Msg_Missing_Required_Default return String_Type;
-    function Msg_Invalid_Value_Default return String_Type;
-    function Msg_Relationship_Violation_Default return String_Type;
+   function Msg_Unknown_Command_Default return String_Type;
+   function Msg_Unknown_Option_Default return String_Type;
+   function Msg_Missing_Required_Default return String_Type;
+   function Msg_Invalid_Value_Default return String_Type;
+   function Msg_Relationship_Violation_Default return String_Type;
 
    ---------------------------------------------------------------------------
    --  Completion Defaults  @relation(FUNC-CONF-030)
@@ -118,10 +118,10 @@ package Aclida.Defaults is
    --  Built-In Command String Defaults  @relation(FUNC-CONF-051)
    ---------------------------------------------------------------------------
 
-    function Builtin_Help_Long_Default return String_Type;
-    function Builtin_Help_Description_Default return String_Type;
-    function Builtin_Version_Long_Default return String_Type;
-    function Builtin_Version_Description_Default return String_Type;
+   function Builtin_Help_Long_Default return String_Type;
+   function Builtin_Help_Description_Default return String_Type;
+   function Builtin_Version_Long_Default return String_Type;
+   function Builtin_Version_Description_Default return String_Type;
 
    ---------------------------------------------------------------------------
    --  Exit Codes  @relation(FUNC-CONF-052)
@@ -134,66 +134,66 @@ package Aclida.Defaults is
    Exit_Usage_Error : constant Exit_Code := 2;
    Exit_Internal    : constant Exit_Code := 3;
 
-    ---------------------------------------------------------------------------
-    --  Runtime Configuration Surface  @relation(FUNC-CONF-003)
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Runtime Configuration Surface  @relation(FUNC-CONF-003)
+   ---------------------------------------------------------------------------
 
-    type String_Default_Func is access function return String_Type;
+   type String_Default_Func is access function return String_Type;
 
-    type Defaults_Configuration is record
-       --  Help layout
-       Terminal_Width      : Positive;
-       Indent              : Natural;
-       Option_Width        : Natural;
-       Definition_List_Gap : Natural;
-       Width_Cap_Percent   : Natural;
+   type Defaults_Configuration is record
+      --  Help layout
+      Terminal_Width      : Positive;
+      Indent              : Natural;
+      Option_Width        : Natural;
+      Definition_List_Gap : Natural;
+      Width_Cap_Percent   : Natural;
 
-       --  Help strings
-       Title_Options                : String_Default_Func;
-       Title_Arguments              : String_Default_Func;
-       Title_Commands               : String_Default_Func;
-       Title_Environment            : String_Default_Func;
-       Title_Examples               : String_Default_Func;
-       Title_See_Also               : String_Default_Func;
-       Title_Inherited_Options      : String_Default_Func;
-       Tag_Options                  : String_Default_Func;
-       Tag_Command                  : String_Default_Func;
-       Prefix_Usage                 : String_Default_Func;
-       Annotation_Default_Prefix    : String_Default_Func;
-       Annotation_Default_Suffix    : String_Default_Func;
-       Annotation_Allowed_Prefix    : String_Default_Func;
-       Annotation_Env_Prefix        : String_Default_Func;
-       Annotation_Env_Suffix        : String_Default_Func;
-       Annotation_Env_Sensitive     : String_Default_Func;
-       Annotation_Env_Allow_Empty   : String_Default_Func;
-       Annotation_Deprecated_Prefix : String_Default_Func;
-       Annotation_Deprecated_Suffix : String_Default_Func;
-       Annotation_Deprecated_Bare   : String_Default_Func;
+      --  Help strings
+      Title_Options                : String_Default_Func;
+      Title_Arguments              : String_Default_Func;
+      Title_Commands               : String_Default_Func;
+      Title_Environment            : String_Default_Func;
+      Title_Examples               : String_Default_Func;
+      Title_See_Also               : String_Default_Func;
+      Title_Inherited_Options      : String_Default_Func;
+      Tag_Options                  : String_Default_Func;
+      Tag_Command                  : String_Default_Func;
+      Prefix_Usage                 : String_Default_Func;
+      Annotation_Default_Prefix    : String_Default_Func;
+      Annotation_Default_Suffix    : String_Default_Func;
+      Annotation_Allowed_Prefix    : String_Default_Func;
+      Annotation_Env_Prefix        : String_Default_Func;
+      Annotation_Env_Suffix        : String_Default_Func;
+      Annotation_Env_Sensitive     : String_Default_Func;
+      Annotation_Env_Allow_Empty   : String_Default_Func;
+      Annotation_Deprecated_Prefix : String_Default_Func;
+      Annotation_Deprecated_Suffix : String_Default_Func;
+      Annotation_Deprecated_Bare   : String_Default_Func;
 
-       --  Error thresholds
-       Max_Levenshtein_Distance : Natural;
-       Max_Suggestions          : Natural;
-       Max_Error_Length         : Natural;
-       Max_Substitutions        : Natural;
-       Max_String_Length        : Positive;
+      --  Error thresholds
+      Max_Levenshtein_Distance : Natural;
+      Max_Suggestions          : Natural;
+      Max_Error_Length         : Natural;
+      Max_Substitutions        : Natural;
+      Max_String_Length        : Positive;
 
-       --  Error strings
-       Msg_Unknown_Command        : String_Default_Func;
-       Msg_Unknown_Option         : String_Default_Func;
-       Msg_Missing_Required       : String_Default_Func;
-       Msg_Invalid_Value          : String_Default_Func;
-       Msg_Relationship_Violation : String_Default_Func;
+      --  Error strings
+      Msg_Unknown_Command        : String_Default_Func;
+      Msg_Unknown_Option         : String_Default_Func;
+      Msg_Missing_Required       : String_Default_Func;
+      Msg_Invalid_Value          : String_Default_Func;
+      Msg_Relationship_Violation : String_Default_Func;
 
-       --  Completion threshold
-       Max_Completion_Items : Natural;
+      --  Completion threshold
+      Max_Completion_Items : Natural;
 
-       --  Built-in command strings
-       Builtin_Help_Long           : String_Default_Func;
-       Builtin_Help_Description    : String_Default_Func;
-       Builtin_Version_Long        : String_Default_Func;
-       Builtin_Version_Description : String_Default_Func;
-    end record;
+      --  Built-in command strings
+      Builtin_Help_Long           : String_Default_Func;
+      Builtin_Help_Description    : String_Default_Func;
+      Builtin_Version_Long        : String_Default_Func;
+      Builtin_Version_Description : String_Default_Func;
+   end record;
 
-    Config : Defaults_Configuration;
+   Config : Defaults_Configuration;
 
 end Aclida.Defaults;

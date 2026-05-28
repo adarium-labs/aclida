@@ -435,10 +435,7 @@ package body Aclida_Root_Command_Tests is
          Help_Text : constant String :=
            To_Latin_1
              (Root.Generate_Help
-                (Root_Cmd   => R,
-                 Command_Id => Sub_Id,
-                 Path       => Path,
-                 Width      => Aclida.Defaults.Config.Terminal_Width));
+                (Root_Cmd => R, Command_Id => Sub_Id, Path => Path, Width => Aclida.Defaults.Config.Terminal_Width));
       begin
          Assert
            (Contains (Help_Text, "Usage: app register [OPTIONS] <username>"),
@@ -713,10 +710,7 @@ package body Aclida_Root_Command_Tests is
          Help_Text : constant String :=
            To_Latin_1
              (Root.Generate_Help
-                (Root_Cmd   => R,
-                 Command_Id => Add_Id,
-                 Path       => Path,
-                 Width      => Aclida.Defaults.Config.Terminal_Width));
+                (Root_Cmd => R, Command_Id => Add_Id, Path => Path, Width => Aclida.Defaults.Config.Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Usage: mygit remote add"), "Help should show full path in usage line");
          Assert (Contains (Help_Text, "Add remote"), "Help should include command description");

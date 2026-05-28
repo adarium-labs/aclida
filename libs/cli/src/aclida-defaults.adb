@@ -153,7 +153,8 @@ begin
       Terminal_Width : Positive := Termicap.Capabilities.Get.Size.Columns;
    begin
       Config :=
-        (Terminal_Width               => (if Terminal_Width > Default_Terminal_Width then Terminal_Width else Default_Terminal_Width),
+        (Terminal_Width               =>
+           (if Terminal_Width > Default_Terminal_Width then Terminal_Width else Default_Terminal_Width),
          Indent                       => Default_Indent,
          Option_Width                 => Default_Option_Width,
          Definition_List_Gap          => Default_Definition_List_Gap,
