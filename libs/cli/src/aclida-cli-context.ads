@@ -96,7 +96,7 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with String_Types; use String_Types;
-with Aclida.Defaults.Errors;
+with Aclida_Cli_Config;
 
 package Aclida.CLI.Context
   with SPARK_Mode
@@ -117,10 +117,10 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum metadata entries
-   Max_Metadata : constant := Aclida.Defaults.Errors.Default_Max_Metadata;
+   Max_Metadata : constant := Aclida_Cli_Config.Max_Metadata;
 
    --  Maximum number of parsed options (retained for level-aware FUNC-PARSE-005 APIs)
-   Max_Options : constant := Aclida.Defaults.Errors.Default_Max_Options_Context;
+   Max_Options : constant := Aclida_Cli_Config.Max_Options_Context;
 
    ---------------------------------------------------------------------------
    --  Metadata Entry Type

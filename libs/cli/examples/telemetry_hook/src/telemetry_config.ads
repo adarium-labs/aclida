@@ -16,7 +16,7 @@
 --  pattern.
 --
 --  @relation(FUNC-CONF-001) -- Centralised Configuration Surface
---  @relation(FUNC-CONF-002) -- Domain-Split Defaults Packages
+--  @relation(FUNC-CONF-002) -- Unified Defaults Package with Domain Categories
 -------------------------------------------------------------------------------
 
 with String_Types; use String_Types;

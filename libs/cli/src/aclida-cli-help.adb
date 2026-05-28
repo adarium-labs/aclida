@@ -173,9 +173,9 @@ is
          Show_Subcommands => True,
          Show_Examples    => True,
          Show_See_Also    => True,
-         Terminal_Width   => Aclida.Defaults.Help.Default_Terminal_Width,
-         Indent           => Aclida.Defaults.Help.Default_Indent,
-         Option_Width     => Aclida.Defaults.Help.Default_Option_Width,
+         Terminal_Width   => Aclida.Defaults.Config.Terminal_Width,
+         Indent           => Aclida.Defaults.Config.Indent,
+         Option_Width     => Aclida.Defaults.Config.Option_Width,
          Use_Colors       => False);
    end Default_Template;
 
@@ -191,12 +191,11 @@ is
 
    function Default_Config return Help_Config is
    begin
-      return
-        (Format => Format_Terminal, Width => Aclida.Defaults.Help.Default_Terminal_Width, Template => Default_Template);
+      return (Format => Format_Terminal, Width => Aclida.Defaults.Config.Terminal_Width, Template => Default_Template);
    end Default_Config;
 
    function Make_Config
-     (Format : Help_Format; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return Help_Config
+     (Format : Help_Format; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return Help_Config
    is
       T : Help_Template := Default_Template;
    begin
@@ -237,7 +236,7 @@ is
       Name    : constant String_Type := To_String_Type (Cmd.Get_Name (The_Cmd));
       Desc    : constant String_Type := To_String_Type (Cmd.Get_Description (The_Cmd));
       Width   : constant Positive := Config.Width;
-      Opt_W   : constant Positive := Aclida.Defaults.Help.Default_Option_Width;
+      Opt_W   : constant Positive := Aclida.Defaults.Config.Option_Width;
 
    begin
       --  Markdown format: delegate to markdown-specific layout
@@ -597,7 +596,7 @@ is
    end Append_Env_Annotation;
 
    function Format_Argument
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
    is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Name        : constant String := To_Latin_1 (Args.Get_Name (Arg));
@@ -654,7 +653,7 @@ is
    end Format_Argument;
 
    function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
    is
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short        : constant Character := Args.Get_Short_Name (Arg);
@@ -735,7 +734,7 @@ is
    end Format_Option_Or_Flag;
 
    function Format_Flag
-     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
+     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
    is
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short        : constant Character := Args.Get_Short_Name (Flag_Arg);

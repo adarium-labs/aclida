@@ -26,18 +26,18 @@
 --    --  Returns: (("commit", 1), ...)
 
 with String_Types; use String_Types;
-with Aclida.Defaults.Errors;
+with Aclida.Defaults;
 
 package Aclida.CLI.Suggestions is
 
    --  Maximum edit distance for a suggestion to be considered relevant
-   Max_Distance : constant Natural := Aclida.Defaults.Errors.Default_Max_Levenshtein_Distance;
+   Max_Distance : constant Natural := Aclida.Defaults.Config.Max_Levenshtein_Distance;
 
    --  Maximum number of suggestions to return
-   Max_Suggestions : constant Natural := Aclida.Defaults.Errors.Default_Max_Suggestions;
+   Max_Suggestions : constant Natural := Aclida.Defaults.Default_Max_Suggestions;
 
    --  Maximum string length supported for distance calculation
-   Max_String_Length : constant Positive := Aclida.Defaults.Errors.Default_Max_String_Length;
+   Max_String_Length : constant Positive := Aclida.Defaults.Config.Max_String_Length;
 
    ---------------------------------------------------------------------------
    --  Types

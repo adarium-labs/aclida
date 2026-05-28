@@ -35,92 +35,94 @@ TITLE: Configuration Architecture
 
 [REQUIREMENT]
 UID: FUNC-CONF-001
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Centralised Configuration Surface
 STATEMENT: >>>
 The framework SHALL provide a single, centralised configuration surface
-that exposes every framework-level default value, layout dimension, and
-formatting constant that downstream renderers, parsers, or error reporters
-use.  The surface SHALL replace all scattered magic numbers and magic strings
-in the library with named, overridable references.
+through the ``Aclida.Defaults`` package that exposes every framework-level
+default value, layout dimension, formatting constant, and error-message
+template that downstream renderers, parsers, or error reporters use.  The
+surface SHALL replace all scattered magic numbers and magic strings in the
+library with named, overridable references.
 <<<
 COMMENT: >>>
-Currently the codebase contains hard-coded values such as
-``Default_Terminal_Width := 80``, ``Default_Indent := 2``,
-``Default_Option_Width := 24``, the definition-list Gap ``2``, the
-40 % width cap, annotation brackets ``[default: …]``, section titles
-``"Options:"``, ``"Arguments:"``, ``"Commands:"`` and exit-code literals
-``2``, ``3``.  Centralising these into per-area Defaults packages allows
-end-users to override them consistently and eliminates duplication across
-package bodies.
+Implemented as ``Aclida.Defaults`` (``aclida-defaults.ads`` /
+``aclida-defaults.adb``).  All previously hard-coded values — terminal
+width 80, indent 2, option column 24, annotation brackets, section titles,
+error message prefixes, exit codes 2 and 3 — are now declared in this
+single package and referenced from there throughout the library.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-002
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
-TITLE: Domain-Split Defaults Packages
+TITLE: Unified Defaults Package with Domain Categories
 STATEMENT: >>>
-The centralised configuration surface SHALL be organised into domain-specific
-child packages, each covering one coherent area of framework behaviour:
+The centralised configuration surface SHALL be implemented as a single
+``Aclida.Defaults`` package (not a hierarchy of child packages).  The
+package SHALL declare a ``Defaults_Category`` enumeration covering the
+seven configuration domains:
 
-* ``Aclida.CLI.Defaults`` — top-level aggregate re-exporting all sub-domain
-  defaults and providing a single ``with`` point for application code
-* ``Aclida.CLI.Defaults.Help`` — help-layout dimensions (terminal width,
-  indent, option column width, definition-list gap, width cap percentage)
-  and section title strings
-* ``Aclida.CLI.Defaults.Errors`` — error-message templates, suggestion
-  thresholds, and error buffer sizes
-* ``Aclida.CLI.Defaults.Completion`` — completion item limits and shell
-  completion template strings
-* ``Aclida.CLI.Defaults.Parsing`` — parser capacity bounds (max tokens,
-  max option definitions, max options per command)
-* ``Aclida.CLI.Defaults.Commands`` — command hierarchy limits (max commands,
-  max aliases, max subcommands, max path depth) and built-in flag defaults
-  (help/version names and descriptions)
+* ``Help_Category`` — help-layout and section-title defaults
+* ``Errors_Category`` — error-message templates and suggestion thresholds
+* ``Completion_Category`` — completion item limits
+* ``Parsing_Category`` — parser capacity bounds (managed via Alire config)
+* ``Commands_Category`` — command hierarchy limits and built-in flag strings
+* ``Hooks_Category`` — hook system capacity bounds (managed via Alire config)
+* ``Prerequisites_Category`` — prerequisite capacity bounds (managed via
+  Alire config)
 
-Each ``Defaults.*`` package SHALL declare every constant it owns as a
-``constant`` at the package-visible level, initialised to the framework's
-default value.  No constant SHALL be duplicated across packages.
+All runtime-tunable defaults SHALL live in ``Aclida.Defaults``.  All
+compile-time SPARK container capacity bounds SHALL be managed through Alire
+``[configuration.variables]`` and accessed via the generated
+``Aclida_Cli_Config`` package (see FUNC-CONF-040).
 <<<
 COMMENT: >>>
-The domain split mirrors the existing package layout and groups related
-constants together so that a user wanting to customise help layout needs
-only ``with Aclida.CLI.Defaults.Help;`` rather than searching scattered
-locations.  The ``Aclida.CLI.Defaults`` parent aggregates all child
-packages for convenience.
+The earlier design proposed domain-split child packages
+(``Aclida.CLI.Defaults.Help``, ``Aclida.CLI.Defaults.Errors``, etc.).
+After implementation, a flat single-package design was adopted:  it
+eliminates ``with``-clause clutter for consumers, avoids package-body
+circular dependency issues between the child packages, and keeps all
+defaults in one searchable file.  The ``Defaults_Category`` enumeration
+preserves the domain-grouping intent for future introspection without
+mandating a package-per-domain structure.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-003
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Should
-TITLE: Runtime Override of Defaults
+TITLE: Runtime Override via Mutable Config Variable
 STATEMENT: >>>
-The framework SHALL allow application code to override default values at
-runtime through a configuration record type per domain area.  Each domain
-package (e.g. ``Aclida.CLI.Defaults.Help``) SHALL provide:
+The ``Aclida.Defaults`` package SHALL expose a mutable package-level
+variable ``Config : Defaults_Configuration`` that application code can
+assign to in order to override framework defaults at runtime.
 
-* A ``Defaults`` record type whose fields correspond one-to-one with the
-  package-level constants
-* A ``Default_Config`` constant of that record type initialised to the
-  framework's standard values
-* A function to apply the override to the relevant framework entry point
-  (e.g. ``Generate_Help`` accepts a ``Width`` parameter already; the
-  record consolidates all tunables in one place)
+The ``Defaults_Configuration`` record SHALL have:
 
-Overrides SHALL take effect for the duration of the call they are passed to.
-Framework entry points that currently accept individual default parameters
-(like ``Width : Positive := Default_Terminal_Width``) SHALL gain overloaded
-variants that accept the corresponding ``Defaults`` record.
+* ``Positive`` or ``Natural`` fields for numeric defaults (terminal width,
+  indent, suggestion thresholds, etc.)
+* ``String_Default_Func`` fields for every string default, where
+  ``String_Default_Func`` is ``access function return String_Type``
+
+``Config`` SHALL be initialised by the package body to the framework's
+standard values, using ``'Access`` references to the corresponding
+parameterless expression functions declared in the same package.
+
+Application code overrides a string default by assigning a new
+``String_Default_Func`` access value to the appropriate ``Config`` field.
+Numeric defaults are overridden by direct field assignment.
 <<<
 COMMENT: >>>
-This does not mandate global mutable state.  The defaults record is a value
-type (Ada record) passed explicitly, consistent with the project's
-immutability principle (NFR-ARCH-002) and the Result-pattern error handling
-(ADR-0006).  Old entry-point signatures are retained for backward
-compatibility; the new overloads are additive.
+Using function pointers for strings rather than string value fields avoids
+heap allocation at elaboration time and ensures each call to
+``Config.Some_String_Field.all`` invokes fresh evaluation, which is
+important for future localisation.  The mutable variable trades Ada's
+immutability preference for the pragmatic convenience expected by CLI
+framework users, consistent with the opt-in mutability principle used
+elsewhere in the library.
 <<<
 
 [[/SECTION]]
@@ -130,14 +132,13 @@ TITLE: Help Layout Defaults
 
 [REQUIREMENT]
 UID: FUNC-CONF-010
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Must
 TITLE: Help Layout Constants
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Help`` package SHALL declare the following
-constants, each initialised to the current framework value, replacing the
-scattered hard-coded literals in ``aclida-cli-help.ads``,
-``aclida-cli-help-layout.adb``, and ``aclida-cli-help-renderer.adb``:
+The ``Aclida.Defaults`` package SHALL declare the following numeric
+constants, replacing the scattered hard-coded literals in help-rendering
+code:
 
 * ``Default_Terminal_Width : Positive := 80``
 * ``Default_Indent : Natural := 2``
@@ -146,75 +147,75 @@ scattered hard-coded literals in ``aclida-cli-help.ads``,
 * ``Default_Width_Cap_Percent : Natural := 40``
 
 All existing references to these values in help-rendering code SHALL be
-replaced with references to the ``Defaults.Help`` constants.
+replaced with references to ``Aclida.Defaults`` constants.  The
+corresponding fields in ``Config`` SHALL be initialised to these values.
 <<<
 COMMENT: >>>
-The ``Default_Width_Cap_Percent`` captures the ``Width * 40 / 100``
-computation in ``Measure_Definition_Width`` and ``Measure_Configured_Left_Width``.
-Expressing it as a named constant makes the cap policy explicit and tunable.
+``Default_Width_Cap_Percent`` captures the ``Width * 40 / 100`` computation
+in the help column-width measurement functions.  Expressing it as a named
+constant makes the cap policy explicit and tunable.  Verified by
+``Test_Help_Layout_Constants`` and ``Test_Config_Default_Initialization``.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-011
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Must
-TITLE: Help Section Titles
+TITLE: Help Section Title Functions
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Help`` package SHALL declare string constants
-for every hard-coded section title and usage-line tag currently embedded
-in ``aclida-cli-help-builder.adb`` and ``aclida-cli-help-renderer.adb``:
+The ``Aclida.Defaults`` package SHALL declare parameterless expression
+functions returning ``String_Type`` for every hard-coded section title and
+usage-line tag, and the corresponding ``String_Default_Func`` fields in
+``Defaults_Configuration``:
 
-* ``Title_Options : String_Type`` — default ``"Options:"``
-* ``Title_Arguments : String_Type`` — default ``"Arguments:"``
-* ``Title_Commands : String_Type`` — default ``"Commands:"``
-* ``Title_Environment : String_Type`` — default ``"Environment variables:"``
-* ``Title_Examples : String_Type`` — default ``"Examples:"``
-* ``Title_See_Also : String_Type`` — default ``"See Also:"``
-* ``Title_Inherited_Options : String_Type`` — default ``"Inherited Options:"``
-* ``Tag_Options : String_Type`` — default ``"[OPTIONS]"``
-* ``Tag_Command : String_Type`` — default ``"[COMMAND]"``
-* ``Prefix_Usage : String_Type`` — default ``"Usage: "``
+* ``Title_Options_Default`` / ``Config.Title_Options`` — ``"Options:"``
+* ``Title_Arguments_Default`` / ``Config.Title_Arguments`` — ``"Arguments:"``
+* ``Title_Commands_Default`` / ``Config.Title_Commands`` — ``"Commands:"``
+* ``Title_Environment_Default`` / ``Config.Title_Environment`` — ``"Environment variables:"``
+* ``Title_Examples_Default`` / ``Config.Title_Examples`` — ``"Examples:"``
+* ``Title_See_Also_Default`` / ``Config.Title_See_Also`` — ``"See Also:"``
+* ``Title_Inherited_Options_Default`` / ``Config.Title_Inherited_Options`` — ``"Inherited Options:"``
+* ``Tag_Options_Default`` / ``Config.Tag_Options`` — ``"[OPTIONS]"``
+* ``Tag_Command_Default`` / ``Config.Tag_Command`` — ``"[COMMAND]"``
+* ``Prefix_Usage_Default`` / ``Config.Prefix_Usage`` — ``"Usage: "``
 
-The help builder and renderer SHALL construct their output using these
-named constants rather than inline string literals.
+Help-building code SHALL call ``Config.<field>.all`` to obtain the current
+string, allowing application-level overrides to take effect.
 <<<
 COMMENT: >>>
-Centralising section titles enables future localisation (FUNC-I18N-001,
-FUNC-I18N-002) by allowing the i18n layer to swap the ``Defaults.Help``
-constants for translated strings.  Without this indirection, localisation
-would require editing every renderer call site.
+Functions are used instead of string constants so that each call produces
+a fresh value, supporting future localisation without changing the consumer
+call sites.  Verified by ``Test_Help_String_Defaults``.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-012
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Should
-TITLE: Help Annotation Format Templates
+TITLE: Help Annotation Format Functions
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Help`` package SHALL declare string constants
-for the annotation formatting templates currently embedded in
-``aclida-cli-help-renderer.adb`` and ``aclida-cli-help-layout.adb``:
+The ``Aclida.Defaults`` package SHALL declare parameterless expression
+functions and corresponding ``Config`` fields for all annotation formatting
+templates:
 
-* ``Annotation_Default_Prefix : String_Type`` — default ``"[default: "``
-* ``Annotation_Default_Suffix : String_Type`` — default ``"]"``
-* ``Annotation_Allowed_Prefix : String_Type`` — default ``"Allowed: "``
-* ``Annotation_Env_Prefix : String_Type`` — default ``"[env: "``
-* ``Annotation_Env_Suffix : String_Type`` — default ``"]"``
-* ``Annotation_Env_Sensitive : String_Type`` — default ``", sensitive"``
-* ``Annotation_Env_Allow_Empty : String_Type`` — default ``", empty value accepted"``
-* ``Annotation_Deprecated_Prefix : String_Type`` — default ``"(DEPRECATED: "``
-* ``Annotation_Deprecated_Suffix : String_Type`` — default ``")"``
-* ``Annotation_Deprecated_Bare : String_Type`` — default ``"(DEPRECATED)"``
+* ``Annotation_Default_Prefix_Default`` / ``Config.Annotation_Default_Prefix`` — ``"[default: "``
+* ``Annotation_Default_Suffix_Default`` / ``Config.Annotation_Default_Suffix`` — ``"]"``
+* ``Annotation_Allowed_Prefix_Default`` / ``Config.Annotation_Allowed_Prefix`` — ``"Allowed: "``
+* ``Annotation_Env_Prefix_Default`` / ``Config.Annotation_Env_Prefix`` — ``"[env: "``
+* ``Annotation_Env_Suffix_Default`` / ``Config.Annotation_Env_Suffix`` — ``"]"``
+* ``Annotation_Env_Sensitive_Default`` / ``Config.Annotation_Env_Sensitive`` — ``", sensitive"``
+* ``Annotation_Env_Allow_Empty_Default`` / ``Config.Annotation_Env_Allow_Empty`` — ``", empty value accepted"``
+* ``Annotation_Deprecated_Prefix_Default`` / ``Config.Annotation_Deprecated_Prefix`` — ``"(DEPRECATED: "``
+* ``Annotation_Deprecated_Suffix_Default`` / ``Config.Annotation_Deprecated_Suffix`` — ``")"``
+* ``Annotation_Deprecated_Bare_Default`` / ``Config.Annotation_Deprecated_Bare`` — ``"(DEPRECATED)"``
 
-The renderer SHALL assemble annotation text from these named constants
-rather than inline string literals.
+The renderer SHALL assemble annotation text by calling ``Config.<field>.all``
+rather than using inline string literals.
 <<<
 COMMENT: >>>
-Template decomposition into prefix/suffix constants preserves the current
-output format exactly while allowing localisation and customisation.
-The ``_Prefix``/``_Suffix`` split mirrors how annotations are currently
-assembled by concatenation, making it natural to substitute translated
-constants.
+Prefix/suffix decomposition preserves the current output format while
+enabling substitution of translated constants for localisation.
+Verified by ``Test_Help_String_Defaults``.
 <<<
 
 [[/SECTION]]
@@ -224,60 +225,55 @@ TITLE: Error Defaults
 
 [REQUIREMENT]
 UID: FUNC-CONF-020
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Must
-TITLE: Error Message Templates
+TITLE: Error Message Template Functions
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Errors`` package SHALL declare string constants
-for every hard-coded error-message template currently embedded in
-``aclida-cli-errors.adb`` and ``aclida-cli-parsing-parser.adb``:
+The ``Aclida.Defaults`` package SHALL declare parameterless expression
+functions and corresponding ``Config`` fields for every hard-coded
+error-message template:
 
-* ``Msg_Unknown_Command : String_Type`` — default ``"Unknown command: "``
-* ``Msg_Unknown_Option : String_Type`` — default ``"Unknown option: "``
-* ``Msg_Missing_Required : String_Type`` — default for missing-argument
-  message template
-* ``Msg_Invalid_Value : String_Type`` — default for invalid-value template
-* ``Msg_Relationship_Violation : String_Type`` — default template for
-  relationship constraint failures
+* ``Msg_Unknown_Command_Default`` / ``Config.Msg_Unknown_Command`` — ``"Unknown command: "``
+* ``Msg_Unknown_Option_Default`` / ``Config.Msg_Unknown_Option`` — ``"Unknown option: "``
+* ``Msg_Missing_Required_Default`` / ``Config.Msg_Missing_Required`` — missing-argument message template
+* ``Msg_Invalid_Value_Default`` / ``Config.Msg_Invalid_Value`` — invalid-value template
+* ``Msg_Relationship_Violation_Default`` / ``Config.Msg_Relationship_Violation`` — relationship constraint failure template
 
-Each template MAY contain positional placeholders (``{name}``,
-``{value}``, ``{expected}``, ``{got}``) compatible with the existing
-``Format_With_Template`` substitution mechanism in
-``Aclida.CLI.Errors``.
+Error-reporting code SHALL obtain message text via ``Config.<field>.all``.
 <<<
 COMMENT: >>>
-This requirement does not add new error categories; it merely externalises
-the existing hard-coded message templates into named constants so that
-localisation (FUNC-I18N-001, FUNC-I18N-002) and application-level
-customisation can override them without modifying library source.
+Template strings MAY contain positional placeholders compatible with the
+existing ``Format_With_Template`` substitution mechanism in
+``Aclida.CLI.Errors``.  Using function pointers supports future
+localisation without modifying library call sites.
+Verified by ``Test_Error_String_Defaults``.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-021
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Should
-TITLE: Suggestion Thresholds
+TITLE: Error Threshold Constants
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Errors`` package SHALL declare the following
-constants, currently hard-coded in ``aclida-cli-suggestions.ads`` and
-``aclida-cli-errors.ads``:
+The ``Aclida.Defaults`` package SHALL declare the following numeric
+constants for suggestion and error-buffer thresholds, and the
+corresponding fields in ``Defaults_Configuration``:
 
-* ``Default_Max_Levenshtein_Distance : Natural := 3`` — maximum edit
-  distance for "did you mean?" suggestions
-* ``Default_Max_Suggestions : Natural := 3`` — maximum number of
-  suggestions displayed
-* ``Default_Max_Error_Length : Natural := 2048`` — maximum formatted
-  error-message length
-* ``Default_Max_Substitutions : Natural := 8`` — maximum template
-  substitutions in ``Format_With_Template``
-* ``Default_Max_String_Length : Natural := 256`` — maximum string length
-  for Levenshtein comparison
+* ``Default_Max_Levenshtein_Distance : Natural := 3``
+* ``Default_Max_Suggestions : Natural := 3``
+* ``Default_Max_Error_Length : Natural := 2_048``
+* ``Default_Max_Substitutions : Natural := 8``
+* ``Default_Max_String_Length : Positive := 256``
+
+The ``Config`` record SHALL carry matching fields initialised to these
+values so that application code may lower or raise them at runtime.
 <<<
 COMMENT: >>>
-These values are currently declared as package-level constants in their
-respective packages.  Moving them into ``Defaults.Errors`` does not remove
-the originals immediately; rather, the originals become renames of the
-``Defaults.Errors`` constants, preserving backward compatibility.
+These thresholds control "did you mean?" heuristics and error-buffer
+sizing.  Keeping them in ``Config`` allows runtime tuning without
+recompilation, which matters for embedded or resource-constrained
+deployments.  Verified by ``Test_Error_Threshold_Constants`` and
+``Test_Config_Default_Initialization``.
 <<<
 
 [[/SECTION]]
@@ -287,196 +283,146 @@ TITLE: Completion Defaults
 
 [REQUIREMENT]
 UID: FUNC-CONF-030
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Should
 TITLE: Completion Configuration Constants
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Completion`` package SHALL declare the following
-constants currently hard-coded in ``aclida-cli-completion.ads``:
+The ``Aclida.Defaults`` package SHALL declare the following completion
+threshold and expose it in ``Config``:
 
 * ``Default_Max_Completion_Items : Natural := 256`` — maximum number of
   completion candidates per shell invocation
+* ``Config.Max_Completion_Items : Natural`` — runtime-tunable field
+
+The completion subsystem SHALL read ``Config.Max_Completion_Items`` rather
+than the bare constant wherever an upper bound is needed at runtime.
 <<<
 COMMENT: >>>
-Shell completion items are bounded by a SPARK-compatible container limit.
-Making the default visible through the Defaults surface lets application
-developers understand and, if needed, override the limit for their use
-case.
+Shell completion items are bounded by a SPARK-compatible container limit
+set at compile time via Alire config variables (see FUNC-CONF-040).  The
+runtime ``Config`` field provides a secondary soft cap that the completion
+generator can honour without recompilation.  Verified by
+``Test_Completion_Defaults``.
 <<<
 
 [[/SECTION]]
 
 [[SECTION]]
-TITLE: Parsing Capacity Defaults
+TITLE: Compile-Time Capacity Bounds
 
 [REQUIREMENT]
 UID: FUNC-CONF-040
-STATUS: Approved
-PRIORITY: Should
-TITLE: Parsing Capacity Constants
+STATUS: Implemented
+PRIORITY: Must
+TITLE: SPARK Container Capacities via Alire Configuration Variables
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Parsing`` package SHALL declare the following
-constants, currently hard-coded in ``aclida-cli-parsing-lexer.ads``,
-``aclida-cli-parsing-tokens.ads``, and ``aclida-cli-parsing-parser.ads``:
+All SPARK-compatible container capacity bounds used as array and formal-
+container size constraints SHALL be declared as Alire
+``[configuration.variables]`` in ``libs/cli/alire.toml``.  The Alire
+toolchain SHALL generate the ``Aclida_Cli_Config`` package whose constants
+are used directly as discriminant values and generic capacity parameters.
 
-* ``Default_Max_Tokens : Positive := 1000`` — maximum tokens in a single
-  command line
-* ``Default_Max_Option_Defs : Positive := 100`` — maximum option
-  definitions registered with the lexer
-* ``Default_Max_Options : Positive := 100`` — maximum options tracked
-  during parsing
+The configuration variables and their defaults SHALL include:
+
+* ``Max_Tokens := 1_000`` — lexer token buffer
+* ``Max_Option_Defs := 100`` — registered option definitions
+* ``Max_Options := 100`` — tracked options per parse
+* ``Max_Commands := 256`` — maximum top-level commands
+* ``Max_Aliases := 8`` — aliases per command
+* ``Max_Subcommands := 64`` — subcommands per parent
+* ``Max_Path_Depth := 16`` — maximum command-path depth
+* ``Max_Option_Aliases := 4`` — aliases per option
+* ``Max_Stored_Values := 64`` — stored values per option
+* ``Max_Extended_Options := 64`` — extended options per command
+* ``Max_Sections := 16`` — help-document sections
+* ``Max_Annotations_Per_Entry := 8`` — annotations per definition entry
+* ``Max_Entries_Per_Section := 32`` — definition entries per section
+* ``Max_Groups_Per_Section := 8`` — groups per section
+* ``Max_Examples := 16`` — usage examples per command
+* ``Max_Chain_Validators := 16`` — chained validators per argument
+* ``Max_Collected_Errors := 32`` — collected validation errors
+* ``Max_Metadata := 16`` — metadata entries per context
+* ``Max_Options_Context := 64`` — options in execution context
+* ``Max_Hooks := 16`` — hooks per hook point
+* ``Max_Middleware := 16`` — middleware registrations
+* ``Max_Handlers := 256`` — handler registrations
+* ``Max_Hooks_Per_Point := 16`` — hooks per named point
+* ``Max_Total_Hooks := 128`` — total registered hooks
+* ``Max_Hook_Context_Entries := 16`` — hook context key-value pairs
+* ``Max_Prerequisites_Per_Command := 16`` — prerequisites per command
+
+These bounds ARE compile-time constants and MUST NOT be placed in the
+runtime ``Aclida.Defaults.Config`` variable.  Application code that needs
+larger capacities SHALL set the corresponding Alire variable in its own
+``alire.toml``.
 <<<
 COMMENT: >>>
-These are SPARK container capacity bounds.  Exposing them through the
-Defaults surface makes the framework's operational limits transparent and
-allows future work on dynamic or user-configurable bounds to build on a
-single source of truth.
+SPARK formal containers require capacity as a discriminant at the type
+declaration site, which must be a static expression.  Alire configuration
+variables are the correct mechanism for user-tunable compile-time bounds
+because Alire propagates overrides transitively to all dependent crates.
+An earlier design proposed putting these bounds in ``Aclida.Defaults.*``
+child packages, but SPARK constraints rule that out: the bounds must be
+visible as static expressions at the point where the container type is
+declared, which is inside the library packages themselves, not in a
+separate defaults package that the library packages ``with``.
 <<<
 
 [[/SECTION]]
 
 [[SECTION]]
-TITLE: Command Hierarchy Defaults
-
-[REQUIREMENT]
-UID: FUNC-CONF-050
-STATUS: Approved
-PRIORITY: Should
-TITLE: Command Hierarchy Constants
-STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Commands`` package SHALL declare the following
-constants, currently hard-coded in ``aclida-cli-command.ads`` and
-``aclida-cli-command-options.ads``:
-
-* ``Default_Max_Commands : Positive := 256`` — maximum top-level commands
-* ``Default_Max_Aliases : Positive := 8`` — maximum aliases per command
-* ``Default_Max_Subcommands : Positive := 64`` — maximum subcommands per
-  parent
-* ``Default_Max_Path_Depth : Positive := 16`` — maximum nested command
-  depth
-* ``Default_Max_Option_Aliases : Positive := 4`` — maximum aliases per
-  option
-* ``Default_Max_Stored_Values : Positive := 64`` — maximum values stored
-  per option
-* ``Default_Max_Extended_Options : Positive := 64`` — maximum extended
-  options per command
-<<<
-COMMENT: >>>
-These are SPARK-compatible container bounds.  Grouping them in
-``Defaults.Commands`` provides a single reference point for all command-
-tree capacity limits, making it clear which limits exist and what their
-default values are.
-<<<
+TITLE: Built-In Command Defaults
 
 [REQUIREMENT]
 UID: FUNC-CONF-051
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Should
 TITLE: Built-In Flag Names and Descriptions
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Commands`` package SHALL declare string constants
-for the built-in ``--help`` and ``--version`` flag names and descriptions,
-currently hard-coded in ``aclida-cli-help-builder.adb``:
+The ``Aclida.Defaults`` package SHALL declare parameterless expression
+functions and corresponding ``Config`` fields for the built-in ``--help``
+and ``--version`` flag names and descriptions:
 
-* ``Builtin_Help_Long : String_Type`` — default ``"help"``
-* ``Builtin_Help_Description : String_Type`` — default
-  ``"Display this help message and exit"``
-* ``Builtin_Version_Long : String_Type`` — default ``"version"``
-* ``Builtin_Version_Description : String_Type`` — default
-  ``"Display version information and exit"``
+* ``Builtin_Help_Long_Default`` / ``Config.Builtin_Help_Long`` — ``"help"``
+* ``Builtin_Help_Description_Default`` / ``Config.Builtin_Help_Description`` — ``"Display this help message and exit"``
+* ``Builtin_Version_Long_Default`` / ``Config.Builtin_Version_Long`` — ``"version"``
+* ``Builtin_Version_Description_Default`` / ``Config.Builtin_Version_Description`` — ``"Display version information and exit"``
+
+The help-builder SHALL obtain these strings via ``Config.<field>.all`` so
+that application-level overrides take effect without modifying library code.
 <<<
 COMMENT: >>>
-Externalising these strings allows applications to customise or localise
-the built-in help/version descriptions without overriding the entire help-
-generation pipeline.  The short-flag characters remain in
+Short-flag characters (``-h``, ``-v``) remain hard-coded in
 ``Root_Command`` because they are single-character literals embedded in
-lexer dispatch logic.
+lexer dispatch logic; externalising them is a separate, lower-priority
+concern.  Verified by ``Test_Builtin_Command_Defaults``.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-CONF-052
-STATUS: Approved
+STATUS: Verified
 PRIORITY: Could
 TITLE: Exit Code Constants
 STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Commands`` package SHALL declare exit-code
-constants currently spread across ``aclida-cli-commands-root_command.ads``:
+The ``Aclida.Defaults`` package SHALL declare the following exit-code
+constants as a canonical single source of truth:
 
-* ``Exit_Success : Exit_Code := 0`` — normal termination
-* ``Exit_Failure : Exit_Code := 1`` — general error
+* ``Exit_Success : Exit_Code := Ada.Command_Line.Success`` — normal termination
+* ``Exit_Failure : Exit_Code := Ada.Command_Line.Failure`` — general error
 * ``Exit_Usage_Error : Exit_Code := 2`` — usage / argument error
 * ``Exit_Internal : Exit_Code := 3`` — internal / unexpected failure
 
-These SHALL be renames of the existing constants in
-``Aclida.CLI.Commands.Root_Command``, preserving backward compatibility.
+where ``Exit_Code`` is a subtype of ``Ada.Command_Line.Exit_Status``.
+
+Application code and ``Root_Command`` SHALL reference these constants
+rather than bare integer literals.
 <<<
 COMMENT: >>>
-Exit codes are a cross-cutting concern: the ``Root_Command`` currently owns
-them, but applications may wish to reference them from their own top-level
-procedure.  Making them available through ``Defaults.Commands`` gives a
-single ``with`` point for all command-level configuration without
-introducing a package cycle.
+Exit codes are a cross-cutting concern shared between the execution engine
+and application top-level procedures.  Declaring them in ``Aclida.Defaults``
+provides a single ``with`` point without introducing a package cycle.  The
+ordering ``Exit_Success < Exit_Failure < Exit_Usage_Error < Exit_Internal``
+is verified by ``Test_Exit_Codes``.
 <<<
 
 [[/SECTION]]
-
-[[SECTION]]
-TITLE: Documentation and Help Capacity Defaults
-
-[REQUIREMENT]
-UID: FUNC-CONF-060
-STATUS: Approved
-PRIORITY: Could
-TITLE: Help IR Capacity Constants
-STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Help`` package SHALL also declare the following
-capacity constants, currently hard-coded in ``aclida-cli-help.ads``:
-
-* ``Default_Max_Sections : Positive := 16`` — maximum sections per
-  help document
-* ``Default_Max_Annotations_Per_Entry : Positive := 8`` — maximum
-  annotations per definition entry
-* ``Default_Max_Entries_Per_Section : Positive := 32`` — maximum
-  definition entries per section
-* ``Default_Max_Groups_Per_Section : Positive := 8`` — maximum groups
-  per section
-* ``Default_Max_Examples : Positive := 16`` — maximum usage examples
-  per command
-<<<
-COMMENT: >>>
-These SPARK-compatible container bounds govern the maximum size of the
-help document IR.  Bundling them with the layout defaults in
-``Defaults.Help`` keeps all help-related configuration in one place.
-<<<
-
-[REQUIREMENT]
-UID: FUNC-CONF-061
-STATUS: Approved
-PRIORITY: Could
-TITLE: Validation and Execution Capacity Constants
-STATEMENT: >>>
-The ``Aclida.CLI.Defaults.Errors`` package SHALL also re-export the
-following validation-related capacity constants for discoverability,
-while their canonical declarations remain in their original packages:
-
-* ``Default_Max_Chain_Validators : Positive := 16`` — from
-  ``Aclida.CLI.Validation``
-* ``Default_Max_Collected_Errors : Positive := 32`` — from
-  ``Aclida.CLI.Validation``
-* ``Default_Max_Metadata : Positive := 16`` — from
-  ``Aclida.CLI.Context``
-* ``Default_Max_Options_Context : Positive := 64`` — from
-  ``Aclida.CLI.Context``
-* ``Default_Max_Hooks : Positive := 16`` — from ``Aclida.CLI.Execution``
-* ``Default_Max_Middleware : Positive := 16`` — from
-  ``Aclida.CLI.Execution``
-* ``Default_Max_Handlers : Positive := 256`` — from
-  ``Aclida.CLI.Execution``
-<<<
-COMMENT: >>>
-These constants are re-exports rather than canonical declarations.  The
-primary declaration stays in the package that defines the container they
-bound, because SPARK container capacity types must match their use site.
-The Defaults re-export provides a convenient index for developers and
-enables future refactoring toward configurable capacities.
-<<<

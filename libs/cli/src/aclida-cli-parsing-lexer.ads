@@ -29,7 +29,7 @@
 --    - Delimiter-separated values: val1,val2 or val1:val2
 
 with Ada.Containers;
-with Aclida.Defaults.Parsing;
+with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
@@ -144,7 +144,7 @@ is
    --  Option-Aware Tokenization Support (POSIX Guideline 5)
    ---------------------------------------------------------------------------
 
-   Max_Option_Defs : constant := Aclida.Defaults.Parsing.Default_Max_Option_Defs;
+   Max_Option_Defs : constant := Aclida_Cli_Config.Max_Option_Defs;
 
    type Lexer_Option_Def is record
       Short_Name     : Character_Type;

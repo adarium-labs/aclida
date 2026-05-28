@@ -1,49 +1,199 @@
 --------------------------------------------------------------------------------
---  Aclida.Defaults - Centralized Configuration Surface (Parent)
+--  Aclida.Defaults - Unified Defaults Configuration Surface
 --
---  Copyright (c) 2025 Aclida Contributors
+--  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --------------------------------------------------------------------------------
 
 --  Package: Aclida.Defaults
 --
 --  Purpose:
---    Parent package for the centralized configuration surface that exposes
---    every framework-level default value, layout dimension, formatting constant,
---    and capacity bound.  Replaces scattered magic numbers and inline string
---    literals with named, overridable references.
+--    Provide a single defaults package for runtime-overridable CLI layout,
+--    formatting, error-message, completion, and built-in command settings.
 --
 --  Responsibilities:
---    * Declare the Aclida.Defaults namespace for all child packages
---    * Provide a single with point for package hierarchy documentation
+--    * Declare all runtime default constants in one package
+--    * Expose string default expression functions for user-overridable text
+--    * Define the mutable Config surface for runtime customization
+--    * Publish built-in exit-code constants
 --
 --  Design Notes:
---    This parent package lives in libs/common so that both the Aclida and
---    Aclida.CLI root packages remain untouched.  The CLI-specific children
---    (Defaults.Help, Defaults.Errors, Defaults.Completion, Defaults.Parsing,
---    Defaults.Commands) live in libs/cli/src.
+--    Compile-time capacity bounds are intentionally excluded from this package.
+--    They are provided through the Alire-generated Aclida_Cli_Config package so
+--    that array bounds and container capacities remain true compile-time values.
 --
---    Due to the crate dependency direction (common does not depend on cli),
---    the parent cannot re-export child constants.  Use individual child
---    packages for domain-specific defaults:
---      with Aclida.Defaults.Help;       -- help layout
---      with Aclida.Defaults.Errors;     -- error templates and thresholds
---      with Aclida.Defaults.Completion; -- completion limits
---      with Aclida.Defaults.Parsing;    -- parser capacity bounds
---      with Aclida.Defaults.Commands;   -- command hierarchy and exit codes
---      with Aclida.Defaults.Hooks;      -- hook system capacity bounds
---
---  External Effects: None (pure constant definitions only)
---  Thread Safety: Not applicable (constant definitions only)
---  SPARK Status: SPARK_Mode => On
+--  External Effects: None during elaboration beyond Config initialization
+--  Thread Safety: Config is mutable and not synchronized
+--  SPARK Status: Hybrid; constants/functions are SPARK-compatible, Config is not
 --
 --  Requirements Coverage:
 --    @relation(FUNC-CONF-001) @relation(FUNC-CONF-002)
+--    @relation(FUNC-CONF-003) @relation(FUNC-CONF-010)
+--    @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
+--    @relation(FUNC-CONF-020) @relation(FUNC-CONF-021)
+--    @relation(FUNC-CONF-030) @relation(FUNC-CONF-051)
+--    @relation(FUNC-CONF-052)
 
-package Aclida.Defaults
-  with SPARK_Mode
-is
+with Ada.Command_Line;
+with String_Types; use String_Types;
 
-   pragma Pure;
+package Aclida.Defaults is
+
+   ---------------------------------------------------------------------------
+   --  Default Categories  @relation(FUNC-CONF-002)
+   ---------------------------------------------------------------------------
+
+   --  Domain categories for defaults inventory and future introspection.
+   type Defaults_Category is
+     (Help_Category,
+      Errors_Category,
+      Completion_Category,
+      Parsing_Category,
+      Commands_Category,
+      Hooks_Category,
+      Prerequisites_Category);
+
+   ---------------------------------------------------------------------------
+   --  Help Layout Defaults  @relation(FUNC-CONF-010)
+   ---------------------------------------------------------------------------
+
+   Default_Terminal_Width      : constant Positive := 80;
+   Default_Indent              : constant Natural := 2;
+   Default_Option_Width        : constant Natural := 24;
+   Default_Definition_List_Gap : constant Natural := 2;
+   Default_Width_Cap_Percent   : constant Natural := 40;
+
+   ---------------------------------------------------------------------------
+   --  Help String Defaults  @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
+   ---------------------------------------------------------------------------
+
+    function Title_Options_Default return String_Type;
+    function Title_Arguments_Default return String_Type;
+    function Title_Commands_Default return String_Type;
+    function Title_Environment_Default return String_Type;
+    function Title_Examples_Default return String_Type;
+    function Title_See_Also_Default return String_Type;
+    function Title_Inherited_Options_Default return String_Type;
+    function Tag_Options_Default return String_Type;
+    function Tag_Command_Default return String_Type;
+    function Prefix_Usage_Default return String_Type;
+    function Annotation_Default_Prefix_Default return String_Type;
+    function Annotation_Default_Suffix_Default return String_Type;
+    function Annotation_Allowed_Prefix_Default return String_Type;
+    function Annotation_Env_Prefix_Default return String_Type;
+    function Annotation_Env_Suffix_Default return String_Type;
+    function Annotation_Env_Sensitive_Default return String_Type;
+    function Annotation_Env_Allow_Empty_Default return String_Type;
+    function Annotation_Deprecated_Prefix_Default return String_Type;
+    function Annotation_Deprecated_Suffix_Default return String_Type;
+    function Annotation_Deprecated_Bare_Default return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Error Threshold Defaults  @relation(FUNC-CONF-021)
+   ---------------------------------------------------------------------------
+
+   Default_Max_Levenshtein_Distance : constant Natural := 3;
+   Default_Max_Suggestions          : constant Natural := 3;
+   Default_Max_Error_Length         : constant Natural := 2_048;
+   Default_Max_Substitutions        : constant Natural := 8;
+   Default_Max_String_Length        : constant Positive := 256;
+
+   ---------------------------------------------------------------------------
+   --  Error String Defaults  @relation(FUNC-CONF-020)
+   ---------------------------------------------------------------------------
+
+    function Msg_Unknown_Command_Default return String_Type;
+    function Msg_Unknown_Option_Default return String_Type;
+    function Msg_Missing_Required_Default return String_Type;
+    function Msg_Invalid_Value_Default return String_Type;
+    function Msg_Relationship_Violation_Default return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Completion Defaults  @relation(FUNC-CONF-030)
+   ---------------------------------------------------------------------------
+
+   Default_Max_Completion_Items : constant Natural := 256;
+
+   ---------------------------------------------------------------------------
+   --  Built-In Command String Defaults  @relation(FUNC-CONF-051)
+   ---------------------------------------------------------------------------
+
+    function Builtin_Help_Long_Default return String_Type;
+    function Builtin_Help_Description_Default return String_Type;
+    function Builtin_Version_Long_Default return String_Type;
+    function Builtin_Version_Description_Default return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Exit Codes  @relation(FUNC-CONF-052)
+   ---------------------------------------------------------------------------
+
+   subtype Exit_Code is Ada.Command_Line.Exit_Status;
+
+   Exit_Success     : constant Exit_Code := Ada.Command_Line.Success;
+   Exit_Failure     : constant Exit_Code := Ada.Command_Line.Failure;
+   Exit_Usage_Error : constant Exit_Code := 2;
+   Exit_Internal    : constant Exit_Code := 3;
+
+    ---------------------------------------------------------------------------
+    --  Runtime Configuration Surface  @relation(FUNC-CONF-003)
+    ---------------------------------------------------------------------------
+
+    type String_Default_Func is access function return String_Type;
+
+    type Defaults_Configuration is record
+       --  Help layout
+       Terminal_Width      : Positive;
+       Indent              : Natural;
+       Option_Width        : Natural;
+       Definition_List_Gap : Natural;
+       Width_Cap_Percent   : Natural;
+
+       --  Help strings
+       Title_Options                : String_Default_Func;
+       Title_Arguments              : String_Default_Func;
+       Title_Commands               : String_Default_Func;
+       Title_Environment            : String_Default_Func;
+       Title_Examples               : String_Default_Func;
+       Title_See_Also               : String_Default_Func;
+       Title_Inherited_Options      : String_Default_Func;
+       Tag_Options                  : String_Default_Func;
+       Tag_Command                  : String_Default_Func;
+       Prefix_Usage                 : String_Default_Func;
+       Annotation_Default_Prefix    : String_Default_Func;
+       Annotation_Default_Suffix    : String_Default_Func;
+       Annotation_Allowed_Prefix    : String_Default_Func;
+       Annotation_Env_Prefix        : String_Default_Func;
+       Annotation_Env_Suffix        : String_Default_Func;
+       Annotation_Env_Sensitive     : String_Default_Func;
+       Annotation_Env_Allow_Empty   : String_Default_Func;
+       Annotation_Deprecated_Prefix : String_Default_Func;
+       Annotation_Deprecated_Suffix : String_Default_Func;
+       Annotation_Deprecated_Bare   : String_Default_Func;
+
+       --  Error thresholds
+       Max_Levenshtein_Distance : Natural;
+       Max_Suggestions          : Natural;
+       Max_Error_Length         : Natural;
+       Max_Substitutions        : Natural;
+       Max_String_Length        : Positive;
+
+       --  Error strings
+       Msg_Unknown_Command        : String_Default_Func;
+       Msg_Unknown_Option         : String_Default_Func;
+       Msg_Missing_Required       : String_Default_Func;
+       Msg_Invalid_Value          : String_Default_Func;
+       Msg_Relationship_Violation : String_Default_Func;
+
+       --  Completion threshold
+       Max_Completion_Items : Natural;
+
+       --  Built-in command strings
+       Builtin_Help_Long           : String_Default_Func;
+       Builtin_Help_Description    : String_Default_Func;
+       Builtin_Version_Long        : String_Default_Func;
+       Builtin_Version_Description : String_Default_Func;
+    end record;
+
+    Config : Defaults_Configuration;
 
 end Aclida.Defaults;

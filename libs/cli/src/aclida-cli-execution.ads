@@ -16,7 +16,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Prerequisites;
-with Aclida.Defaults.Errors;
+with Aclida_Cli_Config;
 
 package Aclida.CLI.Execution
   with SPARK_Mode
@@ -35,9 +35,9 @@ is
    --  Constants
    ---------------------------------------------------------------------------
 
-   Max_Hooks      : constant := Aclida.Defaults.Errors.Default_Max_Hooks;
-   Max_Middleware : constant := Aclida.Defaults.Errors.Default_Max_Middleware;
-   Max_Handlers   : constant := Aclida.Defaults.Errors.Default_Max_Handlers;
+   Max_Hooks      : constant := Aclida_Cli_Config.Max_Hooks;
+   Max_Middleware : constant := Aclida_Cli_Config.Max_Middleware;
+   Max_Handlers   : constant := Aclida_Cli_Config.Max_Handlers;
 
    ---------------------------------------------------------------------------
    --  Handler Type

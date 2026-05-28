@@ -1259,8 +1259,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  String_Type overloads (new pipeline — thin wrappers)
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
-      return String_Type
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1278,7 +1277,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type
+      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1297,7 +1296,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type
+      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=

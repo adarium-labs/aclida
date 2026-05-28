@@ -28,7 +28,7 @@
 
 limited with Aclida.CLI.Command;
 limited with Aclida.CLI.Context;
-with Aclida.Defaults.Prerequisites;
+with Aclida_Cli_Config;
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
@@ -40,8 +40,8 @@ is
    use type Ada.Containers.Count_Type;
 
    --  Maximum prerequisites per command — canonical declaration is in
-   --  Aclida.Defaults.Prerequisites so the bound is centralised.
-   Max_Prerequisites_Per_Command : constant := Aclida.Defaults.Prerequisites.Default_Max_Prerequisites_Per_Command;
+   --  Aclida_Cli_Config so the bound is centralised.
+   Max_Prerequisites_Per_Command : constant := Aclida_Cli_Config.Max_Prerequisites_Per_Command;
 
    type Prerequisite_Kind is
      (Metadata_Key_Present,

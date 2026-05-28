@@ -1,19 +1,18 @@
-# Defaults Demo Example - Project-Wide Configuration & Constants
+# Defaults Demo Example - Unified Defaults Configuration
 #
-# Demonstrates: All five Defaults.* child packages providing named
-# constants, string_Type templates, capacity bounds, and runtime
-# override records (FUNC-CONF-001 .. FUNC-CONF-061).
+# Demonstrates: The unified Aclida.Defaults package providing runtime
+# configuration via Config, compile-time capacity bounds via Alire
+# crate configuration (Aclida_Cli_Config), and exit code constants
+# (FUNC-CONF-001 .. FUNC-CONF-061).
 #
-#   Aclida.Defaults.Help       - help layout dimensions, section titles,
-#                                 annotation templates, IR capacity bounds,
-#                                 Help_Defaults override record
-#   Aclida.Defaults.Errors     - error message templates, suggestion
-#                                 thresholds, validation/execution capacities,
-#                                 Error_Defaults override record
-#   Aclida.Defaults.Completion - max completion items
-#   Aclida.Defaults.Parsing    - token/option capacity bounds
-#   Aclida.Defaults.Commands   - command hierarchy limits, built-in flag
-#                                 names, Exit_Code constants
+#   Aclida.Defaults            - unified runtime defaults:
+#                                 * Config record for layout, strings,
+#                                   thresholds, completion
+#                                 * Function-pointer string defaults
+#                                 * Exit_Code constants
+#   Aclida_Cli_Config          - Alire-generated compile-time config:
+#                                 * capacity bounds (Max_Tokens, etc.)
+#                                 * build profile, crate metadata
 #
 # Usage:
 #   alr build

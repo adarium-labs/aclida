@@ -67,7 +67,7 @@
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
-with Aclida.Defaults.Hooks;
+with Aclida_Cli_Config;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 
@@ -82,24 +82,24 @@ is
    package Cmd renames Aclida.CLI.Command;
 
    ---------------------------------------------------------------------------
-   --  Capacity Constants (canonical declarations in Aclida.Defaults.Hooks)
+   --  Capacity Constants (canonical declarations in Aclida_Cli_Config)
    --  @relation(FUNC-CONF-001)
    ---------------------------------------------------------------------------
 
    --  Maximum number of hooks registered at a single named point.
-   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Hooks_Per_Point)
+   --  (canonical: Aclida_Cli_Config.Max_Hooks_Per_Point)
    --  @relation(FUNC-HOOK-007)
-   Max_Hooks_Per_Point : constant := Aclida.Defaults.Hooks.Default_Max_Hooks_Per_Point;
+   Max_Hooks_Per_Point : constant := Aclida_Cli_Config.Max_Hooks_Per_Point;
 
    --  Maximum total hooks across all points.
-   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Total_Hooks)
+   --  (canonical: Aclida_Cli_Config.Max_Total_Hooks)
    --  @relation(FUNC-HOOK-007)
-   Max_Total_Hooks : constant := Aclida.Defaults.Hooks.Default_Max_Total_Hooks;
+   Max_Total_Hooks : constant := Aclida_Cli_Config.Max_Total_Hooks;
 
    --  Maximum entries in Hook_Context (scope-limited key-value store).
-   --  (canonical: Aclida.Defaults.Hooks.Default_Max_Hook_Context_Entries)
+   --  (canonical: Aclida_Cli_Config.Max_Hook_Context_Entries)
    --  @relation(FUNC-HOOK-004)
-   Max_Hook_Context_Entries : constant := Aclida.Defaults.Hooks.Default_Max_Hook_Context_Entries;
+   Max_Hook_Context_Entries : constant := Aclida_Cli_Config.Max_Hook_Context_Entries;
 
    ---------------------------------------------------------------------------
    --  Hook Point Name Enumeration (FUNC-HOOK-003)

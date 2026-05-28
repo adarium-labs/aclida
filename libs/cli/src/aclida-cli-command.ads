@@ -45,7 +45,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Defaults.Commands;
+with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
@@ -65,16 +65,16 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of commands in a registry
-   Max_Commands : constant := Aclida.Defaults.Commands.Default_Max_Commands;
+   Max_Commands : constant := Aclida_Cli_Config.Max_Commands;
 
    --  Maximum number of aliases per command
-   Max_Aliases : constant := Aclida.Defaults.Commands.Default_Max_Aliases;
+   Max_Aliases : constant := Aclida_Cli_Config.Max_Aliases;
 
    --  Maximum number of subcommand references per command
-   Max_Subcommands : constant := Aclida.Defaults.Commands.Default_Max_Subcommands;
+   Max_Subcommands : constant := Aclida_Cli_Config.Max_Subcommands;
 
    --  Maximum command path depth (for resolution)
-   Max_Path_Depth : constant := Aclida.Defaults.Commands.Default_Max_Path_Depth;
+   Max_Path_Depth : constant := Aclida_Cli_Config.Max_Path_Depth;
 
    ---------------------------------------------------------------------------
    --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)

@@ -23,7 +23,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Defaults.Help;
+with Aclida.Defaults;
 
 package body Aclida_Root_Command_Tests is
 
@@ -438,7 +438,7 @@ package body Aclida_Root_Command_Tests is
                 (Root_Cmd   => R,
                  Command_Id => Sub_Id,
                  Path       => Path,
-                 Width      => Aclida.Defaults.Help.Default_Terminal_Width));
+                 Width      => Aclida.Defaults.Config.Terminal_Width));
       begin
          Assert
            (Contains (Help_Text, "Usage: app register [OPTIONS] <username>"),
@@ -469,7 +469,7 @@ package body Aclida_Root_Command_Tests is
                 (Root.Generate_Help
                    (Root_Cmd   => R,
                     Command_Id => Cmd.Command_Id (Sub_Id),
-                    Width      => Aclida.Defaults.Help.Default_Terminal_Width));
+                    Width      => Aclida.Defaults.Config.Terminal_Width));
          begin
             Assert (Contains (Help_Text, "serve"), "Subcommand help should include 'serve'");
             Assert (Contains (Help_Text, "--help"), "Subcommand help should include --help");
@@ -716,7 +716,7 @@ package body Aclida_Root_Command_Tests is
                 (Root_Cmd   => R,
                  Command_Id => Add_Id,
                  Path       => Path,
-                 Width      => Aclida.Defaults.Help.Default_Terminal_Width));
+                 Width      => Aclida.Defaults.Config.Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Usage: mygit remote add"), "Help should show full path in usage line");
          Assert (Contains (Help_Text, "Add remote"), "Help should include command description");
@@ -749,7 +749,7 @@ package body Aclida_Root_Command_Tests is
          Help_Text : constant String :=
            To_Latin_1
              (Root.Generate_Help
-                (Root_Cmd => R, Command_Id => Remote_Id, Width => Aclida.Defaults.Help.Default_Terminal_Width));
+                (Root_Cmd => R, Command_Id => Remote_Id, Width => Aclida.Defaults.Config.Terminal_Width));
       begin
          Assert (Contains (Help_Text, "Commands:"), "Remote help should list nested commands");
          Assert (Contains (Help_Text, "add"), "Remote help should include 'add'");

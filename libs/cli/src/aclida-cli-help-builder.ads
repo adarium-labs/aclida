@@ -58,7 +58,7 @@
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
 with Aclida.CLI.Command;
-with Aclida.Defaults.Help;
+with Aclida.Defaults;
 limited with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Builder
@@ -89,7 +89,7 @@ is
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return Aclida.CLI.Help.Help_Document;
+      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return Aclida.CLI.Help.Help_Document;
    --  @relation(FUNC-HELP-001)
 
 end Aclida.CLI.Help.Builder;

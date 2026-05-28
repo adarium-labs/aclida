@@ -56,7 +56,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Defaults.Parsing;
+with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
 with String_Types; use String_Types;
@@ -222,7 +222,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of option definitions
-   Max_Options : constant := Aclida.Defaults.Parsing.Default_Max_Options;
+   Max_Options : constant := Aclida_Cli_Config.Max_Options;
 
    --  Equality for option definitions
    function Options_Equal (Left, Right : Option_Def) return Boolean;

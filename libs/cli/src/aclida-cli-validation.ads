@@ -45,7 +45,7 @@
 with Aclida.Errors;
 with Aclida.Results;
 with String_Types; use String_Types;
-with Aclida.Defaults.Errors;
+with Aclida_Cli_Config;
 
 package Aclida.CLI.Validation
   with SPARK_Mode
@@ -56,10 +56,10 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of validators in a chain
-   Max_Chain_Validators : constant := Aclida.Defaults.Errors.Default_Max_Chain_Validators;
+   Max_Chain_Validators : constant := Aclida_Cli_Config.Max_Chain_Validators;
 
    --  Maximum number of errors to collect
-   Max_Collected_Errors : constant := Aclida.Defaults.Errors.Default_Max_Collected_Errors;
+   Max_Collected_Errors : constant := Aclida_Cli_Config.Max_Collected_Errors;
 
    ---------------------------------------------------------------------------
    --  Basic Validation Result (re-exported from Types)

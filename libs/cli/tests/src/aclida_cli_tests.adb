@@ -41,11 +41,7 @@ with Aclida_Handler_Captured_Arg_Access_Tests;
 with Aclida_Validation_Callback_Arg_Ref_Tests;
 with Aclida_Execution_Context_Narrow_Tests;
 with Aclida_Types_Constrained_Strings_Tests;
-with Aclida_Defaults_Help_Tests;
-with Aclida_Defaults_Errors_Tests;
-with Aclida_Defaults_Completion_Tests;
-with Aclida_Defaults_Parsing_Tests;
-with Aclida_Defaults_Commands_Tests;
+with Aclida_Unified_Defaults_Tests;
 with Aclida_CLI_Hooks_Tests;
 with Aclida_CLI_Prerequisites_Tests;
 
@@ -56,8 +52,8 @@ procedure Aclida_Cli_Tests is
    function All_Tests return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
-      Result.Add_Test (Aclida_Types_Constrained_Floats_Tests.Suite);
+       Result.Add_Test (Aclida_Types_Constrained_Integers_Tests.Suite);
+       Result.Add_Test (Aclida_Types_Constrained_Floats_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Fixed_Point_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Enumerations_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Modular_Tests.Suite);
@@ -88,13 +84,9 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Handler_Captured_Arg_Access_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Callback_Arg_Ref_Tests.Suite);
       Result.Add_Test (Aclida_Execution_Context_Narrow_Tests.Suite);
-      Result.Add_Test (Aclida_Types_Constrained_Strings_Tests.Suite);
-      Result.Add_Test (Aclida_Defaults_Help_Tests.Suite);
-      Result.Add_Test (Aclida_Defaults_Errors_Tests.Suite);
-      Result.Add_Test (Aclida_Defaults_Completion_Tests.Suite);
-      Result.Add_Test (Aclida_Defaults_Parsing_Tests.Suite);
-      Result.Add_Test (Aclida_Defaults_Commands_Tests.Suite);
-      Result.Add_Test (Aclida_CLI_Hooks_Tests.Suite);
+       Result.Add_Test (Aclida_Types_Constrained_Strings_Tests.Suite);
+       Result.Add_Test (Aclida_Unified_Defaults_Tests.Suite);
+       Result.Add_Test (Aclida_CLI_Hooks_Tests.Suite);
       Result.Add_Test (Aclida_CLI_Prerequisites_Tests.Suite);
       return Result;
    end All_Tests;

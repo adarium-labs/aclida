@@ -64,8 +64,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Ada.Containers.Indefinite_Vectors;
-with Aclida.Defaults.Commands;
-with Aclida.Defaults.Help;
+with Aclida.Defaults;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
@@ -97,10 +96,10 @@ package Aclida.CLI.Commands.Root_Command is
    subtype Exit_Code is Ada.Command_Line.Exit_Status;
 
    --  Standard exit codes
-   Exit_Success     : constant Exit_Code := Aclida.Defaults.Commands.Exit_Success;
-   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Commands.Exit_Failure;
-   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Commands.Exit_Usage_Error;
-   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Commands.Exit_Internal;
+   Exit_Success     : constant Exit_Code := Aclida.Defaults.Exit_Success;
+   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Exit_Failure;
+   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
+   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Exit_Internal;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
@@ -789,21 +788,20 @@ package Aclida.CLI.Commands.Root_Command is
    --  Default terminal width for help output.
    --  Callers pass Width explicitly to enable deterministic test output.
    --  Automatic terminal-width detection is deferred to Part 2.
-   Default_Terminal_Width : constant := Aclida.Defaults.Help.Default_Terminal_Width;
+   Default_Terminal_Width : constant Positive := Aclida.Defaults.Config.Terminal_Width;
 
    --  Generate help text for the root command.
    --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
-      return String_Type;
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
 
    --  Generate help text for a specific command.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
 
    --  Generate help text with full command path (for usage line).
    --  @relation(FUNC-HELP-001)
@@ -811,7 +809,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Path       : Aclida.CLI.Command.Command_Path;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Section-Level Customization API (FUNC-HELP-004)

@@ -39,7 +39,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with Aclida.Defaults.Completion;
+with Aclida.Defaults;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Completion is
@@ -114,7 +114,7 @@ package Aclida.CLI.Completion is
    ---------------------------------------------------------------------------
 
    --  Maximum number of completion candidates returned in one result
-   Max_Completion_Items : constant := Aclida.Defaults.Completion.Default_Max_Completion_Items;
+   Max_Completion_Items : constant Natural := Aclida.Defaults.Config.Max_Completion_Items;
 
    package Completion_Item_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors

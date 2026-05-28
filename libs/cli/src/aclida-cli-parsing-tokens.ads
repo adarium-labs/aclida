@@ -36,7 +36,7 @@
 --     Variadic_Sep("++"), Long_Option("output"), Option_Value("result.txt")]
 
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Defaults.Parsing;
+with Aclida_Cli_Config;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Tokens
@@ -174,7 +174,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of tokens in a vector (reasonable CLI limit)
-   Max_Tokens : constant := Aclida.Defaults.Parsing.Default_Max_Tokens;
+   Max_Tokens : constant := Aclida_Cli_Config.Max_Tokens;
 
    --  Bounded vector of tokens using SPARK formal containers
    package Token_Vectors is new

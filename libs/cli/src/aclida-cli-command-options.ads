@@ -54,7 +54,7 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
-with Aclida.Defaults.Commands;
+with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
 with String_Types; use String_Types;
@@ -72,13 +72,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of aliases per option (in addition to primary short/long)
-   Max_Option_Aliases : constant := Aclida.Defaults.Commands.Default_Max_Option_Aliases;
+   Max_Option_Aliases : constant := Aclida_Cli_Config.Max_Option_Aliases;
 
    --  Maximum number of extended options per command
-   Max_Extended_Options : constant := Aclida.Defaults.Commands.Default_Max_Extended_Options;
+   Max_Extended_Options : constant := Aclida_Cli_Config.Max_Extended_Options;
 
    --  Maximum number of stored values per option (for repeated options)
-   Max_Stored_Values : constant := Aclida.Defaults.Commands.Default_Max_Stored_Values;
+   Max_Stored_Values : constant := Aclida_Cli_Config.Max_Stored_Values;
 
    --  No short option marker
    No_Short : constant Character_Type := ASCII.NUL;

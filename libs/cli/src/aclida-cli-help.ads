@@ -65,7 +65,8 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
-with Aclida.Defaults.Help;
+with Aclida.Defaults;
+with Aclida_Cli_Config;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Help
@@ -138,7 +139,7 @@ is
                      and then Left.Allow_Empty = Right.Allow_Empty,
                    when others    => Left.Text = Right.Text));
 
-   Max_Annotations_Per_Entry : constant := Aclida.Defaults.Help.Default_Max_Annotations_Per_Entry;
+   Max_Annotations_Per_Entry : constant := Aclida_Cli_Config.Max_Annotations_Per_Entry;
 
    package Annotation_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Annotation, "=" => Annotations_Equal);
@@ -164,7 +165,7 @@ is
        and then Left.Is_Deprecated = Right.Is_Deprecated
        and then Left.Is_Hidden = Right.Is_Hidden);
 
-   Max_Entries_Per_Section : constant := Aclida.Defaults.Help.Default_Max_Entries_Per_Section;
+   Max_Entries_Per_Section : constant := Aclida_Cli_Config.Max_Entries_Per_Section;
 
    package Definition_Vectors is new
      SPARK.Containers.Formal.Vectors
@@ -195,7 +196,7 @@ is
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
    is (Left.Title = Right.Title);
 
-   Max_Groups_Per_Section : constant := Aclida.Defaults.Help.Default_Max_Groups_Per_Section;
+   Max_Groups_Per_Section : constant := Aclida_Cli_Config.Max_Groups_Per_Section;
 
    package Group_Vectors is new
      SPARK.Containers.Formal.Vectors
@@ -255,7 +256,7 @@ is
    --  renderer override needs to touch Root_Command or Command_Registry.
    ---------------------------------------------------------------------------
 
-   Max_Sections : constant := Aclida.Defaults.Help.Default_Max_Sections;
+   Max_Sections : constant := Aclida_Cli_Config.Max_Sections;
 
    package Section_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
@@ -294,7 +295,7 @@ is
    function Examples_Equal (Left, Right : Example_Entry) return Boolean
    is (Left.Command = Right.Command);
 
-   Max_Examples : constant := Aclida.Defaults.Help.Default_Max_Examples;
+   Max_Examples : constant := Aclida_Cli_Config.Max_Examples;
 
    package Example_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
@@ -356,9 +357,9 @@ is
       Show_Subcommands : Boolean;
       Show_Examples    : Boolean;
       Show_See_Also    : Boolean;
-      Terminal_Width   : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
-      Indent           : Natural := Aclida.Defaults.Help.Default_Indent;
-      Option_Width     : Natural := Aclida.Defaults.Help.Default_Option_Width;
+      Terminal_Width   : Positive := Aclida.Defaults.Config.Terminal_Width;
+      Indent           : Natural := Aclida.Defaults.Config.Indent;
+      Option_Width     : Natural := Aclida.Defaults.Config.Option_Width;
       Use_Colors       : Boolean;
    end record;
 
@@ -382,7 +383,7 @@ is
    --  Legacy help configuration.
    type Help_Config is record
       Format   : Help_Format;
-      Width    : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
+      Width    : Positive := Aclida.Defaults.Config.Terminal_Width;
       Template : Help_Template;
    end record;
 
@@ -392,7 +393,7 @@ is
 
    --  Create configuration for a specific format.
    function Make_Config
-     (Format : Help_Format; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return Help_Config;
+     (Format : Help_Format; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return Help_Config;
 
    --  Legacy help text result (returned by legacy Generate_Help).
    type Help_Text is record
@@ -446,15 +447,15 @@ is
 
    --  Format a polymorphic argument for help display.
    function Format_Argument
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String;
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
 
    --  Format an option or flag for help display.
    function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String;
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
 
    --  Format a flag for help display.
    function Format_Flag
-     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String;
+     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
 
 private
 

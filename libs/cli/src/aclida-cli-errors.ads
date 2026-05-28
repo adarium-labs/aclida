@@ -39,7 +39,7 @@
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Validation;
 with String_Types; use String_Types;
-with Aclida.Defaults.Errors;
+with Aclida.Defaults;
 
 package Aclida.CLI.Errors is
 
@@ -51,13 +51,13 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Maximum number of suggestions to display
-   Max_Display_Suggestions : constant := Aclida.Defaults.Errors.Default_Max_Suggestions;
+   Max_Display_Suggestions : constant Natural := Aclida.Defaults.Config.Max_Suggestions;
 
    --  Maximum length for formatted error messages
-   Max_Error_Length : constant := Aclida.Defaults.Errors.Default_Max_Error_Length;
+   Max_Error_Length : constant Natural := Aclida.Defaults.Config.Max_Error_Length;
 
    --  Maximum number of template substitutions
-   Max_Substitutions : constant := Aclida.Defaults.Errors.Default_Max_Substitutions;
+   Max_Substitutions : constant Natural := Aclida.Defaults.Config.Max_Substitutions;
 
    ---------------------------------------------------------------------------
    --  Error Category Enumeration

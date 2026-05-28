@@ -122,7 +122,7 @@ is
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
       Options : constant Cmd.Par.Option_Vector := C.Options;
-      Col_W   : constant Natural := (if Opt_Width > 0 then Opt_Width else Aclida.Defaults.Help.Default_Option_Width);
+      Col_W   : constant Natural := (if Opt_Width > 0 then Opt_Width else Aclida.Defaults.Config.Option_Width);
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
          declare
@@ -171,7 +171,7 @@ is
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Aclida.Defaults.Help.Default_Option_Width);
+      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Aclida.Defaults.Config.Option_Width);
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
@@ -214,7 +214,7 @@ is
    function Format_Terminal
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Config.Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       Config : constant Help_Config := Make_Config (Format_Terminal, Width);
@@ -225,7 +225,7 @@ is
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Aclida.Defaults.Help.Default_Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Config.Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
@@ -282,8 +282,7 @@ is
       if Cmd.Par.Option_Length (C.Options) > 0 then
          UB.Append (Result, Bold (To_String_Type ("OPTIONS")));
          UB.Append (Result, String'(1 => LF));
-         UB.Append
-           (Result, Build_Options_Section_Color (Registry, Cmd_Id, Width, Aclida.Defaults.Help.Default_Option_Width));
+         UB.Append (Result, Build_Options_Section_Color (Registry, Cmd_Id, Width, Aclida.Defaults.Config.Option_Width));
          UB.Append (Result, String'(1 => LF));
       end if;
 
@@ -291,8 +290,7 @@ is
       if Cmd.Has_Subcommands (C) then
          UB.Append (Result, Bold (To_String_Type ("COMMANDS")));
          UB.Append (Result, String'(1 => LF));
-         UB.Append
-           (Result, Build_Subcommands_Section_Color (Registry, Cmd_Id, Aclida.Defaults.Help.Default_Option_Width));
+         UB.Append (Result, Build_Subcommands_Section_Color (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width));
          UB.Append (Result, String'(1 => LF));
       end if;
 

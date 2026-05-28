@@ -2,11 +2,11 @@
 --
 --  Demonstrates project-wide configuration constants from Aclida.Defaults.
 
-with "aclida_cli.gpr";
+with "../../aclida_cli.gpr";
 
 project Defaults_Demo is
 
-   for Source_Dirs use ("src");
+    for Source_Dirs use ("src");
    for Object_Dir use "obj";
    for Exec_Dir use "bin";
    for Main use ("defaults_demo.adb");
