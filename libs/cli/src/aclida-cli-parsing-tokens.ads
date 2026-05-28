@@ -86,8 +86,7 @@ is
    is (Left.Kind = Right.Kind and then Left.Value = Right.Value);
 
    --  Default token value (End_Of_Input with empty value)
-   Null_Token : constant Token :=
-     (Kind => End_Of_Input, Value => Empty_String);
+   Null_Token : constant Token := (Kind => End_Of_Input, Value => Empty_String);
 
    ---------------------------------------------------------------------------
    --  Token Constructors
@@ -179,10 +178,7 @@ is
 
    --  Bounded vector of tokens using SPARK formal containers
    package Token_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Token,
-        "="          => Tokens_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Token, "=" => Tokens_Equal);
 
    subtype Token_Vector is Token_Vectors.Vector;
    subtype Token_Index is Token_Vectors.Extended_Index;
@@ -192,34 +188,25 @@ is
 
    --  Core vector operations (re-exported for convenience)
 
-   function Length (Tokens : Token_Vector) return Token_Count
-   renames Token_Vectors.Length;
+   function Length (Tokens : Token_Vector) return Token_Count renames Token_Vectors.Length;
 
-   function Is_Empty (Tokens : Token_Vector) return Boolean
-   renames Token_Vectors.Is_Empty;
+   function Is_Empty (Tokens : Token_Vector) return Boolean renames Token_Vectors.Is_Empty;
 
-   function Capacity (Tokens : Token_Vector) return Token_Count
-   renames Token_Vectors.Capacity;
+   function Capacity (Tokens : Token_Vector) return Token_Count renames Token_Vectors.Capacity;
 
-   function Element (Tokens : Token_Vector; Index : Token_Index) return Token
-   renames Token_Vectors.Element;
+   function Element (Tokens : Token_Vector; Index : Token_Index) return Token renames Token_Vectors.Element;
 
-   function First_Index (Tokens : Token_Vector) return Positive
-   renames Token_Vectors.First_Index;
+   function First_Index (Tokens : Token_Vector) return Positive renames Token_Vectors.First_Index;
 
-   function Last_Index (Tokens : Token_Vector) return Token_Index
-   renames Token_Vectors.Last_Index;
+   function Last_Index (Tokens : Token_Vector) return Token_Index renames Token_Vectors.Last_Index;
 
-   procedure Append (Tokens : in out Token_Vector; Item : Token)
-   renames Token_Vectors.Append;
+   procedure Append (Tokens : in out Token_Vector; Item : Token) renames Token_Vectors.Append;
 
    procedure Clear (Tokens : in out Token_Vector) renames Token_Vectors.Clear;
 
-   function Empty_Vector (Capacity : Token_Count := 100) return Token_Vector
-   renames Token_Vectors.Empty_Vector;
+   function Empty_Vector (Capacity : Token_Count := 100) return Token_Vector renames Token_Vectors.Empty_Vector;
 
    --  Create a token vector with default capacity
-   function Create (Capacity : Token_Count := Max_Tokens) return Token_Vector
-   renames Token_Vectors.Empty_Vector;
+   function Create (Capacity : Token_Count := Max_Tokens) return Token_Vector renames Token_Vectors.Empty_Vector;
 
 end Aclida.CLI.Parsing.Tokens;

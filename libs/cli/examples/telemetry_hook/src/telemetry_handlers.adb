@@ -12,7 +12,7 @@ with String_Types; use String_Types;
 
 package body Telemetry_Handlers is
 
-    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
    --  Handle_Deploy
    --
    --  Reads argument values through captured handles (FUNC-HCAA-005).
@@ -22,18 +22,18 @@ package body Telemetry_Handlers is
    --  Only computed values (e.g. deployment result) are stored in metadata
    --  since they are not arguments or flags.
    ---------------------------------------------------------------------------
-    procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
-       pragma Unreferenced (Context);
-    begin
-       --  Read argument values through captured handles (FUNC-HCAA-002).
-       --  The handles are populated by the parser; telemetry hooks read
-       --  them directly -- no metadata bridge required.
+   procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      --  Read argument values through captured handles (FUNC-HCAA-002).
+      --  The handles are populated by the parser; telemetry hooks read
+      --  them directly -- no metadata bridge required.
 
-       --  Store only the computed result in metadata (not an argument).
-       Aclida.CLI.Context.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
+      --  Store only the computed result in metadata (not an argument).
+      Aclida.CLI.Context.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
 
-       Ada.Text_IO.Put_Line ("Deploying to environment...");
-    end Handle_Deploy;
+      Ada.Text_IO.Put_Line ("Deploying to environment...");
+   end Handle_Deploy;
 
    ---------------------------------------------------------------------------
    --  Handle_Status

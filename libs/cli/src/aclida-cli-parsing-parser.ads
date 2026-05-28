@@ -106,10 +106,7 @@ is
 
    --  Initial parser context
    Initial_Context : constant Parser_Context :=
-     (State          => State_Normal,
-      Current_Index  => 1,
-      Pending_Option => Empty_String,
-      Has_Pending    => False);
+     (State => State_Normal, Current_Index => 1, Pending_Option => Empty_String, Has_Pending => False);
 
    ---------------------------------------------------------------------------
    --  Parse Result Type
@@ -152,8 +149,7 @@ is
    function Parse (Tokens : Tok.Token_Vector) return Parse_Result
    with
      Pre  => Tok.Length (Tokens) >= 1,
-     Post =>
-       (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
+     Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
 
    --  Parse a string directly (combines lexer and parser).
    --  Convenience function that tokenizes and parses in one call.
@@ -172,8 +168,7 @@ is
       Short_Name     : Character_Type;  --  Short option char (NUL if none)
       Long_Name      : String_Type;     --  Long option name (empty if none)
       Requires_Value : Boolean;         --  True if option needs a value
-      Is_Variadic    :
-        Boolean;         --  True if option accepts multiple values
+      Is_Variadic    : Boolean;         --  True if option accepts multiple values
       Description    : String_Type;     --  Help text
    end record;
 
@@ -219,9 +214,7 @@ is
 
    --  Create a flag definition (boolean option, no value)
    function Def_Flag
-     (Short       : Character_Type;
-      Long        : String_Type;
-      Description : String_Type := Empty_String) return Option_Def
+     (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def
    with Post => not Def_Flag'Result.Requires_Value;
 
    ---------------------------------------------------------------------------
@@ -236,10 +229,7 @@ is
 
    --  Bounded vector of option definitions
    package Option_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Option_Def,
-        "="          => Options_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Option_Def, "=" => Options_Equal);
 
    subtype Option_Vector is Option_Vectors.Vector;
 
@@ -257,9 +247,8 @@ is
    --  @param Options Vector of valid option definitions
    --  @return Parse_Result with validated AST
    function Parse_With_Options
-     (Tokens  : Tok.Token_Vector;
-      Options : Option_Vector;
-      Mode    : Unknown_Parameter_Mode := Mode_Strict) return Parse_Result
+     (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
+      return Parse_Result
    with Pre => Tok.Length (Tokens) >= 1;
 
 private
@@ -279,24 +268,18 @@ private
    with Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
 
    --  Check if next token is an option value
-   function Next_Is_Value
-     (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean
+   function Next_Is_Value (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean
    with Pre => Index >= Tok.First_Index (Tokens);
 
    --  Get the next token (lookahead)
-   function Peek_Next
-     (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Tok.Token
-   with
-     Pre =>
-       Index >= Tok.First_Index (Tokens)
-       and then Index <= Tok.Last_Index (Tokens);
+   function Peek_Next (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Tok.Token
+   with Pre => Index >= Tok.First_Index (Tokens) and then Index <= Tok.Last_Index (Tokens);
 
    --  Advance to next token
    function Advance (Index : Tok.Token_Index) return Tok.Token_Index
    is (Index + 1);
 
    --  Match token against option definition
-   function Matches_Option
-     (Token : Tok.Token; Opt : Option_Def) return Boolean;
+   function Matches_Option (Token : Tok.Token; Opt : Option_Def) return Boolean;
 
 end Aclida.CLI.Parsing.Parser;

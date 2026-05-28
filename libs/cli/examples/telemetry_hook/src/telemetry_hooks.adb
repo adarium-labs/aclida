@@ -55,58 +55,56 @@ package body Telemetry_Hooks is
    --  This demonstrates that hooks CAN access argument values directly when
    --  the handles are visible.  The Execution_Context metadata is reserved
    --  for framework-level and computed data, not for argument values.
-    procedure Telemetry_On_Post_Handler
-      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-    is
-       Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
-       Phase    : constant Ctx.Execution_Phase := Ctx.Get_Phase (Context);
-       Has_Err  : constant Boolean := Ctx.Has_Error (Context);
+   procedure Telemetry_On_Post_Handler
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
+      Phase    : constant Ctx.Execution_Phase := Ctx.Get_Phase (Context);
+      Has_Err  : constant Boolean := Ctx.Has_Error (Context);
 
-       --  Computed result stored by the handler (not an argument/flag value).
-       Deploy_Result : constant String_Type :=
-         Get_Meta_Or_Default (Context, To_String_Type ("deploy_result"), To_String_Type ("n/a"));
+      --  Computed result stored by the handler (not an argument/flag value).
+      Deploy_Result : constant String_Type :=
+        Get_Meta_Or_Default (Context, To_String_Type ("deploy_result"), To_String_Type ("n/a"));
 
-       Payload : String_Type;
-    begin
-       --  Build telemetry payload.  For the deploy command we read
-       --  argument/flag values directly from the captured handles.
-       if Cmd_Name = "deploy" then
-          declare
-             --  Read positional argument value through captured handle
-             Deploy_Env : constant String_Type :=
-               (if Args.Is_Set (Telemetry_Handlers.Environment_Arg)
-                then Args.Get_Value (Telemetry_Handlers.Environment_Arg)
-                else To_String_Type ("unknown"));
+      Payload : String_Type;
+   begin
+      --  Build telemetry payload.  For the deploy command we read
+      --  argument/flag values directly from the captured handles.
+      if Cmd_Name = "deploy" then
+         declare
+            --  Read positional argument value through captured handle
+            Deploy_Env : constant String_Type :=
+              (if Args.Is_Set (Telemetry_Handlers.Environment_Arg)
+               then Args.Get_Value (Telemetry_Handlers.Environment_Arg)
+               else To_String_Type ("unknown"));
 
-             --  Read flag values through captured handles
-             Deploy_Dry_Run : constant Boolean :=
-               Args.Is_Set (Telemetry_Handlers.Dry_Run_Flag);
+            --  Read flag values through captured handles
+            Deploy_Dry_Run : constant Boolean := Args.Is_Set (Telemetry_Handlers.Dry_Run_Flag);
 
-             Deploy_Verbose : constant Boolean :=
-               Args.Is_Set (Telemetry_Handlers.Verbose_Flag);
-          begin
-             Payload :=
-               To_String_Type
-                 ("cmd="
-                  & Cmd_Name
-                  & " phase="
-                  & Ctx.Execution_Phase'Image (Phase)
-                  & " error="
-                  & Boolean'Image (Has_Err)
-                  & " env="
-                  & To_Latin_1 (Deploy_Env)
-                  & " dry_run="
-                  & Boolean'Image (Deploy_Dry_Run)
-                  & " verbose="
-                  & Boolean'Image (Deploy_Verbose)
-                  & " result="
-                  & To_Latin_1 (Deploy_Result));
-          end;
-       else
-          Payload :=
-            To_String_Type
-              ("cmd=" & Cmd_Name & " phase=" & Ctx.Execution_Phase'Image (Phase) & " error=" & Boolean'Image (Has_Err));
-       end if;
+            Deploy_Verbose : constant Boolean := Args.Is_Set (Telemetry_Handlers.Verbose_Flag);
+         begin
+            Payload :=
+              To_String_Type
+                ("cmd="
+                 & Cmd_Name
+                 & " phase="
+                 & Ctx.Execution_Phase'Image (Phase)
+                 & " error="
+                 & Boolean'Image (Has_Err)
+                 & " env="
+                 & To_Latin_1 (Deploy_Env)
+                 & " dry_run="
+                 & Boolean'Image (Deploy_Dry_Run)
+                 & " verbose="
+                 & Boolean'Image (Deploy_Verbose)
+                 & " result="
+                 & To_Latin_1 (Deploy_Result));
+         end;
+      else
+         Payload :=
+           To_String_Type
+             ("cmd=" & Cmd_Name & " phase=" & Ctx.Execution_Phase'Image (Phase) & " error=" & Boolean'Image (Has_Err));
+      end if;
 
       Emit_Event (Telemetry_Config.Event_Command_Executed, Payload);
 

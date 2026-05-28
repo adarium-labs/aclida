@@ -400,8 +400,7 @@ package body Aclida_Help_Tests is
       Assert (Template.Show_Examples, "Default template should show examples");
       Assert
         (Template.Terminal_Width = Aclida.Defaults.Help.Default_Terminal_Width,
-         "Default width should be "
-         & Positive'Image (Aclida.Defaults.Help.Default_Terminal_Width));
+         "Default width should be " & Positive'Image (Aclida.Defaults.Help.Default_Terminal_Width));
    end Test_Default_Template;
 
    procedure Test_Minimal_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is

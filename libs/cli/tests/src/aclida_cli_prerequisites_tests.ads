@@ -83,12 +83,10 @@ package Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-020)
    --  @relation(FUNC-CMD-019)
-   procedure Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler
-     (T : in out Prerequisites_Test);
+   procedure Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-020)
-   procedure Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks
-     (T : in out Prerequisites_Test);
+   procedure Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-020)
    procedure Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks (T : in out Prerequisites_Test);

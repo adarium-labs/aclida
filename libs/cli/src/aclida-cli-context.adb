@@ -58,13 +58,13 @@ is
          Unknown_Params     => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
          State              =>
            (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
-         Metadata          => Metadata_Vectors.Empty_Vector (Max_Metadata),
-         Prerequisites     =>
+         Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
+         Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
             Last_Index      => 0,
             Failed          => False,
             Failure_Message => Empty_String),
-         Conflict_Strategy => Opt.Local_Priority);
+         Conflict_Strategy  => Opt.Local_Priority);
    end Create_Context;
 
    function Create_Context (Command_Id : Cmd.Command_Id; Path : Cmd.Command_Path) return Execution_Context is

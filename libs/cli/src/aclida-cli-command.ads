@@ -71,12 +71,10 @@ is
    Max_Aliases : constant := Aclida.Defaults.Commands.Default_Max_Aliases;
 
    --  Maximum number of subcommand references per command
-   Max_Subcommands : constant :=
-     Aclida.Defaults.Commands.Default_Max_Subcommands;
+   Max_Subcommands : constant := Aclida.Defaults.Commands.Default_Max_Subcommands;
 
    --  Maximum command path depth (for resolution)
-   Max_Path_Depth : constant :=
-     Aclida.Defaults.Commands.Default_Max_Path_Depth;
+   Max_Path_Depth : constant := Aclida.Defaults.Commands.Default_Max_Path_Depth;
 
    ---------------------------------------------------------------------------
    --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
@@ -112,10 +110,7 @@ is
 
    --  Bounded vector of aliases
    package Alias_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => String_Type,
-        "="          => Strings_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
 
    subtype Alias_Vector is Alias_Vectors.Vector;
 
@@ -129,10 +124,7 @@ is
 
    --  Bounded vector of subcommand IDs
    package Subcommand_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Command_Id,
-        "="          => Ids_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Command_Id, "=" => Ids_Equal);
 
    subtype Subcommand_Vector is Subcommand_Vectors.Vector;
 
@@ -148,8 +140,7 @@ is
       Description      : String_Type;  --  Short description (for listings)
       Long_Description : String_Type;  --  Extended description (for own help)
       Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
-      Category         :
-        String_Type;  --  Category for help grouping (empty = uncategorized)
+      Category         : String_Type;  --  Category for help grouping (empty = uncategorized)
 
       --  Hierarchy references (IDs into registry)
       Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
@@ -161,8 +152,7 @@ is
       --  Declarative prerequisite chain evaluated before handler execution.
       --  @relation(FUNC-CMD-016)
       Prerequisites :
-        Aclida.CLI.Prerequisites.Prerequisite_Vector
-          (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
+        Aclida.CLI.Prerequisites.Prerequisite_Vector (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
 
       --  Command state
       Is_Root : Boolean;  --  True if this is a root/application command
@@ -186,9 +176,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Create a command with name and description (Normal mode)
-   function Make_Command
-     (Name : String_Type; Description : String_Type := Empty_String)
-      return Command
+   function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
        Get_Name (Make_Command'Result) = To_Latin_1 (Name)
@@ -197,9 +185,7 @@ is
        and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
    --  Create a root command (application entry point, Normal mode)
-   function Make_Root_Command
-     (Name : String_Type; Description : String_Type := Empty_String)
-      return Command
+   function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
        Get_Name (Make_Root_Command'Result) = To_Latin_1 (Name)
@@ -208,23 +194,17 @@ is
 
    --  Create a direct mode command (FUNC-CMD-006) @relation(FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
-   function Make_Direct_Command
-     (Name : String_Type; Description : String_Type := Empty_String)
-      return Command
+   function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Direct_Command'Result) = To_Latin_1 (Name)
-       and then Is_Direct_Mode (Make_Direct_Command'Result);
+       Get_Name (Make_Direct_Command'Result) = To_Latin_1 (Name) and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007) @relation(FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
-   function Make_Hybrid_Command
-     (Name : String_Type; Description : String_Type := Empty_String)
-      return Command
+   function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Hybrid_Command'Result) = To_Latin_1 (Name)
-       and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
+       Get_Name (Make_Hybrid_Command'Result) = To_Latin_1 (Name) and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -295,8 +275,7 @@ is
    is (Natural (Subcommand_Vectors.Length (Cmd.Subcommands)));
 
    --  Get subcommand ID by index (1-based)
-   function Get_Subcommand_Id
-     (Cmd : Command; Index : Positive) return Command_Id
+   function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id
    with Pre => Index <= Natural (Subcommand_Vectors.Length (Cmd.Subcommands));
 
    --  Get number of aliases
@@ -323,31 +302,21 @@ is
 
    --  Append a prerequisite to the command in evaluation order.
    --  @relation(FUNC-CMD-016)
-   procedure Add_Prerequisite
-     (Cmd  : in out Command;
-      Item : Aclida.CLI.Prerequisites.Prerequisite_Definition)
-   with
-     Pre =>
-       Prerequisite_Count (Cmd)
-       < Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command;
+   procedure Add_Prerequisite (Cmd : in out Command; Item : Aclida.CLI.Prerequisites.Prerequisite_Definition)
+   with Pre => Prerequisite_Count (Cmd) < Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command;
 
    --  Get the number of registered prerequisites.
    --  @relation(FUNC-CMD-016)
    function Prerequisite_Count (Cmd : Command) return Natural
-   is (Natural
-         (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length
-            (Cmd.Prerequisites)));
+   is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
 
    --  Get a prerequisite definition by 1-based index.
    --  @relation(FUNC-CMD-016)
-   function Get_Prerequisite
-     (Cmd : Command; Index : Positive)
-      return Aclida.CLI.Prerequisites.Prerequisite_Definition
+   function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
    with Pre => Index <= Prerequisite_Count (Cmd);
 
    --  Set parent ID (internal use)
-   procedure Set_Parent
-     (Cmd : in out Command; Parent_Id : Command_Id_Extended);
+   procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended);
 
    --  Set command mode
    procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode);
@@ -361,13 +330,11 @@ is
    with Post => Is_Hybrid_Mode (Cmd);
 
    --  Set long description for detailed help output.
-   procedure Set_Long_Description
-     (Cmd : in out Command; Long_Description : String_Type)
+   procedure Set_Long_Description (Cmd : in out Command; Long_Description : String_Type)
    with Post => Has_Long_Description (Cmd) or else Is_Empty (Long_Description);
 
    --  Mark command as deprecated with optional message.
-   procedure Set_Deprecated
-     (Cmd : in out Command; Message : String_Type := Empty_String)
+   procedure Set_Deprecated (Cmd : in out Command; Message : String_Type := Empty_String)
    with Post => Is_Deprecated (Cmd);
 
    --  Mark command as hidden (excluded from help output).
@@ -394,10 +361,7 @@ is
 
    --  Bounded vector of commands
    package Command_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Command_Id,
-        Element_Type => Command,
-        "="          => Commands_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
 
    subtype Command_Vector is Command_Vectors.Vector;
 
@@ -414,18 +378,14 @@ is
 
    --  Create an empty command registry
    function Create_Registry return Command_Registry
-   with
-     Post =>
-       Command_Count (Create_Registry'Result) = 0
-       and then Get_Root_Id (Create_Registry'Result) = No_Command;
+   with Post => Command_Count (Create_Registry'Result) = 0 and then Get_Root_Id (Create_Registry'Result) = No_Command;
 
    --  Get number of commands in registry
    function Command_Count (Registry : Command_Registry) return Natural
    is (Natural (Command_Vectors.Length (Registry.Commands)));
 
    --  Get root command ID (No_Command if none)
-   function Get_Root_Id
-     (Registry : Command_Registry) return Command_Id_Extended
+   function Get_Root_Id (Registry : Command_Registry) return Command_Id_Extended
    is (Registry.Root_Id);
 
    --  Check if registry has a root command
@@ -433,8 +393,7 @@ is
    is (Registry.Root_Id /= No_Command);
 
    --  Get command by ID
-   function Get_Command
-     (Registry : Command_Registry; Id : Command_Id) return Command
+   function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
    with Pre => Natural (Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
@@ -443,33 +402,26 @@ is
 
    --  Add a command to the registry, returns its ID.
    --  If this is the first command and it's a root command, sets it as root.
-   procedure Add_Command
-     (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
+   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
    with
      Pre  => Command_Count (Registry) < Max_Commands,
      Post =>
-       Command_Count (Registry) = Command_Count (Registry)'Old + 1
-       and then Natural (Id) = Command_Count (Registry);
+       Command_Count (Registry) = Command_Count (Registry)'Old + 1 and then Natural (Id) = Command_Count (Registry);
 
    --  Add a subcommand to an existing command
    procedure Add_Subcommand
-     (Registry  : in out Command_Registry;
-      Parent_Id : Command_Id;
-      Cmd       : in out Command;
-      Child_Id  : out Command_Id)
+     (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    with
      Pre  =>
        Natural (Parent_Id) <= Command_Count (Registry)
        and then Command_Count (Registry) < Max_Commands
-       and then Subcommand_Count (Get_Command (Registry, Parent_Id))
-                < Max_Subcommands,
+       and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands,
      Post =>
        Command_Count (Registry) = Command_Count (Registry)'Old + 1
        and then Natural (Child_Id) = Command_Count (Registry);
 
    --  Update a command in the registry
-   procedure Update_Command
-     (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
+   procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
    with Pre => Natural (Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
@@ -478,24 +430,18 @@ is
 
    --  Find a subcommand of given command by name
    function Find_Subcommand
-     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type)
-      return Command_Id_Extended
+     (Registry : Command_Registry; Parent_Id : Command_Id; Name : String_Type) return Command_Id_Extended
    with Pre => Natural (Parent_Id) <= Command_Count (Registry);
 
    --  Get parent command (returns No_Command if at root)
-   function Get_Parent_Command
-     (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
+   function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
    with Pre => Natural (Id) <= Command_Count (Registry);
 
    --  Check for circular dependencies (used during subcommand addition)
    function Has_Circular_Dependency
-     (Registry     : Command_Registry;
-      Parent_Id    : Command_Id;
-      New_Child_Id : Command_Id) return Boolean
+     (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
    with
-     Pre =>
-       Natural (Parent_Id) <= Command_Count (Registry)
-       and then Natural (New_Child_Id) <= Command_Count (Registry);
+     Pre => Natural (Parent_Id) <= Command_Count (Registry) and then Natural (New_Child_Id) <= Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Path Type (for Resolution)
@@ -503,10 +449,7 @@ is
 
    --  Bounded vector of command IDs representing a resolved path
    package Path_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Command_Id,
-        "="          => Ids_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Command_Id, "=" => Ids_Equal);
 
    subtype Command_Path is Path_Vectors.Vector;
 
@@ -515,8 +458,7 @@ is
    is (Natural (Path_Vectors.Length (Path)));
 
    --  Get command ID at path index
-   function Path_Element
-     (Path : Command_Path; Index : Positive) return Command_Id
+   function Path_Element (Path : Command_Path; Index : Positive) return Command_Id
    with Pre => Index <= Path_Length (Path);
 
    --  Get leaf command (last in path)
@@ -544,18 +486,13 @@ is
    end record;
 
    --  Create success result
-   function Resolution_Success_Result
-     (Path : Command_Path; Remaining_Args : Natural) return Resolution_Result
+   function Resolution_Success_Result (Path : Command_Path; Remaining_Args : Natural) return Resolution_Result
    with Post => Resolution_Success_Result'Result.Status = Resolution_Success;
 
    --  Create error result
    function Resolution_Error_Result
-     (Status   : Resolution_Status;
-      Name     : String_Type := Empty_String;
-      Position : Natural := 0) return Resolution_Result
-   with
-     Pre  => Status /= Resolution_Success,
-     Post => Resolution_Error_Result'Result.Status = Status;
+     (Status : Resolution_Status; Name : String_Type := Empty_String; Position : Natural := 0) return Resolution_Result
+   with Pre => Status /= Resolution_Success, Post => Resolution_Error_Result'Result.Status = Status;
 
    --  Check if resolution succeeded
    function Is_Resolved (Result : Resolution_Result) return Boolean
@@ -567,16 +504,12 @@ is
 
    --  Resolve command path from parsed arguments.
    function Resolve_Command
-     (Registry      : Command_Registry;
-      Tree          : AST.Parse_Tree;
-      Implicit_Root : Boolean := True) return Resolution_Result
+     (Registry : Command_Registry; Tree : AST.Parse_Tree; Implicit_Root : Boolean := True) return Resolution_Result
    with Pre => Has_Root (Registry);
 
    --  Resolve command path from argument list (convenience)
    function Resolve_Arguments
-     (Registry      : Command_Registry;
-      Arguments     : Alias_Vector;
-      Implicit_Root : Boolean := True) return Resolution_Result
+     (Registry : Command_Registry; Arguments : Alias_Vector; Implicit_Root : Boolean := True) return Resolution_Result
    with Pre => Has_Root (Registry);
 
 private

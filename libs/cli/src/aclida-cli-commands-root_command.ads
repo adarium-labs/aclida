@@ -97,14 +97,10 @@ package Aclida.CLI.Commands.Root_Command is
    subtype Exit_Code is Ada.Command_Line.Exit_Status;
 
    --  Standard exit codes
-   Exit_Success     : constant Exit_Code :=
-     Aclida.Defaults.Commands.Exit_Success;
-   Exit_Failure     : constant Exit_Code :=
-     Aclida.Defaults.Commands.Exit_Failure;
-   Exit_Usage_Error : constant Exit_Code :=
-     Aclida.Defaults.Commands.Exit_Usage_Error;
-   Exit_Internal    : constant Exit_Code :=
-     Aclida.Defaults.Commands.Exit_Internal;
+   Exit_Success     : constant Exit_Code := Aclida.Defaults.Commands.Exit_Success;
+   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Commands.Exit_Failure;
+   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Commands.Exit_Usage_Error;
+   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Commands.Exit_Internal;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
@@ -125,8 +121,7 @@ package Aclida.CLI.Commands.Root_Command is
    function New_Root_Command
      (Name        : String_Type;
       Description : String_Type := Empty_String;
-      Handler     : Aclida.CLI.Execution.Command_Handler := null)
-      return Root_Command_Access;
+      Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
@@ -139,21 +134,18 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Description (Root : Root_Command_Access) return String_Type;
 
    --  Get the root command long description (empty if not set) @relation(FUNC-HELP-011)
-   function Get_Long_Description
-     (Root : Root_Command_Access) return String_Type;
+   function Get_Long_Description (Root : Root_Command_Access) return String_Type;
 
    --  Set the root command long description for detailed help output. @relation(FUNC-HELP-011)
    --  The long description is shown when the root command's own help is displayed.
    --  Multi-line descriptions are supported and line breaks are preserved.
-   procedure Set_Long_Description
-     (Root : Root_Command_Access; Long_Description : String_Type);
+   procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
 
    --  Set the execution mode for the root command (FUNC-CMD-006,
    --  FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    --  This determines how arguments are resolved.
    --  See Command_Mode for details.
-   procedure Set_Mode
-     (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
+   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
 
    --  Set direct mode for the root command (FUNC-CMD-006). @relation(FUNC-CMD-006)
    --  In direct mode, all positional arguments are treated as command arguments,
@@ -177,8 +169,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Mode The unknown parameter mode to use
    procedure Set_Unknown_Parameter_Mode
-     (Root : Root_Command_Access;
-      Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
 
    --  Get the unknown parameter handling mode for the root command.
    --  @relation(FUNC-PARSE-007)
@@ -186,8 +177,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @return The current unknown parameter mode
    function Get_Unknown_Parameter_Mode
-     (Root : Root_Command_Access)
-      return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode;
+     (Root : Root_Command_Access) return Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode;
 
    --  Override the unknown parameter mode for a specific subcommand.
    --  This overrides the root-level default for this command only.
@@ -206,16 +196,13 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Get the command ID in the registry
-   function Get_Command_Id
-     (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
+   function Get_Command_Id (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
 
    --  Get read-only access to the command registry
-   function Get_Registry
-     (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
+   function Get_Registry (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
 
    --  Get read-only access to the execution engine
-   function Get_Engine
-     (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
+   function Get_Engine (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
 
    ---------------------------------------------------------------------------
    --  Hook Registration (FUNC-HOOK-001..007)
@@ -261,21 +248,17 @@ package Aclida.CLI.Commands.Root_Command is
    --  Return the number of hooks registered at the given named point
    --  on the root command's engine (both global and per-command).
    --  @relation(FUNC-HOOK-007)
-   function Get_Hook_Count
-     (Root       : Root_Command_Access;
-      Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
+   function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
 
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
    ---------------------------------------------------------------------------
 
    --  Get the built-in help flag
-   function Get_Help_Flag
-     (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
+   function Get_Help_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    --  Get the built-in version flag
-   function Get_Version_Flag
-     (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
+   function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
@@ -288,16 +271,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Arg The positional argument to add (from a package-specific
    --    Create_Argument constructor)
-   procedure Add_Argument
-     (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access);
+   procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access);
 
    --  Add a custom flag to the root command.
    --  The flag will appear in help output and be accessible via Get_Flag.
    --
    --  @param Root The root command
    --  @param Flag The flag to add (from Arguments.New_Flag)
-   procedure Add_Flag
-     (Root : Root_Command_Access; Flag : Aclida.CLI.Arguments.Flag_Access);
+   procedure Add_Flag (Root : Root_Command_Access; Flag : Aclida.CLI.Arguments.Flag_Access);
 
    --  Add a custom option to the root command.
    --  The option will appear in help output and be accessible via Get_Option.
@@ -305,8 +286,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Opt The option to add (from a package-specific Create_Option
    --    constructor)
-   procedure Add_Option
-     (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
+   procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
 
    ---------------------------------------------------------------------------
    --  Per-Command Argument, Flag, and Option Registration (FUNC-PARSE-005)
@@ -333,9 +313,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Command_Id The command to register the flag on
    --  @param Flag The flag to add
    procedure Add_Flag
-     (Root       : Root_Command_Access;
-      Command_Id : Aclida.CLI.Command.Command_Id;
-      Flag       : Aclida.CLI.Arguments.Flag_Access);
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Flag : Aclida.CLI.Arguments.Flag_Access);
 
    --  Add an option to a specific command in the hierarchy.
    --  Accepts any Argument_Access, including typed constrained options
@@ -358,16 +336,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  the given command.  Counts only entries whose Command_Id matches.
    --  @relation(FUNC-HELP-001)
    function Get_Custom_Arg_Count
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
-      return Natural;
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
 
    --  Return the Nth custom arg for the given command (1-based, visible
    --  and hidden included).  Caller must ensure Index <= Get_Custom_Arg_Count.
    --  @relation(FUNC-HELP-001)
    function Get_Custom_Arg
-     (Root       : Root_Command_Access;
-      Command_Id : Aclida.CLI.Command.Command_Id;
-      Index      : Positive) return Aclida.CLI.Arguments.Argument_Access;
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
+      return Aclida.CLI.Arguments.Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Conflict Resolution Strategy (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
@@ -381,17 +357,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Strategy The conflict resolution strategy
    procedure Set_Conflict_Strategy
-     (Root     : Root_Command_Access;
-      Strategy : Aclida.CLI.Command.Options.Conflict_Strategy);
+     (Root : Root_Command_Access; Strategy : Aclida.CLI.Command.Options.Conflict_Strategy);
 
    --  Get the current conflict resolution strategy.
    --  @relation(FUNC-PARSE-005)
    --
    --  @param Root The root command
    --  @return The configured conflict strategy
-   function Get_Conflict_Strategy
-     (Root : Root_Command_Access)
-      return Aclida.CLI.Command.Options.Conflict_Strategy;
+   function Get_Conflict_Strategy (Root : Root_Command_Access) return Aclida.CLI.Command.Options.Conflict_Strategy;
 
    ---------------------------------------------------------------------------
    --  Inherited Options Display
@@ -404,15 +377,13 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Enabled True to show inherited options, False to hide them
-   procedure Set_Show_Inherited_Options
-     (Root : Root_Command_Access; Enabled : Boolean);
+   procedure Set_Show_Inherited_Options (Root : Root_Command_Access; Enabled : Boolean);
 
    --  Check whether inherited options are shown in subcommand help.
    --
    --  @param Root The root command
    --  @return True if inherited options are displayed in subcommand help
-   function Has_Show_Inherited_Options
-     (Root : Root_Command_Access) return Boolean;
+   function Has_Show_Inherited_Options (Root : Root_Command_Access) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Option Relationship Constraints (FUNC-VAL-003) @relation(FUNC-VAL-003)
@@ -472,9 +443,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
-   procedure Add_Constraint
-     (Root : Root_Command_Access;
-      Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+   procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
 
    ---------------------------------------------------------------------------
    --  Subcommand Management
@@ -482,8 +451,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Add a subcommand to the root command.
    --  The subcommand will automatically receive a help flag.
-   procedure Add_Subcommand
-     (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command);
+   procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command);
 
    --  Add a subcommand with an optional handler.
    --  This is the preferred way to add subcommands with handlers in one call.
@@ -550,8 +518,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
-     (Root : Root_Command_Access; Name : String_Type)
-      return Aclida.CLI.Command.Command_Id_Extended;
+     (Root : Root_Command_Access; Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
 
    --  Find a subcommand of a specific parent command by name.
    --  This enables navigation in nested subcommand hierarchies.
@@ -561,26 +528,21 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Name The subcommand name to find
    --  @return Command_Id of the subcommand, or No_Command if not found
    function Find_Subcommand
-     (Root      : Root_Command_Access;
-      Parent_Id : Aclida.CLI.Command.Command_Id;
-      Name      : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
+     (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : String_Type)
+      return Aclida.CLI.Command.Command_Id_Extended;
 
    --  Get number of subcommands of root
    function Subcommand_Count (Root : Root_Command_Access) return Natural;
 
    --  Get number of subcommands of a specific command
-   function Subcommand_Count
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
-      return Natural;
+   function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
 
    ---------------------------------------------------------------------------
    --  Handler Registration
    ---------------------------------------------------------------------------
 
    --  Attach a handler to the root command itself
-   procedure Set_Handler
-     (Root    : Root_Command_Access;
-      Handler : Aclida.CLI.Execution.Handler_Procedure);
+   procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure);
 
    --  Attach a handler to a subcommand by ID
    procedure Set_Handler
@@ -614,9 +576,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command (provides registry access)
    --  @param Command_Id The command to get category for
    --  @return The category name, or empty string if uncategorized
-   function Get_Category
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
-      return String_Type;
+   function Get_Category (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Category Descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
@@ -632,9 +592,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Category The category name (must match Set_Category values)
    --  @param Description The description text (plain text, no indentation)
    procedure Set_Command_Category_Description
-     (Root        : Root_Command_Access;
-      Category    : String_Type;
-      Description : String_Type);
+     (Root : Root_Command_Access; Category : String_Type; Description : String_Type);
 
    --  Set the description for an option/flag category.
    --  Same rendering rules as command category descriptions.
@@ -643,9 +601,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Category The category name (must match argument Category values)
    --  @param Description The description text (plain text, no indentation)
    procedure Set_Option_Category_Description
-     (Root        : Root_Command_Access;
-      Category    : String_Type;
-      Description : String_Type);
+     (Root : Root_Command_Access; Category : String_Type; Description : String_Type);
 
    --  Get the description for a command category.
    --  Returns Empty_String if no description is set for the given category.
@@ -653,8 +609,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Category The category name to look up
    --  @return The category description, or Empty_String if not set
-   function Get_Command_Category_Description
-     (Root : Root_Command_Access; Category : String_Type) return String_Type;
+   function Get_Command_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type;
 
    --  Get the description for an option/flag category.
    --  Returns Empty_String if no description is set for the given category.
@@ -662,8 +617,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Category The category name to look up
    --  @return The category description, or Empty_String if not set
-   function Get_Option_Category_Description
-     (Root : Root_Command_Access; Category : String_Type) return String_Type;
+   function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Environment Variable Prefix (FUNC-SHELL-002-B) @relation(FUNC-SHELL-002-B)
@@ -713,8 +667,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Enabled True to render the environment-variable section
    procedure Set_Env_Section_In_Help
-     (Root    : Root_Command_Access;
-      Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
+     (Root : Root_Command_Access; Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
 
    --  Get whether help output includes the generated environment-variable
    --  section. @relation(FUNC-HELP-010)
@@ -722,8 +675,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @return True when the environment-variable section is enabled
-   function Get_Env_Section_In_Help
-     (Root : Root_Command_Access) return Boolean;
+   function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Version Metadata
@@ -740,33 +692,26 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the full list of authors (replaces any existing authors)
-   procedure Set_Authors
-     (Root    : Root_Command_Access;
-      Authors : Aclida.CLI.Arguments.String_Type_Array);
+   procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.CLI.Arguments.String_Type_Array);
 
    --  Add a single author to the list
    procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
 
    --  Get all authors as an array
-   function Get_Authors
-     (Root : Root_Command_Access)
-      return Aclida.CLI.Arguments.String_Type_Array;
+   function Get_Authors (Root : Root_Command_Access) return Aclida.CLI.Arguments.String_Type_Array;
 
    ---------------------------------------------------------------------------
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
    --  Set a custom metadata value by key
-   procedure Set_Metadata
-     (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
+   procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
 
    --  Get a metadata value by key (returns Empty_String if not found)
-   function Get_Metadata
-     (Root : Root_Command_Access; Key : String_Type) return String_Type;
+   function Get_Metadata (Root : Root_Command_Access; Key : String_Type) return String_Type;
 
    --  Check if a metadata key exists
-   function Has_Metadata
-     (Root : Root_Command_Access; Key : String_Type) return Boolean;
+   function Has_Metadata (Root : Root_Command_Access; Key : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Epilogue (Bottom-of-Help Text)
@@ -786,9 +731,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Epilogue The epilogue text (empty string to disable)
-   procedure Set_Epilogue
-     (Root     : Root_Command_Access;
-      Epilogue : String_Type);  --  @relation(FUNC-HELP-010)
+   procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);  --  @relation(FUNC-HELP-010)
 
    --  Get the epilogue text for help output. @relation(FUNC-HELP-010)
    --  Returns empty string if no epilogue is set.
@@ -814,9 +757,7 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root_Cmd The root command for the application
    --  @return Exit code (0 for success, non-zero for errors)
-   function Run
-     (Root_Cmd : Root_Command_Access)
-      return Exit_Code;  --  @relation(FUNC-CMD-011)
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code;  --  @relation(FUNC-CMD-011)
 
    ---------------------------------------------------------------------------
    --  Command Path Utilities
@@ -830,9 +771,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root_Cmd The root command (provides registry for name lookup)
    --  @param Path The command path to convert
    --  @return Space-separated command names
-   function Get_Path_String
-     (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path)
-      return String;
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path) return String;
 
    --  Get the full command path from a context as a string.
    --  Convenience wrapper around Get_Path_String.
@@ -841,8 +780,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Context The execution context containing the path
    --  @return Space-separated command names
    function Get_Path_String
-     (Root_Cmd : Root_Command_Access;
-      Context  : Aclida.CLI.Context.Execution_Context) return String;
+     (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return String;
 
    ---------------------------------------------------------------------------
    --  Help Generation  @relation(FUNC-HELP-001)
@@ -851,15 +789,13 @@ package Aclida.CLI.Commands.Root_Command is
    --  Default terminal width for help output.
    --  Callers pass Width explicitly to enable deterministic test output.
    --  Automatic terminal-width detection is deferred to Part 2.
-   Default_Terminal_Width : constant :=
-     Aclida.Defaults.Help.Default_Terminal_Width;
+   Default_Terminal_Width : constant := Aclida.Defaults.Help.Default_Terminal_Width;
 
    --  Generate help text for the root command.
    --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
-     (Root_Cmd : Root_Command_Access;
-      Width    : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
       return String_Type;
 
    --  Generate help text for a specific command.
@@ -867,8 +803,7 @@ package Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
-      return String_Type;
+      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type;
 
    --  Generate help text with full command path (for usage line).
    --  @relation(FUNC-HELP-001)
@@ -876,8 +811,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Path       : Aclida.CLI.Command.Command_Path;
-      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
-      return String_Type;
+      Width      : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Section-Level Customization API (FUNC-HELP-004)
@@ -885,26 +819,22 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Array type for specifying a section display order.
-   type Section_Order_Array is
-     array (Positive range <>) of Aclida.CLI.Help.Section_Kind;
+   type Section_Order_Array is array (Positive range <>) of Aclida.CLI.Help.Section_Kind;
 
    --  Override the default section display order.
    --  Preconditions: no duplicate kinds; every currently-visible (non-hidden)
    --  section kind must appear in Order.
    --  @relation(FUNC-HELP-004)
-   procedure Set_Section_Order
-     (Root : Root_Command_Access; Order : Section_Order_Array);
+   procedure Set_Section_Order (Root : Root_Command_Access; Order : Section_Order_Array);
 
    --  Hide a section from help output.
    --  Section_Usage and (for the root command) Section_Header cannot be hidden.
    --  @relation(FUNC-HELP-004)
-   procedure Hide_Section
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+   procedure Hide_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
 
    --  Re-show a previously hidden section.
    --  @relation(FUNC-HELP-004)
-   procedure Show_Section
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+   procedure Show_Section (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
 
    --  Install a per-section renderer override.
    --  The override is called by Help.Renderer instead of the default layout
@@ -912,20 +842,16 @@ package Aclida.CLI.Commands.Root_Command is
    --  Clear_Section_Renderer).
    --  @relation(FUNC-HELP-004)
    procedure Set_Section_Renderer
-     (Root     : Root_Command_Access;
-      Kind     : Aclida.CLI.Help.Section_Kind;
-      Renderer : Aclida.CLI.Help.Renderer_Func);
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind; Renderer : Aclida.CLI.Help.Renderer_Func);
 
    --  Clear a per-section renderer override (restores default rendering).
    --  @relation(FUNC-HELP-004)
-   procedure Clear_Section_Renderer
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
+   procedure Clear_Section_Renderer (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind);
 
    --  Return the per-section renderer override (null = use default rendering).
    --  @relation(FUNC-HELP-004)
    function Get_Section_Renderer
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind)
-      return Aclida.CLI.Help.Renderer_Func;
+     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Aclida.CLI.Help.Renderer_Func;
 
    --  Return True if a custom section order has been set via Set_Section_Order.
    --  @relation(FUNC-HELP-004)
@@ -934,14 +860,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  Return the custom section order as an array (only valid when Has_Section_Order).
    --  Length of the returned slice matches the number of elements passed to Set_Section_Order.
    --  @relation(FUNC-HELP-004)
-   function Get_Section_Order_Array
-     (Root : Root_Command_Access) return Section_Order_Array;
+   function Get_Section_Order_Array (Root : Root_Command_Access) return Section_Order_Array;
 
    --  Return True if the given section kind is hidden.
    --  @relation(FUNC-HELP-004)
-   function Is_Section_Hidden
-     (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind)
-      return Boolean;
+   function Is_Section_Hidden (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Category Display-Priority API (FUNC-HELP-009)
@@ -961,13 +884,11 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Return the display-priority for a command category (0 if not set).
    --  @relation(FUNC-HELP-009)
-   function Get_Command_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type) return Integer;
+   function Get_Command_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
 
    --  Return the display-priority for an option/flag category (0 if not set).
    --  @relation(FUNC-HELP-009)
-   function Get_Option_Category_Display_Priority
-     (Root : Root_Command_Access; Category : String_Type) return Integer;
+   function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
 
    ---------------------------------------------------------------------------
    --  Options Formatter Configuration (Pass B â Â§4.7) @relation(FUNC-HELP-004)
@@ -1000,8 +921,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    Max_Option_Field_Specs : constant := 16;
 
-   type Option_Field_Spec_Array is
-     array (1 .. Max_Option_Field_Specs) of Option_Field_Spec;
+   type Option_Field_Spec_Array is array (1 .. Max_Option_Field_Specs) of Option_Field_Spec;
 
    --  Declarative configuration controlling per-option field order/placement.
    --  Length = 0 is treated as "use default" (passes validation).
@@ -1025,20 +945,17 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Validate a configuration record (Â§4.7.4 rules).
    --  @relation(FUNC-HELP-004)
-   function Is_Valid_Options_Format_Config
-     (Config : Options_Format_Config) return Boolean;
+   function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean;
 
    --  Store the configuration on the root command.
    --  Pre: Is_Valid_Options_Format_Config (Config).
    --  @relation(FUNC-HELP-004)
-   procedure Set_Options_Format_Config
-     (Root : Root_Command_Access; Config : Options_Format_Config)
+   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config)
    with Pre => Is_Valid_Options_Format_Config (Config);
 
    --  Return the active config; if none set, returns Default_Options_Format_Config.
    --  @relation(FUNC-HELP-004)
-   function Get_Options_Format_Config
-     (Root : Root_Command_Access) return Options_Format_Config;
+   function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config;
 
    ---------------------------------------------------------------------------
    --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
@@ -1077,9 +994,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments     : Aclida.CLI.Arguments.String_Type_Array;
-      Help_Short    : Character;
-      Version_Short : Character) return Early_Exit_Kind;
+     (Arguments : Aclida.CLI.Arguments.String_Type_Array; Help_Short : Character; Version_Short : Character)
+      return Early_Exit_Kind;
 
 private
 
@@ -1088,9 +1004,7 @@ private
    ---------------------------------------------------------------------------
 
    package String_Type_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => String_Type);
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
    --  Typed Rule Vector
@@ -1114,9 +1028,7 @@ private
    Default_Metadata_Capacity : constant := 50;
 
    package Metadata_Maps is new
-     SPARK.Containers.Formal.Ordered_Maps
-       (Key_Type     => String_Type,
-        Element_Type => String_Type);
+     SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
 
    ---------------------------------------------------------------------------
    --  Category Description Maps (FUNC-HELP-012) @relation(FUNC-HELP-012)
@@ -1125,9 +1037,7 @@ private
    Default_Category_Map_Capacity : constant := 32;
 
    package Category_Description_Maps is new
-     SPARK.Containers.Formal.Ordered_Maps
-       (Key_Type     => String_Type,
-        Element_Type => String_Type);
+     SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
 
    --  Category-priority storage (FUNC-HELP-009).
    --  Priority is a lookup attribute on the category, not an ordering of keys.
@@ -1137,30 +1047,24 @@ private
    end record;
 
    package Category_Priority_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Category_Priority_Entry);
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Category_Priority_Entry);
 
    ---------------------------------------------------------------------------
    --  Section Customization State
    ---------------------------------------------------------------------------
 
    --  Bit-set of hidden sections.
-   type Section_Kind_Set is array (Aclida.CLI.Help.Section_Kind) of Boolean
-   with Pack;
+   type Section_Kind_Set is array (Aclida.CLI.Help.Section_Kind) of Boolean with Pack;
 
    --  Per-section renderer overrides (null = use default).
-   type Section_Renderer_Map is
-     array (Aclida.CLI.Help.Section_Kind) of Aclida.CLI.Help.Renderer_Func;
+   type Section_Renderer_Map is array (Aclida.CLI.Help.Section_Kind) of Aclida.CLI.Help.Renderer_Func;
 
    --  Optional ordered section list (stored as a fixed array + length).
    Max_Section_Order : constant := 16;  --  equals Aclida.CLI.Help.Max_Sections
-   type Section_Order_Storage is
-     array (1 .. Max_Section_Order) of Aclida.CLI.Help.Section_Kind;
+   type Section_Order_Storage is array (1 .. Max_Section_Order) of Aclida.CLI.Help.Section_Kind;
 
    type Section_Order_Holder is record
-      Order  : Section_Order_Storage :=
-        [others => Aclida.CLI.Help.Section_Custom];
+      Order  : Section_Order_Storage := [others => Aclida.CLI.Help.Section_Custom];
       Length : Natural := 0;
       Set    : Boolean := False;
    end record;
@@ -1175,8 +1079,7 @@ private
    --  @relation(FUNC-PARSE-005)
    type Custom_Arg_Entry is record
       Arg        : Aclida.CLI.Arguments.Argument_Access;
-      Command_Id : Aclida.CLI.Command.Command_Id_Extended :=
-        Aclida.CLI.Command.No_Command;
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
    end record;
 
    type Custom_Arg_Array is array (Positive range <>) of Custom_Arg_Entry;
@@ -1222,21 +1125,17 @@ private
       Env_Section_In_Help : Boolean := False;
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
-      Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode :=
-        Aclida.CLI.Parsing.Parser.Mode_Strict;
+      Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
 
       --  Conflict resolution strategy (default: Local_Priority) @relation(FUNC-PARSE-005)
-      Conflict : Aclida.CLI.Command.Options.Conflict_Strategy :=
-        Aclida.CLI.Command.Options.Local_Priority;
+      Conflict : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
 
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;
 
       --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
-      Command_Category_Descriptions :
-        Category_Description_Maps.Map (Default_Category_Map_Capacity);
-      Option_Category_Descriptions  :
-        Category_Description_Maps.Map (Default_Category_Map_Capacity);
+      Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
+      Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
 
       --  Category display priorities (FUNC-HELP-009) @relation(FUNC-HELP-009)
       Command_Category_Priorities : Category_Priority_Vectors.Vector;
@@ -1269,12 +1168,10 @@ private
    function Create_Version_Flag return Aclida.CLI.Arguments.Flag_Access;
 
    --  Create the built-in version flag without short form (when -V is taken)
-   function Create_Version_Flag_Long_Only
-      return Aclida.CLI.Arguments.Flag_Access;
+   function Create_Version_Flag_Long_Only return Aclida.CLI.Arguments.Flag_Access;
 
    --  Recursively add help flag to all subcommands in the command tree
-   procedure Add_Builtin_Help_Arg_Recursive
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id);
+   procedure Add_Builtin_Help_Arg_Recursive (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id);
 
    ---------------------------------------------------------------------------
    --  Built-in Subcommand IDs
@@ -1309,13 +1206,11 @@ private
    --  Takes optional positional arguments: command path (e.g., "remote add")
    --  If no argument: shows root help
    --  If argument: resolves command path and shows its help
-   procedure Handle_Help
-     (Context : in out Aclida.CLI.Context.Execution_Context);
+   procedure Handle_Help (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Handler for the built-in 'version' subcommand
    --  Prints version information and exits
-   procedure Handle_Version
-     (Context : in out Aclida.CLI.Context.Execution_Context);
+   procedure Handle_Version (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Add built-in help subcommand to root
    procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access);
@@ -1331,13 +1226,11 @@ private
    --  Takes optional positional argument: shell name (bash, zsh, fish, powershell).
    --  Outputs the shell completion script to stdout.
    --  Without argument: shows usage with installation instructions.
-   procedure Handle_Completion
-     (Context : in out Aclida.CLI.Context.Execution_Context);
+   procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Handler for the built-in '__complete' hidden subcommand.
    --  Called by shell scripts during TAB completion.
    --  Accepts partial command line words after -- and returns candidates.
-   procedure Handle_Complete
-     (Context : in out Aclida.CLI.Context.Execution_Context);
+   procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context);
 
 end Aclida.CLI.Commands.Root_Command;

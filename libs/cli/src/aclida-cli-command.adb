@@ -105,14 +105,10 @@ is
       return To_Latin_1 (Alias_Vectors.Element (Cmd.Aliases, Index));
    end Get_Alias;
 
-   function Get_Prerequisite
-     (Cmd   : Command;
-      Index : Positive)
-      return Aclida.CLI.Prerequisites.Prerequisite_Definition
+   function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
    is
    begin
-      return Aclida.CLI.Prerequisites.Prerequisite_Vectors.Element
-        (Cmd.Prerequisites, Index);
+      return Aclida.CLI.Prerequisites.Prerequisite_Vectors.Element (Cmd.Prerequisites, Index);
    end Get_Prerequisite;
 
    ---------------------------------------------------------------------------
@@ -129,10 +125,7 @@ is
       Par.Option_Vectors.Append (Cmd.Options, Opt);
    end Add_Option;
 
-   procedure Add_Prerequisite
-     (Cmd  : in out Command;
-      Item : Aclida.CLI.Prerequisites.Prerequisite_Definition)
-   is
+   procedure Add_Prerequisite (Cmd : in out Command; Item : Aclida.CLI.Prerequisites.Prerequisite_Definition) is
    begin
       Aclida.CLI.Prerequisites.Prerequisite_Vectors.Append (Cmd.Prerequisites, Item);
    end Add_Prerequisite;
@@ -226,17 +219,17 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
-    procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
-       New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
-    begin
-       Command_Vectors.Append (Registry.Commands, Cmd);
-       Id := New_Index;
+   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
+      New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
+   begin
+      Command_Vectors.Append (Registry.Commands, Cmd);
+      Id := New_Index;
 
-       --  If this is a root command and we don't have one, set it
-       if Cmd.Is_Root and then Registry.Root_Id = No_Command then
-          Registry.Root_Id := Command_Id_Extended (New_Index);
-       end if;
-    end Add_Command;
+      --  If this is a root command and we don't have one, set it
+      if Cmd.Is_Root and then Registry.Root_Id = No_Command then
+         Registry.Root_Id := Command_Id_Extended (New_Index);
+      end if;
+   end Add_Command;
 
    procedure Add_Subcommand
      (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)

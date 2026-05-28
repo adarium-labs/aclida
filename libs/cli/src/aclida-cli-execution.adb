@@ -21,7 +21,8 @@ is
          Hooks      => Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
    end Create_Engine;
 
-   procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure) is
+   procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
+   is
       Entry_Val : constant Handler_Entry := (Handler => Handler, Command_Id => Command_Id);
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
@@ -77,8 +78,7 @@ is
       Pre_Hook_Vectors.Append (Engine.Pre_Hooks, Entry_Val);
    end Register_Pre_Hook;
 
-   procedure Register_Global_Pre_Hook
-     (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
+   procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    is
       Entry_Val : constant Pre_Hook_Entry := (Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
    begin
@@ -107,8 +107,7 @@ is
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
       Command_Id : Cmd.Command_Id_Extended;
-      Priority   : Natural := 100)
-   is
+      Priority   : Natural := 100) is
    begin
       Hks.Register_Hook_In_Vector (Engine.Hooks, Hook_Point, Hook, Command_Id, Priority);
    end Register_Hook;
@@ -117,8 +116,7 @@ is
      (Engine     : in out Execution_Engine;
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
-      Priority   : Natural := 100)
-   is
+      Priority   : Natural := 100) is
    begin
       Hks.Register_Global_Hook_In_Vector (Engine.Hooks, Hook_Point, Hook, Priority);
    end Register_Global_Hook;
@@ -129,8 +127,7 @@ is
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
       Aborted    : out Boolean;
-      Error_Msg  : out String_Type)
-   is
+      Error_Msg  : out String_Type) is
    begin
       Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Aborted, Error_Msg);
    end Execute_Hooks_At_Point;
@@ -143,10 +140,7 @@ is
       Stage      : Middleware_Stage := Stage_Handler)
    is
       Entry_Val : constant Middleware_Entry :=
-        (Middleware => Mw,
-         Command_Id => Cmd.Command_Id_Extended (Command_Id),
-         Priority   => Priority,
-         Stage      => Stage);
+        (Middleware => Mw, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority, Stage => Stage);
    begin
       Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
    end Register_Middleware;
@@ -158,10 +152,7 @@ is
       Stage    : Middleware_Stage := Stage_Handler)
    is
       Entry_Val : constant Middleware_Entry :=
-        (Middleware => Mw,
-         Command_Id => Cmd.No_Command,
-         Priority   => Priority,
-         Stage      => Stage);
+        (Middleware => Mw, Command_Id => Cmd.No_Command, Priority => Priority, Stage => Stage);
    begin
       Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
    end Register_Global_Middleware;
@@ -178,7 +169,8 @@ is
          declare
             Entry_Val : constant Pre_Hook_Entry := Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id) then
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            then
                if Entry_Val.Priority > Max_Priority then
                   Max_Priority := Entry_Val.Priority;
                end if;
@@ -220,7 +212,8 @@ is
          declare
             Entry_Val : constant Post_Hook_Entry := Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
          begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id) then
+            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
+            then
                if Entry_Val.Priority > Max_Priority then
                   Max_Priority := Entry_Val.Priority;
                end if;
@@ -260,9 +253,7 @@ is
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);
 
    function Get_Applicable_Middleware_Count
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Stage      : Middleware_Stage) return Natural
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Stage : Middleware_Stage) return Natural
    is
       Count : Natural := 0;
    begin
@@ -282,10 +273,8 @@ is
    end Get_Applicable_Middleware_Count;
 
    function Get_Middleware_At_Position
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Stage      : Middleware_Stage;
-      Position   : Positive) return Middleware_Procedure
+     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Stage : Middleware_Stage; Position : Positive)
+      return Middleware_Procedure
    is
       Current_Priority : Natural := 0;
       Max_Priority     : Natural := 0;
@@ -343,10 +332,7 @@ is
          declare
             Mw : constant Middleware_Procedure :=
               Get_Middleware_At_Position
-                (Chain_State.Engine,
-                 Chain_State.Command_Id,
-                 Chain_State.Stage,
-                 Chain_State.Chain_Index);
+                (Chain_State.Engine, Chain_State.Command_Id, Chain_State.Stage, Chain_State.Chain_Index);
          begin
             if Mw /= null then
                Mw (Context, Execute_Next_In_Chain'Access);
@@ -384,11 +370,11 @@ is
    procedure Execute_Command
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
    is
-      Command_Id : constant Cmd.Command_Id := Cmd.Command_Id (Ctx.Get_Command_Id (Context));
-      Handler    : constant Handler_Procedure := Get_Handler (Engine, Command_Id);
+      Command_Id           : constant Cmd.Command_Id := Cmd.Command_Id (Ctx.Get_Command_Id (Context));
+      Handler              : constant Handler_Procedure := Get_Handler (Engine, Command_Id);
       Had_Stage_Middleware : constant Boolean :=
         Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler) > 0;
-      Evaluation : Pre.Evaluation_Result;
+      Evaluation           : Pre.Evaluation_Result;
    begin
       if Handler = null then
          Result :=
@@ -530,7 +516,7 @@ is
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
       Result : Execution_Result;
    begin

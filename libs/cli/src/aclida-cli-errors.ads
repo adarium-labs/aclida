@@ -51,16 +51,13 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Maximum number of suggestions to display
-   Max_Display_Suggestions : constant :=
-     Aclida.Defaults.Errors.Default_Max_Suggestions;
+   Max_Display_Suggestions : constant := Aclida.Defaults.Errors.Default_Max_Suggestions;
 
    --  Maximum length for formatted error messages
-   Max_Error_Length : constant :=
-     Aclida.Defaults.Errors.Default_Max_Error_Length;
+   Max_Error_Length : constant := Aclida.Defaults.Errors.Default_Max_Error_Length;
 
    --  Maximum number of template substitutions
-   Max_Substitutions : constant :=
-     Aclida.Defaults.Errors.Default_Max_Substitutions;
+   Max_Substitutions : constant := Aclida.Defaults.Errors.Default_Max_Substitutions;
 
    ---------------------------------------------------------------------------
    --  Error Category Enumeration
@@ -86,8 +83,7 @@ package Aclida.CLI.Errors is
    Max_Error_Suggestions : constant := Sug.Max_Suggestions;
 
    --  Suggestion storage for errors
-   subtype Suggestion_Storage is
-     Sug.Suggestion_Array (1 .. Max_Error_Suggestions);
+   subtype Suggestion_Storage is Sug.Suggestion_Array (1 .. Max_Error_Suggestions);
 
    --  Comprehensive error record with context and suggestions
    type CLI_Error is record
@@ -126,8 +122,7 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Create a basic error with category and message
-   function Make_Error
-     (Category : Error_Category; Message : String_Type) return CLI_Error;
+   function Make_Error (Category : Error_Category; Message : String_Type) return CLI_Error;
 
    --  Create error with context
    function Make_Error
@@ -144,32 +139,26 @@ package Aclida.CLI.Errors is
    --  @param Input The unknown command entered by user
    --  @param Valid_Commands Array of valid command names for suggestions
    --  @return CLI_Error with category Unknown_Command and suggestions
-   function Unknown_Command_Error
-     (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error;
+   function Unknown_Command_Error (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error;
 
    --  Create unknown option error with suggestions
    --  @param Input The unknown option entered by user
    --  @param Valid_Options Array of valid option names for suggestions
    --  @return CLI_Error with category Unknown_Option and suggestions
-   function Unknown_Option_Error
-     (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error;
+   function Unknown_Option_Error (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error;
 
    --  Create missing required argument/option error
    --  @param Argument_Name Name of the missing argument/option
    --  @param Is_Option True if this is an option, False for positional argument
    --  @return CLI_Error with category Missing_Required
-   function Missing_Required_Error
-     (Argument_Name : String_Type; Is_Option : Boolean := False)
-      return CLI_Error;
+   function Missing_Required_Error (Argument_Name : String_Type; Is_Option : Boolean := False) return CLI_Error;
 
    --  Create arity mismatch error
    --  @param Argument_Name Name of the argument with wrong arity
    --  @param Expected Expected number or range description
    --  @param Got Actual number received
    --  @return CLI_Error with category Arity_Mismatch
-   function Arity_Error
-     (Argument_Name : String_Type; Expected : String_Type; Got : Natural)
-      return CLI_Error;
+   function Arity_Error (Argument_Name : String_Type; Expected : String_Type; Got : Natural) return CLI_Error;
 
    --  Create validation error
    --  @param Argument_Name Name of the argument that failed validation
@@ -177,8 +166,7 @@ package Aclida.CLI.Errors is
    --  @param Message Validation failure message
    --  @return CLI_Error with category Validation_Error
    function Validation_Error_Create
-     (Argument_Name : String_Type; Value : String_Type; Message : String_Type)
-      return CLI_Error;
+     (Argument_Name : String_Type; Value : String_Type; Message : String_Type) return CLI_Error;
 
    --  Create invalid value error (type conversion failure)
    --  @param Argument_Name Name of the argument
@@ -186,24 +174,19 @@ package Aclida.CLI.Errors is
    --  @param Expected_Type Description of expected type
    --  @return CLI_Error with category Invalid_Value
    function Invalid_Value_Error
-     (Argument_Name : String_Type;
-      Value         : String_Type;
-      Expected_Type : String_Type) return CLI_Error;
+     (Argument_Name : String_Type; Value : String_Type; Expected_Type : String_Type) return CLI_Error;
 
    --  Create relationship violation error
    --  @param Message Description of the violated relationship
    --  @param Involved_Args Names of arguments involved
    --  @return CLI_Error with category Relationship_Violation
-   function Relationship_Error
-     (Message : String_Type; Involved_Args : String_Type := Empty_String)
-      return CLI_Error;
+   function Relationship_Error (Message : String_Type; Involved_Args : String_Type := Empty_String) return CLI_Error;
 
    --  Create parsing error
    --  @param Message Description of the parsing error
    --  @param Position Position in input where error occurred (optional)
    --  @return CLI_Error with category Parsing_Error
-   function Parsing_Error_Create
-     (Message : String_Type; Position : Natural := 0) return CLI_Error;
+   function Parsing_Error_Create (Message : String_Type; Position : Natural := 0) return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Environment Variable Error Constructors (FUNC-SHELL-002)
@@ -247,9 +230,8 @@ package Aclida.CLI.Errors is
    --  @return CLI_Error with category Missing_Required_With_Env_Hint.
    --  @relation(FUNC-SHELL-002-F)
    function Missing_Required_With_Env_Hint_Error
-     (Argument_Name      : String_Type;
-      Is_Option          : Boolean := False;
-      Effective_Env_Name : String_Type := Empty_String) return CLI_Error;
+     (Argument_Name : String_Type; Is_Option : Boolean := False; Effective_Env_Name : String_Type := Empty_String)
+      return CLI_Error;
 
    ---------------------------------------------------------------------------
    --  Validation Integration
@@ -261,9 +243,8 @@ package Aclida.CLI.Errors is
    --  @param Value The value that was validated
    --  @return CLI_Error with category Validation_Error
    function From_Validation_Result
-     (Result        : Val.Validation_Result;
-      Argument_Name : String_Type;
-      Value         : String_Type := Empty_String) return CLI_Error;
+     (Result : Val.Validation_Result; Argument_Name : String_Type; Value : String_Type := Empty_String)
+      return CLI_Error;
 
    --  Convert aggregate validation result to array of CLI_Errors
    --  @param Result The aggregate result containing multiple errors
@@ -273,9 +254,8 @@ package Aclida.CLI.Errors is
    type CLI_Error_Array is array (Positive range <>) of CLI_Error;
 
    function From_Aggregate_Result
-     (Result        : Val.Aggregate_Result;
-      Argument_Name : String_Type;
-      Value         : String_Type := Empty_String) return CLI_Error_Array;
+     (Result : Val.Aggregate_Result; Argument_Name : String_Type; Value : String_Type := Empty_String)
+      return CLI_Error_Array;
 
    ---------------------------------------------------------------------------
    --  Custom Message Support (FUNC-VAL-005) @relation(FUNC-VAL-005)
@@ -285,8 +265,7 @@ package Aclida.CLI.Errors is
    --  @param Error The error to modify
    --  @param Message Custom message to use
    --  @return Modified error with custom message
-   function Set_Custom_Message
-     (Error : CLI_Error; Message : String_Type) return CLI_Error;
+   function Set_Custom_Message (Error : CLI_Error; Message : String_Type) return CLI_Error;
 
    --  Template substitution entry
    type Substitution is record
@@ -301,8 +280,7 @@ package Aclida.CLI.Errors is
    --  @param Template Template string with placeholders
    --  @param Subs Array of substitutions to apply
    --  @return Formatted string with substitutions applied
-   function Format_With_Template
-     (Template : String_Type; Subs : Substitution_Array) return String;
+   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String;
 
    --  Create substitution from key-value pair
    function Make_Sub (Key, Value : String_Type) return Substitution;
@@ -326,8 +304,7 @@ package Aclida.CLI.Errors is
    --  @param Suggestions Array of suggestions to format
    --  @param Count Number of valid suggestions
    --  @return Formatted suggestion string, or empty if no suggestions
-   function Format_Suggestions
-     (Suggestions : Suggestion_Storage; Count : Natural) return String;
+   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String;
 
    ---------------------------------------------------------------------------
    --  Error Inspection
@@ -359,16 +336,13 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Add command path context
-   function With_Command_Path
-     (Error : CLI_Error; Path : String_Type) return CLI_Error;
+   function With_Command_Path (Error : CLI_Error; Path : String_Type) return CLI_Error;
 
    --  Add argument name context
-   function With_Argument_Name
-     (Error : CLI_Error; Name : String_Type) return CLI_Error;
+   function With_Argument_Name (Error : CLI_Error; Name : String_Type) return CLI_Error;
 
    --  Enable/disable help hint
-   function With_Help_Hint
-     (Error : CLI_Error; Show : Boolean) return CLI_Error;
+   function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error;
 
 private
 

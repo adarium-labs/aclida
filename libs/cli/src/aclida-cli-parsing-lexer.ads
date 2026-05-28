@@ -100,46 +100,30 @@ is
    function Tokenize (Input : String_Type) return Tokenize_Result
    with
      Pre  => Length (Input) <= 10_000,
-     Post =>
-       (if Is_Success (Tokenize'Result)
-        then Tok.Length (Tokenize'Result.Tokens) >= 1);
+     Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
 
    --  @relation(FUNC-PARSE-001)
-   function Tokenize_Args
-     (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
-   with
-     Post =>
-       (if Is_Success (Tokenize_Args'Result)
-        then Tok.Length (Tokenize_Args'Result.Tokens) >= 1);
+   function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
+   with Post => (if Is_Success (Tokenize_Args'Result) then Tok.Length (Tokenize_Args'Result.Tokens) >= 1);
 
    ---------------------------------------------------------------------------
    --  Token Classification Utilities
    ---------------------------------------------------------------------------
 
    function Is_Long_Option_String (S : String_Type) return Boolean
-   is (Length (S) >= 3
-       and then Element (S, 1) = '-'
-       and then Element (S, 2) = '-'
-       and then Element (S, 3) /= '-')
+   is (Length (S) >= 3 and then Element (S, 1) = '-' and then Element (S, 2) = '-' and then Element (S, 3) /= '-')
    with Pre => Length (S) >= 1;
 
    function Is_Short_Option_String (S : String_Type) return Boolean
-   is (Length (S) >= 2
-       and then Element (S, 1) = '-'
-       and then Element (S, 2) /= '-'
-       and then Element (S, 2) /= ' ')
+   is (Length (S) >= 2 and then Element (S, 1) = '-' and then Element (S, 2) /= '-' and then Element (S, 2) /= ' ')
    with Pre => Length (S) >= 1;
 
    function Is_Delimiter_String (S : String_Type) return Boolean
-   is (Length (S) = 2
-       and then Element (S, 1) = '-'
-       and then Element (S, 2) = '-');
+   is (Length (S) = 2 and then Element (S, 1) = '-' and then Element (S, 2) = '-');
 
    --  @relation(FUNC-PARSE-020)
    function Is_Variadic_Sep_String (S : String_Type) return Boolean
-   is (Length (S) = 2
-       and then Element (S, 1) = '+'
-       and then Element (S, 2) = '+');
+   is (Length (S) = 2 and then Element (S, 1) = '+' and then Element (S, 2) = '+');
 
    function Is_Stdio_String (S : String_Type) return Boolean
    is (Length (S) = 1 and then Element (S, 1) = '-');
@@ -147,11 +131,7 @@ is
    function Looks_Like_Negative_Number (S : String_Type) return Boolean;
 
    function Is_Option_Char (C : Character_Type) return Boolean
-   is (C in 'a' .. 'z'
-       or else C in 'A' .. 'Z'
-       or else C in '0' .. '9'
-       or else C = '-'
-       or else C = '_');
+   is (C in 'a' .. 'z' or else C in 'A' .. 'Z' or else C in '0' .. '9' or else C = '-' or else C = '_');
 
    --  @relation(FUNC-PARSE-019)
    function Is_Valid_Short_Option_Char (C : Character_Type) return Boolean
@@ -164,24 +144,20 @@ is
    --  Option-Aware Tokenization Support (POSIX Guideline 5)
    ---------------------------------------------------------------------------
 
-   Max_Option_Defs : constant :=
-     Aclida.Defaults.Parsing.Default_Max_Option_Defs;
+   Max_Option_Defs : constant := Aclida.Defaults.Parsing.Default_Max_Option_Defs;
 
    type Lexer_Option_Def is record
       Short_Name     : Character_Type;
       Requires_Value : Boolean;
    end record;
 
-   type Lexer_Option_Def_Array is
-     array (Positive range <>) of Lexer_Option_Def;
+   type Lexer_Option_Def_Array is array (Positive range <>) of Lexer_Option_Def;
 
-   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) :=
-     (others => (ASCII.NUL, False));
+   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (ASCII.NUL, False));
 
    --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
    function Tokenize_Args_With_Options
-     (Args        : Aclida.Containers.String_Vectors.Vector;
-      Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
    with
      Post =>
        (if Is_Success (Tokenize_Args_With_Options'Result)
@@ -191,17 +167,11 @@ is
    --  Value Delimiter Support
    ---------------------------------------------------------------------------
 
-   subtype Value_Delimiter is Character
-   with Static_Predicate => Value_Delimiter in ',' | ':';
+   subtype Value_Delimiter is Character with Static_Predicate => Value_Delimiter in ',' | ':';
 
-   procedure Split_Value
-     (Value     : String_Type;
-      Delimiter : Value_Delimiter;
-      Result    : in out Tok.Token_Vector)
+   procedure Split_Value (Value : String_Type; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector)
    with
-     Pre  =>
-       Length (Value) > 0
-       and then Natural (Tok.Length (Result)) < Tok.Max_Tokens - 100,
+     Pre  => Length (Value) > 0 and then Natural (Tok.Length (Result)) < Tok.Max_Tokens - 100,
      Post => Tok.Length (Result) >= Tok.Length (Result'Old);
 
 private
@@ -213,17 +183,11 @@ private
       Success       : out Boolean;
       Error_Msg     : out String_Type)
    with
-     Pre  =>
-       Length (Arg) > 0
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
-     Post =>
-       (if Success
-        then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
+     Pre  => Length (Arg) > 0 and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
+     Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
    procedure Process_Long_Option
-     (Arg           : String_Type;
-      Context       : in out Lexer_Context;
-      Result_Tokens : in out Tok.Token_Vector)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    with
      Pre =>
        Length (Arg) >= 3
@@ -232,9 +196,7 @@ private
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
-     (Arg           : String_Type;
-      Context       : in out Lexer_Context;
-      Result_Tokens : in out Tok.Token_Vector)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    with
      Pre =>
        Length (Arg) >= 2
@@ -261,26 +223,16 @@ private
       Quote_Char   : Character_Type;
       End_Pos      : out Positive;
       Result_Value : out String_Type)
-   with
-     Pre =>
-       Start_Pos <= Length (Input)
-       and then Start_Pos >= 1
-       and then (Quote_Char = '"' or else Quote_Char = ''');
+   with Pre => Start_Pos <= Length (Input) and then Start_Pos >= 1 and then (Quote_Char = '"' or else Quote_Char = ''');
 
-   function Skip_Whitespace
-     (Input : String_Type; Start : Positive) return Natural
+   function Skip_Whitespace (Input : String_Type; Start : Positive) return Natural
    with
      Pre  => Start >= 1,
      Post =>
        Skip_Whitespace'Result = 0
-       or else (Skip_Whitespace'Result >= Start
-                and then Skip_Whitespace'Result <= Length (Input));
+       or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Length (Input));
 
-   procedure Extract_Word
-     (Input     : String_Type;
-      Start_Pos : Positive;
-      End_Pos   : out Natural;
-      Word      : out String_Type)
+   procedure Extract_Word (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type)
    with Pre => Start_Pos >= 1 and then Start_Pos <= Length (Input);
 
 end Aclida.CLI.Parsing.Lexer;

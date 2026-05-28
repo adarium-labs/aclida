@@ -22,21 +22,15 @@ is
       return Left.Kind = Right.Kind and then Left.Failure_Message = Right.Failure_Message;
    end Prerequisites_Equal;
 
-   function Require_Metadata
-     (Key     : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition
+   function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition
    is
    begin
       return (Kind => Metadata_Key_Present, Failure_Message => Message, Metadata_Presence_Key => Key);
    end Require_Metadata;
 
    function Require_Metadata_Value
-     (Key            : String_Type;
-      Expected_Value : String_Type;
-      Message        : String_Type := Empty_String)
-      return Prerequisite_Definition
-   is
+     (Key : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
+      return Prerequisite_Definition is
    begin
       return
         (Kind                  => Metadata_Key_Equals,
@@ -45,42 +39,27 @@ is
          Metadata_Equals_Value => Expected_Value);
    end Require_Metadata_Value;
 
-   function Require_File
-     (Path    : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition
-   is
+   function Require_File (Path : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition is
    begin
       return (Kind => File_Exists, Failure_Message => Message, Path => Path);
    end Require_File;
 
-   function Require_Directory
-     (Path    : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition
+   function Require_Directory (Path : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition
    is
    begin
       return (Kind => Directory_Exists, Failure_Message => Message, Path => Path);
    end Require_Directory;
 
    function Require_Environment
-     (Variable_Name : String_Type;
-      Message       : String_Type := Empty_String)
-      return Prerequisite_Definition
-   is
+     (Variable_Name : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition is
    begin
       return
-        (Kind                      => Environment_Variable_Present,
-         Failure_Message           => Message,
-         Environment_Presence_Name => Variable_Name);
+        (Kind => Environment_Variable_Present, Failure_Message => Message, Environment_Presence_Name => Variable_Name);
    end Require_Environment;
 
    function Require_Environment_Value
-     (Variable_Name  : String_Type;
-      Expected_Value : String_Type;
-      Message        : String_Type := Empty_String)
-      return Prerequisite_Definition
-   is
+     (Variable_Name : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
+      return Prerequisite_Definition is
    begin
       return
         (Kind                     => Environment_Variable_Equals,
@@ -93,9 +72,7 @@ is
      (Predicate        : not null Predicate_Function;
       Predicate_Name   : String_Type := Empty_String;
       Message          : String_Type := Empty_String;
-      Spark_Compatible : Boolean := False)
-      return Prerequisite_Definition
-   is
+      Spark_Compatible : Boolean := False) return Prerequisite_Definition is
    begin
       return
         (Kind             => Custom_Predicate,
@@ -134,54 +111,75 @@ is
    function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
       Native_Name : constant String := To_Latin_1 (Variable_Name);
    begin
-      return Ada.Environment_Variables.Exists (Native_Name)
+      return
+        Ada.Environment_Variables.Exists (Native_Name)
         and then Ada.Environment_Variables.Value (Native_Name) = To_Latin_1 (Expected_Value);
    exception
       when others =>
          return False;
    end Environment_Equals;
 
-   function Default_Message
-     (Command_Definition : Cmd.Command;
-      Item               : Prerequisite_Definition)
-      return String_Type
-   is
+   function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
       Command_Name : constant String := Cmd.Get_Name (Command_Definition);
    begin
       case Item.Kind is
-         when Metadata_Key_Present =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires metadata key '" & To_Latin_1 (Item.Metadata_Presence_Key) & "'");
-         when Metadata_Key_Equals =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires metadata '" & To_Latin_1 (Item.Metadata_Equals_Key)
-               & "' = '" & To_Latin_1 (Item.Metadata_Equals_Value) & "'");
-         when File_Exists =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires file '" & To_Latin_1 (Item.Path) & "' to exist");
-         when Directory_Exists =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires directory '" & To_Latin_1 (Item.Path) & "' to exist");
+         when Metadata_Key_Present         =>
+            return
+              To_String_Type
+                ("command '"
+                 & Command_Name
+                 & "' requires metadata key '"
+                 & To_Latin_1 (Item.Metadata_Presence_Key)
+                 & "'");
+
+         when Metadata_Key_Equals          =>
+            return
+              To_String_Type
+                ("command '"
+                 & Command_Name
+                 & "' requires metadata '"
+                 & To_Latin_1 (Item.Metadata_Equals_Key)
+                 & "' = '"
+                 & To_Latin_1 (Item.Metadata_Equals_Value)
+                 & "'");
+
+         when File_Exists                  =>
+            return
+              To_String_Type ("command '" & Command_Name & "' requires file '" & To_Latin_1 (Item.Path) & "' to exist");
+
+         when Directory_Exists             =>
+            return
+              To_String_Type
+                ("command '" & Command_Name & "' requires directory '" & To_Latin_1 (Item.Path) & "' to exist");
+
          when Environment_Variable_Present =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires environment variable '"
-               & To_Latin_1 (Item.Environment_Presence_Name) & "'");
-         when Environment_Variable_Equals =>
-            return To_String_Type
-              ("command '" & Command_Name & "' requires environment variable '"
-               & To_Latin_1 (Item.Environment_Equals_Name)
-               & "' = '" & To_Latin_1 (Item.Environment_Equals_Value) & "'");
-         when Custom_Predicate =>
-            return To_String_Type
-              ("command '" & Command_Name & "' failed prerequisite '" & To_Latin_1 (Item.Predicate_Name) & "'");
+            return
+              To_String_Type
+                ("command '"
+                 & Command_Name
+                 & "' requires environment variable '"
+                 & To_Latin_1 (Item.Environment_Presence_Name)
+                 & "'");
+
+         when Environment_Variable_Equals  =>
+            return
+              To_String_Type
+                ("command '"
+                 & Command_Name
+                 & "' requires environment variable '"
+                 & To_Latin_1 (Item.Environment_Equals_Name)
+                 & "' = '"
+                 & To_Latin_1 (Item.Environment_Equals_Value)
+                 & "'");
+
+         when Custom_Predicate             =>
+            return
+              To_String_Type
+                ("command '" & Command_Name & "' failed prerequisite '" & To_Latin_1 (Item.Predicate_Name) & "'");
       end case;
    end Default_Message;
 
-   function Failure_Message
-     (Command_Definition : Cmd.Command;
-      Item               : Prerequisite_Definition)
-      return String_Type
-   is
+   function Failure_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
    begin
       if Is_Empty (Item.Failure_Message) then
          return Default_Message (Command_Definition, Item);
@@ -193,32 +191,35 @@ is
    function Is_Satisfied (Item : Prerequisite_Definition; Context : Ctx.Execution_Context) return Boolean is
    begin
       case Item.Kind is
-         when Metadata_Key_Present =>
+         when Metadata_Key_Present         =>
             return Ctx.Has_Metadata (Context, Item.Metadata_Presence_Key);
-         when Metadata_Key_Equals =>
-            return Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
+
+         when Metadata_Key_Equals          =>
+            return
+              Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
               and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = To_Latin_1 (Item.Metadata_Equals_Value);
-         when File_Exists =>
+
+         when File_Exists                  =>
             return Path_Matches (Item.Path, Expect_Directory => False);
-         when Directory_Exists =>
+
+         when Directory_Exists             =>
             return Path_Matches (Item.Path, Expect_Directory => True);
+
          when Environment_Variable_Present =>
             return Environment_Present (Item.Environment_Presence_Name);
-         when Environment_Variable_Equals =>
+
+         when Environment_Variable_Equals  =>
             return Environment_Equals (Item.Environment_Equals_Name, Item.Environment_Equals_Value);
-         when Custom_Predicate =>
+
+         when Custom_Predicate             =>
             return Item.Predicate /= null and then Item.Predicate (Context);
       end case;
    end Is_Satisfied;
 
-    function Evaluate_All
-      (Command_Definition : Cmd.Command;
-       Context            : Ctx.Execution_Context)
-       return Evaluation_Result
-    is
-       Count : constant Natural := Cmd.Prerequisite_Count (Command_Definition);
-    begin
-       if Context.Prerequisites.Mode = Bypass_All or else Count = 0 then
+   function Evaluate_All (Command_Definition : Cmd.Command; Context : Ctx.Execution_Context) return Evaluation_Result is
+      Count : constant Natural := Cmd.Prerequisite_Count (Command_Definition);
+   begin
+      if Context.Prerequisites.Mode = Bypass_All or else Count = 0 then
          return (Satisfied => True, Failed_Index => 0, Error_Message => Empty_String);
       end if;
 

@@ -56,29 +56,23 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of validators in a chain
-   Max_Chain_Validators : constant :=
-     Aclida.Defaults.Errors.Default_Max_Chain_Validators;
+   Max_Chain_Validators : constant := Aclida.Defaults.Errors.Default_Max_Chain_Validators;
 
    --  Maximum number of errors to collect
-   Max_Collected_Errors : constant :=
-     Aclida.Defaults.Errors.Default_Max_Collected_Errors;
+   Max_Collected_Errors : constant := Aclida.Defaults.Errors.Default_Max_Collected_Errors;
 
    ---------------------------------------------------------------------------
    --  Basic Validation Result (re-exported from Types)
    ---------------------------------------------------------------------------
 
    --  Single validation result (success or single error)
-   package Single_Results is new
-     Aclida.Results
-       (Success_Type => Boolean,
-        Error_Type   => Aclida.Errors.String_Error);
+   package Single_Results is new Aclida.Results (Success_Type => Boolean, Error_Type => Aclida.Errors.String_Error);
 
    subtype Validation_Result is Single_Results.Result;
 
    --  Convenience constructors
    function Validation_Success return Validation_Result;
-   function Validation_Failure
-     (Message : String_Type) return Validation_Result;
+   function Validation_Failure (Message : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Aggregate Validation Result
@@ -90,20 +84,16 @@ is
    type Aggregate_Result (Max_Errors : Positive) is private;
 
    --  Creates an empty aggregate result (no errors)
-   function Create_Aggregate
-     (Max_Errors : Positive := Max_Collected_Errors) return Aggregate_Result;
+   function Create_Aggregate (Max_Errors : Positive := Max_Collected_Errors) return Aggregate_Result;
 
    --  Adds an error to the aggregate result
-   procedure Add_Error
-     (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error);
+   procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error);
 
    --  Adds an error message to the aggregate result
-   procedure Add_Error
-     (Result : in out Aggregate_Result; Message : String_Type);
+   procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type);
 
    --  Adds a single validation result to the aggregate
-   procedure Add_Result
-     (Aggregate : in out Aggregate_Result; Single : Validation_Result);
+   procedure Add_Result (Aggregate : in out Aggregate_Result; Single : Validation_Result);
 
    --  Returns True if the aggregate has no errors
    function Is_Valid (Result : Aggregate_Result) return Boolean;
@@ -115,25 +105,21 @@ is
    function Error_Count (Result : Aggregate_Result) return Natural;
 
    --  Returns a specific error by index (1-based)
-   function Get_Error
-     (Result : Aggregate_Result; Index : Positive)
-      return Aclida.Errors.String_Error
+   function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error
    with Pre => Index <= Error_Count (Result);
 
    --  Returns all errors as a single combined message
    function Get_All_Errors (Result : Aggregate_Result) return String;
 
    --  Converts aggregate to single result (first error if any)
-   function To_Single_Result
-     (Result : Aggregate_Result) return Validation_Result;
+   function To_Single_Result (Result : Aggregate_Result) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  String Validator Type
    ---------------------------------------------------------------------------
 
    --  Function type for string validators
-   type String_Validator_Function is
-     access function (Value : String_Type) return Validation_Result;
+   type String_Validator_Function is access function (Value : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Validator Chain
@@ -146,21 +132,17 @@ is
    function Create_Chain return Validator_Chain;
 
    --  Adds a string validator to the chain
-   procedure Add_String_Validator
-     (Chain     : in out Validator_Chain;
-      Validator : not null String_Validator_Function);
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function);
 
    --  Returns the number of validators in the chain
    function Validator_Count (Chain : Validator_Chain) return Natural;
 
    --  Validates a string value against all validators in the chain
    --  Collects all errors (does not stop at first failure)
-   function Validate_All
-     (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result;
+   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result;
 
    --  Validates a string value, stopping at first failure
-   function Validate_First_Failure
-     (Chain : Validator_Chain; Value : String_Type) return Validation_Result;
+   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Built-in String Validators
@@ -173,12 +155,10 @@ is
    function Not_Blank (Value : String_Type) return Validation_Result;
 
    --  Validates maximum string length
-   function Max_Length
-     (Value : String_Type; Max : Positive) return Validation_Result;
+   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result;
 
    --  Validates minimum string length
-   function Min_Length
-     (Value : String_Type; Min : Positive) return Validation_Result;
+   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result;
 
    --  Validates that string contains only alphanumeric characters
    function Alphanumeric_Only (Value : String_Type) return Validation_Result;
@@ -193,37 +173,31 @@ is
    --  - '*' matches any sequence of characters
    --  - '?' matches any single character
    --  - Other characters match literally (case-insensitive)
-   function Matches_Pattern
-     (Value : String_Type; Pattern : String_Type) return Validation_Result;
+   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Validator Factory Functions (for parameterized validators)
    ---------------------------------------------------------------------------
 
    --  Creates a Max_Length validator with specified maximum
-   function Make_Max_Length_Validator
-     (Max : Positive) return String_Validator_Function;
+   function Make_Max_Length_Validator (Max : Positive) return String_Validator_Function;
 
    --  Creates a Min_Length validator with specified minimum
-   function Make_Min_Length_Validator
-     (Min : Positive) return String_Validator_Function;
+   function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function;
 
    --  Creates a pattern validator with specified pattern
-   function Make_Pattern_Validator
-     (Pattern : String_Type) return String_Validator_Function;
+   function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function;
 
 private
 
-   type String_Validator_Array is
-     array (1 .. Max_Chain_Validators) of String_Validator_Function;
+   type String_Validator_Array is array (1 .. Max_Chain_Validators) of String_Validator_Function;
 
    type Validator_Chain is record
       String_Validators : String_Validator_Array := (others => null);
       String_Count      : Natural := 0;
    end record;
 
-   type Error_Storage is
-     array (1 .. Max_Collected_Errors) of Aclida.Errors.String_Error;
+   type Error_Storage is array (1 .. Max_Collected_Errors) of Aclida.Errors.String_Error;
 
    type Aggregate_Result (Max_Errors : Positive) is record
       Errors      : Error_Storage;

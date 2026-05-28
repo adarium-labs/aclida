@@ -72,16 +72,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Maximum number of aliases per option (in addition to primary short/long)
-   Max_Option_Aliases : constant :=
-     Aclida.Defaults.Commands.Default_Max_Option_Aliases;
+   Max_Option_Aliases : constant := Aclida.Defaults.Commands.Default_Max_Option_Aliases;
 
    --  Maximum number of extended options per command
-   Max_Extended_Options : constant :=
-     Aclida.Defaults.Commands.Default_Max_Extended_Options;
+   Max_Extended_Options : constant := Aclida.Defaults.Commands.Default_Max_Extended_Options;
 
    --  Maximum number of stored values per option (for repeated options)
-   Max_Stored_Values : constant :=
-     Aclida.Defaults.Commands.Default_Max_Stored_Values;
+   Max_Stored_Values : constant := Aclida.Defaults.Commands.Default_Max_Stored_Values;
 
    --  No short option marker
    No_Short : constant Character_Type := ASCII.NUL;
@@ -135,10 +132,7 @@ is
 
    --  Bounded vector of option aliases (long-form strings)
    package Option_Alias_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => String_Type,
-        "="          => Strings_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
 
    subtype Option_Alias_Vector is Option_Alias_Vectors.Vector;
 
@@ -148,10 +142,7 @@ is
 
    --  Bounded vector of stored values (for repeated options)
    package Value_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => String_Type,
-        "="          => Strings_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => String_Type, "=" => Strings_Equal);
 
    subtype Value_Vector is Value_Vectors.Vector;
 
@@ -166,10 +157,8 @@ is
       Long_Name  : String_Type;     --  Primary long option name
 
       --  Additional aliases
-      Short_Aliases :
-        Alias_Vector (Max_Option_Aliases);         --  Alt short forms
-      Long_Aliases  :
-        Option_Alias_Vector (Max_Option_Aliases);  --  Alt long forms
+      Short_Aliases : Alias_Vector (Max_Option_Aliases);         --  Alt short forms
+      Long_Aliases  : Option_Alias_Vector (Max_Option_Aliases);  --  Alt long forms
 
       --  Option type and behavior
       Kind       : Flag_Kind;         --  What kind of option this is
@@ -186,8 +175,7 @@ is
 
       --  Runtime state (for parsed values)
       Is_Present : Boolean;                          --  Was option provided?
-      Is_Negated :
-        Boolean;                          --  For negatable: was --no-X used?
+      Is_Negated : Boolean;                          --  For negatable: was --no-X used?
       Values     : Value_Vector (Max_Stored_Values); --  Stored values
 
       --  Origin tracking: which command defined/parsed this option.
@@ -227,24 +215,20 @@ is
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
      Pre  => Length (Long) > 0 or else Short /= No_Short,
-     Post =>
-       Make_Negatable_Flag'Result.Kind = Flag_Negatable
-       and then Make_Negatable_Flag'Result.Short_Name = Short;
+     Post => Make_Negatable_Flag'Result.Kind = Flag_Negatable and then Make_Negatable_Flag'Result.Short_Name = Short;
 
    --  Create the built-in version flag
    function Make_Version_Flag
      (Short       : Character_Type := 'V';
       Long        : String_Type := To_String_Type ("version");
-      Description : String_Type :=
-        To_String_Type ("Display version information")) return Extended_Option
+      Description : String_Type := To_String_Type ("Display version information")) return Extended_Option
    with Post => Make_Version_Flag'Result.Kind = Flag_Version;
 
    --  Create the built-in help flag
    function Make_Help_Flag
      (Short       : Character_Type := 'h';
       Long        : String_Type := To_String_Type ("help");
-      Description : String_Type := To_String_Type ("Display help information"))
-      return Extended_Option
+      Description : String_Type := To_String_Type ("Display help information")) return Extended_Option
    with Post => Make_Help_Flag'Result.Kind = Flag_Help;
 
    --  Create a single-value option.
@@ -258,9 +242,7 @@ is
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
      Pre  => Length (Long) > 0 or else Short /= No_Short,
-     Post =>
-       Make_Option'Result.Kind = Option_Single
-       and then Make_Option'Result.Short_Name = Short;
+     Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
@@ -269,10 +251,7 @@ is
       Default     : String_Type := Empty_String;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
-   with
-     Post =>
-       Make_Long_Option'Result.Kind = Option_Single
-       and then Make_Long_Option'Result.Short_Name = No_Short;
+   with Post => Make_Long_Option'Result.Kind = Option_Single and then Make_Long_Option'Result.Short_Name = No_Short;
 
    --  Create a multi-value option (repeatable: --opt a --opt b).
    --  At least one of Short or Long must be provided.
@@ -285,9 +264,7 @@ is
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
      Pre  => Length (Long) > 0 or else Short /= No_Short,
-     Post =>
-       Make_Multi_Option'Result.Kind = Option_Multiple
-       and then Make_Multi_Option'Result.Short_Name = Short;
+     Post => Make_Multi_Option'Result.Kind = Option_Multiple and then Make_Multi_Option'Result.Short_Name = Short;
 
    ---------------------------------------------------------------------------
    --  Option Property Accessors
@@ -351,25 +328,17 @@ is
 
    --  Add a long-form alias
    procedure Add_Long_Alias (Opt : in out Extended_Option; Alias : String_Type)
-   with
-     Pre =>
-       Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases))
-       < Max_Option_Aliases;
+   with Pre => Natural (Option_Alias_Vectors.Length (Opt.Long_Aliases)) < Max_Option_Aliases;
 
    --  Add a short-form alias
-   procedure Add_Short_Alias
-     (Opt : in out Extended_Option; Alias : Character_Type)
-   with
-     Pre =>
-       Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
+   procedure Add_Short_Alias (Opt : in out Extended_Option; Alias : Character_Type)
+   with Pre => Natural (Alias_Vectors.Length (Opt.Short_Aliases)) < Max_Option_Aliases;
 
    --  Set option as deprecated with message
-   procedure Set_Deprecated
-     (Opt : in out Extended_Option; Message : String_Type);
+   procedure Set_Deprecated (Opt : in out Extended_Option; Message : String_Type);
 
    --  Set option visibility
-   procedure Set_Visibility
-     (Opt : in out Extended_Option; Visibility : Option_Visibility);
+   procedure Set_Visibility (Opt : in out Extended_Option; Visibility : Option_Visibility);
 
    --  Set option scope
    procedure Set_Scope (Opt : in out Extended_Option; Scope : Option_Scope);
@@ -379,20 +348,16 @@ is
    ---------------------------------------------------------------------------
 
    --  Check if short option matches (primary or alias)
-   function Matches_Short
-     (Opt : Extended_Option; Name : Character_Type) return Boolean;
+   function Matches_Short (Opt : Extended_Option; Name : Character_Type) return Boolean;
 
    --  Check if long option matches (primary or alias, case-insensitive)
-   function Matches_Long
-     (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Long (Opt : Extended_Option; Name : String_Type) return Boolean;
 
    --  Check if long option matches negated form (--no-X)
-   function Matches_Negated
-     (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Negated (Opt : Extended_Option; Name : String_Type) return Boolean;
 
    --  Check if any form matches (short, long, or alias)
-   function Matches_Any
-     (Opt : Extended_Option; Name : String_Type) return Boolean;
+   function Matches_Any (Opt : Extended_Option; Name : String_Type) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Option Value State
@@ -419,8 +384,7 @@ is
    is (Natural (Value_Vectors.Length (Opt.Values)));
 
    --  Get value by index (1-based)
-   function Get_Value_At
-     (Opt : Extended_Option; Index : Positive) return String
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String
    with Pre => Index <= Value_Count (Opt);
 
    ---------------------------------------------------------------------------
@@ -436,8 +400,7 @@ is
 
    --  Add a value to the option
    procedure Add_Value (Opt : in out Extended_Option; Value : String_Type)
-   with
-     Pre => not Is_Flag (Opt) and then Value_Count (Opt) < Max_Stored_Values;
+   with Pre => not Is_Flag (Opt) and then Value_Count (Opt) < Max_Stored_Values;
 
    --  Clear all stored values and state
    procedure Clear_State (Opt : in out Extended_Option);
@@ -447,8 +410,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Equality for extended options (by long name)
-   function Extended_Options_Equal
-     (Left, Right : Extended_Option) return Boolean;
+   function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean;
 
    --  Bounded vector of extended options
    package Extended_Option_Vectors is new
@@ -468,27 +430,22 @@ is
    ---------------------------------------------------------------------------
 
    --  Find option by short name in collection
-   function Find_By_Short
-     (Opts : Extended_Option_Vector; Name : Character_Type) return Natural;
+   function Find_By_Short (Opts : Extended_Option_Vector; Name : Character_Type) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by long name in collection
-   function Find_By_Long
-     (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
+   function Find_By_Long (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Find option by any name in collection
-   function Find_By_Name
-     (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
+   function Find_By_Name (Opts : Extended_Option_Vector; Name : String_Type) return Natural;
    --  Returns 0 if not found, otherwise 1-based index
 
    --  Get all global options from collection
-   function Get_Global_Options
-     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+   function Get_Global_Options (Opts : Extended_Option_Vector) return Extended_Option_Vector;
 
    --  Get all visible options (for help display)
-   function Get_Visible_Options
-     (Opts : Extended_Option_Vector) return Extended_Option_Vector;
+   function Get_Visible_Options (Opts : Extended_Option_Vector) return Extended_Option_Vector;
 
    ---------------------------------------------------------------------------
    --  Hierarchical Option Access
@@ -517,36 +474,26 @@ is
    --  Get option searching current command and all parents (global propagation)
    --  Searches from leaf to root, returns first match
    function Get_Option
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String_Type;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
+      return Option_Lookup_Result;
 
    --  Get option from current command only (no parent search)
-   function Get_Local_Option
-     (Options : Extended_Option_Vector; Name : String_Type)
-      return Option_Lookup_Result;
+   function Get_Local_Option (Options : Extended_Option_Vector; Name : String_Type) return Option_Lookup_Result;
 
    --  Get option from parent command only
    function Get_Parent_Option
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String_Type;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
+      return Option_Lookup_Result;
 
    --  Get option from root command only
    function Get_Root_Option
-     (Registry : Command_Registry;
-      Name     : String_Type;
-      Options  : Extended_Option_Vector) return Option_Lookup_Result;
+     (Registry : Command_Registry; Name : String_Type; Options : Extended_Option_Vector) return Option_Lookup_Result;
 
    --  Get all values for an option from root to current command
    --  Useful for options that accumulate values through hierarchy
    function Get_Option_Chain
-     (Registry : Command_Registry;
-      Cmd_Id   : Command_Id;
-      Name     : String_Type;
-      Options  : Extended_Option_Vector) return Value_Vector;
+     (Registry : Command_Registry; Cmd_Id : Command_Id; Name : String_Type; Options : Extended_Option_Vector)
+      return Value_Vector;
 
    ---------------------------------------------------------------------------
    --  Conversion to Basic Option_Def (for parser compatibility)
@@ -556,8 +503,7 @@ is
    function To_Basic_Option (Opt : Extended_Option) return Par.Option_Def;
 
    --  Convert Extended_Option_Vector to basic Option_Vector
-   function To_Basic_Options
-     (Opts : Extended_Option_Vector) return Par.Option_Vector;
+   function To_Basic_Options (Opts : Extended_Option_Vector) return Par.Option_Vector;
 
 private
 
@@ -567,8 +513,7 @@ private
         (Short_Name        => No_Short,
          Long_Name         => Empty_String,
          Short_Aliases     => Alias_Vectors.Empty_Vector (Max_Option_Aliases),
-         Long_Aliases      =>
-           Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
+         Long_Aliases      => Option_Alias_Vectors.Empty_Vector (Max_Option_Aliases),
          Kind              => Flag_Standard,
          Visibility        => Hidden,
          Scope             => Scope_Local,

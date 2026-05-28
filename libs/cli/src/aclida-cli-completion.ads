@@ -114,8 +114,7 @@ package Aclida.CLI.Completion is
    ---------------------------------------------------------------------------
 
    --  Maximum number of completion candidates returned in one result
-   Max_Completion_Items : constant :=
-     Aclida.Defaults.Completion.Default_Max_Completion_Items;
+   Max_Completion_Items : constant := Aclida.Defaults.Completion.Default_Max_Completion_Items;
 
    package Completion_Item_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors
@@ -141,14 +140,10 @@ package Aclida.CLI.Completion is
    function Single_Result
      (Value       : String_Type;
       Description : String_Type := Empty_String;
-      Directive   : Completion_Directive := Directive_Default)
-      return Completion_Result;
+      Directive   : Completion_Directive := Directive_Default) return Completion_Result;
 
    --  Append an item to a completion result
-   procedure Append
-     (Result      : in out Completion_Result;
-      Value       : String_Type;
-      Description : String_Type := Empty_String);
+   procedure Append (Result : in out Completion_Result; Value : String_Type; Description : String_Type := Empty_String);
 
    --  Get number of items in a completion result
    function Item_Count (Result : Completion_Result) return Natural
@@ -174,8 +169,7 @@ package Aclida.CLI.Completion is
    --    end Format_Completer;
    --
    --  @relation(FUNC-SHELL-006)
-   type Completion_Provider_Access is
-     access function (Incomplete : String_Type) return Completion_Result;
+   type Completion_Provider_Access is access function (Incomplete : String_Type) return Completion_Result;
 
    --  Generate a completion result based on a value hint.
    --  For hints with shell-native support (File_Path, Dir_Path), this

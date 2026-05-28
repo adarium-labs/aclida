@@ -51,7 +51,6 @@ is
    end record;
 
    --  Default configuration initialised to framework standard values
-   Default_Completion_Config : constant Completion_Defaults :=
-     (Max_Completion_Items => Default_Max_Completion_Items);
+   Default_Completion_Config : constant Completion_Defaults := (Max_Completion_Items => Default_Max_Completion_Items);
 
 end Aclida.Defaults.Completion;

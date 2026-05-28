@@ -31,16 +31,13 @@ with Aclida.Defaults.Errors;
 package Aclida.CLI.Suggestions is
 
    --  Maximum edit distance for a suggestion to be considered relevant
-   Max_Distance : constant Natural :=
-     Aclida.Defaults.Errors.Default_Max_Levenshtein_Distance;
+   Max_Distance : constant Natural := Aclida.Defaults.Errors.Default_Max_Levenshtein_Distance;
 
    --  Maximum number of suggestions to return
-   Max_Suggestions : constant Natural :=
-     Aclida.Defaults.Errors.Default_Max_Suggestions;
+   Max_Suggestions : constant Natural := Aclida.Defaults.Errors.Default_Max_Suggestions;
 
    --  Maximum string length supported for distance calculation
-   Max_String_Length : constant Positive :=
-     Aclida.Defaults.Errors.Default_Max_String_Length;
+   Max_String_Length : constant Positive := Aclida.Defaults.Errors.Default_Max_String_Length;
 
    ---------------------------------------------------------------------------
    --  Types
@@ -59,8 +56,7 @@ package Aclida.CLI.Suggestions is
    type String_Array is array (Positive range <>) of String_Type;
 
    --  Empty suggestion constant
-   No_Suggestion : constant Suggestion :=
-     (Name => Empty_String, Distance => Natural'Last);
+   No_Suggestion : constant Suggestion := (Name => Empty_String, Distance => Natural'Last);
 
    ---------------------------------------------------------------------------
    --  Core Functions
@@ -76,8 +72,7 @@ package Aclida.CLI.Suggestions is
    --  @param Left First string
    --  @param Right Second string
    --  @return Edit distance using lowercase comparison
-   function Edit_Distance_Case_Insensitive
-     (Left, Right : String_Type) return Natural;
+   function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural;
 
    ---------------------------------------------------------------------------
    --  Command Suggestions
@@ -87,9 +82,7 @@ package Aclida.CLI.Suggestions is
    --  @param Input The misspelled command entered by user
    --  @param Valid_Commands Array of valid command names
    --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Command
-     (Input : String_Type; Valid_Commands : String_Array)
-      return Suggestion_Array;
+   function Suggest_Command (Input : String_Type; Valid_Commands : String_Array) return Suggestion_Array;
 
    ---------------------------------------------------------------------------
    --  Option Suggestions
@@ -100,9 +93,7 @@ package Aclida.CLI.Suggestions is
    --  @param Input The misspelled option entered by user
    --  @param Valid_Options Array of valid option names (with prefixes)
    --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Option
-     (Input : String_Type; Valid_Options : String_Array)
-      return Suggestion_Array;
+   function Suggest_Option (Input : String_Type; Valid_Options : String_Array) return Suggestion_Array;
 
    ---------------------------------------------------------------------------
    --  Utility Functions

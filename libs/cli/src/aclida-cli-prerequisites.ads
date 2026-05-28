@@ -41,8 +41,7 @@ is
 
    --  Maximum prerequisites per command — canonical declaration is in
    --  Aclida.Defaults.Prerequisites so the bound is centralised.
-   Max_Prerequisites_Per_Command : constant :=
-     Aclida.Defaults.Prerequisites.Default_Max_Prerequisites_Per_Command;
+   Max_Prerequisites_Per_Command : constant := Aclida.Defaults.Prerequisites.Default_Max_Prerequisites_Per_Command;
 
    type Prerequisite_Kind is
      (Metadata_Key_Present,
@@ -55,8 +54,7 @@ is
 
    type Evaluation_Mode is (Evaluate_Normally, Bypass_All);
 
-   type Predicate_Function is access function
-     (Context : Aclida.CLI.Context.Execution_Context) return Boolean;
+   type Predicate_Function is access function (Context : Aclida.CLI.Context.Execution_Context) return Boolean;
 
    type Prerequisite_Definition (Kind : Prerequisite_Kind := Metadata_Key_Present) is record
       Failure_Message : String_Type := Empty_String;
@@ -102,48 +100,32 @@ is
       Error_Message : String_Type;
    end record;
 
-   function Require_Metadata
-     (Key     : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition;
+   function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 
    function Require_Metadata_Value
-     (Key            : String_Type;
-      Expected_Value : String_Type;
-      Message        : String_Type := Empty_String)
+     (Key : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
       return Prerequisite_Definition;
 
-   function Require_File
-     (Path    : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition;
+   function Require_File (Path : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 
    function Require_Directory
-     (Path    : String_Type;
-      Message : String_Type := Empty_String)
-      return Prerequisite_Definition;
+     (Path : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 
    function Require_Environment
-     (Variable_Name : String_Type;
-      Message       : String_Type := Empty_String)
-      return Prerequisite_Definition;
+     (Variable_Name : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 
    function Require_Environment_Value
-     (Variable_Name  : String_Type;
-      Expected_Value : String_Type;
-      Message        : String_Type := Empty_String)
+     (Variable_Name : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
       return Prerequisite_Definition;
 
    function Require_Predicate
      (Predicate        : not null Predicate_Function;
       Predicate_Name   : String_Type := Empty_String;
       Message          : String_Type := Empty_String;
-      Spark_Compatible : Boolean := False)
-      return Prerequisite_Definition;
+      Spark_Compatible : Boolean := False) return Prerequisite_Definition;
 
    function Evaluate_All
-     (Command_Definition : Aclida.CLI.Command.Command;
-      Context            : Aclida.CLI.Context.Execution_Context)
+     (Command_Definition : Aclida.CLI.Command.Command; Context : Aclida.CLI.Context.Execution_Context)
       return Evaluation_Result;
 
 end Aclida.CLI.Prerequisites;

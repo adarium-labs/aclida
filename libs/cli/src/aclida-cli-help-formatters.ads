@@ -78,8 +78,7 @@ is
    function ANSI_Reset return String;
 
    --  Apply color to text (wraps with ANSI codes)
-   function Colorize
-     (Text : String_Type; Color : Terminal_Color) return String;
+   function Colorize (Text : String_Type; Color : Terminal_Color) return String;
 
    --  Apply bold to text
    function Bold (Text : String_Type) return String;
@@ -126,16 +125,14 @@ is
 
    --  Format help as Markdown
    function Format_Markdown
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help as Markdown with table-based options
    function Format_Markdown_Tables
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
+      return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
 end Aclida.CLI.Help.Formatters;

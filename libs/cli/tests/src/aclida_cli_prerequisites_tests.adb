@@ -46,14 +46,14 @@ package body Aclida_CLI_Prerequisites_Tests is
    --  Test State Tracking
    ---------------------------------------------------------------------------
 
-   Evaluation_Sequence       : Natural := 0;
-   First_Predicate_Order     : Natural := 0;
-   Second_Predicate_Order    : Natural := 0;
+   Evaluation_Sequence         : Natural := 0;
+   First_Predicate_Order       : Natural := 0;
+   Second_Predicate_Order      : Natural := 0;
    First_Predicate_Call_Count  : Natural := 0;
    Second_Predicate_Call_Count : Natural := 0;
-   Handler_Called            : Boolean := False;
-   Pre_Hook_Called           : Boolean := False;
-   Bypass_Middleware_Called  : Boolean := False;
+   Handler_Called              : Boolean := False;
+   Pre_Hook_Called             : Boolean := False;
+   Bypass_Middleware_Called    : Boolean := False;
 
    procedure Reset_Test_State is
    begin
@@ -114,7 +114,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    end Second_Predicate_Must_Not_Run;
 
    function Spark_Compatible_Guard (Context : Ctx.Execution_Context) return Boolean
-     with SPARK_Mode => On;
+   with SPARK_Mode => On;
 
    function Spark_Compatible_Guard (Context : Ctx.Execution_Context) return Boolean is
    begin
@@ -133,10 +133,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Pre_Hook_Called := True;
    end Recording_Pre_Hook;
 
-   procedure Bypass_Prerequisites_Middleware
-     (Context : in out Ctx.Execution_Context;
-      Next    : Exec.Next_Procedure)
-   is
+   procedure Bypass_Prerequisites_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
    begin
       Bypass_Middleware_Called := True;
       Context.Prerequisites.Mode := Pri.Bypass_All;
@@ -181,28 +178,32 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Second);
 
       Assert (Cmd.Prerequisite_Count (Command_Definition) = 2, "Two prerequisites should be registered");
-      Assert (Cmd.Get_Prerequisite (Command_Definition, 1).Kind = Pri.Metadata_Key_Present,
-              "First prerequisite should preserve registration order");
-      Assert (Cmd.Get_Prerequisite (Command_Definition, 1).Metadata_Presence_Key = To_String_Type ("config_loaded"),
-              "First prerequisite should preserve metadata key");
-      Assert (Cmd.Get_Prerequisite (Command_Definition, 2).Kind = Pri.File_Exists,
-              "Second prerequisite should preserve registration order");
-      Assert (Cmd.Get_Prerequisite (Command_Definition, 2).Path = To_String_Type ("/tmp/aclida.toml"),
-              "Second prerequisite should preserve file path");
+      Assert
+        (Cmd.Get_Prerequisite (Command_Definition, 1).Kind = Pri.Metadata_Key_Present,
+         "First prerequisite should preserve registration order");
+      Assert
+        (Cmd.Get_Prerequisite (Command_Definition, 1).Metadata_Presence_Key = To_String_Type ("config_loaded"),
+         "First prerequisite should preserve metadata key");
+      Assert
+        (Cmd.Get_Prerequisite (Command_Definition, 2).Kind = Pri.File_Exists,
+         "Second prerequisite should preserve registration order");
+      Assert
+        (Cmd.Get_Prerequisite (Command_Definition, 2).Path = To_String_Type ("/tmp/aclida.toml"),
+         "Second prerequisite should preserve file path");
    end Test_Add_Prerequisite_Registers_In_Order;
 
    --  @relation(FUNC-CMD-016)
    procedure Test_Prerequisites_Are_Associated_With_Specific_Commands (T : in out Prerequisites_Test) is
       pragma Unreferenced (T);
-      Registry           : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Command       : constant Cmd.Command :=
+      Registry      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Command  : constant Cmd.Command :=
         Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Application"));
-      Child_Command      : Cmd.Command :=
+      Child_Command : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish artifacts"));
-      Root_Id            : Cmd.Command_Id;
-      Child_Id           : Cmd.Command_Id;
-      Stored_Root        : Cmd.Command;
-      Stored_Child       : Cmd.Command;
+      Root_Id       : Cmd.Command_Id;
+      Child_Id      : Cmd.Command_Id;
+      Stored_Root   : Cmd.Command;
+      Stored_Child  : Cmd.Command;
    begin
       Cmd.Add_Prerequisite (Child_Command, Pri.Require_Metadata (To_String_Type ("workspace_ready")));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -211,11 +212,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Stored_Root := Cmd.Get_Command (Registry, Root_Id);
       Stored_Child := Cmd.Get_Command (Registry, Child_Id);
 
-      Assert (Cmd.Prerequisite_Count (Stored_Root) = 0,
-              "Root command should not inherit child prerequisites");
+      Assert (Cmd.Prerequisite_Count (Stored_Root) = 0, "Root command should not inherit child prerequisites");
       Assert (Cmd.Prerequisite_Count (Stored_Child) = 1, "Subcommand should retain its own prerequisites");
-      Assert (Cmd.Get_Prerequisite (Stored_Child, 1).Metadata_Presence_Key = To_String_Type ("workspace_ready"),
-              "Registered prerequisite should remain associated with the subcommand");
+      Assert
+        (Cmd.Get_Prerequisite (Stored_Child, 1).Metadata_Presence_Key = To_String_Type ("workspace_ready"),
+         "Registered prerequisite should remain associated with the subcommand");
    end Test_Prerequisites_Are_Associated_With_Specific_Commands;
 
    ---------------------------------------------------------------------------
@@ -233,19 +234,25 @@ package body Aclida_CLI_Prerequisites_Tests is
            Expected_Value => To_String_Type ("release"),
            Message        => To_String_Type ("release profile required"));
    begin
-      Assert (Presence_Prerequisite.Kind = Pri.Metadata_Key_Present,
-              "Metadata presence builder should select Metadata_Key_Present");
-      Assert (Presence_Prerequisite.Metadata_Presence_Key = To_String_Type ("profile"),
-              "Metadata presence builder should store the key");
-      Assert (Presence_Prerequisite.Failure_Message = To_String_Type ("profile required"),
-              "Metadata presence builder should store custom messages");
+      Assert
+        (Presence_Prerequisite.Kind = Pri.Metadata_Key_Present,
+         "Metadata presence builder should select Metadata_Key_Present");
+      Assert
+        (Presence_Prerequisite.Metadata_Presence_Key = To_String_Type ("profile"),
+         "Metadata presence builder should store the key");
+      Assert
+        (Presence_Prerequisite.Failure_Message = To_String_Type ("profile required"),
+         "Metadata presence builder should store custom messages");
 
-      Assert (Equals_Prerequisite.Kind = Pri.Metadata_Key_Equals,
-              "Metadata equals builder should select Metadata_Key_Equals");
-      Assert (Equals_Prerequisite.Metadata_Equals_Key = To_String_Type ("profile"),
-              "Metadata equals builder should store the key");
-      Assert (Equals_Prerequisite.Metadata_Equals_Value = To_String_Type ("release"),
-              "Metadata equals builder should store the expected value");
+      Assert
+        (Equals_Prerequisite.Kind = Pri.Metadata_Key_Equals,
+         "Metadata equals builder should select Metadata_Key_Equals");
+      Assert
+        (Equals_Prerequisite.Metadata_Equals_Key = To_String_Type ("profile"),
+         "Metadata equals builder should store the key");
+      Assert
+        (Equals_Prerequisite.Metadata_Equals_Value = To_String_Type ("release"),
+         "Metadata equals builder should store the expected value");
    end Test_Metadata_Prerequisite_Builders;
 
    --  @relation(FUNC-CMD-017)
@@ -273,17 +280,22 @@ package body Aclida_CLI_Prerequisites_Tests is
            Expected_Value => To_String_Type ("release"),
            Message        => To_String_Type ("release mode required"));
    begin
-      Assert (Presence_Prerequisite.Kind = Pri.Environment_Variable_Present,
-              "Environment presence builder should select Environment_Variable_Present");
-      Assert (Presence_Prerequisite.Environment_Presence_Name = To_String_Type ("ACLIDA_TOKEN"),
-              "Environment presence builder should store the variable name");
+      Assert
+        (Presence_Prerequisite.Kind = Pri.Environment_Variable_Present,
+         "Environment presence builder should select Environment_Variable_Present");
+      Assert
+        (Presence_Prerequisite.Environment_Presence_Name = To_String_Type ("ACLIDA_TOKEN"),
+         "Environment presence builder should store the variable name");
 
-      Assert (Equals_Prerequisite.Kind = Pri.Environment_Variable_Equals,
-              "Environment equals builder should select Environment_Variable_Equals");
-      Assert (Equals_Prerequisite.Environment_Equals_Name = To_String_Type ("ACLIDA_MODE"),
-              "Environment equals builder should store the variable name");
-      Assert (Equals_Prerequisite.Environment_Equals_Value = To_String_Type ("release"),
-              "Environment equals builder should store the expected value");
+      Assert
+        (Equals_Prerequisite.Kind = Pri.Environment_Variable_Equals,
+         "Environment equals builder should select Environment_Variable_Equals");
+      Assert
+        (Equals_Prerequisite.Environment_Equals_Name = To_String_Type ("ACLIDA_MODE"),
+         "Environment equals builder should store the variable name");
+      Assert
+        (Equals_Prerequisite.Environment_Equals_Value = To_String_Type ("release"),
+         "Environment equals builder should store the expected value");
    end Test_Environment_Prerequisite_Builders;
 
    --  @relation(FUNC-CMD-017)
@@ -296,14 +308,13 @@ package body Aclida_CLI_Prerequisites_Tests is
            Message          => To_String_Type ("context not ready"),
            Spark_Compatible => False);
    begin
-      Assert (Predicate_Prerequisite.Kind = Pri.Custom_Predicate,
-              "Predicate builder should select Custom_Predicate");
-      Assert (Predicate_Prerequisite.Predicate /= null,
-              "Predicate builder should store the predicate access value");
-      Assert (Predicate_Prerequisite.Predicate_Name = To_String_Type ("context_ready"),
-              "Predicate builder should store the predicate name");
-      Assert (not Predicate_Prerequisite.Spark_Compatible,
-              "Predicate builder should store the SPARK compatibility flag");
+      Assert (Predicate_Prerequisite.Kind = Pri.Custom_Predicate, "Predicate builder should select Custom_Predicate");
+      Assert (Predicate_Prerequisite.Predicate /= null, "Predicate builder should store the predicate access value");
+      Assert
+        (Predicate_Prerequisite.Predicate_Name = To_String_Type ("context_ready"),
+         "Predicate builder should store the predicate name");
+      Assert
+        (not Predicate_Prerequisite.Spark_Compatible, "Predicate builder should store the SPARK compatibility flag");
    end Test_Predicate_Prerequisite_Builder;
 
    ---------------------------------------------------------------------------
@@ -410,8 +421,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       begin
          Assert (not Result.Satisfied, "Missing environment variables should fail evaluation");
          Assert (Message_Text'Length > 0, "Default failure message should not be empty");
-         Assert (Contains_Text (Message_Text, "ACLIDA_TOKEN"),
-                 "Default failure message should mention the failing prerequisite target");
+         Assert
+           (Contains_Text (Message_Text, "ACLIDA_TOKEN"),
+            "Default failure message should mention the failing prerequisite target");
       end;
    end Test_Default_Failure_Message_Is_Informative;
 
@@ -421,13 +433,10 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-020)
    --  @relation(FUNC-CMD-019)
-   procedure Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler
-     (T : in out Prerequisites_Test)
-   is
+   procedure Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler (T : in out Prerequisites_Test) is
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -435,54 +444,44 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata
-           (Key     => To_String_Type ("release_approved"),
-            Message => To_String_Type ("release approval is required")));
+           (Key => To_String_Type ("release_approved"), Message => To_String_Type ("release approval is required")));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Recording_Pre_Hook'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      Assert (Result.Status = Exec.Exec_Prerequisite_Error,
-              "Prerequisite failures should use the dedicated execution error status");
-      Assert (Result.Exit_Code /= 0,
-              "Prerequisite failures should produce a non-zero exit code");
-      Assert (To_Latin_1 (Result.Error_Msg) = "release approval is required",
-              "Execution errors should surface the prerequisite failure message");
-      Assert (not Pre_Hook_Called,
-              "Pre-run hooks should not execute when prerequisites fail");
-      Assert (not Handler_Called,
-              "Handlers should not execute when prerequisites fail");
+      Assert
+        (Result.Status = Exec.Exec_Prerequisite_Error,
+         "Prerequisite failures should use the dedicated execution error status");
+      Assert (Result.Exit_Code /= 0, "Prerequisite failures should produce a non-zero exit code");
+      Assert
+        (To_Latin_1 (Result.Error_Msg) = "release approval is required",
+         "Execution errors should surface the prerequisite failure message");
+      Assert (not Pre_Hook_Called, "Pre-run hooks should not execute when prerequisites fail");
+      Assert (not Handler_Called, "Handlers should not execute when prerequisites fail");
    end Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler;
 
    --  @relation(FUNC-CMD-020)
-   procedure Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks
-     (T : in out Prerequisites_Test)
-   is
+   procedure Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks (T : in out Prerequisites_Test) is
       pragma Unreferenced (T);
    begin
       Assert
-        (Ctx.Execution_Phase'Pos (Ctx.Phase_Validation_Success)
-         < Ctx.Execution_Phase'Pos (Ctx.Phase_Prerequisites),
+        (Ctx.Execution_Phase'Pos (Ctx.Phase_Validation_Success) < Ctx.Execution_Phase'Pos (Ctx.Phase_Prerequisites),
          "Prerequisite phase should follow validation success");
       Assert
-        (Ctx.Execution_Phase'Pos (Ctx.Phase_Prerequisites)
-         < Ctx.Execution_Phase'Pos (Ctx.Phase_Pre_Hooks),
+        (Ctx.Execution_Phase'Pos (Ctx.Phase_Prerequisites) < Ctx.Execution_Phase'Pos (Ctx.Phase_Pre_Hooks),
          "Prerequisite phase should precede pre-handler hooks");
       Assert
-        (Exec.Middleware_Stage'Pos (Exec.Stage_Pre_Prerequisites)
-         < Exec.Middleware_Stage'Pos (Exec.Stage_Handler),
+        (Exec.Middleware_Stage'Pos (Exec.Stage_Pre_Prerequisites) < Exec.Middleware_Stage'Pos (Exec.Stage_Handler),
          "Execution should expose a middleware stage before prerequisite evaluation completes");
    end Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks;
 
    --  @relation(FUNC-CMD-020)
-   procedure Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks
-     (T : in out Prerequisites_Test)
-   is
+   procedure Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks (T : in out Prerequisites_Test) is
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
-      Command_Definition : Cmd.Command :=
-        Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
       Result             : Exec.Execution_Result;
    begin
@@ -490,8 +489,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Metadata
-           (Key     => To_String_Type ("release_approved"),
-            Message => To_String_Type ("release approval is required")));
+           (Key => To_String_Type ("release_approved"), Message => To_String_Type ("release approval is required")));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
@@ -506,11 +504,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert
         (Result.Status = Exec.Exec_Success,
          "Pre-prerequisite middleware should be able to bypass failing prerequisite checks");
-      Assert (Bypass_Middleware_Called,
-              "Bypass middleware should execute before handler dispatch");
+      Assert (Bypass_Middleware_Called, "Bypass middleware should execute before handler dispatch");
       Assert (Handler_Called, "Handler should execute when prerequisite checks are bypassed");
-      Assert (Context.Prerequisites.Mode = Pri.Bypass_All,
-              "Middleware should be able to switch the prerequisite mode to Bypass_All");
+      Assert
+        (Context.Prerequisites.Mode = Pri.Bypass_All,
+         "Middleware should be able to switch the prerequisite mode to Bypass_All");
    end Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks;
 
    ---------------------------------------------------------------------------
@@ -518,9 +516,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-CMD-021)
-   procedure Test_Spark_Compatible_Predicate_Is_Represented
-     (T : in out Prerequisites_Test)
-   is
+   procedure Test_Spark_Compatible_Predicate_Is_Represented (T : in out Prerequisites_Test) is
       pragma Unreferenced (T);
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Require_Predicate
@@ -529,14 +525,18 @@ package body Aclida_CLI_Prerequisites_Tests is
            Message          => To_String_Type ("verification metadata missing"),
            Spark_Compatible => True);
    begin
-      Assert (Predicate_Prerequisite.Kind = Pri.Custom_Predicate,
-              "SPARK-compatible predicates should still use the custom predicate kind");
-      Assert (Predicate_Prerequisite.Predicate /= null,
-              "SPARK-compatible predicates should retain the predicate access value");
-      Assert (Predicate_Prerequisite.Predicate_Name = To_String_Type ("spark_guard"),
-              "SPARK-compatible predicates should retain the predicate name");
-      Assert (Predicate_Prerequisite.Spark_Compatible,
-              "SPARK-compatible predicates should retain the Spark_Compatible flag");
+      Assert
+        (Predicate_Prerequisite.Kind = Pri.Custom_Predicate,
+         "SPARK-compatible predicates should still use the custom predicate kind");
+      Assert
+        (Predicate_Prerequisite.Predicate /= null,
+         "SPARK-compatible predicates should retain the predicate access value");
+      Assert
+        (Predicate_Prerequisite.Predicate_Name = To_String_Type ("spark_guard"),
+         "SPARK-compatible predicates should retain the predicate name");
+      Assert
+        (Predicate_Prerequisite.Spark_Compatible,
+         "SPARK-compatible predicates should retain the Spark_Compatible flag");
    end Test_Spark_Compatible_Predicate_Is_Represented;
 
    ---------------------------------------------------------------------------
@@ -549,45 +549,27 @@ package body Aclida_CLI_Prerequisites_Tests is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       S.Add_Test
-        (Caller.Create
-           ("Test_Add_Prerequisite_Registers_In_Order",
-            Test_Add_Prerequisite_Registers_In_Order'Access));
+        (Caller.Create ("Test_Add_Prerequisite_Registers_In_Order", Test_Add_Prerequisite_Registers_In_Order'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Prerequisites_Are_Associated_With_Specific_Commands",
             Test_Prerequisites_Are_Associated_With_Specific_Commands'Access));
+      S.Add_Test (Caller.Create ("Test_Metadata_Prerequisite_Builders", Test_Metadata_Prerequisite_Builders'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Filesystem_Prerequisite_Builders", Test_Filesystem_Prerequisite_Builders'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Environment_Prerequisite_Builders", Test_Environment_Prerequisite_Builders'Access));
+      S.Add_Test (Caller.Create ("Test_Predicate_Prerequisite_Builder", Test_Predicate_Prerequisite_Builder'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Evaluate_All_Uses_Registration_Order", Test_Evaluate_All_Uses_Registration_Order'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Metadata_Prerequisite_Builders",
-            Test_Metadata_Prerequisite_Builders'Access));
+           ("Test_Evaluate_All_Short_Circuits_On_Failure", Test_Evaluate_All_Short_Circuits_On_Failure'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Custom_Failure_Message_Is_Reported", Test_Custom_Failure_Message_Is_Reported'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Filesystem_Prerequisite_Builders",
-            Test_Filesystem_Prerequisite_Builders'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Environment_Prerequisite_Builders",
-            Test_Environment_Prerequisite_Builders'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Predicate_Prerequisite_Builder",
-            Test_Predicate_Prerequisite_Builder'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Evaluate_All_Uses_Registration_Order",
-            Test_Evaluate_All_Uses_Registration_Order'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Evaluate_All_Short_Circuits_On_Failure",
-            Test_Evaluate_All_Short_Circuits_On_Failure'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Custom_Failure_Message_Is_Reported",
-            Test_Custom_Failure_Message_Is_Reported'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Default_Failure_Message_Is_Informative",
-            Test_Default_Failure_Message_Is_Informative'Access));
+           ("Test_Default_Failure_Message_Is_Informative", Test_Default_Failure_Message_Is_Informative'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler",
@@ -602,8 +584,7 @@ package body Aclida_CLI_Prerequisites_Tests is
             Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Spark_Compatible_Predicate_Is_Represented",
-            Test_Spark_Compatible_Predicate_Is_Represented'Access));
+           ("Test_Spark_Compatible_Predicate_Is_Represented", Test_Spark_Compatible_Predicate_Is_Represented'Access));
       return S;
    end Suite;
 

@@ -42,17 +42,13 @@ is
    --  Internal Formatting Helpers (private bodies)
    ---------------------------------------------------------------------------
 
-   function Wrap_Text
-     (Text : String_Type; Width : Positive; Indent : Natural := 0)
-      return String
-   is
+   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String is
       Result          : UB.Unbounded_String := UB.Null_Unbounded_String;
       Line_Length     : Natural := 0;
       Word_Start      : Positive := 1;
       In_Word         : Boolean := False;
       Indent_Str      : constant String (1 .. Indent) := [others => ' '];
-      Effective_Width : constant Positive :=
-        (if Width > Indent then Width - Indent else 1);
+      Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
    begin
       if Is_Empty (Text) then
          return "";
@@ -62,8 +58,7 @@ is
          if Element (Text, I) = ' ' or else Element (Text, I) = LF then
             if In_Word then
                declare
-                  Word : constant String :=
-                    To_Latin_1 (Slice (Text, Word_Start, I - 1));
+                  Word : constant String := To_Latin_1 (Slice (Text, Word_Start, I - 1));
                begin
                   if Line_Length = 0 then
                      UB.Append (Result, Indent_Str);
@@ -96,8 +91,7 @@ is
 
       if In_Word then
          declare
-            Word : constant String :=
-              To_Latin_1 (Slice (Text, Word_Start, Length (Text)));
+            Word : constant String := To_Latin_1 (Slice (Text, Word_Start, Length (Text)));
          begin
             if Line_Length = 0 then
                UB.Append (Result, Indent_Str);
@@ -121,8 +115,7 @@ is
       Len    : constant Natural := Natural'Min (Text'Length, Width);
    begin
       if Len > 0 then
-         Result (Result'First .. Result'First + Len - 1) :=
-           Text (Text'First .. Text'First + Len - 1);
+         Result (Result'First .. Result'First + Len - 1) := Text (Text'First .. Text'First + Len - 1);
       end if;
       return Result;
    end Pad_Right;
@@ -131,8 +124,7 @@ is
    --  Example Entry Creation
    ---------------------------------------------------------------------------
 
-   function Make_Example
-     (Description : String_Type; Command : String_Type) return Example_Entry is
+   function Make_Example (Description : String_Type; Command : String_Type) return Example_Entry is
    begin
       return (Description => Description, Command => Command);
    end Make_Example;
@@ -149,23 +141,17 @@ is
          Extra_Desc => Empty_String);
    end Empty_Help_Data;
 
-   procedure Add_Example
-     (Data        : in out Command_Help_Data;
-      Description : String_Type;
-      Command     : String_Type) is
+   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type) is
    begin
-      Example_Vectors.Append
-        (Data.Examples, Make_Example (Description, Command));
+      Example_Vectors.Append (Data.Examples, Make_Example (Description, Command));
    end Add_Example;
 
-   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
-   is
+   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type) is
    begin
       Cmd.Alias_Vectors.Append (Data.See_Also, Name);
    end Add_See_Also;
 
-   procedure Set_Extra_Description
-     (Data : in out Command_Help_Data; Desc : String_Type) is
+   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type) is
    begin
       Data.Extra_Desc := Desc;
    end Set_Extra_Description;
@@ -206,15 +192,11 @@ is
    function Default_Config return Help_Config is
    begin
       return
-        (Format   => Format_Terminal,
-         Width    => Aclida.Defaults.Help.Default_Terminal_Width,
-         Template => Default_Template);
+        (Format => Format_Terminal, Width => Aclida.Defaults.Help.Default_Terminal_Width, Template => Default_Template);
    end Default_Config;
 
    function Make_Config
-     (Format : Help_Format;
-      Width  : Positive := Aclida.Defaults.Help.Default_Terminal_Width)
-      return Help_Config
+     (Format : Help_Format; Width : Positive := Aclida.Defaults.Help.Default_Terminal_Width) return Help_Config
    is
       T : Help_Template := Default_Template;
    begin
@@ -252,10 +234,8 @@ is
 
       The_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Name    : constant String_Type :=
-        To_String_Type (Cmd.Get_Name (The_Cmd));
-      Desc    : constant String_Type :=
-        To_String_Type (Cmd.Get_Description (The_Cmd));
+      Name    : constant String_Type := To_String_Type (Cmd.Get_Name (The_Cmd));
+      Desc    : constant String_Type := To_String_Type (Cmd.Get_Description (The_Cmd));
       Width   : constant Positive := Config.Width;
       Opt_W   : constant Positive := Aclida.Defaults.Help.Default_Option_Width;
 
@@ -283,8 +263,7 @@ is
             UB.Append (Result, String'(1 => LF));
             for I in 1 .. Cmd.Par.Option_Length (The_Cmd.Options) loop
                declare
-                  O : constant Cmd.Par.Option_Def :=
-                    Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
+                  O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
                begin
                   UB.Append (Result, "* `");
                   if O.Short_Name /= ASCII.NUL then
@@ -317,18 +296,15 @@ is
             UB.Append (Result, String'(1 => LF));
             for I in 1 .. Cmd.Subcommand_Count (The_Cmd) loop
                declare
-                  Sub_Id  : constant Cmd.Command_Id :=
-                    Cmd.Get_Subcommand_Id (The_Cmd, I);
-                  Sub_Cmd : constant Cmd.Command :=
-                    Cmd.Get_Command (Registry, Sub_Id);
+                  Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, I);
+                  Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
                begin
                   if not Cmd.Is_Hidden (Sub_Cmd) then
                      UB.Append (Result, "* `");
                      UB.Append (Result, Cmd.Get_Name (Sub_Cmd));
                      UB.Append (Result, "`");
                      declare
-                        S : constant String_Type :=
-                          To_String_Type (Cmd.Get_Description (Sub_Cmd));
+                        S : constant String_Type := To_String_Type (Cmd.Get_Description (Sub_Cmd));
                      begin
                         if Length (S) > 0 then
                            UB.Append (Result, " - ");
@@ -342,13 +318,9 @@ is
             UB.Append (Result, String'(1 => LF));
          end if;
          declare
-            Content : constant String_Type :=
-              To_String_Type (UB.To_String (Result));
+            Content : constant String_Type := To_String_Type (UB.To_String (Result));
          begin
-            return
-              (Content => Content,
-               Length  => Length (Content),
-               Format  => Config.Format);
+            return (Content => Content, Length => Length (Content), Format => Config.Format);
          end;
       end if;
 
@@ -400,8 +372,7 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Cmd.Par.Option_Length (The_Cmd.Options) loop
             declare
-               O       : constant Cmd.Par.Option_Def :=
-                 Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
+               O       : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
                Opt_Str : UB.Unbounded_String := UB.Null_Unbounded_String;
                Col     : Natural := 2;
             begin
@@ -447,24 +418,18 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Cmd.Subcommand_Count (The_Cmd) loop
             declare
-               Sub_Id  : constant Cmd.Command_Id :=
-                 Cmd.Get_Subcommand_Id (The_Cmd, I);
-               Sub_Cmd : constant Cmd.Command :=
-                 Cmd.Get_Command (Registry, Sub_Id);
+               Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, I);
+               Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   declare
-                     Sub_Name : constant String_Type :=
-                       To_String_Type (Cmd.Get_Name (Sub_Cmd));
-                     Sub_Desc : constant String_Type :=
-                       To_String_Type (Cmd.Get_Description (Sub_Cmd));
+                     Sub_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Sub_Cmd));
+                     Sub_Desc : constant String_Type := To_String_Type (Cmd.Get_Description (Sub_Cmd));
                   begin
                      UB.Append (Result, "  ");
                      UB.Append (Result, To_Latin_1 (Sub_Name));
                      if Length (Sub_Name) + 2 < Opt_W then
-                        UB.Append
-                          (Result,
-                           String'(1 .. Opt_W - 2 - Length (Sub_Name) => ' '));
+                        UB.Append (Result, String'(1 .. Opt_W - 2 - Length (Sub_Name) => ' '));
                      else
                         UB.Append (Result, String'(1 => LF));
                         UB.Append (Result, String'(1 .. Opt_W => ' '));
@@ -473,9 +438,7 @@ is
                      if Cmd.Is_Deprecated (Sub_Cmd) then
                         UB.Append (Result, "  (DEPRECATED");
                         declare
-                           Depr_Msg : constant String_Type :=
-                             To_String_Type
-                               (Cmd.Get_Deprecation_Message (Sub_Cmd));
+                           Depr_Msg : constant String_Type := To_String_Type (Cmd.Get_Deprecation_Message (Sub_Cmd));
                         begin
                            if Length (Depr_Msg) > 0 then
                               UB.Append (Result, ": ");
@@ -498,8 +461,7 @@ is
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
-               Ex : constant Example_Entry :=
-                 Example_Vectors.Element (Help_Data.Examples, I);
+               Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
                UB.Append (Result, "  ");
                UB.Append (Result, To_Latin_1 (Ex.Description));
@@ -517,33 +479,24 @@ is
          UB.Append (Result, "SEE ALSO");
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, "  ");
-         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also))
-         loop
+         for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
             if I > 1 then
                UB.Append (Result, ", ");
             end if;
-            UB.Append
-              (Result,
-               To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
          end loop;
          UB.Append (Result, String'(1 => LF));
       end if;
 
       declare
-         Content : constant String_Type :=
-           To_String_Type (UB.To_String (Result));
+         Content : constant String_Type := To_String_Type (UB.To_String (Result));
       begin
-         return
-           (Content => Content,
-            Length  => Length (Content),
-            Format  => Config.Format);
+         return (Content => Content, Length => Length (Content), Format => Config.Format);
       end;
    end Generate_Help;
 
    --  @relation(FUNC-HELP-001)
-   function Generate_Help
-     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id)
-      return Help_Text is
+   function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text is
    begin
       return Generate_Help (Registry, Cmd_Id, Default_Config, Empty_Help_Data);
    end Generate_Help;
@@ -569,20 +522,14 @@ is
             if Arity.Exact_Count = 1 then
                return "(required)";
             else
-               return
-                 "(required, exactly"
-                 & Natural'Image (Arity.Exact_Count)
-                 & " values)";
+               return "(required, exactly" & Natural'Image (Arity.Exact_Count) & " values)";
             end if;
 
          when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
                return "(required, 1 or more values)";
             else
-               return
-                 "(required, at least"
-                 & Natural'Image (Arity.Min_Count)
-                 & " values)";
+               return "(required, at least" & Natural'Image (Arity.Min_Count) & " values)";
             end if;
 
          when Ari.At_Most_N    =>
@@ -591,10 +538,7 @@ is
             elsif Arity.Max_Count = 1 then
                return "(optional)";
             else
-               return
-                 "(optional, up to"
-                 & Natural'Image (Arity.Max_Count)
-                 & " values)";
+               return "(optional, up to" & Natural'Image (Arity.Max_Count) & " values)";
             end if;
 
          when Ari.Range_N_M    =>
@@ -604,11 +548,7 @@ is
                return "(required)";
             else
                return
-                 "(required,"
-                 & Natural'Image (Arity.Range_Min)
-                 & " to"
-                 & Natural'Image (Arity.Range_Max)
-                 & " values)";
+                 "(required," & Natural'Image (Arity.Range_Min) & " to" & Natural'Image (Arity.Range_Max) & " values)";
             end if;
       end case;
    end Get_Arity_Description;
@@ -640,9 +580,7 @@ is
       return UB.To_String (Result);
    end Get_Env_Modifier_Text;
 
-   procedure Append_Env_Annotation
-     (Result : in out UB.Unbounded_String; Arg : Args.Argument_Access)
-   is
+   procedure Append_Env_Annotation (Result : in out UB.Unbounded_String; Arg : Args.Argument_Access) is
       Env_Name  : constant String_Type := Args.Get_Env_Name (Arg);
       Env_N     : constant String := To_Latin_1 (Env_Name);
       Modifiers : constant String := Get_Env_Modifier_Text (Arg);
@@ -659,17 +597,13 @@ is
    end Append_Env_Annotation;
 
    function Format_Argument
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
-      return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
    is
       Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
       Name        : constant String := To_Latin_1 (Args.Get_Name (Arg));
       Desc        : constant String := To_Latin_1 (Args.Get_Description (Arg));
-      Allowed     : constant String :=
-        To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String :=
-        To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Allowed     : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc  : constant String := Get_Arity_Description (Arity);
    begin
@@ -680,8 +614,7 @@ is
          Name_Text : constant String := UB.To_String (Result);
       begin
          if Name_Text'Length < Opt_Width then
-            Result :=
-              UB.To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
+            Result := UB.To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
          else
             UB.Append (Result, String'(1 => LF));
             UB.Append (Result, String'(1 .. Opt_Width => ' '));
@@ -690,8 +623,7 @@ is
       UB.Append (Result, Desc);
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String :=
-              To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
                UB.Append (Result, " (DEPRECATED: ");
@@ -722,26 +654,19 @@ is
    end Format_Argument;
 
    function Format_Option_Or_Flag
-     (Arg       : Args.Argument_Access;
-      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
-      return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
    is
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short        : constant Character := Args.Get_Short_Name (Arg);
       Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
-      Desc         : constant String :=
-        To_Latin_1 (Args.Get_Description (Arg));
+      Desc         : constant String := To_Latin_1 (Args.Get_Description (Arg));
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
-      Allowed      : constant String :=
-        To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val  : constant String :=
-        To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Allowed      : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
+      Default_Val  : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
       Arity        : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc   : constant String := Get_Arity_Description (Arity);
-      No_Negation  : constant Boolean :=
-        (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
-      Hide_Default : constant Boolean :=
-        (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
+      No_Negation  : constant Boolean := (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
+      Hide_Default : constant Boolean := (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
    begin
       UB.Append (Result, "  ");
       if Short /= Character'Val (0) then
@@ -777,8 +702,7 @@ is
       UB.Append (Result, Desc);
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String :=
-              To_Latin_1 (Args.Get_Deprecation_Message (Arg));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
          begin
             if Depr_Msg'Length > 0 then
                UB.Append (Result, " (DEPRECATED: ");
@@ -811,21 +735,15 @@ is
    end Format_Option_Or_Flag;
 
    function Format_Flag
-     (Flag_Arg  : Args.Flag_Access;
-      Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width)
-      return String
+     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Help.Default_Option_Width) return String
    is
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
       Short        : constant Character := Args.Get_Short_Name (Flag_Arg);
-      Long         : constant String :=
-        To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
-      Desc         : constant String :=
-        To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
+      Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
+      Desc         : constant String := To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
       Default_Val  : constant Boolean := Args.Get_Default_Value (Flag_Arg);
-      No_Negation  : constant Boolean :=
-        Args.Has_Negation_Suppressed (Flag_Arg);
-      Hide_Default : constant Boolean :=
-        Args.Has_Default_Value_Hidden (Flag_Arg);
+      No_Negation  : constant Boolean := Args.Has_Negation_Suppressed (Flag_Arg);
+      Hide_Default : constant Boolean := Args.Has_Default_Value_Hidden (Flag_Arg);
    begin
       UB.Append (Result, "  ");
       if Short /= Character'Val (0) then
@@ -858,10 +776,7 @@ is
       UB.Append (Result, Desc);
       if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
          declare
-            Depr_Msg : constant String :=
-              To_Latin_1
-                (Args.Get_Deprecation_Message
-                   (Args.Argument_Access (Flag_Arg)));
+            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg)));
          begin
             if Depr_Msg'Length > 0 then
                UB.Append (Result, " (DEPRECATED: ");

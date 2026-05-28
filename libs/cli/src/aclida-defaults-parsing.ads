@@ -63,8 +63,6 @@ is
 
    --  Default configuration initialised to framework standard values
    Default_Parsing_Config : constant Parsing_Defaults :=
-     (Max_Tokens      => Default_Max_Tokens,
-      Max_Option_Defs => Default_Max_Option_Defs,
-      Max_Options     => Default_Max_Options);
+     (Max_Tokens => Default_Max_Tokens, Max_Option_Defs => Default_Max_Option_Defs, Max_Options => Default_Max_Options);
 
 end Aclida.Defaults.Parsing;
