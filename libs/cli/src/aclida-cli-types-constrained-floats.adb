@@ -340,6 +340,13 @@ package body Aclida.CLI.Types.Constrained.Floats is
             return
               Value_Vectors.Length (Flt_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Opt.Default_Values) > 0;
          end;
+      elsif Arg.all in Float_Environment_Variable'Class then
+         declare
+            Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
+         begin
+            return
+              Value_Vectors.Length (Flt_Env.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Env.Default_Values) > 0;
+         end;
       else
          return False;
       end if;
@@ -365,6 +372,16 @@ package body Aclida.CLI.Types.Constrained.Floats is
                return Natural (Value_Vectors.Length (Flt_Opt.Typed_Values));
             else
                return Natural (Value_Vectors.Length (Flt_Opt.Default_Values));
+            end if;
+         end;
+      elsif Arg.all in Float_Environment_Variable'Class then
+         declare
+            Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (Flt_Env.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (Flt_Env.Default_Values));
             end if;
          end;
       else
@@ -394,6 +411,16 @@ package body Aclida.CLI.Types.Constrained.Floats is
                return Value_Vectors.First_Element (Flt_Opt.Default_Values);
             end if;
          end;
+      elsif Arg.all in Float_Environment_Variable'Class then
+         declare
+            Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (Flt_Env.Typed_Values);
+            else
+               return Value_Vectors.First_Element (Flt_Env.Default_Values);
+            end if;
+         end;
       else
          raise Constraint_Error with "Not a float argument";
       end if;
@@ -419,6 +446,16 @@ package body Aclida.CLI.Types.Constrained.Floats is
                return Flt_Opt.Typed_Values;
             else
                return Flt_Opt.Default_Values;
+            end if;
+         end;
+      elsif Arg.all in Float_Environment_Variable'Class then
+         declare
+            Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
+               return Flt_Env.Typed_Values;
+            else
+               return Flt_Env.Default_Values;
             end if;
          end;
       else
@@ -453,6 +490,13 @@ package body Aclida.CLI.Types.Constrained.Floats is
             return
               Value_Vectors.Length (Float_Opt.Typed_Values) > 0
               or else Value_Vectors.Length (Float_Opt.Default_Values) > 0;
+         end;
+      elsif Arg.all in Float_Environment_Variable'Class then
+         declare
+            Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
+         begin
+            return
+              Value_Vectors.Length (Flt_Env.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Env.Default_Values) > 0;
          end;
       else
          return False;
@@ -829,5 +873,185 @@ package body Aclida.CLI.Types.Constrained.Floats is
           (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
            Eff  => Must_Not_Have (Forbidden_Args));
    end When_In_Range_Forbids;
+
+   ---------------------------------------------------------------------------
+   --  Float_Environment_Variable Bodies  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   function Apply_Validators_Env (Arg : access Float_Environment_Variable'Class; Value : T) return Validation_Result is
+   begin
+      if Arg.Type_Validator /= null then
+         declare
+            Result : constant Validation_Result := Arg.Type_Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end if;
+      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
+         declare
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end loop;
+      return Validation_Success;
+   end Apply_Validators_Env;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False) return Argument_Access
+   is
+      Result : constant Argument_Access := new Float_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Default         : T) return Argument_Access
+   is
+      Result : constant Argument_Access := new Float_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Value_Vectors.Append (Float_Environment_Variable (Result.all).Default_Values, Default);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Defaults        : Value_Vector) return Argument_Access
+   is
+      Result : constant Argument_Access := new Float_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Float_Environment_Variable (Result.all).Default_Values := Defaults;
+      return Result;
+   end Create_Environment_Variable;
+
+   overriding
+   function Is_Set (Arg : access Float_Environment_Variable) return Boolean is
+   begin
+      return not Value_Vectors.Is_Empty (Arg.Typed_Values);
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out Float_Environment_Variable; Value : String_Type) is
+      use Aclida.Conversion;
+      Input       : constant String := To_Latin_1 (Value);
+      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
+   begin
+      if Long_Float_Results.Is_Failure (Conv_Result) then
+         raise Constraint_Error with "Invalid floating-point value: '" & Input & "'";
+      end if;
+      declare
+         Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
+      begin
+         if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
+            raise Constraint_Error
+              with
+                "Value out of range: '" & Input & "'. " & "Expected value in range " & To_Latin_1 (Range_Description);
+         end if;
+         Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
+      end;
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out Float_Environment_Variable) is
+   begin
+      Arg.Typed_Values := Value_Vectors.Empty_Vector;
+      Arg.Default_Values := Value_Vectors.Empty_Vector;
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access Float_Environment_Variable) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result := Apply_Validators_Env (Arg, Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+            end if;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Float_Environment_Variable) return String_Type is
+      pragma Unreferenced (Arg);
+   begin
+      return To_String_Type ("[") & Range_Description & To_String_Type ("]");
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access Float_Environment_Variable) return String_Type is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         declare
+            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
+            Img : constant String := T'Image (Val);
+         begin
+            if Img (Img'First) = ' ' then
+               return To_String_Type (Img (Img'First + 1 .. Img'Last));
+            else
+               return To_String_Type (Img);
+            end if;
+         end;
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
 
 end Aclida.CLI.Types.Constrained.Floats;

@@ -1,0 +1,39 @@
+# Env Vars Example - Typed Standalone Environment Variables (TYPED-ENV-VARS)
+#
+# Demonstrates FUNC-ENV-001..013 and FUNC-CE-001 across constrained families:
+#
+#   PORT          Integer_Environment_Variable     (bounded range 1..65_535)
+#   LOG_LEVEL     Enumeration_Environment_Variable (with Add_Alias_For "verbose" -> Debug)
+#   API_TOKEN     String_Environment_Variable      (Sensitive => True, redacted in help)
+#   FORCE_COLOR   Boolean Create_Presence_Environment_Variable (Presence_Means => True)
+#
+# Captured-handle pattern (ADR-0015): factories return Argument_Access values
+# captured as library-level constants in Env_Vars_Handler. The same handles
+# are registered with Root_Command.Add_Environment_Variable and read by the
+# handler via Get_Value_Source / Is_Sensitive.
+#
+# Usage:
+#   alr build
+#   ./bin/env_vars                                  # all unset / defaults
+#   PORT=9090 ./bin/env_vars                        # PORT from env
+#   LOG_LEVEL=warn ./bin/env_vars                   # canonical enum image
+#   LOG_LEVEL=verbose ./bin/env_vars                # registered alias -> Debug
+#   FORCE_COLOR=1 ./bin/env_vars                    # presence-mode: any value -> True
+#   API_TOKEN=s3cret ./bin/env_vars                 # value redacted in --help
+#   ./bin/env_vars --help                           # env section auto-rendered
+#
+# NOTE: Until Phase 6 of TYPED-ENV-VARS lands, factory bodies are Phase-3
+# stubs (return new <Type> ignoring params); runtime values will be empty
+# until setters are wired in. This example validates API SHAPE.
+
+name = "env_vars"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Standalone typed environment variables across constrained families"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

@@ -1935,4 +1935,145 @@ is
            Eff  => Must_Not_Have (Forbidden_Args));
    end When_Contains_Forbids;
 
+   ---------------------------------------------------------------------------
+   --  String_Environment_Variable Bodies  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False) return Argument_Access
+   is
+      Result : constant Argument_Access := new String_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Default         : String_Type) return Argument_Access
+   is
+      Result : constant Argument_Access := new String_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Value_Vectors.Append (String_Environment_Variable (Result.all).Default_Values, Default);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Defaults        : Value_Vector) return Argument_Access
+   is
+      Result : constant Argument_Access := new String_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      String_Environment_Variable (Result.all).Default_Values := Defaults;
+      return Result;
+   end Create_Environment_Variable;
+
+   overriding
+   function Is_Set (Arg : access String_Environment_Variable) return Boolean is
+   begin
+      return not Value_Vectors.Is_Empty (Arg.Typed_Values);
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out String_Environment_Variable; Value : String_Type) is
+   begin
+      Value_Vectors.Append (Arg.Typed_Values, Value);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out String_Environment_Variable) is
+   begin
+      Arg.Typed_Values := Value_Vectors.Empty_Vector;
+      Arg.Default_Values := Value_Vectors.Empty_Vector;
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access String_Environment_Variable) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value : constant String_Type := Value_Vectors.Element (Arg.Typed_Values, I);
+         begin
+            Check_String_Constraints (Arg.Constraints, Value);
+            declare
+               Result : constant Validation_Result :=
+                 Apply_Validators_String (Arg.Type_Validator, Arg.Validators, Value);
+            begin
+               if Validation_Results.Is_Failure (Result) then
+                  raise Constraint_Error
+                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+               end if;
+            end;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type is
+      Desc : constant String_Type := Build_Constraint_Description (Arg.Constraints);
+   begin
+      if Length (Desc) > 0 then
+         return To_String_Type ("[") & Desc & To_String_Type ("]");
+      else
+         return Empty_String;
+      end if;
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access String_Environment_Variable) return String_Type is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         return Value_Vectors.First_Element (Arg.Default_Values);
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
+
 end Aclida.CLI.Types.Constrained.Strings;

@@ -328,6 +328,32 @@ package Aclida.CLI.Commands.Root_Command is
       Opt        : Aclida.CLI.Arguments.Argument_Access);
 
    ---------------------------------------------------------------------------
+   --  Standalone Environment Variable Registration  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   --  Register a standalone typed environment variable entity on the root command.
+   --
+   --  Var must be of type Environment_Variable'Class (returned by a
+   --  Create_Environment_Variable factory).  Entities are stored in declaration
+   --  order; the binding phase iterates them after CLI token binding
+   --  (FUNC-ENV-013) and the help builder routes them to
+   --  Section_Environment_Variables (FUNC-ENV-010).
+   --
+   --  @param Root The root command
+   --  @param Var  Environment_Variable entity from a typed factory
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
+   procedure Add_Environment_Variable (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access);
+
+   --  Returns the number of registered standalone env entities.
+   --  @relation(FUNC-ENV-013)
+   function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural;
+
+   --  Returns the Nth registered standalone env entity (1-based, declaration order).
+   --  Caller must ensure Index <= Get_Env_Entity_Count.
+   --  @relation(FUNC-ENV-013)
+   function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Arguments.Argument_Access;
+
+   ---------------------------------------------------------------------------
    --  Custom Argument Iteration (for Help Builder)
    ---------------------------------------------------------------------------
 
@@ -1088,6 +1114,18 @@ private
    end record;
 
    ---------------------------------------------------------------------------
+   --  Standalone Env Entity Vector  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   --  Wrapper record required: access-to-class-wide types lack a visible "=" for generic matching.
+   type Env_Entity_Handle is record
+      Ptr : Aclida.CLI.Arguments.Argument_Access;
+   end record;
+
+   package Env_Entity_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Env_Entity_Handle);
+
+   ---------------------------------------------------------------------------
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
 
@@ -1103,6 +1141,10 @@ private
 
       --  Custom flags and options
       Custom_Args : Custom_Args_Record;
+
+      --  Standalone environment variable entities (declaration order preserved)
+      --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
+      Env_Entities : Env_Entity_Vectors.Vector;
 
       --  Typed constraint rules (fully-typed constraint system)
       Typed_Rules : Typed_Rule_Vectors.Vector;

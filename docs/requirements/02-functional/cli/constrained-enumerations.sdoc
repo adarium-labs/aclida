@@ -1,0 +1,146 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Constrained Enumerations Generic Package — Value Aliases
+
+[TEXT]
+STATEMENT: >>>
+This document specifies the enumeration value alias capability for the
+``Aclida.CLI.Types.Constrained.Enumerations`` generic package (ADR-0009).
+
+Value aliases allow one or more alternative string representations to be
+registered for a specific enumeration value, so that a user (or a raw
+environment variable string) may supply ``"warn"`` and have it resolved to
+the ``Warning`` Ada enumeration literal, for example.
+
+This is a **general** type-system enhancement: the alias mechanism is
+available to any CLI argument, CLI option, or standalone typed env var
+(FUNC-ENV-002) whose type is an instantiation of the constrained Enumerations
+package. The Boolean env-var feature (FUNC-ENV-007) is the primary consumer
+that motivated this capability, but it is not the only beneficiary.
+
+Placement rationale: a new ``constrained-enumerations.sdoc`` file parallels
+the existing ``constrained-strings.sdoc`` (``FUNC-CS-*`` family), which
+established the precedent of scoping a constrained-type package specification
+to its own document. Placing FUNC-CE-001 here rather than in ``val.sdoc`` or
+``env.sdoc`` correctly scopes a general type-system capability to the type
+package it extends, not to the validation framework or to the env-var feature
+that consumes it.
+
+Source files (existing, to be extended):
+
+* ``libs/cli/src/aclida-cli-types-constrained-enumerations.ads``
+* ``libs/cli/src/aclida-cli-types-constrained-enumerations.adb``
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CE-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Enumeration Value Alias Registration and Resolution
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-001
+STATEMENT: >>>
+The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package (ADR-0009)
+SHALL support registering one or more string aliases per enumeration value,
+enabling alternative string representations to be resolved to their canonical
+Ada enumeration value during string-to-enum conversion.
+
+**Registration**:
+
+Aliases are registered on a specific constrained-enumerations instantiation
+via an operation with a signature of the form::
+
+  procedure Add_Alias_For
+    (Instance : in out Enum_Argument_Or_Option;
+     Value    : Enum_Type;
+     Alias    : String_Type);
+
+* Multiple aliases MAY be registered for the same enumeration value.
+* A given alias string SHALL NOT be registered for more than one value within
+  the same instantiation; attempting to register a conflicting alias SHALL
+  produce an error Result or raise a precondition violation
+  (implementation-defined).
+* Alias strings are matched case-insensitively (see Resolution below); two
+  aliases that differ only in case SHALL be treated as duplicates.
+
+**Resolution**:
+
+During string-to-enum conversion the framework SHALL:
+
+1. First attempt to match the raw string against the canonical Ada
+   enumeration image (case-insensitive), consistent with the existing
+   ``Add_Value_From_String`` / ``Parse_Results`` pipeline.
+2. If no canonical image matches, search the registered aliases for the
+   current instantiation (case-insensitive).
+3. Return the associated enumeration value as a success Result on match.
+4. Return an error Result when neither a canonical image nor any registered
+   alias matches.
+
+The lookup order between canonical images and aliases in step 1 vs step 2
+is implementation-defined, provided the result is deterministic and
+consistent for a given instantiation.
+
+**Pipeline integration**:
+
+Alias resolution SHALL occur as part of the ``Add_Value_From_String`` /
+``Parse_Results`` conversion step, so that registered validators and range
+constraints receive the resolved typed value, not the raw alias string.
+This ensures that value aliases compose correctly with the rest of the
+ADR-0009 validation pipeline.
+
+**Scope**:
+
+The alias mechanism is available for all consumers of the constrained
+Enumerations package:
+
+* CLI arguments and options (existing constrained-type consumers).
+* Standalone typed env vars (FUNC-ENV-002).
+* Boolean env vars implemented as Enumerations instantiations (FUNC-ENV-007).
+
+It is NOT limited to the env-var feature.
+<<<
+COMMENT: >>>
+The parent relation to FUNC-VAL-001 reflects that this is an extension of the
+general type-validation capability governed by the FUNC-VAL-* family, parallel
+to how FUNC-CS-001 (Constrained Strings) carries the same parent. FUNC-ENV-007
+depends on FUNC-CE-001 being implemented before Boolean env-var parsing can be
+realised as specified; implementers should treat FUNC-CE-001 as a prerequisite
+task. The alias facility also benefits non-env consumers: for example, a
+``--log-level`` option typed as ``Log_Level`` could accept ``"warn"`` as an
+alias for ``Warning`` without requiring a separate normalisation step in the
+application handler.
+<<<
+
+[[/SECTION]]

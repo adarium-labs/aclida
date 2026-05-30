@@ -257,23 +257,39 @@ is
                               Append_Annotation_Line (Result, Ann_Indent, "Allowed: " & To_Latin_1 (Ann.Text));
 
                            when Aclida.CLI.Help.Annot_Env            =>
-                              declare
-                                 Env_Text : UB.Unbounded_String :=
-                                   UB.To_Unbounded_String ("[env: " & To_Latin_1 (Ann.Env_Name));
-                              begin
-                                 if Ann.Is_Sensitive then
-                                    UB.Append (Env_Text, ", sensitive");
+                              if Ann.Hide_Name then
+                                 --  Suppress env name in Environment_Variables
+                                 --  section (already shown in the left column).
+                                 if Ann.Is_Sensitive and Ann.Allow_Empty then
+                                    Append_Annotation_Line
+                                      (Result, Ann_Indent, "[sensitive, empty value accepted]");
+                                 elsif Ann.Is_Sensitive then
+                                    Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");
+                                 elsif Ann.Allow_Empty then
+                                    Append_Annotation_Line (Result, Ann_Indent, "[empty value accepted]");
                                  end if;
-                                 if Ann.Allow_Empty then
-                                    UB.Append (Env_Text, ", empty value accepted");
-                                 end if;
-                                 UB.Append (Env_Text, "]");
-                                 Append_Annotation_Line (Result, Ann_Indent, UB.To_String (Env_Text));
-                              end;
+                              else
+                                 declare
+                                    Env_Text : UB.Unbounded_String :=
+                                      UB.To_Unbounded_String ("[env: " & To_Latin_1 (Ann.Env_Name));
+                                 begin
+                                    if Ann.Is_Sensitive then
+                                       UB.Append (Env_Text, ", sensitive");
+                                    end if;
+                                    if Ann.Allow_Empty then
+                                       UB.Append (Env_Text, ", empty value accepted");
+                                    end if;
+                                    UB.Append (Env_Text, "]");
+                                    Append_Annotation_Line (Result, Ann_Indent, UB.To_String (Env_Text));
+                                 end;
+                              end if;
 
                            when Aclida.CLI.Help.Annot_Deprecated     =>
                               Append_Annotation_Line
                                 (Result, Ann_Indent, "(DEPRECATED: " & To_Latin_1 (Ann.Text) & ")");
+
+                           when Aclida.CLI.Help.Annot_Sensitive      =>
+                              Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");
                         end case;
                      end;
                   end loop;

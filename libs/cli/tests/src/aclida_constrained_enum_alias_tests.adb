@@ -1,0 +1,230 @@
+-------------------------------------------------------------------------------
+--  Aclida_Constrained_Enum_Alias_Tests - Unit Tests for Enumeration Aliases (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-CE-001)
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Booleans;
+
+package body Aclida_Constrained_Enum_Alias_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
+   package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Generic instantiations — two separate instantiations of same enum type
+   --  to verify per-instantiation alias isolation (FUNC-CE-001).
+   ---------------------------------------------------------------------------
+
+   type Test_Level is (Trace, Debug, Info, Warn, Err, Fatal);
+
+   package Enum_A is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+   package Enum_B is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Alias_Resolution_Test (FUNC-CE-001)
+   ---------------------------------------------------------------------------
+
+   type Alias_Resolution_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Alias_Resolution_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Alias_Resolution_Test);
+
+   --  @relation(FUNC-CE-001)
+   procedure Test_Add_Alias_For_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Single_Alias_Resolved_In_Parse (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Multiple_Aliases_For_Same_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Does_Not_Leak_Into_Other_Instantiation (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CE-001)
+   procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Alias_Resolution_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Alias Resolution Tests (FUNC-CE-001)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Alias_Resolution_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Add_Alias_For_Does_Not_Raise'Access,
+          AUnit.Format ("Alias: Add_Alias_For completes without raising"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Single_Alias_Resolved_In_Parse'Access,
+          AUnit.Format ("Alias: registered alias resolves to correct enum value"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multiple_Aliases_For_Same_Value'Access,
+          AUnit.Format ("Alias: multiple aliases for same value all resolve correctly"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alias_Lookup_Is_Case_Insensitive'Access,
+          AUnit.Format ("Alias: alias lookup is case-insensitive"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Canonical_Image_Still_Resolves_With_Alias_Present'Access,
+          AUnit.Format ("Alias: canonical Ada image still resolves after alias is registered")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alias_Does_Not_Leak_Into_Other_Instantiation'Access,
+          AUnit.Format ("Alias: alias registered in Enum_A does not affect Enum_B"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums'Access,
+          AUnit.Format ("Alias: custom alias on Bool_Enums resolves to Boolean"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Var_Entity_Participates_In_Alias_Resolution'Access,
+          AUnit.Format ("Alias: alias registered via env var entity resolves in Add_Value_From_String")));
+   end Register_Tests;
+
+   procedure Test_Add_Alias_For_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_NOOP");
+      Raised : Boolean := False;
+   begin
+      begin
+         Enum_A.Add_Alias_For (Entity, Debug, +"dbg");
+      exception
+         when others =>
+            Raised := True;
+      end;
+      Assert (not Raised, "Add_Alias_For must not raise any exception");
+   end Test_Add_Alias_For_Does_Not_Raise;
+
+   procedure Test_Single_Alias_Resolved_In_Parse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SINGLE");
+   begin
+      Enum_A.Add_Alias_For (Entity, Info, +"information");
+      Args.Add_Value_From_String (Entity.all, +"information");
+      Assert (Enum_A.Has_Value (Entity), "Has_Value must be True after binding a registered alias");
+      Assert (Enum_A.Get_Value (Entity) = Info, "Get_Value must return Info when alias 'information' is bound");
+   end Test_Single_Alias_Resolved_In_Parse;
+
+   procedure Test_Multiple_Aliases_For_Same_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity_1 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_1");
+      Entity_2 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_2");
+   begin
+      Enum_A.Add_Alias_For (Entity_1, Warn, +"warning");
+      Enum_A.Add_Alias_For (Entity_2, Warn, +"w");
+
+      Args.Add_Value_From_String (Entity_1.all, +"warning");
+      Args.Add_Value_From_String (Entity_2.all, +"w");
+
+      Assert
+        (Enum_A.Has_Value (Entity_1) and then Enum_A.Get_Value (Entity_1) = Warn,
+         "Alias 'warning' must resolve to Warn");
+      Assert
+        (Enum_A.Has_Value (Entity_2) and then Enum_A.Get_Value (Entity_2) = Warn,
+         "Alias 'w' must also resolve to Warn");
+   end Test_Multiple_Aliases_For_Same_Value;
+
+   procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CASE");
+   begin
+      Enum_A.Add_Alias_For (Entity, Err, +"error");
+      Args.Add_Value_From_String (Entity.all, +"ERROR");
+      Assert (Enum_A.Has_Value (Entity), "Has_Value must be True when alias is bound in different case");
+      Assert
+        (Enum_A.Get_Value (Entity) = Err,
+         "Get_Value must return Err when 'ERROR' matches alias 'error' case-insensitively");
+   end Test_Alias_Lookup_Is_Case_Insensitive;
+
+   procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CANONICAL");
+   begin
+      Enum_A.Add_Alias_For (Entity, Fatal, +"crit");
+      Args.Add_Value_From_String (Entity.all, +"fatal");
+      Assert
+        (Enum_A.Has_Value (Entity), "Has_Value must be True when binding canonical image 'fatal' alongside an alias");
+      Assert (Enum_A.Get_Value (Entity) = Fatal, "Get_Value must return Fatal when canonical image 'fatal' is bound");
+   end Test_Canonical_Image_Still_Resolves_With_Alias_Present;
+
+   procedure Test_Alias_Does_Not_Leak_Into_Other_Instantiation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity_A : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"LEAK_A");
+      Entity_B : constant Args.Argument_Access := Enum_B.Create_Environment_Variable (Name => +"LEAK_B");
+      B_Raised : Boolean := False;
+   begin
+      Enum_A.Add_Alias_For (Entity_A, Trace, +"trc");
+
+      begin
+         Args.Add_Value_From_String (Entity_B.all, +"trc");
+      exception
+         when others =>
+            B_Raised := True;
+      end;
+
+      Assert
+        (not Enum_B.Has_Value (Entity_B) or else B_Raised,
+         "Alias 'trc' registered in Enum_A must not be resolved by Enum_B");
+   end Test_Alias_Does_Not_Leak_Into_Other_Instantiation;
+
+   procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"BOOL_CUSTOM_ALIAS");
+   begin
+      Bool_Enums.Add_Alias_For (Entity, True, +"enabled");
+      Args.Add_Value_From_String (Entity.all, +"enabled");
+      Assert
+        (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding custom alias 'enabled' on Bool_Enums");
+      Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True when 'enabled' is aliased to True");
+   end Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums;
+
+   procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_ENV_ENTITY");
+   begin
+      Enum_A.Add_Alias_For (Entity, Debug, +"verbose-debug");
+      Args.Add_Value_From_String (Entity.all, +"verbose-debug");
+      Assert
+        (Enum_A.Has_Value (Entity), "Env var entity must participate in alias resolution like other argument types");
+      Assert
+        (Enum_A.Get_Value (Entity) = Debug,
+         "Get_Value must return Debug when alias 'verbose-debug' is bound via env var entity");
+   end Test_Env_Var_Entity_Participates_In_Alias_Resolution;
+
+   ---------------------------------------------------------------------------
+   --  Suite Registration
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Alias_Resolution_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Constrained_Enum_Alias_Tests;

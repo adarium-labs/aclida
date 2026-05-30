@@ -27,11 +27,11 @@ project Aclida_Cli_Tests is
    package Compiler is
       case Coverage_Mode is
          when "disabled" =>
-            for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches &
-               ("-gnatyM120", "-gnat2022");
-         when "enabled" =>
-            for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches &
-               ("-gnatyM120", "-gnat2022") & Coverage_Switches;
+             for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches &
+                ("-gnatyM120", "-gnat2022", "-gnata");
+          when "enabled" =>
+             for Default_Switches ("Ada") use Aclida_Cli_Tests_Config.Ada_Compiler_Switches &
+                ("-gnatyM120", "-gnat2022", "-gnata") & Coverage_Switches;
       end case;
    end Compiler;
 

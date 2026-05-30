@@ -101,6 +101,70 @@ package Aclida.CLI.Types.Constrained.Modular is
    type Modular_Option_Access is access all Modular_Option'Class;
 
    ---------------------------------------------------------------------------
+   --  Modular Environment Variable Type  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   --  Standalone environment variable entity for modular (unsigned) constrained values.
+   --  Resolved during the parser binding phase; never matched against CLI tokens.
+   type Modular_Environment_Variable is new Aclida.CLI.Arguments.Environment_Variable with private;
+
+   ---------------------------------------------------------------------------
+   --  Modular Environment Variable Creation  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   --  Creates a modular environment variable with no default value.
+   --
+   --  @param Name            Exact POSIX env var name
+   --  @param Description     Help text description
+   --  @param Arity_In        Required, Optional, or variadic arity
+   --  @param Group_ID        Mutual-exclusion group identifier
+   --  @param Category        Help section category header
+   --  @param Hidden          True to suppress from help output
+   --  @param Sensitive       True to redact value in errors and help (FUNC-ENV-011)
+   --  @param Allow_Empty_Env True to accept empty env string as a value
+   --  @return Capturable Argument_Access handle
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005)
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False) return Argument_Access;
+
+   --  Creates a modular environment variable with a single typed default.
+   --
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-004) @relation(FUNC-ENV-005)
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Default         : T) return Argument_Access
+   with Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+
+   --  Creates a modular environment variable with a default value collection.
+   --
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005) @relation(FUNC-ENV-009)
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Defaults        : Value_Vector) return Argument_Access
+   with Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+
+   ---------------------------------------------------------------------------
    --  Argument/Option Creation (returning polymorphic Argument_Access)
    ---------------------------------------------------------------------------
 
@@ -422,5 +486,34 @@ private
 
    overriding
    function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Modular_Environment_Variable Private Part
+   ---------------------------------------------------------------------------
+
+   type Modular_Environment_Variable is new Aclida.CLI.Arguments.Environment_Variable with record
+      Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Type_Validator : Type_Validator_Access := null;
+   end record;
+
+   overriding
+   function Is_Set (Arg : access Modular_Environment_Variable) return Boolean;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out Modular_Environment_Variable; Value : String_Type);
+
+   overriding
+   procedure Reset (Arg : in out Modular_Environment_Variable);
+
+   overriding
+   procedure Validate (Arg : access Modular_Environment_Variable);
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Modular;

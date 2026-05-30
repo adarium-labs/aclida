@@ -203,10 +203,16 @@ is
 
    --  Build and populate the annotation list for one option/flag entry.
    --  Order: Arity, Default, Allowed, Env, Deprecated (§4.2.1 canonical order).
+   --  When Hide_Env_Name is True, the Annot_Env annotation is marked so that
+   --  renderers omit the env-name part (used by the Environment_Variables
+   --  section where the name already appears in the left column).
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
    --  @relation(FUNC-HELP-008)
    procedure Build_Annotations
-     (Arg : Args.Argument_Access; E : in out Definition_Entry; Env_Prefix : String_Type := Empty_String) is
+     (Arg           : Args.Argument_Access;
+      E             : in out Definition_Entry;
+      Env_Prefix    : String_Type := Empty_String;
+      Hide_Env_Name : Boolean := False) is
    begin
       --  1. Arity annotation
       declare
@@ -276,6 +282,7 @@ is
                end if;
                Ann.Is_Sensitive := Args.Is_Sensitive (Arg);
                Ann.Allow_Empty := Args.Has_Allow_Empty_Env (Arg);
+               Ann.Hide_Name := Hide_Env_Name;
                if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                   Annotation_Vectors.Append (E.Annotations, Ann);
                end if;
@@ -718,20 +725,24 @@ is
 
          when Section_Environment_Variables =>
             --  Only emit when explicitly enabled via Set_Env_Section_In_Help.
+            --  Pass 1: CLI options/flags with explicit or derivable env names.
+            --  Pass 2: Standalone env entities from Add_Environment_Variable.
+            --  @relation(FUNC-ENV-010)
             if not Root.Get_Env_Section_In_Help (Root_Cmd) then
                return Invisible_Section;
             end if;
             declare
-               type Def_List_Ptr is access Definition_List;
-               type Help_Section_Ptr2 is access Help_Section;
-               Entries_Ptr : constant Def_List_Ptr := new Definition_List (Max_Entries_Per_Section);
-               Env_Prefix  : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
-               Target      : constant Cmd.Command_Id := Cmd_Id;
-               N           : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target);
+               type Group_List_Ptr is access Group_List;
+               N_Custom   : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
+               N_Entities : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
+               Env_Prefix : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
+               Raw_Groups : Group_List (Max_Groups_Per_Section);
+               Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
             begin
-               for I in 1 .. N loop
+               --  Pass 1: CLI args/options that carry an explicit or derivable env name
+               for I in 1 .. N_Custom loop
                   declare
-                     A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Target, I);
+                     A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                      Has_Exp   : constant Boolean := Args.Is_Env_Explicit (A);
                      Long_Name : constant String_Type := Args.Get_Long_Name (A);
                      Has_Der   : constant Boolean := Length (Env_Prefix) > 0 and then Length (Long_Name) > 0;
@@ -762,28 +773,54 @@ is
                            E.Right_Column := To_String_Type ("--" & To_Latin_1 (Long_Name));
                            E.Is_Hidden := False;
                            E.Is_Deprecated := False;
-                           if Natural (Definition_Vectors.Length (Entries_Ptr.all)) < Max_Entries_Per_Section then
-                              Definition_Vectors.Append (Entries_Ptr.all, E);
-                           end if;
+                           Append_Group_Entry (Raw_Groups, Empty_String, Empty_String, 0, E);
                         end;
                      end if;
                   end;
                end loop;
 
-               if Natural (Definition_Vectors.Length (Entries_Ptr.all)) = 0 then
+               --  Pass 2: Standalone env entities registered via Add_Environment_Variable
+               for I in 1 .. N_Entities loop
+                  declare
+                     A        : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
+                     Category : constant String_Type := Args.Get_Category (A);
+                     E        : Definition_Entry;
+                  begin
+                  if not Args.Is_Hidden (A) then
+                     E.Left_Column := Args.Get_Env_Name (A);
+                     E.Right_Column := Args.Get_Description (A);
+                     E.Is_Hidden := False;
+                     E.Is_Deprecated := False;
+                     Build_Annotations (A, E, Hide_Env_Name => True);
+                     Append_Group_Entry (Raw_Groups, Category, Empty_String, 0, E);
+                  end if;
+                  end;
+               end loop;
+
+               if Natural (Group_Vectors.Length (Raw_Groups)) = 0 then
                   return Invisible_Section;
                end if;
 
                declare
-                  Sec_Ptr : constant Help_Section_Ptr2 :=
-                    new Help_Section'
-                      (Kind        => Section_Environment_Variables,
-                       Title       => To_String_Type ("Environment variables:"),
-                       Description => Empty_String,
-                       Visible     => True,
-                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
+                  type Help_Section_Ptr2 is access Help_Section;
+                  Sorted : constant Group_List := Sort_Groups (Raw_Groups);
+                  Count  : constant Natural := Natural (Group_Vectors.Length (Sorted));
                begin
-                  return Sec_Ptr.all;
+                  for I in 1 .. Count loop
+                     Group_Vectors.Append (Grps_Ptr.all, Group_Vectors.Element (Sorted, I));
+                  end loop;
+
+                  declare
+                     Sec_Ptr : constant Help_Section_Ptr2 :=
+                       new Help_Section'
+                         (Kind        => Section_Environment_Variables,
+                          Title       => To_String_Type ("Environment variables:"),
+                          Description => Empty_String,
+                          Visible     => True,
+                          Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
+                  begin
+                     return Sec_Ptr.all;
+                  end;
                end;
             end;
 

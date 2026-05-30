@@ -1,0 +1,1153 @@
+-------------------------------------------------------------------------------
+--  Aclida_Typed_Env_Vars_Tests - Unit Tests for Typed Environment Variables (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-ENV-001) @relation(FUNC-ENV-002) @relation(FUNC-ENV-003)
+--    @relation(FUNC-ENV-004) @relation(FUNC-ENV-005) @relation(FUNC-ENV-006)
+--    @relation(FUNC-ENV-007) @relation(FUNC-ENV-009) @relation(FUNC-ENV-010)
+--    @relation(FUNC-ENV-011) @relation(FUNC-ENV-012) @relation(FUNC-ENV-013)
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Value_Source;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Fixed_Point;
+with Aclida.CLI.Types.Constrained.Modular;
+
+package body Aclida_Typed_Env_Vars_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package RC renames Aclida.CLI.Commands.Root_Command;
+   package VS renames Aclida.CLI.Value_Source;
+   package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   use type VS.Value_Source;
+   use type Args.Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  Generic instantiations (package-body level)
+   ---------------------------------------------------------------------------
+
+   type Test_Port is range 1 .. 65_535;
+   package Port_Ints is new Aclida.CLI.Types.Constrained.Integers (T => Test_Port);
+
+   type Test_Level is (Trace, Debug, Info, Warn, Err, Fatal);
+   package Level_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Test_Level);
+
+   type Test_Float is digits 6 range -1.0e10 .. 1.0e10;
+   package Float_Env is new Aclida.CLI.Types.Constrained.Floats (T => Test_Float);
+
+   type Test_Fixed is delta 0.01 range 0.0 .. 1_000.0;
+   package Fixed_Env is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Test_Fixed);
+
+   type Test_Byte is mod 256;
+   package Mod_Env is new Aclida.CLI.Types.Constrained.Modular (T => Test_Byte);
+
+   package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 1: Type_Hierarchy_Test (FUNC-ENV-001, FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   type Type_Hierarchy_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Type_Hierarchy_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Type_Hierarchy_Test);
+
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Int_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Enum_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Float_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Fixed_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Modular_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Bool_Value_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-001) @relation(FUNC-ENV-002)
+   procedure Test_Bool_Presence_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Env_Var_Is_Also_Abstract_Argument_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Type_Hierarchy_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Type_Hierarchy_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Int_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Integer env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Enum_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Enumeration env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Float_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Float env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fixed_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Fixed-point env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Modular_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Modular env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Value_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Boolean value-mode env var is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Presence_Env_Var_Is_Environment_Variable_Class'Access,
+          AUnit.Format ("Boolean presence-mode env var is in Environment_Variable'Class")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Var_Is_Also_Abstract_Argument_Class'Access,
+          AUnit.Format ("Env var entity is compatible with Argument_Access"))); --  @relation(FUNC-ENV-002)
+   end Register_Tests;
+
+   procedure Test_Int_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
+   begin
+      Assert (Entity /= null, "Integer factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Integer_Environment_Variable must be in Environment_Variable'Class");
+   end Test_Int_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Enum_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"LOG_LEVEL");
+   begin
+      Assert (Entity /= null, "Enumeration factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Enumeration_Environment_Variable must be in Environment_Variable'Class");
+   end Test_Enum_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Float_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Float_Env.Create_Environment_Variable (Name => +"SCALE_FACTOR");
+   begin
+      Assert (Entity /= null, "Float factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Float_Environment_Variable must be in Environment_Variable'Class");
+   end Test_Float_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Fixed_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Fixed_Env.Create_Environment_Variable (Name => +"TAX_RATE");
+   begin
+      Assert (Entity /= null, "Fixed-point factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Fixed_Point_Environment_Variable must be in Environment_Variable'Class");
+   end Test_Fixed_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Modular_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Mod_Env.Create_Environment_Variable (Name => +"BUFFER_SIZE");
+   begin
+      Assert (Entity /= null, "Modular factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Modular_Environment_Variable must be in Environment_Variable'Class");
+   end Test_Modular_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Bool_Value_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"DEBUG_MODE");
+   begin
+      Assert (Entity /= null, "Boolean value-mode factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Boolean value-mode entity must be in Environment_Variable'Class");
+   end Test_Bool_Value_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Bool_Presence_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+   begin
+      Assert (Entity /= null, "Boolean presence-mode factory must return non-null handle");
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Boolean presence-mode entity must be in Environment_Variable'Class");
+   end Test_Bool_Presence_Env_Var_Is_Environment_Variable_Class;
+
+   procedure Test_Env_Var_Is_Also_Abstract_Argument_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"MY_PORT");
+   begin
+      Assert (Entity /= null, "Factory must return non-null Argument_Access");
+      Assert
+        (Entity.all in Args.Abstract_Argument'Class, "Environment_Variable must also be in Abstract_Argument'Class");
+   end Test_Env_Var_Is_Also_Abstract_Argument_Class;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 2: Factory_Metadata_Test (FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   type Factory_Metadata_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Factory_Metadata_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Factory_Metadata_Test);
+
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Factory_Stores_Name_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Factory_Stores_Description_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Factory_Sets_Env_Is_Explicit_True (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Factory_Hidden_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002)
+   procedure Test_Factory_Hidden_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-011)
+   procedure Test_Factory_Sensitive_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-011)
+   procedure Test_Factory_Sensitive_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-012)
+   procedure Test_Factory_Group_ID_Stored (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Factory_Metadata_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Factory Metadata Tests (FUNC-ENV-002)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Factory_Metadata_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Stores_Name_In_Entity'Access,
+          AUnit.Format ("Factory: Name parameter stored and retrievable"))); --  @relation(FUNC-ENV-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Stores_Description_In_Entity'Access,
+          AUnit.Format ("Factory: Description parameter stored and retrievable"))); --  @relation(FUNC-ENV-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Sets_Env_Is_Explicit_True'Access,
+          AUnit.Format ("Factory: Env_Is_Explicit is True on created entity"))); --  @relation(FUNC-ENV-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Hidden_Default_Is_False'Access,
+          AUnit.Format ("Factory: Hidden defaults to False"))); --  @relation(FUNC-ENV-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Hidden_True_When_Requested'Access,
+          AUnit.Format ("Factory: Hidden => True is stored"))); --  @relation(FUNC-ENV-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Sensitive_Default_Is_False'Access,
+          AUnit.Format ("Factory: Sensitive defaults to False"))); --  @relation(FUNC-ENV-011)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Sensitive_True_When_Requested'Access,
+          AUnit.Format ("Factory: Sensitive => True is stored"))); --  @relation(FUNC-ENV-011)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Factory_Group_ID_Stored'Access,
+          AUnit.Format ("Factory: Group_ID is stored"))); --  @relation(FUNC-ENV-012)
+   end Register_Tests;
+
+   procedure Test_Factory_Stores_Name_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
+   begin
+      Assert
+        (To_Latin_1 (Args.Get_Name (Entity)) = "SERVER_PORT",
+         "Entity name must equal the Name param passed to factory");
+   end Test_Factory_Stores_Name_In_Entity;
+
+   procedure Test_Factory_Stores_Description_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"PORT", Description => +"TCP port number");
+   begin
+      Assert
+        (To_Latin_1 (Args.Get_Description (Entity)) = "TCP port number",
+         "Entity description must equal the Description param passed to factory");
+   end Test_Factory_Stores_Description_In_Entity;
+
+   procedure Test_Factory_Sets_Env_Is_Explicit_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"EXPLICIT_PORT");
+   begin
+      Assert (Args.Is_Env_Explicit (Entity), "Factory must set Env_Is_Explicit => True on created entity");
+   end Test_Factory_Sets_Env_Is_Explicit_True;
+
+   procedure Test_Factory_Hidden_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"HIDDEN_TEST");
+   begin
+      Assert (not Args.Is_Hidden (Entity), "Hidden must default to False when not specified in factory call");
+   end Test_Factory_Hidden_Default_Is_False;
+
+   procedure Test_Factory_Hidden_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"SECRET_PORT", Hidden => True);
+   begin
+      Assert (Args.Is_Hidden (Entity), "Hidden must be True when Hidden => True is passed to factory");
+   end Test_Factory_Hidden_True_When_Requested;
+
+   procedure Test_Factory_Sensitive_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"NORMAL_PORT");
+   begin
+      Assert (not Args.Is_Sensitive (Entity), "Sensitive must default to False when not specified in factory call");
+   end Test_Factory_Sensitive_Default_Is_False;
+
+   procedure Test_Factory_Sensitive_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"SECRET_KEY_PORT", Sensitive => True);
+   begin
+      Assert (Args.Is_Sensitive (Entity), "Sensitive must be True when Sensitive => True is passed to factory");
+   end Test_Factory_Sensitive_True_When_Requested;
+
+   procedure Test_Factory_Group_ID_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"PORT_IN_GROUP", Group_ID => +"connection-group");
+   begin
+      Assert
+        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "connection-group",
+         "Group_ID must equal the Group_ID param passed to factory");
+   end Test_Factory_Group_ID_Stored;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 3: Value_Binding_Test (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006)
+   ---------------------------------------------------------------------------
+
+   type Value_Binding_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Value_Binding_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Value_Binding_Test);
+
+   --  @relation(FUNC-ENV-003)
+   procedure Test_Entity_Not_Set_Before_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-003)
+   procedure Test_Add_Value_From_String_Makes_Is_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-003) @relation(FUNC-ENV-006)
+   procedure Test_Typed_Value_Available_After_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-004)
+   procedure Test_Default_Value_Available_Without_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-006)
+   procedure Test_Value_Source_Initially_Unset (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-006)
+   procedure Test_Value_Source_Reflects_Set_Source (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Value_Binding_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Value_Binding_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Entity_Not_Set_Before_Binding'Access,
+          AUnit.Format ("Value: Is_Set returns False before any binding"))); --  @relation(FUNC-ENV-003)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Add_Value_From_String_Makes_Is_Set_True'Access,
+          AUnit.Format ("Value: Add_Value_From_String causes Is_Set = True"))); --  @relation(FUNC-ENV-003)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Typed_Value_Available_After_Binding'Access,
+          AUnit.Format ("Value: typed integer value matches bound string"))); --  @relation(FUNC-ENV-003)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Default_Value_Available_Without_Binding'Access,
+          AUnit.Format ("Value: Has_Value returns True when default is configured"))); --  @relation(FUNC-ENV-004)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Value_Source_Initially_Unset'Access,
+          AUnit.Format ("Value: Get_Value_Source returns Unset before binding"))); --  @relation(FUNC-ENV-006)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Value_Source_Reflects_Set_Source'Access,
+          AUnit.Format ("Value: Get_Value_Source reflects Set_Value_Source call"))); --  @relation(FUNC-ENV-006)
+   end Register_Tests;
+
+   procedure Test_Entity_Not_Set_Before_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"UNBOUND_PORT");
+   begin
+      Assert (not Args.Is_Set (Entity), "Is_Set must be False on a freshly created entity before any binding");
+   end Test_Entity_Not_Set_Before_Binding;
+
+   procedure Test_Add_Value_From_String_Makes_Is_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"BOUND_PORT");
+   begin
+      Args.Add_Value_From_String (Entity.all, +"8080");
+      Assert (Args.Is_Set (Entity), "Is_Set must be True after Add_Value_From_String with a valid integer string");
+   end Test_Add_Value_From_String_Makes_Is_Set_True;
+
+   procedure Test_Typed_Value_Available_After_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"TYPED_PORT");
+   begin
+      Args.Add_Value_From_String (Entity.all, +"9090");
+      Assert (Port_Ints.Has_Value (Entity), "Has_Value must be True after Add_Value_From_String");
+      Assert (Port_Ints.Get_Value (Entity) = 9_090, "Get_Value must return 9090 after binding string '9090'");
+   end Test_Typed_Value_Available_After_Binding;
+
+   procedure Test_Default_Value_Available_Without_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +"DEFAULTED_PORT", Arity_In => Args.Optional_Single_Arity, Default => 8_080);
+   begin
+      Assert
+        (Port_Ints.Has_Value (Entity), "Has_Value must be True when a Default is configured, even without binding");
+      Assert (Port_Ints.Get_Value (Entity) = 8_080, "Get_Value must return the configured default 8080 when unbound");
+   end Test_Default_Value_Available_Without_Binding;
+
+   procedure Test_Value_Source_Initially_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SOURCE_PORT");
+   begin
+      Assert
+        (Args.Get_Value_Source (Entity) = VS.Unset, "Get_Value_Source must return Unset on a freshly created entity");
+   end Test_Value_Source_Initially_Unset;
+
+   procedure Test_Value_Source_Reflects_Set_Source (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"ENV_SOURCE_PORT");
+   begin
+      Args.Set_Value_Source (Entity.all, VS.Environment);
+      Assert
+        (Args.Get_Value_Source (Entity) = VS.Environment,
+         "Get_Value_Source must return Environment after Set_Value_Source (Environment)");
+   end Test_Value_Source_Reflects_Set_Source;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 4: Arity_Semantics_Test (FUNC-ENV-005)
+   ---------------------------------------------------------------------------
+
+   type Arity_Semantics_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Arity_Semantics_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Arity_Semantics_Test);
+
+   --  @relation(FUNC-ENV-005)
+   procedure Test_Required_Arity_Minimum_Is_One (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-005)
+   procedure Test_Optional_Arity_Minimum_Is_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-005)
+   procedure Test_One_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-005)
+   procedure Test_Zero_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-005)
+   procedure Test_Get_Arity_Returns_Configured_Arity (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Arity_Semantics_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Arity Semantics Tests (FUNC-ENV-005)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Arity_Semantics_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Required_Arity_Minimum_Is_One'Access,
+          AUnit.Format ("Arity: Required_Single_Arity has Minimum_Required = 1"))); --  @relation(FUNC-ENV-005)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Optional_Arity_Minimum_Is_Zero'Access,
+          AUnit.Format ("Arity: Optional_Single_Arity has Minimum_Required = 0"))); --  @relation(FUNC-ENV-005)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_One_Or_More_Arity_Accepted'Access,
+          AUnit.Format ("Arity: One_Or_More arity accepted by factory"))); --  @relation(FUNC-ENV-005)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Zero_Or_More_Arity_Accepted'Access,
+          AUnit.Format ("Arity: Zero_Or_More arity accepted by factory"))); --  @relation(FUNC-ENV-005)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Get_Arity_Returns_Configured_Arity'Access,
+          AUnit.Format ("Arity: Get_Arity returns the Arity_In value configured at creation")));
+   end Register_Tests;
+
+   procedure Test_Required_Arity_Minimum_Is_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"REQ_PORT", Arity_In => Args.Required_Single_Arity);
+   begin
+      Assert
+        (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 1,
+         "Required_Single_Arity must yield Minimum_Required = 1");
+   end Test_Required_Arity_Minimum_Is_One;
+
+   procedure Test_Optional_Arity_Minimum_Is_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"OPT_PORT", Arity_In => Args.Optional_Single_Arity);
+   begin
+      Assert
+        (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 0,
+         "Optional_Single_Arity must yield Minimum_Required = 0");
+   end Test_Optional_Arity_Minimum_Is_Zero;
+
+   procedure Test_One_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +"MULTI_PORT", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+   begin
+      Assert (Entity /= null, "Factory must accept One_Or_More arity without raising");
+      Assert
+        (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 1,
+         "One_Or_More arity must have Minimum_Required = 1");
+   end Test_One_Or_More_Arity_Accepted;
+
+   procedure Test_Zero_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +"ZERO_PLUS_PORT", Arity_In => (Kind => Aclida.CLI.Arity.Zero_Or_More));
+   begin
+      Assert (Entity /= null, "Factory must accept Zero_Or_More arity without raising");
+      Assert
+        (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity)) = 0,
+         "Zero_Or_More arity must have Minimum_Required = 0");
+   end Test_Zero_Or_More_Arity_Accepted;
+
+   procedure Test_Get_Arity_Returns_Configured_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"ARITY_CHECK", Arity_In => Args.Required_Single_Arity);
+   begin
+      Assert
+        (Aclida.CLI.Arity.Minimum_Required (Args.Get_Arity (Entity))
+         = Aclida.CLI.Arity.Minimum_Required (Args.Required_Single_Arity),
+         "Get_Arity must return the arity passed as Arity_In to the factory");
+   end Test_Get_Arity_Returns_Configured_Arity;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 5: Boolean_Mode_Test (FUNC-ENV-007)
+   ---------------------------------------------------------------------------
+
+   type Boolean_Mode_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Boolean_Mode_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Boolean_Mode_Test);
+
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_Value_Mode_Is_Env_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_Presence_Mode_Is_Presence_Type (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Presence_Means_True_Stored (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Presence_Means_False_Stored (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_True_Parsed_From_String_True (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_True_Parsed_From_String_One (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_True_Parsed_From_String_Yes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_False_Parsed_From_String_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-007)
+   procedure Test_Bool_Numeric_Disabled_Does_Not_Accept_One (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Boolean_Mode_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Boolean Mode Tests (FUNC-ENV-007)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Boolean_Mode_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Value_Mode_Is_Env_Variable_Class'Access,
+          AUnit.Format ("Bool value-mode: entity is in Environment_Variable'Class"))); --  @relation(FUNC-ENV-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Presence_Mode_Is_Presence_Type'Access,
+          AUnit.Format ("Bool presence-mode: entity is Boolean_Presence_Environment_Variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Means_True_Stored'Access,
+          AUnit.Format ("Bool presence-mode: Get_Presence_Means returns True when set")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Means_False_Stored'Access,
+          AUnit.Format ("Bool presence-mode: Get_Presence_Means returns False when set")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_True_Parsed_From_String_True'Access,
+          AUnit.Format ("Bool value-mode: 'true' parses to True"))); --  @relation(FUNC-ENV-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_True_Parsed_From_String_One'Access,
+          AUnit.Format ("Bool value-mode: '1' parses to True when numeric enabled"))); --  @relation(FUNC-ENV-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_True_Parsed_From_String_Yes'Access,
+          AUnit.Format ("Bool value-mode: 'yes' parses to True when yes-no enabled"))); --  @relation(FUNC-ENV-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_False_Parsed_From_String_Zero'Access,
+          AUnit.Format ("Bool value-mode: '0' parses to False when numeric enabled"))); --  @relation(FUNC-ENV-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bool_Numeric_Disabled_Does_Not_Accept_One'Access,
+          AUnit.Format ("Bool value-mode: '1' rejected when Enable_Numeric => False"))); --  @relation(FUNC-ENV-007)
+   end Register_Tests;
+
+   procedure Test_Bool_Value_Mode_Is_Env_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"FEAT_FLAG");
+   begin
+      Assert
+        (Entity.all in Args.Environment_Variable'Class,
+         "Boolean value-mode entity must be in Environment_Variable'Class");
+   end Test_Bool_Value_Mode_Is_Env_Variable_Class;
+
+   procedure Test_Bool_Presence_Mode_Is_Presence_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
+   begin
+      Assert
+        (Entity.all in Booleans.Boolean_Presence_Environment_Variable'Class,
+         "Presence-mode entity must be Boolean_Presence_Environment_Variable");
+   end Test_Bool_Presence_Mode_Is_Presence_Type;
+
+   procedure Test_Presence_Means_True_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+   begin
+      Assert
+        (Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all)),
+         "Get_Presence_Means must return True when Presence_Means => True was passed");
+   end Test_Presence_Means_True_Stored;
+
+   procedure Test_Presence_Means_False_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR_2", Presence_Means => False);
+   begin
+      Assert
+        (not Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all)),
+         "Get_Presence_Means must return False when Presence_Means => False was passed");
+   end Test_Presence_Means_False_Stored;
+
+   procedure Test_Bool_True_Parsed_From_String_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"PARSE_TRUE");
+   begin
+      Args.Add_Value_From_String (Entity.all, +"true");
+      Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'true'");
+      Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True after binding 'true'");
+   end Test_Bool_True_Parsed_From_String_True;
+
+   procedure Test_Bool_True_Parsed_From_String_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Environment_Variable (Name => +"PARSE_ONE", Enable_Numeric => True);
+   begin
+      Args.Add_Value_From_String (Entity.all, +"1");
+      Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '1' with numeric aliases enabled");
+      Assert
+        (Bool_Enums.Get_Value (Entity) = True,
+         "Get_Value must return True after binding '1' with numeric aliases enabled");
+   end Test_Bool_True_Parsed_From_String_One;
+
+   procedure Test_Bool_True_Parsed_From_String_Yes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Environment_Variable (Name => +"PARSE_YES", Enable_Yes_No => True);
+   begin
+      Args.Add_Value_From_String (Entity.all, +"yes");
+      Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'yes' with yes-no aliases enabled");
+      Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True after binding 'yes'");
+   end Test_Bool_True_Parsed_From_String_Yes;
+
+   procedure Test_Bool_False_Parsed_From_String_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Environment_Variable (Name => +"PARSE_ZERO", Enable_Numeric => True);
+   begin
+      Args.Add_Value_From_String (Entity.all, +"0");
+      Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '0' with numeric aliases enabled");
+      Assert (Bool_Enums.Get_Value (Entity) = False, "Get_Value must return False after binding '0'");
+   end Test_Bool_False_Parsed_From_String_Zero;
+
+   procedure Test_Bool_Numeric_Disabled_Does_Not_Accept_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Environment_Variable (Name => +"NO_NUMERIC", Enable_Numeric => False);
+      Raised : Boolean := False;
+   begin
+      begin
+         Args.Add_Value_From_String (Entity.all, +"1");
+      exception
+         when others =>
+            Raised := True;
+      end;
+      Assert
+        (not Bool_Enums.Has_Value (Entity) or else Raised,
+         "When Enable_Numeric => False, '1' must not be accepted as a valid Boolean value");
+   end Test_Bool_Numeric_Disabled_Does_Not_Accept_One;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 6: Multi_Value_Test (FUNC-ENV-009)
+   ---------------------------------------------------------------------------
+
+   type Multi_Value_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Multi_Value_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Multi_Value_Test);
+
+   --  @relation(FUNC-ENV-009)
+   procedure Test_Variadic_Int_Accepts_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-009)
+   procedure Test_Variadic_Enum_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Multi_Value_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Multi-Value Tests (FUNC-ENV-009)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Multi_Value_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Variadic_Int_Accepts_Multiple_Values'Access,
+          AUnit.Format ("Multi-value: variadic int entity accumulates values"))); --  @relation(FUNC-ENV-009)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Variadic_Enum_Preserves_Order'Access,
+          AUnit.Format ("Multi-value: variadic enum entity preserves binding order"))); --  @relation(FUNC-ENV-009)
+   end Register_Tests;
+
+   procedure Test_Variadic_Int_Accepts_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +"MULTI_PORTS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+   begin
+      Args.Add_Value_From_String (Entity.all, +"1000");
+      Args.Add_Value_From_String (Entity.all, +"2000");
+      Args.Add_Value_From_String (Entity.all, +"3000");
+      Assert (Port_Ints.Value_Count (Entity) = 3, "Value_Count must be 3 after three Add_Value_From_String calls");
+      Assert (Port_Ints.Get_Value_At (Entity, 1) = 1_000, "First value must be 1000");
+      Assert (Port_Ints.Get_Value_At (Entity, 2) = 2_000, "Second value must be 2000");
+      Assert (Port_Ints.Get_Value_At (Entity, 3) = 3_000, "Third value must be 3000");
+   end Test_Variadic_Int_Accepts_Multiple_Values;
+
+   procedure Test_Variadic_Enum_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Level_Enums.Create_Environment_Variable
+          (Name => +"MULTI_LEVELS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
+   begin
+      Args.Add_Value_From_String (Entity.all, +"info");
+      Args.Add_Value_From_String (Entity.all, +"warn");
+      Assert (Level_Enums.Value_Count (Entity) = 2, "Value_Count must be 2 after two Add_Value_From_String calls");
+      Assert (Level_Enums.Get_Value_At (Entity, 1) = Info, "First enum value must be Info");
+      Assert (Level_Enums.Get_Value_At (Entity, 2) = Warn, "Second enum value must be Warn");
+   end Test_Variadic_Enum_Preserves_Order;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 7: Help_Section_Test (FUNC-ENV-010)
+   ---------------------------------------------------------------------------
+
+   type Help_Section_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Help_Section_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Help_Section_Test);
+
+   --  @relation(FUNC-ENV-010)
+   procedure Test_Env_Section_In_Help_Default_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-010)
+   procedure Test_Env_Section_In_Help_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-010)
+   procedure Test_Env_Section_In_Help_Toggled_Back_To_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Help_Section_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Help Section Tests (FUNC-ENV-010)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Help_Section_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Section_In_Help_Default_False'Access,
+          AUnit.Format ("Help: Get_Env_Section_In_Help returns False by default"))); --  @relation(FUNC-ENV-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Section_In_Help_Set_True'Access,
+          AUnit.Format ("Help: Get_Env_Section_In_Help returns True after Set (True)"))); --  @relation(FUNC-ENV-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Section_In_Help_Toggled_Back_To_False'Access,
+          AUnit.Format ("Help: Get_Env_Section_In_Help reflects Set (False)"))); --  @relation(FUNC-ENV-010)
+   end Register_Tests;
+
+   procedure Test_Env_Section_In_Help_Default_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-1");
+   begin
+      Assert (not RC.Get_Env_Section_In_Help (Root), "Get_Env_Section_In_Help must return False by default");
+   end Test_Env_Section_In_Help_Default_False;
+
+   procedure Test_Env_Section_In_Help_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-2");
+   begin
+      RC.Set_Env_Section_In_Help (Root, True);
+      Assert
+        (RC.Get_Env_Section_In_Help (Root),
+         "Get_Env_Section_In_Help must return True after Set_Env_Section_In_Help (Root, True)");
+   end Test_Env_Section_In_Help_Set_True;
+
+   procedure Test_Env_Section_In_Help_Toggled_Back_To_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-3");
+   begin
+      RC.Set_Env_Section_In_Help (Root, True);
+      RC.Set_Env_Section_In_Help (Root, False);
+      Assert
+        (not RC.Get_Env_Section_In_Help (Root), "Get_Env_Section_In_Help must return False after being toggled back");
+   end Test_Env_Section_In_Help_Toggled_Back_To_False;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 8: Sensitive_Test (FUNC-ENV-011)
+   ---------------------------------------------------------------------------
+
+   type Sensitive_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Sensitive_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Sensitive_Test);
+
+   --  @relation(FUNC-ENV-011)
+   procedure Test_Sensitive_Default_False_On_Entity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-011)
+   procedure Test_Sensitive_True_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-011)
+   procedure Test_Sensitive_Set_True_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Sensitive_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Sensitive Tests (FUNC-ENV-011)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Sensitive_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Default_False_On_Entity'Access,
+          AUnit.Format ("Sensitive: Is_Sensitive defaults to False"))); --  @relation(FUNC-ENV-011)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_True_Via_Factory'Access,
+          AUnit.Format ("Sensitive: Is_Sensitive = True when Sensitive => True in factory")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Set_True_Via_Setter'Access,
+          AUnit.Format ("Sensitive: Is_Sensitive = True after Set_Sensitive (True)"))); --  @relation(FUNC-ENV-011)
+   end Register_Tests;
+
+   procedure Test_Sensitive_Default_False_On_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"PLAIN_PORT");
+   begin
+      Assert (not Args.Is_Sensitive (Entity), "Is_Sensitive must be False by default");
+   end Test_Sensitive_Default_False_On_Entity;
+
+   procedure Test_Sensitive_True_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"SECRET_DB_PORT", Sensitive => True);
+   begin
+      Assert (Args.Is_Sensitive (Entity), "Is_Sensitive must be True when Sensitive => True passed to factory");
+   end Test_Sensitive_True_Via_Factory;
+
+   procedure Test_Sensitive_Set_True_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SETTER_PORT");
+   begin
+      Args.Set_Sensitive (Entity.all, True);
+      Assert (Args.Is_Sensitive (Entity), "Is_Sensitive must be True after Set_Sensitive (Entity.all, True)");
+   end Test_Sensitive_Set_True_Via_Setter;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 9: Constraint_Group_Test (FUNC-ENV-012)
+   ---------------------------------------------------------------------------
+
+   type Constraint_Group_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Constraint_Group_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Constraint_Group_Test);
+
+   --  @relation(FUNC-ENV-012)
+   procedure Test_Group_ID_Default_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-012)
+   procedure Test_Group_ID_Stored_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-012)
+   procedure Test_Group_ID_Set_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Constraint_Group_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Constraint Group Tests (FUNC-ENV-012)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Constraint_Group_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Group_ID_Default_Empty'Access,
+          AUnit.Format ("Group: Group_ID is empty by default"))); --  @relation(FUNC-ENV-012)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Group_ID_Stored_Via_Factory'Access,
+          AUnit.Format ("Group: Group_ID stored when passed to factory"))); --  @relation(FUNC-ENV-012)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Group_ID_Set_Via_Setter'Access,
+          AUnit.Format ("Group: Group_ID updated via Set_Group_ID setter"))); --  @relation(FUNC-ENV-012)
+   end Register_Tests;
+
+   procedure Test_Group_ID_Default_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"UNGROUPED_PORT");
+   begin
+      Assert (Length (Args.Get_Group_ID (Entity)) = 0, "Group_ID must be empty when not specified in factory call");
+   end Test_Group_ID_Default_Empty;
+
+   procedure Test_Group_ID_Stored_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +"GROUPED_PORT", Group_ID => +"db-group");
+   begin
+      Assert
+        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "db-group",
+         "Group_ID must equal 'db-group' when passed as Group_ID to factory");
+   end Test_Group_ID_Stored_Via_Factory;
+
+   procedure Test_Group_ID_Set_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SETTER_GROUP_PORT");
+   begin
+      Args.Set_Group_ID (Entity.all, +"net-group");
+      Assert
+        (To_Latin_1 (Args.Get_Group_ID (Entity)) = "net-group", "Group_ID must be 'net-group' after Set_Group_ID call");
+   end Test_Group_ID_Set_Via_Setter;
+
+   ---------------------------------------------------------------------------
+   --  Test Case 10: Registration_Order_Test (FUNC-ENV-013)
+   ---------------------------------------------------------------------------
+
+   type Registration_Order_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Registration_Order_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Registration_Order_Test);
+
+   --  @relation(FUNC-ENV-013)
+   procedure Test_Count_Zero_Before_Any_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-013)
+   procedure Test_Count_Increments_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-013)
+   procedure Test_Entity_Retrievable_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-013)
+   procedure Test_Registration_Order_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-ENV-013)
+   procedure Test_Sixty_Five_Entities_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Registration_Order_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Registration Order Tests (FUNC-ENV-013)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Registration_Order_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Count_Zero_Before_Any_Registration'Access,
+          AUnit.Format ("Registration: count is zero before any Add_Environment_Variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Count_Increments_After_Add'Access,
+          AUnit.Format ("Registration: count increments after each Add_Environment_Variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Entity_Retrievable_By_Index'Access,
+          AUnit.Format ("Registration: Get_Env_Entity returns entity at correct index")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Registration_Order_Preserved'Access,
+          AUnit.Format ("Registration: Get_Env_Entity preserves declaration order"))); --  @relation(FUNC-ENV-013)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sixty_Five_Entities_Accepted'Access,
+          AUnit.Format ("Registration: 65 entities accepted without error"))); --  @relation(FUNC-ENV-013)
+   end Register_Tests;
+
+   procedure Test_Count_Zero_Before_Any_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-1");
+   begin
+      Assert
+        (RC.Get_Env_Entity_Count (Root) = 0,
+         "Get_Env_Entity_Count must return 0 before any Add_Environment_Variable call");
+   end Test_Count_Zero_Before_Any_Registration;
+
+   procedure Test_Count_Increments_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-2");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"REG_PORT");
+   begin
+      RC.Add_Environment_Variable (Root, Entity);
+      Assert
+        (RC.Get_Env_Entity_Count (Root) = 1,
+         "Get_Env_Entity_Count must return 1 after one Add_Environment_Variable call");
+   end Test_Count_Increments_After_Add;
+
+   procedure Test_Entity_Retrievable_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-3");
+      Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"INDEXED_PORT");
+   begin
+      RC.Add_Environment_Variable (Root, Entity);
+      Assert (RC.Get_Env_Entity_Count (Root) = 1, "Count must be 1");
+      Assert
+        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 1))) = "INDEXED_PORT",
+         "Get_Env_Entity (Root, 1) must return the registered entity by name");
+   end Test_Entity_Retrievable_By_Index;
+
+   procedure Test_Registration_Order_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-4");
+      Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"FIRST_PORT");
+      Entity2 : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"SECOND_LEVEL");
+      Entity3 : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"THIRD_FLAG");
+   begin
+      RC.Add_Environment_Variable (Root, Entity1);
+      RC.Add_Environment_Variable (Root, Entity2);
+      RC.Add_Environment_Variable (Root, Entity3);
+      Assert (RC.Get_Env_Entity_Count (Root) = 3, "Count must be 3");
+      Assert
+        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 1))) = "FIRST_PORT",
+         "Index 1 must be the first registered entity");
+      Assert
+        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 2))) = "SECOND_LEVEL",
+         "Index 2 must be the second registered entity");
+      Assert
+        (To_Latin_1 (Args.Get_Name (RC.Get_Env_Entity (Root, 3))) = "THIRD_FLAG",
+         "Index 3 must be the third registered entity");
+   end Test_Registration_Order_Preserved;
+
+   procedure Test_Sixty_Five_Entities_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-5");
+   begin
+      for I in 1 .. 65 loop
+         RC.Add_Environment_Variable (Root, Port_Ints.Create_Environment_Variable (Name => +"VAR"));
+      end loop;
+      Assert (RC.Get_Env_Entity_Count (Root) = 65, "Must accept at least 65 environment variable registrations");
+   end Test_Sixty_Five_Entities_Accepted;
+
+   ---------------------------------------------------------------------------
+   --  Suite Registration
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Type_Hierarchy_Test);
+      Result.Add_Test (new Factory_Metadata_Test);
+      Result.Add_Test (new Value_Binding_Test);
+      Result.Add_Test (new Arity_Semantics_Test);
+      Result.Add_Test (new Boolean_Mode_Test);
+      Result.Add_Test (new Multi_Value_Test);
+      Result.Add_Test (new Help_Section_Test);
+      Result.Add_Test (new Sensitive_Test);
+      Result.Add_Test (new Constraint_Group_Test);
+      Result.Add_Test (new Registration_Order_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Typed_Env_Vars_Tests;

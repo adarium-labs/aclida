@@ -55,6 +55,8 @@
 --    @relation(FUNC-HELP-010)
 --    @relation(FUNC-HELP-012)
 --    @relation(FUNC-SHELL-002-E)
+--    @relation(FUNC-ENV-010)
+--    @relation(FUNC-ENV-011)
 --
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
@@ -111,22 +113,28 @@ is
    --  annotations without re-parsing pre-formatted strings.
    ---------------------------------------------------------------------------
 
+   --  @relation(FUNC-ENV-011)
    type Annotation_Kind is
      (Annot_Default_Value,    --  [default: 8080]
       Annot_Arity,            --  (required, 1 or more values)
       Annot_Allowed_Values,   --  Allowed: foo|bar|baz
       Annot_Env,              --  [env: VAR, sensitive, empty value accepted]
-      Annot_Deprecated);      --  (DEPRECATED: use --new-flag)
+      Annot_Deprecated,       --  (DEPRECATED: use --new-flag)
+      Annot_Sensitive);       --  [sensitive] (value is redacted in help/errors)
 
    type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
       case Kind is
-         when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated =>
+         when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated | Annot_Sensitive =>
             Text : String_Type;
 
          when Annot_Env =>
             Env_Name     : String_Type;
             Is_Sensitive : Boolean;
             Allow_Empty  : Boolean;
+            --  When True, renderers omit "env: NAME" from the annotation text
+            --  (used in the Environment_Variables section where the name is
+            --  already displayed in the left column).
+            Hide_Name    : Boolean := False;
       end case;
    end record;
 
@@ -136,7 +144,8 @@ is
                    when Annot_Env =>
                      Left.Env_Name = Right.Env_Name
                      and then Left.Is_Sensitive = Right.Is_Sensitive
-                     and then Left.Allow_Empty = Right.Allow_Empty,
+                     and then Left.Allow_Empty = Right.Allow_Empty
+                     and then Left.Hide_Name = Right.Hide_Name,
                    when others    => Left.Text = Right.Text));
 
    Max_Annotations_Per_Entry : constant := Aclida_Cli_Config.Max_Annotations_Per_Entry;

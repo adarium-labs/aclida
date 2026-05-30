@@ -78,7 +78,9 @@ following documents:
 * ``02-functional/cli/shell.sdoc``
 * ``02-functional/cli/val.sdoc``
 * ``02-functional/cli/constrained-strings.sdoc`` — Constrained Strings generic package: typed string access via captured Argument_Access handles
+* ``02-functional/cli/constrained-enumerations.sdoc`` — Constrained Enumerations generic package: value alias registration and resolution (FUNC-CE-001)
 * ``02-functional/cli/config.sdoc`` — Project-wide configuration and constants: centralised defaults replacing scattered magic numbers and strings
+* ``02-functional/cli/env.sdoc`` — Standalone typed environment variable access: direct typed reads without option/argument binding (TYPED-ENV-VARS, tier T3)
 
 The ``aclida_style`` functional requirements are split into the following
 documents:

@@ -498,6 +498,11 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Allow_Empty_Env;
    end Has_Allow_Empty_Env;
 
+   function Has_Allow_Empty_Env (Argument_Instance : Abstract_Argument'Class) return Boolean is
+   begin
+      return Argument_Instance.Allow_Empty_Env;
+   end Has_Allow_Empty_Env;
+
    procedure Set_Value_Source
      (Argument_Instance : in out Abstract_Argument'Class; Source : Aclida.CLI.Value_Source.Value_Source) is
    begin

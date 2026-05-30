@@ -87,6 +87,7 @@
 --    - FUNC-SHELL-002-B: Env_Is_Explicit discriminator for name derivation @relation(FUNC-SHELL-002-B)
 --    - FUNC-SHELL-002-F: Allow_Empty_Env opt-in for empty-string acceptance @relation(FUNC-SHELL-002-F)
 --    - FUNC-SHELL-002-G: Sensitive flag for value redaction @relation(FUNC-SHELL-002-G)
+--    - FUNC-ENV-002: Environment_Variable abstract type for standalone env entities @relation(FUNC-ENV-002)
 --
 --  Architecture:
 --    - ADR-0011: Polymorphic Argument Type Hierarchy
@@ -358,6 +359,12 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-SHELL-002-F)
    function Has_Allow_Empty_Env (Argument_Instance : access Abstract_Argument) return Boolean;
 
+   --  Class-wide overload accepting Abstract_Argument'Class by reference.
+   --  Useful when callers hold a value (not an access) of a descendant type
+   --  and converting to access would require unsafe attribute use.
+   --  @relation(FUNC-SHELL-002-F)
+   function Has_Allow_Empty_Env (Argument_Instance : Abstract_Argument'Class) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Value Source Tracking (FUNC-SHELL-002-C) @relation(FUNC-SHELL-002-C)
    ---------------------------------------------------------------------------
@@ -508,6 +515,32 @@ package Aclida.CLI.Arguments is
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True) return Flag_Access
    with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+
+   ---------------------------------------------------------------------------
+   --  Standalone Environment Variable Type
+   ---------------------------------------------------------------------------
+
+   --  Abstract root type for standalone environment variable entities.
+   --
+   --  Carries a distinct tag enabling the binding phase and help builder to
+   --  dispatch on Environment_Variable'Class without marker inspection.
+   --  All env-relevant metadata (Env_Name stored via Set_Env_Name with
+   --  Env_Is_Explicit => True, Sensitive, Allow_Empty_Env, Arity, Group_ID,
+   --  Category, Hidden, Description) is inherited from Abstract_Argument.
+   --  No new fields are introduced at this level.
+   --
+   --  Get_Name returns the env var name.  The entity is never matched against
+   --  command-line tokens; it has no CLI short or long name.
+   --
+   --  Concrete per-family subtypes:
+   --    Integer_Environment_Variable     (Aclida.CLI.Types.Constrained.Integers)
+   --    Float_Environment_Variable       (Aclida.CLI.Types.Constrained.Floats)
+   --    Fixed_Point_Environment_Variable (Aclida.CLI.Types.Constrained.Fixed_Point)
+   --    Modular_Environment_Variable     (Aclida.CLI.Types.Constrained.Modular)
+   --    Enumeration_Environment_Variable (Aclida.CLI.Types.Constrained.Enumerations)
+   --    String_Environment_Variable      (Aclida.CLI.Types.Constrained.Strings)
+   --  @relation(FUNC-ENV-002)
+   type Environment_Variable is abstract new Abstract_Argument with private;
 
    ---------------------------------------------------------------------------
    --  Value Accessors for Argument/Option
@@ -744,5 +777,11 @@ private
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Environment_Variable Type - Private Part
+   ---------------------------------------------------------------------------
+
+   type Environment_Variable is abstract new Abstract_Argument with null record;
 
 end Aclida.CLI.Arguments;

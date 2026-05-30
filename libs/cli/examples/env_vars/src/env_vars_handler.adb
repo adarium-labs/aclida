@@ -1,0 +1,76 @@
+-------------------------------------------------------------------------------
+--  Env_Vars_Handler - body
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Value_Source;
+
+package body Env_Vars_Handler is
+
+   package Args renames Aclida.CLI.Arguments;
+   package VS renames Aclida.CLI.Value_Source;
+
+   function Trim (S : String) return String is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
+
+   ---------------------------------------------------------------------------
+   --  Format a single env-var line: NAME: source=... value=...
+   --  Caller supplies the pre-formatted typed value so Print_Env_Line stays
+   --  agnostic to the typed-env-var generic instance.
+   ---------------------------------------------------------------------------
+   procedure Print_Env_Line (Label : String; Var : Args.Argument_Access; Value_Str : String) is
+      Source    : constant VS.Value_Source := Args.Get_Value_Source (Var);
+      Sensitive : constant Boolean := Args.Is_Sensitive (Var);
+   begin
+      Ada.Text_IO.Put (Label & ": source=" & VS.Value_Source'Image (Source));
+      if Sensitive then
+         Ada.Text_IO.Put (" value=<redacted>");
+      else
+         Ada.Text_IO.Put (" value=" & Value_Str);
+      end if;
+      Ada.Text_IO.New_Line;
+   end Print_Env_Line;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Report (FUNC-ENV-013 captured-handle handler).
+   ---------------------------------------------------------------------------
+   procedure Handle_Report (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+
+      function Port_Value return String is
+        (if Port_Ints.Has_Value (PORT_Var) then Trim (Port_Range'Image (Port_Ints.Get_Value (PORT_Var))) else "");
+
+      function Level_Value return String is
+        (if Level_Enums.Has_Value (LOG_LEVEL_Var)
+         then Trim (Log_Level'Image (Level_Enums.Get_Value (LOG_LEVEL_Var)))
+         else "");
+
+      function Force_Color_Value return String is
+        (if Bools.Bool_Enums.Has_Value (FORCE_COLOR_Var)
+         then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (FORCE_COLOR_Var)))
+         else "");
+
+      function Enable_Cache_Value return String is
+        (if Bools.Bool_Enums.Has_Value (ENABLE_CACHE_Var)
+         then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (ENABLE_CACHE_Var)))
+         else "");
+   begin
+      Ada.Text_IO.Put_Line ("== Env Vars Report ==");
+      Print_Env_Line ("PORT        ", PORT_Var, Port_Value);
+      Print_Env_Line ("LOG_LEVEL   ", LOG_LEVEL_Var, Level_Value);
+      Print_Env_Line ("API_TOKEN   ", API_TOKEN_Var, "");
+      Print_Env_Line ("FORCE_COLOR ", FORCE_COLOR_Var, Force_Color_Value);
+      Print_Env_Line ("ENABLE_CACHE", ENABLE_CACHE_Var, Enable_Cache_Value);
+   end Handle_Report;
+
+begin
+   --  FUNC-CE-001: register an enum alias at package elaboration. "verbose"
+   --  resolves to Debug at parse time, alongside canonical "debug".
+   Level_Enums.Add_Alias_For (Entity => LOG_LEVEL_Var, Value => Debug, Alias => To_String_Type ("verbose"));
+
+end Env_Vars_Handler;

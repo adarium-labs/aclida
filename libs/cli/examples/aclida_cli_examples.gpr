@@ -2,6 +2,7 @@ aggregate project Aclida_Cli_Examples is
 
    for Project_Files use 
    ("hello_world/hello_world.gpr",
+      "env_vars/env_vars.gpr",
       "flags_demo/flags_demo.gpr",
       "options_demo/options_demo.gpr",
       "subcommands_app/subcommands_app.gpr",

@@ -81,6 +81,19 @@ is
             return To_String_Type ("Allowed: ") & Ann.Text;
 
          when Annot_Env            =>
+            if Ann.Hide_Name then
+               --  Suppress the env name in the Environment_Variables section
+               --  (already shown in the left column). Only emit attributes.
+               if Ann.Is_Sensitive and then Ann.Allow_Empty then
+                  return To_String_Type ("[sensitive, empty value accepted]");
+               elsif Ann.Is_Sensitive then
+                  return To_String_Type ("[sensitive]");
+               elsif Ann.Allow_Empty then
+                  return To_String_Type ("[empty value accepted]");
+               else
+                  return Empty_String;
+               end if;
+            end if;
             declare
                Result : String_Type := To_String_Type ("[env: ") & Ann.Env_Name;
             begin
@@ -100,6 +113,9 @@ is
             else
                return To_String_Type ("(DEPRECATED)");
             end if;
+
+         when Annot_Sensitive      =>
+            return To_String_Type ("[sensitive]");
       end case;
    end Annotation_Text;
 
@@ -464,7 +480,9 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Render_Entries_With_Annotations (Entries : Definition_List; Width : Positive) return String_Type is
+   function Render_Entries_With_Annotations
+     (Entries : Definition_List; Width : Positive; Indent : Natural := 2) return String_Type
+   is
       type Merged_List_Ptr is access Definition_List;
       Merged_Ptr : constant Merged_List_Ptr := new Definition_List (Max_Entries_Per_Section);
       E_Count    : constant Natural := Natural (Definition_Vectors.Length (Entries));
@@ -496,7 +514,7 @@ is
       declare
          LW : constant Natural := Lay.Measure_Definition_Width (Merged_Ptr.all, Width);
       begin
-         return Lay.Render_Definition_List (Merged_Ptr.all, LW, Width);
+         return Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Indent);
       end;
    end Render_Entries_With_Annotations;
 
@@ -546,12 +564,17 @@ is
             declare
                G_Count : constant Natural := Natural (Group_Vectors.Length (Sec.Content.Groups));
             begin
-               for GI in 1 .. G_Count loop
+                  for GI in 1 .. G_Count loop
                   declare
-                     Grp       : constant Section_Group := Group_Vectors.Element (Sec.Content.Groups, GI);
-                     E_Count   : constant Natural := Natural (Definition_Vectors.Length (Grp.Entries));
-                     Has_Title : constant Boolean := Length (Grp.Title) > 0;
-                     Has_Desc  : constant Boolean := Length (Grp.Description) > 0;
+                     Grp          : constant Section_Group := Group_Vectors.Element (Sec.Content.Groups, GI);
+                     E_Count      : constant Natural := Natural (Definition_Vectors.Length (Grp.Entries));
+                     Has_Title    : constant Boolean := Length (Grp.Title) > 0;
+                     Has_Desc     : constant Boolean := Length (Grp.Description) > 0;
+                     --  Entries inside a titled (named-category) group are
+                     --  indented one extra level so the visual hierarchy
+                     --  "section > category > entry" is obvious. Uncategorised
+                     --  groups stay at the section-level indent.
+                     Entry_Indent : constant Natural := (if Has_Title then 4 else 2);
                   begin
                      if Has_Title then
                         App (Acc, "  ");
@@ -579,13 +602,13 @@ is
                                 Root_RC.Default_Options_Format_Config;
                            begin
                               if Config = Default_Config then
-                                 App (Acc, Render_Canonical_Entries (Grp.Entries, Width));
+                                 App (Acc, Render_Canonical_Entries (Grp.Entries, Width, Entry_Indent));
                               else
-                                 App (Acc, Render_Configured_Entries (Grp.Entries, Config, Width));
+                                 App (Acc, Render_Configured_Entries (Grp.Entries, Config, Width, Entry_Indent));
                               end if;
                            end;
                         else
-                           App (Acc, Render_Entries_With_Annotations (Grp.Entries, Width));
+                           App (Acc, Render_Entries_With_Annotations (Grp.Entries, Width, Entry_Indent));
                         end if;
                      end if;
 

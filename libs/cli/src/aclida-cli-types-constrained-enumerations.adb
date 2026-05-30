@@ -10,10 +10,13 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-010)
 
+with Ada.Assertions;
 with Ada.Characters.Handling;
 with Ada.Containers;
+with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Suggestions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -22,6 +25,14 @@ with Aclida.CLI.Validation.Effect_Interface;
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
    use type Ada.Containers.Count_Type;
+
+   package Sug renames Aclida.CLI.Suggestions;
+
+   Default_Alias_Capacity : constant := 64;
+
+   package Alias_Maps is new SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => T);
+
+   Alias_Map : Alias_Maps.Map (Default_Alias_Capacity);
 
    Representation_Prefix    : String_Type := Empty_String;
    Representation_Suffix    : String_Type := Empty_String;
@@ -106,6 +117,32 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
       return False;
    end Try_Parse_Representation;
+
+   function Parse_Enum_Value (Input : String; Parsed_Value : out T) return Boolean is
+   begin
+      if Try_Parse_Representation (Input, Parsed_Value) then
+         return True;
+      end if;
+
+      begin
+         Parsed_Value := T'Value (Input);
+         return True;
+      exception
+         when Constraint_Error =>
+            null;
+      end;
+
+      declare
+         Key : constant String_Type := To_String_Type (To_Lowercase (Input));
+      begin
+         if Alias_Maps.Contains (Alias_Map, Key) then
+            Parsed_Value := Alias_Maps.Element (Alias_Map, Key);
+            return True;
+         end if;
+      end;
+
+      return False;
+   end Parse_Enum_Value;
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -427,6 +464,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
               Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
          end;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         declare
+            Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
+         begin
+            return
+              Value_Vectors.Length (Env_Var.Typed_Values) > 0 or else Value_Vectors.Length (Env_Var.Default_Values) > 0;
+         end;
       else
          return False;
       end if;
@@ -452,6 +496,16 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                return Natural (Value_Vectors.Length (Enum_Opt.Typed_Values));
             else
                return Natural (Value_Vectors.Length (Enum_Opt.Default_Values));
+            end if;
+         end;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         declare
+            Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (Env_Var.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (Env_Var.Default_Values));
             end if;
          end;
       else
@@ -481,6 +535,16 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                return Value_Vectors.First_Element (Enum_Opt.Default_Values);
             end if;
          end;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         declare
+            Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (Env_Var.Typed_Values);
+            else
+               return Value_Vectors.First_Element (Env_Var.Default_Values);
+            end if;
+         end;
       else
          raise Constraint_Error with "Not an enumeration argument";
       end if;
@@ -506,6 +570,16 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                return Enum_Opt.Typed_Values;
             else
                return Enum_Opt.Default_Values;
+            end if;
+         end;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         declare
+            Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
+               return Env_Var.Typed_Values;
+            else
+               return Env_Var.Default_Values;
             end if;
          end;
       else
@@ -540,6 +614,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
             return
               Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
               or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
+         end;
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         declare
+            Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
+         begin
+            return
+              Value_Vectors.Length (Env_Var.Typed_Values) > 0 or else Value_Vectors.Length (Env_Var.Default_Values) > 0;
          end;
       else
          return False;
@@ -619,29 +700,43 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    function Valid_Values_Description return String_Type is
-      --  Build a comma-separated list of valid enumeration values
+      --  Build a comma-separated list of valid enumeration values, grouping
+      --  each canonical value with any aliases registered via Add_Alias_For.
+      --  Format: "canonical/alias1/alias2, next_canonical/...".
       Max_Enum_Values   : constant := 256;
       Max_Result_Length : constant := Max_Enum_Values * 68;
 
       Result : String (1 .. Max_Result_Length);
       Pos    : Natural := 0;
       First  : Boolean := True;
+
+      procedure Append_Literal (Literal : String) is
+      begin
+         if Pos + Literal'Length <= Max_Result_Length then
+            Result (Pos + 1 .. Pos + Literal'Length) := Literal;
+            Pos := Pos + Literal'Length;
+         end if;
+      end Append_Literal;
    begin
       for E in T'First .. T'Last loop
          declare
             Display_Value : constant String := To_Latin_1 (Representation_Of (E));
+            Cursor        : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
          begin
             if not First then
-               if Pos + 2 <= Max_Result_Length then
-                  Result (Pos + 1 .. Pos + 2) := ", ";
-                  Pos := Pos + 2;
-               end if;
+               Append_Literal (", ");
             end if;
 
-            if Pos + Display_Value'Length <= Max_Result_Length then
-               Result (Pos + 1 .. Pos + Display_Value'Length) := Display_Value;
-               Pos := Pos + Display_Value'Length;
-            end if;
+            Append_Literal (Display_Value);
+
+            --  Append "/<alias>" for every alias whose target is E.
+            while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
+               if Alias_Maps.Element (Alias_Map, Cursor) = E then
+                  Append_Literal ("/");
+                  Append_Literal (To_Latin_1 (Alias_Maps.Key (Alias_Map, Cursor)));
+               end if;
+               Alias_Maps.Next (Alias_Map, Cursor);
+            end loop;
 
             First := False;
          end;
@@ -649,6 +744,54 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
       return To_String_Type (Result (1 .. Pos));
    end Valid_Values_Description;
+
+   --  Build the error message for an invalid input value. When a close match
+   --  (Levenshtein distance <= Sug.Max_Distance) is found among canonical
+   --  representations or registered aliases, emit a "did you mean" hint;
+   --  otherwise fall back to listing the allowed values.
+   --  @relation(FUNC-VAL-004)
+   function Format_Invalid_Value_Error (Input : String) return String is
+      Enum_Count  : constant Natural := Natural (T'Pos (T'Last) - T'Pos (T'First) + 1);
+      Alias_Count : constant Natural := Natural (Alias_Maps.Length (Alias_Map));
+      Total       : constant Natural := Enum_Count + Alias_Count;
+      Candidates  : Sug.String_Array (1 .. Total);
+      Pos         : Natural := 0;
+   begin
+      for E in T'First .. T'Last loop
+         Pos := Pos + 1;
+         Candidates (Pos) := Representation_Of (E);
+      end loop;
+
+      declare
+         Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
+      begin
+         while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
+            Pos := Pos + 1;
+            Candidates (Pos) := Alias_Maps.Key (Alias_Map, Cursor);
+            Alias_Maps.Next (Alias_Map, Cursor);
+         end loop;
+      end;
+
+      declare
+         Suggestions : constant Sug.Suggestion_Array :=
+           Sug.Suggest_Command (To_String_Type (Input), Candidates);
+      begin
+         if Sug.Has_Suggestions (Suggestions) then
+            return
+              "Invalid value: '"
+              & Input
+              & "'. Did you mean '"
+              & To_Latin_1 (Sug.Best_Suggestion (Suggestions).Name)
+              & "'?";
+         else
+            return
+              "Invalid enumeration value: '"
+              & Input
+              & "'. Valid values are: "
+              & To_Latin_1 (Valid_Values_Description);
+         end if;
+      end;
+   end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------
    --  Type-Safe Rule Helpers
@@ -681,19 +824,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
-      if not Try_Parse_Representation (Input, Parsed_Value) then
-         begin
-            Parsed_Value := T'Value (Input);
-         exception
-            when Constraint_Error =>
-               raise Constraint_Error
-                 with
-                   "Invalid enumeration value: '"
-                   & Input
-                   & "'. "
-                   & "Valid values are: "
-                   & To_Latin_1 (Valid_Values_Description);
-         end;
+      if not Parse_Enum_Value (Input, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (Input);
       end if;
 
       --  Store typed value
@@ -758,19 +890,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
-      if not Try_Parse_Representation (Input, Parsed_Value) then
-         begin
-            Parsed_Value := T'Value (Input);
-         exception
-            when Constraint_Error =>
-               raise Constraint_Error
-                 with
-                   "Invalid enumeration value: '"
-                   & Input
-                   & "'. "
-                   & "Valid values are: "
-                   & To_Latin_1 (Valid_Values_Description);
-         end;
+      if not Parse_Enum_Value (Input, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (Input);
       end if;
 
       --  Store typed value
@@ -910,5 +1031,191 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
           (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
            Eff  => Must_Not_Have (Forbidden_Args));
    end When_Value_Forbids;
+
+   ---------------------------------------------------------------------------
+   --  Alias Registration  @relation(FUNC-CE-001)
+   ---------------------------------------------------------------------------
+
+   procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : String_Type) is
+      pragma Unreferenced (Entity);
+      Key : constant String_Type := To_String_Type (To_Lowercase (To_Latin_1 (Alias)));
+   begin
+      if Alias_Maps.Contains (Alias_Map, Key) then
+         if Alias_Maps.Element (Alias_Map, Key) /= Value then
+            raise Ada.Assertions.Assertion_Error
+              with "Alias '" & To_Latin_1 (Alias) & "' already registered for a different value";
+         end if;
+      else
+         Alias_Maps.Include (Alias_Map, Key, Value);
+      end if;
+   end Add_Alias_For;
+
+   ---------------------------------------------------------------------------
+   --  Enumeration_Environment_Variable Creation  @relation(FUNC-ENV-002)
+   ---------------------------------------------------------------------------
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False) return Argument_Access
+   is
+      Result : constant Argument_Access := new Enumeration_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Default         : T) return Argument_Access
+   is
+      Result : constant Argument_Access := new Enumeration_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Value_Vectors.Append (Enumeration_Environment_Variable (Result.all).Default_Values, Default);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False;
+      Defaults        : Value_Vector) return Argument_Access
+   is
+      Result : constant Argument_Access := new Enumeration_Environment_Variable;
+   begin
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Enumeration_Environment_Variable (Result.all).Default_Values := Defaults;
+      return Result;
+   end Create_Environment_Variable;
+
+   ---------------------------------------------------------------------------
+   --  Enumeration_Environment_Variable Overrides
+   ---------------------------------------------------------------------------
+
+   function Apply_Validators_Env
+     (Arg : access Enumeration_Environment_Variable'Class; Value : T) return Validation_Result is
+   begin
+      if Arg.Type_Validator /= null then
+         declare
+            Result : constant Validation_Result := Arg.Type_Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end if;
+
+      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
+         declare
+            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
+            Result    : constant Validation_Result := Validator (Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               return Result;
+            end if;
+         end;
+      end loop;
+
+      return Validation_Success;
+   end Apply_Validators_Env;
+
+   overriding
+   function Is_Set (Arg : access Enumeration_Environment_Variable) return Boolean is
+   begin
+      return not Value_Vectors.Is_Empty (Arg.Typed_Values);
+   end Is_Set;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out Enumeration_Environment_Variable; Value : String_Type) is
+      Input        : constant String := To_Latin_1 (Value);
+      Parsed_Value : T;
+   begin
+      if not Parse_Enum_Value (Input, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (Input);
+      end if;
+      Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+   end Add_Value_From_String;
+
+   overriding
+   procedure Reset (Arg : in out Enumeration_Environment_Variable) is
+   begin
+      Arg.Typed_Values := Value_Vectors.Empty_Vector;
+      Arg.Default_Values := Value_Vectors.Empty_Vector;
+   end Reset;
+
+   overriding
+   procedure Validate (Arg : access Enumeration_Environment_Variable) is
+   begin
+      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
+         declare
+            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
+            Result : constant Validation_Result := Apply_Validators_Env (Arg, Value);
+         begin
+            if Validation_Results.Is_Failure (Result) then
+               raise Constraint_Error
+                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+            end if;
+         end;
+      end loop;
+   end Validate;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type is
+      pragma Unreferenced (Arg);
+   begin
+      return Valid_Values_Description;
+   end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type is
+   begin
+      if Value_Vectors.Length (Arg.Default_Values) > 0 then
+         return Representation_Of (Value_Vectors.First_Element (Arg.Default_Values));
+      else
+         return Empty_String;
+      end if;
+   end Get_Default_Value_As_String;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

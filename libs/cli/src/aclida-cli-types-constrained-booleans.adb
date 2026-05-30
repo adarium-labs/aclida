@@ -1,0 +1,158 @@
+pragma SPARK_Mode (Off);
+
+with Ada.Characters.Handling;
+
+package body Aclida.CLI.Types.Constrained.Booleans is
+
+   ---------------------------------------------------------------------------
+   --  Body-Local: Per-Entity Alias Flags  @relation(FUNC-ENV-007)
+   ---------------------------------------------------------------------------
+
+   --  Replaces the generic-level global Alias_Map with per-entity Boolean flags,
+   --  preventing alias state from leaking across independently-configured entities.
+   type Boolean_Value_Env_Var is new Bool_Enums.Enumeration_Environment_Variable with record
+      Numeric_Enabled : Boolean := False;
+      Yes_No_Enabled  : Boolean := False;
+      On_Off_Enabled  : Boolean := False;
+   end record;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type);
+
+   --  Help description: emit canonical "true"/"false" grouped with any enabled
+   --  alias forms, e.g. "true/yes/1/on, false/no/0/off" when all three alias
+   --  groups are active. Disabled groups are omitted so the displayed values
+   --  match what Add_Value_From_String will actually accept.
+   --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type;
+
+   overriding
+   procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type) is
+      Lower      : constant String := Ada.Characters.Handling.To_Lower (To_Latin_1 (Value));
+      Translated : String_Type := Value;
+   begin
+      if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then
+         Translated := (if Lower = "1" then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.Yes_No_Enabled and then (Lower = "yes" or else Lower = "no") then
+         Translated := (if Lower = "yes" then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.On_Off_Enabled and then (Lower = "on" or else Lower = "off") then
+         Translated := (if Lower = "on" then To_String_Type ("true") else To_String_Type ("false"));
+      end if;
+      begin
+         Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated);
+      exception
+         when Constraint_Error =>
+            --  Replace the parent's canonical-only "Valid values are: ..." with
+            --  one that reflects the per-entity alias groups actually in effect.
+            raise Constraint_Error
+              with
+                "Invalid enumeration value: '"
+                & To_Latin_1 (Value)
+                & "'. Valid values are: "
+                & To_Latin_1 (Get_Allowed_Values_Description (Arg));
+      end;
+   end Add_Value_From_String;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type is
+      True_Forms  : String_Type := To_String_Type ("true");
+      False_Forms : String_Type := To_String_Type ("false");
+   begin
+      if Arg.Yes_No_Enabled then
+         True_Forms := True_Forms & To_String_Type ("/yes");
+         False_Forms := False_Forms & To_String_Type ("/no");
+      end if;
+      if Arg.Numeric_Enabled then
+         True_Forms := True_Forms & To_String_Type ("/1");
+         False_Forms := False_Forms & To_String_Type ("/0");
+      end if;
+      if Arg.On_Off_Enabled then
+         True_Forms := True_Forms & To_String_Type ("/on");
+         False_Forms := False_Forms & To_String_Type ("/off");
+      end if;
+      return True_Forms & To_String_Type (", ") & False_Forms;
+   end Get_Allowed_Values_Description;
+
+   ---------------------------------------------------------------------------
+   --  Boolean Bodies  @relation(FUNC-ENV-002)  @relation(FUNC-ENV-007)
+   ---------------------------------------------------------------------------
+
+   function Get_Presence_Means (Var : Boolean_Presence_Environment_Variable) return Boolean is
+   begin
+      return Var.Presence_Means_Flag;
+   end Get_Presence_Means;
+
+   overriding
+   function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type is
+      Presence    : constant Boolean := Var.Presence_Means_Flag;
+      Allow_Empty : constant Boolean :=
+        Aclida.CLI.Arguments.Has_Allow_Empty_Env (Aclida.CLI.Arguments.Abstract_Argument'Class (Var));
+      T_Val       : constant String_Type :=
+        (if Presence then To_String_Type ("true") else To_String_Type ("false"));
+      F_Val       : constant String_Type :=
+        (if Presence then To_String_Type ("false") else To_String_Type ("true"));
+   begin
+      if Allow_Empty then
+         return To_String_Type ("present => ") & T_Val & To_String_Type (", unset => ") & F_Val;
+      else
+         return To_String_Type ("non-empty => ") & T_Val & To_String_Type (", empty/unset => ") & F_Val;
+      end if;
+   end Get_Allowed_Values_Description;
+
+   function Create_Environment_Variable
+     (Name            : String_Type;
+      Description     : String_Type := Empty_String;
+      Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Enable_Numeric  : Boolean := True;
+      Enable_Yes_No   : Boolean := True;
+      Enable_On_Off   : Boolean := True;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False;
+      Allow_Empty_Env : Boolean := False) return Argument_Access
+   is
+      Result : constant Argument_Access := new Boolean_Value_Env_Var;
+   begin
+      Boolean_Value_Env_Var (Result.all).Numeric_Enabled := Enable_Numeric;
+      Boolean_Value_Env_Var (Result.all).Yes_No_Enabled := Enable_Yes_No;
+      Boolean_Value_Env_Var (Result.all).On_Off_Enabled := Enable_On_Off;
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Result;
+   end Create_Environment_Variable;
+
+   function Create_Presence_Environment_Variable
+     (Name            : String_Type;
+      Presence_Means  : Boolean;
+      Description     : String_Type := Empty_String;
+      Allow_Empty_Env : Boolean := False;
+      Group_ID        : String_Type := Empty_String;
+      Category        : String_Type := Empty_String;
+      Hidden          : Boolean := False;
+      Sensitive       : Boolean := False) return Argument_Access
+   is
+      Result : constant Argument_Access := new Boolean_Presence_Environment_Variable;
+   begin
+      Boolean_Presence_Environment_Variable (Result.all).Presence_Means_Flag := Presence_Means;
+      Aclida.CLI.Arguments.Set_Env_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Name (Result.all, Name);
+      Aclida.CLI.Arguments.Set_Description (Result.all, Description);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arguments.Optional_Single_Arity);
+      Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
+      Aclida.CLI.Arguments.Set_Category (Result.all, Category);
+      Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
+      Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
+      Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      return Result;
+   end Create_Presence_Environment_Variable;
+
+end Aclida.CLI.Types.Constrained.Booleans;

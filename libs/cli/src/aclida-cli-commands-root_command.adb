@@ -32,6 +32,9 @@ with Aclida.CLI.Hooks;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Help;
 with Ada.Environment_Variables;
+with Aclida.CLI.Environment;
+with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Value_Source;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Validation;
@@ -78,6 +81,8 @@ package body Aclida.CLI.Commands.Root_Command is
    package Val renames Aclida.CLI.Validation;
    --  Note: Rel (Relationships) is renamed in the spec and visible here
    package Sug renames Aclida.CLI.Suggestions;
+   package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
+   package Env renames Aclida.CLI.Environment;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -682,6 +687,22 @@ package body Aclida.CLI.Commands.Root_Command is
          Sync_Option_To_Command (Root.Registry, Root.Root_Id, Opt);
       end if;
    end Add_Option;
+
+   --  Standalone env entity registration @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
+   procedure Add_Environment_Variable (Root : Root_Command_Access; Var : Args.Argument_Access) is
+   begin
+      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var));
+   end Add_Environment_Variable;
+
+   function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural is
+   begin
+      return Natural (Env_Entity_Vectors.Length (Root.Env_Entities));
+   end Get_Env_Entity_Count;
+
+   function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Args.Argument_Access is
+   begin
+      return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Ptr;
+   end Get_Env_Entity;
 
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
@@ -1887,6 +1908,94 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
    end Sync_AST_To_Handles;
 
+   ---------------------------------------------------------------------------
+   --  Standalone Env Entity Binding Driver  @relation(FUNC-ENV-004)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-ENV-004) @relation(FUNC-ENV-007)
+   procedure Bind_Env_Entities (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      use type Aclida.CLI.Environment.Env_Source;
+   begin
+      for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
+         declare
+            Entity   : constant Args.Argument_Access := Get_Env_Entity (Root_Cmd, I);
+            Env_Name : constant String_Type := Args.Get_Env_Name (Entity);
+         begin
+            if String_Types."=" (Env_Name, Empty_String)
+              or else Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.CLI
+            then
+               null;
+            elsif Entity.all in Booleans.Boolean_Presence_Environment_Variable'Class then
+               declare
+                  Presence_Means : constant Boolean :=
+                    Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
+                  Reading        : constant Env.Env_Reading := Env.Read (Env_Name);
+                  Synthesized    : String_Type;
+               begin
+                  if Reading.Source = Env.Present
+                    or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
+                  then
+                     Synthesized := (if Presence_Means then To_String_Type ("true") else To_String_Type ("false"));
+                  else
+                     Synthesized := (if Presence_Means then To_String_Type ("false") else To_String_Type ("true"));
+                  end if;
+                  begin
+                     Args.Add_Value_From_String (Entity.all, Synthesized);
+                     Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                  exception
+                     when E : others =>
+                        Val.Add_Error
+                          (Validation_Errors,
+                           To_String_Type ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                  end;
+               end;
+            else
+               declare
+                  Reading : constant Env.Env_Reading := Env.Read (Env_Name);
+               begin
+                  if Reading.Source = Env.Present
+                    or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
+                  then
+                     if Args.Is_Variadic (Entity) then
+                        declare
+                           Values : constant Args.String_Type_Vectors.Vector :=
+                             Env.Decode_Multi_Value (Reading.Value, ':');
+                        begin
+                           for J in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+                              begin
+                                 Args.Add_Value_From_String
+                                   (Entity.all,
+                                    Args.String_Type_Vectors.Element
+                                      (Values, Args.String_Type_Vectors.Extended_Index (J)));
+                              exception
+                                 when E : others =>
+                                    Val.Add_Error
+                                      (Validation_Errors,
+                                       To_String_Type
+                                         ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                              end;
+                           end loop;
+                           Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                        end;
+                     else
+                        begin
+                           Args.Add_Value_From_String (Entity.all, Reading.Value);
+                           Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                        exception
+                           when E : others =>
+                              Val.Add_Error
+                                (Validation_Errors,
+                                 To_String_Type ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                        end;
+                     end if;
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+   end Bind_Env_Entities;
+
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
       use type Cmd.Command_Id_Extended;
       use type Args.Flag_Access;
@@ -2172,6 +2281,9 @@ package body Aclida.CLI.Commands.Root_Command is
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
                      end if;
+
+                     --  Step 7.4.5: Bind standalone environment variable entities @relation(FUNC-ENV-004)
+                     Bind_Env_Entities (Root_Cmd, Validation_Errors);
 
                      --  Step 7.5: Check if --help flag is set for this command
                      --  (Skip this check if we're at root - already handled above)
