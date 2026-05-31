@@ -81,10 +81,10 @@ package Relationships_Demo_Vcar is
    --  @relation(FUNC-VCAR-003)
    procedure Register_Manual_Rules
      (App        : in Root.Root_Command_Access;
-      Ssl_Flag   : in not null Argument_Access;
-      Cert_Flag  : in not null Argument_Access;
-      Key_Flag   : in not null Argument_Access;
-      Debug_Flag : in not null Argument_Access;
-      Quiet_Flag : in not null Argument_Access);
+      Ssl_Flag   : in Argument_Access;
+      Cert_Flag  : in Argument_Access;
+      Key_Flag   : in Argument_Access;
+      Debug_Flag : in Argument_Access;
+      Quiet_Flag : in Argument_Access);
 
 end Relationships_Demo_Vcar;

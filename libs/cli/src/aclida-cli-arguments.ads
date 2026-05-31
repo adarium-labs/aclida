@@ -136,6 +136,40 @@ package Aclida.CLI.Arguments is
    subtype Argument_Access is not null Nullable_Argument_Access;
 
    ---------------------------------------------------------------------------
+   --  Category Type — Help Organisation
+   ---------------------------------------------------------------------------
+
+   --  A category groups related arguments into a labelled section of help
+   --  output (e.g., "Network Options:", "Output Options:").  The record
+   --  carries the section header text (Name) and an optional Description
+   --  rendered with the header.  Arguments reference long-lived aliased
+   --  constants of this type via Category_Access; this prevents typos from
+   --  silently creating new sections.
+   --
+   --  Applications declare their own long-lived aliased constants of this
+   --  record type and reference them via Category_Access:
+   --
+   --     My_Cat_Storage : aliased constant Args.Category_Description :=
+   --       (Name        => To_String_Type ("Network Options:"),
+   --        Description => To_String_Type ("Configure network settings"));
+   --     My_Cat : constant Args.Category_Access := My_Cat_Storage'Access;
+   type Category_Description is record
+      --  Section header text rendered by the help builder (e.g.,
+      --  "Network Options:").  Trailing colon is conventional but not
+      --  enforced.
+      Name : String_Type;
+
+      --  Optional explanatory text rendered with the section header.
+      --  Empty_String means "no description".  Multi-line text is allowed
+      --  and preserved by the help renderer.
+      Description : String_Type := Empty_String;
+   end record;
+
+   --  Pointer to a long-lived Category_Description constant.  null means
+   --  the argument has no category (uncategorised section in help output).
+   type Category_Access is access constant Category_Description;
+
+   ---------------------------------------------------------------------------
    --  Common Arity Constants
    ---------------------------------------------------------------------------
 
@@ -195,15 +229,20 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Sets the category for grouping in help output.
-   --  Arguments with the same category are grouped together under a header.
-   --  Use empty string to make an argument uncategorized (default "Options:").
+   --  Arguments referencing the same Category_Access (or one with the same
+   --  Name) are grouped together under a single section header.
+   --  Pass null to leave the argument uncategorised (default "Options:").
+   --
+   --  Category must point to a long-lived aliased Category_Description
+   --  constant.
    --
    --  @param Argument_Instance The argument to set category for
-   --  @param Category The category name (e.g., "Connection Options:")
-   procedure Set_Category (Argument_Instance : in out Abstract_Argument'Class; Category : String_Type);
+   --  @param Category          Pointer to a Category_Description constant,
+   --                           or null to clear the category.
+   procedure Set_Category (Argument_Instance : in out Abstract_Argument'Class; Category : Category_Access);
 
-   --  Returns the category name (Empty_String if uncategorized)
-   function Get_Category (Argument_Instance : access Abstract_Argument) return String_Type;
+   --  Returns the category reference (null if uncategorised)
+   function Get_Category (Argument_Instance : access Abstract_Argument) return Category_Access;
 
    --  Returns True if the argument has a category set
    function Has_Category (Argument_Instance : access Abstract_Argument) return Boolean;
@@ -501,7 +540,8 @@ package Aclida.CLI.Arguments is
    --  @param Is_Deprecated       True if flag is deprecated
    --  @param Deprecation_Message Message shown when deprecated
    --  @param Group_ID            Mutual-exclusion group identifier
-   --  @param Category            Help grouping category
+   --  @param Category            Help grouping category (Category_Access;
+   --                             null means uncategorised).
    --  @param No_Negation         If True, suppress the automatic --no-X form
    --  @param Hide_Default_Value  If True, omit default from help text
    --  @param Hidden              If True, suppress from help output
@@ -516,7 +556,7 @@ package Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Category_Access := null;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False;
@@ -667,8 +707,9 @@ private
       --  Group identifier for mutual exclusion groups
       Group_ID : String_Type := Empty_String;
 
-      --  Category for help output organization (e.g., "Connection Options:")
-      Category : String_Type := Empty_String;
+      --  Category for help output organization (points to a long-lived
+      --  Category_Description constant; null means uncategorised).
+      Category : Category_Access := null;
 
       --  Deprecation flag and message
       Is_Deprecated       : Boolean := False;

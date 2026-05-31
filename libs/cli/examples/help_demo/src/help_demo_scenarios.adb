@@ -28,6 +28,16 @@ package body Help_Demo_Scenarios is
    package Log_Level_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Demo_Log_Level);
    package Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Demo_Port);
 
+   --  Help-category constants.  Use 'Access references everywhere instead of
+   --  raw string names so typos cannot silently spawn new sections.
+   --  Descriptions live on the record itself.
+   Connection_Cat_Storage : aliased constant Args.Category_Description :=
+     (Name        => To_String_Type ("Connection"),
+      Description => To_String_Type ("Options controlling the network endpoint."));
+   Output_Cat_Storage     : aliased constant Args.Category_Description :=
+     (Name        => To_String_Type ("Output"),
+      Description => To_String_Type ("Options that control logging and output verbosity."));
+
    procedure Print_Banner (Title : String);
    function Build_Demo_App return Root.Root_Command_Access;
 
@@ -76,23 +86,13 @@ package body Help_Demo_Scenarios is
 
       Root.Set_Epilogue (App, To_String_Type ("See https://aclida.example.com for full documentation."));
 
-      Root.Set_Option_Category_Description
-        (App,
-         Category    => To_String_Type ("Connection"),
-         Description => To_String_Type ("Options controlling the network endpoint."));
-
-      Root.Set_Option_Category_Description
-        (App,
-         Category    => To_String_Type ("Output"),
-         Description => To_String_Type ("Options that control logging and output verbosity."));
-
       Root.Add_Option
         (App,
          Strings.Create_Option
            (Long_Name   => To_String_Type ("host"),
             Short_Name  => 'H',
             Description => To_String_Type ("Hostname or IP address to bind"),
-            Category    => To_String_Type ("Connection")));
+            Category    => Connection_Cat_Storage'Access));
 
       declare
          Port_Option : constant Args.Argument_Access :=
@@ -102,7 +102,7 @@ package body Help_Demo_Scenarios is
               Description => To_String_Type ("TCP port to listen on"),
               Default     => 8080);
       begin
-         Args.Set_Category (Port_Option.all, To_String_Type ("Connection"));
+         Args.Set_Category (Port_Option.all, Connection_Cat_Storage'Access);
          Root.Add_Option (App, Port_Option);
       end;
 
@@ -114,7 +114,7 @@ package body Help_Demo_Scenarios is
               Description => To_String_Type ("Log level"),
               Default     => Info);
       begin
-         Args.Set_Category (Log_Level_Option.all, To_String_Type ("Output"));
+         Args.Set_Category (Log_Level_Option.all, Output_Cat_Storage'Access);
          Root.Add_Option (App, Log_Level_Option);
       end;
 
@@ -124,7 +124,7 @@ package body Help_Demo_Scenarios is
            (Long_Name   => To_String_Type ("verbose"),
             Short_Name  => 'v',
             Description => To_String_Type ("Enable verbose diagnostic output"),
-            Category    => To_String_Type ("Output")));
+            Category    => Output_Cat_Storage'Access));
 
       Root.Add_Subcommand (App, Serve_Cmd, null);
 

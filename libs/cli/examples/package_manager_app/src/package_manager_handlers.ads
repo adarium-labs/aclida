@@ -20,25 +20,46 @@ package Package_Manager_Handlers is
    type Result_Limit is range 1 .. 100;
    package Limit_Options is new Aclida.CLI.Types.Constrained.Integers (T => Result_Limit);
 
+   --  Help-category constants.  Sites reference these by 'Access to avoid
+   --  silently spawning new sections from typos.
+   Output_Options_Cat_Storage : aliased constant Args.Category_Description :=
+     (Name        => To_String_Type ("Output Options:"),
+      Description => To_String_Type ("control verbosity and output level"));
+   Format_Options_Cat_Storage : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Format Options:"), Description => Empty_String);
+
+   --  Command-category constants (also at library level so 'Access references
+   --  outlive the main procedure stack frame).
+   Package_Commands_Cat_Storage : aliased constant Args.Category_Description :=
+     (Name        => To_String_Type ("Package Commands:"),
+      Description => To_String_Type ("modify your installed packages"));
+   Discovery_Commands_Cat_Storage : aliased constant Args.Category_Description :=
+     (Name        => To_String_Type ("Discovery Commands:"),
+      Description =>
+        To_String_Type
+          ("query the package index and inspect metadata"
+           & ASCII.LF
+           & "(see also: pkg help <command>)"));
+
    Verbose_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("verbose"),
         Short_Name  => 'v',
         Description => To_String_Type ("Increase output verbosity"),
-        Category    => To_String_Type ("Output Options:"));
+        Category    => Output_Options_Cat_Storage'Access);
 
    Quiet_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("quiet"),
         Short_Name  => 'q',
         Description => To_String_Type ("Suppress non-essential output"),
-        Category    => To_String_Type ("Output Options:"));
+        Category    => Output_Options_Cat_Storage'Access);
 
    Json_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("json"),
         Description => To_String_Type ("Output in JSON format"),
-        Category    => To_String_Type ("Format Options:"));
+        Category    => Format_Options_Cat_Storage'Access);
 
    Install_Package_Arg : constant Args.Argument_Access :=
      Strings.Create_Argument

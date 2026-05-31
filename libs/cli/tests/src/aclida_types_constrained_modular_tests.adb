@@ -36,6 +36,11 @@ package body Aclida_Types_Constrained_Modular_Tests is
    package Port_Args is new Aclida.CLI.Types.Constrained.Modular (T => Port_Mod);
 
    use type Completion_Provider_Access;
+   use type Aclida.CLI.Arguments.Category_Access;
+
+   --  Test category constant (Category_Access references long-lived storage).
+   Digest_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Digest Options"), Description => Empty_String);
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -219,7 +224,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --checksum instead"),
            Group_ID            => To_String_Type ("digest"),
-           Category            => To_String_Type ("Digest Options"),
+           Category            => Digest_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
@@ -239,7 +244,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = To_String_Type ("Digest Options"), "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = Digest_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Hash_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Hash_Opt) = File_Path, "Value hint should match");

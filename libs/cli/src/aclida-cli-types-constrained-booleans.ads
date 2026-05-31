@@ -138,7 +138,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Enable_Yes_No   : Boolean := True;
       Enable_On_Off   : Boolean := True;
       Group_ID        : String_Type := Empty_String;
-      Category        : String_Type := Empty_String;
+      Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False) return Argument_Access;
@@ -186,7 +186,7 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Description     : String_Type := Empty_String;
       Allow_Empty_Env : Boolean := False;
       Group_ID        : String_Type := Empty_String;
-      Category        : String_Type := Empty_String;
+      Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False) return Argument_Access;
 

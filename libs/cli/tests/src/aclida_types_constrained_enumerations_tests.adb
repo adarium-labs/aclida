@@ -36,6 +36,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Comp_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Compression);
 
    use type Completion_Provider_Access;
+   use type Aclida.CLI.Arguments.Category_Access;
+
+   --  Test category constant (Category_Access references long-lived storage).
+   Logging_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Logging Options"), Description => Empty_String);
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -205,7 +210,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --verbosity instead"),
            Group_ID            => To_String_Type ("logging"),
-           Category            => To_String_Type ("Logging Options"),
+           Category            => Logging_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
@@ -225,7 +230,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = To_String_Type ("Logging Options"), "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = Logging_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Log_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Log_Opt) = File_Path, "Value hint should match");

@@ -84,19 +84,19 @@ package body Aclida.CLI.Arguments is
    --  Category Support (for Help Organization)
    ---------------------------------------------------------------------------
 
-   procedure Set_Category (Argument_Instance : in out Abstract_Argument'Class; Category : String_Type) is
+   procedure Set_Category (Argument_Instance : in out Abstract_Argument'Class; Category : Category_Access) is
    begin
       Argument_Instance.Category := Category;
    end Set_Category;
 
-   function Get_Category (Argument_Instance : access Abstract_Argument) return String_Type is
+   function Get_Category (Argument_Instance : access Abstract_Argument) return Category_Access is
    begin
       return Argument_Instance.Category;
    end Get_Category;
 
    function Has_Category (Argument_Instance : access Abstract_Argument) return Boolean is
    begin
-      return Length (Argument_Instance.Category) > 0;
+      return Argument_Instance.Category /= null;
    end Has_Category;
 
    ---------------------------------------------------------------------------
@@ -244,7 +244,7 @@ package body Aclida.CLI.Arguments is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Category_Access := null;
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False;

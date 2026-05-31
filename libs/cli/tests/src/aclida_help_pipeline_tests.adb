@@ -40,6 +40,15 @@ package body Aclida_Help_Pipeline_Tests is
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
+   --  Test category constants.  Category_Access references long-lived
+   --  Category_Description records carrying their own descriptions.
+   Connection_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name        => To_String_Type ("Connection:"),
+      Description => To_String_Type ("Options that control how the tool connects."));
+   Output_Cat     : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name        => To_String_Type ("Output:"),
+      Description => To_String_Type ("Options that control output verbosity."));
+
    --  Make user-defined "=" on Options_Format_Config directly visible for
    --  infix comparisons in roundtrip assertions.
    use type Root.Options_Format_Config;
@@ -1420,16 +1429,8 @@ package body Aclida_Help_Pipeline_Tests is
         String_Args.Create_Option
           (Long_Name => To_String_Type ("quiet"), Short_Name => 'q', Description => To_String_Type ("Suppress output"));
    begin
-      Args.Set_Category (Opt1.all, To_String_Type ("Connection:"));
-      Args.Set_Category (Opt2.all, To_String_Type ("Output:"));
-      Root.Set_Option_Category_Description
-        (R,
-         Category    => To_String_Type ("Connection:"),
-         Description => To_String_Type ("Options that control how the tool connects."));
-      Root.Set_Option_Category_Description
-        (R,
-         Category    => To_String_Type ("Output:"),
-         Description => To_String_Type ("Options that control output verbosity."));
+      Args.Set_Category (Opt1.all, Connection_Cat'Access);
+      Args.Set_Category (Opt2.all, Output_Cat'Access);
       Root.Add_Option (R, Opt1);
       Root.Add_Option (R, Opt2);
       return R;

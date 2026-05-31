@@ -15,6 +15,7 @@
 --    @relation(FUNC-PARSE-006)
 
 with Ada.Characters.Handling;
+with Aclida.CLI.Arguments;
 
 package body Aclida.CLI.Command
   with SPARK_Mode
@@ -54,7 +55,7 @@ is
          Description           => Description,
          Long_Description      => Empty_String,
          Aliases               => Alias_Vectors.Empty_Vector (Max_Aliases),
-         Category              => Empty_String,
+         Category              => null,
          Parent_Id             => No_Command,
          Subcommands           => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
@@ -166,7 +167,7 @@ is
       Cmd.Hidden := Hidden;
    end Set_Hidden;
 
-   procedure Set_Category (Cmd : in out Command; Category : String_Type) is
+   procedure Set_Category (Cmd : in out Command; Category : Aclida.CLI.Arguments.Category_Access) is
    begin
       Cmd.Category := Category;
    end Set_Category;

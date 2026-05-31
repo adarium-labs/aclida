@@ -57,6 +57,20 @@ package body Aclida_Help_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
+   use type Arg.Category_Access;
+
+   --  Test category constants (Category_Access references long-lived storage).
+   Connection_Options_Cat : aliased constant Arg.Category_Description :=
+     (Name => To_String_Type ("Connection Options"), Description => Empty_String);
+   Output_Options_Cat     : aliased constant Arg.Category_Description :=
+     (Name => To_String_Type ("Output Options"), Description => Empty_String);
+   Network_Cat            : aliased constant Arg.Category_Description :=
+     (Name => To_String_Type ("Network"), Description => Empty_String);
+   Connection_Cat         : aliased constant Arg.Category_Description :=
+     (Name => To_String_Type ("Connection"), Description => Empty_String);
+   New_Category_Cat       : aliased constant Arg.Category_Description :=
+     (Name => To_String_Type ("New Category"), Description => Empty_String);
+
    --  Helper: Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
    begin
@@ -834,9 +848,9 @@ package body Aclida_Help_Tests is
           (Long_Name => To_String_Type ("format"), Short_Name => 'f', Description => To_String_Type ("Output format"));
    begin
       --  Assign categories via Set_Category
-      Arg.Set_Category (Conn_Opt.all, To_String_Type ("Connection Options"));
-      Arg.Set_Category (Port_Opt.all, To_String_Type ("Connection Options"));
-      Arg.Set_Category (Out_Opt.all, To_String_Type ("Output Options"));
+      Arg.Set_Category (Conn_Opt.all, Connection_Options_Cat'Access);
+      Arg.Set_Category (Port_Opt.all, Connection_Options_Cat'Access);
+      Arg.Set_Category (Out_Opt.all, Output_Options_Cat'Access);
 
       --  Verify categories are set correctly
       Assert (Arg.Has_Category (Conn_Opt), "Host option should have a category");
@@ -845,18 +859,18 @@ package body Aclida_Help_Tests is
 
       --  Verify category values
       Assert
-        (To_Latin_1 (Arg.Get_Category (Conn_Opt)) = "Connection Options",
+        (Arg.Get_Category (Conn_Opt) = Connection_Options_Cat'Access,
          "Host option category should be 'Connection Options'");
       Assert
-        (To_Latin_1 (Arg.Get_Category (Port_Opt)) = "Connection Options",
+        (Arg.Get_Category (Port_Opt) = Connection_Options_Cat'Access,
          "Port option category should be 'Connection Options'");
       Assert
-        (To_Latin_1 (Arg.Get_Category (Out_Opt)) = "Output Options",
+        (Arg.Get_Category (Out_Opt) = Output_Options_Cat'Access,
          "Format option category should be 'Output Options'");
 
       --  Verify same-category options share the same category string
       Assert
-        (To_Latin_1 (Arg.Get_Category (Conn_Opt)) = To_Latin_1 (Arg.Get_Category (Port_Opt)),
+        (Arg.Get_Category (Conn_Opt) = Arg.Get_Category (Port_Opt),
          "Options in same category should have equal category strings");
    end Test_Help_Option_Categories;
 
@@ -879,7 +893,7 @@ package body Aclida_Help_Tests is
            Description => To_String_Type ("Enable debug mode"));
    begin
       --  Assign category to one option via Set_Category
-      Arg.Set_Category (Categorized_Opt.all, To_String_Type ("Connection Options"));
+      Arg.Set_Category (Categorized_Opt.all, Connection_Options_Cat'Access);
 
       --  Categorized option should have a category
       Assert (Arg.Has_Category (Categorized_Opt), "Categorized option should have a category");
@@ -891,13 +905,13 @@ package body Aclida_Help_Tests is
          "Uncategorized flag should not have a category");
 
       --  Uncategorized options should return empty category
-      Assert (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "", "Uncategorized option category should be empty");
+      Assert (Arg.Get_Category (Uncategorized_Opt) = null, "Uncategorized option category should be empty");
 
       --  Verify Set_Category can change category
-      Arg.Set_Category (Uncategorized_Opt.all, To_String_Type ("New Category"));
+      Arg.Set_Category (Uncategorized_Opt.all, New_Category_Cat'Access);
       Assert (Arg.Has_Category (Uncategorized_Opt), "Option should have category after Set_Category");
       Assert
-        (To_Latin_1 (Arg.Get_Category (Uncategorized_Opt)) = "New Category",
+        (Arg.Get_Category (Uncategorized_Opt) = New_Category_Cat'Access,
          "Category should be 'New Category' after Set_Category");
    end Test_Help_Uncategorized_Options_Default_Header;
 
@@ -912,19 +926,19 @@ package body Aclida_Help_Tests is
       Assert (not Arg.Has_Category (Opt_1), "Option should start without category");
 
       --  Assign a category
-      Arg.Set_Category (Opt_1.all, To_String_Type ("Network"));
+      Arg.Set_Category (Opt_1.all, Network_Cat'Access);
       Assert (Arg.Has_Category (Opt_1), "Option should have category after assignment");
-      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Network", "Category should be 'Network'");
+      Assert (Arg.Get_Category (Opt_1) = Network_Cat'Access, "Category should be 'Network'");
 
       --  Reassign to a different category
-      Arg.Set_Category (Opt_1.all, To_String_Type ("Connection"));
+      Arg.Set_Category (Opt_1.all, Connection_Cat'Access);
       Assert
-        (To_Latin_1 (Arg.Get_Category (Opt_1)) = "Connection", "Category should be 'Connection' after reassignment");
+        (Arg.Get_Category (Opt_1) = Connection_Cat'Access, "Category should be 'Connection' after reassignment");
 
       --  Clear category by setting empty string
-      Arg.Set_Category (Opt_1.all, Empty_String);
+      Arg.Set_Category (Opt_1.all, null);
       Assert (not Arg.Has_Category (Opt_1), "Option should have no category after clearing with empty string");
-      Assert (To_Latin_1 (Arg.Get_Category (Opt_1)) = "", "Cleared category should return empty string");
+      Assert (Arg.Get_Category (Opt_1) = null, "Cleared category should return empty string");
    end Test_Help_Category_Reassignment;
 
    ---------------------------------------------------------------------------

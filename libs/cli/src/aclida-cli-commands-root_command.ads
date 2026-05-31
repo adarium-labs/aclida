@@ -581,70 +581,30 @@ package Aclida.CLI.Commands.Root_Command is
    --  Command Category Management
    ---------------------------------------------------------------------------
 
-   --  Set category for a command by ID, with optional description.
-   --  Commands with the same category are grouped together in help output.
-   --  Use empty string to make a command uncategorized (default).
-   --  When Description is provided (non-empty), it is stored as the category
-   --  description and rendered after the category header in help output.
+   --  Set category for a command by ID.
+   --  Commands referencing the same Category_Access (or one with the same
+   --  Name) are grouped together in help output.  Pass null to leave the
+   --  command uncategorised.  The Category_Description record carries both
+   --  the section header text and an optional description.
    --
    --  @param Root The root command (provides registry access)
    --  @param Command_Id The command to set category for
-   --  @param Category The category name (e.g., "Package Commands:")
-   --  @param Description Optional description for the category header
+   --  @param Category Pointer to a Category_Description constant, or null
    procedure Set_Category
-     (Root        : Root_Command_Access;
-      Command_Id  : Aclida.CLI.Command.Command_Id;
-      Category    : String_Type;
-      Description : String_Type := Empty_String);
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Category   : Aclida.CLI.Arguments.Category_Access);
 
    --  Get category for a command by ID.
-   --  Returns empty string if command has no category set.
+   --  Returns null if command has no category set.
+   --  @relation(FUNC-HELP-012)
    --
    --  @param Root The root command (provides registry access)
    --  @param Command_Id The command to get category for
-   --  @return The category name, or empty string if uncategorized
-   function Get_Category (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return String_Type;
-
-   ---------------------------------------------------------------------------
-   --  Category Descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
-   ---------------------------------------------------------------------------
-
-   --  Set the description for a command category.
-   --  The category must match the name used in Set_Category calls.
-   --  If the description contains a newline (LF) or exceeds the line width
-   --  threshold, it is rendered on the next line, indented by the framework.
-   --  Otherwise it appears on the same line as the category header.
-   --
-   --  @param Root The root command
-   --  @param Category The category name (must match Set_Category values)
-   --  @param Description The description text (plain text, no indentation)
-   procedure Set_Command_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type);
-
-   --  Set the description for an option/flag category.
-   --  Same rendering rules as command category descriptions.
-   --
-   --  @param Root The root command
-   --  @param Category The category name (must match argument Category values)
-   --  @param Description The description text (plain text, no indentation)
-   procedure Set_Option_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type);
-
-   --  Get the description for a command category.
-   --  Returns Empty_String if no description is set for the given category.
-   --
-   --  @param Root The root command
-   --  @param Category The category name to look up
-   --  @return The category description, or Empty_String if not set
-   function Get_Command_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type;
-
-   --  Get the description for an option/flag category.
-   --  Returns Empty_String if no description is set for the given category.
-   --
-   --  @param Root The root command
-   --  @param Category The category name to look up
-   --  @return The category description, or Empty_String if not set
-   function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type;
+   --  @return The category reference, or null if uncategorised
+   function Get_Category
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id)
+      return Aclida.CLI.Arguments.Category_Access;
 
    ---------------------------------------------------------------------------
    --  Environment Variable Prefix (FUNC-SHELL-002-B) @relation(FUNC-SHELL-002-B)
@@ -1056,15 +1016,6 @@ private
    package Metadata_Maps is new
      SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
 
-   ---------------------------------------------------------------------------
-   --  Category Description Maps (FUNC-HELP-012) @relation(FUNC-HELP-012)
-   ---------------------------------------------------------------------------
-
-   Default_Category_Map_Capacity : constant := 32;
-
-   package Category_Description_Maps is new
-     SPARK.Containers.Formal.Ordered_Maps (Key_Type => String_Type, Element_Type => String_Type);
-
    --  Category-priority storage (FUNC-HELP-009).
    --  Priority is a lookup attribute on the category, not an ordering of keys.
    type Category_Priority_Entry is record
@@ -1177,10 +1128,6 @@ private
 
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;
-
-      --  Category descriptions (FUNC-HELP-012) @relation(FUNC-HELP-012)
-      Command_Category_Descriptions : Category_Description_Maps.Map (Default_Category_Map_Capacity);
-      Option_Category_Descriptions  : Category_Description_Maps.Map (Default_Category_Map_Capacity);
 
       --  Category display priorities (FUNC-HELP-009) @relation(FUNC-HELP-009)
       Command_Category_Priorities : Category_Priority_Vectors.Vector;

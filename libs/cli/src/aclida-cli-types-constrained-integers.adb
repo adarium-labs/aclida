@@ -92,7 +92,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
@@ -128,7 +128,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
@@ -166,7 +166,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
@@ -205,7 +205,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
@@ -245,7 +245,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
@@ -287,7 +287,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
-      Category            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
@@ -914,7 +914,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Description     : String_Type := Empty_String;
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Group_ID        : String_Type := Empty_String;
-      Category        : String_Type := Empty_String;
+      Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False) return Argument_Access
@@ -938,7 +938,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Description     : String_Type := Empty_String;
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Group_ID        : String_Type := Empty_String;
-      Category        : String_Type := Empty_String;
+      Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
@@ -964,7 +964,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Description     : String_Type := Empty_String;
       Arity_In        : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Group_ID        : String_Type := Empty_String;
-      Category        : String_Type := Empty_String;
+      Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;

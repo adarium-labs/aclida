@@ -26,6 +26,8 @@ is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
 
+   use type Args.Category_Access;
+
    --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 (three bytes: 0xE2 0x80 0xA6).
    --  Used to mark variadic positional placeholders without embedding a
    --  non-Latin-1 literal directly. Falls back to three dots when unsupported
@@ -343,11 +345,11 @@ is
          begin
             if not Args.Is_Hidden (A) and then not Args.Is_Argument (A) then
                declare
-                  Category    : constant String_Type := Args.Get_Category (A);
+                  Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
+                  Category    : constant String_Type :=
+                    (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
                   Description : constant String_Type :=
-                    (if Length (Category) > 0
-                     then Root.Get_Option_Category_Description (Root_Cmd, Category)
-                     else Empty_String);
+                    (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
                   Priority    : constant Integer :=
                     (if Length (Category) > 0
                      then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
@@ -644,18 +646,18 @@ is
                Raw_Groups : Group_List (Max_Groups_Per_Section);
                Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
             begin
-               for J in 1 .. Sub_N loop
+                  for J in 1 .. Sub_N loop
                   declare
                      Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
                   begin
                      if not Cmd.Is_Hidden (Sc) then
                         declare
-                           Category    : constant String_Type := To_String_Type (Cmd.Get_Category (Sc));
+                           Cat_Ref     : constant Args.Category_Access := Cmd.Get_Category (Sc);
+                           Category    : constant String_Type :=
+                             (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
                            Description : constant String_Type :=
-                             (if Length (Category) > 0
-                              then Root.Get_Command_Category_Description (Root_Cmd, Category)
-                              else Empty_String);
+                             (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
                            Priority    : constant Integer :=
                              (if Length (Category) > 0
                               then Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
@@ -782,9 +784,13 @@ is
                --  Pass 2: Standalone env entities registered via Add_Environment_Variable
                for I in 1 .. N_Entities loop
                   declare
-                     A        : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
-                     Category : constant String_Type := Args.Get_Category (A);
-                     E        : Definition_Entry;
+                     A           : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
+                     Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
+                     Category    : constant String_Type :=
+                       (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
+                     Description : constant String_Type :=
+                       (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
+                     E           : Definition_Entry;
                   begin
                   if not Args.Is_Hidden (A) then
                      E.Left_Column := Args.Get_Env_Name (A);
@@ -792,7 +798,7 @@ is
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      Build_Annotations (A, E, Hide_Env_Name => True);
-                     Append_Group_Entry (Raw_Groups, Category, Empty_String, 0, E);
+                     Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
                   end if;
                   end;
                end loop;

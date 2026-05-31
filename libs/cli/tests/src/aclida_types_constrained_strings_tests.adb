@@ -20,6 +20,13 @@ package body Aclida_Types_Constrained_Strings_Tests is
    use Aclida.CLI.Types;
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Arguments.Argument_Access;
+   use type Aclida.CLI.Arguments.Category_Access;
+
+   --  Test category constants (Category_Access references long-lived storage).
+   Input_Options_Cat  : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Input Options"), Description => Empty_String);
+   Output_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Output Options"), Description => Empty_String);
 
    ---------------------------------------------------------------------------
    --  Generic Instantiation
@@ -201,7 +208,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --settings instead"),
            Group_ID            => To_String_Type ("inputs"),
-           Category            => To_String_Type ("Input Options"),
+           Category            => Input_Options_Cat'Access,
            Hidden              => False,
            Env_Name            => To_String_Type ("APP_CONFIG"),
            Env_Is_Explicit     => True,
@@ -257,7 +264,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
            Is_Deprecated       => False,
            Deprecation_Message => Empty_String,
            Group_ID            => To_String_Type ("output-group"),
-           Category            => To_String_Type ("Output Options"),
+           Category            => Output_Options_Cat'Access,
            Hidden              => False,
            Inheritable         => True,
            Env_Name            => To_String_Type ("APP_FORMAT"),

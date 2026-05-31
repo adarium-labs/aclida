@@ -36,6 +36,12 @@ package body Aclida_Types_Constrained_Integers_Tests is
    package Temp_Args is new Aclida.CLI.Types.Constrained.Integers (T => Temperature);
 
    use type Completion_Provider_Access;
+   use type Aclida.CLI.Arguments.Category_Access;
+
+   --  Test category constants (Category_Access points at long-lived
+   --  Category_Description record; tests use 'Access to reference them).
+   Network_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Network Options"), Description => Empty_String);
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -203,7 +209,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --listen-port instead"),
            Group_ID            => To_String_Type ("network"),
-           Category            => To_String_Type ("Network Options"),
+           Category            => Network_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
@@ -223,7 +229,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = To_String_Type ("Network Options"), "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = Network_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Port_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Port_Opt) = File_Path, "Value hint should match");

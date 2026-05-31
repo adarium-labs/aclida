@@ -46,6 +46,7 @@
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
@@ -56,6 +57,7 @@ package Aclida.CLI.Command
 is
 
    use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Arguments.Category_Access;
 
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -140,7 +142,9 @@ is
       Description      : String_Type;  --  Short description (for listings)
       Long_Description : String_Type;  --  Extended description (for own help)
       Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
-      Category         : String_Type;  --  Category for help grouping (empty = uncategorized)
+      --  Category for help grouping; null = uncategorised.  See
+      --  Aclida.CLI.Arguments.Category_Description / Category_Access.
+      Category         : Aclida.CLI.Arguments.Category_Access := null;
 
       --  Hierarchy references (IDs into registry)
       Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
@@ -258,13 +262,14 @@ is
    function Get_Deprecation_Message (Cmd : Command) return String
    is (To_Latin_1 (Cmd.Deprecated_Msg));
 
-   --  Get command category (empty string = uncategorized)
-   function Get_Category (Cmd : Command) return String
-   is (To_Latin_1 (Cmd.Category));
+   --  Get command category reference (null if uncategorised).
+   --  See Aclida.CLI.Arguments.Category_Description for the record shape.
+   function Get_Category (Cmd : Command) return Aclida.CLI.Arguments.Category_Access
+   is (Cmd.Category);
 
    --  Check if command has a category set
    function Has_Category (Cmd : Command) return Boolean
-   is (not Is_Empty (Cmd.Category));
+   is (Cmd.Category /= null);
 
    --  Check if command has subcommands
    function Has_Subcommands (Cmd : Command) return Boolean
@@ -341,9 +346,11 @@ is
    procedure Set_Hidden (Cmd : in out Command; Hidden : Boolean := True)
    with Post => Is_Hidden (Cmd) = Hidden;
 
-   --  Set category for help output grouping.
-   procedure Set_Category (Cmd : in out Command; Category : String_Type)
-   with Post => (if not Is_Empty (Category) then Has_Category (Cmd));
+   --  Set category for help output grouping.  Category must point to a
+   --  long-lived Aclida.CLI.Arguments.Category_Description constant, or be
+   --  null to clear the category.
+   procedure Set_Category (Cmd : in out Command; Category : Aclida.CLI.Arguments.Category_Access)
+   with Post => (if Category /= null then Has_Category (Cmd));
 
    ---------------------------------------------------------------------------
    --  Command Name Matching

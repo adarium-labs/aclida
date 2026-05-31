@@ -36,6 +36,11 @@ package body Aclida_Types_Constrained_Floats_Tests is
    package Pct_Args is new Aclida.CLI.Types.Constrained.Floats (T => Percentage);
 
    use type Completion_Provider_Access;
+   use type Aclida.CLI.Arguments.Category_Access;
+
+   --  Test category constant (Category_Access references long-lived storage).
+   Weather_Options_Cat : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Weather Options"), Description => Empty_String);
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -202,7 +207,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --temp instead"),
            Group_ID            => To_String_Type ("weather"),
-           Category            => To_String_Type ("Weather Options"),
+           Category            => Weather_Options_Cat'Access,
            Hidden              => True,
            Inheritable         => False,
            Value_Hint          => File_Path,
@@ -222,7 +227,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"), "Group ID should match");
       Assert
-        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = To_String_Type ("Weather Options"), "Category should match");
+        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = Weather_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Temp_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Temp_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Temp_Opt) = File_Path, "Value hint should match");

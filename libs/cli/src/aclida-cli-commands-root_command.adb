@@ -895,69 +895,24 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Category
-     (Root        : Root_Command_Access;
-      Command_Id  : Cmd.Command_Id;
-      Category    : String_Type;
-      Description : String_Type := Empty_String)
+     (Root       : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Category   : Aclida.CLI.Arguments.Category_Access)
    is
       Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
       Cmd.Set_Category (Command, Category);
       Cmd.Update_Command (Root.Registry, Command_Id, Command);
-
-      --  Store description if provided (FUNC-HELP-012) @relation(FUNC-HELP-012)
-      if String_Types.Length (Description) > 0 then
-         Set_Command_Category_Description (Root, Category, Description);
-      end if;
    end Set_Category;
 
-   function Get_Category (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return String_Type is
+   function Get_Category
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id)
+      return Aclida.CLI.Arguments.Category_Access
+   is
       Command : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
-      return To_String_Type (Cmd.Get_Category (Command));
+      return Cmd.Get_Category (Command);
    end Get_Category;
-
-   ---------------------------------------------------------------------------
-   --  Category Descriptions @relation(FUNC-HELP-012)
-   ---------------------------------------------------------------------------
-
-   procedure Set_Command_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
-   begin
-      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
-         Category_Description_Maps.Replace (Root.Command_Category_Descriptions, Category, Description);
-      else
-         Category_Description_Maps.Insert (Root.Command_Category_Descriptions, Category, Description);
-      end if;
-   end Set_Command_Category_Description;
-
-   procedure Set_Option_Category_Description
-     (Root : Root_Command_Access; Category : String_Type; Description : String_Type) is
-   begin
-      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
-         Category_Description_Maps.Replace (Root.Option_Category_Descriptions, Category, Description);
-      else
-         Category_Description_Maps.Insert (Root.Option_Category_Descriptions, Category, Description);
-      end if;
-   end Set_Option_Category_Description;
-
-   function Get_Command_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
-   begin
-      if Category_Description_Maps.Contains (Root.Command_Category_Descriptions, Category) then
-         return Category_Description_Maps.Element (Root.Command_Category_Descriptions, Category);
-      else
-         return Empty_String;
-      end if;
-   end Get_Command_Category_Description;
-
-   function Get_Option_Category_Description (Root : Root_Command_Access; Category : String_Type) return String_Type is
-   begin
-      if Category_Description_Maps.Contains (Root.Option_Category_Descriptions, Category) then
-         return Category_Description_Maps.Element (Root.Option_Category_Descriptions, Category);
-      else
-         return Empty_String;
-      end if;
-   end Get_Option_Category_Description;
 
    ---------------------------------------------------------------------------
    --  Version Metadata

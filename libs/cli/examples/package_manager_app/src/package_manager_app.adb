@@ -38,7 +38,8 @@
 
 with Ada.Command_Line;
 
-with String_Types;
+with String_Types; use String_Types;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Package_Manager_Handlers;
@@ -47,6 +48,7 @@ procedure Package_Manager_App is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
+   package Args renames Aclida.CLI.Arguments;
    package Handler renames Package_Manager_Handlers;
 
    use String_Types;
@@ -197,29 +199,15 @@ begin
    Root.Add_Subcommand (App, Update_Cmd, Update_Id, Handler.Handle_Update'Access);
 
    ---------------------------------------------------------------------------
-   --  Set Command Categories
+   --  Set Command Categories — name and description ride on the record.
    ---------------------------------------------------------------------------
-   --  Package Commands: with a short description (displayed on same line)
-   Root.Set_Category
-     (App,
-      Install_Id,
-      To_String_Type ("Package Commands:"),
-      Description => To_String_Type ("modify your installed packages"));
-   Root.Set_Category (App, Remove_Id, To_String_Type ("Package Commands:"));
-   Root.Set_Category (App, Update_Id, To_String_Type ("Package Commands:"));
+   Root.Set_Category (App, Install_Id, Handler.Package_Commands_Cat_Storage'Access);
+   Root.Set_Category (App, Remove_Id, Handler.Package_Commands_Cat_Storage'Access);
+   Root.Set_Category (App, Update_Id, Handler.Package_Commands_Cat_Storage'Access);
 
-   --  Discovery Commands: with multi-line description (displayed below header)
-   Root.Set_Category (App, Search_Id, To_String_Type ("Discovery Commands:"));
-   Root.Set_Category (App, List_Id, To_String_Type ("Discovery Commands:"));
-   Root.Set_Category (App, Info_Id, To_String_Type ("Discovery Commands:"));
-   Root.Set_Command_Category_Description
-     (App,
-      To_String_Type ("Discovery Commands:"),
-      To_String_Type ("query the package index and inspect metadata" & ASCII.LF & "(see also: pkg help <command>)"));
-
-   --  Option category description
-   Root.Set_Option_Category_Description
-     (App, To_String_Type ("Output Options:"), To_String_Type ("control verbosity and output level"));
+   Root.Set_Category (App, Search_Id, Handler.Discovery_Commands_Cat_Storage'Access);
+   Root.Set_Category (App, List_Id, Handler.Discovery_Commands_Cat_Storage'Access);
+   Root.Set_Category (App, Info_Id, Handler.Discovery_Commands_Cat_Storage'Access);
 
    ---------------------------------------------------------------------------
    --  Run Application
