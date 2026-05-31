@@ -59,6 +59,12 @@ package Aclida_CLI_Parsing_Parser_Tests is
    --  Test parsing combined short flags
    procedure Test_Combined_Short_Flags (T : in out Parser_Test);
 
+   --  Regression guard for the built-in help/version bundled-dispatch path:
+   --  the parser MUST surface both 'h' and 'V' as separate AST flag nodes for
+   --  inputs like "-hV" and "-Vh".  Root_Command.Run depends on AST.Has_Flag
+   --  to detect bundled help/version flags after parsing.
+   procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Long Options
    ---------------------------------------------------------------------------

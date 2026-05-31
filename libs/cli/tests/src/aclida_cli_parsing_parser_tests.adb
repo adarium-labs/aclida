@@ -120,6 +120,24 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Assert (AST.Has_Flag (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
    end Test_Combined_Short_Flags;
 
+   procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Forward  : constant Par.Parse_Result := Parse_OK ("-hV");
+      Reversed : constant Par.Parse_Result := Parse_OK ("-Vh");
+   begin
+      --  "-hV": parser surfaces both 'h' and 'V' as Parsed_Flag nodes so
+      --  Root_Command.Run can dispatch built-in help/version even when they
+      --  are bundled with each other or with user flags.
+      Assert (Forward.Tree.Flag_Count = 2, "-hV must produce 2 flag nodes");
+      Assert (AST.Has_Flag (Forward.Tree, To_String_Type ("h")), "-hV must expose flag 'h'");
+      Assert (AST.Has_Flag (Forward.Tree, To_String_Type ("V")), "-hV must expose flag 'V'");
+
+      --  Order does not matter: "-Vh" must surface the same two flags.
+      Assert (Reversed.Tree.Flag_Count = 2, "-Vh must produce 2 flag nodes");
+      Assert (AST.Has_Flag (Reversed.Tree, To_String_Type ("h")), "-Vh must expose flag 'h'");
+      Assert (AST.Has_Flag (Reversed.Tree, To_String_Type ("V")), "-Vh must expose flag 'V'");
+   end Test_Builtin_Help_Version_Bundle;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Long Options
    ---------------------------------------------------------------------------
@@ -711,6 +729,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test (Caller.Create ("Test_Short_Option_With_Value", Test_Short_Option_With_Value'Access));
       S.Add_Test (Caller.Create ("Test_Multiple_Short_Flags", Test_Multiple_Short_Flags'Access));
       S.Add_Test (Caller.Create ("Test_Combined_Short_Flags", Test_Combined_Short_Flags'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Help_Version_Bundle", Test_Builtin_Help_Version_Bundle'Access));
 
       --  Long option tests
       S.Add_Test (Caller.Create ("Test_Long_Flag", Test_Long_Flag'Access));

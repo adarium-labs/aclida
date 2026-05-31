@@ -1959,16 +1959,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Ada.Command_Line.Argument_Count;
       Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
 
-      --  Helper to check if argument matches a short option
-      function Matches_Short (Arg : String_Type; Short : Character_Type) return Boolean is
-      begin
-         return
-           Short /= ASCII.NUL
-           and then String_Types.Length (Arg) = 2
-           and then String_Types.Element (Arg, 1) = '-'
-           and then String_Types.Element (Arg, 2) = Short;
-      end Matches_Short;
-
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
@@ -2210,7 +2200,6 @@ package body Aclida.CLI.Commands.Root_Command is
                      Context           : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result       : Exec.Execution_Result;
-                     Help_Requested    : Boolean := False;
                      --  Aggregate for collecting parse/validation errors
                      Validation_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
                   begin
@@ -2240,26 +2229,61 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Step 7.4.5: Bind standalone environment variable entities @relation(FUNC-ENV-004)
                      Bind_Env_Entities (Root_Cmd, Validation_Errors);
 
-                     --  Step 7.5: Check if --help flag is set for this command
-                     --  (Skip this check if we're at root - already handled above)
-                     if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
-                        for I in 1 .. Arg_Count loop
+                     --  Step 7.5: Built-in help/version dispatch — AST-based.
+                     --
+                     --  Should_Early_Exit handles unbundled -h / --help / -V /
+                     --  --version at the root level before lexing.  This stage
+                     --  picks up everything that misses that fast path:
+                     --    * bundled short flags (-hV, -vh, -hvf foo, ...)
+                     --    * help flags applied to a subcommand (e.g. "sub -h")
+                     --
+                     --  When both help and version flags appear in the same
+                     --  invocation, help wins regardless of position (GNU
+                     --  coreutils convention).
+                     declare
+                        Help_Long_Str     : constant String_Type := To_String_Type ("help");
+                        Version_Long_Str  : constant String_Type := To_String_Type ("version");
+                        Help_Short_Str    : constant String_Type :=
+                          (if Help_Short /= ASCII.NUL
+                           then To_String_Type ((1 => Help_Short))
+                           else Empty_String);
+                        Version_Short_Str : constant String_Type :=
+                          (if Version_Short /= ASCII.NUL
+                           then To_String_Type ((1 => Version_Short))
+                           else Empty_String);
+
+                        Help_Wanted    : constant Boolean :=
+                          AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)
+                          or else
+                            (String_Types.Length (Help_Short_Str) > 0
+                             and then AST.Has_Flag (Parse_Result.Tree, Help_Short_Str));
+
+                        Version_Wanted : constant Boolean :=
+                          AST.Has_Flag (Parse_Result.Tree, Version_Long_Str)
+                          or else
+                            (String_Types.Length (Version_Short_Str) > 0
+                             and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
+                     begin
+                        if Help_Wanted then
+                           Ada.Text_IO.Put
+                             (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                           return Exit_Success;
+                        elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
-                              Arg : constant String := Ada.Command_Line.Argument (I);
+                              Ver      : constant String_Type := Get_Version (Root_Cmd);
+                              App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
-                              if Arg = "--help" or else Matches_Short (To_String_Type (Arg), Help_Short) then
-                                 Help_Requested := True;
-                                 exit;
+                              if String_Types.Length (Ver) > 0 then
+                                 Ada.Text_IO.Put_Line
+                                   (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                              else
+                                 Ada.Text_IO.Put_Line
+                                   (To_Latin_1 (App_Name) & " (no version set)");
                               end if;
                            end;
-                        end loop;
-
-                        if Help_Requested then
-                           --  Print help for the resolved subcommand with full path
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         end if;
-                     end if;
+                     end;
 
                      --  Step 7.6: Validate all registered typed arguments
                      --  Also runs custom validators registered via Add_Validator
