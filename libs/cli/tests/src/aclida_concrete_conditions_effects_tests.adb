@@ -90,14 +90,14 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-VCAR-001)
-   function Is_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
+   function Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
       Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
       return Name = "verbose" or else Name = "debug" or else Name = "output";
    end Is_Present;
 
    --  @relation(FUNC-VCAR-001)
-   function Get_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
+   function Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
       Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
       if Name = "output" then

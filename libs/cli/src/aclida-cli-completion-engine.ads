@@ -56,7 +56,8 @@ package Aclida.CLI.Completion.Engine is
    --
    --  @param Long_Name The option's long name (without "--" prefix)
    --  @return The Argument_Access for the option, or null if not found
-   type Argument_Lookup_Access is access function (Long_Name : String_Type) return Aclida.CLI.Arguments.Argument_Access;
+   type Argument_Lookup_Access is
+     access function (Long_Name : String_Type) return Aclida.CLI.Arguments.Nullable_Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Main Completion Function
@@ -114,7 +115,7 @@ private
    type Completion_Context is record
       State          : Completion_State;
       Command_Id     : Aclida.CLI.Command.Command_Id;
-      Current_Option : Aclida.CLI.Arguments.Argument_Access;  --  null if not mid-option
+       Current_Option : Aclida.CLI.Arguments.Nullable_Argument_Access;  --  null if not mid-option
       Position_Index : Natural;  --  positional arguments consumed so far
    end record;
 

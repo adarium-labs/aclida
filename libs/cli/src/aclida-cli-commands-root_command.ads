@@ -351,7 +351,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  Returns the Nth registered standalone env entity (1-based, declaration order).
    --  Caller must ensure Index <= Get_Env_Entity_Count.
    --  @relation(FUNC-ENV-013)
-   function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Arguments.Argument_Access;
+   function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Arguments.Argument_Access
+   with Pre => Index <= Get_Env_Entity_Count (Root);
 
    ---------------------------------------------------------------------------
    --  Custom Argument Iteration (for Help Builder)
@@ -368,7 +369,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-HELP-001)
    function Get_Custom_Arg
      (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
-      return Aclida.CLI.Arguments.Argument_Access;
+      return Aclida.CLI.Arguments.Argument_Access
+   with Pre => Index <= Get_Custom_Arg_Count (Root, Command_Id);
 
    ---------------------------------------------------------------------------
    --  Conflict Resolution Strategy (FUNC-PARSE-005) @relation(FUNC-PARSE-005)
@@ -1100,9 +1102,11 @@ private
    Max_Custom_Args : constant := 64;
 
    --  Entry pairing an argument with its owning command.
+   --  Nullable because the fixed-size array is default-initialized; only
+   --  entries 1..Count are valid non-null handles (fallback per ADR-0015).
    --  @relation(FUNC-PARSE-005)
    type Custom_Arg_Entry is record
-      Arg        : Aclida.CLI.Arguments.Argument_Access;
+      Arg        : Aclida.CLI.Arguments.Nullable_Argument_Access;
       Command_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
    end record;
 
@@ -1118,8 +1122,9 @@ private
    ---------------------------------------------------------------------------
 
    --  Wrapper record required: access-to-class-wide types lack a visible "=" for generic matching.
+   --  Nullable because SPARK formal vectors default-initialize elements (fallback per ADR-0015).
    type Env_Entity_Handle is record
-      Ptr : Aclida.CLI.Arguments.Argument_Access;
+      Ptr : Aclida.CLI.Arguments.Nullable_Argument_Access;
    end record;
 
    package Env_Entity_Vectors is new
@@ -1230,13 +1235,13 @@ private
    Complete_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
 
    --  Captured variadic command path for the built-in help subcommand.
-   Help_Command_Path_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+   Help_Command_Path_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 
    --  Captured handle for the optional shell argument of the built-in completion subcommand.
-   Completion_Shell_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+   Completion_Shell_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 
    --  Captured variadic words for the built-in hidden __complete subcommand.
-   Complete_Words_Arg : Aclida.CLI.Arguments.Argument_Access := null;
+   Complete_Words_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 
    ---------------------------------------------------------------------------
    --  Built-in Handlers

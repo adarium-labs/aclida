@@ -54,7 +54,7 @@ package Aclida.CLI.Validation.Condition_Interface is
    --                       Must not be null.
    --  @return True if the argument was provided by the user
    --  @relation(FUNC-VCAR-001)
-   type Argument_Present_Function is access function (Argument_Ref : not null Argument_Access) return Boolean;
+   type Argument_Present_Function is access function (Argument_Ref : Argument_Access) return Boolean;
 
    --  Retrieves the parsed value of a registered argument as a String_Type.
    --
@@ -64,7 +64,7 @@ package Aclida.CLI.Validation.Condition_Interface is
    --                       Must not be null.
    --  @return The argument value as String_Type, or Empty_String if absent
    --  @relation(FUNC-VCAR-001)
-   type Argument_Value_Function is access function (Argument_Ref : not null Argument_Access) return String_Type;
+   type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface

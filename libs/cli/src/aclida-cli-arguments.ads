@@ -124,9 +124,16 @@ package Aclida.CLI.Arguments is
    --  Provides common interface and dispatching operations.
    type Abstract_Argument is abstract tagged private;
 
-   --  Class-wide access type for polymorphic storage.
-   --  All factory functions return this type to enable uniform handling.
-   type Argument_Access is access all Abstract_Argument'Class;
+   --  Nullable class-wide access type — only for sites that genuinely require a
+   --  "no handle yet" sentinel (lookup misses, deferred captured globals, AST
+   --  -> handle resolution temporaries). The captured-handle pattern
+   --  (ADR-0015, FUNC-HCAA-*) defaults to the not-null subtype below.
+   type Nullable_Argument_Access is access all Abstract_Argument'Class;
+
+   --  Default, recommended class-wide access type for polymorphic storage.
+   --  All factory functions return this type. Stored handles, record fields,
+   --  and validation callbacks assume non-null by default.
+   subtype Argument_Access is not null Nullable_Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Common Arity Constants

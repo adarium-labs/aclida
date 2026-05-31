@@ -350,7 +350,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
-   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Argument_Access is
+   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Current_Root = null then
@@ -428,7 +428,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Callback: check if a registered argument was provided by the user.
    --  Stateless: identity carried by the captured Argument_Access handle.
    --  @relation(FUNC-VCAR-001)
-   function Rel_Is_Argument_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
+   function Rel_Is_Argument_Present (Argument_Ref : Args.Argument_Access) return Boolean is
    begin
       return Args.Is_Set (Argument_Ref);
    end Rel_Is_Argument_Present;
@@ -436,7 +436,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Callback: retrieve the parsed value of a registered argument.
    --  Returns Empty_String when the argument was not provided.
    --  @relation(FUNC-VCAR-001)
-   function Rel_Get_Argument_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
+   function Rel_Get_Argument_Value (Argument_Ref : Args.Argument_Access) return String_Type is
    begin
       if Args.Is_Set (Argument_Ref) then
          return Args.Get_Value (Argument_Ref);
@@ -1768,7 +1768,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
                   Resolved_Short : Character_Type := ASCII.NUL;
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                  Matched_Flag   : Args.Argument_Access := null;
+                  Matched_Flag   : Args.Nullable_Argument_Access := null;
                begin
                   --  For short flags, look up the registered
                   --  custom flag to find the corresponding
@@ -1837,7 +1837,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
                   Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
                   Resolved_Short : Character_Type := ASCII.NUL;
-                  Matched_Arg    : Args.Argument_Access := null;
+                  Matched_Arg    : Args.Nullable_Argument_Access := null;
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                begin
                   --  Resolve short option names to long names and origin

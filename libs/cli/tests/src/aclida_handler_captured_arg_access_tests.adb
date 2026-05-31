@@ -71,8 +71,8 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    --  Package-Level Shared State (handler closure variables)
    ---------------------------------------------------------------------------
 
-   Shared_Name_Arg     : Args.Argument_Access := null;
-   Shared_Port_Option  : Args.Argument_Access := null;
+   Shared_Name_Arg     : Args.Nullable_Argument_Access := null;
+   Shared_Port_Option  : Args.Nullable_Argument_Access := null;
    Shared_Verbose_Flag : Args.Flag_Access := null;
 
    Handler_Was_Called        : Boolean := False;

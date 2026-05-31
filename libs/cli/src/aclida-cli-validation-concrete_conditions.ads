@@ -131,7 +131,7 @@ private
    --  Stores the captured Argument_Access handle (not the argument name).
    --  @relation(FUNC-VCAR-003)
    type Present_Condition is new Cond_If.Condition_Interface with record
-      Target : not null Argument_Access;
+       Target : Argument_Access;
    end record;
 
    overriding
@@ -150,7 +150,7 @@ private
    --  Stores the captured Argument_Access handle (not the argument name).
    --  @relation(FUNC-VCAR-003)
    type Absent_Condition is new Cond_If.Condition_Interface with record
-      Target : not null Argument_Access;
+       Target : Argument_Access;
    end record;
 
    overriding

@@ -96,7 +96,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    --  @relation(FUNC-VCAR-001)
    --  @relation(FUNC-VCAR-004)
    --  @relation(FUNC-VCAR-005)
-   function Mock_Is_Present (Argument_Ref : not null Args.Argument_Access) return Boolean is
+   function Mock_Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
       Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
       return Name = "present-arg" or else Name = "present-arg-2" or else Name = "value-arg";
@@ -104,7 +104,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
 
    --  @relation(FUNC-VCAR-001)
    --  @relation(FUNC-VCAR-004)
-   function Mock_Get_Value (Argument_Ref : not null Args.Argument_Access) return String_Type is
+   function Mock_Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
       Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
    begin
       if Name = "value-arg" then

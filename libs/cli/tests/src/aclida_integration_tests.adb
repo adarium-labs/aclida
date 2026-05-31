@@ -100,7 +100,7 @@ package body Aclida_Integration_Tests is
    Handler_Flag_Value    : Boolean := False;
 
    --  Captured argument/flag handles used across handler + test setup pairs
-   Shared_File_Arg     : Args.Argument_Access := null;
+   Shared_File_Arg     : Args.Nullable_Argument_Access := null;
    Shared_Verbose_Flag : Args.Flag_Access := null;
 
    Pre_Hook_Called         : Boolean := False;

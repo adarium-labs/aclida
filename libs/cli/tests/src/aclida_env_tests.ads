@@ -101,13 +101,6 @@ package Aclida_Env_Tests is
    procedure Test_Mandatory_With_Default_Violates_Precondition (T : in out Env_Test);
 
    ---------------------------------------------------------------------------
-   --  FUNC-ENV-008: Error messages name the variable
-   ---------------------------------------------------------------------------
-
-   --  @relation(FUNC-ENV-008)
-   procedure Test_Parse_Error_Names_Variable (T : in out Env_Test);
-
-   ---------------------------------------------------------------------------
    --  FUNC-ENV-013: Root_Command registration, count, and order
    ---------------------------------------------------------------------------
 

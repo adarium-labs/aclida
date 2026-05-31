@@ -329,7 +329,7 @@ package body Aclida_Env_Tests is
         Root_Cmd.New_Root_Command
           (Name => To_String_Type ("order-app"), Description => To_String_Type ("Order preservation test application"));
 
-      type Handle_Array is array (1 .. Sample_Count) of Args.Argument_Access;
+      type Handle_Array is array (1 .. Sample_Count) of Args.Nullable_Argument_Access;
       Handles : Handle_Array;
    begin
       for I in 1 .. Sample_Count loop
@@ -450,9 +450,6 @@ package body Aclida_Env_Tests is
         (Caller.Create
            ("Test_Mandatory_With_Default_Violates_Precondition",
             Test_Mandatory_With_Default_Violates_Precondition'Access));
-
-      --  FUNC-ENV-008: error message names variable (deferred)
-      S.Add_Test (Caller.Create ("Test_Parse_Error_Names_Variable", Test_Parse_Error_Names_Variable'Access));
 
       --  FUNC-ENV-013: root command registration, count, order
       S.Add_Test

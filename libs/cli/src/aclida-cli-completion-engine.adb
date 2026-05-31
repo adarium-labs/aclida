@@ -188,7 +188,7 @@ package body Aclida.CLI.Completion.Engine is
 
       if Last_Requires_Value then
          declare
-            Resolved_Arg : Args.Argument_Access := null;
+            Resolved_Arg : Args.Nullable_Argument_Access := null;
          begin
             if Argument_Lookup /= null and then Length (Last_Long_Name) > 0 then
                Resolved_Arg := Argument_Lookup (Last_Long_Name);
@@ -255,7 +255,7 @@ package body Aclida.CLI.Completion.Engine is
       end Contains_Result_Value;
 
       function Is_Filtered_Out (Long_Name : String_Type) return Boolean is
-         Arg : Args.Argument_Access := null;
+         Arg : Args.Nullable_Argument_Access := null;
       begin
          if Argument_Lookup = null then
             return False;

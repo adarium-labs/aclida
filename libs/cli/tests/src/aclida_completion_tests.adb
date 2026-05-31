@@ -694,13 +694,13 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    --  Test-level argument storage for lookup callback
-   Format_Arg            : Args.Argument_Access := null;
-   Output_Arg            : Args.Argument_Access := null;
-   Visible_Filter_Arg    : Args.Argument_Access := null;
-   Hidden_Filter_Arg     : Args.Argument_Access := null;
-   Deprecated_Filter_Arg : Args.Argument_Access := null;
+   Format_Arg            : Args.Nullable_Argument_Access := null;
+   Output_Arg            : Args.Nullable_Argument_Access := null;
+   Visible_Filter_Arg    : Args.Nullable_Argument_Access := null;
+   Hidden_Filter_Arg     : Args.Nullable_Argument_Access := null;
+   Deprecated_Filter_Arg : Args.Nullable_Argument_Access := null;
 
-   function Test_Lookup (Long_Name : String_Type) return Args.Argument_Access is
+   function Test_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Name_Str = "format" and then Format_Arg /= null then
@@ -711,7 +711,7 @@ package body Aclida_Completion_Tests is
       return null;
    end Test_Lookup;
 
-   function Visibility_Lookup (Long_Name : String_Type) return Args.Argument_Access is
+   function Visibility_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
       Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Name_Str = "visible" and then Visible_Filter_Arg /= null then
