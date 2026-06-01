@@ -115,7 +115,7 @@ private
    type Completion_Context is record
       State          : Completion_State;
       Command_Id     : Aclida.CLI.Command.Command_Id;
-       Current_Option : Aclida.CLI.Arguments.Nullable_Argument_Access;  --  null if not mid-option
+      Current_Option : Aclida.CLI.Arguments.Nullable_Argument_Access;  --  null if not mid-option
       Position_Index : Natural;  --  positional arguments consumed so far
    end record;
 

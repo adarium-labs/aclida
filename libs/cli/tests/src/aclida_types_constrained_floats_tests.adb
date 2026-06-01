@@ -226,8 +226,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Temp_Opt) = To_String_Type ("Use --temp instead"),
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"), "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = Weather_Options_Cat'Access, "Category should match");
+      Assert (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = Weather_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Temp_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Temp_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Temp_Opt) = File_Path, "Value hint should match");

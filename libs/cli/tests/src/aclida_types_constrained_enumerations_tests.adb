@@ -229,8 +229,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt) = To_String_Type ("Use --verbosity instead"),
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"), "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Log_Opt) = Logging_Options_Cat'Access, "Category should match");
+      Assert (Aclida.CLI.Arguments.Get_Category (Log_Opt) = Logging_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Log_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Log_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Log_Opt) = File_Path, "Value hint should match");

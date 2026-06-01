@@ -23,23 +23,18 @@ package Package_Manager_Handlers is
    --  Help-category constants.  Sites reference these by 'Access to avoid
    --  silently spawning new sections from typos.
    Output_Options_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output Options:"),
-      Description => To_String_Type ("control verbosity and output level"));
+     (Name => To_String_Type ("Output Options:"), Description => To_String_Type ("control verbosity and output level"));
    Format_Options_Cat_Storage : aliased constant Args.Category_Description :=
      (Name => To_String_Type ("Format Options:"), Description => Empty_String);
 
    --  Command-category constants (also at library level so 'Access references
    --  outlive the main procedure stack frame).
-   Package_Commands_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Package Commands:"),
-      Description => To_String_Type ("modify your installed packages"));
+   Package_Commands_Cat_Storage   : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Package Commands:"), Description => To_String_Type ("modify your installed packages"));
    Discovery_Commands_Cat_Storage : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Discovery Commands:"),
       Description =>
-        To_String_Type
-          ("query the package index and inspect metadata"
-           & ASCII.LF
-           & "(see also: pkg help <command>)"));
+        To_String_Type ("query the package index and inspect metadata" & ASCII.LF & "(see also: pkg help <command>)"));
 
    Verbose_Flag : constant Args.Flag_Access :=
      Args.New_Flag

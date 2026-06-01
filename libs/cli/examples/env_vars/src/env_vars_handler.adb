@@ -16,7 +16,8 @@ package body Env_Vars_Handler is
    package Args renames Aclida.CLI.Arguments;
    package VS renames Aclida.CLI.Value_Source;
 
-   function Trim (S : String) return String is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
+   function Trim (S : String) return String
+   is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
 
    ---------------------------------------------------------------------------
    --  Format a single env-var line: NAME: source=... value=...
@@ -42,23 +43,23 @@ package body Env_Vars_Handler is
    procedure Handle_Report (Context : in out Aclida.CLI.Context.Execution_Context) is
       pragma Unreferenced (Context);
 
-      function Port_Value return String is
-        (if Port_Ints.Has_Value (PORT_Var) then Trim (Port_Range'Image (Port_Ints.Get_Value (PORT_Var))) else "");
+      function Port_Value return String
+      is (if Port_Ints.Has_Value (PORT_Var) then Trim (Port_Range'Image (Port_Ints.Get_Value (PORT_Var))) else "");
 
-      function Level_Value return String is
-        (if Level_Enums.Has_Value (LOG_LEVEL_Var)
-         then Trim (Log_Level'Image (Level_Enums.Get_Value (LOG_LEVEL_Var)))
-         else "");
+      function Level_Value return String
+      is (if Level_Enums.Has_Value (LOG_LEVEL_Var)
+          then Trim (Log_Level'Image (Level_Enums.Get_Value (LOG_LEVEL_Var)))
+          else "");
 
-      function Force_Color_Value return String is
-        (if Bools.Bool_Enums.Has_Value (FORCE_COLOR_Var)
-         then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (FORCE_COLOR_Var)))
-         else "");
+      function Force_Color_Value return String
+      is (if Bools.Bool_Enums.Has_Value (FORCE_COLOR_Var)
+          then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (FORCE_COLOR_Var)))
+          else "");
 
-      function Enable_Cache_Value return String is
-        (if Bools.Bool_Enums.Has_Value (ENABLE_CACHE_Var)
-         then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (ENABLE_CACHE_Var)))
-         else "");
+      function Enable_Cache_Value return String
+      is (if Bools.Bool_Enums.Has_Value (ENABLE_CACHE_Var)
+          then Trim (Boolean'Image (Bools.Bool_Enums.Get_Value (ENABLE_CACHE_Var)))
+          else "");
    begin
       Ada.Text_IO.Put_Line ("== Env Vars Report ==");
       Print_Env_Line ("PORT        ", PORT_Var, Port_Value);

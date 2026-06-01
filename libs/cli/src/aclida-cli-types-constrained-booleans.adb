@@ -88,10 +88,8 @@ package body Aclida.CLI.Types.Constrained.Booleans is
       Presence    : constant Boolean := Var.Presence_Means_Flag;
       Allow_Empty : constant Boolean :=
         Aclida.CLI.Arguments.Has_Allow_Empty_Env (Aclida.CLI.Arguments.Abstract_Argument'Class (Var));
-      T_Val       : constant String_Type :=
-        (if Presence then To_String_Type ("true") else To_String_Type ("false"));
-      F_Val       : constant String_Type :=
-        (if Presence then To_String_Type ("false") else To_String_Type ("true"));
+      T_Val       : constant String_Type := (if Presence then To_String_Type ("true") else To_String_Type ("false"));
+      F_Val       : constant String_Type := (if Presence then To_String_Type ("false") else To_String_Type ("true"));
    begin
       if Allow_Empty then
          return To_String_Type ("present => ") & T_Val & To_String_Type (", unset => ") & F_Val;

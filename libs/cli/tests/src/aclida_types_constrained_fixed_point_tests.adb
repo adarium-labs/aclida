@@ -231,8 +231,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Amount_Opt) = To_String_Type ("Use --value instead"),
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Amount_Opt) = To_String_Type ("payments"), "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Amount_Opt) = Payment_Options_Cat'Access, "Category should match");
+      Assert (Aclida.CLI.Arguments.Get_Category (Amount_Opt) = Payment_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Amount_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Amount_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Amount_Opt) = File_Path, "Value hint should match");

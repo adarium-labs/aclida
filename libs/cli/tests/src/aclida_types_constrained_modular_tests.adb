@@ -243,8 +243,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt) = To_String_Type ("Use --checksum instead"),
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"), "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = Digest_Options_Cat'Access, "Category should match");
+      Assert (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = Digest_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Hash_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Hash_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Hash_Opt) = File_Path, "Value hint should match");

@@ -773,8 +773,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       end;
 
       declare
-         Suggestions : constant Sug.Suggestion_Array :=
-           Sug.Suggest_Command (To_String_Type (Input), Candidates);
+         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (To_String_Type (Input), Candidates);
       begin
          if Sug.Has_Suggestions (Suggestions) then
             return
@@ -785,10 +784,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
               & "'?";
          else
             return
-              "Invalid enumeration value: '"
-              & Input
-              & "'. Valid values are: "
-              & To_Latin_1 (Valid_Values_Description);
+              "Invalid enumeration value: '" & Input & "'. Valid values are: " & To_Latin_1 (Valid_Values_Description);
          end if;
       end;
    end Format_Invalid_Value_Error;

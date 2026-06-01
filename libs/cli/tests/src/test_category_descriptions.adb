@@ -31,28 +31,24 @@ package body Test_Category_Descriptions is
    --  Long-lived Category_Description constants for tests
    ---------------------------------------------------------------------------
 
-   Package_Commands_No_Desc_Cat   : aliased constant Args.Category_Description :=
+   Package_Commands_No_Desc_Cat     : aliased constant Args.Category_Description :=
      (Name => To_String_Type ("Package Commands:"), Description => Empty_String);
-   Package_Commands_Short_Desc_Cat : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Package Commands:"),
-      Description => To_String_Type ("Manage your packages"));
-   Package_Commands_Long_Desc_Cat : aliased constant Args.Category_Description :=
+   Package_Commands_Short_Desc_Cat  : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Package Commands:"), Description => To_String_Type ("Manage your packages"));
+   Package_Commands_Long_Desc_Cat   : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Package Commands:"),
       Description =>
         To_String_Type
           ("These commands allow you to manage all of your project dependencies including installation, "
            & "removal, updating, and version pinning of packages from any configured registry source"));
-   Build_Commands_Multi_Desc_Cat  : aliased constant Args.Category_Description :=
+   Build_Commands_Multi_Desc_Cat    : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Build Commands:"),
       Description =>
-        To_String_Type
-          ("Commands for building and compiling." & ASCII.LF & "Use these to produce artifacts."));
-   Network_Options_Desc_Cat       : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Network Options:"),
-      Description => To_String_Type ("Configure network settings"));
+        To_String_Type ("Commands for building and compiling." & ASCII.LF & "Use these to produce artifacts."));
+   Network_Options_Desc_Cat         : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Network Options:"), Description => To_String_Type ("Configure network settings"));
    Package_Commands_Convenience_Cat : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Package Commands:"),
-      Description => To_String_Type ("Manage project dependencies"));
+     (Name => To_String_Type ("Package Commands:"), Description => To_String_Type ("Manage project dependencies"));
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -227,8 +223,7 @@ package body Test_Category_Descriptions is
 
       --  Category never set: Get_Category returns null.
       Assert
-        (Root.Get_Category (R, Install_Id) = null,
-         "Get_Category should return null for a command without a category");
+        (Root.Get_Category (R, Install_Id) = null, "Get_Category should return null for a command without a category");
    end Test_Get_Returns_Empty_When_Not_Set;
 
    ---------------------------------------------------------------------------
@@ -259,8 +254,7 @@ package body Test_Category_Descriptions is
       begin
          Assert (Contains (Help_Text, "Package Commands:"), "Help should contain category header");
          Assert
-           (Contains (Help_Text, "Manage project dependencies"),
-            "Help should contain description from the record");
+           (Contains (Help_Text, "Manage project dependencies"), "Help should contain description from the record");
       end;
    end Test_Set_Category_Convenience;
 

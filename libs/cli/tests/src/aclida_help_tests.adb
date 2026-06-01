@@ -865,8 +865,7 @@ package body Aclida_Help_Tests is
         (Arg.Get_Category (Port_Opt) = Connection_Options_Cat'Access,
          "Port option category should be 'Connection Options'");
       Assert
-        (Arg.Get_Category (Out_Opt) = Output_Options_Cat'Access,
-         "Format option category should be 'Output Options'");
+        (Arg.Get_Category (Out_Opt) = Output_Options_Cat'Access, "Format option category should be 'Output Options'");
 
       --  Verify same-category options share the same category string
       Assert
@@ -932,8 +931,7 @@ package body Aclida_Help_Tests is
 
       --  Reassign to a different category
       Arg.Set_Category (Opt_1.all, Connection_Cat'Access);
-      Assert
-        (Arg.Get_Category (Opt_1) = Connection_Cat'Access, "Category should be 'Connection' after reassignment");
+      Assert (Arg.Get_Category (Opt_1) = Connection_Cat'Access, "Category should be 'Connection' after reassignment");
 
       --  Clear category by setting empty string
       Arg.Set_Category (Opt_1.all, null);

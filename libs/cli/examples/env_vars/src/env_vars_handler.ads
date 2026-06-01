@@ -29,21 +29,16 @@ package Env_Vars_Handler is
    --  references — the Category_Access pointer prevents accidental section
    --  spawn from typos.  Each record carries the section header (Name) and
    --  an optional Description rendered with the header.
-   Network_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Network"),
-      Description => To_String_Type ("Endpoint and connectivity settings."));
+   Network_Cat_Storage       : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Network"), Description => To_String_Type ("Endpoint and connectivity settings."));
    Observability_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Observability"),
-      Description => To_String_Type ("Logging, metrics, and tracing knobs."));
-   Security_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Security"),
-      Description => To_String_Type ("Credentials and authentication material."));
-   UI_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("UI"),
-      Description => To_String_Type ("Terminal output appearance toggles."));
-   Performance_Cat_Storage : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Performance"),
-      Description => To_String_Type ("Cache and concurrency tuning."));
+     (Name => To_String_Type ("Observability"), Description => To_String_Type ("Logging, metrics, and tracing knobs."));
+   Security_Cat_Storage      : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Security"), Description => To_String_Type ("Credentials and authentication material."));
+   UI_Cat_Storage            : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("UI"), Description => To_String_Type ("Terminal output appearance toggles."));
+   Performance_Cat_Storage   : aliased constant Aclida.CLI.Arguments.Category_Description :=
+     (Name => To_String_Type ("Performance"), Description => To_String_Type ("Cache and concurrency tuning."));
 
    --  Captured handles. Bodies of these factories are Phase-3 stubs in the
    --  current codebase; Phase 6 will wire setters. The API SHAPE shown here

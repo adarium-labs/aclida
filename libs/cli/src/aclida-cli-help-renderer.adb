@@ -564,7 +564,7 @@ is
             declare
                G_Count : constant Natural := Natural (Group_Vectors.Length (Sec.Content.Groups));
             begin
-                  for GI in 1 .. G_Count loop
+               for GI in 1 .. G_Count loop
                   declare
                      Grp          : constant Section_Group := Group_Vectors.Element (Sec.Content.Groups, GI);
                      E_Count      : constant Natural := Natural (Definition_Vectors.Length (Grp.Entries));

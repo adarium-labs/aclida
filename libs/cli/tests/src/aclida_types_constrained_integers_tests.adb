@@ -228,8 +228,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt) = To_String_Type ("Use --listen-port instead"),
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"), "Group ID should match");
-      Assert
-        (Aclida.CLI.Arguments.Get_Category (Port_Opt) = Network_Options_Cat'Access, "Category should match");
+      Assert (Aclida.CLI.Arguments.Get_Category (Port_Opt) = Network_Options_Cat'Access, "Category should match");
       Assert (Aclida.CLI.Arguments.Is_Hidden (Port_Opt), "Option should be hidden");
       Assert (Aclida.CLI.Arguments.Is_Inheritable (Port_Opt) = False, "Option should not be inheritable");
       Assert (Aclida.CLI.Arguments.Get_Value_Hint (Port_Opt) = File_Path, "Value hint should match");

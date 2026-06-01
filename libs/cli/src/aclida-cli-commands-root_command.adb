@@ -895,9 +895,7 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Set_Category
-     (Root       : Root_Command_Access;
-      Command_Id : Cmd.Command_Id;
-      Category   : Aclida.CLI.Arguments.Category_Access)
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Category : Aclida.CLI.Arguments.Category_Access)
    is
       Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
@@ -906,8 +904,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Set_Category;
 
    function Get_Category
-     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id)
-      return Aclida.CLI.Arguments.Category_Access
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Aclida.CLI.Arguments.Category_Access
    is
       Command : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
@@ -1902,7 +1899,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      when E : others =>
                         Val.Add_Error
                           (Validation_Errors,
-                           To_String_Type ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                           To_String_Type
+                             ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
                   end;
                end;
             else
@@ -1928,7 +1926,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Val.Add_Error
                                       (Validation_Errors,
                                        To_String_Type
-                                         ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                         ("Env "
+                                          & To_Latin_1 (Env_Name)
+                                          & ": "
+                                          & Ada.Exceptions.Exception_Message (E)));
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
@@ -1941,7 +1942,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            when E : others =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                 To_String_Type
+                                   ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
                         end;
                      end if;
                   end if;
@@ -2244,29 +2246,22 @@ package body Aclida.CLI.Commands.Root_Command is
                         Help_Long_Str     : constant String_Type := To_String_Type ("help");
                         Version_Long_Str  : constant String_Type := To_String_Type ("version");
                         Help_Short_Str    : constant String_Type :=
-                          (if Help_Short /= ASCII.NUL
-                           then To_String_Type ((1 => Help_Short))
-                           else Empty_String);
+                          (if Help_Short /= ASCII.NUL then To_String_Type ((1 => Help_Short)) else Empty_String);
                         Version_Short_Str : constant String_Type :=
-                          (if Version_Short /= ASCII.NUL
-                           then To_String_Type ((1 => Version_Short))
-                           else Empty_String);
+                          (if Version_Short /= ASCII.NUL then To_String_Type ((1 => Version_Short)) else Empty_String);
 
-                        Help_Wanted    : constant Boolean :=
+                        Help_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)
-                          or else
-                            (String_Types.Length (Help_Short_Str) > 0
-                             and then AST.Has_Flag (Parse_Result.Tree, Help_Short_Str));
+                          or else (String_Types.Length (Help_Short_Str) > 0
+                                   and then AST.Has_Flag (Parse_Result.Tree, Help_Short_Str));
 
                         Version_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Version_Long_Str)
-                          or else
-                            (String_Types.Length (Version_Short_Str) > 0
-                             and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
+                          or else (String_Types.Length (Version_Short_Str) > 0
+                                   and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
                      begin
                         if Help_Wanted then
-                           Ada.Text_IO.Put
-                             (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
@@ -2274,11 +2269,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
                               if String_Types.Length (Ver) > 0 then
-                                 Ada.Text_IO.Put_Line
-                                   (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                                 Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
                               else
-                                 Ada.Text_IO.Put_Line
-                                   (To_Latin_1 (App_Name) & " (no version set)");
+                                 Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
                               end if;
                            end;
                            return Exit_Success;

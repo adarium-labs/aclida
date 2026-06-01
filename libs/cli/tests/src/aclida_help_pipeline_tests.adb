@@ -46,8 +46,7 @@ package body Aclida_Help_Pipeline_Tests is
      (Name        => To_String_Type ("Connection:"),
       Description => To_String_Type ("Options that control how the tool connects."));
    Output_Cat     : aliased constant Aclida.CLI.Arguments.Category_Description :=
-     (Name        => To_String_Type ("Output:"),
-      Description => To_String_Type ("Options that control output verbosity."));
+     (Name => To_String_Type ("Output:"), Description => To_String_Type ("Options that control output verbosity."));
 
    --  Make user-defined "=" on Options_Format_Config directly visible for
    --  infix comparisons in roundtrip assertions.

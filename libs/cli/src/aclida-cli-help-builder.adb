@@ -346,10 +346,8 @@ is
             if not Args.Is_Hidden (A) and then not Args.Is_Argument (A) then
                declare
                   Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
-                  Category    : constant String_Type :=
-                    (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
-                  Description : constant String_Type :=
-                    (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
+                  Category    : constant String_Type := (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
+                  Description : constant String_Type := (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
                   Priority    : constant Integer :=
                     (if Length (Category) > 0
                      then Root.Get_Option_Category_Display_Priority (Root_Cmd, Category)
@@ -646,7 +644,7 @@ is
                Raw_Groups : Group_List (Max_Groups_Per_Section);
                Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
             begin
-                  for J in 1 .. Sub_N loop
+               for J in 1 .. Sub_N loop
                   declare
                      Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
@@ -786,20 +784,19 @@ is
                   declare
                      A           : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
                      Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
-                     Category    : constant String_Type :=
-                       (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
+                     Category    : constant String_Type := (if Cat_Ref /= null then Cat_Ref.Name else Empty_String);
                      Description : constant String_Type :=
                        (if Cat_Ref /= null then Cat_Ref.Description else Empty_String);
                      E           : Definition_Entry;
                   begin
-                  if not Args.Is_Hidden (A) then
-                     E.Left_Column := Args.Get_Env_Name (A);
-                     E.Right_Column := Args.Get_Description (A);
-                     E.Is_Hidden := False;
-                     E.Is_Deprecated := False;
-                     Build_Annotations (A, E, Hide_Env_Name => True);
-                     Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
-                  end if;
+                     if not Args.Is_Hidden (A) then
+                        E.Left_Column := Args.Get_Env_Name (A);
+                        E.Right_Column := Args.Get_Description (A);
+                        E.Is_Hidden := False;
+                        E.Is_Deprecated := False;
+                        Build_Annotations (A, E, Hide_Env_Name => True);
+                        Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
+                     end if;
                   end;
                end loop;
 

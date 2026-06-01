@@ -261,8 +261,7 @@ is
                                  --  Suppress env name in Environment_Variables
                                  --  section (already shown in the left column).
                                  if Ann.Is_Sensitive and Ann.Allow_Empty then
-                                    Append_Annotation_Line
-                                      (Result, Ann_Indent, "[sensitive, empty value accepted]");
+                                    Append_Annotation_Line (Result, Ann_Indent, "[sensitive, empty value accepted]");
                                  elsif Ann.Is_Sensitive then
                                     Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");
                                  elsif Ann.Allow_Empty then
