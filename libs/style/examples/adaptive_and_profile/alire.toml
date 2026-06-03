@@ -1,0 +1,32 @@
+# adaptive_and_profile - Color_Profile, Adaptive_Color, background detection
+#
+# Demonstrates:
+#   - Color_Profile construction via With_True_Color (RGB struct) (FUNC-STYLE-072)
+#   - Color_Profile construction via With_True_Color (hex string) (FUNC-STYLE-073)
+#   - Color_Profile_Result: Is_Ok / Get_Profile accessors (FUNC-STYLE-073)
+#   - Color_Profile 256-color slot via With_Color_256 (FUNC-STYLE-074)
+#   - Adaptive_Color_For (Light => ..., Dark => ...) pairing (FUNC-STYLE-082)
+#   - With_Foreground (Adaptive_Color) - fourth Style_Type overload (FUNC-STYLE-084)
+#   - With_Foreground (Color_Profile)  - third Style_Type overload (FUNC-STYLE-077)
+#   - With_Unknown_Background_Fallback for Unknown-mode policy (FUNC-STYLE-091)
+#   - Current_Background_Mode lazy accessor (FUNC-STYLE-063)
+#   - Set_Background_Detection_Strategy + Refresh_Background_Cache (FUNC-STYLE-061)
+#
+# Requirements: FUNC-STYLE-060, FUNC-STYLE-061, FUNC-STYLE-063,
+#               FUNC-STYLE-070..079, FUNC-STYLE-080..087, FUNC-STYLE-091
+#
+# Usage:
+#   alr build
+#   ./bin/adaptive_and_profile_main
+
+name = "adaptive_and_profile"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "v2 Color_Profile, Adaptive_Color, and background detection cache API"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_style = "*"
+
+[[pins]]
+aclida_style = { path = "../.." }

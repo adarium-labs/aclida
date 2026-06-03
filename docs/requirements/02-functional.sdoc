@@ -91,6 +91,7 @@ documents:
 * ``02-functional/style/hyperlink.sdoc`` — OSC 8 hyperlinks
 * ``02-functional/style/ansi.sdoc`` — ANSI sequence stripping (``Strip_Ansi``)
 * ``02-functional/style/width.sdoc`` — Visible width and external dependency contracts
+* ``02-functional/style/adaptive.sdoc`` — Adaptive color, background-mode detection, and theme resolution (v2 amendment)
 
 The ``aclida_reflow`` functional requirements are split into the following
 documents:

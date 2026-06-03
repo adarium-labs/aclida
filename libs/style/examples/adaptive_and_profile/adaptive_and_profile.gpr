@@ -1,0 +1,29 @@
+--  Adaptive And Profile Example Project
+--
+--  Demonstrates v2 Color_Profile construction, Adaptive_Color pairing,
+--  and the background-detection cache API.
+
+with "aclida_style.gpr";
+
+project Adaptive_And_Profile is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("adaptive_and_profile_main.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",
+         "-gnatwa",
+         "-gnatyM120",
+         "-gnato",
+         "-gnatf",
+         "-gnatVa");
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");
+   end Binder;
+
+end Adaptive_And_Profile;

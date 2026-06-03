@@ -29,6 +29,7 @@ ELEMENTS:
     REQUIRED: False
   RELATIONS:
   - TYPE: Parent
+  - TYPE: Refines
 
 [TEXT]
 STATEMENT: >>>
@@ -139,5 +140,493 @@ This requirement is the normative expression of §5.6 of the canonical spec
 source of color-policy truth. All color-level decisions flow through
 ``Termicap.Downsampling``.
 <<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Color Degradation Profiles (v2 Amendment)
+
+[TEXT]
+STATEMENT: >>>
+**v2 Amendment — Feature B lifted from v1 exclusion (styled-output.md §9.5,
+2026-05-11).**
+
+These requirements introduce ``Color_Profile``, a value type that lets callers
+specify explicit per-capability-level color choices for a single color slot.
+This is the Aclida analog of Lip-Gloss's ``lipgloss.CompleteColor`` type
+(``{TrueColor, ANSI256, ANSI}``), generalised to allow any subset of the three
+levels to be defined rather than requiring all three.
+
+UID layout: FUNC-STYLE-070..079.
+
+All color types in ``Color_Profile`` slots MUST remain termicap types
+(FUNC-STYLE-007); ``Color_Profile`` is a structural container, not a new color
+model.
+
+Resolution rules (verbatim from the user specification):
+  (1) No upsampling: if the terminal supports a higher level than any the caller
+      defined, do NOT promote — use the highest level the caller did define.
+  (2) Downsampling beats no-upsampling: if the caller's only defined level is
+      higher than the terminal supports, automatic downsampling still applies
+      (existing FUNC-STYLE-028 behavior preserved).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-070
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile Value Type with Optional Level Slots
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a type ``Color_Profile`` representing
+an explicit per-capability-level color choice.  A ``Color_Profile`` carries
+three independently optional slots:
+
+  True-color slot    : optionally holds a ``Termicap.Downsampling.RGB`` value.
+  256-color slot     : optionally holds a ``Termicap.Downsampling.Color_Index_256`` value.
+  16-color slot      : optionally holds a ``Termicap.Downsampling.Color_Index_16`` value
+                       (constrained subtype of ``Color_Index_256``, range 0..15).
+
+Each slot is independently either set or absent.  A ``Color_Profile`` with all
+three slots absent is representable; when resolved at render time it produces a
+``Termicap.Downsampling.Downsampled_Color`` with ``Level => None``, which
+causes no color SGR to be emitted (consistent with FUNC-STYLE-023(d)).
+
+``Color_Profile`` is an immutable value type.  All builder functions
+(FUNC-STYLE-072, FUNC-STYLE-073, FUNC-STYLE-074) return fresh ``Color_Profile``
+values; no mutation is exposed.
+
+The type MUST NOT introduce a local color enum or color-level type.  All color
+values stored in ``Color_Profile`` slots MUST be the public types from
+``Termicap.Downsampling`` (FUNC-STYLE-007).
+<<<
+COMMENT: >>>
+Lip-Gloss (Go) reference: lipgloss.CompleteColor{TrueColor: "#FF0000",
+ANSI256: "124", ANSI: "1"}.  Aclida generalises CompleteColor by making each
+slot optional (Lip-Gloss requires all three).
+
+The "optional slot" representation must avoid access types (SPARK_Mode and the
+no-dynamic-allocation policy).  Suitable Ada representations include:
+  (a) A discriminated sub-record per slot (Has_True_Color : Boolean; ...).
+  (b) A sentinel via an additional Boolean per slot alongside the value.
+  The exact representation is deferred to Phase 3; this requirement specifies
+  the logical model only.
+
+§9.5 amendment: lifts the v1 exclusion of Lip-Gloss AdaptiveColor
+(styled-output.md §9.5, 2026-05-11).
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-downsampling.ads
+    (RGB, Color_Index_256, Color_Index_16 — all referenced slot types)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-007
+
+[REQUIREMENT]
+UID: FUNC-STYLE-071
+STATUS: Approved
+PRIORITY: Must
+TITLE: Empty_Color_Profile Constant
+STATEMENT: >>>
+The ``aclida_style`` package SHALL expose a constant:
+
+  ``Empty_Color_Profile : constant Color_Profile``
+
+representing a ``Color_Profile`` with all three slots absent.  It is the
+canonical starting value for the ``Color_Profile`` builder chain, analogous
+to ``Default_Style`` (FUNC-STYLE-011) for ``Style_Type``.
+
+When resolved at render time, ``Empty_Color_Profile`` produces
+``Level => None`` (no color SGR emitted).
+<<<
+COMMENT: >>>
+Builder chain usage pattern:
+  With_True_Color (Empty_Color_Profile, (Red => 255, Green => 0, Blue => 0))
+     .With_Color_256 (124)
+     .With_Color_16  (Red)
+
+Starting from ``Empty_Color_Profile`` rather than a constructor that requires
+all slots at once allows callers to supply any subset.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+
+[REQUIREMENT]
+UID: FUNC-STYLE-072
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile True-Color Slot Builders
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide two builders for setting the
+true-color slot of a ``Color_Profile``:
+
+  (a) ``function With_True_Color
+           (Profile     : Color_Profile;
+            Color_Value : Termicap.Downsampling.RGB) return Color_Profile``
+      — sets the true-color slot to ``Color_Value``; returns a new
+      ``Color_Profile`` with that slot populated.  Pure and total.
+
+  (b) ``function With_True_Color
+           (Profile    : Color_Profile;
+            R          : Termicap.Downsampling.Color_Component;
+            G          : Termicap.Downsampling.Color_Component;
+            B          : Termicap.Downsampling.Color_Component) return Color_Profile``
+      — three-component overload; assembles ``RGB'(Red => R, Green => G,
+      Blue => B)`` and sets the true-color slot.  Pure and total.
+
+Both overloads return a new ``Color_Profile`` with all other slots unchanged.
+The original ``Profile`` is not mutated.
+<<<
+COMMENT: >>>
+The three-component overload mirrors the RGB record fields directly, offering
+a more ergonomic spelling when the caller already has three separate channel
+values.  It is strictly a builder convenience; internally it constructs the
+same RGB record as overload (a).
+
+Color_Component is ``Natural range 0 .. 255`` in Termicap.Downsampling —
+confirmed from the pinned source.
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-downsampling.ads
+    (Color_Component, RGB)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+
+[REQUIREMENT]
+UID: FUNC-STYLE-073
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile Hex String Builder and Color_Profile_Result Instantiation
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a ``Result`` instantiation:
+
+  ``package Color_Profile_Results is new Aclida.Results
+       (Success_Type => Color_Profile,
+        Error_Type   => Aclida.Errors.String_Error)``
+
+  ``subtype Color_Profile_Result is Color_Profile_Results.Result``
+
+and SHALL provide a builder:
+
+  ``function With_True_Color
+       (Profile    : Color_Profile;
+        Hex_String : String_Types.String_Type) return Color_Profile_Result``
+
+The function SHALL:
+  1. Delegate hex string parsing to the existing ``Hex`` function
+     (FUNC-STYLE-005), reusing its implementation without duplication.
+  2. On parse success: set the true-color slot of ``Profile`` to the parsed
+     ``RGB`` value and return ``Color_Profile_Results.Ok (Result_Profile)``.
+  3. On parse failure: propagate the ``String_Error`` from ``Hex`` and return
+     ``Color_Profile_Results.Err (Error)``.
+
+The function MUST NOT re-implement the ``#RRGGBB`` / ``#RGB`` parsing logic.
+No exception is raised on any path.
+<<<
+COMMENT: >>>
+Reuse rationale: FUNC-STYLE-005 owns the hex parsing algorithm (dual-form
+acceptance, error messages).  This builder is a thin adapter that maps a
+successful parse result into a Color_Profile slot.
+
+The separate Color_Profile_Result instantiation is necessary because the
+success type here is ``Color_Profile`` (not ``RGB`` as in ``Hex_Result``).
+A new instantiation does not duplicate the parsing logic; it only defines
+the wrapping type.
+
+Lip-Gloss (Go) reference: lipgloss.CompleteColor accepts string values for
+each level.  Aclida's type-safe equivalent routes hex strings through the
+existing parser.
+
+§9.5 amendment: lifts the v1 exclusion (styled-output.md §9.5, 2026-05-11).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+- TYPE: Refines
+  VALUE: FUNC-STYLE-005
+
+[REQUIREMENT]
+UID: FUNC-STYLE-074
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile 256-Color and 16-Color Slot Builders
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide the following builders for setting
+the 256-color and 16-color slots of a ``Color_Profile``:
+
+  (a) ``function With_Color_256
+           (Profile     : Color_Profile;
+            Color_Value : Termicap.Downsampling.Color_Index_256) return Color_Profile``
+      — sets the 256-color slot to ``Color_Value``; returns a new
+      ``Color_Profile`` with that slot populated.  Pure and total.
+
+  (b) No separate ``With_Color_16`` overload accepting
+      ``Termicap.Downsampling.Color_Index_16`` is provided.  Because
+      ``Color_Index_16`` is a constrained subtype of ``Color_Index_256``
+      (``range 0 .. 15``), callers pass a ``Color_Index_16`` value to
+      ``With_Color_256`` directly (per OQ-1 resolution and FUNC-STYLE-007).
+      The slot is then stored as a ``Color_Index_256`` value in the range
+      0..15.  At render time, FUNC-STYLE-022 detects this range and emits
+      the appropriate Basic_16 SGR form without upsampling.
+
+Both overloads (if provided) return a new ``Color_Profile`` with all other
+slots unchanged.  The original ``Profile`` is not mutated.
+<<<
+COMMENT: >>>
+The decision to share a single builder for both 256-color and 16-color inputs
+is consistent with OQ-1 (resolved 2026-05-11 in styled-output.md §3.3) and
+with FUNC-STYLE-012/013, where Color_Index_16 callers use the Color_Index_256
+overload.  No new overload rule is needed; the subtype relationship handles it.
+
+Storing 16-color values in the 256-color slot means:
+  - A Color_Profile with only the 256-color slot set to an index in 0..15
+    behaves identically to one that "intends" 16-color: FUNC-STYLE-022 detects
+    the 0..15 range at render time and emits Basic_16 SGR, never upsampling.
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-downsampling.ads
+    (Color_Index_256, Color_Index_16 as subtype)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+
+[REQUIREMENT]
+UID: FUNC-STYLE-075
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile Resolution — No-Upsampling Rule
+STATEMENT: >>>
+When resolving a ``Color_Profile`` against a ``Termicap.Color.Color_Level``
+target, ``Render`` SHALL apply the following no-upsampling rule:
+
+  Select the highest-fidelity slot that is defined AND whose capability level
+  is at or below the terminal's capability level.
+
+Formally, given terminal capability level T and a Color_Profile P:
+
+  Best_Slot := highest slot level L such that:
+                 P has slot L set  AND  L ≤ T
+
+  If Best_Slot exists: emit the color at level Best_Slot.
+    - If Best_Slot = True_Color  → emit RGB directly (no downsampling).
+    - If Best_Slot = Extended_256 → emit Color_Index_256 directly.
+    - If Best_Slot = Basic_16   → emit Color_Index_16 directly (per
+                                   FUNC-STYLE-022, as-is Basic_16 SGR).
+  If Best_Slot does not exist: apply the downsampling fallback (FUNC-STYLE-076).
+
+No upsampling MUST occur.  If the terminal supports True_Color but the
+caller defined only a Color_Index_256 slot, the color MUST be emitted at
+Extended_256, not promoted to a synthesised true-color value.
+<<<
+COMMENT: >>>
+Rule (1) verbatim from the user specification:
+  "No upsampling. If a level higher than what the user defined is supported by
+  the terminal, do NOT promote — use the highest level the user did define."
+
+Examples:
+  Profile has {True_Color, 256, 16} defined; terminal = True_Color
+    → Best_Slot = True_Color; emit RGB.
+
+  Profile has {256} only; terminal = True_Color
+    → Best_Slot = Extended_256 (≤ True_Color); emit 256-color (no promotion).
+
+  Profile has {True_Color} only; terminal = Extended_256
+    → No slot ≤ Extended_256 that is defined → FUNC-STYLE-076 applies.
+
+  Profile has {16} only; terminal = True_Color
+    → Best_Slot = Basic_16 (≤ True_Color); emit 16-color (no promotion).
+
+  Profile has {256, 16} defined; terminal = Basic_16
+    → Best_Slot = Basic_16 (≤ Basic_16); emit 16-color.
+
+Lip-Gloss (CompleteColor) always uses the best supported level; Aclida's
+Color_Profile intentionally adds the no-upsampling constraint for callers
+who want explicit level control.
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-downsampling.ads
+    (Color_Level ordering: None < Basic_16 < Extended_256 < True_Color)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+
+[REQUIREMENT]
+UID: FUNC-STYLE-076
+STATUS: Approved
+PRIORITY: Must
+TITLE: Color_Profile Resolution — Downsampling Fallback Rule
+STATEMENT: >>>
+When no defined slot in the ``Color_Profile`` satisfies the no-upsampling
+condition of FUNC-STYLE-075 (i.e., every defined slot is at a higher
+capability level than the terminal supports), ``Render`` SHALL apply the
+following downsampling fallback:
+
+  Take the lowest-fidelity defined slot (the one with the smallest
+  ``Color_Level`` index among all defined slots) and call
+  ``Termicap.Downsampling.Downsample`` with ``Target => Capabilities.Color``
+  to produce a ``Downsampled_Color`` at or below the terminal level.
+
+This preserves the existing FUNC-STYLE-028 downsampling contract and ensures
+that a Color_Profile with only a True_Color slot defined on a Basic_16
+terminal produces a valid 16-color output via automatic downsampling.
+
+No exception MUST be raised and no ``Result`` MUST be returned on this path.
+``Termicap.Downsampling.Downsample`` is total (FUNC-STYLE-028 monotonicity
+postcondition); its result is always a valid ``Downsampled_Color``.
+<<<
+COMMENT: >>>
+Rule (2) verbatim from the user specification:
+  "Downsampling beats no-upsampling. If the only user-defined level is higher
+  than the terminal supports, automatic downsampling still applies (existing
+  FUNC-STYLE-028 behavior preserved)."
+
+Examples:
+  Profile has {True_Color} only; terminal = Basic_16
+    → No slot ≤ Basic_16; lowest defined = True_Color.
+    → Downsample (RGB_Value, Target => Basic_16) → Color_Index_16.
+    → Emit Basic_16 SGR (FUNC-STYLE-023(c)).
+
+  Profile has {True_Color, 256} defined; terminal = None
+    → Termicap.Downsample (any, Target => None) → Level = None.
+    → No SGR emitted (FUNC-STYLE-023(d)).
+
+The fallback uses the LOWEST defined slot (not the highest), so the
+downsampling starts from the most specific color data available.
+If only True_Color is defined, downsample from the RGB.
+If only 256 is defined, downsample from the 256-index.
+
+This is consistent with how Termicap.Downsampling.Downsample is overloaded:
+  Downsample (Color : RGB;            Target : Color_Level)
+  Downsample (Index : Color_Index_256; Target : Color_Level)
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-downsampling.ads
+    (Downsample overloads and monotonicity postcondition)
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
+- TYPE: Refines
+  VALUE: FUNC-STYLE-028
+
+[REQUIREMENT]
+UID: FUNC-STYLE-077
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Foreground — Third Overload for Color_Profile
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a third overload of
+``With_Foreground``:
+
+  ``function With_Foreground
+       (Style_Value : Style_Type;
+        Color_Value : Color_Profile) return Style_Type``
+
+This overload MUST co-exist with the two overloads defined in FUNC-STYLE-012
+(``RGB`` and ``Color_Index_256``).  It MUST NOT replace or deprecate either
+existing overload.
+
+The returned ``Style_Type`` stores the ``Color_Profile`` for later resolution
+at ``Render`` time (FUNC-STYLE-075, FUNC-STYLE-076).  No Color_Level
+resolution is performed at setter invocation.  ``Has_Foreground`` is set to
+``True``.
+
+The original ``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+Co-existence with the two v1 overloads is deliberate.  Callers using the
+existing API retain exact behavior; the Color_Profile overload is additive.
+
+Ada compiler disambiguation: Color_Profile is a distinct named type from
+RGB (a record type) and Color_Index_256 (a Natural subtype) — no overload
+ambiguity arises.
+
+Immutability and pure semantics are preserved from FUNC-STYLE-012.
+
+§9.5 amendment: lifts the v1 exclusion (styled-output.md §9.5, 2026-05-11).
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-012
+
+[REQUIREMENT]
+UID: FUNC-STYLE-078
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Background — Third Overload for Color_Profile
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a third overload of
+``With_Background``:
+
+  ``function With_Background
+       (Style_Value : Style_Type;
+        Color_Value : Color_Profile) return Style_Type``
+
+This overload is structurally identical to FUNC-STYLE-077, targeting the
+background color channel.  It MUST co-exist with the two overloads defined
+in FUNC-STYLE-013.  It MUST NOT replace or deprecate either existing overload.
+
+``Has_Background`` is set to ``True``.  The original ``Style_Value`` MUST NOT
+be mutated.
+<<<
+COMMENT: >>>
+Symmetric to FUNC-STYLE-077.  Same co-existence, Ada disambiguation, and
+immutability arguments apply.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-013
+
+[REQUIREMENT]
+UID: FUNC-STYLE-079
+STATUS: Approved
+PRIORITY: Must
+TITLE: Style_Type Private Record Extension for Color_Profile Storage
+STATEMENT: >>>
+The ``Style_Type`` private record (FUNC-STYLE-010) MUST be capable of
+storing a ``Color_Profile`` value for each of the foreground and background
+channels when set via FUNC-STYLE-077 or FUNC-STYLE-078.
+
+The extended representation MUST satisfy:
+  (a) When a channel is set via the existing ``RGB`` or ``Color_Index_256``
+      overloads (FUNC-STYLE-012, FUNC-STYLE-013), the behavior defined by
+      those requirements is preserved exactly.
+  (b) When a channel is set via the ``Color_Profile`` overload
+      (FUNC-STYLE-077, FUNC-STYLE-078), the stored ``Color_Profile``
+      is available to ``Render`` for application of FUNC-STYLE-075 and
+      FUNC-STYLE-076.
+  (c) ``Merge`` (FUNC-STYLE-016) continues to apply child-override
+      semantics using ``Has_Foreground`` / ``Has_Background`` flags.
+
+The exact internal representation is deferred to Phase 3.
+<<<
+COMMENT: >>>
+This requirement is a forward-declaration of the private-record extension;
+it states behavioral constraints without mandating a specific record layout.
+
+Three candidate representations are identified in OQ-STYLE-A-5 of
+adaptive.sdoc (the open questions appendix):
+  (a) Discriminated union per channel.
+  (b) Parallel fields per channel (one per input kind).
+  (c) Unified storage as Adaptive_Color internally (recommended).
+
+The recommendation (c) stores ALL color inputs — single RGB, Color_Index_256,
+Color_Profile, and Adaptive_Color — as Adaptive_Color values internally,
+using the single-mode constructor Adaptive_Color_For (Common => ...).  This
+collapses all four overloads to one internal representation and is confirmed
+as the preferred path; see OQ-STYLE-A-5.
+
+Confirmation is required before Phase 3 implementation begins.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-STYLE-010
+- TYPE: Parent
+  VALUE: FUNC-STYLE-070
 
 [[/SECTION]]

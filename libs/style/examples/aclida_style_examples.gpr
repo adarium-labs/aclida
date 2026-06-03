@@ -3,5 +3,6 @@ aggregate project Aclida_Style_Examples is
      ("basic_fluent/basic_fluent.gpr",
       "colors_and_downsampling/colors_and_downsampling.gpr",
       "hyperlink_fallback/hyperlink_fallback.gpr",
-      "ansi_and_width/ansi_and_width.gpr");
+      "ansi_and_width/ansi_and_width.gpr",
+      "adaptive_and_profile/adaptive_and_profile.gpr");
 end Aclida_Style_Examples;

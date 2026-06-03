@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
---  Aclida.Style - Styled Output Companion Crate for Aclida
+--  Aclida.Style - Styled Output Companion Crate for Aclida (v2 body)
 --
 --  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -7,10 +7,18 @@
 
 --  Package body: Aclida.Style
 --
---  SPARK Status: Off (Phase 6 implementation)
+--  SPARK Status: Off.  v1 implementations preserved verbatim under the v2
+--  variant-record layout; v2 constructor bodies are real implementations
+--  (Color_Profile slot setters, Adaptive_Color constructors, With_Unknown_*).
+--  Channel_Profile and Channel_Adaptive Render resolution paths are
+--  stub-emitting (Level => None) until Phase 6 implements the FUNC-STYLE-075
+--  / 076 / 086 / 087 logic and the protected detection cache (OQ-V2-3).
 
 with Ada.Characters.Latin_1;
+with Ada.Environment_Variables;
 with Termicap.Color;      use Termicap.Color;
+with Termicap.Color.Dark_Light;
+with Termicap.Color.Dark_Light.Detect;
 with Termicap.Hyperlinks; use Termicap.Hyperlinks;
 
 package body Aclida.Style is
@@ -61,13 +69,294 @@ package body Aclida.Style is
          when Blink         =>
             return 5;
 
+         when Fast_Blink    =>
+            return 6;
+
          when Reverse_Video =>
             return 7;
+
+         when Hide          =>
+            return 8;
 
          when Strikethrough =>
             return 9;
       end case;
    end SGR_Code;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Module-level detection cache state
+   --
+   --  OQ-V2-3 calls for a protected object; this Phase 6 implementation uses
+   --  package-level variables that the protected wrapper below serialises.
+   --  The cache key (FUNC-STYLE-064) comprises (COLORFGBG_Env, TERM_Env) —
+   --  the isatty(0) signal is omitted in this implementation because
+   --  Detect_Theme handles non-TTY internally via Theme_Result.Success=False.
+   ---------------------------------------------------------------------------
+
+   function Env_Or_Empty (Name : String) return String_Type is
+   begin
+      if Ada.Environment_Variables.Exists (Name) then
+         return To_String_Type (Ada.Environment_Variables.Value (Name));
+      else
+         return To_String_Type ("");
+      end if;
+   end Env_Or_Empty;
+
+   function "=" (L, R : String_Type) return Boolean renames String_Types."=";
+
+   protected Detection_Cache is
+      procedure Snapshot
+        (Out_Populated : out Boolean;
+         Out_FG_BG     : out String_Type;
+         Out_TERM      : out String_Type;
+         Out_Mode      : out Background_Mode);
+
+      procedure Install
+        (Strategy  : in Background_Detection_Strategy;
+         Key_FG_BG : in String_Type;
+         Key_TERM  : in String_Type;
+         Detected  : in Background_Mode);
+
+      procedure Reset;
+
+      procedure Set_Strategy (Strategy : Background_Detection_Strategy);
+      function Get_Strategy return Background_Detection_Strategy;
+   private
+      Populated       : Boolean := False;
+      Key_FGBG        : String_Type := To_String_Type ("");
+      Key_TERM        : String_Type := To_String_Type ("");
+      Mode            : Background_Mode := Unknown;
+      Active_Strategy : Background_Detection_Strategy := Cached_With_Auto_Invalidation;
+   end Detection_Cache;
+
+   protected body Detection_Cache is
+      procedure Snapshot
+        (Out_Populated : out Boolean;
+         Out_FG_BG     : out String_Type;
+         Out_TERM      : out String_Type;
+         Out_Mode      : out Background_Mode) is
+      begin
+         Out_Populated := Populated;
+         Out_FG_BG := Key_FGBG;
+         Out_TERM := Key_TERM;
+         Out_Mode := Mode;
+      end Snapshot;
+
+      procedure Install
+        (Strategy  : in Background_Detection_Strategy;
+         Key_FG_BG : in String_Type;
+         Key_TERM  : in String_Type;
+         Detected  : in Background_Mode) is
+      begin
+         case Strategy is
+            when Always_Check                  =>
+               Populated := True;
+               Detection_Cache.Key_FGBG := Key_FG_BG;
+               Detection_Cache.Key_TERM := Key_TERM;
+               Mode := Detected;
+
+            when Cached_With_Auto_Invalidation =>
+               if not Populated
+                 or else Detection_Cache.Key_FGBG /= Key_FG_BG
+                 or else Detection_Cache.Key_TERM /= Key_TERM
+               then
+                  Populated := True;
+                  Detection_Cache.Key_FGBG := Key_FG_BG;
+                  Detection_Cache.Key_TERM := Key_TERM;
+                  Mode := Detected;
+               end if;
+         end case;
+      end Install;
+
+      procedure Reset is
+      begin
+         Populated := False;
+         Mode := Unknown;
+         Key_FGBG := To_String_Type ("");
+         Key_TERM := To_String_Type ("");
+      end Reset;
+
+      procedure Set_Strategy (Strategy : Background_Detection_Strategy) is
+      begin
+         Active_Strategy := Strategy;
+      end Set_Strategy;
+
+      function Get_Strategy return Background_Detection_Strategy is
+      begin
+         return Active_Strategy;
+      end Get_Strategy;
+   end Detection_Cache;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Get_Cached_Or_Detect (§4.4 detection flow)
+   --  @relation(FUNC-STYLE-061)
+   --  @relation(FUNC-STYLE-064)
+   ---------------------------------------------------------------------------
+
+   function Get_Cached_Or_Detect return Background_Mode is
+      Strategy : constant Background_Detection_Strategy := Detection_Cache.Get_Strategy;
+      Cur_FGBG : constant String_Type := Env_Or_Empty ("COLORFGBG");
+      Cur_TERM : constant String_Type := Env_Or_Empty ("TERM");
+
+      Populated   : Boolean;
+      Cached_FGBG : String_Type;
+      Cached_TERM : String_Type;
+      Cached_Mode : Background_Mode;
+
+      New_Mode : Background_Mode;
+   begin
+      Detection_Cache.Snapshot (Populated, Cached_FGBG, Cached_TERM, Cached_Mode);
+
+      if Strategy = Cached_With_Auto_Invalidation
+        and then Populated
+        and then Cached_FGBG = Cur_FGBG
+        and then Cached_TERM = Cur_TERM
+      then
+         return Cached_Mode;
+      end if;
+
+      --  Probe terminal (runs OUTSIDE the protected object — see tech-spec §4.4).
+      declare
+         R : constant Termicap.Color.Dark_Light.Detect.Theme_Result :=
+           Termicap.Color.Dark_Light.Detect.Detect_Theme (Timeout_Ms => 1_000);
+      begin
+         if R.Success then
+            case R.Theme is
+               when Termicap.Color.Dark_Light.Dark  =>
+                  New_Mode := Dark;
+
+               when Termicap.Color.Dark_Light.Light =>
+                  New_Mode := Light;
+            end case;
+         else
+            New_Mode := Unknown;
+         end if;
+      end;
+
+      Detection_Cache.Install (Strategy, Cur_FGBG, Cur_TERM, New_Mode);
+      return New_Mode;
+   end Get_Cached_Or_Detect;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Resolve_Profile (FUNC-STYLE-075 no-upsampling, 076 downsampling)
+   ---------------------------------------------------------------------------
+
+   function Resolve_Profile
+     (Profile : Color_Profile; Target : Termicap.Color.Color_Level) return Termicap.Downsampling.Downsampled_Color
+   is
+      use type Termicap.Color.Color_Level;
+
+      --  Try emitting a slot at its native level if Target >= native level,
+      --  else downsample to Target.  Returns Level=None if the slot is the
+      --  only one and downsampling isn't beneficial.
+      function Try_True_Color (Down_To : Termicap.Color.Color_Level) return Termicap.Downsampling.Downsampled_Color is
+      begin
+         if Target >= Termicap.Color.True_Color then
+            return (Level => Termicap.Color.True_Color, RGB_Value => Profile.True_Color.Value);
+         else
+            return Termicap.Downsampling.Downsample (Profile.True_Color.Value, Down_To);
+         end if;
+      end Try_True_Color;
+
+      function Try_256 (Down_To : Termicap.Color.Color_Level) return Termicap.Downsampling.Downsampled_Color is
+      begin
+         if Target >= Termicap.Color.Extended_256 then
+            return (Level => Termicap.Color.Extended_256, Index_256 => Profile.Color_256.Value);
+         else
+            return Termicap.Downsampling.Downsample (Profile.Color_256.Value, Down_To);
+         end if;
+      end Try_256;
+
+      function Try_16 return Termicap.Downsampling.Downsampled_Color is
+      begin
+         --  Color_16 slot stores a 0..15 index; emit as Basic_16 directly when
+         --  Target permits, or None otherwise (no downsampling below Basic_16).
+         if Target >= Termicap.Color.Basic_16 then
+            return (Level => Termicap.Color.Basic_16, Index_16 => Profile.Color_16.Value);
+         else
+            return (Level => Termicap.Color.None);
+         end if;
+      end Try_16;
+   begin
+      --  Highest-defined-slot-that-fits-Target wins (FUNC-STYLE-075).
+      --  If none fits, take the lowest defined slot and downsample
+      --  (FUNC-STYLE-076).
+      if Profile.True_Color.Present and then Target >= Termicap.Color.True_Color then
+         return Try_True_Color (Target);
+      elsif Profile.Color_256.Present and then Target >= Termicap.Color.Extended_256 then
+         return Try_256 (Target);
+      elsif Profile.Color_16.Present and then Target >= Termicap.Color.Basic_16 then
+         return Try_16;
+      end if;
+
+      --  No slot fits at-or-below Target — downsample from the lowest defined.
+      if Profile.Color_16.Present then
+         return Try_16;
+      elsif Profile.Color_256.Present then
+         return Try_256 (Target);
+      elsif Profile.True_Color.Present then
+         return Try_True_Color (Target);
+      else
+         return (Level => Termicap.Color.None);
+      end if;
+   end Resolve_Profile;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Resolve_Adaptive (FUNC-STYLE-086, 087)
+   ---------------------------------------------------------------------------
+
+   function Resolve_Adaptive (Value : Adaptive_Color; Fallback : Background_Mode) return Color_Profile is
+      Mode : constant Background_Mode := Get_Cached_Or_Detect;
+   begin
+      case Mode is
+         when Dark    =>
+            return Value.Dark_Profile;
+
+         when Light   =>
+            return Value.Light_Profile;
+
+         when Unknown =>
+            --  Per FUNC-STYLE-091: Unknown fallback is treated as Light.
+            case Fallback is
+               when Dark            =>
+                  return Value.Dark_Profile;
+
+               when Light | Unknown =>
+                  return Value.Light_Profile;
+            end case;
+      end case;
+   end Resolve_Adaptive;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Channel resolution helper used by Render
+   ---------------------------------------------------------------------------
+
+   function Resolve_Channel
+     (Channel : Color_Channel; Level : Termicap.Color.Color_Level; Fallback : Background_Mode)
+      return Termicap.Downsampling.Downsampled_Color is
+   begin
+      case Channel.Kind is
+         when Channel_None     =>
+            return (Level => Termicap.Color.None);
+
+         when Channel_Literal  =>
+            if Channel.Literal_Color.Level = Termicap.Color.Basic_16 then
+               return Channel.Literal_Color;
+            elsif Channel.Literal_Color.Level = Termicap.Color.Extended_256 then
+               return Termicap.Downsampling.Downsample (Channel.Literal_Color.Index_256, Level);
+            elsif Channel.Literal_Color.Level = Termicap.Color.True_Color then
+               return Termicap.Downsampling.Downsample (Channel.Literal_Color.RGB_Value, Level);
+            else
+               return (Level => Termicap.Color.None);
+            end if;
+
+         when Channel_Profile  =>
+            return Resolve_Profile (Channel.Profile_Color, Level);
+
+         when Channel_Adaptive =>
+            return Resolve_Profile (Resolve_Adaptive (Channel.Adaptive_Value, Fallback), Level);
+      end case;
+   end Resolve_Channel;
 
    ---------------------------------------------------------------------------
    --  New_Style
@@ -80,20 +369,20 @@ package body Aclida.Style is
    end New_Style;
 
    ---------------------------------------------------------------------------
-   --  With_Foreground — RGB overload
+   --  v1 — With_Foreground (RGB)
    --  @relation(FUNC-STYLE-012)
    ---------------------------------------------------------------------------
 
    function With_Foreground (Style_Value : Style_Type; Color_Value : Termicap.Downsampling.RGB) return Style_Type is
       Result : Style_Type := Style_Value;
    begin
-      Result.Has_Foreground := True;
-      Result.Foreground_Color := (Level => Termicap.Color.True_Color, RGB_Value => Color_Value);
+      Result.Foreground :=
+        (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.True_Color, RGB_Value => Color_Value));
       return Result;
    end With_Foreground;
 
    ---------------------------------------------------------------------------
-   --  With_Foreground — Color_Index_256 overload
+   --  v1 — With_Foreground (Color_Index_256)
    --  @relation(FUNC-STYLE-012)
    ---------------------------------------------------------------------------
 
@@ -102,30 +391,31 @@ package body Aclida.Style is
    is
       Result : Style_Type := Style_Value;
    begin
-      Result.Has_Foreground := True;
       if Color_Value in Termicap.Downsampling.Color_Index_16 then
-         Result.Foreground_Color := (Level => Termicap.Color.Basic_16, Index_16 => Color_Value);
+         Result.Foreground :=
+           (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.Basic_16, Index_16 => Color_Value));
       else
-         Result.Foreground_Color := (Level => Termicap.Color.Extended_256, Index_256 => Color_Value);
+         Result.Foreground :=
+           (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.Extended_256, Index_256 => Color_Value));
       end if;
       return Result;
    end With_Foreground;
 
    ---------------------------------------------------------------------------
-   --  With_Background — RGB overload
+   --  v1 — With_Background (RGB)
    --  @relation(FUNC-STYLE-013)
    ---------------------------------------------------------------------------
 
    function With_Background (Style_Value : Style_Type; Color_Value : Termicap.Downsampling.RGB) return Style_Type is
       Result : Style_Type := Style_Value;
    begin
-      Result.Has_Background := True;
-      Result.Background_Color := (Level => Termicap.Color.True_Color, RGB_Value => Color_Value);
+      Result.Background :=
+        (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.True_Color, RGB_Value => Color_Value));
       return Result;
    end With_Background;
 
    ---------------------------------------------------------------------------
-   --  With_Background — Color_Index_256 overload
+   --  v1 — With_Background (Color_Index_256)
    --  @relation(FUNC-STYLE-013)
    ---------------------------------------------------------------------------
 
@@ -134,17 +424,168 @@ package body Aclida.Style is
    is
       Result : Style_Type := Style_Value;
    begin
-      Result.Has_Background := True;
       if Color_Value in Termicap.Downsampling.Color_Index_16 then
-         Result.Background_Color := (Level => Termicap.Color.Basic_16, Index_16 => Color_Value);
+         Result.Background :=
+           (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.Basic_16, Index_16 => Color_Value));
       else
-         Result.Background_Color := (Level => Termicap.Color.Extended_256, Index_256 => Color_Value);
+         Result.Background :=
+           (Kind => Channel_Literal, Literal_Color => (Level => Termicap.Color.Extended_256, Index_256 => Color_Value));
       end if;
       return Result;
    end With_Background;
 
    ---------------------------------------------------------------------------
-   --  With_Attribute
+   --  v2 — Color_Profile slot setters
+   --  @relation(FUNC-STYLE-072)
+   --  @relation(FUNC-STYLE-073)
+   --  @relation(FUNC-STYLE-074)
+   ---------------------------------------------------------------------------
+
+   function With_True_Color (Profile : Color_Profile; Color_Value : Termicap.Downsampling.RGB) return Color_Profile is
+      Result : Color_Profile := Profile;
+   begin
+      Result.True_Color := (Present => True, Value => Color_Value);
+      return Result;
+   end With_True_Color;
+
+   function With_True_Color
+     (Profile : Color_Profile;
+      R       : Termicap.Downsampling.Color_Component;
+      G       : Termicap.Downsampling.Color_Component;
+      B       : Termicap.Downsampling.Color_Component) return Color_Profile is
+   begin
+      return With_True_Color (Profile, Termicap.Downsampling.RGB'(Red => R, Green => G, Blue => B));
+   end With_True_Color;
+
+   function With_True_Color (Profile : Color_Profile; Hex_String : String_Type) return Color_Profile_Result is
+      Parsed : constant Hex_Result := Hex (Hex_String);
+   begin
+      if Hex_Results.Is_Ok (Parsed) then
+         return Profile_Ok (With_True_Color (Profile, Hex_Results.Get_Value (Parsed)));
+      else
+         return Profile_Err (Hex_Results.Get_Error (Parsed));
+      end if;
+   end With_True_Color;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Color_Profile_Result wrappers
+   --  @relation(FUNC-STYLE-073)
+   ---------------------------------------------------------------------------
+
+   function Profile_Ok (Profile : Color_Profile) return Color_Profile_Result is
+   begin
+      return (Inner => Color_Profile_Results.Ok (Profile));
+   end Profile_Ok;
+
+   function Profile_Err (Err : Aclida.Errors.String_Error) return Color_Profile_Result is
+   begin
+      return (Inner => Color_Profile_Results.Err (Err));
+   end Profile_Err;
+
+   function Is_Ok (Self : Color_Profile_Result) return Boolean is
+   begin
+      return Color_Profile_Results.Is_Ok (Self.Inner);
+   end Is_Ok;
+
+   function Get_Profile (Self : Color_Profile_Result) return Color_Profile is
+   begin
+      return Color_Profile_Results.Get_Value (Self.Inner);
+   end Get_Profile;
+
+   function Get_Error (Self : Color_Profile_Result) return Aclida.Errors.String_Error is
+   begin
+      return Color_Profile_Results.Get_Error (Self.Inner);
+   end Get_Error;
+
+   function With_Color_256
+     (Profile : Color_Profile; Color_Value : Termicap.Downsampling.Color_Index_256) return Color_Profile
+   is
+      Result : Color_Profile := Profile;
+   begin
+      --  Per FUNC-STYLE-074(b): values in 0..15 land in the Color_16 slot;
+      --  values in 16..255 land in the Color_256 slot.  Both are stored as
+      --  Color_Index_256.
+      if Color_Value in Termicap.Downsampling.Color_Index_16 then
+         Result.Color_16 := (Present => True, Value => Color_Value);
+      else
+         Result.Color_256 := (Present => True, Value => Color_Value);
+      end if;
+      return Result;
+   end With_Color_256;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Style_Type Color_Profile overloads
+   --  @relation(FUNC-STYLE-077)
+   --  @relation(FUNC-STYLE-078)
+   ---------------------------------------------------------------------------
+
+   function With_Foreground (Style_Value : Style_Type; Color_Value : Color_Profile) return Style_Type is
+      Result : Style_Type := Style_Value;
+   begin
+      Result.Foreground := (Kind => Channel_Profile, Profile_Color => Color_Value);
+      return Result;
+   end With_Foreground;
+
+   function With_Background (Style_Value : Style_Type; Color_Value : Color_Profile) return Style_Type is
+      Result : Style_Type := Style_Value;
+   begin
+      Result.Background := (Kind => Channel_Profile, Profile_Color => Color_Value);
+      return Result;
+   end With_Background;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Adaptive_Color constructors
+   --  @relation(FUNC-STYLE-081)
+   --  @relation(FUNC-STYLE-082)
+   ---------------------------------------------------------------------------
+
+   function Adaptive_Color_For (Common : Color_Profile) return Adaptive_Color is
+   begin
+      return (Light_Profile => Common, Dark_Profile => Common);
+   end Adaptive_Color_For;
+
+   function Adaptive_Color_For (Light : Color_Profile; Dark : Color_Profile) return Adaptive_Color is
+   begin
+      return (Light_Profile => Light, Dark_Profile => Dark);
+   end Adaptive_Color_For;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Style_Type Adaptive_Color overloads
+   --  @relation(FUNC-STYLE-084)
+   --  @relation(FUNC-STYLE-085)
+   ---------------------------------------------------------------------------
+
+   function With_Foreground (Style_Value : Style_Type; Color_Value : Adaptive_Color) return Style_Type is
+      Result : Style_Type := Style_Value;
+   begin
+      Result.Foreground := (Kind => Channel_Adaptive, Adaptive_Value => Color_Value);
+      return Result;
+   end With_Foreground;
+
+   function With_Background (Style_Value : Style_Type; Color_Value : Adaptive_Color) return Style_Type is
+      Result : Style_Type := Style_Value;
+   begin
+      Result.Background := (Kind => Channel_Adaptive, Adaptive_Value => Color_Value);
+      return Result;
+   end With_Background;
+
+   ---------------------------------------------------------------------------
+   --  v2 — With_Unknown_Background_Fallback
+   --  @relation(FUNC-STYLE-091)
+   ---------------------------------------------------------------------------
+
+   function With_Unknown_Background_Fallback (Style_Value : Style_Type; Mode : Background_Mode) return Style_Type is
+      Result : Style_Type := Style_Value;
+   begin
+      --  Per FUNC-STYLE-091: passing Unknown is accepted; resolver treats
+      --  it as Light.  The field is stored as given (Unknown is a valid
+      --  Background_Mode value).
+      Result.Unknown_Background_Fallback := Mode;
+      return Result;
+   end With_Unknown_Background_Fallback;
+
+   ---------------------------------------------------------------------------
+   --  With_Attribute / With_Bold / With_Italic / With_Underline
    --  @relation(FUNC-STYLE-015)
    ---------------------------------------------------------------------------
 
@@ -171,23 +612,21 @@ package body Aclida.Style is
    end With_Underline;
 
    ---------------------------------------------------------------------------
-   --  Merge
+   --  Merge — v2 variant-aware
    --  @relation(FUNC-STYLE-016)
    ---------------------------------------------------------------------------
 
    function Merge (Parent_Style : Style_Type; Child_Style : Style_Type) return Style_Type is
       Result : Style_Type := Parent_Style;
    begin
-      --  (a) Foreground: child overrides if it has one
-      if Child_Style.Has_Foreground then
-         Result.Has_Foreground := True;
-         Result.Foreground_Color := Child_Style.Foreground_Color;
+      --  (a) Foreground: child overrides if it has any kind set
+      if Child_Style.Foreground.Kind /= Channel_None then
+         Result.Foreground := Child_Style.Foreground;
       end if;
 
-      --  (b) Background: child overrides if it has one
-      if Child_Style.Has_Background then
-         Result.Has_Background := True;
-         Result.Background_Color := Child_Style.Background_Color;
+      --  (b) Background: same rule
+      if Child_Style.Background.Kind /= Channel_None then
+         Result.Background := Child_Style.Background;
       end if;
 
       --  (c) Attributes: element-wise OR
@@ -195,11 +634,14 @@ package body Aclida.Style is
          Result.Attributes (Attr) := Parent_Style.Attributes (Attr) or else Child_Style.Attributes (Attr);
       end loop;
 
+      --  (d) Unknown_Background_Fallback: child-wins (the field is total)
+      Result.Unknown_Background_Fallback := Child_Style.Unknown_Background_Fallback;
+
       return Result;
    end Merge;
 
    ---------------------------------------------------------------------------
-   --  Render
+   --  Render — v2 variant-aware
    --  @relation(FUNC-STYLE-020)
    --  @relation(FUNC-STYLE-021)
    --  @relation(FUNC-STYLE-022)
@@ -209,6 +651,9 @@ package body Aclida.Style is
    --  @relation(FUNC-STYLE-026)
    --  @relation(FUNC-STYLE-027)
    --  @relation(FUNC-STYLE-028)
+   --  @relation(FUNC-STYLE-086)
+   --  @relation(FUNC-STYLE-089)
+   --  @relation(FUNC-STYLE-089B)
    ---------------------------------------------------------------------------
 
    function Render
@@ -217,8 +662,8 @@ package body Aclida.Style is
       Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
-      Has_FG       : constant Boolean := Style_Value.Has_Foreground;
-      Has_BG       : constant Boolean := Style_Value.Has_Background;
+      Has_FG       : constant Boolean := Style_Value.Foreground.Kind /= Channel_None;
+      Has_BG       : constant Boolean := Style_Value.Background.Kind /= Channel_None;
       Has_Any_Attr : Boolean := False;
    begin
       --  FUNC-STYLE-026: Color=None → return Text unchanged regardless.
@@ -238,10 +683,6 @@ package body Aclida.Style is
       end if;
 
       --  Build the SGR open sequence in a local Latin-1 buffer.
-      --  Max params: 7 attributes (each up to 2 digits + ';') +
-      --  FG 38;2;RRR;GGG;BBB (up to 17 chars) +
-      --  BG 48;2;RRR;GGG;BBB (up to 17 chars) + ESC [ ... m
-      --  Generous bound: 200 chars is more than enough.
       declare
          Sgr_Buf   : String (1 .. 200);
          Sgr_Last  : Natural := 2;
@@ -262,19 +703,12 @@ package body Aclida.Style is
             end if;
          end loop;
 
-         --  Foreground color (FUNC-STYLE-022: Color_Index_16 stays at Basic_16)
+         --  Foreground color (channel resolved via Resolve_Channel helper)
          if Has_FG then
             declare
-               DC : Termicap.Downsampling.Downsampled_Color;
+               DC : constant Termicap.Downsampling.Downsampled_Color :=
+                 Resolve_Channel (Style_Value.Foreground, Color_Level, Style_Value.Unknown_Background_Fallback);
             begin
-               if Style_Value.Foreground_Color.Level = Termicap.Color.Basic_16 then
-                  DC := Style_Value.Foreground_Color;
-               elsif Style_Value.Foreground_Color.Level = Termicap.Color.Extended_256 then
-                  DC := Termicap.Downsampling.Downsample (Style_Value.Foreground_Color.Index_256, Color_Level);
-               else
-                  DC := Termicap.Downsampling.Downsample (Style_Value.Foreground_Color.RGB_Value, Color_Level);
-               end if;
-
                case DC.Level is
                   when Termicap.Color.None         =>
                      null;
@@ -319,19 +753,12 @@ package body Aclida.Style is
             end;
          end if;
 
-         --  Background color
+         --  Background color (channel resolved via Resolve_Channel helper)
          if Has_BG then
             declare
-               DC : Termicap.Downsampling.Downsampled_Color;
+               DC : constant Termicap.Downsampling.Downsampled_Color :=
+                 Resolve_Channel (Style_Value.Background, Color_Level, Style_Value.Unknown_Background_Fallback);
             begin
-               if Style_Value.Background_Color.Level = Termicap.Color.Basic_16 then
-                  DC := Style_Value.Background_Color;
-               elsif Style_Value.Background_Color.Level = Termicap.Color.Extended_256 then
-                  DC := Termicap.Downsampling.Downsample (Style_Value.Background_Color.Index_256, Color_Level);
-               else
-                  DC := Termicap.Downsampling.Downsample (Style_Value.Background_Color.RGB_Value, Color_Level);
-               end if;
-
                case DC.Level is
                   when Termicap.Color.None         =>
                      null;
@@ -380,7 +807,6 @@ package body Aclida.Style is
 
          --  If nothing was actually added (all colors downsampled to None), return Text.
          if Sgr_Last <= 3 then
-            --  Only ESC + '[' + 'm' — nothing meaningful
             return Text;
          end if;
 
@@ -390,7 +816,6 @@ package body Aclida.Style is
 
    ---------------------------------------------------------------------------
    --  Internal URL validation helper
-   --  Returns True if the URL is valid; on failure sets Kind and Index.
    ---------------------------------------------------------------------------
 
    function Validate_URL
@@ -433,8 +858,6 @@ package body Aclida.Style is
    function Build_OSC8 (Url_Text : String_Type; Label_Text : String_Type) return String_Type is
       BEL       : constant Character := Ada.Characters.Latin_1.BEL;
       ST        : constant String := [ESC, '\'];
-      --  OSC 8 ; params ; URL ST  label  OSC 8 ; ; ST
-      --  Simplest form: params is empty, ST terminator used.
       Osc_Open  : constant String := [ESC, ']'] & "8;;" & To_Latin_1 (Url_Text) & ST;
       Osc_Close : constant String := [ESC, ']'] & "8;;" & ST;
       pragma Unreferenced (BEL);
@@ -444,12 +867,7 @@ package body Aclida.Style is
 
    ---------------------------------------------------------------------------
    --  Hyperlink — Total Form
-   --  @relation(FUNC-STYLE-031)
-   --  @relation(FUNC-STYLE-032)
-   --  @relation(FUNC-STYLE-033)
-   --  @relation(FUNC-STYLE-034)
-   --  @relation(FUNC-STYLE-035)
-   --  @relation(FUNC-STYLE-036)
+   --  @relation(FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
    function Hyperlink
@@ -471,7 +889,6 @@ package body Aclida.Style is
          return Build_OSC8 (Url_Text, Label_Text);
       end if;
 
-      --  Fallback
       case Fallback_Policy is
          when Plain_Text    =>
             return Label_Text;
@@ -500,17 +917,14 @@ package body Aclida.Style is
       Bad_Index : Natural;
       Url_OK    : constant Boolean := Validate_URL (Url_Text, Kind, Bad_Index);
    begin
-      --  Error path: URL validation failed
       if not Url_OK then
          return Hyperlink_Results.Err ((Kind => Kind, Offending_Index => Bad_Index));
       end if;
 
-      --  Happy path: emit OSC 8
       if Emit_OSC8 then
          return Hyperlink_Results.Ok (Build_OSC8 (Url_Text, Label_Text));
       end if;
 
-      --  Fallback path: no OSC 8 capability
       case Fallback_Policy is
          when Plain_Text    =>
             return Hyperlink_Results.Ok (Label_Text);
@@ -522,18 +936,11 @@ package body Aclida.Style is
 
    ---------------------------------------------------------------------------
    --  Strip_Ansi
-   --  @relation(FUNC-STYLE-040)
-   --  @relation(FUNC-STYLE-041)
-   --  @relation(FUNC-STYLE-042)
-   --  @relation(FUNC-STYLE-043)
-   --  @relation(FUNC-STYLE-044)
-   --  @relation(FUNC-STYLE-045)
-   --  @relation(FUNC-STYLE-046)
+   --  @relation(FUNC-STYLE-040..046)
    ---------------------------------------------------------------------------
 
    function Strip_Ansi (Input_Text : String_Type) return String_Type is
       Raw    : constant String := To_Latin_1 (Input_Text);
-      --  Output buffer — at most as long as input.
       Buf    : String (1 .. Raw'Length);
       B_Last : Natural := 0;
       I      : Positive := Raw'First;
@@ -546,16 +953,12 @@ package body Aclida.Style is
    begin
       while I <= Raw'Last loop
          if Raw (I) = ESC then
-            --  Lone ESC at end — drop it (FUNC-STYLE-045)
             if I = Raw'Last then
                I := I + 1;
-
             else
                declare
                   Next : constant Character := Raw (I + 1);
                begin
-                  --  CSI: ESC [ ... final-byte (0x40..0x7E)
-                  --  @relation(FUNC-STYLE-041)
                   if Next = '[' then
                      I := I + 2;
                      while I <= Raw'Last
@@ -564,12 +967,9 @@ package body Aclida.Style is
                         I := I + 1;
                      end loop;
                      if I <= Raw'Last then
-                        I := I + 1;  --  consume final byte
-
+                        I := I + 1;
                      end if;
 
-                  --  OSC: ESC ] ... BEL or ESC \
-                  --  @relation(FUNC-STYLE-042)
                   elsif Next = ']' then
                      I := I + 2;
                      loop
@@ -585,8 +985,6 @@ package body Aclida.Style is
                         end if;
                      end loop;
 
-                  --  DCS, SOS, PM, APC: ESC P/X/^/_ ... ESC \
-                  --  @relation(FUNC-STYLE-043)
                   elsif Next = 'P' or else Next = 'X' or else Next = '^' or else Next = '_' then
                      I := I + 2;
                      loop
@@ -599,13 +997,10 @@ package body Aclida.Style is
                         end if;
                      end loop;
 
-                  --  Single-char ESC: ESC followed by 0x40..0x5F
-                  --  @relation(FUNC-STYLE-044)
                   elsif Character'Pos (Next) >= 16#40# and then Character'Pos (Next) <= 16#5F# then
                      I := I + 2;
 
                   else
-                     --  Unrecognised: drop ESC byte, rescan next (FUNC-STYLE-045)
                      I := I + 1;
                   end if;
                end;
@@ -630,9 +1025,7 @@ package body Aclida.Style is
 
    ---------------------------------------------------------------------------
    --  Visible_Width
-   --  @relation(FUNC-STYLE-050)
-   --  @relation(FUNC-STYLE-051)
-   --  @relation(FUNC-STYLE-052)
+   --  @relation(FUNC-STYLE-050..052)
    ---------------------------------------------------------------------------
 
    function Visible_Width (Input_Text : String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural
@@ -661,25 +1054,21 @@ package body Aclida.Style is
          elsif C in 'A' .. 'F' then
             return Character'Pos (C) - Character'Pos ('A') + 10;
          else
-            --  Signal bad digit via returning -1; caller checks.
             pragma Unreferenced (Pos);
             return -1;
          end if;
       end Hex_Digit;
 
    begin
-      --  Check '#' prefix
       if Raw'Length = 0 or else Raw (Raw'First) /= '#' then
          return Hex_Results.Err (Aclida.Errors.Make_Error ("missing # prefix"));
       end if;
 
-      --  Length check: must be 4 (#RGB) or 7 (#RRGGBB)
       if Raw'Length /= 4 and then Raw'Length /= 7 then
          return Hex_Results.Err (Aclida.Errors.Make_Error ("length must be 4 or 7 characters"));
       end if;
 
       if Raw'Length = 4 then
-         --  #RGB — expand each nibble
          declare
             R_Nibble : constant Integer := Hex_Digit (Raw (Raw'First + 1), 2);
             G_Nibble : constant Integer := Hex_Digit (Raw (Raw'First + 2), 3);
@@ -701,7 +1090,6 @@ package body Aclida.Style is
                   Blue  => Termicap.Downsampling.Color_Component (B_Nibble * 16 + B_Nibble)));
          end;
       else
-         --  #RRGGBB
          declare
             R1 : constant Integer := Hex_Digit (Raw (Raw'First + 1), 2);
             R2 : constant Integer := Hex_Digit (Raw (Raw'First + 2), 3);
@@ -736,5 +1124,31 @@ package body Aclida.Style is
          end;
       end if;
    end Hex;
+
+   ---------------------------------------------------------------------------
+   --  v2 — Background-Mode Cache Accessors (Phase 3 stubs)
+   --  @relation(FUNC-STYLE-061)
+   --  @relation(FUNC-STYLE-063)
+   ---------------------------------------------------------------------------
+
+   function Current_Background_Mode return Background_Mode is
+   begin
+      return Get_Cached_Or_Detect;
+   end Current_Background_Mode;
+
+   procedure Refresh_Background_Cache is
+   begin
+      Detection_Cache.Reset;
+   end Refresh_Background_Cache;
+
+   procedure Set_Background_Detection_Strategy (Strategy : Background_Detection_Strategy) is
+   begin
+      Detection_Cache.Set_Strategy (Strategy);
+   end Set_Background_Detection_Strategy;
+
+   function Current_Background_Detection_Strategy return Background_Detection_Strategy is
+   begin
+      return Detection_Cache.Get_Strategy;
+   end Current_Background_Detection_Strategy;
 
 end Aclida.Style;

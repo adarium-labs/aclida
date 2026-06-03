@@ -1,0 +1,1117 @@
+[DOCUMENT]
+TITLE: Style — Adaptive Color, Background Detection, and Theme Resolution (v2 Amendment)
+UID: REQ-FUNC-STYLE-ADAPTIVE
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+  - TYPE: Refines
+
+[TEXT]
+STATEMENT: >>>
+**v2 Amendment — Lifted from v1 exclusion (styled-output.md §9.5, 2026-05-11).**
+
+This document adds requirements for two v2 features previously deferred in v1:
+
+  (A) Light/Dark terminal background-mode detection — FUNC-STYLE-060..064.
+  (C) Adaptive color (light/dark-aware per-slot color) — FUNC-STYLE-080..089B.
+
+Feature (B) — Color degradation profiles — lives in ``color.sdoc``
+(FUNC-STYLE-070..079), which is the natural home for all color-value-space
+requirements.
+
+UID layout in this document:
+  060–064  Background_Mode type and detection delegation (Feature A)
+  065–069  Buffer — reserved
+  080–089B Adaptive_Color type and render resolution (Feature C)
+  090–099  Feature D (Theme palettes) — REMOVED 2026-06-01 (Phase 2 Round 1
+           review).  FUNC-STYLE-091 (Style_Type With_Unknown_Background_Fallback
+           builder) is retained in this range as the sole surviving requirement;
+           it serves Feature A semantics from a Feature-D-era slot.  See the
+           "Feature D Removed" notice and the OQ-A-3 re-reversal in the
+           Resolutions section.
+
+Feature B UIDs 070–079 are in ``color.sdoc``.
+
+The v1 rejection rationale from styled-output.md §9.5 was:
+  "Lip-Gloss's AdaptiveColor (Light, Dark) — Belongs in a higher layer once
+  termicap exposes background-luminance classification reliably; out of scope
+  for v1."
+Termicap now ships that classification via:
+  Termicap.Color.Dark_Light (SPARK Gold, Theme_Kind enumeration)
+  Termicap.Color.Dark_Light.Detect (Detect_Theme, Theme_Result)
+This amendment lifts the exclusion for v2.
+
+Phase 1 human gate passed 2026-06-01.  The Phase 2 Round 1 review on
+2026-06-01 evening removed Feature D (FUNC-STYLE-090, 092..099) from scope;
+FUNC-STYLE-091 survives.  All surviving requirements in this document carry
+STATUS Approved.
+<<<
+
+[[SECTION]]
+TITLE: Feature A — Background Mode Detection (FUNC-STYLE-060..064)
+
+[TEXT]
+STATEMENT: >>>
+These requirements introduce a three-valued ``Background_Mode`` type owned
+natively by ``aclida_style``, and specify how the terminal background mode is
+detected lazily at render time and cached inside ``aclida_style``.  Termicap
+contributes the binary ``Theme_Kind`` enumeration and the ``Detect_Theme``
+routine; ``aclida_style`` projects ``Theme_Result`` into ``Background_Mode``
+at the cache boundary (see FUNC-STYLE-064).
+
+Confirmed termicap API surface (read from pinned source
+termicap_bb43f2cf):
+
+  ``Termicap.Color.Dark_Light.Theme_Kind``
+    Two-variant enumeration: ``(Dark, Light)``.  No Unknown variant.
+    Dark  ↔  luminance < 128 (ITU-R BT.601, threshold LUMINANCE_THRESHOLD = 128)
+    Light ↔  luminance ≥ 128
+
+  ``Termicap.Color.Dark_Light.Detect.Theme_Result (Success : Boolean := False)``
+    Success = True  → Theme : Theme_Kind;  Color : Termicap.Color.BG_Query.RGB
+    Success = False → Error : Detection.Detect_Error
+
+  ``Termicap.Color.Dark_Light.Detect.Detect_Theme (Timeout_Ms : Natural := 1_000)``
+    returns Theme_Result.  SPARK_Mode Off (performs terminal I/O).
+
+  ``Termicap.Capabilities.Terminal_Capabilities``
+    Does NOT contain a Background_Mode field; aclida_style MUST NOT modify it.
+
+Resolution OQ-STYLE-A-1 selected Option C: aclida_style calls Detect_Theme
+lazily at first Render and caches the result internally.
+Resolution OQ-STYLE-A-6 (Round 3 amended 2026-06-03): Background_Mode type is
+native to aclida_style; no termicap upstream change is required.  See
+FUNC-STYLE-060 COMMENT for the full Round 1 → Round 2 → Round 3 evolution.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-060
+STATUS: Approved
+PRIORITY: Must
+TITLE: Background_Mode Three-Valued Enumeration — Native to aclida_style
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a native enumeration type:
+
+  ``type Background_Mode is (Unknown, Dark, Light)``
+
+The three values represent:
+
+  ``Unknown`` — detection was not attempted, failed, or the probe returned
+                an indeterminate result.  This is the aclida_style projection
+                of ``Termicap.Color.Dark_Light.Detect.Theme_Result`` with
+                ``Success => False``.
+  ``Dark``    — the terminal background has perceived luminance strictly
+                below 128, as classified by the ITU-R BT.601 formula in
+                ``Termicap.Color.Dark_Light.Classify_Theme`` and signalled
+                via ``Theme_Result.Theme = Termicap.Color.Dark_Light.Dark``.
+  ``Light``   — perceived luminance at or above 128 (the threshold is
+                inclusive; Y = 128 is Light, consistent with the CSS and
+                termenv convention) and signalled via
+                ``Theme_Result.Theme = Termicap.Color.Dark_Light.Light``.
+
+The aclida_style cache projects ``Termicap.Color.Dark_Light.Detect.Theme_Result``
+into a ``Background_Mode`` value at detection time per the FUNC-STYLE-064 table.
+Termicap's binary ``Theme_Kind`` type is NOT re-exported by the aclida_style
+public surface; it is consumed only at the cache projection boundary.
+
+This type is NOT a color type and does NOT violate the no-local-color-model
+invariant of FUNC-STYLE-007.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-6 (Round 3 amended 2026-06-03): Background_Mode type
+ownership is **native to aclida_style**.  The Round 1 resolution placed
+ownership in termicap (Termicap.Color.Dark_Light.Background_Mode) as a
+ternary enum that termicap would also export; the Round 2 resolution
+re-stated it as a subtype of the existing binary Theme_Kind plus a
+Theme_Outcome (Detected : Boolean) wrapper.  Round 3 reverses both: termicap
+exports only the binary Theme_Kind that already exists; aclida_style owns
+the ternary Background_Mode natively; the projection from Theme_Result to
+Background_Mode happens inside aclida_style at the cache layer (see
+FUNC-STYLE-064 and tech-spec §4.4 step 6).
+
+There is no circular-dependency problem because aclida_style does NOT need
+termicap to know about Background_Mode: the Background_Mode value never
+flows into termicap, and Terminal_Capabilities does NOT carry a
+Background_Mode field (FUNC-STYLE-061).  Termicap remains the upstream
+crate; aclida_style depends on termicap one-way.
+
+The existing binary ``Termicap.Color.Dark_Light.Theme_Kind`` (Dark, Light)
+covers successful detection only.  Background_Mode extends this with an
+Unknown literal mapped from Theme_Result.Success = False, and an enum order
+(Unknown first) chosen so that an uninitialised ``Background_Mode``
+defaults to Unknown — the safe "we haven't probed yet" value.
+
+aclida_style introduces the three-valued enum so that:
+  (a) callers can branch on mode without unwrapping a discriminated record;
+  (b) the Unknown fallback policy is an explicit, testable contract
+      (FUNC-STYLE-062, FUNC-STYLE-087) rather than a hidden assumption.
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-color-dark_light.ads
+    (Theme_Kind: Dark, Light; LUMINANCE_THRESHOLD = 128; Classify_Theme)
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-color-dark_light-detect.ads
+    (Theme_Result; Detect_Theme)
+
+Approved 2026-06-01 by Phase 1 human gate; Round 3 type-ownership amendment
+2026-06-03 (no STATUS change — content shift only, no UID renumbering).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-061
+STATUS: Approved
+PRIORITY: Must
+TITLE: Background Mode Detection via Lazy aclida_style Cache
+STATEMENT: >>>
+The background mode consumed by ``Render`` for ``Adaptive_Color`` resolution
+(FUNC-STYLE-086) SHALL be queried at Render time via
+``Termicap.Color.Dark_Light.Detect.Detect_Theme``, cached lazily by an
+aclida_style-internal cache.  ``aclida_style`` MUST NOT modify
+``Terminal_Capabilities``.
+
+The detection MUST be lazy: ``Detect_Theme`` is NOT called at construction
+time or setter invocation.  It is called on the first ``Render`` invocation
+that encounters an ``Adaptive_Color`` value, after which the result is cached
+for subsequent ``Render`` calls.
+
+The cache is aclida_style-internal package-level state (a protected object or
+equivalent thread-safe store).  The cache key is a snapshot of stable
+environment signals taken at the first detection call (per FUNC-STYLE-064).
+
+``aclida_style`` MUST NOT call any write-side termicap entry point and MUST
+NOT modify any field of ``Terminal_Capabilities``.  The ``Terminal_Capabilities``
+parameter to ``Render`` continues to carry all other capability information
+(Color_Level, Unicode, TTY) and is used unchanged for Phase 2 resolution
+(FUNC-STYLE-086).
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-1 (2026-06-01): Option C selected.  aclida_style calls
+Termicap.Color.Dark_Light.Detect.Detect_Theme at runtime (not at
+Terminal_Capabilities snapshot time) and caches the result internally.
+
+Referential-transparency departure acknowledged:
+  v1 styled-output.md §1/§3 established that Render is a pure function of
+  (Style, Text, Caps).  This requirement breaks that invariant: two calls to
+  Render with the same (Style, Text, Caps) arguments may produce different
+  output if the cache is populated between calls, or if the terminal session
+  changes.  This breakage is accepted as a Phase 1 trade-off.  Phase 2 will
+  record the invariant amendment in styled-output.md §1/§3.
+
+Package-level state trade-off (documented per A-1 Option C):
+  (+) No termicap API change required for the capabilities snapshot.
+  (+) Minimal blast radius: only Render's internal behavior changes.
+  (–) aclida_style package body has mutable global state.
+  (–) Concurrent Render calls must synchronize cache access; a protected
+      object or atomic flag is required in the implementation.
+  (–) Cache invalidation is not exposed (Phase 2 concern).
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-color-dark_light-detect.ads
+    (Detect_Theme, Theme_Result)
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-062
+STATUS: Approved
+PRIORITY: Must
+TITLE: Configurable Fallback When Background Mode Is Unknown
+STATEMENT: >>>
+When the detected background mode is ``Unknown`` (detection failed or was not
+attempted), the ``Render`` function MUST silently resolve any ``Adaptive_Color``
+value using the fallback ``Background_Mode`` stored in the ``Style_Type`` value
+being rendered (FUNC-STYLE-088, FUNC-STYLE-091).
+
+The default fallback is ``Light``.  The fallback is configurable per
+``Style_Type`` via the ``With_Unknown_Background_Fallback`` builder
+(FUNC-STYLE-091).
+
+No exception MUST be raised.  No ``Result`` type MUST be returned from
+``Render``.  The unknown-mode path must be indistinguishable from the
+known-mode path in every respect except the profile selected.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-2 (2026-06-01): default fallback is Light.
+Resolution OQ-STYLE-A-4 (2026-06-01): fallback is configurable via Style_Type,
+option (b) selected — a builder function With_Unknown_Background_Fallback
+sets a field on Style_Type (FUNC-STYLE-091).
+
+"No exceptions across the package boundary" is the primary convention of
+libs/style/src/AGENTS.md.  Render is a total function (styled-output.md §4.3);
+the v2 amendment must not weaken this.
+
+Light is chosen as the Unknown fallback default:
+  (a) Light-mode palettes typically use darker foreground colours that remain
+      readable on most non-black terminal backgrounds.
+  (b) Lipgloss makes the same implicit assumption (HasDarkBackground defaults
+      to false when detection is unavailable).
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-063
+STATUS: Approved
+PRIORITY: Should
+TITLE: Current_Background_Mode — Cache-Exposing Accessor
+STATEMENT: >>>
+The ``aclida_style`` package SHOULD provide a convenience function:
+
+  ``function Current_Background_Mode return Background_Mode``
+
+The function SHALL return the aclida_style-internal cached background mode
+(FUNC-STYLE-061), triggering a call to
+``Termicap.Color.Dark_Light.Detect.Detect_Theme`` if the cache is empty (same
+lazy-detection logic as ``Render``).
+
+On detection success the function returns ``Dark`` or ``Light``.
+On detection failure or when the terminal is not a TTY, the function returns
+``Unknown``.
+
+The function MUST NOT perform any write-side terminal I/O beyond the OSC 11
+probe already encapsulated in ``Detect_Theme``.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-1 (2026-06-01): since background mode is no longer a
+field on Terminal_Capabilities (Option C chosen), the previously proposed
+signature ``Background_Mode_Of (Capabilities : Terminal_Capabilities)`` is
+superseded.  The revised function directly exposes the detection cache, making
+it useful for application code that needs to branch on background mode outside
+of a Render call.
+
+Priority is Should rather than Must: callers that rely solely on Adaptive_Color
+through Render do not need this function.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-064
+STATUS: Approved
+PRIORITY: Must
+TITLE: Termicap Dark/Light Delegation Boundary, Cache Ownership, and Cache-Key Definition
+STATEMENT: >>>
+The mapping from termicap detection results to the ``aclida_style``
+``Background_Mode`` type SHALL be exhaustively defined as follows:
+
+  Theme_Result (Success => True,  Theme => Dark)   →  Background_Mode = Dark
+  Theme_Result (Success => True,  Theme => Light)  →  Background_Mode = Light
+  Theme_Result (Success => False, Error => <any>)  →  Background_Mode = Unknown
+
+No other inputs exist in the termicap API; the mapping is total and unambiguous.
+
+``aclida_style`` MUST NOT re-implement the ITU-R BT.601 luminance formula
+(Y = (299R + 587G + 114B) / 1000), the 128-threshold classification, or any
+other logic defined in ``Termicap.Color.Dark_Light``.
+
+**Ownership boundary (Round 3 amended 2026-06-03):**
+  - ``termicap`` owns detection logic (``Detect_Theme``) and the binary
+    ``Theme_Kind`` enumeration ``(Dark, Light)``.  ``Background_Mode`` is NOT a
+    termicap type.
+  - ``aclida_style`` owns the ternary ``Background_Mode`` enumeration
+    ``(Unknown, Dark, Light)`` (FUNC-STYLE-060), the projection from
+    ``Theme_Result`` to ``Background_Mode`` (the table above), and the
+    detection result cache.
+
+**Cache-key definition:**
+The aclida_style detection cache SHALL use the following stable key, captured
+once at the first detection call:
+
+  Key := (Stdin_Is_TTY  : Boolean,           -- isatty(0) result at call time
+          COLORFGBG_Env : String_Type,        -- value of $COLORFGBG, or "" if absent
+          TERM_Env      : String_Type)        -- value of $TERM, or "" if absent
+
+This key is a snapshot of the three signals that most strongly predict
+background mode and that remain stable across Render calls within a single
+process lifetime.  If the key changes between Render calls (e.g., TERM is
+re-exported dynamically), the cache may be stale; cache invalidation is a
+Phase 2 concern.
+<<<
+COMMENT: >>>
+Cache-key rationale:
+  - ``Stdin_Is_TTY``: distinguishes interactive from piped/redirected contexts.
+    Non-TTY → detection returns Unknown (no OSC query possible).
+  - ``COLORFGBG``: used by termicap's COLORFGBG fallback path; stable per
+    process in practice (set at shell startup, not altered at runtime).
+  - ``TERM``: identifies the terminal emulator; combined with COLORFGBG enables
+    accurate heuristic fallback when OSC 11 is unavailable (e.g., tmux, screen).
+
+These three values match the primary inputs to Detect_Theme's internal fallback
+cascade.  Any environment change that would alter the detection result will
+change at least one key component, making stale-cache scenarios detectable in
+Phase 2 invalidation logic.
+
+Theme_Kind has exactly two variants (Dark, Light) — confirmed from
+termicap-color-dark_light.ads.  The BT.601 formula and LUMINANCE_THRESHOLD = 128
+are SPARK Gold-verified in termicap; duplication in aclida_style would create a
+second, unverified authority.
+
+Sources:
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-color-dark_light.ads
+    (Theme_Kind: Dark, Light; Luminance; Classify_Theme; LUMINANCE_THRESHOLD = 128)
+  libs/style/alire/cache/pins/termicap_bb43f2cf/src/termicap-color-dark_light-detect.ads
+    (Theme_Result discriminant; Detect_Theme return type)
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Feature C — Adaptive Color and Theme Resolution (FUNC-STYLE-080..089B)
+
+[TEXT]
+STATEMENT: >>>
+These requirements introduce ``Adaptive_Color``, a per-slot color adapter that
+carries a Light profile and a Dark profile and resolves at Render time based
+on the terminal's ``Background_Mode``.
+
+Design choice — per-slot adapter (v2):
+  Aclida v2 adopts the Lip-Gloss per-slot model
+  (``lipgloss.AdaptiveColor{Light, Dark}``, placed at individual setter sites).
+  The per-slot adapter is the unit of composition.  Whole-palette Theme types
+  (formerly Feature D, FUNC-STYLE-090..099) are out of scope as of the Phase 2
+  Round 1 review (2026-06-01); callers compose their own theme records around
+  ``Style_Type`` and ``Adaptive_Color`` when they need semantic palettes.  See
+  the Feature D Removed notice and the OQ-A-3 re-reversal in the Resolutions
+  section.
+
+Resolution order inside ``Render`` (two phases):
+  Phase 1 — Background Mode (FUNC-STYLE-086):
+    Consult aclida_style detection cache (FUNC-STYLE-061) → select Light_Profile or
+    Dark_Profile from the Adaptive_Color.
+  Phase 2 — Color Level (FUNC-STYLE-086, FUNC-STYLE-075/076 in color.sdoc):
+    Apply Color_Profile resolution against Capabilities.Color.
+
+Both phases occur inside ``Render``.  ``Style_Type`` stores Adaptive_Color
+values verbatim (capability-agnostic, FUNC-STYLE-088).
+
+Relation to Feature B:
+  Each slot of an Adaptive_Color is a ``Color_Profile`` (FUNC-STYLE-070).
+  Single-color inputs are degenerate Color_Profile values (FUNC-STYLE-083).
+  The no-upsampling (FUNC-STYLE-075) and downsampling (FUNC-STYLE-076)
+  rules apply unchanged inside Phase 2.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-080
+STATUS: Approved
+PRIORITY: Must
+TITLE: Adaptive_Color Type Definition
+STATEMENT: >>>
+The ``aclida_style`` package SHALL define a type ``Adaptive_Color`` that
+carries exactly two ``Color_Profile`` values:
+
+  ``Light_Profile : Color_Profile``  — resolved when Background_Mode = Light.
+  ``Dark_Profile  : Color_Profile``  — resolved when Background_Mode = Dark.
+
+``Adaptive_Color`` is an immutable value type.  All constructors (FUNC-STYLE-081,
+FUNC-STYLE-082) return fresh values; no mutation is exposed.
+
+``Adaptive_Color`` does NOT carry a resolved color at construction time.  It is
+always resolved at ``Render`` time (FUNC-STYLE-086).  The same ``Adaptive_Color``
+value MAY be rendered against different terminal states, each producing the
+correct output for that state.
+<<<
+COMMENT: >>>
+Lip-Gloss (Go) reference:
+  lipgloss.AdaptiveColor{Light: "#000000", Dark: "#ffffff"}
+
+Aclida's Adaptive_Color generalises this: each slot is a Color_Profile
+(Feature B, FUNC-STYLE-070) rather than a bare hex string, so each slot can
+carry up to three capability levels (TrueColor, 256, 16) with explicit per-level
+degradation choices.  The Lip-Gloss CompleteColor analog is therefore embedded
+per slot rather than being a separate top-level type.
+
+Dependency: FUNC-STYLE-070 (Color_Profile) must be defined first.
+
+§9.5 amendment: lifts the v1 exclusion (styled-output.md §9.5, 2026-05-11).
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-070
+
+[REQUIREMENT]
+UID: FUNC-STYLE-081
+STATUS: Approved
+PRIORITY: Must
+TITLE: Adaptive_Color_For — Single-Mode Constructor
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a constructor:
+
+  ``function Adaptive_Color_For (Common : Color_Profile) return Adaptive_Color``
+
+The returned ``Adaptive_Color`` SHALL store ``Common`` as both
+``Light_Profile`` and ``Dark_Profile``.  It resolves to ``Common`` regardless
+of the terminal's ``Background_Mode`` value (including when mode is
+``Unknown``; the unknown-fallback path (FUNC-STYLE-087) also selects
+``Light_Profile``, which equals ``Common``).
+
+This is the no-adaptation form: the caller wants per-level color degradation
+(Feature B) but not light/dark differentiation.
+<<<
+COMMENT: >>>
+Usage pattern:
+  -- Use the same color on all terminals, but degrade gracefully:
+  Adaptive_Color_For
+    (With_True_Color (Empty_Color_Profile, (Red => 255, Green => 0, Blue => 0))
+       .With_Color_256 (124)
+       .With_Color_16  (Red))
+
+The single-mode constructor is also the upgrade path from the existing
+With_Foreground (Color_Profile) overload (FUNC-STYLE-077): callers who already
+use Color_Profile but want future adaptive support can wrap in
+Adaptive_Color_For at any time.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-082
+STATUS: Approved
+PRIORITY: Must
+TITLE: Adaptive_Color_For — Dual-Mode Constructor
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a constructor:
+
+  ``function Adaptive_Color_For
+       (Light : Color_Profile;
+        Dark  : Color_Profile) return Adaptive_Color``
+
+The returned ``Adaptive_Color`` SHALL store ``Light`` as ``Light_Profile`` and
+``Dark`` as ``Dark_Profile``.
+
+Both profiles are stored verbatim.  No Background_Mode or Color_Level
+resolution is performed at construction time.  The same value may be rendered
+against any combination of terminal states.
+<<<
+COMMENT: >>>
+Lip-Gloss (Go) reference:
+  lipgloss.AdaptiveColor{Light: "#000000", Dark: "#ffffff"}
+  style.Foreground(lipgloss.AdaptiveColor{...})
+
+Aclida equivalent:
+  New_Style.With_Foreground
+    (Adaptive_Color_For
+       (Light => Light_Profile,
+        Dark  => Dark_Profile))
+
+where Light_Profile and Dark_Profile are Color_Profile values built via the
+Color_Profile builder API (FUNC-STYLE-070..074).
+
+Note: the parameter names ``Light`` and ``Dark`` intentionally match the
+Adaptive_Color field names to make the construction self-documenting.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-083
+STATUS: Approved
+PRIORITY: Must
+TITLE: Single-Color Inputs via Degenerate Color_Profile
+STATEMENT: >>>
+A caller wishing to supply a single bare color (``Termicap.Downsampling.RGB``,
+``Color_Index_256``, or ``Color_Index_16``) as one or both slots of an
+``Adaptive_Color`` SHALL do so by first constructing a degenerate
+``Color_Profile`` with that single slot set, then passing the profile to
+``Adaptive_Color_For``.
+
+No dedicated ``Adaptive_Color_For`` overloads accepting bare color types SHALL
+be added.  The canonical construction path is:
+
+  color value → Color_Profile (via FUNC-STYLE-072, FUNC-STYLE-074)
+              → Adaptive_Color (via FUNC-STYLE-081 or FUNC-STYLE-082)
+
+A Color_Profile with exactly one slot set is a valid and useful value:
+its resolution (FUNC-STYLE-075, FUNC-STYLE-076) will either pass through the
+single slot or downsample it to the target capability level.
+<<<
+COMMENT: >>>
+Overload-explosion prevention: if dedicated overloads were provided for every
+combination of (Light/Dark) × (RGB/256/16), the surface would require at least
+nine new functions.  Funnelling through Color_Profile keeps the Adaptive_Color
+constructor surface flat at two overloads.
+
+Example — Lip-Gloss AdaptiveColor with bare hex strings:
+  lipgloss.AdaptiveColor{Light: "#000000", Dark: "#ffffff"}
+
+Aclida equivalent:
+  Adaptive_Color_For
+    (Light => With_True_Color (Empty_Color_Profile, Hex ("#000000").Ok_Value),
+     Dark  => With_True_Color (Empty_Color_Profile, Hex ("#ffffff").Ok_Value))
+
+or, using the 16-color shorthand:
+  Adaptive_Color_For
+    (Light => With_Color_16 (Empty_Color_Profile, Black),
+     Dark  => With_Color_16 (Empty_Color_Profile, White))
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-084
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Foreground — Fourth Overload for Adaptive_Color
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a fourth overload of
+``With_Foreground``:
+
+  ``function With_Foreground
+       (Style_Value : Style_Type;
+        Color_Value : Adaptive_Color) return Style_Type``
+
+This overload MUST co-exist with:
+  (1) the RGB overload (FUNC-STYLE-012),
+  (2) the Color_Index_256 overload (FUNC-STYLE-012),
+  (3) the Color_Profile overload (FUNC-STYLE-077 in color.sdoc).
+
+It MUST NOT replace or deprecate any of them.
+
+The returned ``Style_Type`` stores the ``Adaptive_Color`` for later resolution
+at ``Render`` time (FUNC-STYLE-086).  No Background_Mode or Color_Level
+resolution is performed at setter invocation.
+
+The original ``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+Co-existence rationale: callers using the existing overloads retain exact
+behavior; the Adaptive_Color overload is strictly additive.
+
+Ada compiler disambiguation: the four overloads differ in the type of their
+second parameter — Termicap.Downsampling.RGB (record), Color_Index_256
+(Natural subtype), Color_Profile (new record type defined in FUNC-STYLE-070),
+and Adaptive_Color (new record type defined in FUNC-STYLE-080).  All four are
+distinct types; Ada overload resolution is unambiguous.
+
+Immutability and pure semantics are preserved from FUNC-STYLE-012.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-012
+
+[REQUIREMENT]
+UID: FUNC-STYLE-085
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Background — Fourth Overload for Adaptive_Color
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a fourth overload of
+``With_Background``:
+
+  ``function With_Background
+       (Style_Value : Style_Type;
+        Color_Value : Adaptive_Color) return Style_Type``
+
+This overload is structurally identical to FUNC-STYLE-084, targeting the
+background color channel.  It MUST co-exist with the two overloads defined in
+FUNC-STYLE-013 and the third overload defined in FUNC-STYLE-078 in
+``color.sdoc``.
+
+The original ``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+Symmetric to FUNC-STYLE-084.  Same co-existence, disambiguation, and
+immutability arguments apply.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-013
+
+[REQUIREMENT]
+UID: FUNC-STYLE-086
+STATUS: Approved
+PRIORITY: Must
+TITLE: Render — Two-Phase Adaptive_Color Resolution
+STATEMENT: >>>
+When ``Render`` processes a ``Style_Type`` whose foreground or background
+channel holds an ``Adaptive_Color`` value, it SHALL resolve that value through
+two sequential phases before emitting any SGR sequence:
+
+Phase 1 — Background Mode Selection (consults FUNC-STYLE-061):
+  Read the Background_Mode from the aclida_style detection cache:
+    ``Dark``    → select ``Adaptive_Color.Dark_Profile``.
+    ``Light``   → select ``Adaptive_Color.Light_Profile``.
+    ``Unknown`` → apply the fallback defined in FUNC-STYLE-087.
+  The result of Phase 1 is a ``Color_Profile`` (FUNC-STYLE-070).
+
+Phase 2 — Color Level Resolution (applies FUNC-STYLE-075 and FUNC-STYLE-076):
+  Apply the Color_Profile resolution algorithm against
+  ``Capabilities.Color``:
+    (a) No-upsampling rule (FUNC-STYLE-075): select the highest defined
+        Color_Profile slot that is at or below the terminal's Color_Level.
+    (b) Downsampling fallback (FUNC-STYLE-076): if no slot is at or below
+        the terminal's level, take the lowest defined slot and call
+        ``Termicap.Downsampling.Downsample`` to reach the terminal's level.
+  The result of Phase 2 is a ``Termicap.Downsampling.Downsampled_Color``,
+  emitted per FUNC-STYLE-023.
+
+Both phases occur entirely inside ``Render``.  No partial resolution is
+performed at construction time.  The two-phase contract applies to both the
+foreground and the background channel independently.
+<<<
+COMMENT: >>>
+Two-phase analogy in Lip-Gloss / termenv (Go):
+  Phase 1: termenv.HasDarkBackground() → pick the Light or Dark color string.
+  Phase 2: termenv.ColorProfile.Color(str) → resolve to ANSI/256/truecolor.
+
+In Aclida the phases are type-safe and the resolution rules are specified
+precisely (no-upsampling + downsampling-beats-no-upsampling), whereas Lip-Gloss
+always downsample from the single provided color with no per-level override.
+
+The two-phase decomposition keeps Style_Type capability-agnostic: the style
+value can be rendered against multiple streams with different capabilities,
+always producing correct output.
+
+Cross-reference:
+  Phase 1 depends on FUNC-STYLE-061 (background mode from cache).
+  Phase 2 delegates to FUNC-STYLE-075, FUNC-STYLE-076 (Color_Profile rules
+  in color.sdoc).
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-075
+- TYPE: Refines
+  VALUE: FUNC-STYLE-061
+
+[REQUIREMENT]
+UID: FUNC-STYLE-087
+STATUS: Approved
+PRIORITY: Must
+TITLE: Render — Style_Type Configurable Fallback for Unknown Background Mode
+STATEMENT: >>>
+When Phase 1 of FUNC-STYLE-086 encounters ``Background_Mode = Unknown``,
+``Render`` SHALL select the ``Color_Profile`` corresponding to the fallback mode
+stored in ``Style_Type.Unknown_Background_Fallback`` (FUNC-STYLE-088,
+FUNC-STYLE-091):
+
+  ``Unknown_Background_Fallback = Light``  → select ``Light_Profile``.
+  ``Unknown_Background_Fallback = Dark``   → select ``Dark_Profile``.
+
+The default value of ``Unknown_Background_Fallback`` is ``Light``
+(FUNC-STYLE-062, FUNC-STYLE-091).
+
+This choice MUST be transparent: the resulting output is a normal ``Render``
+result, indistinguishable from the mode-known path.  No exception, warning,
+or ``Result`` wrapping is introduced.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-4 (2026-06-01): fallback is configurable per Style_Type
+via With_Unknown_Background_Fallback (FUNC-STYLE-091).
+Resolution OQ-STYLE-A-2 (2026-06-01): default fallback is Light.
+
+Rationale for Light default:
+  Light-mode palettes tend to use darker foreground colors.  Darker foreground
+  colors remain readable on unconstrained (unknown) backgrounds because they
+  have contrast against white, gray, and cream terminals, which are the most
+  common "unknown" terminal types (embedded CI shells, piped output, IDE
+  integrated terminals).
+
+  Lipgloss's implicit behavior on undetected backgrounds also defaults to the
+  light-mode path (HasDarkBackground() returns false when detection is
+  unavailable).
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-062
+
+[REQUIREMENT]
+UID: FUNC-STYLE-088
+STATUS: Approved
+PRIORITY: Must
+TITLE: Style_Type Private Record Layout Extension for v2
+STATEMENT: >>>
+The ``Style_Type`` private record (FUNC-STYLE-010) SHALL be extended with the
+following five fields for v2:
+
+  ``Has_Foreground_Adaptive     : Boolean        := False``
+  ``Foreground_Adaptive_Color   : Adaptive_Color := Empty_Adaptive_Color``
+  ``Has_Background_Adaptive     : Boolean        := False``
+  ``Background_Adaptive_Color   : Adaptive_Color := Empty_Adaptive_Color``
+  ``Unknown_Background_Fallback : Background_Mode := Light``
+
+The constant ``Empty_Adaptive_Color : constant Adaptive_Color`` SHALL be
+exposed by ``aclida_style`` as the zero/default value of ``Adaptive_Color``
+(analogous to ``Empty_Color_Profile``, FUNC-STYLE-071).
+
+Mutual exclusion and precedence rules:
+  (a) The adaptive fields are mutually intended to be exclusive with the
+      corresponding literal color fields from FUNC-STYLE-010 and the
+      Color_Profile fields from FUNC-STYLE-079.
+  (b) **Precedence rule (FUNC-STYLE-089B)**: if both a literal/profile color AND
+      an adaptive color are set on the same channel, the adaptive color wins at
+      render time; the literal becomes ignored.
+  (c) ``Unknown_Background_Fallback`` is consulted by ``Render`` when the
+      detected background mode is ``Unknown`` (FUNC-STYLE-087).
+
+Storage and render behavior:
+  When ``With_Foreground`` or ``With_Background`` is called with an
+  ``Adaptive_Color`` argument (FUNC-STYLE-084, FUNC-STYLE-085), the returned
+  ``Style_Type`` stores the ``Adaptive_Color`` value exactly as given, without
+  performing any ``Background_Mode`` or ``Color_Level`` resolution.  The stored
+  value is resolved fresh on every ``Render`` call against the current detected
+  background mode.  The same ``Style_Type`` value MAY be passed to ``Render``
+  multiple times; each call produces the output correct for the background mode
+  detected at that call time.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-5 (2026-06-01): the parallel-fields-per-channel approach
+(option b from the prior draft) is adopted for v2, with the exact field names
+and defaults specified verbatim here.  The "unified storage as Adaptive_Color"
+(option c, recommended in the prior draft) is deferred to Phase 3 as a
+refactoring step once the API surface is stable.
+
+The existing v1 fields from styled-output.md §3.2 (Has_Foreground,
+Foreground_Color : Downsampled_Color; Has_Background, Background_Color :
+Downsampled_Color) and the Feature B fields from FUNC-STYLE-079 (parallel
+Color_Profile fields) are preserved.  The five new fields above are appended.
+
+Empty_Adaptive_Color is required as the record default for the adaptive fields;
+it plays the same role that Empty_Color_Profile plays for Color_Profile storage.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-089
+STATUS: Approved
+PRIORITY: Must
+TITLE: Render Totality on Adaptive_Color Resolution Path
+STATEMENT: >>>
+The ``Render`` function MUST remain a total function — no exceptions, no
+``Result`` return type — when the foreground and/or background channel carries
+an ``Adaptive_Color`` value.
+
+For every possible combination of:
+  - ``Background_Mode`` in ``{Dark, Light, Unknown}``,
+  - ``Color_Profile`` slot population (0 to 3 slots set, including all-absent),
+  - ``Capabilities.Color`` in ``{None, Basic_16, Extended_256, True_Color}``,
+
+``Render`` MUST produce a valid ``String_Types.String_Type`` without raising
+an exception or returning an error variant.
+
+Specifically:
+  (a) Phase 1 always selects a ``Color_Profile`` (Dark_Profile, Light_Profile,
+      or the Unknown fallback per FUNC-STYLE-087).
+  (b) Phase 2 always produces a ``Termicap.Downsampling.Downsampled_Color``:
+      if all Color_Profile slots are absent the result level is ``None``
+      (no color SGR emitted, per FUNC-STYLE-023(d)).
+      Otherwise the no-upsampling and downsampling rules (FUNC-STYLE-075,
+      FUNC-STYLE-076) cover all remaining combinations.
+<<<
+COMMENT: >>>
+Totality is inherited from the v1 Render contract (styled-output.md §4.3,
+FUNC-STYLE-020).  The v2 amendment must not weaken this guarantee.
+
+The logical argument for (b): Color_Profile resolution (FUNC-STYLE-076) always
+produces a Downsampled_Color because:
+  - If any Color_Profile slot is ≤ terminal capability level: pass-through
+    (no-upsampling rule).
+  - If all defined slots are above the terminal level: Downsample from the
+    lowest defined slot (downsampling-beats-no-upsampling rule).
+  - If all slots are absent: produce Level => None (well-defined sentinel in
+    Termicap.Downsampling.Downsampled_Color).
+All three sub-cases are total; no undefined input exists.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-089B
+STATUS: Approved
+PRIORITY: Must
+TITLE: Adaptive Color Overrides Literal Color on the Same Channel
+STATEMENT: >>>
+If a ``Style_Type`` value has both a literal color (set via ``With_Foreground``
+or ``With_Background`` with an ``RGB``, ``Color_Index_256``, or
+``Color_Profile`` argument) AND an adaptive color (set via the ``Adaptive_Color``
+overload, FUNC-STYLE-084 or FUNC-STYLE-085) on the same channel, the
+``Adaptive_Color`` SHALL take precedence at render time.  The literal color
+SHALL be ignored for that channel during ``Render``.
+
+Formally, the precedence order for a single channel is:
+  Adaptive_Color  >  Color_Profile  >  literal RGB / Color_Index_256
+
+This rule applies regardless of builder call order: if
+``Has_Foreground_Adaptive`` (FUNC-STYLE-088) is ``True``, the adaptive color is
+used for the foreground even if ``Has_Foreground`` or ``Has_Foreground_Profile``
+is also ``True``.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-5 (2026-06-01): precedence rule codified here as a
+separate requirement to keep FUNC-STYLE-088 (record layout) focused on structure,
+and to make the override rule independently testable.
+
+Rationale: requiring mutual exclusivity at the API level would force callers to
+explicitly unset a channel before changing it via a different path, adding
+friction to the builder chain.  Allowing multiple fields to be set with a clear
+precedence rule is simpler for callers and requires no extra bookkeeping.
+
+The precedence chain (Adaptive > Profile > literal) reflects increasing
+capability: Adaptive_Color is the most expressive representation; a plain
+Color_Index_256 is the least.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Feature D — Theme Palettes (REMOVED 2026-06-01, Phase 2 Round 1 review)
+
+[TEXT]
+STATEMENT: >>>
+**Feature D removed during Phase 2 review on 2026-06-01.**
+
+FUNC-STYLE-090 and FUNC-STYLE-092..099 — a whole-palette ``Theme`` record with
+six named ``Adaptive_Color`` slots (Fg, Bg, Accent, Error, Warning, Success),
+per-slot builders, a two-themes constructor (``Theme_For``), a slot-level merge
+(``Merge_Theme``), and ``Style_Type`` accessors (``Theme_*_Slot``) — were
+removed from v2 scope by the Phase 2 Round 1 review on 2026-06-01.
+
+Phase 2 reviewer's finding (2026-06-01):
+  "I do not find the usefulness of Theme type, I think you can remove it.
+  Users can roll their own record for warning/success/etc."
+
+Users wanting a semantic palette compose their own record around
+``Style_Type`` and ``Adaptive_Color`` directly, for example:
+
+  type My_Palette is record
+     Fg, Bg, Accent, Error, Warning, Success :
+       Aclida.Style.Adaptive_Color;
+  end record;
+
+The OQ-A-3 reversal of 2026-06-01 morning ("Theme IS in v2 scope") is itself
+reversed by the Round 1 review on the evening of the same date.  See the
+OQ-A-3 entry in the "Design Questions — Resolved" section for the re-reversal
+record.
+
+Only FUNC-STYLE-091 (``With_Unknown_Background_Fallback`` builder on
+``Style_Type``) remains in the 090..099 range.  It belongs semantically to
+Feature A (it configures the per-style fallback for Unknown background mode)
+but is retained at UID 091 to avoid renumbering Feature A's neighbours and to
+preserve cross-references in FUNC-STYLE-062, FUNC-STYLE-087, FUNC-STYLE-088,
+and in ``docs/tech-specs/styled-output-v2.md``.  The "formerly-Theme range"
+historical marker is informative for future readers.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-STYLE-091
+STATUS: Approved
+PRIORITY: Must
+TITLE: With_Unknown_Background_Fallback Builder on Style_Type
+STATEMENT: >>>
+The ``aclida_style`` package SHALL provide a builder:
+
+  ``function With_Unknown_Background_Fallback
+       (Style_Value : Style_Type;
+        Mode        : Background_Mode) return Style_Type``
+
+The returned ``Style_Type`` stores ``Mode`` in the
+``Unknown_Background_Fallback`` field (FUNC-STYLE-088).  This mode is
+consulted by ``Render`` when the detected terminal background mode is
+``Unknown`` (FUNC-STYLE-087, FUNC-STYLE-062).
+
+Only ``Dark`` and ``Light`` are semantically meaningful inputs.  Passing
+``Unknown`` SHALL be accepted without error (it is a valid Background_Mode
+value) and SHALL be treated as ``Light`` (the absolute default) at render time.
+
+The default value of ``Unknown_Background_Fallback`` in a freshly constructed
+``Style_Type`` (FUNC-STYLE-011) is ``Light``.
+
+The original ``Style_Value`` MUST NOT be mutated.
+<<<
+COMMENT: >>>
+Resolution OQ-STYLE-A-4 (2026-06-01): configurable Unknown fallback, option (b)
+selected — a field on Style_Type set via a builder function.
+Resolution OQ-STYLE-A-2 (2026-06-01): default fallback is Light.
+
+The parameter type is ``Background_Mode`` rather than a restricted two-valued
+type because Background_Mode is the canonical enumeration in scope, and callers
+are likely to have a Background_Mode value in hand.  The edge case of passing
+Unknown is handled gracefully.
+
+Cross-reference: FUNC-STYLE-088 specifies the
+``Unknown_Background_Fallback : Background_Mode := Light`` field; this builder
+sets it.  FUNC-STYLE-087 and FUNC-STYLE-062 specify how it is consumed at render
+time.
+
+UID placement note (Phase 2 Round 1 review, 2026-06-01 evening): this
+requirement was originally introduced in Feature D's 090..099 range as the
+With_Unknown_Background_Fallback entry.  After the Round 1 review removed the
+rest of Feature D, FUNC-STYLE-091 is retained at UID 091 as the sole survivor
+in the formerly-Theme range.  It belongs semantically to Feature A; only the
+UID slot keeps it in this section.  Renumbering was rejected because every
+cross-reference to FUNC-STYLE-091 (FUNC-STYLE-062 COMMENT, FUNC-STYLE-087,
+FUNC-STYLE-088) and every reference in
+``docs/tech-specs/styled-output-v2.md`` would otherwise need to be churned.
+
+Approved 2026-06-01 by Phase 1 human gate.
+<<<
+RELATIONS:
+- TYPE: Refines
+  VALUE: FUNC-STYLE-062
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Design Questions — Resolved (OQ-STYLE-A-1..A-6, 2026-06-01)
+
+[TEXT]
+STATEMENT: >>>
+All six open questions from the original v2 draft were resolved by the Phase 1
+human gate on 2026-06-01.  Each question is reproduced below with its resolution
+inline.
+
+----
+
+**OQ-STYLE-A-1 — Background detection mechanism (CRITICAL)**
+*RESOLVED 2026-06-01: Option C.*
+aclida_style calls ``Termicap.Color.Dark_Light.Detect.Detect_Theme`` at runtime,
+caching the result in an aclida_style-internal cache (package-level state;
+protected object acceptable).  The cache is populated lazily on the first
+``Render`` call that encounters an ``Adaptive_Color`` value.
+``aclida_style`` MUST NOT modify ``Terminal_Capabilities``.
+The referential-transparency invariant of styled-output.md §1/§3 is broken by
+this; the breakage is acknowledged.  Phase 2 will record the amendment.
+See FUNC-STYLE-061, FUNC-STYLE-064.
+
+----
+
+**OQ-STYLE-A-2 — Unknown background fallback: Light or Dark?**
+*RESOLVED 2026-06-01: Light (default), but configurable per A-4.*
+The default fallback for ``Background_Mode = Unknown`` is ``Light``.  See A-4
+for the configurability mechanism.
+See FUNC-STYLE-062, FUNC-STYLE-087.
+
+----
+
+**OQ-STYLE-A-3 — Whole-palette Theme record (previously deferred)**
+*RESOLVED 2026-06-01 (Phase 2 Round 1 review): RE-REVERSED — Deferred — caller's concern.*
+The morning resolution of 2026-06-01 reversed the original v2 deferral, adding
+a whole-palette ``Theme`` record (Feature D, FUNC-STYLE-090..099) with named
+``Adaptive_Color`` slots (Fg, Bg, Accent, Error, Warning, Success), per-slot
+builders, a two-themes constructor (Theme_For), and a slot merge (Merge_Theme).
+The Phase 2 Round 1 review on the evening of 2026-06-01 re-reversed that
+decision: Theme is OUT of v2 scope.  Callers compose their own theme records
+around ``Style_Type`` and ``Adaptive_Color`` when they need semantic palettes.
+The reversal of the reversal restores the original Phase 1 stance that
+whole-palette themes are the caller's concern.
+See the Feature D Removed notice (preceding section) and FUNC-STYLE-091 (the
+sole surviving requirement in the 090..099 range — it belongs to Feature A
+semantics).
+
+----
+
+**OQ-STYLE-A-4 — Configurable Unknown fallback policy**
+*RESOLVED 2026-06-01: Option (b) — a field on Style_Type set via a builder.*
+``With_Unknown_Background_Fallback (Style_Value : Style_Type; Mode : Background_Mode)``
+sets the per-style fallback.  Default is ``Light``.
+See FUNC-STYLE-091, FUNC-STYLE-088.
+
+----
+
+**OQ-STYLE-A-5 — Style_Type private record extended representation**
+*RESOLVED 2026-06-01: Option (b) — parallel fields per channel.*
+Five new fields appended to the v2 record (exact names and defaults in
+FUNC-STYLE-088):
+  Has_Foreground_Adaptive / Foreground_Adaptive_Color,
+  Has_Background_Adaptive / Background_Adaptive_Color,
+  Unknown_Background_Fallback.
+Precedence rule (FUNC-STYLE-089B): adaptive wins over profile wins over literal.
+Option (c) "unified storage as Adaptive_Color" deferred to Phase 3 refactoring.
+See FUNC-STYLE-088, FUNC-STYLE-089B.
+
+----
+
+**OQ-STYLE-A-6 — Background_Mode type ownership and circular dependency**
+*RESOLVED 2026-06-01: Background_Mode lives in termicap.*
+*RE-RESOLVED 2026-06-03 (Round 3): Background_Mode is native to aclida_style.*
+``aclida_style`` SHALL define ``type Background_Mode is (Unknown, Dark, Light)``
+natively.  Termicap remains unchanged; its existing binary ``Theme_Kind`` is
+consumed only at the aclida_style cache projection boundary (FUNC-STYLE-064 and
+tech-spec §4.4 step 6).  No circular dependency arises because Background_Mode
+never flows into termicap — Terminal_Capabilities does not carry it and termicap
+does not reference it.  The Round 1 plan to extend termicap with a ternary
+``Background_Mode (Dark, Light, Unknown)`` enum is withdrawn; the Round 2
+subtype-plus-Theme_Outcome-wrapper design is also withdrawn.
+See FUNC-STYLE-060 STATEMENT and COMMENT for the full evolution.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Resolutions Summary (Phase 1 Human Gate — 2026-06-01)
+
+[TEXT]
+STATEMENT: >>>
+| OQ | Question | Decision | Key UIDs |
+|----|----------|----------|----------|
+| A-1 | Background detection mechanism | Option C: lazy Detect_Theme call in aclida_style; cache internally; no TC field | FUNC-STYLE-061, FUNC-STYLE-064 |
+| A-2 | Unknown fallback: Light or Dark | Light (default); configurable per A-4 | FUNC-STYLE-062, FUNC-STYLE-087 |
+| A-3 | Whole-palette Theme record | RE-REVERSED 2026-06-01 (Phase 2 Round 1): Deferred — caller's concern.  Theme OUT of v2 scope. | (Feature D removed; FUNC-STYLE-091 survives) |
+| A-4 | Configurable Unknown fallback | Option (b): Style_Type field + builder With_Unknown_Background_Fallback | FUNC-STYLE-091, FUNC-STYLE-088 |
+| A-5 | Style_Type private record layout | Logical: parallel fields (FUNC-STYLE-088 STATEMENT).  Physical (Phase 2 tech-spec): per-channel Color_Channel discriminant variant; precedence (FUNC-STYLE-089B) encoded structurally.  No sdoc text change needed — the variant satisfies the same intent as parallel fields (per-channel adaptive storage + Unknown_Background_Fallback + mutual exclusion). | FUNC-STYLE-088, FUNC-STYLE-089B |
+| A-6 | Background_Mode type ownership | Round 1 (2026-06-01): lives in termicap; aclida_style re-exports as subtype. **Round 3 (2026-06-03): native to aclida_style; termicap unchanged; binary Theme_Kind consumed only at the cache projection.** | FUNC-STYLE-060 |
+
+**Cache-key decision (A-1 / FUNC-STYLE-064):**
+  Key := (Stdin_Is_TTY : Boolean, COLORFGBG_Env : String_Type, TERM_Env : String_Type)
+  Captured once at first detection call; stale-cache invalidation is a Phase 2 concern.
+
+**Precedence rule (A-5 / FUNC-STYLE-089B):**
+  Adaptive_Color  >  Color_Profile  >  literal RGB / Color_Index_256
+  (on the same channel; encoded structurally by the Color_Channel discriminant
+  in the Phase 2 tech-spec — see ``docs/tech-specs/styled-output-v2.md`` §3.2)
+
+**Feature D removal (2026-06-01, Phase 2 Round 1 review):**
+  FUNC-STYLE-090 and FUNC-STYLE-092..099 deleted (9 UIDs).  FUNC-STYLE-091
+  retained as the sole surviving requirement in the 090..099 range
+  (``Style_Type`` ``With_Unknown_Background_Fallback`` builder).  Callers
+  compose their own theme records around ``Style_Type``.  OQ-A-3 re-reverted
+  to "Deferred — caller's concern" (re-reversal of the morning reversal of the
+  original Phase 1 deferral).
+
+The 17 surviving Approved requirements in this document
+(FUNC-STYLE-060..064 = 5, FUNC-STYLE-080..089B = 11, FUNC-STYLE-091 = 1) all
+carry STATUS Approved as of 2026-06-01.  Combined with the 10 Approved
+requirements in ``color.sdoc`` (FUNC-STYLE-070..079), the v2 amendment totals
+27 Approved requirement UIDs.
+<<<
+
+[[/SECTION]]
