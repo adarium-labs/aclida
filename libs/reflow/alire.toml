@@ -24,3 +24,4 @@ functional = { url = "https://github.com/abitofhelp/functional.git", commit = "9
 termicap = { url = "https://github.com/adarium-labs/termicap", commit = "bb43f2cf563ac29f45c91124eee859b76776764f" }
 anystrings = { path = "../../../anystring" }
 aclida_style = { path = "../style" }
+umwi = { path = "../../../umwi" }

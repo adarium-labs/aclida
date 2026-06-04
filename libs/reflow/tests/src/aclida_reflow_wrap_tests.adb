@@ -279,19 +279,26 @@ package body Aclida_Reflow_Wrap_Tests is
    --  @relation(FUNC-REFLOW-015)
    procedure Test_Wrap_Long_Word_Break_Anywhere_Equals_Overflow_V1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      --  v1 NOTE: Break_Anywhere falls back to Overflow because umwi has no
-      --  public cluster iterator.  Both policies must produce byte-identical output.
-      Base_Opts      : constant Reflow.Wrap_Options := (Width => 10, Long_Word_Policy => Reflow.Overflow, others => <>);
-      Break_Opts     : constant Reflow.Wrap_Options :=
+      --  Phase B: Break_Anywhere now splits long words at grapheme cluster
+      --  boundaries (umwi fork added Clusters/Next_Cluster).  Output must
+      --  therefore DIFFER from Overflow when a word exceeds Width, and the
+      --  long word must be split into chunks whose width <= Width.
+      Base_Opts    : constant Reflow.Wrap_Options := (Width => 10, Long_Word_Policy => Reflow.Overflow, others => <>);
+      Break_Opts   : constant Reflow.Wrap_Options :=
         (Width => 10, Long_Word_Policy => Reflow.Break_Anywhere, others => <>);
-      Input          : constant String_Type := Make_String ("short VeryLongWordThatExceedsWidth end");
-      Overflow_Out   : constant String_Type := Reflow.Wrap (Input, Base_Opts);
-      Break_Anywhere : constant String_Type := Reflow.Wrap (Input, Break_Opts);
+      Input        : constant String_Type := Make_String ("short VeryLongWordThatExceedsWidth end");
+      Overflow_Out : constant String_Type := Reflow.Wrap (Input, Base_Opts);
+      Break_Out    : constant String_Type := Reflow.Wrap (Input, Break_Opts);
+      Expected     : constant String_Type :=
+        Make_String ("short Very") & LF &
+        Make_String ("LongWordTh") & LF &
+        Make_String ("atExceedsW") & LF &
+        Make_String ("idth end");
    begin
-      --  v1 Break_Anywhere falls back to Overflow — assertion message documents this explicitly.
-      Assert
-        (Break_Anywhere = Overflow_Out,
-         "v1 Break_Anywhere falls back to Overflow: both policies must produce byte-identical output");
+      Assert (Break_Out /= Overflow_Out,
+              "Break_Anywhere must now differ from Overflow on long words (Phase B).");
+      Assert_Equal (Break_Out, Expected,
+                    "Break_Anywhere must split the long word at cluster boundaries fitting Width=10.");
    end Test_Wrap_Long_Word_Break_Anywhere_Equals_Overflow_V1;
 
    --  @relation(FUNC-REFLOW-016)

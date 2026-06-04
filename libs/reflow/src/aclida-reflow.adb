@@ -37,15 +37,28 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-052)
    ---------------------------------------------------------------------------
 
+   --  Visible_Width — best-effort, cluster-summing measurement.
+   --  Uses Umwi.Clusters rather than Umwi.Count (UTF8_String) because the
+   --  legacy Count overload raises Encoding_Error on malformed UTF-8 even
+   --  with Reject_Illegal=False (preserved in umwi for backward compat).
+   --  The cluster iterator is best-effort and never raises. The umwi
+   --  invariant sum(C.Width) = Count(T).Width guarantees byte-for-byte
+   --  agreement with the prior measurement on well-formed input.
    function Visible_Width (Raw_Str : String; Ambiguous_Wide : Boolean) return Natural is
       Config : constant Umwi.Configuration :=
         (Context               => (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
          Honor_Emoji_Selectors => True,
          Honor_Emoji_Modifiers => True,
          Reject_Illegal        => False);
-      Counts : constant Umwi.Counts := Umwi.Count (Umwi.UTF8_String (Raw_Str), Config);
+      W : Natural := 0;
    begin
-      return Counts.Width;
+      if Raw_Str'Length = 0 then
+         return 0;
+      end if;
+      for C of Umwi.Clusters (Umwi.UTF8_String (Raw_Str), Config) loop
+         W := W + C.Width;
+      end loop;
+      return W;
    end Visible_Width;
 
    --  Narrow-only variant for Truncate (FUNC-REFLOW-030, Â§4.4, OQ-3)
@@ -53,6 +66,27 @@ package body Aclida.Reflow is
    begin
       return Visible_Width (Raw_Str, False);
    end Visible_Width_Narrow;
+
+   --  Cluster_Split: longest cluster-prefix of Word_Bytes whose width <= Budget.
+   --  Returns Word_Bytes'First - 1 if no cluster fits.
+   function Cluster_Split
+     (Word_Bytes : String;
+      Budget     : Natural;
+      Conf       : Umwi.Configuration) return Natural
+   is
+      Acc  : Natural := 0;
+      Last : Natural := Word_Bytes'First - 1;
+   begin
+      if Word_Bytes'Length = 0 then
+         return Last;
+      end if;
+      for C of Umwi.Clusters (Umwi.UTF8_String (Word_Bytes), Conf) loop
+         exit when Acc + C.Width > Budget;
+         Last := C.Last_Byte;
+         Acc := Acc + C.Width;
+      end loop;
+      return Last;
+   end Cluster_Split;
 
    ---------------------------------------------------------------------------
    --  ANSI stack types and operations
@@ -205,37 +239,12 @@ package body Aclida.Reflow is
          end if;
       end Emit_Char;
 
-      --  Return the display width of a single code point given by its first
-      --  byte's value and the Ambiguous_Wide flag.  We only need W=1 vs W=2.
-      function Cp_Display_Width (First_Bv : Natural) return Natural is
-         Config : constant Umwi.Configuration :=
-           (Context               => (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
-            Honor_Emoji_Selectors => True,
-            Honor_Emoji_Modifiers => True,
-            Reject_Illegal        => False);
-      begin
-         --  ASCII code points are always 1 col.
-         if First_Bv < 16#80# then
-            return 1;
-         end if;
-         --  For multi-byte sequences:
-         --  â¢ When Ambiguous_Wide=True we treat ALL non-ASCII code points as
-         --    potentially wide (return 2) so they become standalone tokens and
-         --    their actual width is measured by Visible_Width at wrap time.
-         --    This covers 2-byte ambiguous chars such as U+00A1.
-         --  â¢ When Ambiguous_Wide=False, 2-byte sequences (U+0080..U+07FF) are
-         --    always narrow (w=1); only 3/4-byte sequences may be wide.
-         if Ambiguous_Wide then
-            return 2;
-         end if;
-         if First_Bv < 16#E0# then
-            --  2-byte sequence: U+0080..U+07FF â always narrow (w=1).
-            return 1;
-         end if;
-         --  3-byte (U+0800..) or 4-byte sequence: may be wide.
-         pragma Unreferenced (Config);
-         return 2;
-      end Cp_Display_Width;
+      --  Per-Tokenise umwi configuration (FUNC-REFLOW-051..052).
+      Cfg : constant Umwi.Configuration :=
+        (Context               => (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+         Honor_Emoji_Selectors => True,
+         Honor_Emoji_Modifiers => True,
+         Reject_Illegal        => False);
 
    begin
       N := 0;
@@ -376,74 +385,43 @@ package body Aclida.Reflow is
                            Emit_Char (D);
                            Wd_Width := Wd_Width + 1;
                            I := I + 1;
-                        elsif Dv >= 16#C0# then
-                           --  Multi-byte UTF-8 sequence.
+                        else
+                           --  Non-ASCII byte: delegate to Umwi grapheme cluster
+                           --  iterator (handles ZWJ, flags, combining marks,
+                           --  ambiguous-wide via Cfg.Context). Lone continuation
+                           --  and malformed UTF-8 absorbed as width-1 clusters
+                           --  because Cfg.Reject_Illegal = False.
                            declare
-                              N_Cont    : Natural;
-                              Cp_W      : constant Natural := Cp_Display_Width (Dv);
+                              Cluster : constant Umwi.UTF8_Grapheme_Cluster :=
+                                Umwi.Next_Cluster
+                                  (Umwi.UTF8_String (Raw), I, Cfg);
+                              W         : constant Natural := Cluster.Width;
                               Seq_Start : constant Positive := B_Last + 1;
                            begin
-                              if Dv >= 16#F0# then
-                                 N_Cont := 3;
-                              elsif Dv >= 16#E0# then
-                                 N_Cont := 2;
-                              else
-                                 N_Cont := 1;
-                              end if;
-                              --  If this code point is wide (Cp_W=2) and we
-                              --  already have word content, close the current
-                              --  word first so the wide char is standalone.
-                              if Cp_W >= 2 and then B_Last >= Wd_Start then
+                              if W >= 2 and then B_Last >= Wd_Start then
                                  Col := Col + Wd_Width;
                                  Push (Tk_Word, Wd_Start, B_Last);
-                                 --  Start a new standalone word for this char.
-                                 Emit_Char (D);
-                                 I := I + 1;
-                                 for K in 1 .. N_Cont loop
-                                    exit when I > Raw'Last;
-                                    declare
-                                       E  : constant Character := Raw (I);
-                                       Ev : constant Natural := Character'Pos (E);
-                                    begin
-                                       exit when Ev < 16#80# or else Ev > 16#BF#;
-                                       Emit_Char (E);
-                                       I := I + 1;
-                                    end;
+                                 for J in Cluster.First_Byte .. Cluster.Last_Byte loop
+                                    Emit_Char (Raw (J));
                                  end loop;
-                                 Col := Col + 1;
+                                 I := Cluster.Last_Byte + 1;
+                                 Col := Col + W;
                                  Push (Tk_Word, Seq_Start, B_Last);
                                  Already_Pushed := True;
-                                 --  Exit word loop so outer loop can restart.
                                  exit;
                               end if;
-                              Emit_Char (D);
-                              I := I + 1;
-                              for K in 1 .. N_Cont loop
-                                 exit when I > Raw'Last;
-                                 declare
-                                    E  : constant Character := Raw (I);
-                                    Ev : constant Natural := Character'Pos (E);
-                                 begin
-                                    exit when Ev < 16#80# or else Ev > 16#BF#;
-                                    Emit_Char (E);
-                                    I := I + 1;
-                                 end;
+                              for J in Cluster.First_Byte .. Cluster.Last_Byte loop
+                                 Emit_Char (Raw (J));
                               end loop;
-                              Wd_Width := Wd_Width + Cp_W;
-                              --  If this was a wide char, close immediately so
-                              --  the next char starts its own token.
-                              if Cp_W >= 2 then
+                              I := Cluster.Last_Byte + 1;
+                              Wd_Width := Wd_Width + W;
+                              if W >= 2 then
                                  Col := Col + Wd_Width;
                                  Push (Tk_Word, Wd_Start, B_Last);
                                  Already_Pushed := True;
                                  exit;
                               end if;
                            end;
-                        else
-                           --  Lone continuation byte â pass through.
-                           Emit_Char (D);
-                           I := I + 1;
-                           Wd_Width := Wd_Width + 1;
                         end if;
                      end;
                   end loop;
@@ -733,38 +711,75 @@ package body Aclida.Reflow is
                         Pend_Ws_W := 0;
                         Pend_Ansi_Str := Empty_String;
                      else
-                        --  Does not fit â break line, then place word.
-                        --  Save Pend_Ansi_Str before Break_Line clears it.
-                        declare
-                           Saved_Ansi : constant String_Type := Pend_Ansi_Str;
-                        begin
-                           Break_Line;
-                           --  Emit indent for the new line (never the replay â
-                           --  we handle the style prefix ourselves below).
-                           if not Indent_Emitted then
-                              Indent_Emitted := True;
-                              if Is_First_Line then
-                                 Result := Concat (Result, To_String_Type (Init_Raw (1 .. Init_Last)));
-                              else
-                                 Result := Concat (Result, To_String_Type (Subs_Raw (1 .. Subs_Last)));
+                        --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
+                        if Options.Long_Word_Policy = Break_Anywhere and then W > Avail then
+                           declare
+                              Word_Cfg : constant Umwi.Configuration :=
+                                (Context => (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+                                 Honor_Emoji_Selectors => True,
+                                 Honor_Emoji_Modifiers => True,
+                                 Reject_Illegal        => False);
+                              Pos            : Positive := Tok_Str'First;
+                              On_Line_Budget : constant Natural :=
+                                (if Avail > Line_Width + Pend_Ws_W then Avail - Line_Width - Pend_Ws_W else 0);
+                              First_Split    : constant Natural :=
+                                Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
+                           begin
+                              if Has_Word and then First_Split >= Tok_Str'First then
+                                 Line_Buf := Concat (Line_Buf, Concat (Pend_Ws_Str, Concat (Pend_Ansi_Str,
+                                               To_String_Type (Tok_Str (Tok_Str'First .. First_Split)))));
+                                 Line_Width := Line_Width + Pend_Ws_W +
+                                   Visible_Width (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
+                                 Pend_Ws_Str := Empty_String; Pend_Ws_W := 0; Pend_Ansi_Str := Empty_String;
+                                 Pos := First_Split + 1;
                               end if;
-                           end if;
-                           --  If there is a pending ANSI that was between the
-                           --  whitespace and this word, emit it directly (it IS
-                           --  the style replay for this line).  Otherwise rely
-                           --  on the stack replay.
-                           if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
-                              Result := Concat (Result, Saved_Ansi);
-                              Need_Replay := False;
-                              Style_In_Line := True;
-                           elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
-                              Result := Concat (Result, Replay_Stack (Style));
-                              Need_Replay := False;
-                           end if;
-                           Line_Buf := To_String_Type (Tok_Str);
-                        end;
-                        Line_Width := W;
-                        Has_Word := True;
+                              while Pos <= Tok_Str'Last loop
+                                 Break_Line;
+                                 declare
+                                    Sub_Split : Natural :=
+                                      Cluster_Split (Tok_Str (Pos .. Tok_Str'Last), Avail, Word_Cfg);
+                                 begin
+                                    if Sub_Split < Pos then
+                                       declare
+                                          C : constant Umwi.UTF8_Grapheme_Cluster :=
+                                            Umwi.Next_Cluster (Umwi.UTF8_String (Tok_Str), Pos, Word_Cfg);
+                                       begin
+                                          Sub_Split := C.Last_Byte;
+                                       end;
+                                    end if;
+                                    Emit_Indent_And_Replay;
+                                    Line_Buf := To_String_Type (Tok_Str (Pos .. Sub_Split));
+                                    Line_Width := Visible_Width (Tok_Str (Pos .. Sub_Split), Options.Ambiguous_Wide);
+                                    Has_Word := True;
+                                    Pos := Sub_Split + 1;
+                                 end;
+                              end loop;
+                           end;
+                        else
+                           declare
+                              Saved_Ansi : constant String_Type := Pend_Ansi_Str;
+                           begin
+                              Break_Line;
+                              if not Indent_Emitted then
+                                 Indent_Emitted := True;
+                                 if Is_First_Line then
+                                    Result := Concat (Result, To_String_Type (Init_Raw (1 .. Init_Last)));
+                                 else
+                                    Result := Concat (Result, To_String_Type (Subs_Raw (1 .. Subs_Last)));
+                                 end if;
+                              end if;
+                              if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
+                                 Result := Concat (Result, Saved_Ansi);
+                                 Need_Replay := False; Style_In_Line := True;
+                              elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
+                                 Result := Concat (Result, Replay_Stack (Style));
+                                 Need_Replay := False;
+                              end if;
+                              Line_Buf := To_String_Type (Tok_Str);
+                           end;
+                           Line_Width := W;
+                           Has_Word := True;
+                        end if;
                      end if;
                   end;
 
@@ -1135,11 +1150,21 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-034)
    ---------------------------------------------------------------------------
 
+   --  Truncate — O(N) cluster-pass implementation (Phase C, tech-spec §4.4 / §12).
+   --  Single forward scan interleaves an ANSI tokeniser (for CSI/Fe) with the
+   --  umwi grapheme-cluster iterator on visible bytes.  Visible_W is an
+   --  incremental accumulator: no per-step re-measurement.  Complexity is
+   --  linear in input bytes.
    function Truncate
      (Text : String_Type; Width : Positive; Ellipsis : String_Type := Default_Ellipsis) return String_Type
    is
       Raw_Text : constant String := To_Latin_1 (Text);
       Raw_Ell  : constant String := To_Latin_1 (Ellipsis);
+      Conf     : constant Umwi.Configuration :=
+        (Context               => Umwi.Narrow,
+         Honor_Emoji_Selectors => True,
+         Honor_Emoji_Modifiers => True,
+         Reject_Illegal        => False);
    begin
       if Raw_Text'Length = 0 then
          return Empty_String;
@@ -1156,26 +1181,20 @@ package body Aclida.Reflow is
             W_Ell : constant Natural := Visible_Width_Narrow (Raw_Ell);
          begin
             if W_Ell >= Width then
-               --  Ellipsis itself is too wide; return the longest prefix of it
-               --  that fits.  Walk by code point to avoid partial UTF-8.
+               --  Ellipsis itself is too wide; return the longest cluster-
+               --  prefix of the ellipsis whose visible width <= Width.
+               --  O(N) via cluster iterator.
                declare
+                  Acc        : Natural := 0;
                   Prefix_End : Natural := Raw_Ell'First - 1;
-                  K          : Positive := Raw_Ell'First;
                begin
-                  while K <= Raw_Ell'Last loop
-                     declare
-                        Cp_Len      : constant Positive := UTF8_Cp_Len (Raw_Ell, K);
-                        Next        : constant Positive :=
-                          (if K + Cp_Len - 1 <= Raw_Ell'Last then K + Cp_Len - 1 else Raw_Ell'Last);
-                        Candidate_W : constant Natural := Visible_Width_Narrow (Raw_Ell (Raw_Ell'First .. Next));
-                     begin
-                        if Candidate_W <= Width then
-                           Prefix_End := Next;
-                           K := Next + 1;
-                        else
-                           exit;
-                        end if;
-                     end;
+                  if Raw_Ell'Length = 0 then
+                     return Empty_String;
+                  end if;
+                  for C of Umwi.Clusters (Umwi.UTF8_String (Raw_Ell), Conf) loop
+                     exit when Acc + C.Width > Width;
+                     Prefix_End := C.Last_Byte;
+                     Acc := Acc + C.Width;
                   end loop;
                   if Prefix_End >= Raw_Ell'First then
                      return To_String_Type (Raw_Ell (Raw_Ell'First .. Prefix_End));
@@ -1186,16 +1205,11 @@ package body Aclida.Reflow is
             end if;
 
             declare
-               Budget        : constant Natural := Width - W_Ell;
-               Style         : Ansi_Stack;
-               --  Prefix_End: byte index of the last byte to include in Kept.
-               --  This includes ANSI bytes but only advances on visible clusters.
-               Prefix_End    : Natural := Raw_Text'First - 1;
-               --  Visible_Start: first byte of the visible substring (set when
-               --  the first non-ANSI byte is encountered).
-               Visible_Start : Positive := Raw_Text'First;
-               Has_Visible   : Boolean := False;
-               II            : Positive := Raw_Text'First;
+               Budget     : constant Natural := Width - W_Ell;
+               Style      : Ansi_Stack;
+               Prefix_End : Natural := Raw_Text'First - 1;
+               Visible_W  : Natural := 0;
+               II         : Positive := Raw_Text'First;
             begin
                Style := (Data => [others => (Bytes => [others => ' '], Len => 0)], Top => 0);
 
@@ -1232,8 +1246,6 @@ package body Aclida.Reflow is
                                        Push_Style (Style, Seq);
                                     end if;
                                  end;
-                                 --  ANSI bytes extend Prefix_End but do not
-                                 --  count toward visible width.
                                  Prefix_End := J - 1;
                                  II := J;
                               else
@@ -1250,27 +1262,16 @@ package body Aclida.Reflow is
                            II := II + 1;
                         end if;
                      else
-                        --  Visible byte: compute width up to end of this code point.
+                        --  Visible byte: take next cluster, add its width.
                         declare
-                           Cp_Len      : constant Positive := UTF8_Cp_Len (Raw_Text, II);
-                           Next        : constant Positive :=
-                             (if II + Cp_Len - 1 <= Raw_Text'Last then II + Cp_Len - 1 else Raw_Text'Last);
-                           --  Compute width of just the visible portion from
-                           --  Visible_Start to Next.
-                           Vis_Str     : constant String :=
-                             (if Has_Visible then Raw_Text (Visible_Start .. Next) else Raw_Text (II .. Next));
-                           Candidate_W : constant Natural := Visible_Width_Narrow (Vis_Str);
+                           Cl : constant Umwi.UTF8_Grapheme_Cluster :=
+                             Umwi.Next_Cluster
+                               (Umwi.UTF8_String (Raw_Text), II, Conf);
                         begin
-                           if Candidate_W <= Budget then
-                              if not Has_Visible then
-                                 Visible_Start := II;
-                                 Has_Visible := True;
-                              end if;
-                              Prefix_End := Next;
-                              II := Next + 1;
-                           else
-                              exit;
-                           end if;
+                           exit when Visible_W + Cl.Width > Budget;
+                           Visible_W := Visible_W + Cl.Width;
+                           Prefix_End := Cl.Last_Byte;
+                           II := Cl.Last_Byte + 1;
                         end;
                      end if;
                   end;

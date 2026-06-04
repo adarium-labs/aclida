@@ -78,12 +78,11 @@ package Aclida.Reflow is
    --     will exceed Options.Width (documented overflow, never an error).
    --
    --  Break_Anywhere:
-   --     v1 NOTE: Falls back to Overflow.  umwi exposes no public
-   --     grapheme-cluster iterator, so safe cluster-boundary breaking inside a
-   --     long word is not implementable in v1.  The enum literal is reserved
-   --     for v2 when an upstream iterator becomes available (tech-spec §8 OQ-1).
-   --     Callers may set this value; the v1 body treats it identically to
-   --     Overflow and will be upgraded transparently.
+   --     Splits a single word that exceeds the available line budget at
+   --     grapheme cluster boundaries (via Umwi.Clusters), so every emitted
+   --     line stays within Options.Width.  Falls back to Overflow only for
+   --     a single cluster wider than Options.Width (which cannot be split
+   --     without breaking a user-perceived character).
    --
    --  @relation(FUNC-REFLOW-005)
    type Long_Word_Mode is (Overflow, Break_Anywhere);
