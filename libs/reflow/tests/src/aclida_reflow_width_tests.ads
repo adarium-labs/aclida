@@ -14,6 +14,7 @@
 --     * All width measurements must be via Umwi (FUNC-REFLOW-050)
 --     * Ambiguous_Wide=False vs True produces different output on ambiguous chars (FUNC-REFLOW-051)
 --     * CJK adjacent-wide-cluster break rule (FUNC-REFLOW-052)
+--     * 5-CJK paragraph wrap exercises cluster-driven Visible_Width path (FUNC-REFLOW-052)
 --     * Latin breaks only at whitespace (primary) and hyphens (secondary) (FUNC-REFLOW-053)
 --     * Mixed-script input must not crash or produce malformed output (FUNC-REFLOW-054)
 --

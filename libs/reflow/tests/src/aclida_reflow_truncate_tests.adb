@@ -25,6 +25,19 @@ package body Aclida_Reflow_Truncate_Tests is
    package Reflow renames Aclida.Reflow;
 
    ---------------------------------------------------------------------------
+   --  Unicode helpers (byte-by-byte construction)
+   ---------------------------------------------------------------------------
+
+   --  U+1F30D EARTH GLOBE EUROPE-AFRICA (single grapheme cluster, width 2).
+   --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
+   function Earth_Globe return String_Type is
+   begin
+      return To_String_Type
+        ([Character'Val (16#F0#), Character'Val (16#9F#),
+          Character'Val (16#8C#), Character'Val (16#8D#)]);
+   end Earth_Globe;
+
+   ---------------------------------------------------------------------------
    --  Test Case Type
    ---------------------------------------------------------------------------
 
@@ -64,6 +77,15 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-031)
    procedure Test_Truncate_Cut_Inside_Styled_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Emoji_At_Cut_Point_Dropped (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Emoji_Kept_Whole_When_Fits (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-REFLOW-031)
+   procedure Test_Truncate_Styled_Emoji_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -116,6 +138,25 @@ package body Aclida_Reflow_Truncate_Tests is
         (T,
          (Test_Truncate_Cut_Inside_Styled_Text'Access,
           AUnit.Format ("Truncate: cut inside active style emits ESC[0m after ellipsis")));
+
+      --  Phase D8 extras: umwi grapheme-cluster atomicity at the cut point.
+      --  FUNC-REFLOW-030
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Truncate_Emoji_At_Cut_Point_Dropped'Access,
+          AUnit.Format
+            ("Truncate: emoji whose width exceeds the remaining budget is dropped entirely")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Truncate_Emoji_Kept_Whole_When_Fits'Access,
+          AUnit.Format
+            ("Truncate: emoji that fits in the remaining budget is kept whole, no partial cluster")));
+      --  FUNC-REFLOW-031
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Truncate_Styled_Emoji_Roundtrip'Access,
+          AUnit.Format
+            ("Truncate: styled emoji + ellipsis preserves ANSI and cluster atomicity")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -212,6 +253,60 @@ package body Aclida_Reflow_Truncate_Tests is
    begin
       Assert_Equal (Result, Expected, "Truncate: cut inside active style must append ellipsis then ESC[0m");
    end Test_Truncate_Cut_Inside_Styled_Text;
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Emoji_At_Cut_Point_Dropped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Phase D8: cluster atomicity at the cut point.
+      --  "ab🌍c" = width 1+1+2+1 = 5; Width=4, default ellipsis (1 col).
+      --  Content budget = Width - Ellipsis_Width = 3.
+      --  Cluster walk: a(1), b(2), 🌍(2+2=4 > 3, stop).  Keep "ab".
+      --  The emoji is dropped entirely — never partially kept.
+      Input    : constant String_Type := Make_String ("ab") & Earth_Globe & Make_String ("c");
+      Result   : constant String_Type := Reflow.Truncate (Input, 4);
+      Expected : constant String_Type := Make_String ("ab") & Reflow.Default_Ellipsis;
+   begin
+      Assert_Equal
+        (Result, Expected,
+         "Truncate: an emoji at the cut point must be dropped entirely, not partially kept");
+   end Test_Truncate_Emoji_At_Cut_Point_Dropped;
+
+   --  @relation(FUNC-REFLOW-030)
+   procedure Test_Truncate_Emoji_Kept_Whole_When_Fits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Phase D8: the converse of the previous test.
+      --  "ab🌍cd" = width 1+1+2+1+1 = 6; Width=5, default ellipsis (1 col).
+      --  Content budget = 4.  Cluster walk: a(1), b(2), 🌍(4), c(4+1=5 > 4, stop).
+      --  Keep "ab🌍" (6 UTF-8 bytes); the emoji fits exactly and is kept whole.
+      Input    : constant String_Type := Make_String ("ab") & Earth_Globe & Make_String ("cd");
+      Result   : constant String_Type := Reflow.Truncate (Input, 5);
+      Expected : constant String_Type := Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis;
+   begin
+      Assert_Equal
+        (Result, Expected,
+         "Truncate: an emoji fitting exactly the remaining budget must be kept whole");
+   end Test_Truncate_Emoji_Kept_Whole_When_Fits;
+
+   --  @relation(FUNC-REFLOW-031)
+   procedure Test_Truncate_Styled_Emoji_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Phase D8: styled cluster atomicity round-trip.
+      --  ESC[31m + "ab🌍cd" + ESC[0m, Width=5, default ellipsis.
+      --  Same cluster walk as the previous test: budget 4 → keep "ab🌍" (W=4).
+      --  Active style stack at the cut point = [red], so the implementation
+      --  must emit Red + "ab🌍" + ellipsis + ESC[0m to preserve style on the
+      --  ellipsis and restore the default state after it.
+      Sgr_Red  : constant String_Type := ESC & Make_String ("[31m");
+      Input    : constant String_Type :=
+        Sgr_Red & Make_String ("ab") & Earth_Globe & Make_String ("cd") & RESET_SEQ;
+      Expected : constant String_Type :=
+        Sgr_Red & Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
+      Result   : constant String_Type := Reflow.Truncate (Input, 5);
+   begin
+      Assert_Equal
+        (Result, Expected,
+         "Truncate: styled emoji must round-trip with ANSI prefix preserved and ESC[0m appended after ellipsis");
+   end Test_Truncate_Styled_Emoji_Roundtrip;
 
    ---------------------------------------------------------------------------
    --  Suite Function
