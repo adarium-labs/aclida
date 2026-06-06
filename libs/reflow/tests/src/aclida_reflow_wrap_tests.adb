@@ -85,12 +85,10 @@ package body Aclida_Reflow_Wrap_Tests is
    procedure Test_Wrap_Lines_Separated_By_LF (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-015)
-   procedure Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-REFLOW-015)
-   procedure Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -164,13 +162,11 @@ package body Aclida_Reflow_Wrap_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback'Access,
-          AUnit.Format
-            ("Wrap: Break_Anywhere force-takes a single wide cluster wider than the budget")));
+          AUnit.Format ("Wrap: Break_Anywhere force-takes a single wide cluster wider than the budget")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic'Access,
-          AUnit.Format
-            ("Wrap: Break_Anywhere keeps a regional-indicator flag cluster atomic (8 UTF-8 bytes)")));
+          AUnit.Format ("Wrap: Break_Anywhere keeps a regional-indicator flag cluster atomic (8 UTF-8 bytes)")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -186,9 +182,9 @@ package body Aclida_Reflow_Wrap_Tests is
    --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
    function Earth_Globe return String_Type is
    begin
-      return To_String_Type
-        ([Character'Val (16#F0#), Character'Val (16#9F#),
-          Character'Val (16#8C#), Character'Val (16#8D#)]);
+      return
+        To_String_Type
+          ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
    end Earth_Globe;
 
    --  Regional Indicator Sequence US (U+1F1FA + U+1F1F8): single grapheme
@@ -196,11 +192,16 @@ package body Aclida_Reflow_Wrap_Tests is
    --  F0 9F 87 BA F0 9F 87 B8.
    function Flag_Us return String_Type is
    begin
-      return To_String_Type
-        ([Character'Val (16#F0#), Character'Val (16#9F#),
-          Character'Val (16#87#), Character'Val (16#BA#),
-          Character'Val (16#F0#), Character'Val (16#9F#),
-          Character'Val (16#87#), Character'Val (16#B8#)]);
+      return
+        To_String_Type
+          ([Character'Val (16#F0#),
+            Character'Val (16#9F#),
+            Character'Val (16#87#),
+            Character'Val (16#BA#),
+            Character'Val (16#F0#),
+            Character'Val (16#9F#),
+            Character'Val (16#87#),
+            Character'Val (16#B8#)]);
    end Flag_Us;
 
    ---------------------------------------------------------------------------
@@ -331,15 +332,17 @@ package body Aclida_Reflow_Wrap_Tests is
       Overflow_Out : constant String_Type := Reflow.Wrap (Input, Base_Opts);
       Break_Out    : constant String_Type := Reflow.Wrap (Input, Break_Opts);
       Expected     : constant String_Type :=
-        Make_String ("short Very") & LF &
-        Make_String ("LongWordTh") & LF &
-        Make_String ("atExceedsW") & LF &
-        Make_String ("idth end");
+        Make_String ("short Very")
+        & LF
+        & Make_String ("LongWordTh")
+        & LF
+        & Make_String ("atExceedsW")
+        & LF
+        & Make_String ("idth end");
    begin
-      Assert (Break_Out /= Overflow_Out,
-              "Break_Anywhere must now differ from Overflow on long words (Phase B).");
-      Assert_Equal (Break_Out, Expected,
-                    "Break_Anywhere must split the long word at cluster boundaries fitting Width=10.");
+      Assert (Break_Out /= Overflow_Out, "Break_Anywhere must now differ from Overflow on long words (Phase B).");
+      Assert_Equal
+        (Break_Out, Expected, "Break_Anywhere must split the long word at cluster boundaries fitting Width=10.");
    end Test_Wrap_Long_Word_Break_Anywhere_Equals_Overflow_V1;
 
    --  @relation(FUNC-REFLOW-016)
@@ -377,9 +380,7 @@ package body Aclida_Reflow_Wrap_Tests is
    end Test_Wrap_Lines_Separated_By_LF;
 
    --  @relation(FUNC-REFLOW-015)
-   procedure Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Phase D8: a single wide cluster wider than the available budget
       --  cannot be split without breaking a user-perceived character.  The
@@ -394,20 +395,18 @@ package body Aclida_Reflow_Wrap_Tests is
       --      fits in budget 0), the force-take path emits the whole 4-byte
       --      cluster on a fresh line via Umwi.Next_Cluster.
       Input    : constant String_Type := Make_String ("x") & Earth_Globe;
-      Opts     : constant Reflow.Wrap_Options :=
-        (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere, others => <>);
+      Opts     : constant Reflow.Wrap_Options := (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere, others => <>);
       Result   : constant String_Type := Reflow.Wrap (Input, Opts);
       Expected : constant String_Type := Make_String ("x") & LF & Earth_Globe;
    begin
       Assert_Equal
-        (Result, Expected,
+        (Result,
+         Expected,
          "Break_Anywhere: a single cluster wider than the budget must be emitted whole on a fresh line");
    end Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback;
 
    --  @relation(FUNC-REFLOW-015)
-   procedure Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Phase D8: a regional-indicator-sequence flag (U+1F1FA U+1F1F8) is a
       --  SINGLE grapheme cluster encoded as 8 UTF-8 bytes.  Break_Anywhere must
@@ -417,14 +416,12 @@ package body Aclida_Reflow_Wrap_Tests is
       --  Same force-take path as the wide-emoji case, but the cluster is
       --  multi-codepoint — proves cluster atomicity regardless of byte length.
       Input    : constant String_Type := Make_String ("x") & Flag_Us;
-      Opts     : constant Reflow.Wrap_Options :=
-        (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere, others => <>);
+      Opts     : constant Reflow.Wrap_Options := (Width => 1, Long_Word_Policy => Reflow.Break_Anywhere, others => <>);
       Result   : constant String_Type := Reflow.Wrap (Input, Opts);
       Expected : constant String_Type := Make_String ("x") & LF & Flag_Us;
    begin
       Assert_Equal
-        (Result, Expected,
-         "Break_Anywhere: a multi-codepoint flag cluster must remain atomic across the line break");
+        (Result, Expected, "Break_Anywhere: a multi-codepoint flag cluster must remain atomic across the line break");
    end Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic;
 
    ---------------------------------------------------------------------------

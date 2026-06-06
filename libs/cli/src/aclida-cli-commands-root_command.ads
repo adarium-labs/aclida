@@ -664,6 +664,21 @@ package Aclida.CLI.Commands.Root_Command is
    --  @return True when the environment-variable section is enabled
    function Get_Env_Section_In_Help (Root : Root_Command_Access) return Boolean;
 
+   --  Set whether help output includes option-linked env vars in the
+   --  Environment Variables section.  Disabled by default — those names are
+   --  already visible via the [env: NAME] annotation in the Options section.
+   --
+   --  @param Root    The root command
+   --  @param Enabled True to repeat option-linked env vars in the env-var section
+   procedure Set_Show_Option_Env_In_Env_Section
+     (Root : Root_Command_Access; Enabled : Boolean := True);  --  @relation(FUNC-HELP-010)
+
+   --  Get whether option-linked env vars are repeated in the Environment
+   --  Variables section.  Returns False by default.  @relation(FUNC-HELP-010)
+   --
+   --  @param Root The root command
+   function Get_Show_Option_Env_In_Env_Section (Root : Root_Command_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Version Metadata
    ---------------------------------------------------------------------------
@@ -1119,6 +1134,9 @@ private
 
       --  Generated Environment variables section toggle for help output
       Env_Section_In_Help : Boolean := False;
+
+      --  Include option-linked env vars in the env-var help section
+      Show_Option_Env_In_Env_Section : Boolean := False;
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;

@@ -155,8 +155,7 @@ package body Aclida_Reflow_Width_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Cjk_Paragraph_Cluster_Driven_Wrap'Access,
-          AUnit.Format
-            ("Width-052: 5-CJK paragraph wraps as 2+2/2+2/2 via cluster-driven width path")));
+          AUnit.Format ("Width-052: 5-CJK paragraph wraps as 2+2/2+2/2 via cluster-driven width path")));
 
       --  FUNC-REFLOW-053
       AUnit.Test_Cases.Add_Routine
@@ -368,16 +367,13 @@ package body Aclida_Reflow_Width_Tests is
       --
       --  Verifies that Visible_Width correctly sums wide-cluster widths via
       --  Umwi.Clusters across the entire greedy-fit accumulator.
-      Input    : constant String_Type :=
-        Cjk_Char & Cjk_Char_2 & Cjk_Char_3 & Cjk_Char & Cjk_Char_2;
+      Input    : constant String_Type := Cjk_Char & Cjk_Char_2 & Cjk_Char_3 & Cjk_Char & Cjk_Char_2;
       Opts     : constant Reflow.Wrap_Options := (Width => 4, others => <>);
       Result   : constant String_Type := Reflow.Wrap (Input, Opts);
-      Expected : constant String_Type :=
-        Cjk_Char & Cjk_Char_2 & LF & Cjk_Char_3 & Cjk_Char & LF & Cjk_Char_2;
+      Expected : constant String_Type := Cjk_Char & Cjk_Char_2 & LF & Cjk_Char_3 & Cjk_Char & LF & Cjk_Char_2;
    begin
       Assert_Equal
-        (Result, Expected,
-         "Width-052: 5 CJK chars at Width=4 must wrap as 2+2/2+2/2 via cluster-driven width path");
+        (Result, Expected, "Width-052: 5 CJK chars at Width=4 must wrap as 2+2/2+2/2 via cluster-driven width path");
    end Test_Cjk_Paragraph_Cluster_Driven_Wrap;
 
    ---------------------------------------------------------------------------

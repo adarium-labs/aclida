@@ -18,6 +18,9 @@
 with Ada.Characters.Handling;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.Defaults;
+with Aclida.Style;
+with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Builder
   with SPARK_Mode => Off
@@ -124,11 +127,9 @@ is
             end if;
          end;
       end loop;
-
       if Uncategorized /= 0 then
-         Group_Vectors.Append (Sorted, Group_Vectors.Element (Groups, Uncategorized));
+         Group_Vectors.Prepend (Sorted, Group_Vectors.Element (Groups, Uncategorized));
       end if;
-
       return Sorted;
    end Sort_Groups;
 
@@ -189,7 +190,9 @@ is
          end if;
       end loop;
       if Short_Ch /= ASCII.NUL then
-         if Is_Flg then
+         if Long_Name'Length = 0 then
+            return To_String_Type ("-" & Short_Ch);
+         elsif Is_Flg then
             return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
          else
             return To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta & Meta_Suffix & ">");
@@ -491,61 +494,68 @@ is
                return Invisible_Section;
             end if;
             declare
-               Nam     : constant String := To_Latin_1 (Root.Get_Name (Root_Cmd));
-               Ver     : constant String := To_Latin_1 (Root.Get_Version (Root_Cmd));
-               Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
-               Buf     : String (1 .. 2048) := [others => ' '];
-               P       : Natural := 0;
+               --  Deno-style header (§4.2.1 Pass A revision):
+               --      <name>: <short description>
+               --      version: <X.Y.Z>
+               --      authors: <A, B, C>
+               --  Lines after the first are emitted only when their content is
+               --  non-empty.  The long description, when present, is rendered
+               --  by Section_Description above the usage line.
+               Name_S   : constant String_Type    := Root.Get_Name (Root_Cmd);
+               Ver_S    : constant String_Type    := Root.Get_Version (Root_Cmd);
+               Desc_S   : constant String_Type    := To_String_Type (Cmd.Get_Description (The_Cmd));
+               Authors  : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
+               Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
+                 Termicap.Capabilities.Get;
+               LF_S     : constant String_Type    := To_String_Type ((1 => ASCII.LF));
+               Space_S  : constant String_Type    := To_String_Type (" ");
+               Text     : String_Type             := Empty_String;
             begin
-               for C of Nam loop
-                  P := P + 1;
-                  Buf (P) := C;
-               end loop;
-               if Ver'Length > 0 then
-                  P := P + 1;
-                  Buf (P) := ' ';
-                  for C of Ver loop
-                     P := P + 1;
-                     Buf (P) := C;
-                  end loop;
+               --  Line 1: <name>[: <short description>]
+               Text := Aclida.Style.Render
+                         (Aclida.Defaults.Help_Styles.Command_Name, Name_S, Caps);
+               if Length (Desc_S) > 0 then
+                  Text := Text & To_String_Type (": ") & Desc_S;
                end if;
-               --  Single-line authors: "Authors: A, B, C" (§4.2.1 Pass A).
+
+               --  Line 2: version: <version>
+               if Length (Ver_S) > 0 then
+                  Text := Text & LF_S
+                    & Aclida.Style.Render
+                        (Aclida.Defaults.Help_Styles.Section_Header,
+                         To_String_Type ("version:"), Caps)
+                    & Space_S
+                    & Aclida.Style.Render
+                        (Aclida.Defaults.Help_Styles.Number_Value, Ver_S, Caps);
+               end if;
+
+               --  Line 3: authors: <A, B, C>
                if Authors'Length > 0 then
                   declare
-                     LF       : constant Character := ASCII.LF;
-                     Auth_Hdr : constant String := "Authors: ";
+                     Authors_List : String_Type := Empty_String;
                   begin
-                     P := P + 1;
-                     Buf (P) := LF;
-                     for Ch of Auth_Hdr loop
-                        P := P + 1;
-                        Buf (P) := Ch;
-                     end loop;
                      for I in Authors'Range loop
-                        declare
-                           Auth_S : constant String := To_Latin_1 (Authors (I));
-                        begin
-                           for Ch of Auth_S loop
-                              P := P + 1;
-                              Buf (P) := Ch;
-                           end loop;
-                        end;
-                        if I < Authors'Last then
-                           P := P + 1;
-                           Buf (P) := ',';
-                           P := P + 1;
-                           Buf (P) := ' ';
+                        if I > Authors'First then
+                           Authors_List := Authors_List & To_String_Type (", ");
                         end if;
+                        Authors_List := Authors_List & Authors (I);
                      end loop;
+                     Text := Text & LF_S
+                       & Aclida.Style.Render
+                           (Aclida.Defaults.Help_Styles.Section_Header,
+                            To_String_Type ("authors:"), Caps)
+                       & Space_S
+                       & Authors_List;
                   end;
                end if;
+
                return
                  (Kind        => Section_Header,
                   Title       => Empty_String,
                   Description => Empty_String,
                   Visible     => True,
                   Content     =>
-                    (Kind => Content_Free_Text, Text => To_String_Type (Buf (1 .. P)), Wrap_On_Render => False));
+                    (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => False));
             end;
 
          when Section_Usage                 =>
@@ -553,10 +563,29 @@ is
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
+               Caps             : constant Termicap.Capabilities.Terminal_Capabilities :=
+                 Termicap.Capabilities.Get;
+               Path_Or_Name     : constant String_Type :=
+                 (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
                Prefix           : constant String_Type :=
-                 To_String_Type ("Usage: ") & (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
-               Opts_Tag         : constant String_Type := To_String_Type ("[OPTIONS]");
-               Cmd_Tag          : constant String_Type := To_String_Type ("[COMMAND]");
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("Usage:"), Caps)
+                 & To_String_Type (" ")
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Path_Or_Name, Caps);
+               Open_Br          : constant String_Type :=
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
+               Close_Br         : constant String_Type :=
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
+               Opts_Tag         : constant String_Type :=
+                 Open_Br
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
+                 & Close_Br;
+               Cmd_Tag          : constant String_Type :=
+                 Open_Br
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
+                 & Close_Br;
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                Usage_Text       : String_Type := Empty_String;
 
@@ -564,6 +593,31 @@ is
                begin
                   Usage_Text := Usage_Text & Text;
                end Append_Text;
+
+               function Style_Positional (S : String_Type) return String_Type is
+                  S_Lat : constant String := To_Latin_1 (S);
+               begin
+                  if S_Lat'Length >= 2
+                    and then (S_Lat (S_Lat'First) = '<' or else S_Lat (S_Lat'First) = '[')
+                    and then (S_Lat (S_Lat'Last) = '>' or else S_Lat (S_Lat'Last) = ']')
+                  then
+                     declare
+                        Open    : constant String_Type :=
+                          To_String_Type (String'(1 => S_Lat (S_Lat'First)));
+                        Content : constant String_Type :=
+                          To_String_Type (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1));
+                        Close   : constant String_Type :=
+                          To_String_Type (String'(1 => S_Lat (S_Lat'Last)));
+                     begin
+                        return
+                          Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps)
+                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Content, Caps)
+                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Close, Caps);
+                     end;
+                  else
+                     return Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, S, Caps);
+                  end if;
+               end Style_Positional;
             begin
                Append_Text (Prefix);
                Append_Text (To_String_Type (" ") & Opts_Tag);
@@ -577,7 +631,8 @@ is
                         A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                      begin
                         if Args.Is_Argument (A) and then not Args.Is_Hidden (A) then
-                           Append_Text (To_String_Type (" ") & Build_Positional_Placeholder (A));
+                           Append_Text
+                             (To_String_Type (" ") & Style_Positional (Build_Positional_Placeholder (A)));
                         end if;
                      end;
                   end loop;
@@ -597,7 +652,10 @@ is
             begin
                if Cmd.Has_Long_Description (The_Cmd) then
                   Desc := To_String_Type (Cmd.Get_Long_Description (The_Cmd));
-               else
+               elsif not Is_Root then
+                  --  For the root command, the short description already
+                  --  appears on the first line of Section_Header.  Sub-commands
+                  --  fall back to the short description as before.
                   Desc := To_String_Type (Cmd.Get_Description (The_Cmd));
                end if;
                if Length (Desc) = 0 then
@@ -739,45 +797,50 @@ is
                Raw_Groups : Group_List (Max_Groups_Per_Section);
                Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
             begin
-               --  Pass 1: CLI args/options that carry an explicit or derivable env name
-               for I in 1 .. N_Custom loop
-                  declare
-                     A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
-                     Has_Exp   : constant Boolean := Args.Is_Env_Explicit (A);
-                     Long_Name : constant String_Type := Args.Get_Long_Name (A);
-                     Has_Der   : constant Boolean := Length (Env_Prefix) > 0 and then Length (Long_Name) > 0;
-                  begin
-                     if Has_Exp or else Has_Der then
-                        declare
-                           E        : Definition_Entry;
-                           Env_Name : String_Type;
-                        begin
-                           if Has_Exp then
-                              Env_Name := Args.Get_Env_Name (A);
-                           else
-                              declare
-                                 Raw     : constant String := To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
-                                 Derived : String := Raw;
-                              begin
-                                 for K in Derived'Range loop
-                                    if Derived (K) in 'a' .. 'z' then
-                                       Derived (K) := Character'Val (Character'Pos (Derived (K)) - 32);
-                                    elsif Derived (K) = '-' then
-                                       Derived (K) := '_';
-                                    end if;
-                                 end loop;
-                                 Env_Name := To_String_Type (Derived);
-                              end;
-                           end if;
-                           E.Left_Column := Env_Name;
-                           E.Right_Column := To_String_Type ("--" & To_Latin_1 (Long_Name));
-                           E.Is_Hidden := False;
-                           E.Is_Deprecated := False;
-                           Append_Group_Entry (Raw_Groups, Empty_String, Empty_String, 0, E);
-                        end;
-                     end if;
-                  end;
-               end loop;
+               --  Pass 1: CLI args/options that carry an explicit or derivable env name.
+               --  Only shown when Show_Option_Env_In_Env_Section is enabled — these
+               --  names already appear via [env: NAME] in the Options section.
+               if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd) then
+                  for I in 1 .. N_Custom loop
+                     declare
+                        A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
+                        Has_Exp   : constant Boolean := Args.Is_Env_Explicit (A);
+                        Long_Name : constant String_Type := Args.Get_Long_Name (A);
+                        Has_Der   : constant Boolean := Length (Env_Prefix) > 0 and then Length (Long_Name) > 0;
+                     begin
+                        if Has_Exp or else Has_Der then
+                           declare
+                              E        : Definition_Entry;
+                              Env_Name : String_Type;
+                           begin
+                              if Has_Exp then
+                                 Env_Name := Args.Get_Env_Name (A);
+                              else
+                                 declare
+                                    Raw     : constant String :=
+                                      To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
+                                    Derived : String := Raw;
+                                 begin
+                                    for K in Derived'Range loop
+                                       if Derived (K) in 'a' .. 'z' then
+                                          Derived (K) := Character'Val (Character'Pos (Derived (K)) - 32);
+                                       elsif Derived (K) = '-' then
+                                          Derived (K) := '_';
+                                       end if;
+                                    end loop;
+                                    Env_Name := To_String_Type (Derived);
+                                 end;
+                              end if;
+                              E.Left_Column := Env_Name;
+                              E.Right_Column := To_String_Type ("--" & To_Latin_1 (Long_Name));
+                              E.Is_Hidden := False;
+                              E.Is_Deprecated := False;
+                              Append_Group_Entry (Raw_Groups, To_String_Type ("Options"), Empty_String, 0, E);
+                           end;
+                        end if;
+                     end;
+                  end loop;
+               end if;
 
                --  Pass 2: Standalone env entities registered via Add_Environment_Variable
                for I in 1 .. N_Entities loop
@@ -817,7 +880,7 @@ is
                      Sec_Ptr : constant Help_Section_Ptr2 :=
                        new Help_Section'
                          (Kind        => Section_Environment_Variables,
-                          Title       => To_String_Type ("Environment variables:"),
+                          Title       => Aclida.Defaults.Config.Title_Environment.all,
                           Description => Empty_String,
                           Visible     => True,
                           Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
@@ -839,8 +902,8 @@ is
 
    Default_Order : constant Aclida.CLI.Commands.Root_Command.Section_Order_Array :=
      [Section_Header,
-      Section_Usage,
       Section_Description,
+      Section_Usage,
       Section_Positional_Arguments,
       Section_Options,
       Section_Subcommands,

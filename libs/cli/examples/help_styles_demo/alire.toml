@@ -1,0 +1,30 @@
+# Help Styles Demo Example - Default Help Styles Palette
+#
+# Demonstrates: The Aclida.Defaults.Help_Styles_Configuration palette --
+# all 17 per-role Style_Type fields rendered with representative sample text,
+# field-level runtime override (Error_Message -> Bright_Red + Bold), and
+# the detected terminal Background_Mode that drives adaptive styles.
+#
+#   Aclida.Defaults.Help_Styles        - runtime-overridable palette variable
+#   Aclida.Defaults.Default_Help_Styles - opinionated factory function
+#   Aclida.Style.Render                - capability-aware SGR emission
+#   Aclida.Style.Hyperlink             - OSC 8 hyperlink (exercises Hyperlink field)
+#   Aclida.Style.Current_Background_Mode - adaptive-color context
+#
+# Note: aclida_style and termicap are transitive dependencies via aclida_cli.
+#
+# Usage:
+#   alr build
+#   ./bin/help_styles_demo           # renders palette with ANSI colours on TTY
+
+name = "help_styles_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Visual demonstration of the Aclida.Defaults Help_Styles palette"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

@@ -55,12 +55,20 @@ package body Aclida_Help_Pipeline_Tests is
    use type Help.Section_Kind;
 
    --  Helper: create a minimal root command for tests.
+   --
+   --  The short description appears in the header (line 1: "testapp: ...").
+   --  A distinct long description is set so Section_Description has its own
+   --  rendered content; tests that need to assert on description content
+   --  should reference the long description string.
    function Make_Test_Root return Root.Root_Command_Access is
-   begin
-      return
+      R : constant Root.Root_Command_Access :=
         Root.New_Root_Command
           (Name        => To_String_Type ("testapp"),
            Description => To_String_Type ("A test application for help pipeline tests"));
+   begin
+      Root.Set_Long_Description
+        (R, To_String_Type ("Extended help pipeline test description"));
+      return R;
    end Make_Test_Root;
 
    --  Helper: build a Command_Path with single element for root command.
@@ -466,7 +474,7 @@ package body Aclida_Help_Pipeline_Tests is
          Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
       begin
          Assert
-           (not Contains (Output, "A test application for help pipeline tests"),
+           (not Contains (Output, "Extended help pipeline test description"),
             "After Hide_Section(Description), description text must not appear in output");
       end;
    end Test_Hide_Section_Excludes_From_Output;
@@ -482,7 +490,7 @@ package body Aclida_Help_Pipeline_Tests is
          Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
       begin
          Assert
-           (Contains (Output, "A test application for help pipeline tests"),
+           (Contains (Output, "Extended help pipeline test description"),
             "After Show_Section re-enables Description, description must appear in output");
       end;
    end Test_Show_Section_Restores_Visibility;
@@ -513,7 +521,7 @@ package body Aclida_Help_Pipeline_Tests is
          Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
       begin
          Assert
-           (Contains (Output, "Authors: Alice, Bob"),
+           (Contains (Output, "authors: Alice, Bob"),
             "Hide_Section(Header) must not remove the root header section from help output");
       end;
    end Test_Hide_Protected_Header_Section_Is_Ignored;
@@ -541,7 +549,7 @@ package body Aclida_Help_Pipeline_Tests is
          Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
          Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, "Usage:");
          Pos_Description : constant Natural :=
-           Ada.Strings.Fixed.Index (Output, "A test application for help pipeline tests");
+           Ada.Strings.Fixed.Index (Output, "Extended help pipeline test description");
          Pos_Options     : constant Natural := Ada.Strings.Fixed.Index (Output, "Options:");
       begin
          Assert (Output'Length > 0, "Generate_Help must return non-empty output after Set_Section_Order");
@@ -877,7 +885,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Single_Line_Two_Authors (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      --  §4.2.1 Pass A: two authors → single line "Authors: A, B".
+      --  §4.2.1 Pass A: two authors → single line "authors: A, B".
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
    begin
@@ -889,14 +897,14 @@ package body Aclida_Help_Pipeline_Tests is
          Output : constant String := To_Latin_1 (Renderer.Render (Doc));
       begin
          Assert
-           (Contains (Output, "Authors: Alice, Bob"), "Two authors must render as a single line 'Authors: Alice, Bob'");
+           (Contains (Output, "authors: Alice, Bob"), "Two authors must render as a single line 'authors: Alice, Bob'");
       end;
    end Test_Authors_Single_Line_Two_Authors;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Empty_No_Authors_Line (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
-      --  §4.2.1 Pass A: empty authors list → no "Authors:" line at all.
+      --  §4.2.1 Pass A: empty authors list → no "authors:" line at all.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
       Doc    : constant Help.Help_Document :=
@@ -905,7 +913,7 @@ package body Aclida_Help_Pipeline_Tests is
       Output : constant String := To_Latin_1 (Renderer.Render (Doc));
    begin
       Assert
-        (not Contains (Output, "Authors:"), "No authors set -- 'Authors:' line must not appear in rendered output");
+        (not Contains (Output, "authors:"), "No authors set -- 'authors:' line must not appear in rendered output");
    end Test_Authors_Empty_No_Authors_Line;
 
    --  @relation(FUNC-HELP-007)

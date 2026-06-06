@@ -106,7 +106,7 @@ procedure Adaptive_And_Profile_Main is
    --  Step 2 — With_Color_256: adds a 256-color fallback (xterm index 220).
    --  @relation(FUNC-STYLE-072)
    --  @relation(FUNC-STYLE-074)
-   Dark_Profile : constant Color_Profile := 
+   Dark_Profile : constant Color_Profile :=
      With_Color_256
        (With_True_Color (Empty_Color_Profile, Termicap.Downsampling.RGB'(Red => 255, Green => 215, Blue => 0)), 220);
 

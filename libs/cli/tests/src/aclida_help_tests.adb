@@ -1199,6 +1199,7 @@ package body Aclida_Help_Tests is
       Arg.Set_Env_Name (Token_Opt.all, To_String_Type ("APP_TOKEN"));
       Root.Add_Option (App, Token_Opt);
       Root.Set_Env_Section_In_Help (App, True);
+      Root.Set_Show_Option_Env_In_Env_Section (App, True);
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (App));

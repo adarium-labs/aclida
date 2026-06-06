@@ -15,3 +15,9 @@ aclida_cli = "*"
 
 [[pins]]
 aclida_cli = { path = ".." }
+
+# Tests compare raw help strings; inhibit termicap-driven ANSI emission.
+[environment]
+FORCE_COLOR.set = "0"
+CLICOLOR_FORCE.set = "0"
+NO_COLOR.set = "1"

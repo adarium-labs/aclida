@@ -10,6 +10,8 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
+with Aclida.Style;
+with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Formatters
   with SPARK_Mode
@@ -91,11 +93,17 @@ is
 
    function Build_Option_String_Color (O : Cmd.Par.Option_Def) return String is
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
+      Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       UB.Append (Result, "  ");
       if O.Short_Name /= ASCII.NUL then
-         UB.Append (Result, Colorize (To_String_Type ("-"), Color_Green));
-         UB.Append (Result, Colorize (To_String_Type (String'(1 => O.Short_Name)), Color_Green));
+         UB.Append
+           (Result, To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("-"), Caps)));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render
+                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (String'(1 => O.Short_Name)), Caps)));
          if Length (O.Long_Name) > 0 then
             UB.Append (Result, ", ");
          end if;
@@ -104,12 +112,19 @@ is
       end if;
 
       if Length (O.Long_Name) > 0 then
-         UB.Append (Result, Colorize (To_String_Type ("--" & To_Latin_1 (O.Long_Name)), Color_Green));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render
+                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("--" & To_Latin_1 (O.Long_Name)), Caps)));
       end if;
 
       if O.Requires_Value then
          UB.Append (Result, " ");
-         UB.Append (Result, Colorize (To_String_Type ("<VALUE>"), Color_Yellow));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps)));
       end if;
 
       return UB.To_String (Result);
@@ -172,6 +187,7 @@ is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
       Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Aclida.Defaults.Config.Option_Width);
+      Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
          declare
@@ -188,7 +204,10 @@ is
                Desc : constant String := Cmd.Get_Description (Sub_Cmd);
             begin
                UB.Append (Result, "  ");
-               UB.Append (Result, Colorize (To_String_Type (Name), Color_Cyan));
+               UB.Append
+                 (Result,
+                  To_Latin_1
+                    (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type (Name), Caps)));
 
                if Name'Length + 2 < Col_W then
                   UB.Append (Result, String'(1 .. Col_W - 2 - Name'Length => ' '));
@@ -231,9 +250,12 @@ is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
       Desc   : constant String := Cmd.Get_Description (C);
+      Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       --  NAME section
-      UB.Append (Result, Bold (To_String_Type ("NAME")));
+      UB.Append
+        (Result,
+         To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("NAME"), Caps)));
       UB.Append (Result, String'(1 => LF));
       UB.Append (Result, "  ");
       UB.Append (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
@@ -245,7 +267,10 @@ is
       UB.Append (Result, String'(1 => LF));
 
       --  SYNOPSIS section
-      UB.Append (Result, Bold (To_String_Type ("SYNOPSIS")));
+      UB.Append
+        (Result,
+         To_Latin_1
+           (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SYNOPSIS"), Caps)));
       UB.Append (Result, String'(1 => LF));
       UB.Append (Result, "  ");
       UB.Append (Result, Colorize (To_String_Type (Cmd.Get_Name (C)), Color_Bold));
@@ -270,7 +295,10 @@ is
 
       --  DESCRIPTION section (if has extra description)
       if not Is_Empty (Help_Data.Extra_Desc) then
-         UB.Append (Result, Bold (To_String_Type ("DESCRIPTION")));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"), Caps)));
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, "  ");
          UB.Append (Result, Wrap_Text (Help_Data.Extra_Desc, Width, 2));
@@ -280,7 +308,10 @@ is
 
       --  OPTIONS section
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         UB.Append (Result, Bold (To_String_Type ("OPTIONS")));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("OPTIONS"), Caps)));
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, Build_Options_Section_Color (Registry, Cmd_Id, Width, Aclida.Defaults.Config.Option_Width));
          UB.Append (Result, String'(1 => LF));
@@ -288,7 +319,10 @@ is
 
       --  COMMANDS section
       if Cmd.Has_Subcommands (C) then
-         UB.Append (Result, Bold (To_String_Type ("COMMANDS")));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("COMMANDS"), Caps)));
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, Build_Subcommands_Section_Color (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width));
          UB.Append (Result, String'(1 => LF));
@@ -296,7 +330,10 @@ is
 
       --  EXAMPLES section
       if Example_Count (Help_Data.Examples) > 0 then
-         UB.Append (Result, Bold (To_String_Type ("EXAMPLES")));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("EXAMPLES"), Caps)));
          UB.Append (Result, String'(1 => LF));
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
@@ -306,7 +343,9 @@ is
                UB.Append (Result, Dim (Ex.Description));
                UB.Append (Result, String'(1 => LF));
                UB.Append (Result, "    $ ");
-               UB.Append (Result, Colorize (Ex.Command, Color_Green));
+               UB.Append
+                 (Result,
+                  To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Example_Code, Ex.Command, Caps)));
                UB.Append (Result, String'(1 => LF));
                UB.Append (Result, String'(1 => LF));
             end;
@@ -315,14 +354,27 @@ is
 
       --  SEE ALSO section
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-         UB.Append (Result, Bold (To_String_Type ("SEE ALSO")));
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SEE ALSO"), Caps)));
          UB.Append (Result, String'(1 => LF));
          UB.Append (Result, "  ");
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
             if I > 1 then
                UB.Append (Result, ", ");
             end if;
-            UB.Append (Result, Colorize (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I), Color_Cyan));
+            declare
+               URL : constant String_Type := Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
+            begin
+               UB.Append
+                 (Result,
+                  To_Latin_1
+                    (Aclida.Style.Hyperlink
+                       (Url_Text     => URL,
+                        Label_Text   => Aclida.Style.Render (Aclida.Defaults.Help_Styles.Hyperlink, URL, Caps),
+                        Capabilities => Caps)));
+            end;
          end loop;
          UB.Append (Result, String'(1 => LF));
       end if;

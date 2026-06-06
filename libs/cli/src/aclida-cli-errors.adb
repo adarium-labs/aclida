@@ -12,6 +12,8 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Characters.Latin_1;
 with Aclida.Errors;
+with Aclida.Style;
+with Termicap.Capabilities;
 
 package body Aclida.CLI.Errors is
 
@@ -19,11 +21,10 @@ package body Aclida.CLI.Errors is
 
    --  ANSI escape codes for colored output
    package ANSI is
-      Reset    : constant String := Ada.Characters.Latin_1.ESC & "[0m";
-      Bold     : constant String := Ada.Characters.Latin_1.ESC & "[1m";
-      Yellow   : constant String := Ada.Characters.Latin_1.ESC & "[33m";
-      Cyan     : constant String := Ada.Characters.Latin_1.ESC & "[36m";
-      Bold_Red : constant String := Ada.Characters.Latin_1.ESC & "[1;31m";
+      Reset  : constant String := Ada.Characters.Latin_1.ESC & "[0m";
+      Bold   : constant String := Ada.Characters.Latin_1.ESC & "[1m";
+      Yellow : constant String := Ada.Characters.Latin_1.ESC & "[33m";
+      Cyan   : constant String := Ada.Characters.Latin_1.ESC & "[36m";
    end ANSI;
 
    ---------------------------------------------------------------------------
@@ -276,11 +277,15 @@ package body Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String is
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       if Count = 0 then
          return "";
       elsif Count = 1 then
-         return "Did you mean '" & To_Latin_1 (Suggestions (1).Name) & "'?";
+         return
+           "Did you mean '"
+           & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Suggestion_Valid, Suggestions (1).Name, Caps))
+           & "'?";
       else
          declare
             Result : UB.Unbounded_String := UB.To_Unbounded_String ("Did you mean one of: ");
@@ -294,7 +299,10 @@ package body Aclida.CLI.Errors is
                   UB.Append (Result, ", ");
                end if;
                UB.Append (Result, "'");
-               UB.Append (Result, To_Latin_1 (Suggestions (I).Name));
+               UB.Append
+                 (Result,
+                  To_Latin_1
+                    (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Suggestion_Valid, Suggestions (I).Name, Caps)));
                UB.Append (Result, "'");
             end loop;
             UB.Append (Result, "?");
@@ -352,6 +360,7 @@ package body Aclida.CLI.Errors is
    end Format_Error;
 
    function Format_Error_Color (Error : CLI_Error) return String is
+      Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result : UB.Unbounded_String;
    begin
       --  Use custom message if set (no coloring for custom)
@@ -360,9 +369,10 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Build colored error message
-      UB.Append (Result, ANSI.Bold_Red);
-      UB.Append (Result, "Error: ");
-      UB.Append (Result, ANSI.Reset);
+      UB.Append
+        (Result,
+         To_Latin_1
+           (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Error_Message, To_String_Type ("Error: "), Caps)));
 
       --  Add command path context if available (cyan)
       if not Is_Empty (Error.Command_Path) then
@@ -405,11 +415,11 @@ package body Aclida.CLI.Errors is
 
       --  Add help hint if enabled
       if Error.Show_Help_Hint then
-         UB.Append (Result, " Use ");
-         UB.Append (Result, ANSI.Cyan);
-         UB.Append (Result, "--help");
-         UB.Append (Result, ANSI.Reset);
-         UB.Append (Result, " for more information.");
+         UB.Append
+           (Result,
+            To_Latin_1
+              (Aclida.Style.Render
+                 (Aclida.Defaults.Help_Styles.Error_Hint, To_String_Type (" Use --help for more information."), Caps)));
       end if;
 
       return UB.To_String (Result);

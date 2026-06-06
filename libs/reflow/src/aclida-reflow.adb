@@ -50,7 +50,7 @@ package body Aclida.Reflow is
          Honor_Emoji_Selectors => True,
          Honor_Emoji_Modifiers => True,
          Reject_Illegal        => False);
-      W : Natural := 0;
+      W      : Natural := 0;
    begin
       if Raw_Str'Length = 0 then
          return 0;
@@ -69,11 +69,7 @@ package body Aclida.Reflow is
 
    --  Cluster_Split: longest cluster-prefix of Word_Bytes whose width <= Budget.
    --  Returns Word_Bytes'First - 1 if no cluster fits.
-   function Cluster_Split
-     (Word_Bytes : String;
-      Budget     : Natural;
-      Conf       : Umwi.Configuration) return Natural
-   is
+   function Cluster_Split (Word_Bytes : String; Budget : Natural; Conf : Umwi.Configuration) return Natural is
       Acc  : Natural := 0;
       Last : Natural := Word_Bytes'First - 1;
    begin
@@ -392,9 +388,8 @@ package body Aclida.Reflow is
                            --  and malformed UTF-8 absorbed as width-1 clusters
                            --  because Cfg.Reject_Illegal = False.
                            declare
-                              Cluster : constant Umwi.UTF8_Grapheme_Cluster :=
-                                Umwi.Next_Cluster
-                                  (Umwi.UTF8_String (Raw), I, Cfg);
+                              Cluster   : constant Umwi.UTF8_Grapheme_Cluster :=
+                                Umwi.Next_Cluster (Umwi.UTF8_String (Raw), I, Cfg);
                               W         : constant Natural := Cluster.Width;
                               Seq_Start : constant Positive := B_Last + 1;
                            begin
@@ -714,23 +709,31 @@ package body Aclida.Reflow is
                         --  Does not fit: dispatch on Long_Word_Policy (FUNC-REFLOW-015).
                         if Options.Long_Word_Policy = Break_Anywhere and then W > Avail then
                            declare
-                              Word_Cfg : constant Umwi.Configuration :=
-                                (Context => (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
+                              Word_Cfg       : constant Umwi.Configuration :=
+                                (Context               => (if Options.Ambiguous_Wide then Umwi.Wide else Umwi.Narrow),
                                  Honor_Emoji_Selectors => True,
                                  Honor_Emoji_Modifiers => True,
                                  Reject_Illegal        => False);
                               Pos            : Positive := Tok_Str'First;
                               On_Line_Budget : constant Natural :=
                                 (if Avail > Line_Width + Pend_Ws_W then Avail - Line_Width - Pend_Ws_W else 0);
-                              First_Split    : constant Natural :=
-                                Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
+                              First_Split    : constant Natural := Cluster_Split (Tok_Str, On_Line_Budget, Word_Cfg);
                            begin
                               if Has_Word and then First_Split >= Tok_Str'First then
-                                 Line_Buf := Concat (Line_Buf, Concat (Pend_Ws_Str, Concat (Pend_Ansi_Str,
-                                               To_String_Type (Tok_Str (Tok_Str'First .. First_Split)))));
-                                 Line_Width := Line_Width + Pend_Ws_W +
-                                   Visible_Width (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
-                                 Pend_Ws_Str := Empty_String; Pend_Ws_W := 0; Pend_Ansi_Str := Empty_String;
+                                 Line_Buf :=
+                                   Concat
+                                     (Line_Buf,
+                                      Concat
+                                        (Pend_Ws_Str,
+                                         Concat
+                                           (Pend_Ansi_Str, To_String_Type (Tok_Str (Tok_Str'First .. First_Split)))));
+                                 Line_Width :=
+                                   Line_Width
+                                   + Pend_Ws_W
+                                   + Visible_Width (Tok_Str (Tok_Str'First .. First_Split), Options.Ambiguous_Wide);
+                                 Pend_Ws_Str := Empty_String;
+                                 Pend_Ws_W := 0;
+                                 Pend_Ansi_Str := Empty_String;
                                  Pos := First_Split + 1;
                               end if;
                               while Pos <= Tok_Str'Last loop
@@ -770,7 +773,8 @@ package body Aclida.Reflow is
                               end if;
                               if Options.Preserve_Ansi and then not Is_Empty (Saved_Ansi) then
                                  Result := Concat (Result, Saved_Ansi);
-                                 Need_Replay := False; Style_In_Line := True;
+                                 Need_Replay := False;
+                                 Style_In_Line := True;
                               elsif Options.Preserve_Ansi and then Need_Replay and then Style.Top > 0 then
                                  Result := Concat (Result, Replay_Stack (Style));
                                  Need_Replay := False;
@@ -1161,10 +1165,7 @@ package body Aclida.Reflow is
       Raw_Text : constant String := To_Latin_1 (Text);
       Raw_Ell  : constant String := To_Latin_1 (Ellipsis);
       Conf     : constant Umwi.Configuration :=
-        (Context               => Umwi.Narrow,
-         Honor_Emoji_Selectors => True,
-         Honor_Emoji_Modifiers => True,
-         Reject_Illegal        => False);
+        (Context => Umwi.Narrow, Honor_Emoji_Selectors => True, Honor_Emoji_Modifiers => True, Reject_Illegal => False);
    begin
       if Raw_Text'Length = 0 then
          return Empty_String;
@@ -1265,8 +1266,7 @@ package body Aclida.Reflow is
                         --  Visible byte: take next cluster, add its width.
                         declare
                            Cl : constant Umwi.UTF8_Grapheme_Cluster :=
-                             Umwi.Next_Cluster
-                               (Umwi.UTF8_String (Raw_Text), II, Conf);
+                             Umwi.Next_Cluster (Umwi.UTF8_String (Raw_Text), II, Conf);
                         begin
                            exit when Visible_W + Cl.Width > Budget;
                            Visible_W := Visible_W + Cl.Width;

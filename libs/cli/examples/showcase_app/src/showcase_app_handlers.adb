@@ -1,0 +1,213 @@
+-------------------------------------------------------------------------------
+--  Showcase App Handlers — Body
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Every handler reads parsed values exclusively through the captured handles
+--  declared in Showcase_App_Args.  No Ctx.Get_Argument / Get_Option / Get_Flag
+--  calls are made — ADR-0015 compliant.
+--
+--  Note on the current runtime: as documented in Hello_World_Handler.adb, the
+--  parser still propagates some flag state through the execution-context
+--  option vector rather than the captured Flag_Access objects.  The code
+--  below is architecturally correct for the captured-handle pattern and will
+--  match runtime behaviour once the flag write-back gap is closed.
+--
+-------------------------------------------------------------------------------
+
+with Ada.Text_IO;
+with Aclida.CLI.Arguments;
+with Showcase_App_Args;
+with Showcase_App_Types;
+with String_Types; use String_Types;
+
+package body Showcase_App_Handlers is
+
+   package IO renames Ada.Text_IO;
+   package A  renames Showcase_App_Args;
+   package T  renames Showcase_App_Types;
+   package Args renames Aclida.CLI.Arguments;
+
+   ---------------------------------------------------------------------------
+   --  Small helpers (no framework concept — just local string conveniences)
+   ---------------------------------------------------------------------------
+
+   function Yes_No (Flag : Args.Flag_Access) return String is
+     (if Flag.Is_Set then "yes" else "no");
+
+   function Str_Or (Opt : Args.Argument_Access; Fallback : String) return String is
+     (if T.Strings_Pkg.Has_Value (Opt)
+        then To_Latin_1 (T.Strings_Pkg.Get_Value (Opt))
+        else Fallback);
+
+   ---------------------------------------------------------------------------
+   --  Verbosity helper — driven by the captured global flags
+   ---------------------------------------------------------------------------
+
+   function Is_Verbose return Boolean is (A.Verbose_Flag.Is_Set);
+   function Is_Quiet   return Boolean is (A.Quiet_Flag.Is_Set);
+
+   procedure Echo (Message : String);
+   procedure Echo (Message : String) is
+   begin
+      if not Is_Quiet then
+         IO.Put_Line (Message);
+      end if;
+   end Echo;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Root — invoked when no subcommand is supplied
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Root (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("showcase_app — pick a subcommand. Try --help.");
+   end Handle_Root;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Install — exhaustive typed-option reader
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Install (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+
+      Package_Name : constant String := Str_Or (A.Install_Package_Arg, "");
+      Host_Value   : constant String := Str_Or (A.Install_Host_Opt, "registry.local");
+      Token_Value  : constant String := Str_Or (A.Install_Token_Opt, "");
+
+      Port_Value    : constant T.Port_Number :=
+        (if T.Port_Numbers.Has_Value (A.Install_Port_Opt)
+            then T.Port_Numbers.Get_Value (A.Install_Port_Opt) else 8443);
+
+      Timeout_Value : constant T.Timeout_Seconds :=
+        (if T.Timeout_Floats.Has_Value (A.Install_Timeout_Opt)
+            then T.Timeout_Floats.Get_Value (A.Install_Timeout_Opt) else 30.0);
+
+      Format_Value  : constant T.Output_Format :=
+        (if T.Output_Format_Enums.Has_Value (A.Install_Format_Opt)
+            then T.Output_Format_Enums.Get_Value (A.Install_Format_Opt) else T.Text);
+   begin
+      Echo ("install: package         = " & Package_Name);
+      Echo ("install: host            = " & Host_Value);
+      Echo ("install: port            = " & T.Port_Number'Image (Port_Value));
+      Echo ("install: timeout (sec)   = " & T.Timeout_Seconds'Image (Timeout_Value));
+      Echo ("install: format          = " & T.Output_Format'Image (Format_Value));
+      Echo ("install: token supplied  = " & (if Token_Value /= "" then "yes (redacted)" else "no"));
+      Echo ("install: debug verbosity = " & Natural'Image (Args.Get_Flag_Count (A.Debug_Flag)));
+
+      if Is_Verbose then
+         IO.Put_Line ("install: verbose mode enabled");
+      end if;
+   end Handle_Install;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Remove — variadic positional + mutually-exclusive flags
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Remove (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+      Count : constant Natural := T.Strings_Pkg.Value_Count (A.Remove_Packages_Arg);
+   begin
+      Echo ("remove: " & Natural'Image (Count) & " package(s)"
+            & "  force=" & Yes_No (A.Remove_Force_Flag)
+            & "  dry-run=" & Yes_No (A.Remove_Dry_Run_Flag));
+      for I in 1 .. Count loop
+         Echo ("  - " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Remove_Packages_Arg, I)));
+      end loop;
+   end Handle_Remove;
+
+   ---------------------------------------------------------------------------
+   --  Nested-subcommand handlers (`config get` / `config set`)
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Config_Get (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("config get " & Str_Or (A.Config_Get_Key_Arg, "<missing-key>"));
+   end Handle_Config_Get;
+
+   procedure Handle_Config_Set (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      IO.Put_Line ("config set "
+                   & Str_Or (A.Config_Set_Key_Arg, "<missing-key>")
+                   & " = "
+                   & Str_Or (A.Config_Set_Value_Arg, "<missing-value>"));
+   end Handle_Config_Set;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Tag — Modular + Fixed_Point + constrained string positional
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Tag (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+
+      Tag_Name : constant String := Str_Or (A.Tag_Name_Arg, "<missing>");
+
+      Checksum : constant T.Checksum_32 :=
+        (if T.Checksum_Modulars.Has_Value (A.Tag_Checksum_Opt)
+            then T.Checksum_Modulars.Get_Value (A.Tag_Checksum_Opt) else 0);
+
+      Ratio    : constant T.Completion_Ratio :=
+        (if T.Ratio_Fixed_Points.Has_Value (A.Tag_Ratio_Opt)
+            then T.Ratio_Fixed_Points.Get_Value (A.Tag_Ratio_Opt) else 1.00);
+
+      Fmt      : constant T.Output_Format :=
+        (if T.Output_Format_Enums.Has_Value (A.Tag_Format_Arg)
+            then T.Output_Format_Enums.Get_Value (A.Tag_Format_Arg) else T.Text);
+   begin
+      Echo ("tag: name     = " & Tag_Name);
+      Echo ("tag: checksum = 0x" & T.Checksum_32'Image (Checksum));
+      Echo ("tag: ratio    = " & T.Completion_Ratio'Image (Ratio));
+      Echo ("tag: format   = " & T.Output_Format'Image (Fmt));
+   end Handle_Tag;
+
+   ---------------------------------------------------------------------------
+   --  Handle_Stats — direct-mode subcommand reads variadic positionals
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Stats (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+      Count : constant Natural := T.Strings_Pkg.Value_Count (A.Stats_Paths_Arg);
+   begin
+      Echo ("stats: " & Natural'Image (Count) & " path(s) inspected");
+      for I in 1 .. Count loop
+         Echo ("  " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Stats_Paths_Arg, I)));
+      end loop;
+   end Handle_Stats;
+
+   ---------------------------------------------------------------------------
+   --  Hooks
+   ---------------------------------------------------------------------------
+
+   procedure Log_Before_Handler
+     (Context  : in out Ctx.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_pre_handler] resolved command: " & Ctx.Get_Command_Name (Context));
+      end if;
+      Result := Hks.Hook_Continue;
+   end Log_Before_Handler;
+
+   procedure Install_Audit_Hook
+     (Context  : in out Ctx.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_post_handler/install] audit log entry written");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Install_Audit_Hook;
+
+end Showcase_App_Handlers;

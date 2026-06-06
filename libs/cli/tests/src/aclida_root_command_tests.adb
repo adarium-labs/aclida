@@ -162,7 +162,8 @@ package body Aclida_Root_Command_Tests is
          Last := Natural'Min (Generated'Length, Help_Text'Length);
          Help_Text (1 .. Last) := Generated (Generated'First .. Generated'First + Last - 1);
       end;
-      Assert (Contains (Help_Text (1 .. Last), "myapp 2.0.0"), "Help should include version header");
+      Assert (Contains (Help_Text (1 .. Last), "myapp"), "Help should include program name");
+      Assert (Contains (Help_Text (1 .. Last), "version: 2.0.0"), "Help should include version line");
    end Test_Version_In_Help;
 
    procedure Test_Empty_Version (T : in out Root_Command_Test) is
@@ -228,7 +229,7 @@ package body Aclida_Root_Command_Tests is
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
-         Assert (Contains (Help_Text, "Authors:"), "Help should include Authors section");
+         Assert (Contains (Help_Text, "authors:"), "Help should include authors section");
          Assert (Contains (Help_Text, "Jane Smith"), "Help should include author name");
       end;
    end Test_Authors_In_Help;
@@ -334,7 +335,10 @@ package body Aclida_Root_Command_Tests is
       begin
          Assert (Contains (Help_Text, "This is a detailed long description."), "Help should include long description");
          Assert (Contains (Help_Text, "It spans multiple lines."), "Help should preserve multi-line long description");
-         Assert (not Contains (Help_Text, "Short desc"), "Help should NOT include short description when long is set");
+         --  Short description appears on line 1 of the header (deno-style
+         --  "myapp: Short desc"); the long description appears in its own
+         --  section above the usage line.
+         Assert (Contains (Help_Text, "myapp: Short desc"), "Header should show 'name: short description' on line 1");
       end;
    end Test_Long_Description_In_Help;
 

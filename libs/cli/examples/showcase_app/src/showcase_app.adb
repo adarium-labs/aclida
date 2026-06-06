@@ -1,0 +1,323 @@
+-------------------------------------------------------------------------------
+--  Showcase App — Exhaustive Aclida Framework Demonstration
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  This main procedure assembles a complete Aclida application that exercises
+--  every public surface of the framework in one place.  Each numbered section
+--  corresponds to a framework feature group.
+--
+--  Aclida.Defaults is intentionally NOT modified — the rendered help text and
+--  error messages use the stock framework defaults.
+--
+-------------------------------------------------------------------------------
+
+with Ada.Command_Line;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Command.Options;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Hooks;
+with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Validation.Typed_Relationships;
+
+with String_Types; use String_Types;
+
+with Showcase_App_Args;
+with Showcase_App_Handlers;
+with Showcase_App_Types;
+
+procedure Showcase_App is
+
+   package Root          renames Aclida.CLI.Commands.Root_Command;
+   package Args          renames Aclida.CLI.Arguments;
+   package Cmd           renames Aclida.CLI.Command;
+   package Cmd_Options   renames Aclida.CLI.Command.Options;
+   package TR            renames Aclida.CLI.Validation.Typed_Relationships;
+   package Prereqs       renames Aclida.CLI.Prerequisites;
+   package Hks           renames Aclida.CLI.Hooks;
+   package A             renames Showcase_App_Args;
+   package H             renames Showcase_App_Handlers;
+   package T             renames Showcase_App_Types;
+   package Format_Enums  renames T.Output_Format_Enums;
+
+   --  Local convenience: convert a Flag_Access to the polymorphic
+   --  Argument_Access expected by the constraint API.
+   function As_Arg (F : Args.Flag_Access) return Args.Argument_Access is
+     (Args.To_Argument_Access (F));
+
+   ---------------------------------------------------------------------------
+   --  Root command (Normal mode by default)
+   ---------------------------------------------------------------------------
+
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("showcase_app"),
+        Description => To_String_Type ("Showcase of every Aclida CLI feature"),
+        Handler     => H.Handle_Root'Access);
+
+   ---------------------------------------------------------------------------
+   --  Subcommand value objects (constructed via Make_Command / Make_Direct_Command)
+   ---------------------------------------------------------------------------
+
+   Install_Cmd     : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("install"),
+      Description => To_String_Type ("Install a package from the registry"));
+
+   Remove_Cmd      : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("remove"),
+      Description => To_String_Type ("Remove one or more installed packages"));
+
+   --  Parent command for nested subcommands (`config get` / `config set`).
+   Config_Cmd      : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("config"),
+      Description => To_String_Type ("Inspect or modify configuration keys"));
+
+   Config_Get_Cmd  : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("get"),
+      Description => To_String_Type ("Print a configuration value"));
+
+   Config_Set_Cmd  : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("set"),
+      Description => To_String_Type ("Update a configuration value"));
+
+   Tag_Cmd         : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("tag"),
+      Description => To_String_Type ("Apply a typed label to a build artefact"));
+
+   --  Direct-mode subcommand: every positional token goes to the handler.
+   Stats_Cmd       : Cmd.Command := Cmd.Make_Direct_Command
+     (Name        => To_String_Type ("stats"),
+      Description => To_String_Type ("Show filesystem statistics for one or more paths"));
+
+   --  Hidden command — accepted but never shown in help.
+   Debug_Cmd       : Cmd.Command := Cmd.Make_Command
+     (Name        => To_String_Type ("_debug"),
+      Description => To_String_Type ("Internal diagnostics"));
+
+   Install_Id    : Cmd.Command_Id;
+   Remove_Id     : Cmd.Command_Id;
+   Config_Id     : Cmd.Command_Id;
+   Config_Get_Id : Cmd.Command_Id;
+   Config_Set_Id : Cmd.Command_Id;
+   Tag_Id        : Cmd.Command_Id;
+   Stats_Id      : Cmd.Command_Id;
+   Debug_Id      : Cmd.Command_Id;
+
+   Exit_Status : Root.Exit_Code;
+
+begin
+   ---------------------------------------------------------------------------
+   --  1. Application metadata + epilogue + env prefix + extensible metadata
+   ---------------------------------------------------------------------------
+
+   Root.Set_Version (App, To_String_Type ("0.1.0"));
+   Root.Add_Author  (App, To_String_Type ("Aclida Contributors"));
+   Root.Add_Author  (App, To_String_Type ("Aclida Showcase Team"));
+
+   Root.Set_Long_Description (App, To_String_Type
+     ("showcase_app is a synthetic command-line tool whose only purpose is to"
+      & ASCII.LF & "exercise every public feature of the Aclida CLI framework"
+      & " in a single example."));
+
+   Root.Set_Epilogue (App, To_String_Type
+     ("Examples:" & ASCII.LF
+      & "  showcase_app install ada --port 8443 --host repo.example.com --format json"
+      & ASCII.LF
+      & "  showcase_app remove pkg-a pkg-b --force" & ASCII.LF
+      & "  showcase_app config set database.url postgres://db.example/aclida" & ASCII.LF
+      & "  showcase_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json" & ASCII.LF
+      & "  SHOWCASE_HOST=repo.local showcase_app install ada" & ASCII.LF & ASCII.LF
+      & "Documentation: https://example.com/showcase_app"));
+
+   --  Application-level env-var prefix — every option becomes auto-bound to
+   --  SHOWCASE_<UPPER_LONG_NAME> unless Set_Env_Name was supplied explicitly.
+   Root.Set_Env_Prefix (App, To_String_Type ("SHOWCASE"));
+
+   --  Render the "Environment variables:" section in help (FUNC-HELP-010).
+   Root.Set_Env_Section_In_Help (App, True);
+
+   --  Extensible metadata key-value store (e.g. for plugins or telemetry).
+   Root.Set_Metadata (App, To_String_Type ("homepage"),
+                      To_String_Type ("https://example.com/showcase_app"));
+   Root.Set_Metadata (App, To_String_Type ("license"),
+                      To_String_Type ("Apache-2.0 WITH LLVM-exception"));
+
+   ---------------------------------------------------------------------------
+   --  2. Conflict-resolution strategy when option names collide across levels
+   ---------------------------------------------------------------------------
+   Root.Set_Conflict_Strategy (App, Cmd_Options.Local_Priority);
+
+   ---------------------------------------------------------------------------
+   --  3. Configure enum representations for Output_Format
+   --     ('Text' / 'Json' / 'Yaml'  →  user-facing 'text' / 'json' / 'yaml').
+   --     This is package-instantiation state, not Aclida.Defaults — defaults
+   --     remain untouched.
+   ---------------------------------------------------------------------------
+   Format_Enums.Configure_Representation
+     (Prefix    => Empty_String,
+      Suffix    => Empty_String,
+      Separator => '-');
+   Format_Enums.Set_Value_Representation (T.Text, To_String_Type ("text"));
+   Format_Enums.Set_Value_Representation (T.Json, To_String_Type ("json"));
+   Format_Enums.Set_Value_Representation (T.Yaml, To_String_Type ("yaml"));
+   --  Also accept "yml" as an alias for the YAML value (FUNC-CE-001).
+   Format_Enums.Add_Alias_For (A.Install_Format_Opt, T.Yaml, To_String_Type ("yml"));
+
+   ---------------------------------------------------------------------------
+   --  4. Global (root) flags & options — inherited by every subcommand
+   ---------------------------------------------------------------------------
+
+   Root.Add_Flag   (App, A.Verbose_Flag);
+   Root.Add_Flag   (App, A.Quiet_Flag);
+   Root.Add_Flag   (App, A.Debug_Flag);
+   Root.Add_Flag   (App, A.Useless_Flag);    --  deprecated
+   Root.Add_Flag   (App, A.Use_Cache_Flag);  --  deprecated with message
+   Root.Add_Flag   (App, A.Internal_Flag);   --  hidden
+   Root.Add_Option (App, A.Config_File_Opt);
+
+   ---------------------------------------------------------------------------
+   --  5. Standalone environment-variable entities
+   ---------------------------------------------------------------------------
+
+   Root.Add_Environment_Variable (App, A.Mirror_Url_Env);
+   Root.Add_Environment_Variable (App, A.No_Color_Env);
+
+   ---------------------------------------------------------------------------
+   --  6. Per-command prerequisites — declared on the Command VALUE BEFORE
+   --     Add_Subcommand, because registration takes a copy.
+   ---------------------------------------------------------------------------
+
+   Cmd.Add_Prerequisite
+     (Stats_Cmd,
+      Prereqs.Require_Directory
+        (Path    => To_String_Type ("/tmp"),
+         Message => To_String_Type ("/tmp must exist before computing stats")));
+
+   Cmd.Add_Prerequisite
+     (Stats_Cmd,
+      Prereqs.Require_Environment
+        (Variable_Name => To_String_Type ("HOME"),
+         Message       => To_String_Type ("HOME must be set in the environment")));
+
+   --  Mark the hidden command as hidden BEFORE registration.
+   Cmd.Set_Hidden (Debug_Cmd, True);
+
+   ---------------------------------------------------------------------------
+   --  7. Subcommands — install / remove / config (with nested get & set) /
+   --                   tag / stats / hidden _debug
+   ---------------------------------------------------------------------------
+
+   --  install (Lifecycle category)
+   Root.Add_Subcommand (App, Install_Cmd, Install_Id, H.Handle_Install'Access);
+   Root.Set_Category   (App, Install_Id, A.Lifecycle_Cmds);
+   Root.Add_Argument   (App, Install_Id, A.Install_Package_Arg);
+   Root.Add_Option     (App, Install_Id, A.Install_Port_Opt);
+   Root.Add_Option     (App, Install_Id, A.Install_Timeout_Opt);
+   Root.Add_Option     (App, Install_Id, A.Install_Host_Opt);
+   Root.Add_Option     (App, Install_Id, A.Install_Format_Opt);
+   Root.Add_Option     (App, Install_Id, A.Install_Token_Opt);
+   Root.Add_Option     (App, Install_Id, A.Install_Extra_Tags_Opt);
+
+   --  remove (Lifecycle category)
+   Root.Add_Subcommand (App, Remove_Cmd, Remove_Id, H.Handle_Remove'Access);
+   Root.Set_Category   (App, Remove_Id, A.Lifecycle_Cmds);
+   Root.Add_Argument   (App, Remove_Id, A.Remove_Packages_Arg);
+   Root.Add_Flag       (App, Remove_Id, A.Remove_Force_Flag);
+   Root.Add_Flag       (App, Remove_Id, A.Remove_Dry_Run_Flag);
+
+   --  config (parent — Lifecycle category)
+   Root.Add_Subcommand (App, Config_Cmd, Config_Id, null);
+   Root.Set_Category   (App, Config_Id, A.Lifecycle_Cmds);
+
+   --  config get — nested under Config_Id
+   Root.Add_Subcommand (App, Config_Id, Config_Get_Cmd, Config_Get_Id, H.Handle_Config_Get'Access);
+   Root.Add_Argument   (App, Config_Get_Id, A.Config_Get_Key_Arg);
+
+   --  config set — nested under Config_Id
+   Root.Add_Subcommand (App, Config_Id, Config_Set_Cmd, Config_Set_Id, H.Handle_Config_Set'Access);
+   Root.Add_Argument   (App, Config_Set_Id, A.Config_Set_Key_Arg);
+   Root.Add_Argument   (App, Config_Set_Id, A.Config_Set_Value_Arg);
+
+   --  tag (Diagnostic category) — modular + fixed-point + constrained string
+   Root.Add_Subcommand (App, Tag_Cmd, Tag_Id, H.Handle_Tag'Access);
+   Root.Set_Category   (App, Tag_Id, A.Diagnostic_Cmds);
+   Root.Add_Argument   (App, Tag_Id, A.Tag_Name_Arg);
+   Root.Add_Argument   (App, Tag_Id, A.Tag_Format_Arg);
+   Root.Add_Option     (App, Tag_Id, A.Tag_Checksum_Opt);
+   Root.Add_Option     (App, Tag_Id, A.Tag_Ratio_Opt);
+
+   --  stats (Diagnostic category, Direct mode — every positional is a value)
+   --  Prerequisites set on Stats_Cmd above are carried into the registry.
+   Root.Add_Subcommand (App, Stats_Cmd, Stats_Id, H.Handle_Stats'Access);
+   Root.Set_Category   (App, Stats_Id, A.Diagnostic_Cmds);
+   Root.Add_Argument   (App, Stats_Id, A.Stats_Paths_Arg);
+
+   --  _debug (hidden command — accepted, never shown in help)
+   Root.Add_Subcommand (App, Debug_Cmd, Debug_Id, H.Handle_Root'Access);
+
+   ---------------------------------------------------------------------------
+   --  8. Constraints (typed-rule API)
+   ---------------------------------------------------------------------------
+
+   --  Root-level: --verbose and --quiet cannot be combined.
+   Root.Add_Constraint
+     (App,
+      TR.Mutually_Exclusive
+        ([As_Arg (A.Verbose_Flag), As_Arg (A.Quiet_Flag)]));
+
+   --  `remove`-level: --force and --dry-run are mutually exclusive.
+   Root.Add_Constraint
+     (App,
+      TR.Mutually_Exclusive
+        ([As_Arg (A.Remove_Force_Flag), As_Arg (A.Remove_Dry_Run_Flag)]));
+
+   --  When the user picks --format=json, also require --token to be supplied
+   --  (illustrates a value-driven typed constraint on an enumeration option).
+   Root.Add_Constraint
+     (App,
+      Format_Enums.When_Value_Requires
+        (Option_Instance => A.Install_Format_Opt,
+         Value           => T.Json,
+         Required_Args   => [A.Install_Token_Opt]));
+
+   --  Privileged ports (< 1024) forbid the (also-present) --use-cache deprecated flag.
+   Root.Add_Constraint
+     (App,
+      T.Port_Numbers.When_Less_Than_Forbids
+        (Option_Instance => A.Install_Port_Opt,
+         Threshold       => 1024,
+         Forbidden_Args  => [As_Arg (A.Use_Cache_Flag)]));
+
+   ---------------------------------------------------------------------------
+   --  9. Hooks (named hook-point system)
+   ---------------------------------------------------------------------------
+
+   --  Global hook fired before every command handler.
+   Root.Register_Global_Hook
+     (App,
+      Hook_Point => Hks.On_Pre_Handler,
+      Hook       => H.Log_Before_Handler'Access,
+      Priority   => 50);
+
+   --  Per-command hook fired after `install` has run.
+   Root.Register_Hook
+     (App,
+      Hook_Point => Hks.On_Post_Handler,
+      Hook       => H.Install_Audit_Hook'Access,
+      Command_Id => Install_Id,
+      Priority   => 100);
+
+   pragma Unreferenced (Remove_Id, Config_Get_Id, Config_Set_Id, Tag_Id, Stats_Id, Debug_Id);
+
+   ---------------------------------------------------------------------------
+   --  10. Run — dispatches help / version / completion / handler
+   ---------------------------------------------------------------------------
+
+   Exit_Status := Root.Run (App);
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
+
+end Showcase_App;

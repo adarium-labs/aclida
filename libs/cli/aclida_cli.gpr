@@ -5,7 +5,7 @@ project Aclida_CLI is
    for Library_Name use "aclida_cli";
    for Library_Version use "0.1.0";
 
-    for Source_Dirs use ("src", "../common/src", "config");
+    for Source_Dirs use ("src", "config");
    for Library_Dir use "lib";
 
    type Build_Mode_Type is ("debug", "release");

@@ -1,4 +1,5 @@
 with Termicap.Capabilities;
+with Termicap.Downsampling;
 
 package body Aclida.Defaults is
 
@@ -87,20 +88,10 @@ package body Aclida.Defaults is
       return To_String_Type (", empty value accepted");
    end Annotation_Env_Allow_Empty_Default;
 
-   function Annotation_Deprecated_Prefix_Default return String_Type is
+   function Deprecated_Label_Default return String_Type is
    begin
-      return To_String_Type ("(DEPRECATED: ");
-   end Annotation_Deprecated_Prefix_Default;
-
-   function Annotation_Deprecated_Suffix_Default return String_Type is
-   begin
-      return To_String_Type (")");
-   end Annotation_Deprecated_Suffix_Default;
-
-   function Annotation_Deprecated_Bare_Default return String_Type is
-   begin
-      return To_String_Type ("(DEPRECATED)");
-   end Annotation_Deprecated_Bare_Default;
+      return To_String_Type ("DEPRECATED");
+   end Deprecated_Label_Default;
 
    function Msg_Unknown_Command_Default return String_Type is
    begin
@@ -147,6 +138,42 @@ package body Aclida.Defaults is
       return To_String_Type ("Display version information and exit");
    end Builtin_Version_Description_Default;
 
+   function Default_Help_Styles return Help_Styles_Configuration is
+      use Aclida.Style;
+
+      function Adaptive (Light_Index, Dark_Index : Termicap.Downsampling.Color_Index_256) return Adaptive_Color is
+         Light_Prof : constant Color_Profile := With_Color_256 (Empty_Color_Profile, Light_Index);
+         Dark_Prof  : constant Color_Profile := With_Color_256 (Empty_Color_Profile, Dark_Index);
+      begin
+         return Adaptive_Color_For (Light => Light_Prof, Dark => Dark_Prof);
+      end Adaptive;
+
+      Result : Help_Styles_Configuration;
+   begin
+      Result.Section_Header := New_Style.With_Bold;
+      Result.Usage_Prefix := New_Style.With_Bold;
+      Result.Literal := New_Style.With_Foreground (Bright_Blue).With_Bold;
+      Result.Placeholder := New_Style.With_Foreground (Bright_Magenta);
+      Result.Placeholder_Delimiter := New_Style.With_Foreground (Bright_Yellow);
+      Result.Command_Name := New_Style.With_Foreground (Bright_Blue).With_Bold;
+      Result.Argument_Name := New_Style.With_Foreground (Bright_Magenta);
+      Result.Required_Marker := New_Style.With_Foreground (Yellow).With_Bold;
+      Result.Default_Annotation := New_Style.With_Attribute (Dim);
+      Result.Allowed_Annotation := New_Style.With_Attribute (Dim);
+      Result.Env_Annotation := New_Style.With_Attribute (Dim);
+      Result.Deprecated_Annotation := New_Style.With_Foreground (Yellow).With_Bold;
+      Result.Number_Value := New_Style.With_Foreground (Yellow);
+      Result.String_Value := New_Style.With_Foreground (Green);
+      Result.Error_Message := New_Style.With_Foreground (Red).With_Bold;
+      Result.Error_Hint := Default_Style;
+      Result.Suggestion_Valid := New_Style.With_Foreground (Green);
+      Result.Suggestion_Invalid :=
+        New_Style.With_Foreground (Adaptive (Light_Index => 130, Dark_Index => Bright_Yellow));
+      Result.Example_Code := New_Style.With_Attribute (Dim);
+      Result.Hyperlink := New_Style.With_Attribute (Underline);
+      return Result;
+   end Default_Help_Styles;
+
 begin
 
    declare
@@ -176,9 +203,7 @@ begin
          Annotation_Env_Suffix        => Annotation_Env_Suffix_Default'Access,
          Annotation_Env_Sensitive     => Annotation_Env_Sensitive_Default'Access,
          Annotation_Env_Allow_Empty   => Annotation_Env_Allow_Empty_Default'Access,
-         Annotation_Deprecated_Prefix => Annotation_Deprecated_Prefix_Default'Access,
-         Annotation_Deprecated_Suffix => Annotation_Deprecated_Suffix_Default'Access,
-         Annotation_Deprecated_Bare   => Annotation_Deprecated_Bare_Default'Access,
+         Deprecated_Label             => Deprecated_Label_Default'Access,
          Max_Levenshtein_Distance     => Default_Max_Levenshtein_Distance,
          Max_Suggestions              => Default_Max_Suggestions,
          Max_Error_Length             => Default_Max_Error_Length,
@@ -195,4 +220,6 @@ begin
          Builtin_Version_Long         => Builtin_Version_Long_Default'Access,
          Builtin_Version_Description  => Builtin_Version_Description_Default'Access);
    end;
+
+   Help_Styles := Default_Help_Styles;
 end Aclida.Defaults;

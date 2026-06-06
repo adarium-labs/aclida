@@ -12,7 +12,11 @@
 --  @relation(FUNC-HELP-008)
 
 with Ada.Characters.Latin_1;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
+with Aclida.Defaults;
+with Aclida.Style;
+with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Layout
   with SPARK_Mode => Off
@@ -254,7 +258,105 @@ is
                               Append_Annotation_Line (Result, Ann_Indent, To_Latin_1 (Ann.Text));
 
                            when Aclida.CLI.Help.Annot_Allowed_Values =>
-                              Append_Annotation_Line (Result, Ann_Indent, "Allowed: " & To_Latin_1 (Ann.Text));
+                               declare
+                                  Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
+                                    Termicap.Capabilities.Get;
+                                  S_Lat    : constant String := To_Latin_1 (Ann.Text);
+                                  Dim      : constant Aclida.Style.Style_Type :=
+                                    Aclida.Defaults.Help_Styles.Allowed_Annotation;
+                                  Num      : constant Aclida.Style.Style_Type :=
+                                    Aclida.Defaults.Help_Styles.Number_Value;
+                                  DD_Pos   : Natural := 0;
+                                  Is_Range : Boolean := False;
+                               begin
+                                  if S_Lat'Length >= 7
+                                    and then S_Lat (S_Lat'First) = '['
+                                    and then S_Lat (S_Lat'Last) = ']'
+                                  then
+                                     DD_Pos :=
+                                       Ada.Strings.Fixed.Index
+                                         (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1), " .. ");
+                                     Is_Range := DD_Pos > 0;
+                                  end if;
+                                  if Is_Range then
+                                     declare
+                                        Inner : constant String :=
+                                          S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1);
+                                     begin
+                                        Append_Annotation_Line
+                                          (Result, Ann_Indent,
+                                           "Allowed: "
+                                           & To_Latin_1
+                                               (Aclida.Style.Render (Dim, To_String_Type ("["), Caps)
+                                                & Aclida.Style.Render
+                                                    (Num,
+                                                     To_String_Type (Inner (Inner'First .. DD_Pos - 1)),
+                                                     Caps)
+                                                & Aclida.Style.Render (Dim, To_String_Type (" .. "), Caps)
+                                                & Aclida.Style.Render
+                                                    (Num,
+                                                     To_String_Type (Inner (DD_Pos + 4 .. Inner'Last)),
+                                                     Caps)
+                                                & Aclida.Style.Render (Dim, To_String_Type ("]"), Caps)));
+                                     end;
+                                   else
+                                      declare
+                                         Str_S  : constant Aclida.Style.Style_Type :=
+                                           Aclida.Defaults.Help_Styles.String_Value;
+                                         Pos    : Natural     := S_Lat'First;
+                                         Styled : String_Type := To_String_Type ("");
+                                      begin
+                                         while Pos <= S_Lat'Last loop
+                                            declare
+                                               Rest  : constant String  :=
+                                                 S_Lat (Pos .. S_Lat'Last);
+                                               C_Pos : constant Natural :=
+                                                 Ada.Strings.Fixed.Index (Rest, ", ");
+                                               S_Pos : constant Natural :=
+                                                 Ada.Strings.Fixed.Index (Rest, "/");
+                                               Next  : Natural := 0;
+                                               S_Len : Natural := 0;
+                                            begin
+                                               if C_Pos > 0
+                                                 and then (S_Pos = 0 or else C_Pos <= S_Pos)
+                                               then
+                                                  Next  := C_Pos;
+                                                  S_Len := 2;
+                                               elsif S_Pos > 0 then
+                                                  Next  := S_Pos;
+                                                  S_Len := 1;
+                                               end if;
+                                               if Next = 0 then
+                                                  Styled := Styled & Aclida.Style.Render
+                                                    ((if Rest'Length > 0
+                                                         and then Rest (Rest'First)
+                                                                    in '0' .. '9' | '-' | '+'
+                                                      then Num else Str_S),
+                                                     To_String_Type (Rest), Caps);
+                                                  Pos := S_Lat'Last + 1;
+                                               else
+                                                  if Next > Pos then
+                                                     Styled := Styled & Aclida.Style.Render
+                                                       ((if S_Lat (Pos) in '0' .. '9' | '-' | '+'
+                                                         then Num else Str_S),
+                                                        To_String_Type (S_Lat (Pos .. Next - 1)),
+                                                        Caps);
+                                                  end if;
+                                                  Styled := Styled & Aclida.Style.Render
+                                                    (Dim,
+                                                     To_String_Type
+                                                       (S_Lat (Next .. Next + S_Len - 1)),
+                                                     Caps);
+                                                  Pos := Next + S_Len;
+                                               end if;
+                                            end;
+                                         end loop;
+                                         Append_Annotation_Line
+                                           (Result, Ann_Indent,
+                                            "Allowed: " & To_Latin_1 (Styled));
+                                      end;
+                                   end if;
+                               end;
 
                            when Aclida.CLI.Help.Annot_Env            =>
                               if Ann.Hide_Name then
@@ -269,23 +371,50 @@ is
                                  end if;
                               else
                                  declare
-                                    Env_Text : UB.Unbounded_String :=
-                                      UB.To_Unbounded_String ("[env: " & To_Latin_1 (Ann.Env_Name));
+                                    Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
+                                      Termicap.Capabilities.Get;
+                                    Attrs    : UB.Unbounded_String := UB.Null_Unbounded_String;
                                  begin
                                     if Ann.Is_Sensitive then
-                                       UB.Append (Env_Text, ", sensitive");
+                                       UB.Append (Attrs, ", sensitive");
                                     end if;
                                     if Ann.Allow_Empty then
-                                       UB.Append (Env_Text, ", empty value accepted");
+                                       UB.Append (Attrs, ", empty value accepted");
                                     end if;
-                                    UB.Append (Env_Text, "]");
-                                    Append_Annotation_Line (Result, Ann_Indent, UB.To_String (Env_Text));
+                                    Append_Annotation_Line
+                                      (Result,
+                                       Ann_Indent,
+                                       "[env: "
+                                       & To_Latin_1
+                                           (Aclida.Style.Render
+                                              (Aclida.Defaults.Help_Styles.Literal, Ann.Env_Name, Caps))
+                                       & UB.To_String (Attrs)
+                                       & "]");
                                  end;
                               end if;
 
                            when Aclida.CLI.Help.Annot_Deprecated     =>
-                              Append_Annotation_Line
-                                (Result, Ann_Indent, "(DEPRECATED: " & To_Latin_1 (Ann.Text) & ")");
+                              declare
+                                 Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+                                   Termicap.Capabilities.Get;
+                                 Label : constant String :=
+                                   To_Latin_1 (Aclida.Defaults.Config.Deprecated_Label.all);
+                                 Inner : constant String :=
+                                   (if Length (Ann.Text) > 0
+                                    then Label & ": " & To_Latin_1 (Ann.Text)
+                                    else Label);
+                              begin
+                                 Append_Annotation_Line
+                                   (Result,
+                                    Ann_Indent,
+                                    "("
+                                    & To_Latin_1
+                                        (Aclida.Style.Render
+                                           (Aclida.Defaults.Help_Styles.Deprecated_Annotation,
+                                            To_String_Type (Inner),
+                                            Caps))
+                                    & ")");
+                              end;
 
                            when Aclida.CLI.Help.Annot_Sensitive      =>
                               Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");

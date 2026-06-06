@@ -32,9 +32,9 @@ package body Aclida_Reflow_Truncate_Tests is
    --  UTF-8 bytes: 0xF0 0x9F 0x8C 0x8D.
    function Earth_Globe return String_Type is
    begin
-      return To_String_Type
-        ([Character'Val (16#F0#), Character'Val (16#9F#),
-          Character'Val (16#8C#), Character'Val (16#8D#)]);
+      return
+        To_String_Type
+          ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#8C#), Character'Val (16#8D#)]);
    end Earth_Globe;
 
    ---------------------------------------------------------------------------
@@ -144,19 +144,16 @@ package body Aclida_Reflow_Truncate_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Truncate_Emoji_At_Cut_Point_Dropped'Access,
-          AUnit.Format
-            ("Truncate: emoji whose width exceeds the remaining budget is dropped entirely")));
+          AUnit.Format ("Truncate: emoji whose width exceeds the remaining budget is dropped entirely")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Truncate_Emoji_Kept_Whole_When_Fits'Access,
-          AUnit.Format
-            ("Truncate: emoji that fits in the remaining budget is kept whole, no partial cluster")));
+          AUnit.Format ("Truncate: emoji that fits in the remaining budget is kept whole, no partial cluster")));
       --  FUNC-REFLOW-031
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Truncate_Styled_Emoji_Roundtrip'Access,
-          AUnit.Format
-            ("Truncate: styled emoji + ellipsis preserves ANSI and cluster atomicity")));
+          AUnit.Format ("Truncate: styled emoji + ellipsis preserves ANSI and cluster atomicity")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -267,8 +264,7 @@ package body Aclida_Reflow_Truncate_Tests is
       Expected : constant String_Type := Make_String ("ab") & Reflow.Default_Ellipsis;
    begin
       Assert_Equal
-        (Result, Expected,
-         "Truncate: an emoji at the cut point must be dropped entirely, not partially kept");
+        (Result, Expected, "Truncate: an emoji at the cut point must be dropped entirely, not partially kept");
    end Test_Truncate_Emoji_At_Cut_Point_Dropped;
 
    --  @relation(FUNC-REFLOW-030)
@@ -282,9 +278,7 @@ package body Aclida_Reflow_Truncate_Tests is
       Result   : constant String_Type := Reflow.Truncate (Input, 5);
       Expected : constant String_Type := Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis;
    begin
-      Assert_Equal
-        (Result, Expected,
-         "Truncate: an emoji fitting exactly the remaining budget must be kept whole");
+      Assert_Equal (Result, Expected, "Truncate: an emoji fitting exactly the remaining budget must be kept whole");
    end Test_Truncate_Emoji_Kept_Whole_When_Fits;
 
    --  @relation(FUNC-REFLOW-031)
@@ -297,14 +291,14 @@ package body Aclida_Reflow_Truncate_Tests is
       --  must emit Red + "ab🌍" + ellipsis + ESC[0m to preserve style on the
       --  ellipsis and restore the default state after it.
       Sgr_Red  : constant String_Type := ESC & Make_String ("[31m");
-      Input    : constant String_Type :=
-        Sgr_Red & Make_String ("ab") & Earth_Globe & Make_String ("cd") & RESET_SEQ;
+      Input    : constant String_Type := Sgr_Red & Make_String ("ab") & Earth_Globe & Make_String ("cd") & RESET_SEQ;
       Expected : constant String_Type :=
         Sgr_Red & Make_String ("ab") & Earth_Globe & Reflow.Default_Ellipsis & RESET_SEQ;
       Result   : constant String_Type := Reflow.Truncate (Input, 5);
    begin
       Assert_Equal
-        (Result, Expected,
+        (Result,
+         Expected,
          "Truncate: styled emoji must round-trip with ANSI prefix preserved and ESC[0m appended after ellipsis");
    end Test_Truncate_Styled_Emoji_Roundtrip;
 

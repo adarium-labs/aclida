@@ -21,6 +21,6 @@ aclida_style = "*"
 [[pins]]
 
 functional = { url = "https://github.com/abitofhelp/functional.git", commit = "9795914f8c0c3ad82921ddf2f589b8d5413a2014" }
-termicap = { url = "https://github.com/adarium-labs/termicap", commit = "bb43f2cf563ac29f45c91124eee859b76776764f" }
+termicap = { url = "https://github.com/adarium-labs/termicap", commit = "84b1cb45c5bded59118679e49f49a73ba669a4a1" }
 anystrings = { path = "../../../anystring" }
 aclida_style = { path = "../style" }

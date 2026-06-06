@@ -122,7 +122,13 @@ is
             return Length (Token_Value) = 1 and then Element (Token_Value, 1) = Opt.Short_Name;
 
          when Tok.Long_Option  =>
-            return not Is_Empty (Opt.Long_Name) and then Token_Value = Opt.Long_Name;
+            return
+              not Is_Empty (Opt.Long_Name)
+              and then
+                (Token_Value = Opt.Long_Name
+                 or else
+                   (not Opt.Requires_Value
+                    and then Token_Value = To_String_Type ("no-") & Opt.Long_Name));
 
          when others           =>
             return False;
@@ -416,8 +422,19 @@ is
                            end;
                         end if;
                      else
-                        --  Flag (no value required)
-                        AST.Add_Flag (Result.Tree, AST.Make_Flag (Token_Value, Is_Long, Present => True));
+                        --  Flag (no value required); detect negation via "no-" prefix
+                        --  on the long form only. Short flags keep their original
+                        --  token value so lookups like Has_Flag ("v") still resolve.
+                        declare
+                           Is_Negated : constant Boolean :=
+                             Is_Long and then Token_Value /= Opt_Def.Long_Name;
+                           Flag_Name  : constant String_Type :=
+                             (if Is_Long then Opt_Def.Long_Name else Token_Value);
+                        begin
+                           AST.Add_Flag
+                             (Result.Tree,
+                              AST.Make_Flag (Flag_Name, Is_Long, Present => not Is_Negated));
+                        end;
                      end if;
                   end;
                else

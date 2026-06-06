@@ -1780,9 +1780,50 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ext_Opt.Origin_Command_Id := Origin_Id;
                      Ctx.Add_Option (Context, Ext_Opt);
                   end;
-               end;
-            elsif Node.Kind = AST.Node_Option then
-               --  Handle options with values
+                end;
+             elsif Node.Kind = AST.Node_Flag and then not Node.Flag_Data.Present then
+                --  Negated flag (--no-X): explicitly set the registered flag to False
+                declare
+                   AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
+                   Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
+                   Resolved_Short : Character_Type := ASCII.NUL;
+                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
+                   Matched_Flag   : Args.Nullable_Argument_Access := null;
+                begin
+                   for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                      declare
+                         Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                      begin
+                         if Args.Is_Flag (Reg_Arg)
+                           and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
+                           and then not Args.Has_Negation_Suppressed (Reg_Arg)
+                         then
+                            Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                            Matched_Flag := Reg_Arg;
+                            Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                            exit;
+                         end if;
+                      end;
+                   end loop;
+
+                   if Matched_Flag /= null then
+                      declare
+                         Flag_Ref : Args.Flag renames Args.Flag (Matched_Flag.all);
+                         Ext_Opt  : Opt.Extended_Option :=
+                           Opt.Make_Flag
+                             (Short       => Resolved_Short,
+                              Long        => To_String_Type (To_String (Resolved_Long)),
+                              Description => Empty_String);
+                      begin
+                         Args.Set_Flag_Value (Flag_Ref, False);
+                         Opt.Set_Present (Ext_Opt);
+                         Ext_Opt.Origin_Command_Id := Origin_Id;
+                         Ctx.Add_Option (Context, Ext_Opt);
+                      end;
+                   end if;
+                end;
+             elsif Node.Kind = AST.Node_Option then
+                --  Handle options with values
                declare
                   Opt_Name       : constant String := AST.Get_Name (Node.Option_Data);
                   Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
@@ -2677,5 +2718,15 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Env_Section_In_Help;
    end Get_Env_Section_In_Help;
+
+   procedure Set_Show_Option_Env_In_Env_Section (Root : Root_Command_Access; Enabled : Boolean := True) is
+   begin
+      Root.Show_Option_Env_In_Env_Section := Enabled;
+   end Set_Show_Option_Env_In_Env_Section;
+
+   function Get_Show_Option_Env_In_Env_Section (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Show_Option_Env_In_Env_Section;
+   end Get_Show_Option_Env_In_Env_Section;
 
 end Aclida.CLI.Commands.Root_Command;

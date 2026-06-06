@@ -17,6 +17,7 @@ aggregate project Aclida_Cli_Examples is
       "completion_demo/completion_demo.gpr",
       "env_mapping/env_mapping.gpr",
       "constrained_strings_demo/constrained_strings_demo.gpr",
-      "defaults_demo/defaults_demo.gpr");
+       "defaults_demo/defaults_demo.gpr",
+       "help_styles_demo/help_styles_demo.gpr");
 
 end Aclida_Cli_Examples;

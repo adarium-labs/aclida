@@ -35,6 +35,7 @@
 --    @relation(FUNC-CONF-052)
 
 with Ada.Command_Line;
+with Aclida.Style;
 with String_Types; use String_Types;
 
 package Aclida.Defaults is
@@ -62,6 +63,8 @@ package Aclida.Defaults is
    Default_Option_Width        : constant Natural := 24;
    Default_Definition_List_Gap : constant Natural := 2;
    Default_Width_Cap_Percent   : constant Natural := 40;
+   --  Opt-in wide-layout column limit; callers preferring clap-rs-style width assign this value.
+   Default_Wide_Terminal_Width : constant Positive := 100;
 
    ---------------------------------------------------------------------------
    --  Help String Defaults  @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
@@ -84,9 +87,7 @@ package Aclida.Defaults is
    function Annotation_Env_Suffix_Default return String_Type;
    function Annotation_Env_Sensitive_Default return String_Type;
    function Annotation_Env_Allow_Empty_Default return String_Type;
-   function Annotation_Deprecated_Prefix_Default return String_Type;
-   function Annotation_Deprecated_Suffix_Default return String_Type;
-   function Annotation_Deprecated_Bare_Default return String_Type;
+   function Deprecated_Label_Default return String_Type;
 
    ---------------------------------------------------------------------------
    --  Error Threshold Defaults  @relation(FUNC-CONF-021)
@@ -166,9 +167,7 @@ package Aclida.Defaults is
       Annotation_Env_Suffix        : String_Default_Func;
       Annotation_Env_Sensitive     : String_Default_Func;
       Annotation_Env_Allow_Empty   : String_Default_Func;
-      Annotation_Deprecated_Prefix : String_Default_Func;
-      Annotation_Deprecated_Suffix : String_Default_Func;
-      Annotation_Deprecated_Bare   : String_Default_Func;
+      Deprecated_Label : String_Default_Func;
 
       --  Error thresholds
       Max_Levenshtein_Distance : Natural;
@@ -195,5 +194,47 @@ package Aclida.Defaults is
    end record;
 
    Config : Defaults_Configuration;
+
+   ---------------------------------------------------------------------------
+   --  Help Styles Configuration
+   ---------------------------------------------------------------------------
+
+   --  Per-role style palette consumed by the default help renderer.  Every
+   --  field defaults to Aclida.Style.Default_Style (plain text); call
+   --  Default_Help_Styles to obtain the opinionated colour palette.
+   --  Runtime-overridable: assign individual fields at application startup
+   --  to retheme the help output without replacing the entire record.
+   type Help_Styles_Configuration is record
+      Section_Header        : Aclida.Style.Style_Type;
+      Usage_Prefix          : Aclida.Style.Style_Type;
+      Literal               : Aclida.Style.Style_Type;
+      Placeholder           : Aclida.Style.Style_Type;
+      Placeholder_Delimiter : Aclida.Style.Style_Type;
+      Command_Name          : Aclida.Style.Style_Type;
+      Argument_Name         : Aclida.Style.Style_Type;
+      Required_Marker       : Aclida.Style.Style_Type;
+      Default_Annotation    : Aclida.Style.Style_Type;
+      Allowed_Annotation    : Aclida.Style.Style_Type;
+      Env_Annotation        : Aclida.Style.Style_Type;
+      Deprecated_Annotation : Aclida.Style.Style_Type;
+      Number_Value          : Aclida.Style.Style_Type;
+      String_Value          : Aclida.Style.Style_Type;
+      Error_Message         : Aclida.Style.Style_Type;
+      Error_Hint            : Aclida.Style.Style_Type;
+      Suggestion_Valid      : Aclida.Style.Style_Type;
+      Suggestion_Invalid    : Aclida.Style.Style_Type;
+      Example_Code          : Aclida.Style.Style_Type;
+      Hyperlink             : Aclida.Style.Style_Type;
+   end record;
+
+   --  Returns the opinionated default colour palette per the tech-spec.
+   --  Users who want plain output may assign each field to
+   --  Aclida.Style.Default_Style, or override Help_Styles field-by-field
+   --  at application startup.
+   function Default_Help_Styles return Help_Styles_Configuration;
+
+   --  Runtime-overridable palette.  Mirrors the existing
+   --  Config : Defaults_Configuration variable.
+   Help_Styles : Help_Styles_Configuration;
 
 end Aclida.Defaults;
