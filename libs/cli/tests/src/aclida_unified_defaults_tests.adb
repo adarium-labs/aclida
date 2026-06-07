@@ -4,11 +4,13 @@ with AUnit.Test_Caller;
 with Ada.Command_Line;
 with String_Types; use String_Types;
 with Aclida.Defaults;
+with Termicap.Dimensions;
 
 package body Aclida_Unified_Defaults_Tests is
 
    use type Ada.Command_Line.Exit_Status;
    use type Aclida.Defaults.String_Default_Func;
+   use type Aclida.Defaults.Terminal_Width_Mode;
 
    package Caller is new AUnit.Test_Caller (Defaults_Test);
 
@@ -20,7 +22,12 @@ package body Aclida_Unified_Defaults_Tests is
    procedure Test_Help_Layout_Constants (T : in out Defaults_Test) is
       pragma Unreferenced (T);
    begin
-      Assert (Aclida.Defaults.Default_Terminal_Width = 80, "Default_Terminal_Width should be 80");
+      Assert
+        (Aclida.Defaults.Default_Terminal_Width.Mode = Aclida.Defaults.Auto,
+         "Default_Terminal_Width should default to Auto mode");
+      Assert
+        (Aclida.Defaults.Default_Terminal_Width.Fallback = Termicap.Dimensions.DEFAULT_COLUMNS,
+         "Default_Terminal_Width fallback should be Termicap.Dimensions.DEFAULT_COLUMNS");
       Assert (Aclida.Defaults.Default_Indent = 2, "Default_Indent should be 2");
       Assert (Aclida.Defaults.Default_Option_Width = 24, "Default_Option_Width should be 24");
       Assert (Aclida.Defaults.Default_Definition_List_Gap = 2, "Default_Definition_List_Gap should be 2");
@@ -97,8 +104,14 @@ package body Aclida_Unified_Defaults_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Aclida.Defaults.Config.Terminal_Width >= Aclida.Defaults.Default_Terminal_Width,
-         "Config.Terminal_Width should equal Default_Terminal_Width");
+        (Aclida.Defaults.Config.Terminal_Width.Mode = Aclida.Defaults.Auto,
+         "Config.Terminal_Width should default to Auto mode");
+      Assert
+        (Aclida.Defaults.Config.Terminal_Width.Fallback = Termicap.Dimensions.DEFAULT_COLUMNS,
+         "Config.Terminal_Width fallback should be Termicap.Dimensions.DEFAULT_COLUMNS");
+      Assert
+        (Aclida.Defaults.Resolved_Terminal_Width >= 1,
+         "Resolved_Terminal_Width should be a positive column count");
       Assert
         (Aclida.Defaults.Config.Indent = Aclida.Defaults.Default_Indent, "Config.Indent should equal Default_Indent");
       Assert

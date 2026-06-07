@@ -788,23 +788,20 @@ package Aclida.CLI.Commands.Root_Command is
    --  Help Generation  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   --  Default terminal width for help output.
-   --  Callers pass Width explicitly to enable deterministic test output.
-   --  Automatic terminal-width detection is deferred to Part 2.
-   Default_Terminal_Width : constant Positive := Aclida.Defaults.Config.Terminal_Width;
-
    --  Generate help text for the root command.
    --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
+   --  Width defaults to Aclida.Defaults.Resolved_Terminal_Width, which honours
+   --  the Auto/Forced configuration in Aclida.Defaults.Config.Terminal_Width.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
 
    --  Generate help text for a specific command.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
 
    --  Generate help text with full command path (for usage line).
    --  @relation(FUNC-HELP-001)
@@ -812,7 +809,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Path       : Aclida.CLI.Command.Command_Path;
-      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Section-Level Customization API (FUNC-HELP-004)

@@ -37,6 +37,7 @@
 with Ada.Command_Line;
 with Aclida.Style;
 with String_Types; use String_Types;
+with Termicap.Dimensions;
 
 package Aclida.Defaults is
 
@@ -55,16 +56,47 @@ package Aclida.Defaults is
       Prerequisites_Category);
 
    ---------------------------------------------------------------------------
+   --  Terminal Width Configuration  @relation(FUNC-CONF-010)
+   ---------------------------------------------------------------------------
+
+   --  Discriminated configuration for the terminal width used by help and
+   --  diagnostic rendering.  In Auto mode the framework consults Termicap at
+   --  render time and falls back to Fallback when stdout is not a TTY.  In
+   --  Forced mode the application supplies an explicit width that bypasses
+   --  detection entirely.
+   type Terminal_Width_Mode is (Auto, Forced);
+
+   type Terminal_Width_Config (Mode : Terminal_Width_Mode := Auto) is record
+      case Mode is
+         when Auto =>
+            Fallback : Positive;
+         when Forced =>
+            Value : Positive;
+      end case;
+   end record;
+
+   ---------------------------------------------------------------------------
    --  Help Layout Defaults  @relation(FUNC-CONF-010)
    ---------------------------------------------------------------------------
 
-   Default_Terminal_Width      : constant Positive := 80;
+   --  Default terminal-width configuration: auto-detect via Termicap with the
+   --  Termicap fallback (DEFAULT_COLUMNS) used when stdout is not a TTY.
+   Default_Terminal_Width      : constant Terminal_Width_Config :=
+     (Mode => Auto, Fallback => Termicap.Dimensions.DEFAULT_COLUMNS);
+
    Default_Indent              : constant Natural := 2;
    Default_Option_Width        : constant Natural := 24;
    Default_Definition_List_Gap : constant Natural := 2;
    Default_Width_Cap_Percent   : constant Natural := 40;
    --  Opt-in wide-layout column limit; callers preferring clap-rs-style width assign this value.
    Default_Wide_Terminal_Width : constant Positive := 100;
+
+   --  Resolve the effective terminal width from Config.  In Forced mode the
+   --  configured Value is returned verbatim.  In Auto mode the resolver
+   --  consults Termicap and returns the detected column count when stdout is
+   --  a TTY; otherwise it returns the configured Fallback.  Suitable as a
+   --  default expression for parameters expecting a Positive width.
+   function Resolved_Terminal_Width return Positive;
 
    ---------------------------------------------------------------------------
    --  Help String Defaults  @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
@@ -143,7 +175,7 @@ package Aclida.Defaults is
 
    type Defaults_Configuration is record
       --  Help layout
-      Terminal_Width      : Positive;
+      Terminal_Width      : Terminal_Width_Config;
       Indent              : Natural;
       Option_Width        : Natural;
       Definition_List_Gap : Natural;

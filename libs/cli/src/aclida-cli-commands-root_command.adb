@@ -43,21 +43,8 @@ with Aclida.CLI.Suggestions;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Strings;
-with Termicap.Capabilities;
 
 package body Aclida.CLI.Commands.Root_Command is
-
-   ---------------------------------------------------------------------------
-   --  Terminal Width Detection
-   ---------------------------------------------------------------------------
-
-   --  Detect the actual terminal width using termicap, falling back to the
-   --  framework default when detection is unavailable or fails.
-   function Detect_Terminal_Width return Positive is
-      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-   begin
-      return Caps.Size.Columns;
-   end Detect_Terminal_Width;
 
    package Cmd renames Aclida.CLI.Command;
    package Exec renames Aclida.CLI.Execution;
@@ -1053,7 +1040,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root, Width => Detect_Terminal_Width)));
+         Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -1102,7 +1089,7 @@ package body Aclida.CLI.Commands.Root_Command is
             if Found then
                --  Generate help for the resolved command with full path
                Ada.Text_IO.Put
-                 (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path, Width => Detect_Terminal_Width)));
+                 (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1230,7 +1217,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  String_Type overloads (new pipeline — thin wrappers)
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1248,7 +1235,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
-      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1267,7 +1254,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return String_Type
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
       type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
       Doc_Ptr : constant Help_Document_Ptr :=
@@ -1629,7 +1616,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Exit_Code_Out := Exit_Success;
 
                when Show_Help    =>
-                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Width => Detect_Terminal_Width)));
+                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -2168,7 +2155,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Width => Detect_Terminal_Width)));
+                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
                         when Cmd.Resolution_Success     =>

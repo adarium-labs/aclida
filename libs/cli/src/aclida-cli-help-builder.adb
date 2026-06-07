@@ -928,7 +928,7 @@ is
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Config.Terminal_Width) return Aclida.CLI.Help.Help_Document
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document
    is
       pragma Unreferenced (Use_Path);
 

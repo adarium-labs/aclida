@@ -366,7 +366,7 @@ is
       Show_Subcommands : Boolean;
       Show_Examples    : Boolean;
       Show_See_Also    : Boolean;
-      Terminal_Width   : Positive := Aclida.Defaults.Config.Terminal_Width;
+      Terminal_Width   : Positive := Aclida.Defaults.Resolved_Terminal_Width;
       Indent           : Natural := Aclida.Defaults.Config.Indent;
       Option_Width     : Natural := Aclida.Defaults.Config.Option_Width;
       Use_Colors       : Boolean;
@@ -392,7 +392,7 @@ is
    --  Legacy help configuration.
    type Help_Config is record
       Format   : Help_Format;
-      Width    : Positive := Aclida.Defaults.Config.Terminal_Width;
+      Width    : Positive := Aclida.Defaults.Resolved_Terminal_Width;
       Template : Help_Template;
    end record;
 
@@ -402,7 +402,7 @@ is
 
    --  Create configuration for a specific format.
    function Make_Config
-     (Format : Help_Format; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return Help_Config;
+     (Format : Help_Format; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Help_Config;
 
    --  Legacy help text result (returned by legacy Generate_Help).
    type Help_Text is record

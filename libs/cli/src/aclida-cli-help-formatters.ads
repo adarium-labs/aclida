@@ -94,7 +94,7 @@ is
    function Format_Terminal
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Aclida.Defaults.Config.Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
@@ -102,7 +102,7 @@ is
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
-      Width     : Positive := Aclida.Defaults.Config.Terminal_Width;
+      Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 

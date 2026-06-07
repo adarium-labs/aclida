@@ -176,7 +176,7 @@ is
          Show_Subcommands => True,
          Show_Examples    => True,
          Show_See_Also    => True,
-         Terminal_Width   => Aclida.Defaults.Config.Terminal_Width,
+         Terminal_Width   => Aclida.Defaults.Resolved_Terminal_Width,
          Indent           => Aclida.Defaults.Config.Indent,
          Option_Width     => Aclida.Defaults.Config.Option_Width,
          Use_Colors       => False);
@@ -194,11 +194,14 @@ is
 
    function Default_Config return Help_Config is
    begin
-      return (Format => Format_Terminal, Width => Aclida.Defaults.Config.Terminal_Width, Template => Default_Template);
+      return
+        (Format   => Format_Terminal,
+         Width    => Aclida.Defaults.Resolved_Terminal_Width,
+         Template => Default_Template);
    end Default_Config;
 
    function Make_Config
-     (Format : Help_Format; Width : Positive := Aclida.Defaults.Config.Terminal_Width) return Help_Config
+     (Format : Help_Format; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Help_Config
    is
       T : Help_Template := Default_Template;
    begin

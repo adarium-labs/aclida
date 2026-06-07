@@ -136,15 +136,19 @@ STATUS: Verified
 PRIORITY: Must
 TITLE: Help Layout Constants
 STATEMENT: >>>
-The ``Aclida.Defaults`` package SHALL declare the following numeric
+The ``Aclida.Defaults`` package SHALL declare the following layout
 constants, replacing the scattered hard-coded literals in help-rendering
 code:
 
-* ``Default_Terminal_Width : Positive := 80``
+* ``Default_Terminal_Width : Terminal_Width_Config :=
+  (Mode => Auto, Fallback => Termicap.Dimensions.DEFAULT_COLUMNS)``
 * ``Default_Indent : Natural := 2``
 * ``Default_Option_Width : Natural := 24``
 * ``Default_Definition_List_Gap : Natural := 2``
 * ``Default_Width_Cap_Percent : Natural := 40``
+
+``Terminal_Width_Config`` is a discriminated record declared by the same
+package; its semantics are specified in FUNC-CONF-013.
 
 All existing references to these values in help-rendering code SHALL be
 replaced with references to ``Aclida.Defaults`` constants.  The
@@ -153,8 +157,47 @@ corresponding fields in ``Config`` SHALL be initialised to these values.
 COMMENT: >>>
 ``Default_Width_Cap_Percent`` captures the ``Width * 40 / 100`` computation
 in the help column-width measurement functions.  Expressing it as a named
-constant makes the cap policy explicit and tunable.  Verified by
+constant makes the cap policy explicit and tunable.  The terminal-width
+default is a discriminated record so the framework can distinguish
+"auto-detect via Termicap" from "force this exact width" at the type
+level (see FUNC-CONF-013 and ADR-0016).  Verified by
 ``Test_Help_Layout_Constants`` and ``Test_Config_Default_Initialization``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CONF-013
+STATUS: Verified
+PRIORITY: Should
+TITLE: Terminal Width Resolution
+STATEMENT: >>>
+The ``Aclida.Defaults`` package SHALL declare a discriminated record type
+``Terminal_Width_Config`` with discriminant ``Mode : Terminal_Width_Mode``
+and two variants:
+
+* ``Auto`` — carries a ``Fallback : Positive`` field
+* ``Forced`` — carries a ``Value : Positive`` field
+
+The package SHALL expose ``Resolved_Terminal_Width : function return
+Positive`` which:
+
+* In ``Forced`` mode, returns ``Config.Terminal_Width.Value`` verbatim.
+* In ``Auto`` mode, consults ``Termicap.Capabilities.Get`` and returns
+  ``Caps.Size.Columns`` when ``Caps.TTY_Stdout`` is true; otherwise
+  returns ``Config.Terminal_Width.Fallback``.
+
+All help-rendering, formatter, and builder subprograms SHALL use
+``Resolved_Terminal_Width`` as the default expression for any ``Width``
+parameter, so that the resolution policy is honoured at every render.
+Direct readers of ``Config.Terminal_Width`` as a scalar are PROHIBITED.
+<<<
+COMMENT: >>>
+The discriminated record makes the two configuration modes mutually
+exclusive at the type level: configuring a fallback while also forcing a
+width is impossible to express.  Termicap's silent fallback to
+``DEFAULT_COLUMNS`` when detection is unavailable is shadowed by the
+user-configurable ``Fallback`` field for the ``Auto`` case where stdout
+is not a TTY (piped output, CI, redirected to a file).  See ADR-0016 for
+the design discussion.
 <<<
 
 [REQUIREMENT]
