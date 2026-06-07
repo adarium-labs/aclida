@@ -7,6 +7,13 @@
 ## OVERVIEW
 Aclida — Modern CLI framework for Ada 2012+/SPARK. Mono-repo with multi-crate Alire workspace. Inspired by clap-rs, cobra, click.
 
+## PROJECT STATUS
+**Pre-release, in active development. Not open-sourced yet, no external users, no published versions.**
+- Breaking API changes are FREE — no deprecation cycle, no compat shims, no `!` markers in commits, no `BREAKING CHANGE:` footers.
+- Prefer the right design over preserving the previous shape. Delete dead code, rename freely, change field types, restructure packages.
+- Commits stay in conventional-commit form for log hygiene (`feat:`, `fix:`, `refactor:`, `docs:`, etc.), but the SemVer signalling (`!` / `BREAKING CHANGE:`) is intentionally NOT used until first public release.
+- ADRs still record significant design decisions for future contributors, even when the change is "obviously right" today.
+
 ## STRUCTURE
 ```
 aclida/
