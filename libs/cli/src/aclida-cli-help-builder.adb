@@ -174,7 +174,11 @@ is
    --  @relation(FUNC-HELP-001)
    function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
       Long_Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
-      Short_Ch    : constant Character := Args.Get_Short_Name (Arg);
+      Short_CT    : constant Character_Type := Args.Get_Short_Name (Arg);
+      Short_Ch    : constant Character :=
+        (if Short_CT = Character_Type'Val (0)
+         then ASCII.NUL
+         else Character'Val (Character_Type'Pos (Short_CT)));
       Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
       Long_Pfx    : constant String :=
         (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");

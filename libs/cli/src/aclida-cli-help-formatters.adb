@@ -96,14 +96,14 @@ is
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       UB.Append (Result, "  ");
-      if O.Short_Name /= ASCII.NUL then
+      if O.Short_Name /= Character_Type'Val (0) then
          UB.Append
            (Result, To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("-"), Caps)));
          UB.Append
            (Result,
             To_Latin_1
               (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (String'(1 => O.Short_Name)), Caps)));
+                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (String'(1 => Character'Val (Character_Type'Pos (O.Short_Name)))), Caps)));
          if Length (O.Long_Name) > 0 then
             UB.Append (Result, ", ");
          end if;
@@ -147,7 +147,7 @@ is
             --  Approximate visible length (without ANSI codes)
             Plain_Len : Natural := 2;  --  Initial indent
          begin
-            if O.Short_Name /= ASCII.NUL then
+            if O.Short_Name /= Character_Type'Val (0) then
                Plain_Len := Plain_Len + 2;  --  -X
                if Length (O.Long_Name) > 0 then
                   Plain_Len := Plain_Len + 2;  --  ", "
@@ -463,9 +463,9 @@ is
                UB.Append (Result, ".TP");
                UB.Append (Result, String'(1 => LF));
                UB.Append (Result, ".B ");
-               if O.Short_Name /= ASCII.NUL then
+               if O.Short_Name /= Character_Type'Val (0) then
                   UB.Append (Result, "\-");
-                  UB.Append (Result, String'(1 => O.Short_Name));
+                  UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
                   if Length (O.Long_Name) > 0 then
                      UB.Append (Result, ", ");
                   end if;
@@ -623,9 +623,9 @@ is
                O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
                UB.Append (Result, "| `");
-               if O.Short_Name /= ASCII.NUL then
+               if O.Short_Name /= Character_Type'Val (0) then
                   UB.Append (Result, "-");
-                  UB.Append (Result, String'(1 => O.Short_Name));
+                  UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
                   if Length (O.Long_Name) > 0 then
                      UB.Append (Result, "`, `");
                   end if;

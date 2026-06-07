@@ -341,7 +341,7 @@ package body Aclida_Integration_Tests is
          Shared_Verbose_Flag :=
            Args.New_Flag
              (Long_Name   => To_String_Type ("verbose"),
-              Short_Name  => Character'Val (0),
+              Short_Name  => Character_Type'Val (0),
               Description => To_String_Type ("Verbose output"));
          Args.Add_Value_From_String (Shared_Verbose_Flag.all, To_String_Type ("true"));
 
@@ -939,7 +939,8 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid_Commands : constant Sug.String_Array := [1 => +"serve", 2 => +"config", 3 => +"help"];
+      Valid_Commands : constant Sug.String_Array :=
+        [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
       Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (To_String_Type ("serv"), Valid_Commands);
       Formatted      : constant String := Err.Format_Error (Error);
    begin
@@ -951,7 +952,8 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Valid_Options : constant Sug.String_Array := [1 => +"--port", 2 => +"--daemon", 3 => +"--output"];
+      Valid_Options : constant Sug.String_Array :=
+        [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
       Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (To_String_Type ("--por"), Valid_Options);
       Formatted     : constant String := Err.Format_Error (Error);
    begin

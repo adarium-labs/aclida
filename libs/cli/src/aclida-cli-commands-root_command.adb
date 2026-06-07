@@ -146,7 +146,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Visible_Count : Natural := 0;
    begin
       if Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Null_Unbounded_String);
+         return Sug.String_Array'(1 .. 0 => Empty_String);
       end if;
 
       for I in 1 .. Count loop
@@ -161,7 +161,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
 
       if Visible_Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Null_Unbounded_String);
+         return Sug.String_Array'(1 .. 0 => Empty_String);
       end if;
 
       declare
@@ -175,7 +175,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   Index := Index + 1;
-                  Result (Index) := To_Unbounded_String (Cmd.Get_Name (Sub_Cmd));
+                  Result (Index) := To_String_Type (Cmd.Get_Name (Sub_Cmd));
                end if;
             end;
          end loop;
@@ -200,7 +200,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Count := Count + 2;
 
       if Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Null_Unbounded_String);
+         return Sug.String_Array'(1 .. 0 => Empty_String);
       end if;
 
       declare
@@ -210,19 +210,15 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Add custom options and flags only; positionals are not --options.
          for I in 1 .. Root.Custom_Args.Count loop
             if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
-               declare
-                  Arg_Name : constant String := To_Latin_1 (Args.Get_Name (Root.Custom_Args.Args (I).Arg));
-               begin
-                  Result (Idx) := To_Unbounded_String ("--" & Arg_Name);
-                  Idx := Idx + 1;
-               end;
+               Result (Idx) := String_Types."&" (String'("--"), Args.Get_Name (Root.Custom_Args.Args (I).Arg));
+               Idx := Idx + 1;
             end if;
          end loop;
 
          --  Add built-in options
-         Result (Idx) := To_Unbounded_String ("--help");
+         Result (Idx) := To_String_Type ("--help");
          Idx := Idx + 1;
-         Result (Idx) := To_Unbounded_String ("--version");
+         Result (Idx) := To_String_Type ("--version");
 
          return Result;
       end;
@@ -238,7 +234,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Count = 0 then
          return "";
       elsif Count = 1 then
-         return " Did you mean '" & To_String (Suggestions (Suggestions'First).Name) & "'?";
+         return " Did you mean '" & To_Latin_1 (Suggestions (Suggestions'First).Name) & "'?";
       else
          --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
          declare
@@ -250,7 +246,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if not First then
                      Append (Result, ", ");
                   end if;
-                  Append (Result, Suggestions (I).Name);
+                  Append (Result, To_Latin_1 (Suggestions (I).Name));
                   First := False;
                end if;
             end loop;
@@ -375,12 +371,14 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments : Args.String_Type_Array; Help_Short : Character; Version_Short : Character) return Early_Exit_Kind
+     (Arguments     : Args.String_Type_Array;
+      Help_Short    : Character_Type;
+      Version_Short : Character_Type) return Early_Exit_Kind
    is
-      function Matches_Short_Char (Arg : String_Type; Short : Character) return Boolean is
+      function Matches_Short_Char (Arg : String_Type; Short : Character_Type) return Boolean is
       begin
          return
-           Short /= ASCII.NUL
+           Short /= Character_Type'Val (0)
            and then String_Types.Length (Arg) = 2
            and then String_Types.Element (Arg, 1) = '-'
            and then String_Types.Element (Arg, 2) = Short;
@@ -645,13 +643,13 @@ package body Aclida.CLI.Commands.Root_Command is
      (Registry : in out Cmd.Command_Registry; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access)
    is
       The_Command : Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
-      Short       : constant Character := Args.Get_Short_Name (Arg);
+      Short       : constant Character_Type := Args.Get_Short_Name (Arg);
       Long        : constant String_Type := Args.Get_Long_Name (Arg);
       Desc        : constant String_Type := Args.Get_Description (Arg);
    begin
       if Args.Is_Flag (Arg) then
          Cmd.Add_Option (The_Command, Par.Def_Flag (Short, Long, Desc));
-      elsif Short = ASCII.NUL then
+      elsif Short = Character_Type'Val (0) then
          Cmd.Add_Option (The_Command, Par.Def_Long_Option (Long, Description => Desc));
       else
          Cmd.Add_Option (The_Command, Par.Def_Option (Short, Long, Description => Desc));
@@ -1011,7 +1009,7 @@ package body Aclida.CLI.Commands.Root_Command is
       The_Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
 
       --  Get the conflict-resolved help short name
-      Help_Short : constant Character :=
+      Help_Short : constant Character_Type :=
         (if Root.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag)) else 'h');
    begin
       --  Add help flag option definition to this command's options
@@ -1548,14 +1546,14 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Cmd.Command_Id_Extended;
    begin
       --  Add built-in help flag to parser/lexer definitions
-      if Help_Short /= ASCII.NUL then
+      if Help_Short /= Character_Type'Val (0) then
          Lexer_Def_Count := Lexer_Def_Count + 1;
          Lexer_Defs (Lexer_Def_Count) := (Short_Name => Help_Short, Requires_Value => False);
       end if;
       Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
 
       --  Add built-in version flag to parser/lexer definitions
-      if Version_Short /= ASCII.NUL then
+      if Version_Short /= Character_Type'Val (0) then
          Lexer_Def_Count := Lexer_Def_Count + 1;
          Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
       end if;
@@ -1566,12 +1564,12 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
             Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
-            Short_Name   : constant Character := Args.Get_Short_Name (Reg_Arg);
+            Short_Name   : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
             Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
          begin
             if not Args.Is_Argument (Reg_Arg) then
                --  Add lexer definition (only for options with short names)
-               if Short_Name /= ASCII.NUL then
+               if Short_Name /= Character_Type'Val (0) then
                   Lexer_Def_Count := Lexer_Def_Count + 1;
                   Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
                end if;
@@ -1718,7 +1716,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
                   Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
                   Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
-                  Resolved_Short : Character_Type := ASCII.NUL;
+                  Resolved_Short : Character_Type := Character_Type'Val (0);
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                   Matched_Flag   : Args.Nullable_Argument_Access := null;
                begin
@@ -1728,7 +1726,8 @@ package body Aclida.CLI.Commands.Root_Command is
                   Matched_Flag := null;
                   if not Is_Long_Flag and then AST_Flag_Name'Length = 1 then
                      declare
-                        Short_Char : constant Character_Type := AST_Flag_Name (AST_Flag_Name'First);
+                        Short_Char : constant Character_Type :=
+                          Character_Type'Val (Character'Pos (AST_Flag_Name (AST_Flag_Name'First)));
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
@@ -1786,7 +1785,7 @@ package body Aclida.CLI.Commands.Root_Command is
                 declare
                    AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
                    Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
-                   Resolved_Short : Character_Type := ASCII.NUL;
+                   Resolved_Short : Character_Type := Character_Type'Val (0);
                    Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                    Matched_Flag   : Args.Nullable_Argument_Access := null;
                 begin
@@ -1829,14 +1828,15 @@ package body Aclida.CLI.Commands.Root_Command is
                   Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
                   Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
                   Resolved_Long  : Unbounded_String := To_Unbounded_String (Opt_Name);
-                  Resolved_Short : Character_Type := ASCII.NUL;
+                  Resolved_Short : Character_Type := Character_Type'Val (0);
                   Matched_Arg    : Args.Nullable_Argument_Access := null;
                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
                begin
                   --  Resolve short option names to long names and origin
                   if not Is_Long_Opt and then Opt_Name'Length = 1 then
                      declare
-                        Short_Char : constant Character_Type := Opt_Name (Opt_Name'First);
+                        Short_Char : constant Character_Type :=
+                          Character_Type'Val (Character'Pos (Opt_Name (Opt_Name'First)));
                      begin
                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
@@ -2287,9 +2287,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         Help_Long_Str     : constant String_Type := To_String_Type ("help");
                         Version_Long_Str  : constant String_Type := To_String_Type ("version");
                         Help_Short_Str    : constant String_Type :=
-                          (if Help_Short /= ASCII.NUL then To_String_Type ((1 => Help_Short)) else Empty_String);
+                          (if Help_Short /= Character_Type'Val (0) then From_Character (Help_Short) else Empty_String);
                         Version_Short_Str : constant String_Type :=
-                          (if Version_Short /= ASCII.NUL then To_String_Type ((1 => Version_Short)) else Empty_String);
+                          (if Version_Short /= Character_Type'Val (0) then From_Character (Version_Short) else Empty_String);
 
                         Help_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)

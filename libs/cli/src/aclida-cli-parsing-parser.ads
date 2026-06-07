@@ -173,7 +173,7 @@ is
    end record;
 
    --  No short option marker
-   No_Short_Option : constant Character := ASCII.NUL;
+   No_Short_Option : constant Character_Type := Character_Type'Val (0);
 
    --  Create an option definition with short and long names
    function Def_Option

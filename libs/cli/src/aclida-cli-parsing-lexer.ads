@@ -138,7 +138,10 @@ is
    is (C in '!' .. '~' and then C /= '-' and then C /= ':' and then C /= ';');
 
    function Is_Whitespace (C : Character_Type) return Boolean
-   is (C = ' ' or else C = ASCII.HT or else C = ASCII.LF or else C = ASCII.CR);
+   is (C = ' '
+       or else C = Character_Type'Val (Character'Pos (ASCII.HT))
+       or else C = Character_Type'Val (Character'Pos (ASCII.LF))
+       or else C = Character_Type'Val (Character'Pos (ASCII.CR)));
 
    ---------------------------------------------------------------------------
    --  Option-Aware Tokenization Support (POSIX Guideline 5)
@@ -153,7 +156,7 @@ is
 
    type Lexer_Option_Def_Array is array (Positive range <>) of Lexer_Option_Def;
 
-   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (ASCII.NUL, False));
+   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (Character_Type'Val (0), False));
 
    --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
    function Tokenize_Args_With_Options

@@ -14,6 +14,13 @@ is
 
    use Ada.Characters.Latin_1;
 
+   --  Character_Type counterparts of common ASCII control characters, used
+   --  whenever we build a String_Type via the "&" operator (which is only
+   --  defined for String_Type & Character_Type, not String_Type & Character).
+   HT_CT : constant Character_Type := Character_Type'Val (Character'Pos (HT));
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (LF));
+   CR_CT : constant Character_Type := Character_Type'Val (Character'Pos (CR));
+
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
@@ -142,13 +149,13 @@ is
          if Escaped then
             case C is
                when 'n'    =>
-                  Result := Result & LF;
+                  Result := Result & LF_CT;
 
                when 't'    =>
-                  Result := Result & HT;
+                  Result := Result & HT_CT;
 
                when 'r'    =>
-                  Result := Result & CR;
+                  Result := Result & CR_CT;
 
                when others =>
                   Result := Result & C;
@@ -208,13 +215,13 @@ is
          if Escaped then
             case C is
                when 'n'    =>
-                  Result := Result & LF;
+                  Result := Result & LF_CT;
 
                when 't'    =>
-                  Result := Result & HT;
+                  Result := Result & HT_CT;
 
                when 'r'    =>
-                  Result := Result & CR;
+                  Result := Result & CR_CT;
 
                when others =>
                   Result := Result & C;
@@ -413,7 +420,8 @@ is
       Delim_Pos : Natural;
    begin
       loop
-         Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Character_Type (Delimiter));
+         Delim_Pos :=
+           Find_Char (Slice (Value, Start_Pos, Val_Len), Character_Type'Val (Character'Pos (Delimiter)));
 
          if Delim_Pos = 0 then
             if Start_Pos <= Val_Len then

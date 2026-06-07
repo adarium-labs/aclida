@@ -28,40 +28,14 @@ is
 
    --  Case-insensitive prefix check: does Name start with Prefix (case-insensitively)?
    function Starts_With_CI (Name : String_Type; Prefix : String_Type) return Boolean is
-      P_Len : constant Natural := Length (Prefix);
    begin
-      if Length (Name) < P_Len then
-         return False;
-      end if;
-
-      for I in 1 .. P_Len loop
-         if Ada.Characters.Handling.To_Lower (Element (Name, I))
-           /= Ada.Characters.Handling.To_Lower (Element (Prefix, I))
-         then
-            return False;
-         end if;
-      end loop;
-
-      return True;
+      return Starts_With (To_Lower (Name), To_Lower (Prefix));
    end Starts_With_CI;
 
    --  Case-insensitive string comparison
    function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
-      L_Len : constant Natural := Length (Left);
    begin
-      if L_Len /= Length (Right) then
-         return False;
-      end if;
-
-      for I in 1 .. L_Len loop
-         if Ada.Characters.Handling.To_Lower (Element (Left, I))
-           /= Ada.Characters.Handling.To_Lower (Element (Right, I))
-         then
-            return False;
-         end if;
-      end loop;
-
-      return True;
+      return To_Lower (Left) = To_Lower (Right);
    end Equal_Case_Insensitive;
 
    --  Create empty option with defaults

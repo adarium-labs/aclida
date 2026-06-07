@@ -238,7 +238,7 @@ package body Aclida.CLI.Arguments is
 
    function New_Flag
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -385,18 +385,18 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Name;
    end Get_Long_Name;
 
-   function Get_Short_Name (Argument_Instance : Argument_Access) return Character is
+   function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type is
    begin
       if Argument_Instance.all in Option'Class then
          return Option'Class (Argument_Instance.all).Short_Name;
       elsif Argument_Instance.all in Flag'Class then
          return Flag'Class (Argument_Instance.all).Short_Name;
       else
-         return Character'Val (0);
+         return Character_Type'Val (0);
       end if;
    end Get_Short_Name;
 
-   function Get_Short_Name (Flag_Instance : Flag_Access) return Character is
+   function Get_Short_Name (Flag_Instance : Flag_Access) return Character_Type is
    begin
       return Flag_Instance.Short_Name;
    end Get_Short_Name;

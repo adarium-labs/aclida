@@ -550,7 +550,7 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HCAA-001)
    function New_Flag
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Default_Value       : Boolean := False;
       Is_Deprecated       : Boolean := False;
@@ -561,7 +561,7 @@ package Aclida.CLI.Arguments is
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True) return Flag_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Standalone Environment Variable Type
@@ -638,7 +638,7 @@ package Aclida.CLI.Arguments is
    function Get_Long_Name (Argument_Instance : Argument_Access) return String_Type;
 
    --  Returns the short name character (NUL if none).
-   function Get_Short_Name (Argument_Instance : Argument_Access) return Character;
+   function Get_Short_Name (Argument_Instance : Argument_Access) return Character_Type;
 
    --  Sets the short name for Options (class-wide for derived types).
    procedure Set_Short_Name (Argument_Instance : in out Option'Class; Short_Name : Character_Type);
@@ -647,7 +647,7 @@ package Aclida.CLI.Arguments is
    function Get_Long_Name (Flag_Instance : Flag_Access) return String_Type
    is (Get_Long_Name (Argument_Access (Flag_Instance)));
 
-   function Get_Short_Name (Flag_Instance : Flag_Access) return Character;
+   function Get_Short_Name (Flag_Instance : Flag_Access) return Character_Type;
 
    ---------------------------------------------------------------------------
    --  Type Checking Functions
@@ -777,7 +777,7 @@ private
 
    type Option is new Argument with record
       --  Short option name (e.g., 'v' for -v)
-      Short_Name : Character_Type := Character'Val (0);
+      Short_Name : Character_Type := Character_Type'Val (0);
 
       --  Whether this option can be inherited by subcommands in help
       Inheritable : Boolean := True;
@@ -789,7 +789,7 @@ private
 
    type Flag is new Abstract_Argument with record
       --  Short flag name (e.g., 'v' for -v)
-      Short_Name : Character_Type := Character'Val (0);
+      Short_Name : Character_Type := Character_Type'Val (0);
 
       --  Whether the flag was explicitly set
       Set : Boolean := False;

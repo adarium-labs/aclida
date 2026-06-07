@@ -340,7 +340,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @return Capturable Argument_Access handle
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -355,7 +355,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with single default value                 @relation(FUNC-CS-004)
@@ -368,7 +368,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Default Single default String_Type value
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -384,7 +384,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : String_Type) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
@@ -397,7 +397,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Defaults Vector of default String_Type values
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -413,7 +413,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Value_Vector) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Typed Value Accessors                                          @relation(FUNC-CS-004)

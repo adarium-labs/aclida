@@ -141,8 +141,8 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Result.Is_Valid, "Exactly(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, "exactly 2") > 0, "Error should mention 'exactly 2'");
-      Assert (Index (Result.Error_Message, "got 1") > 0, "Error should mention 'got 1'");
+      Assert (Index (Result.Error_Message, String'("exactly 2")) > 0, "Error should mention 'exactly 2'");
+      Assert (Index (Result.Error_Message, String'("got 1")) > 0, "Error should mention 'got 1'");
    end Test_Exactly_Too_Few;
 
    procedure Test_Exactly_Too_Many (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -151,7 +151,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 3);
    begin
       Assert (not Result.Is_Valid, "Exactly(2) should reject 3 values");
-      Assert (Index (Result.Error_Message, "got 3") > 0, "Error should mention 'got 3'");
+      Assert (Index (Result.Error_Message, String'("got 3")) > 0, "Error should mention 'got 3'");
    end Test_Exactly_Too_Many;
 
    procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -160,7 +160,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "Exactly(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, "exactly 1 value") > 0, "Error should mention 'exactly 1 value' (singular)");
+      Assert (Index (Result.Error_Message, String'("exactly 1 value")) > 0, "Error should mention 'exactly 1 value' (singular)");
    end Test_Exactly_One;
 
    ---------------------------------------------------------------------------
@@ -217,7 +217,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 1);
    begin
       Assert (not Result.Is_Valid, "At_Least(2) should reject 1 value");
-      Assert (Index (Result.Error_Message, "at least 2") > 0, "Error should mention 'at least 2'");
+      Assert (Index (Result.Error_Message, String'("at least 2")) > 0, "Error should mention 'at least 2'");
    end Test_At_Least_Below_Min;
 
    procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -226,7 +226,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "At_Least(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, "at least 1 value") > 0, "Error should mention 'at least 1 value'");
+      Assert (Index (Result.Error_Message, String'("at least 1 value")) > 0, "Error should mention 'at least 1 value'");
    end Test_At_Least_One;
 
    ---------------------------------------------------------------------------
@@ -291,8 +291,8 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 5);
    begin
       Assert (not Result.Is_Valid, "At_Most(3) should reject 5 values");
-      Assert (Index (Result.Error_Message, "at most 3") > 0, "Error should mention 'at most 3'");
-      Assert (Index (Result.Error_Message, "got 5") > 0, "Error should mention 'got 5'");
+      Assert (Index (Result.Error_Message, String'("at most 3")) > 0, "Error should mention 'at most 3'");
+      Assert (Index (Result.Error_Message, String'("got 5")) > 0, "Error should mention 'got 5'");
    end Test_At_Most_Exceeded;
 
    ---------------------------------------------------------------------------
@@ -359,7 +359,7 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "Range(2,5) should reject 0 values");
-      Assert (Index (Result.Error_Message, "2 to 5") > 0, "Error should mention '2 to 5'");
+      Assert (Index (Result.Error_Message, String'("2 to 5")) > 0, "Error should mention '2 to 5'");
    end Test_Range_Below;
 
    procedure Test_Range_Above (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -1032,9 +1032,9 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
-         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
-         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Category:");
-         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Alpha Category:"));
+         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Mid Category:"));
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Zebra Category:"));
       begin
          Assert (Alpha_Pos > 0, "Alpha Category should be in help");
          Assert (Mid_Pos > 0, "Mid Category should be in help");
@@ -1062,8 +1062,8 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
-         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Category:");
-         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Category:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Alpha Category:"));
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Zebra Category:"));
       begin
          Assert (Alpha_Pos > 0, "Alpha Category should be in help");
          Assert (Zebra_Pos > 0, "Zebra Category should be in help");
@@ -1247,9 +1247,9 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
-         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
-         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Mid Options:");
-         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Alpha Options:"));
+         Mid_Pos   : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Mid Options:"));
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Zebra Options:"));
       begin
          Assert (Alpha_Pos > 0, "Alpha Options should be in help");
          Assert (Mid_Pos > 0, "Mid Options should be in help");
@@ -1280,8 +1280,8 @@ package body Aclida_Root_Command_Tests is
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
-         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Alpha Options:");
-         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, "Zebra Options:");
+         Alpha_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Alpha Options:"));
+         Zebra_Pos : constant Natural := Ada.Strings.Fixed.Index (Help_Text, String'("Zebra Options:"));
       begin
          Assert (Alpha_Pos > 0, "Alpha Options should be in help");
          Assert (Zebra_Pos > 0, "Zebra Options should be in help");

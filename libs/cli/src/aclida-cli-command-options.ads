@@ -81,7 +81,7 @@ is
    Max_Stored_Values : constant := Aclida_Cli_Config.Max_Stored_Values;
 
    --  No short option marker
-   No_Short : constant Character_Type := ASCII.NUL;
+   No_Short : constant Character_Type := Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Conflict Resolution Strategy

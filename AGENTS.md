@@ -73,6 +73,17 @@ aclida/
 - **Coverage**: `ACLIDA_COVERAGE=enabled` adds gcov flags
 - Each example/test has own `.gpr` + `alire.toml`
 
+### Backend portability (anystrings)
+- `anystrings` is the only string type allowed in public APIs. Backend selected at build time via `STRING_TYPE`:
+  `standard` | `wide_string` | `wide_wide_string` | `uxstring`. Code must compile **and** behave identically on all four.
+- Default build uses `standard` (`String_Type = Unbounded_String`, `Character_Type = Character`) and **hides most portability bugs**.
+  When touching string-handling code, validate at least once under a wide backend and once under `uxstring`.
+- Local validation: add `[environment] STRING_TYPE.set = "<backend>"` to `libs/cli/alire.toml` (do **not** commit that block),
+  then `cd libs/cli && rm -rf obj lib config && alr build`. Tests: same trick in `libs/cli/tests`, then `alr build && alr run`.
+- The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types**;
+  the short checklist is in `.opencode/skills/ada-conventions/SKILL.md` under **Backend-Agnostic Code**.
+  Read those before adding `Character_Type`/`String_Type` usages or overloaded `String`/`String_Type` subprograms.
+
 ### Workflow Tooling
 - **Roadmap management**: use `tools/roadmap.ts` as the canonical interface for reading and updating `existing/frameworks-analysis/roadmap.json`
 - Prefer the script over hand-editing the JSON when changing status, order, dependencies, or `doc_refs`

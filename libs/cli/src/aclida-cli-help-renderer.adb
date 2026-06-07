@@ -637,7 +637,7 @@ is
                         if Length (Right_Text) = 0 then
                            App (Result, To_Latin_1 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           App (Result, "  ");
+                           App (Result, String'("  "));
                            App (Result, To_Latin_1 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
@@ -764,7 +764,7 @@ is
                         if Length (Right_Text) = 0 then
                            App (Result, To_Latin_1 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           App (Result, "  ");
+                           App (Result, String'("  "));
                            App (Result, To_Latin_1 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
@@ -847,7 +847,7 @@ is
                         if Length (Right_Text) = 0 then
                            App (Result, To_Latin_1 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           App (Result, "  ");
+                           App (Result, String'("  "));
                            App (Result, To_Latin_1 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
@@ -948,7 +948,7 @@ is
                      Entry_Indent : constant Natural := (if Has_Title then 4 else 2);
                   begin
                      if Has_Title then
-                        App (Acc, "  ");
+                        App (Acc, String'("  "));
                         App
                           (Acc,
                            To_Latin_1

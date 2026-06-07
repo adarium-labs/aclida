@@ -333,7 +333,7 @@ is
             end if;
          end loop;
          --  Return a dummy definition (shouldn't reach here with proper use)
-         return Def_Flag (ASCII.NUL, Empty_String, Empty_String);
+         return Def_Flag (No_Short_Option, Empty_String, Empty_String);
       end Get_Option_Def;
 
    begin

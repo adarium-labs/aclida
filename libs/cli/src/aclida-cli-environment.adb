@@ -79,13 +79,14 @@ package body Aclida.CLI.Environment is
      (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
    is
       use Aclida.CLI.Arguments.String_Type_Vectors;
-      Raw_Str : constant String := To_Latin_1 (Raw);
-      Result  : Vector;
-      Start   : Positive := Raw_Str'First;
+      Raw_Str       : constant String := To_Latin_1 (Raw);
+      Delimiter_L1  : constant Character := Character'Val (Character_Type'Pos (Delimiter));
+      Result        : Vector;
+      Start         : Positive := Raw_Str'First;
    begin
       --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics)
       for I in Raw_Str'Range loop
-         if Raw_Str (I) = Delimiter then
+         if Raw_Str (I) = Delimiter_L1 then
             Append (Result, To_String_Type (Raw_Str (Start .. I - 1)));
             Start := I + 1;
          end if;

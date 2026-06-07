@@ -173,9 +173,12 @@ package body Aclida.CLI.Validation is
 
       for I in 1 .. Length (Value) loop
          declare
-            C : constant Character_Type := Element (Value, I);
+            C  : constant Character_Type := Element (Value, I);
+            HT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.HT));
+            CR : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.CR));
+            LF : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
          begin
-            if C /= ' ' and then C /= ASCII.HT and then C /= ASCII.CR and then C /= ASCII.LF then
+            if C /= ' ' and then C /= HT and then C /= CR and then C /= LF then
                Has_Non_Whitespace := True;
                exit;
             end if;
@@ -254,10 +257,10 @@ package body Aclida.CLI.Validation is
    --  Pattern Matching Implementation
    ---------------------------------------------------------------------------
 
-   function To_Lower (C : Character_Type) return Character is
+   function To_Lower (C : Character_Type) return Character_Type is
    begin
       if C >= 'A' and then C <= 'Z' then
-         return Character'Val (Character'Pos (C) + 32);
+         return Character_Type'Val (Character_Type'Pos (C) + 32);
       end if;
       return C;
    end To_Lower;

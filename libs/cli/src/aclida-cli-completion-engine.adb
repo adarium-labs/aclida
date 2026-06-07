@@ -113,12 +113,13 @@ package body Aclida.CLI.Completion.Engine is
       end Find_Option_Requires_Value;
 
       function Find_Short_Option_Requires_Value (Short : Character) return Boolean is
+         Short_CT : constant Character_Type := Character_Type'Val (Character'Pos (Short));
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if Opt.Short_Name = Short then
+               if Opt.Short_Name = Short_CT then
                   return Opt.Requires_Value;
                end if;
             end;
@@ -128,12 +129,13 @@ package body Aclida.CLI.Completion.Engine is
       end Find_Short_Option_Requires_Value;
 
       function Find_Short_Option_Long_Name (Short : Character) return String_Type is
+         Short_CT : constant Character_Type := Character_Type'Val (Character'Pos (Short));
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if Opt.Short_Name = Short then
+               if Opt.Short_Name = Short_CT then
                   return Opt.Long_Name;
                end if;
             end;
@@ -281,13 +283,14 @@ package body Aclida.CLI.Completion.Engine is
                Opt          : constant Aclida.CLI.Parsing.Parser.Option_Def :=
                  Aclida.CLI.Parsing.Parser.Option_Vectors.Element (Cmd_Rec.Options, I);
                Long         : constant String := To_Latin_1 (Opt.Long_Name);
-               Short        : constant Character := Opt.Short_Name;
+               Short        : constant Character :=
+                 Character'Val (Character_Type'Pos (Opt.Short_Name));
                Desc         : constant String := To_Latin_1 (Opt.Description);
                Short_String : constant String_Type :=
-                 (if Short = Character'Val (0) then Empty_String else To_String_Type ((1 => Short)));
+                 (if Short = ASCII.NUL then Empty_String else To_String_Type ((1 => Short)));
                Long_Seen    : constant Boolean := Long'Length > 0 and then Contains_String (Seen_Longs, Opt.Long_Name);
                Short_Seen   : constant Boolean :=
-                 Short /= Character'Val (0) and then Contains_String (Seen_Shorts, Short_String);
+                 Short /= ASCII.NUL and then Contains_String (Seen_Shorts, Short_String);
             begin
                if Long_Seen or else Short_Seen then
                   null;
@@ -295,7 +298,7 @@ package body Aclida.CLI.Completion.Engine is
                   if Long'Length > 0 then
                      Args.String_Type_Vectors.Append (Seen_Longs, Opt.Long_Name);
                   end if;
-                  if Short /= Character'Val (0) then
+                  if Short /= ASCII.NUL then
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                else
@@ -304,7 +307,7 @@ package body Aclida.CLI.Completion.Engine is
                      Args.String_Type_Vectors.Append (Seen_Longs, Opt.Long_Name);
                   end if;
 
-                  if Short /= Character'Val (0) then
+                  if Short /= ASCII.NUL then
                      Append_If_New ("-" & Short, Desc);
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;

@@ -547,10 +547,10 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Section_Order (R, Order);
       declare
          Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-         Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, "Usage:");
+         Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Usage:"));
          Pos_Description : constant Natural :=
-           Ada.Strings.Fixed.Index (Output, "Extended help pipeline test description");
-         Pos_Options     : constant Natural := Ada.Strings.Fixed.Index (Output, "Options:");
+           Ada.Strings.Fixed.Index (Output, String'("Extended help pipeline test description"));
+         Pos_Options     : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options:"));
       begin
          Assert (Output'Length > 0, "Generate_Help must return non-empty output after Set_Section_Order");
          Assert
@@ -1015,17 +1015,17 @@ package body Aclida_Help_Pipeline_Tests is
       Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
       --  Non-variadic tokens are pure ASCII; Latin-1 String ops are safe for them.
       Output             : constant String := To_Latin_1 (Full_Output);
-      Pos_Hdr            : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
+      Pos_Hdr            : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Arguments:"));
       Args_Block_Str     : constant String := Output (Pos_Hdr .. Output'Last);
       --  For the variadic token we also search the String_Type slice so the
       --  comparison is backend-safe (UTF-8 vs ASCII).
       Hdr_Offset         : constant Natural := String_Types.Index (Full_Output, To_String_Type ("Arguments:"));
       Args_Block_ST      : constant String_Type :=
         String_Types.Slice (Full_Output, Hdr_Offset, String_Types.Length (Full_Output));
-      Pos_In             : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<input>");
-      Pos_Out            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<output>");
-      Pos_Fmt            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "<format>");
-      Pos_Wrk            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, "[workers]");
+      Pos_In             : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<input>"));
+      Pos_Out            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<output>"));
+      Pos_Fmt            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("<format>"));
+      Pos_Wrk            : constant Natural := Ada.Strings.Fixed.Index (Args_Block_Str, String'("[workers]"));
       Pos_Src            : constant Natural := String_Types.Index (Args_Block_ST, Expected_Src_Token);
       --  Also locate [workers] via String_Type for the ordering check.
       Pos_Wrk_ST         : constant Natural := String_Types.Index (Args_Block_ST, To_String_Type ("[workers]"));
@@ -1054,8 +1054,8 @@ package body Aclida_Help_Pipeline_Tests is
       Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
       Expected_Src_Token : constant String_Type := Build_Variadic_Token ("sources", Required => True);
       Output             : constant String := To_Latin_1 (Full_Output);
-      Pos_Options        : constant Natural := Ada.Strings.Fixed.Index (Output, "Options:");
-      Pos_Arguments      : constant Natural := Ada.Strings.Fixed.Index (Output, "Arguments:");
+      Pos_Options        : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options:"));
+      Pos_Arguments      : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Arguments:"));
       Options_Block_Str  : constant String := Output (Pos_Options .. Output'Last);
       --  String_Type slice of the Options section for the variadic token check.
       Options_Offset     : constant Positive := String_Types.Index (Full_Output, To_String_Type ("Options:"));
@@ -1241,7 +1241,7 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Line_Pos : constant Natural := Ada.Strings.Fixed.Index (Output, "--[no-]legacy-flag");
+      Line_Pos : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--[no-]legacy-flag"));
       Line_End : Natural := Line_Pos;
    begin
       while Line_End <= Output'Last and then Output (Line_End) /= ASCII.LF loop
@@ -1250,8 +1250,8 @@ package body Aclida_Help_Pipeline_Tests is
 
       declare
          Legacy_Line : constant String := Output (Line_Pos .. Line_End - 1);
-         Pos_Dep     : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, "(DEPRECATED: use --verbose)");
-         Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, "Old name for --verbose");
+         Pos_Dep     : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, String'("(DEPRECATED: use --verbose)"));
+         Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, String'("Old name for --verbose"));
       begin
          Assert (Pos_Dep > 0, "Deprecated text must be rendered for deprecated options");
          Assert (Pos_Desc > 0, "Deprecated option description must still render");
@@ -1269,7 +1269,7 @@ package body Aclida_Help_Pipeline_Tests is
         "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
       Expected_B : constant String :=
         "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
-      Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, "(DEPRECATED: use --verbose)");
+      Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, String'("(DEPRECATED: use --verbose)"));
    begin
       Assert
         (Contains (Output, Expected_A) or else Contains (Output, Expected_B),
@@ -1352,9 +1352,9 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Set_Options_Format_Config (R, Config);
       declare
          Output      : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-         Pos_Option  : constant Natural := Ada.Strings.Fixed.Index (Output, "--port");
-         Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Output, "TCP port to listen on");
-         Pos_Default : constant Natural := Ada.Strings.Fixed.Index (Output, "[default: 8080]");
+         Pos_Option  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--port"));
+         Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Output, String'("TCP port to listen on"));
+         Pos_Default : constant Natural := Ada.Strings.Fixed.Index (Output, String'("[default: 8080]"));
       begin
          Assert (Output'Length > 0, "Generate_Help with Placement_New_Line config must produce non-empty output");
          Assert (Pos_Option > 0, "Configured output must keep the option identifier line");
@@ -1449,9 +1449,9 @@ package body Aclida_Help_Pipeline_Tests is
       --  §4.3.1: description appears after the group title and before entries.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
       Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-      Pos_Title : constant Natural := Ada.Strings.Fixed.Index (Output, "Connection:");
-      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, "Options that control how the tool connects.");
-      Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, "--host");
+      Pos_Title : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Connection:"));
+      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
+      Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--host"));
    begin
       Assert (Pos_Title > 0, "Group title 'Connection:' must appear in output");
       Assert (Pos_Desc > 0, "Group description must appear in output");
@@ -1467,8 +1467,8 @@ package body Aclida_Help_Pipeline_Tests is
       --  line (LF) must separate the description from the definition list.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
       Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, "Options that control how the tool connects.");
-      Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, "--host");
+      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
+      Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--host"));
       --  There must be at least one blank line (two consecutive LF chars, or
       --  a LF after the description line before the entry).  We check that the
       --  substring between Pos_Desc and Pos_Entry contains at least one LF LF.
@@ -1488,8 +1488,8 @@ package body Aclida_Help_Pipeline_Tests is
       --  §4.3.1 step 5: a blank line must appear between consecutive groups.
       R        : constant Root.Root_Command_Access := Make_Grouped_Root;
       Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-      Pos_Conn : constant Natural := Ada.Strings.Fixed.Index (Output, "Connection:");
-      Pos_Out  : constant Natural := Ada.Strings.Fixed.Index (Output, "Output:");
+      Pos_Conn : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Connection:"));
+      Pos_Out  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Output:"));
       --  Between the two group headers there must be a blank line.
       Between  : constant String := Output (Pos_Conn .. Integer'Min (Pos_Out + 1, Output'Last));
    begin

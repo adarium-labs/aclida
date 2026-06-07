@@ -628,7 +628,7 @@ is
 
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -672,7 +672,7 @@ is
 
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -718,7 +718,7 @@ is
 
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;

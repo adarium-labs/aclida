@@ -27,21 +27,8 @@ is
 
    --  Case-insensitive string comparison
    function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
-      L_Len : constant Natural := Length (Left);
    begin
-      if L_Len /= Length (Right) then
-         return False;
-      end if;
-
-      for I in 1 .. L_Len loop
-         if Ada.Characters.Handling.To_Lower (Element (Left, I))
-           /= Ada.Characters.Handling.To_Lower (Element (Right, I))
-         then
-            return False;
-         end if;
-      end loop;
-
-      return True;
+      return To_Lower (Left) = To_Lower (Right);
    end Equal_Case_Insensitive;
 
    ---------------------------------------------------------------------------

@@ -1061,11 +1061,11 @@ package body Aclida.Style is
 
    begin
       if Raw'Length = 0 or else Raw (Raw'First) /= '#' then
-         return Hex_Results.Err (Aclida.Errors.Make_Error ("missing # prefix"));
+         return Hex_Results.Err (Aclida.Errors.Make_Error (String'("missing # prefix")));
       end if;
 
       if Raw'Length /= 4 and then Raw'Length /= 7 then
-         return Hex_Results.Err (Aclida.Errors.Make_Error ("length must be 4 or 7 characters"));
+         return Hex_Results.Err (Aclida.Errors.Make_Error (String'("length must be 4 or 7 characters")));
       end if;
 
       if Raw'Length = 4 then
@@ -1075,13 +1075,13 @@ package body Aclida.Style is
             B_Nibble : constant Integer := Hex_Digit (Raw (Raw'First + 3), 4);
          begin
             if R_Nibble < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 2"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 2")));
             end if;
             if G_Nibble < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 3"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 3")));
             end if;
             if B_Nibble < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 4"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 4")));
             end if;
             return
               Hex_Results.Ok
@@ -1099,22 +1099,22 @@ package body Aclida.Style is
             B2 : constant Integer := Hex_Digit (Raw (Raw'First + 6), 7);
          begin
             if R1 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 2"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 2")));
             end if;
             if R2 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 3"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 3")));
             end if;
             if G1 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 4"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 4")));
             end if;
             if G2 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 5"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 5")));
             end if;
             if B1 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 6"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 6")));
             end if;
             if B2 < 0 then
-               return Hex_Results.Err (Aclida.Errors.Make_Error ("invalid hex digit at position 7"));
+               return Hex_Results.Err (Aclida.Errors.Make_Error (String'("invalid hex digit at position 7")));
             end if;
             return
               Hex_Results.Ok

@@ -230,7 +230,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point is
    --  metadata coverage.
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -245,13 +245,13 @@ package Aclida.CLI.Types.Constrained.Fixed_Point is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    --  Creates a fixed-point option with a single default value and full
    --  metadata coverage.
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -267,13 +267,13 @@ package Aclida.CLI.Types.Constrained.Fixed_Point is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : T) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    --  Creates a fixed-point option with a default value collection and full
    --  metadata coverage.
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
-      Short_Name          : Character_Type := Character'Val (0);
+      Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
       Is_Deprecated       : Boolean := False;
@@ -289,7 +289,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Value_Vector) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character'Val (0);
+   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
    --  Typed Value Access (for Argument_Access holding our types)

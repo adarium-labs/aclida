@@ -38,7 +38,8 @@ is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF : constant Character := Ada.Characters.Latin_1.LF;
+   LF    : constant Character      := Ada.Characters.Latin_1.LF;
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (LF));
 
    ---------------------------------------------------------------------------
    --  Internal Formatting Helpers (private bodies)
@@ -57,7 +58,7 @@ is
       end if;
 
       for I in 1 .. Length (Text) loop
-         if Element (Text, I) = ' ' or else Element (Text, I) = LF then
+         if Element (Text, I) = ' ' or else Element (Text, I) = LF_CT then
             if In_Word then
                declare
                   Word : constant String := To_Latin_1 (Slice (Text, Word_Start, I - 1));
@@ -79,7 +80,7 @@ is
                end;
                In_Word := False;
             end if;
-            if Element (Text, I) = LF then
+            if Element (Text, I) = LF_CT then
                UB.Append (Result, String'(1 => LF));
                Line_Length := 0;
             end if;
@@ -268,9 +269,9 @@ is
                   O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
                begin
                   UB.Append (Result, "* `");
-                  if O.Short_Name /= ASCII.NUL then
+                  if O.Short_Name /= Character_Type'Val (0) then
                      UB.Append (Result, "-");
-                     UB.Append (Result, String'(1 => O.Short_Name));
+                     UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
                      if Length (O.Long_Name) > 0 then
                         UB.Append (Result, "`, `");
                      end if;
@@ -389,9 +390,9 @@ is
                Col     : Natural := 2;
             begin
                UB.Append (Opt_Str, "  ");
-               if O.Short_Name /= ASCII.NUL then
+               if O.Short_Name /= Character_Type'Val (0) then
                   UB.Append (Opt_Str, "-");
-                  UB.Append (Opt_Str, String'(1 => O.Short_Name));
+                  UB.Append (Opt_Str, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
                   Col := Col + 2;
                   if Length (O.Long_Name) > 0 then
                      UB.Append (Opt_Str, ", ");
@@ -710,7 +711,8 @@ is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character := Args.Get_Short_Name (Arg);
+      Short        : constant Character :=
+        Character'Val (Character_Type'Pos (Args.Get_Short_Name (Arg)));
       Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
       Desc         : constant String := To_Latin_1 (Args.Get_Description (Arg));
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
@@ -723,10 +725,10 @@ is
    begin
       declare
          Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural     := (if Short = Character'Val (0) then 4 else 0);
+         Short_Pad : constant Natural     := (if Short = ASCII.NUL then 4 else 0);
          Value_Len : constant Natural     := (if not Is_Flg then 8 else 0);
       begin
-         if Short /= Character'Val (0) then
+         if Short /= ASCII.NUL then
             UB.Append (Name_Buf, "-");
             UB.Append (Name_Buf, String'(1 => Short));
             if Long'Length > 0 then
@@ -747,7 +749,7 @@ is
             To_Latin_1
               (Aclida.Style.Render
                  (Aclida.Defaults.Help_Styles.Literal, To_String_Type (UB.To_String (Name_Buf)), Caps)));
-         if Short = Character'Val (0) then
+         if Short = ASCII.NUL then
             UB.Append (Result, "    ");
          end if;
          if not Is_Flg then
@@ -819,7 +821,8 @@ is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character := Args.Get_Short_Name (Flag_Arg);
+      Short        : constant Character :=
+        Character'Val (Character_Type'Pos (Args.Get_Short_Name (Flag_Arg)));
       Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
       Desc         : constant String := To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
       Default_Val  : constant Boolean := Args.Get_Default_Value (Flag_Arg);
@@ -828,9 +831,9 @@ is
    begin
       declare
          Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural     := (if Short = Character'Val (0) then 4 else 0);
+         Short_Pad : constant Natural     := (if Short = ASCII.NUL then 4 else 0);
       begin
-         if Short /= Character'Val (0) then
+         if Short /= ASCII.NUL then
             UB.Append (Name_Buf, "-");
             UB.Append (Name_Buf, String'(1 => Short));
             if Long'Length > 0 then
@@ -851,7 +854,7 @@ is
             To_Latin_1
               (Aclida.Style.Render
                  (Aclida.Defaults.Help_Styles.Literal, To_String_Type (UB.To_String (Name_Buf)), Caps)));
-         if Short = Character'Val (0) then
+         if Short = ASCII.NUL then
             UB.Append (Result, "    ");
          end if;
          declare

@@ -995,8 +995,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments : Aclida.CLI.Arguments.String_Type_Array; Help_Short : Character; Version_Short : Character)
-      return Early_Exit_Kind;
+     (Arguments     : Aclida.CLI.Arguments.String_Type_Array;
+      Help_Short    : Character_Type;
+      Version_Short : Character_Type) return Early_Exit_Kind;
 
 private
 

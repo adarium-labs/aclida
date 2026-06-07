@@ -22,12 +22,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       for I in 1 .. Count loop
          if I > 1 then
             if I = Count then
-               Result := Result & " and ";
+               Result := Result & String'(" and ");
             else
-               Result := Result & ", ";
+               Result := Result & String'(", ");
             end if;
          end if;
-         Result := Result & "--" & Args.Get_Long_Name (Arguments (I));
+         Result := Result & String'("--") & Args.Get_Long_Name (Arguments (I));
       end loop;
       return To_Latin_1 (Result);
    end Format_Argument_List;
@@ -50,9 +50,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       for I in 1 .. Self.Count loop
          if not Is_Present (Self.Arguments (I)) then
             if Missing_Count > 0 then
-               Missing := Missing & ", ";
+               Missing := Missing & String'(", ");
             end if;
-            Missing := Missing & "--" & Args.Get_Long_Name (Self.Arguments (I));
+            Missing := Missing & String'("--") & Args.Get_Long_Name (Self.Arguments (I));
             Missing_Count := Missing_Count + 1;
          end if;
       end loop;
@@ -158,9 +158,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       for I in 1 .. Self.Count loop
          if Is_Present (Self.Arguments (I)) then
             if Present_Count > 0 then
-               Present_Args := Present_Args & ", ";
+               Present_Args := Present_Args & String'(", ");
             end if;
-            Present_Args := Present_Args & "--" & Args.Get_Long_Name (Self.Arguments (I));
+            Present_Args := Present_Args & String'("--") & Args.Get_Long_Name (Self.Arguments (I));
             Present_Count := Present_Count + 1;
          end if;
       end loop;
