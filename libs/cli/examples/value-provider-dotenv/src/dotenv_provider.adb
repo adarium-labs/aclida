@@ -1,0 +1,121 @@
+-------------------------------------------------------------------------------
+--  Dotenv_Provider - body
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with Aclida.Errors;
+
+package body Dotenv_Provider is
+
+   --  Map an argument long name to a .env KEY:  upper-case and '-' -> '_'.
+   --  e.g.  "db-pass"  ->  "DB_PASS".
+   function To_Key (Long_Name : String_Type) return String_Type is
+      Upper : constant String := To_Latin_1 (To_Upper (Long_Name));
+      Buf   : String (Upper'Range);
+   begin
+      for I in Upper'Range loop
+         Buf (I) := (if Upper (I) = '-' then '_' else Upper (I));
+      end loop;
+      return To_String_Type (Buf);
+   end To_Key;
+
+   --  Strip leading/trailing ASCII spaces and tabs from a plain String.
+   function Strip (S : String) return String is
+      First : Integer := S'First;
+      Last  : Integer := S'Last;
+   begin
+      while First <= Last and then (S (First) = ' ' or else S (First) = ASCII.HT) loop
+         First := First + 1;
+      end loop;
+      while Last >= First and then (S (Last) = ' ' or else S (Last) = ASCII.HT) loop
+         Last := Last - 1;
+      end loop;
+      return S (First .. Last);
+   end Strip;
+
+   ----------
+   -- Make --
+   ----------
+
+   function Make (Content : String_Type) return Dotenv_Provider is
+   begin
+      return (VP.Value_Provider with Content => Content);
+   end Make;
+
+   ----------
+   -- Name --
+   ----------
+
+   overriding
+   function Name (Self : Dotenv_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("dotenv provider");
+   end Name;
+
+   ------------
+   -- Lookup --
+   ------------
+
+   overriding
+   function Lookup (Self : Dotenv_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+      Want : constant String := To_Latin_1 (To_Key (Long_Name));
+      Doc  : constant String := To_Latin_1 (Self.Content);
+
+      Line_Start : Integer := Doc'First;
+
+   begin
+      --  Self-filtering: this provider only serves root-scope arguments.
+      --  Subcommand-declared arguments are declined, letting later providers
+      --  (or the default) handle them.  @relation(FUNC-SHELL-003-A)
+      if VP.Length (Path) > 0 then
+         return VP.Make_Skipped;
+      end if;
+
+      --  Scan the document line by line.
+      for I in Doc'First .. Doc'Last + 1 loop
+         if I > Doc'Last or else Doc (I) = ASCII.LF then
+            declare
+               Raw : constant String := Strip (Doc (Line_Start .. I - 1));
+               Eq  : Natural := 0;
+            begin
+               if Raw'Length > 0 and then Raw (Raw'First) /= '#' then
+                  for J in Raw'Range loop
+                     if Raw (J) = '=' then
+                        Eq := J;
+                        exit;
+                     end if;
+                  end loop;
+
+                  if Eq = 0 then
+                     --  Non-comment, non-blank line with no '=' is malformed.
+                     --  Report it as a Failed result rather than raising.
+                     --  @relation(FUNC-SHELL-003-D)
+                     return VP.Make_Failed (Aclida.Errors.Make_Error ("dotenv: malformed line (missing '='): " & Raw));
+                  end if;
+
+                  declare
+                     Key : constant String := Strip (Raw (Raw'First .. Eq - 1));
+                     Val : constant String := Strip (Raw (Eq + 1 .. Raw'Last));
+                  begin
+                     if Key = Want then
+                        --  DB_PASS is a secret: flag the Found result Sensitive
+                        --  so the framework redacts it everywhere.  The
+                        --  single-value Make_Found overload avoids building a
+                        --  Value_Vector by hand.  @relation(FUNC-SHELL-003-E)
+                        return VP.Make_Found (To_String_Type (Val), Sensitive => Key = "DB_PASS");
+                     end if;
+                  end;
+               end if;
+            end;
+            Line_Start := I + 1;
+         end if;
+      end loop;
+
+      --  Consulted, no matching key: absent (resolution continues).
+      return VP.Make_Absent;
+   end Lookup;
+
+end Dotenv_Provider;

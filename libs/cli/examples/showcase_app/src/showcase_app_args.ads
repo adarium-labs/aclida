@@ -41,10 +41,10 @@ package Showcase_App_Args is
 
    pragma Elaborate_Body;
 
-   package Args  renames Aclida.CLI.Arguments;
+   package Args renames Aclida.CLI.Arguments;
    package Arity renames Aclida.CLI.Arity;
-   package Comp  renames Aclida.CLI.Completion;
-   package T     renames Showcase_App_Types;
+   package Comp renames Aclida.CLI.Completion;
+   package T renames Showcase_App_Types;
 
    ---------------------------------------------------------------------------
    --  1. Categories (long-lived aliased constants, referenced via _Access)
@@ -53,22 +53,22 @@ package Showcase_App_Args is
    Network_Cat_Storage : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Network options:"),
       Description => To_String_Type ("Settings that affect remote connectivity."));
-   Network_Cat : constant Args.Category_Access := Network_Cat_Storage'Access;
+   Network_Cat         : constant Args.Category_Access := Network_Cat_Storage'Access;
 
    Output_Cat_Storage : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Output options:"),
       Description => To_String_Type ("Settings that affect how results are rendered."));
-   Output_Cat : constant Args.Category_Access := Output_Cat_Storage'Access;
+   Output_Cat         : constant Args.Category_Access := Output_Cat_Storage'Access;
 
    Lifecycle_Cmds_Storage : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Lifecycle commands:"),
       Description => To_String_Type ("Install, remove and configure packages."));
-   Lifecycle_Cmds : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
+   Lifecycle_Cmds         : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
 
    Diagnostic_Cmds_Storage : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Diagnostic commands:"),
       Description => To_String_Type ("Introspect, tag and inspect packages."));
-   Diagnostic_Cmds : constant Args.Category_Access := Diagnostic_Cmds_Storage'Access;
+   Diagnostic_Cmds         : constant Args.Category_Access := Diagnostic_Cmds_Storage'Access;
 
    ---------------------------------------------------------------------------
    --  2. Global (root) flags & options — inherited by every subcommand
@@ -93,11 +93,11 @@ package Showcase_App_Args is
 
    Useless_Flag : constant Args.Flag_Access :=
      Args.New_Flag
-       (Short_Name  => 'u',
+       (Short_Name    => 'u',
         Is_Deprecated => True,
-        Description => To_String_Type ("Useless flag to show deprecation without description"),
-        Category    => Output_Cat,
-        Inheritable => True);
+        Description   => To_String_Type ("Useless flag to show deprecation without description"),
+        Category      => Output_Cat,
+        Inheritable   => True);
 
    --  Deprecated flag — shows up with a deprecation banner in help and usage.
    Use_Cache_Flag : constant Args.Flag_Access :=
@@ -128,14 +128,14 @@ package Showcase_App_Args is
    --  Global string option carrying both env binding and completion hint.
    Config_File_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
-       (Long_Name   => To_String_Type ("config-file"),
-        Short_Name  => 'c',
-        Description => To_String_Type ("Path to an alternate configuration file"),
-        Category    => Output_Cat,
-        Value_Hint  => Comp.File_Path,
-        Env_Name    => To_String_Type ("SHOWCASE_CONFIG"),
+       (Long_Name       => To_String_Type ("config-file"),
+        Short_Name      => 'c',
+        Description     => To_String_Type ("Path to an alternate configuration file"),
+        Category        => Output_Cat,
+        Value_Hint      => Comp.File_Path,
+        Env_Name        => To_String_Type ("SHOWCASE_CONFIG"),
         Env_Is_Explicit => True,
-        Inheritable => True);
+        Inheritable     => True);
 
    ---------------------------------------------------------------------------
    --  3. `install <package>` — full typed-option showcase

@@ -35,6 +35,8 @@ with Ada.Environment_Variables;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_Providers;
+with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Validation;
@@ -70,6 +72,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Sug renames Aclida.CLI.Suggestions;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
+   package VP renames Aclida.CLI.Value_Providers;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -358,9 +361,8 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Should_Early_Exit
-     (Arguments     : Args.String_Type_Array;
-      Help_Short    : Character_Type;
-      Version_Short : Character_Type) return Early_Exit_Kind
+     (Arguments : Args.String_Type_Array; Help_Short : Character_Type; Version_Short : Character_Type)
+      return Early_Exit_Kind
    is
       function Matches_Short_Char (Arg : String_Type; Short : Character_Type) return Boolean is
       begin
@@ -688,6 +690,19 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Ptr;
    end Get_Env_Entity;
+
+   --  Value provider registration @relation(FUNC-SHELL-003-B)
+   procedure Register_Value_Provider
+     (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
+   begin
+      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
+   end Register_Value_Provider;
+
+   procedure Register_Value_Provider
+     (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
+   begin
+      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
+   end Register_Value_Provider;
 
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
@@ -1088,8 +1103,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Ada.Text_IO.Put
-                 (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
+               Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1677,6 +1691,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         begin
                            Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                           --  Gap B: record that this positional was sourced
+                           --  from the command line so the precedence chain
+                           --  (CLI > Environment > Configuration_Provider >
+                           --  Default) can short-circuit later phases.
+                           --  @relation(FUNC-SHELL-002-C)
+                           Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                         exception
                            when E : Constraint_Error =>
                               Val.Add_Error
@@ -1752,6 +1772,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  @relation(FUNC-HCAA-004)
                   if Matched_Flag /= null then
                      Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
+                     --  Gap B: this flag was set on the command line.
+                     --  @relation(FUNC-SHELL-002-C)
+                     Args.Set_Value_Source (Matched_Flag.all, Aclida.CLI.Value_Source.CLI);
                   end if;
 
                   --  Create Extended_Option with resolved names and origin
@@ -1766,50 +1789,53 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ext_Opt.Origin_Command_Id := Origin_Id;
                      Ctx.Add_Option (Context, Ext_Opt);
                   end;
-                end;
-             elsif Node.Kind = AST.Node_Flag and then not Node.Flag_Data.Present then
-                --  Negated flag (--no-X): explicitly set the registered flag to False
-                declare
-                   AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
-                   Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
-                   Resolved_Short : Character_Type := Character_Type'Val (0);
-                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                   Matched_Flag   : Args.Nullable_Argument_Access := null;
-                begin
-                   for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                      declare
-                         Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                      begin
-                         if Args.Is_Flag (Reg_Arg)
-                           and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
-                           and then not Args.Has_Negation_Suppressed (Reg_Arg)
-                         then
-                            Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                            Matched_Flag := Reg_Arg;
-                            Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                            exit;
-                         end if;
-                      end;
-                   end loop;
+               end;
+            elsif Node.Kind = AST.Node_Flag and then not Node.Flag_Data.Present then
+               --  Negated flag (--no-X): explicitly set the registered flag to False
+               declare
+                  AST_Flag_Name  : constant String := AST.Get_Name (Node.Flag_Data);
+                  Resolved_Long  : Unbounded_String := To_Unbounded_String (AST_Flag_Name);
+                  Resolved_Short : Character_Type := Character_Type'Val (0);
+                  Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
+                  Matched_Flag   : Args.Nullable_Argument_Access := null;
+               begin
+                  for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                     declare
+                        Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                     begin
+                        if Args.Is_Flag (Reg_Arg)
+                          and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
+                          and then not Args.Has_Negation_Suppressed (Reg_Arg)
+                        then
+                           Resolved_Short := Args.Get_Short_Name (Reg_Arg);
+                           Matched_Flag := Reg_Arg;
+                           Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
+                           exit;
+                        end if;
+                     end;
+                  end loop;
 
-                   if Matched_Flag /= null then
-                      declare
-                         Flag_Ref : Args.Flag renames Args.Flag (Matched_Flag.all);
-                         Ext_Opt  : Opt.Extended_Option :=
-                           Opt.Make_Flag
-                             (Short       => Resolved_Short,
-                              Long        => To_String_Type (To_String (Resolved_Long)),
-                              Description => Empty_String);
-                      begin
-                         Args.Set_Flag_Value (Flag_Ref, False);
-                         Opt.Set_Present (Ext_Opt);
-                         Ext_Opt.Origin_Command_Id := Origin_Id;
-                         Ctx.Add_Option (Context, Ext_Opt);
-                      end;
-                   end if;
-                end;
-             elsif Node.Kind = AST.Node_Option then
-                --  Handle options with values
+                  if Matched_Flag /= null then
+                     declare
+                        Flag_Ref : Args.Flag renames Args.Flag (Matched_Flag.all);
+                        Ext_Opt  : Opt.Extended_Option :=
+                          Opt.Make_Flag
+                            (Short       => Resolved_Short,
+                             Long        => To_String_Type (To_String (Resolved_Long)),
+                             Description => Empty_String);
+                     begin
+                        Args.Set_Flag_Value (Flag_Ref, False);
+                        --  Gap B: negated flag (--no-X) was set on the CLI.
+                        --  @relation(FUNC-SHELL-002-C)
+                        Args.Set_Value_Source (Matched_Flag.all, Aclida.CLI.Value_Source.CLI);
+                        Opt.Set_Present (Ext_Opt);
+                        Ext_Opt.Origin_Command_Id := Origin_Id;
+                        Ctx.Add_Option (Context, Ext_Opt);
+                     end;
+                  end if;
+               end;
+            elsif Node.Kind = AST.Node_Option then
+               --  Handle options with values
                declare
                   Opt_Name       : constant String := AST.Get_Name (Node.Option_Data);
                   Opt_Value      : constant String := AST.Get_Value (Node.Option_Data);
@@ -1860,6 +1886,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Matched_Arg /= null then
                      begin
                         Args.Add_Value_From_String (Matched_Arg.all, To_String_Type (Opt_Value));
+                        --  Gap B: this option's value came from the command line.
+                        --  @relation(FUNC-SHELL-002-C)
+                        Args.Set_Value_Source (Matched_Arg.all, Aclida.CLI.Value_Source.CLI);
                      exception
                         when E : Constraint_Error =>
                            --  Collect type conversion error
@@ -1980,6 +2009,179 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
    end Bind_Env_Entities;
+
+   ---------------------------------------------------------------------------
+   --  Declared Command Path Builder  @relation(FUNC-SHELL-003-A)
+   ---------------------------------------------------------------------------
+
+   --  Build the DECLARED command scope of an entity as a Value_Providers
+   --  Command_Path.  Root-level entities yield Empty_Path; an entity declared
+   --  on a subcommand yields the chain of command names from the outermost
+   --  subcommand (just under the root) down to the declaring command.  The
+   --  root command's own name is intentionally excluded so the path mirrors
+   --  the command-line invocation tokens a provider would key on.
+   --
+   --  @param Root_Cmd The owning root command (carries the registry).
+   --  @param Cmd_Id   The declaring command's id (may be No_Command).
+   --  @return The declared scope path.
+   --  @relation(FUNC-SHELL-003-A)
+   function Build_Declared_Path
+     (Root_Cmd : Root_Command_Access; Cmd_Id : Cmd.Command_Id_Extended) return VP.Command_Path
+   is
+      use type Cmd.Command_Id_Extended;
+      Path     : VP.Command_Path := VP.Empty_Path;
+      Segments : Args.String_Type_Vectors.Vector;
+      Current  : Cmd.Command_Id_Extended := Cmd_Id;
+   begin
+      --  Walk from the declaring command up to (but excluding) the root,
+      --  collecting names innermost-first.
+      while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
+         declare
+            Cmd_Name : constant String_Type :=
+              To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current))));
+         begin
+            Args.String_Type_Vectors.Append (Segments, Cmd_Name);
+         end;
+         Current := Cmd.Get_Parent_Command (Root_Cmd.Registry, Cmd.Command_Id (Current));
+      end loop;
+
+      --  Re-emit outermost-first to honour the documented segment order.
+      for J in reverse 1 .. Natural (Args.String_Type_Vectors.Length (Segments)) loop
+         Path :=
+           VP.Append_Segment
+             (Path, Args.String_Type_Vectors.Element (Segments, Args.String_Type_Vectors.Extended_Index (J)));
+      end loop;
+
+      return Path;
+   end Build_Declared_Path;
+
+   ---------------------------------------------------------------------------
+   --  Pluggable Value Provider Binding Driver
+   --    @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
+   --    @relation(FUNC-SHELL-003-E) @relation(FUNC-SHELL-003-F)
+   ---------------------------------------------------------------------------
+
+   --  Consult every registered Value_Provider, in registration order, for each
+   --  argument/option/flag still Unset after the CLI and environment phases.
+   --  The first provider returning Found supplies the value(s) and stamps the
+   --  Configuration_Provider source (first-Found-wins, no cross-provider
+   --  merging).  Absent and Skipped fall through to the next provider; Failed
+   --  is aggregated as a diagnostic (provider Name + entity long name only,
+   --  never the resolved value) and does NOT abort — the next provider is
+   --  still consulted.
+   --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
+   procedure Bind_Config_Providers (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      Provider_Count : constant Natural := Natural (Value_Provider_Vectors.Length (Root_Cmd.Value_Providers));
+   begin
+      if Provider_Count = 0 then
+         return;
+      end if;
+
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset then
+               declare
+                  Long_Name : constant String_Type := Args.Get_Long_Name (Entity);
+                  Path      : constant VP.Command_Path :=
+                    Build_Declared_Path (Root_Cmd, Root_Cmd.Custom_Args.Args (J).Command_Id);
+                  Resolved  : Boolean := False;
+               begin
+                  for P in 1 .. Provider_Count loop
+                     exit when Resolved;
+                     declare
+                        Handle : constant Value_Provider_Handle :=
+                          Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
+                        Result : constant VP.Lookup_Result := Handle.Ptr.all.Lookup (Long_Name, Path);
+                     begin
+                        if VP.Is_Found (Result) then
+                           declare
+                              Vals : constant VP.Value_Vector := VP.Values (Result);
+                           begin
+                              for K in 1 .. VP.Length (Vals) loop
+                                 begin
+                                    Args.Add_Value_From_String (Entity.all, VP.Element (Vals, K));
+                                 exception
+                                    when E : others =>
+                                       Val.Add_Error
+                                         (Validation_Errors,
+                                          To_String_Type
+                                            ("provider '"
+                                             & To_Latin_1 (VP.Name (Handle.Ptr.all))
+                                             & "' value for '"
+                                             & To_Latin_1 (Long_Name)
+                                             & "': "
+                                             & Ada.Exceptions.Exception_Message (E)));
+                                 end;
+                              end loop;
+                              Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
+                           end;
+                           Resolved := True;
+                        elsif VP.Is_Failed (Result) then
+                           --  Aggregate the failure but keep consulting later
+                           --  providers.  Redaction: only the provider Name and
+                           --  the entity long name are exposed — never a value.
+                           Val.Add_Error
+                             (Validation_Errors,
+                              To_String_Type
+                                ("error for field '"
+                                 & To_Latin_1 (Long_Name)
+                                 & "' provided by "
+                                 & To_Latin_1 (VP.Name (Handle.Ptr.all))
+                                 & ": "
+                                 & Aclida.Errors.Get_Message (VP.Error (Result))));
+                        else
+                           --  Absent or Skipped: fall through to next provider.
+                           null;
+                        end if;
+                     end;
+                  end loop;
+               end;
+            end if;
+         end;
+      end loop;
+   end Bind_Config_Providers;
+
+   ---------------------------------------------------------------------------
+   --  Declared Default Application Driver (Gap A)
+   --    @relation(FUNC-SHELL-002-C)
+   ---------------------------------------------------------------------------
+
+   --  Apply each entity's declared default value(s) when no higher-priority
+   --  source (CLI, Environment, Configuration_Provider) has supplied a value.
+   --  Defaults re-enter the standard coercion path via Add_Value_From_String
+   --  and stamp the Default source.
+   --  @relation(FUNC-SHELL-002-C)
+   procedure Apply_Defaults (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+      use type Aclida.CLI.Value_Source.Value_Source;
+   begin
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0
+            then
+               for I in 1 .. Args.Default_Count (Entity) loop
+                  begin
+                     Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
+                  exception
+                     when E : others =>
+                        Val.Add_Error
+                          (Validation_Errors,
+                           To_String_Type
+                             ("default for '"
+                              & To_Latin_1 (Args.Get_Long_Name (Entity))
+                              & "': "
+                              & Ada.Exceptions.Exception_Message (E)));
+                  end;
+               end loop;
+               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
+            end if;
+         end;
+      end loop;
+   end Apply_Defaults;
 
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
       use type Cmd.Command_Id_Extended;
@@ -2259,6 +2461,16 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Step 7.4.5: Bind standalone environment variable entities @relation(FUNC-ENV-004)
                      Bind_Env_Entities (Root_Cmd, Validation_Errors);
 
+                     --  Step 7.4.6: Consult registered value providers for any
+                     --  argument still Unset after the CLI and environment
+                     --  phases (Configuration_Provider precedence slot).
+                     --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
+                     Bind_Config_Providers (Root_Cmd, Validation_Errors);
+
+                     --  Step 7.4.7: Apply declared defaults to anything still
+                     --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
+                     Apply_Defaults (Root_Cmd, Validation_Errors);
+
                      --  Step 7.5: Built-in help/version dispatch — AST-based.
                      --
                      --  Should_Early_Exit handles unbundled -h / --help / -V /
@@ -2276,7 +2488,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         Help_Short_Str    : constant String_Type :=
                           (if Help_Short /= Character_Type'Val (0) then From_Character (Help_Short) else Empty_String);
                         Version_Short_Str : constant String_Type :=
-                          (if Version_Short /= Character_Type'Val (0) then From_Character (Version_Short) else Empty_String);
+                          (if Version_Short /= Character_Type'Val (0)
+                           then From_Character (Version_Short)
+                           else Empty_String);
 
                         Help_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)

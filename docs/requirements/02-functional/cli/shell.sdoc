@@ -311,8 +311,9 @@ apply the following precedence order, highest priority first:
    command line (highest priority).
 2. **Environment variable** — value read from the mapped env var, when
    the option was not supplied on the command line.
-3. **Configuration file** — reserved precedence slot for future
-   FUNC-SHELL-003; currently out of scope.
+3. **Configuration provider** — value resolved by a registered
+   ``Value_Provider`` (FUNC-SHELL-003), when neither a CLI flag nor an
+   environment variable supplied the value.
 4. **Default value** — the static default defined in the option/argument
    specification (lowest priority).
 
@@ -321,9 +322,10 @@ if it is set. If neither CLI nor env var provides a value, the default
 SHALL be used.
 <<<
 COMMENT: >>>
-The slot for configuration files (position 3) is explicitly reserved here
-so that FUNC-SHELL-003 can be implemented without changing the precedence
-contract. This matches the ordering already described in FUNC-SHELL-003.
+Position 3 is filled by the pluggable value-provider mechanism defined in
+FUNC-SHELL-003. The slot was originally reserved here so providers could be
+added without changing the precedence contract; the contract is therefore
+unchanged. This matches the ordering described in FUNC-SHELL-003.
 <<<
 
 [REQUIREMENT]
@@ -501,17 +503,282 @@ here could expose secrets in CI logs or terminal scrollback.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-003
-STATUS: Draft
-PRIORITY: Could
-TITLE: Configuration Files
+STATUS: Approved
+PRIORITY: Should
+TITLE: Pluggable Value Providers
 STATEMENT: >>>
-The framework SHALL support reading default values from configuration files
-(JSON, YAML, TOML) with the precedence triad:
+The framework SHALL provide an abstract, pluggable ``Value_Provider``
+interface through which argument and option values can be sourced from any
+external backend, and SHALL consult registered providers as one slot in the
+value-source precedence chain.
 
-1. Explicit flag (highest)
-2. Environment variable
-3. Configuration file
-4. Default value (lowest)
+The framework SHALL deliberately NOT bundle, embed, or depend on any
+configuration-file format parser. It SHALL NOT contain JSON, YAML, or TOML
+decoding logic of its own. Instead, the responsibility for reading and
+decoding any external source is delegated entirely to user-supplied provider
+implementations, which the user composes with whatever third-party library
+they choose.
+
+A user MAY implement a ``Value_Provider`` to read values from, for example, a
+TOML file, a JSON document, a ``.env`` file, an SQL database, a secret
+manager, or a remote configuration service. These are illustrative use cases
+only; the framework itself owns only precedence resolution and value binding,
+never format parsing.
+
+Sub-requirements FUNC-SHELL-003-A through FUNC-SHELL-003-F specify the
+detailed behaviour of the interface, registration, precedence, error
+aggregation, sensitive-value redaction, and type-conversion reuse. All
+sub-requirements are covered by this umbrella and MUST be satisfied for the
+feature to be considered complete.
+<<<
+COMMENT: >>>
+Priority is raised from Could to Should because separating value sourcing
+from format parsing is established prior art across the CLI ecosystem: Cobra
+delegates configuration to Viper rather than parsing formats in the parser
+core; picocli exposes ``IDefaultValueProvider`` as an abstract hook rather
+than shipping a format reader; clap is routinely paired with ``config-rs``
+for the same reason. The project precedent ADR-0006 ("anystrings: interface,
+not implementation") applies the identical principle: the framework commits
+to an abstract contract and lets the user supply the concrete backend. This
+keeps the dependency surface minimal (NFR-DEP) and avoids forcing a format
+choice on every downstream application.
+
+This requirement supersedes the former "Configuration Files" scope, which
+proposed bundling JSON/YAML/TOML parsing. That approach is explicitly
+abandoned: no format parser is shipped.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-A
+STATUS: Approved
+PRIORITY: Must
+TITLE: Abstract Value_Provider Interface and Lookup Primitive
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+The framework SHALL define ``Value_Provider`` as an abstract tagged type
+exposing two dispatching primitive operations:
+
+* ``Lookup`` — resolves exactly one argument or option per call.
+* ``Name`` — returns a ``String_Type`` that identifies the provider for
+  diagnostics (for example ``"TOML provider"``). The framework SHALL use this
+  name when reporting provider-sourced errors so the user can tell which
+  provider a problem originated from (see FUNC-SHELL-003-D and
+  FUNC-SHELL-003-F).
+
+``Lookup`` SHALL identify the target argument by its long name together with
+the command path under which the resolution is taking place, so that a
+provider can distinguish between identically named arguments on different
+commands.
+
+The command path passed to ``Lookup`` SHALL be the path under which the
+argument or option was **declared** (its declaring command scope), NOT the
+runtime-resolved invocation path. For a root-level argument or option this is
+the empty path; for an option inherited by subcommands this is the command
+that declared the option, regardless of which subcommand the user invoked.
+
+``Lookup`` SHALL return a result whose outcome is one of four states:
+
+* **Found** — the provider resolved a value. The result SHALL carry the
+  resolved raw value or values (as ``String_Type``, the anystrings string
+  type) together with a ``Sensitive`` boolean indicating whether the value
+  must be treated as a secret (see FUNC-SHELL-003-E).
+* **Absent** — the provider was consulted, has no value for this argument,
+  and raises no error. Resolution continues with the next provider.
+* **Skipped** — the provider deliberately declined to participate for this
+  argument or command path (self-filtering), without being an error and
+  without claiming absence.
+* **Failed** — the provider attempted resolution and encountered an error.
+  The result SHALL carry an ``Aclida.Results.Result_Type`` describing the
+  failure.
+
+Multi-valued results SHALL be represented as ``String_Type`` values that
+subsequently flow through the existing decoding and arity pipeline
+(FUNC-SHELL-003-F).
+
+Provider implementations MUST NOT propagate exceptions across the package
+boundary. Any internal failure SHALL be reported through the ``Failed``
+state using the ``Aclida.Results`` Result pattern, never by raising.
+<<<
+COMMENT: >>>
+The four-state outcome (Found / Absent / Skipped / Failed) is a "tristate
+plus" result: Absent and Skipped both mean "no value here", but Skipped lets
+a provider opt out by command path without being polled for a value, which is
+useful when a single provider instance is registered for a subset of
+commands. Found and Failed are the value- and error-bearing states.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-B
+STATUS: Approved
+PRIORITY: Must
+TITLE: Provider Registration API
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+The framework SHALL provide an API to register one or more ``Value_Provider``
+implementations on the ``Root_Command``.
+
+Registered providers SHALL be consulted in registration order: the first
+provider registered is the first provider consulted. This order SHALL be
+stable and deterministic.
+
+The framework SHALL hold only non-owning references to registered providers.
+The user retains ownership of each provider instance and is responsible for
+its lifetime; the framework SHALL NOT free, copy, or assume ownership of a
+registered provider.
+<<<
+COMMENT: >>>
+Non-owning references keep the framework free of allocation policy and let
+the user back a provider with resources (open file handles, database
+connections, secret-manager clients) whose lifetime the user controls.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-C
+STATUS: Approved
+PRIORITY: Must
+TITLE: Precedence Position in the Value-Source Chain
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+Registered ``Value_Provider`` implementations SHALL populate the
+**Configuration_Provider** slot (position 3) of the value-source precedence
+chain reserved by FUNC-SHELL-002-C. The complete precedence order, highest
+priority first, SHALL be:
+
+1. Explicit CLI flag/argument (highest).
+2. Environment variable.
+3. Configuration_Provider — provided by registered ``Value_Provider``
+   implementations.
+4. Default value (lowest).
+
+The provider-binding phase SHALL consult providers only for those arguments
+and options that remain unresolved after the CLI and environment-variable
+phases have run. Arguments already satisfied by a higher-priority source
+SHALL NOT trigger a ``Lookup`` call.
+
+For a single unresolved argument, providers SHALL be consulted in
+registration order (FUNC-SHELL-003-B) and the **first provider that returns
+Found wins**. Once a value is found, no further providers SHALL be consulted
+for that argument. The framework SHALL NOT merge, concatenate, or otherwise
+combine values across providers.
+<<<
+COMMENT: >>>
+This directly fulfils the reserved slot in FUNC-SHELL-002-C, which left
+position 3 open for "future FUNC-SHELL-003". The precedence contract is
+therefore unchanged; this requirement only fills the placeholder with the
+provider mechanism. "First Found wins" matches the well-understood layered
+override model used by Viper and config-rs.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-D
+STATUS: Approved
+PRIORITY: Must
+TITLE: Provider Error Aggregation
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+When a provider returns the **Failed** state for an argument, the framework
+SHALL NOT abort the parse or resolution process. Instead it SHALL append the
+provider's ``Aclida.Results.Result_Type`` error to the aggregate validation
+result and SHALL continue by consulting the next registered provider for that
+argument. The aggregated error SHALL identify the failing provider by its
+``Name`` (FUNC-SHELL-003-A) and the affected argument's long name, subject to
+the redaction rule of FUNC-SHELL-003-E.
+
+All provider failures encountered during the provider-binding phase SHALL be
+collected into the same aggregate result used for other parsing and
+validation errors, so that the user receives a complete diagnostic rather
+than a single first-failure abort.
+
+The framework SHALL surface these errors exclusively through the
+``Aclida.Results`` Result pattern. Library code MUST NOT raise an exception
+to report a provider failure.
+<<<
+COMMENT: >>>
+Error aggregation mirrors the validation-error collection behaviour already
+established for CLI and environment values (FUNC-SHELL-002-D), keeping a
+single consistent diagnostic path. A failing provider is treated like any
+other recoverable validation problem.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-E
+STATUS: Approved
+PRIORITY: Must
+TITLE: Sensitive-Value Redaction for Provider Sources
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+When a ``Lookup`` returns a **Found** result marked ``Sensitive`` (or the
+target argument is itself marked sensitive per FUNC-SHELL-002-G), the
+framework SHALL suppress the raw value in every message it emits — error
+messages, diagnostics, log entries, and help output.
+
+Only the argument long name MAY appear in such messages, accompanied by a
+fixed redacted placeholder (for example ``[redacted]``). The framework MUST
+NOT print, log, or hint at the resolved ``String_Type`` value.
+
+When a sensitive provider ``Lookup`` returns the **Failed** state, the
+framework SHALL ensure that any portion of the provider's
+``Aclida.Results.Result_Type`` payload that references or embeds the raw
+value is likewise suppressed. The framework MAY report that the value was
+present but failed validation without revealing the value itself, consistent
+with FUNC-SHELL-002-G.
+
+This redaction duty rests with the framework, not the provider: a provider
+need only flag a result as ``Sensitive``, and the framework SHALL guarantee
+the value is never disclosed in framework-emitted output.
+<<<
+COMMENT: >>>
+This extends the sensitive-handling guarantees of FUNC-SHELL-002-E and
+FUNC-SHELL-002-G to provider-sourced values. It is a security property:
+provider backends are exactly where secrets (tokens, passwords pulled from a
+secret manager) are most likely to originate, so the redaction obligation is
+mandatory and framework-owned.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-003-F
+STATUS: Approved
+PRIORITY: Must
+TITLE: Type Conversion and Validation Reuse for Provider Values
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+STATEMENT: >>>
+Values returned by a ``Value_Provider`` in the **Found** state are raw
+``String_Type`` values. The framework SHALL pass these values through the
+**same** type-coercion and constraint-validation pipeline used for values
+supplied on the command line and for environment-variable values, as defined
+in FUNC-SHELL-002-D.
+
+This pipeline SHALL include type coercion (string to target Ada type),
+constraint checking (allowed values, numeric ranges, pattern matches), and
+any custom validators attached to the argument or option. Multi-valued
+provider results SHALL additionally be subject to the same delimiter
+decoding and arity rules applied to other sources.
+
+If coercion or validation of a provider value fails, the framework SHALL
+report the error via the ``Aclida.Results`` Result pattern and aggregate it
+per FUNC-SHELL-003-D. It MUST NOT raise an exception and MUST NOT silently
+discard the malformed value. Subject to FUNC-SHELL-003-E, the error message
+SHALL identify the value source by the provider's ``Name`` and the affected
+argument's long name (for example,
+``error for field 'port' provided by the TOML provider``).
+<<<
+COMMENT: >>>
+Reusing the FUNC-SHELL-002-D pipeline guarantees that a value coming from a
+provider is validated identically to one typed on the command line: there is
+no second, divergent code path and error reporting stays consistent
+regardless of source.
 <<<
 
 [[/SECTION]]

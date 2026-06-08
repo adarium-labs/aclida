@@ -1096,6 +1096,18 @@ is
       end if;
    end Get_Default_Value_As_String;
 
+   overriding
+   function Default_Count (Arg : access String_Argument) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Argument; Index : Positive) return String_Type is
+   begin
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+   end Get_Default_Value;
+
    ---------------------------------------------------------------------------
    --  String_Option Overrides
    ---------------------------------------------------------------------------
@@ -1166,6 +1178,18 @@ is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access String_Option) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Option; Index : Positive) return String_Type is
+   begin
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+   end Get_Default_Value;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation                              @relation(FUNC-CS-008)
@@ -2075,5 +2099,17 @@ is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access String_Environment_Variable) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Environment_Variable; Index : Positive) return String_Type is
+   begin
+      return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+   end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Strings;

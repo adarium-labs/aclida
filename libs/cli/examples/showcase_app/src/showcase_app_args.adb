@@ -23,14 +23,11 @@ begin
    --  Custom validators
    ----------------------------------------------------------------------------
 
-   T.Port_Numbers.Add_Validator
-     (Install_Port_Opt, T.Validate_Non_Privileged_Port'Access);
+   T.Port_Numbers.Add_Validator (Install_Port_Opt, T.Validate_Non_Privileged_Port'Access);
 
-   S.Set_Type_Validator
-     (Install_Host_Opt, T.Validate_No_Whitespace'Access);
+   S.Set_Type_Validator (Install_Host_Opt, T.Validate_No_Whitespace'Access);
 
-   S.Set_Type_Validator
-     (Install_Package_Arg, T.Validate_No_Whitespace'Access);
+   S.Set_Type_Validator (Install_Package_Arg, T.Validate_No_Whitespace'Access);
 
    ----------------------------------------------------------------------------
    --  Built-in string constraints on Tag_Name_Arg
@@ -38,9 +35,7 @@ begin
 
    S.Length_In_Range (Tag_Name_Arg, Min => 3, Max => 32);
    S.Allow_Only_Characters
-     (Tag_Name_Arg,
-      S.Alphanumeric_Characters (Case_Sensitive => S.Lowercase)
-        & To_String_Type ("-"));
+     (Tag_Name_Arg, S.Alphanumeric_Characters (Case_Sensitive => S.Lowercase) & To_String_Type ("-"));
    S.Require_Prefix (Tag_Name_Arg, To_String_Type ("svc-"));
 
 end Showcase_App_Args;

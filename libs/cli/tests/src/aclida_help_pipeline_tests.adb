@@ -66,8 +66,7 @@ package body Aclida_Help_Pipeline_Tests is
           (Name        => To_String_Type ("testapp"),
            Description => To_String_Type ("A test application for help pipeline tests"));
    begin
-      Root.Set_Long_Description
-        (R, To_String_Type ("Extended help pipeline test description"));
+      Root.Set_Long_Description (R, To_String_Type ("Extended help pipeline test description"));
       return R;
    end Make_Test_Root;
 
@@ -1250,7 +1249,8 @@ package body Aclida_Help_Pipeline_Tests is
 
       declare
          Legacy_Line : constant String := Output (Line_Pos .. Line_End - 1);
-         Pos_Dep     : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, String'("(DEPRECATED: use --verbose)"));
+         Pos_Dep     : constant Natural :=
+           Ada.Strings.Fixed.Index (Legacy_Line, String'("(DEPRECATED: use --verbose)"));
          Pos_Desc    : constant Natural := Ada.Strings.Fixed.Index (Legacy_Line, String'("Old name for --verbose"));
       begin
          Assert (Pos_Dep > 0, "Deprecated text must be rendered for deprecated options");
@@ -1450,7 +1450,8 @@ package body Aclida_Help_Pipeline_Tests is
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
       Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
       Pos_Title : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Connection:"));
-      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
+      Pos_Desc  : constant Natural :=
+        Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
       Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--host"));
    begin
       Assert (Pos_Title > 0, "Group title 'Connection:' must appear in output");
@@ -1467,7 +1468,8 @@ package body Aclida_Help_Pipeline_Tests is
       --  line (LF) must separate the description from the definition list.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
       Output    : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
-      Pos_Desc  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
+      Pos_Desc  : constant Natural :=
+        Ada.Strings.Fixed.Index (Output, String'("Options that control how the tool connects."));
       Pos_Entry : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--host"));
       --  There must be at least one blank line (two consecutive LF chars, or
       --  a LF after the description line before the entry).  We check that the

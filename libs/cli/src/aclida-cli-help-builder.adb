@@ -176,9 +176,7 @@ is
       Long_Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
       Short_CT    : constant Character_Type := Args.Get_Short_Name (Arg);
       Short_Ch    : constant Character :=
-        (if Short_CT = Character_Type'Val (0)
-         then ASCII.NUL
-         else Character'Val (Character_Type'Pos (Short_CT)));
+        (if Short_CT = Character_Type'Val (0) then ASCII.NUL else Character'Val (Character_Type'Pos (Short_CT)));
       Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
       Long_Pfx    : constant String :=
         (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
@@ -505,32 +503,30 @@ is
                --  Lines after the first are emitted only when their content is
                --  non-empty.  The long description, when present, is rendered
                --  by Section_Description above the usage line.
-               Name_S   : constant String_Type    := Root.Get_Name (Root_Cmd);
-               Ver_S    : constant String_Type    := Root.Get_Version (Root_Cmd);
-               Desc_S   : constant String_Type    := To_String_Type (Cmd.Get_Description (The_Cmd));
-               Authors  : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
-               Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
-                 Termicap.Capabilities.Get;
-               LF_S     : constant String_Type    := To_String_Type ((1 => ASCII.LF));
-               Space_S  : constant String_Type    := To_String_Type (" ");
-               Text     : String_Type             := Empty_String;
+               Name_S  : constant String_Type := Root.Get_Name (Root_Cmd);
+               Ver_S   : constant String_Type := Root.Get_Version (Root_Cmd);
+               Desc_S  : constant String_Type := To_String_Type (Cmd.Get_Description (The_Cmd));
+               Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
+               Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+               LF_S    : constant String_Type := To_String_Type ((1 => ASCII.LF));
+               Space_S : constant String_Type := To_String_Type (" ");
+               Text    : String_Type := Empty_String;
             begin
                --  Line 1: <name>[: <short description>]
-               Text := Aclida.Style.Render
-                         (Aclida.Defaults.Help_Styles.Command_Name, Name_S, Caps);
+               Text := Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Name_S, Caps);
                if Length (Desc_S) > 0 then
                   Text := Text & To_String_Type (": ") & Desc_S;
                end if;
 
                --  Line 2: version: <version>
                if Length (Ver_S) > 0 then
-                  Text := Text & LF_S
+                  Text :=
+                    Text
+                    & LF_S
                     & Aclida.Style.Render
-                        (Aclida.Defaults.Help_Styles.Section_Header,
-                         To_String_Type ("version:"), Caps)
+                        (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("version:"), Caps)
                     & Space_S
-                    & Aclida.Style.Render
-                        (Aclida.Defaults.Help_Styles.Number_Value, Ver_S, Caps);
+                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Number_Value, Ver_S, Caps);
                end if;
 
                --  Line 3: authors: <A, B, C>
@@ -544,10 +540,11 @@ is
                         end if;
                         Authors_List := Authors_List & Authors (I);
                      end loop;
-                     Text := Text & LF_S
+                     Text :=
+                       Text
+                       & LF_S
                        & Aclida.Style.Render
-                           (Aclida.Defaults.Help_Styles.Section_Header,
-                            To_String_Type ("authors:"), Caps)
+                           (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("authors:"), Caps)
                        & Space_S
                        & Authors_List;
                   end;
@@ -558,8 +555,7 @@ is
                   Title       => Empty_String,
                   Description => Empty_String,
                   Visible     => True,
-                  Content     =>
-                    (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => False));
+                  Content     => (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => False));
             end;
 
          when Section_Usage                 =>
@@ -567,21 +563,17 @@ is
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
-               Caps             : constant Termicap.Capabilities.Terminal_Capabilities :=
-                 Termicap.Capabilities.Get;
+               Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
                Path_Or_Name     : constant String_Type :=
                  (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
                Prefix           : constant String_Type :=
-                 Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("Usage:"), Caps)
+                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("Usage:"), Caps)
                  & To_String_Type (" ")
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
-                 Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
+                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
                Close_Br         : constant String_Type :=
-                 Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
+                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
                Opts_Tag         : constant String_Type :=
                  Open_Br
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
@@ -606,12 +598,9 @@ is
                     and then (S_Lat (S_Lat'Last) = '>' or else S_Lat (S_Lat'Last) = ']')
                   then
                      declare
-                        Open    : constant String_Type :=
-                          To_String_Type (String'(1 => S_Lat (S_Lat'First)));
-                        Content : constant String_Type :=
-                          To_String_Type (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1));
-                        Close   : constant String_Type :=
-                          To_String_Type (String'(1 => S_Lat (S_Lat'Last)));
+                        Open    : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'First)));
+                        Content : constant String_Type := To_String_Type (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1));
+                        Close   : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'Last)));
                      begin
                         return
                           Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps)
@@ -635,8 +624,7 @@ is
                         A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                      begin
                         if Args.Is_Argument (A) and then not Args.Is_Hidden (A) then
-                           Append_Text
-                             (To_String_Type (" ") & Style_Positional (Build_Positional_Placeholder (A)));
+                           Append_Text (To_String_Type (" ") & Style_Positional (Build_Positional_Placeholder (A)));
                         end if;
                      end;
                   end loop;
@@ -821,8 +809,7 @@ is
                                  Env_Name := Args.Get_Env_Name (A);
                               else
                                  declare
-                                    Raw     : constant String :=
-                                      To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
+                                    Raw     : constant String := To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
                                     Derived : String := Raw;
                                  begin
                                     for K in Derived'Range loop

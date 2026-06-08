@@ -858,6 +858,10 @@ cli.command("update <id:string>")
     "--depends-on <list:string>",
     "Replace dependencies with a comma-separated list of feature IDs",
   )
+  .option(
+    "--set-id <new-id:string>",
+    "Rename the feature's id (refuses if the new id exists or the old id is a dependency)",
+  )
   .option("--rationale <s:string>", "Replace rationale text")
   .option("--clear-rationale", "Remove rationale field")
   .option("--target-crate <s:string>", "Replace target crate")
@@ -891,6 +895,7 @@ cli.command("update <id:string>")
       reqs?: string;
       sourceFiles?: string;
       dependsOn?: string;
+      setId?: string;
       rationale?: string;
       clearRationale?: boolean;
       targetCrate?: string;
@@ -928,6 +933,7 @@ cli.command("update <id:string>")
       o.reqs !== undefined,
       o.sourceFiles !== undefined,
       o.dependsOn !== undefined,
+      o.setId !== undefined,
       o.rationale !== undefined,
       !!o.clearRationale,
       o.targetCrate !== undefined,
@@ -962,6 +968,34 @@ cli.command("update <id:string>")
 
     const feature = hit.feature;
     const changedFields: string[] = [];
+
+    if (o.setId !== undefined && o.setId !== feature.id) {
+      const newId = o.setId;
+      if (!ID_RE.test(newId)) {
+        fail(
+          `invalid --set-id '${newId}'; expected uppercase [A-Z0-9-], starting with a letter`,
+          8,
+        );
+      }
+      const clash = rm.tiers.flatMap((t) => t.features).find(
+        (f) => f.id.toUpperCase() === newId.toUpperCase(),
+      );
+      if (clash) {
+        fail(`refusing --set-id: '${newId}' already exists`, 8);
+      }
+      const dependents = rm.tiers.flatMap((t) => t.features).filter(
+        (f) => (f.depends_on ?? []).some((d) => d.toUpperCase() === feature.id.toUpperCase()),
+      );
+      if (dependents.length > 0) {
+        fail(
+          `refusing --set-id: '${feature.id}' is a dependency of ${dependents.map((f) => f.id).join(", ")}; ` +
+            `update their --depends-on first`,
+          8,
+        );
+      }
+      feature.id = newId;
+      changedFields.push("id");
+    }
 
     if (o.name !== undefined && o.name !== feature.name) {
       feature.name = o.name;

@@ -150,6 +150,24 @@ cd completion_demo && alr build && ./bin/completion_demo --help
 cd defaults_demo && alr build && ./bin/defaults_demo
 ```
 
+### 11. value-provider-dotenv
+**Pluggable value providers (bring your own config backend)**
+
+- Demonstrates: extending `Aclida.CLI.Value_Providers.Value_Provider`
+  (`Name` + `Lookup`), the four-state `Lookup_Result`
+  (`Make_Found`/`Make_Absent`/`Make_Skipped`/`Make_Failed`), `Sensitive`
+  Found results, `Register_Value_Provider`, the `Configuration_Provider`
+  precedence slot, and `Get_Value_Source`
+- Requirements: FUNC-SHELL-003 (A–F); ADR-0017
+- Features: a dependency-free, hand-rolled `.env` (`KEY=value`) backend;
+  root-scope self-filtering via `Command_Path`; `DB_PASS` redaction
+
+```bash
+cd value-provider-dotenv && alr build
+./bin/value_provider_dotenv                  # values from the inline .env
+./bin/value_provider_dotenv --host db.local  # CLI overrides the provider
+```
+
 ## API Patterns Demonstrated
 
 ### Root_Command Pattern

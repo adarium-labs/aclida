@@ -893,6 +893,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access String_Argument) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Argument; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  String_Option Private Part
    ---------------------------------------------------------------------------
@@ -923,6 +929,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access String_Option) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access String_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Option; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  String_Environment_Variable Private Part
    ---------------------------------------------------------------------------
@@ -952,5 +964,11 @@ private
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Environment_Variable) return String_Type;
+
+   overriding
+   function Default_Count (Arg : access String_Environment_Variable) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access String_Environment_Variable; Index : Positive) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Strings;

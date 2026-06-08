@@ -283,8 +283,7 @@ package body Aclida.CLI.Completion.Engine is
                Opt          : constant Aclida.CLI.Parsing.Parser.Option_Def :=
                  Aclida.CLI.Parsing.Parser.Option_Vectors.Element (Cmd_Rec.Options, I);
                Long         : constant String := To_Latin_1 (Opt.Long_Name);
-               Short        : constant Character :=
-                 Character'Val (Character_Type'Pos (Opt.Short_Name));
+               Short        : constant Character := Character'Val (Character_Type'Pos (Opt.Short_Name));
                Desc         : constant String := To_Latin_1 (Opt.Description);
                Short_String : constant String_Type :=
                  (if Short = ASCII.NUL then Empty_String else To_String_Type ((1 => Short)));

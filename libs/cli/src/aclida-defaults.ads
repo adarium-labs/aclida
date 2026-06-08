@@ -70,6 +70,7 @@ package Aclida.Defaults is
       case Mode is
          when Auto =>
             Fallback : Positive;
+
          when Forced =>
             Value : Positive;
       end case;
@@ -81,7 +82,7 @@ package Aclida.Defaults is
 
    --  Default terminal-width configuration: auto-detect via Termicap with the
    --  Termicap fallback (DEFAULT_COLUMNS) used when stdout is not a TTY.
-   Default_Terminal_Width      : constant Terminal_Width_Config :=
+   Default_Terminal_Width : constant Terminal_Width_Config :=
      (Mode => Auto, Fallback => Termicap.Dimensions.DEFAULT_COLUMNS);
 
    Default_Indent              : constant Natural := 2;
@@ -182,24 +183,24 @@ package Aclida.Defaults is
       Width_Cap_Percent   : Natural;
 
       --  Help strings
-      Title_Options                : String_Default_Func;
-      Title_Arguments              : String_Default_Func;
-      Title_Commands               : String_Default_Func;
-      Title_Environment            : String_Default_Func;
-      Title_Examples               : String_Default_Func;
-      Title_See_Also               : String_Default_Func;
-      Title_Inherited_Options      : String_Default_Func;
-      Tag_Options                  : String_Default_Func;
-      Tag_Command                  : String_Default_Func;
-      Prefix_Usage                 : String_Default_Func;
-      Annotation_Default_Prefix    : String_Default_Func;
-      Annotation_Default_Suffix    : String_Default_Func;
-      Annotation_Allowed_Prefix    : String_Default_Func;
-      Annotation_Env_Prefix        : String_Default_Func;
-      Annotation_Env_Suffix        : String_Default_Func;
-      Annotation_Env_Sensitive     : String_Default_Func;
-      Annotation_Env_Allow_Empty   : String_Default_Func;
-      Deprecated_Label : String_Default_Func;
+      Title_Options              : String_Default_Func;
+      Title_Arguments            : String_Default_Func;
+      Title_Commands             : String_Default_Func;
+      Title_Environment          : String_Default_Func;
+      Title_Examples             : String_Default_Func;
+      Title_See_Also             : String_Default_Func;
+      Title_Inherited_Options    : String_Default_Func;
+      Tag_Options                : String_Default_Func;
+      Tag_Command                : String_Default_Func;
+      Prefix_Usage               : String_Default_Func;
+      Annotation_Default_Prefix  : String_Default_Func;
+      Annotation_Default_Suffix  : String_Default_Func;
+      Annotation_Allowed_Prefix  : String_Default_Func;
+      Annotation_Env_Prefix      : String_Default_Func;
+      Annotation_Env_Suffix      : String_Default_Func;
+      Annotation_Env_Sensitive   : String_Default_Func;
+      Annotation_Env_Allow_Empty : String_Default_Func;
+      Deprecated_Label           : String_Default_Func;
 
       --  Error thresholds
       Max_Levenshtein_Distance : Natural;

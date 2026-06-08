@@ -489,6 +489,31 @@ package Aclida.CLI.Arguments is
    function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
    is (Empty_String);
 
+   --  Returns the number of declared default values for this argument.
+   --
+   --  This read-only accessor lets the resolution pipeline copy declared
+   --  defaults into the value chain (Default precedence slot, FUNC-SHELL-002-C
+   --  position 4) through the public API, without reaching into the private
+   --  per-type Default_Values storage.  The base value is 0 (no defaults);
+   --  constrained types override it to report their stored default count.
+   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-SHELL-003)
+   function Default_Count (Argument_Instance : access Abstract_Argument) return Natural
+   is (0);
+
+   --  Returns the Index-th declared default value rendered as String_Type, so
+   --  it re-enters the standard Add_Value_From_String coercion path.
+   --
+   --  Defaults are 1-based and ordered as declared.  The base value is the
+   --  empty string; constrained types override it to render their stored
+   --  defaults.
+   --
+   --  **Preconditions:**
+   --    - Index <= Default_Count (Argument_Instance)
+   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-SHELL-003)
+   function Get_Default_Value (Argument_Instance : access Abstract_Argument; Index : Positive) return String_Type
+   is (Empty_String)
+   with Pre'Class => Index <= Default_Count (Argument_Instance);
+
    ---------------------------------------------------------------------------
    --  Concrete Argument Type (Positional Arguments)
    ---------------------------------------------------------------------------

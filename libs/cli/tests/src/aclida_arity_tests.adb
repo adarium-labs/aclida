@@ -160,7 +160,9 @@ package body Aclida_Arity_Tests is
       Result : constant Arity_Result := Validate_Arity (Spec, 0);
    begin
       Assert (not Result.Is_Valid, "Exactly(1) should reject 0 values");
-      Assert (Index (Result.Error_Message, String'("exactly 1 value")) > 0, "Error should mention 'exactly 1 value' (singular)");
+      Assert
+        (Index (Result.Error_Message, String'("exactly 1 value")) > 0,
+         "Error should mention 'exactly 1 value' (singular)");
    end Test_Exactly_One;
 
    ---------------------------------------------------------------------------

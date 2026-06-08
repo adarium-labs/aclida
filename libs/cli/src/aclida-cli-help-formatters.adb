@@ -103,7 +103,9 @@ is
            (Result,
             To_Latin_1
               (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (String'(1 => Character'Val (Character_Type'Pos (O.Short_Name)))), Caps)));
+                 (Aclida.Defaults.Help_Styles.Literal,
+                  To_String_Type (String'(1 => Character'Val (Character_Type'Pos (O.Short_Name)))),
+                  Caps)));
          if Length (O.Long_Name) > 0 then
             UB.Append (Result, ", ");
          end if;

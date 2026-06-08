@@ -52,7 +52,7 @@ package Showcase_App_Types is
    type Completion_Ratio is delta 1.0 / 128.0 range 0.0 .. 1.0;
 
    --  Modular: 32-bit checksum (covers full unsigned 32-bit range)
-   type Checksum_32 is mod 2 ** 32;
+   type Checksum_32 is mod 2**32;
 
    --  Enumerations: output rendering format
    type Output_Format is (Text, Json, Yaml);
@@ -61,23 +61,21 @@ package Showcase_App_Types is
    --  Typed Argument Package Instantiations
    ---------------------------------------------------------------------------
 
-   package Port_Numbers       is new Aclida.CLI.Types.Constrained.Integers     (T => Port_Number);
-   package Timeout_Floats     is new Aclida.CLI.Types.Constrained.Floats       (T => Timeout_Seconds);
-   package Ratio_Fixed_Points is new Aclida.CLI.Types.Constrained.Fixed_Point  (T => Completion_Ratio);
-   package Checksum_Modulars  is new Aclida.CLI.Types.Constrained.Modular      (T => Checksum_32);
+   package Port_Numbers is new Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
+   package Timeout_Floats is new Aclida.CLI.Types.Constrained.Floats (T => Timeout_Seconds);
+   package Ratio_Fixed_Points is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Completion_Ratio);
+   package Checksum_Modulars is new Aclida.CLI.Types.Constrained.Modular (T => Checksum_32);
    package Output_Format_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
-   package Strings_Pkg        is new Aclida.CLI.Types.Constrained.Strings;
+   package Strings_Pkg is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
    --  Custom Validators (FUNC-VAL-002)
    ---------------------------------------------------------------------------
 
    --  Instance validator on Port_Number: warn against privileged ports (<1024).
-   function Validate_Non_Privileged_Port
-     (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
+   function Validate_Non_Privileged_Port (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
 
    --  Type-level validator on String values: reject leading/trailing whitespace.
-   function Validate_No_Whitespace
-     (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+   function Validate_No_Whitespace (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
 
 end Showcase_App_Types;

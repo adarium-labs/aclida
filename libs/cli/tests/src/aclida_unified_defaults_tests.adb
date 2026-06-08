@@ -110,8 +110,7 @@ package body Aclida_Unified_Defaults_Tests is
         (Aclida.Defaults.Config.Terminal_Width.Fallback = Termicap.Dimensions.DEFAULT_COLUMNS,
          "Config.Terminal_Width fallback should be Termicap.Dimensions.DEFAULT_COLUMNS");
       Assert
-        (Aclida.Defaults.Resolved_Terminal_Width >= 1,
-         "Resolved_Terminal_Width should be a positive column count");
+        (Aclida.Defaults.Resolved_Terminal_Width >= 1, "Resolved_Terminal_Width should be a positive column count");
       Assert
         (Aclida.Defaults.Config.Indent = Aclida.Defaults.Default_Indent, "Config.Indent should equal Default_Indent");
       Assert

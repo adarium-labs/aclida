@@ -465,6 +465,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Fixed_Argument) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Fixed_Argument) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Argument; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Fixed_Option Private Part
    ---------------------------------------------------------------------------
@@ -494,6 +500,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Fixed_Option) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Fixed_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Option; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Fixed_Point_Environment_Variable Private Part
    ---------------------------------------------------------------------------
@@ -522,5 +534,11 @@ private
 
    overriding
    function Get_Default_Value_As_String (Arg : access Fixed_Point_Environment_Variable) return String_Type;
+
+   overriding
+   function Default_Count (Arg : access Fixed_Point_Environment_Variable) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Point_Environment_Variable; Index : Positive) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;

@@ -542,6 +542,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Enum_Argument) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Enum_Option Private Part
    ---------------------------------------------------------------------------
@@ -571,6 +577,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Enum_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Enumeration_Environment_Variable Private Part
    ---------------------------------------------------------------------------
@@ -599,5 +611,11 @@ private
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type;
+
+   overriding
+   function Default_Count (Arg : access Enumeration_Environment_Variable) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

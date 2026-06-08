@@ -45,3 +45,4 @@ Each ADR has a status:
 | [0014](0014-shell-completion-architecture.md) | Shell Completion Architecture | proposed |
 | [0015](0015-ban-name-and-index-lookups-in-handlers.md) | Ban Name and Index Lookups in Handlers | proposed |
 | [0016](0016-discriminated-terminal-width-configuration.md) | Discriminated Terminal Width Configuration with Auto-Detection | accepted |
+| [0017](0017-pluggable-value-providers-instead-of-bundled-config-parsers.md) | Pluggable Value Providers Instead of Bundled Config Parsers | accepted |

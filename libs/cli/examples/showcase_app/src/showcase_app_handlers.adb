@@ -26,28 +26,28 @@ with String_Types; use String_Types;
 package body Showcase_App_Handlers is
 
    package IO renames Ada.Text_IO;
-   package A  renames Showcase_App_Args;
-   package T  renames Showcase_App_Types;
+   package A renames Showcase_App_Args;
+   package T renames Showcase_App_Types;
    package Args renames Aclida.CLI.Arguments;
 
    ---------------------------------------------------------------------------
    --  Small helpers (no framework concept — just local string conveniences)
    ---------------------------------------------------------------------------
 
-   function Yes_No (Flag : Args.Flag_Access) return String is
-     (if Flag.Is_Set then "yes" else "no");
+   function Yes_No (Flag : Args.Flag_Access) return String
+   is (if Flag.Is_Set then "yes" else "no");
 
-   function Str_Or (Opt : Args.Argument_Access; Fallback : String) return String is
-     (if T.Strings_Pkg.Has_Value (Opt)
-        then To_Latin_1 (T.Strings_Pkg.Get_Value (Opt))
-        else Fallback);
+   function Str_Or (Opt : Args.Argument_Access; Fallback : String) return String
+   is (if T.Strings_Pkg.Has_Value (Opt) then To_Latin_1 (T.Strings_Pkg.Get_Value (Opt)) else Fallback);
 
    ---------------------------------------------------------------------------
    --  Verbosity helper — driven by the captured global flags
    ---------------------------------------------------------------------------
 
-   function Is_Verbose return Boolean is (A.Verbose_Flag.Is_Set);
-   function Is_Quiet   return Boolean is (A.Quiet_Flag.Is_Set);
+   function Is_Verbose return Boolean
+   is (A.Verbose_Flag.Is_Set);
+   function Is_Quiet return Boolean
+   is (A.Quiet_Flag.Is_Set);
 
    procedure Echo (Message : String);
    procedure Echo (Message : String) is
@@ -78,17 +78,18 @@ package body Showcase_App_Handlers is
       Host_Value   : constant String := Str_Or (A.Install_Host_Opt, "registry.local");
       Token_Value  : constant String := Str_Or (A.Install_Token_Opt, "");
 
-      Port_Value    : constant T.Port_Number :=
-        (if T.Port_Numbers.Has_Value (A.Install_Port_Opt)
-            then T.Port_Numbers.Get_Value (A.Install_Port_Opt) else 8443);
+      Port_Value : constant T.Port_Number :=
+        (if T.Port_Numbers.Has_Value (A.Install_Port_Opt) then T.Port_Numbers.Get_Value (A.Install_Port_Opt) else 8443);
 
       Timeout_Value : constant T.Timeout_Seconds :=
         (if T.Timeout_Floats.Has_Value (A.Install_Timeout_Opt)
-            then T.Timeout_Floats.Get_Value (A.Install_Timeout_Opt) else 30.0);
+         then T.Timeout_Floats.Get_Value (A.Install_Timeout_Opt)
+         else 30.0);
 
-      Format_Value  : constant T.Output_Format :=
+      Format_Value : constant T.Output_Format :=
         (if T.Output_Format_Enums.Has_Value (A.Install_Format_Opt)
-            then T.Output_Format_Enums.Get_Value (A.Install_Format_Opt) else T.Text);
+         then T.Output_Format_Enums.Get_Value (A.Install_Format_Opt)
+         else T.Text);
    begin
       Echo ("install: package         = " & Package_Name);
       Echo ("install: host            = " & Host_Value);
@@ -111,9 +112,14 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       Count : constant Natural := T.Strings_Pkg.Value_Count (A.Remove_Packages_Arg);
    begin
-      Echo ("remove: " & Natural'Image (Count) & " package(s)"
-            & "  force=" & Yes_No (A.Remove_Force_Flag)
-            & "  dry-run=" & Yes_No (A.Remove_Dry_Run_Flag));
+      Echo
+        ("remove: "
+         & Natural'Image (Count)
+         & " package(s)"
+         & "  force="
+         & Yes_No (A.Remove_Force_Flag)
+         & "  dry-run="
+         & Yes_No (A.Remove_Dry_Run_Flag));
       for I in 1 .. Count loop
          Echo ("  - " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Remove_Packages_Arg, I)));
       end loop;
@@ -132,10 +138,11 @@ package body Showcase_App_Handlers is
    procedure Handle_Config_Set (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
-      IO.Put_Line ("config set "
-                   & Str_Or (A.Config_Set_Key_Arg, "<missing-key>")
-                   & " = "
-                   & Str_Or (A.Config_Set_Value_Arg, "<missing-value>"));
+      IO.Put_Line
+        ("config set "
+         & Str_Or (A.Config_Set_Key_Arg, "<missing-key>")
+         & " = "
+         & Str_Or (A.Config_Set_Value_Arg, "<missing-value>"));
    end Handle_Config_Set;
 
    ---------------------------------------------------------------------------
@@ -149,15 +156,18 @@ package body Showcase_App_Handlers is
 
       Checksum : constant T.Checksum_32 :=
         (if T.Checksum_Modulars.Has_Value (A.Tag_Checksum_Opt)
-            then T.Checksum_Modulars.Get_Value (A.Tag_Checksum_Opt) else 0);
+         then T.Checksum_Modulars.Get_Value (A.Tag_Checksum_Opt)
+         else 0);
 
-      Ratio    : constant T.Completion_Ratio :=
+      Ratio : constant T.Completion_Ratio :=
         (if T.Ratio_Fixed_Points.Has_Value (A.Tag_Ratio_Opt)
-            then T.Ratio_Fixed_Points.Get_Value (A.Tag_Ratio_Opt) else 1.00);
+         then T.Ratio_Fixed_Points.Get_Value (A.Tag_Ratio_Opt)
+         else 1.00);
 
-      Fmt      : constant T.Output_Format :=
+      Fmt : constant T.Output_Format :=
         (if T.Output_Format_Enums.Has_Value (A.Tag_Format_Arg)
-            then T.Output_Format_Enums.Get_Value (A.Tag_Format_Arg) else T.Text);
+         then T.Output_Format_Enums.Get_Value (A.Tag_Format_Arg)
+         else T.Text);
    begin
       Echo ("tag: name     = " & Tag_Name);
       Echo ("tag: checksum = 0x" & T.Checksum_32'Image (Checksum));
@@ -184,9 +194,7 @@ package body Showcase_App_Handlers is
    ---------------------------------------------------------------------------
 
    procedure Log_Before_Handler
-     (Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hks.Hook_Context;
-      Result   : out Hks.Hook_Result)
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
    begin
@@ -197,9 +205,7 @@ package body Showcase_App_Handlers is
    end Log_Before_Handler;
 
    procedure Install_Audit_Hook
-     (Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hks.Hook_Context;
-      Result   : out Hks.Hook_Result)
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);

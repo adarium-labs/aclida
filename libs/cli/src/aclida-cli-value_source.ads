@@ -21,7 +21,8 @@
 --    Resolution order (highest to lowest priority):
 --      1. CLI          — token supplied directly on the command line
 --      2. Environment  — resolved from an environment variable
---      3. Configuration_File — reserved for FUNC-SHELL-003 (config file)
+--      3. Configuration_Provider — value resolved by a registered
+--                                  Value_Provider (FUNC-SHELL-003)
 --      4. Default      — built-in default value from argument definition
 --      5. Unset        — no value has been assigned yet
 --
@@ -46,17 +47,17 @@ is
    --  A parser or resolver walking the precedence chain stops at the first
    --  source that yields a value and records it here.
    --
-   --  Configuration_File is intentionally reserved for FUNC-SHELL-003 and
-   --  MUST NOT be assigned by the current parsing phase (it will always be
-   --  skipped during env-variable resolution).  Its presence guarantees that
-   --  the enum stays stable when config-file support is added later.
+   --  Configuration_Provider is populated by registered Value_Provider
+   --  implementations (FUNC-SHELL-003), consulted only for arguments left
+   --  unresolved after the CLI and environment phases.  It occupies position 3
+   --  of the precedence chain reserved by FUNC-SHELL-002-C.
    --
-   --  @relation(FUNC-SHELL-002-C)
+   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-SHELL-003-C)
    type Value_Source is
-     (CLI,                  --  Value supplied via command-line token
-      Environment,          --  Value read from an environment variable
-      Configuration_File,   --  Reserved — FUNC-SHELL-003 (config file)
-      Default,              --  Value comes from the argument's default
-      Unset);               --  No value has been assigned yet
+     (CLI,                      --  Value supplied via command-line token
+      Environment,              --  Value read from an environment variable
+      Configuration_Provider,   --  Value resolved by a registered Value_Provider (FUNC-SHELL-003)
+      Default,                  --  Value comes from the argument's default
+      Unset);                   --  No value has been assigned yet
 
 end Aclida.CLI.Value_Source;

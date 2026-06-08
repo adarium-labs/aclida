@@ -420,8 +420,7 @@ is
       Delim_Pos : Natural;
    begin
       loop
-         Delim_Pos :=
-           Find_Char (Slice (Value, Start_Pos, Val_Len), Character_Type'Val (Character'Pos (Delimiter)));
+         Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Character_Type'Val (Character'Pos (Delimiter)));
 
          if Delim_Pos = 0 then
             if Start_Pos <= Val_Len then

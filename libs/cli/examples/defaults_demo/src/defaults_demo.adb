@@ -110,12 +110,11 @@ begin
    IO.Put_Line ("  through function pointers so applications can replace them at runtime.");
    IO.New_Line;
 
-   IO.Put_Line
-     ("  Terminal_Width mode: "
-      & D.Terminal_Width_Mode'Image (D.Config.Terminal_Width.Mode));
+   IO.Put_Line ("  Terminal_Width mode: " & D.Terminal_Width_Mode'Image (D.Config.Terminal_Width.Mode));
    case D.Config.Terminal_Width.Mode is
-      when D.Auto =>
+      when D.Auto   =>
          Print_Positive ("Terminal_Width fallback", D.Config.Terminal_Width.Fallback);
+
       when D.Forced =>
          Print_Positive ("Terminal_Width forced value", D.Config.Terminal_Width.Value);
    end case;

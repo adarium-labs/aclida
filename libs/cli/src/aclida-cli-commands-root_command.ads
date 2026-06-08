@@ -75,11 +75,13 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Value_Providers;
 with Ada.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
 
    use type Aclida.CLI.Hooks.Hook_Procedure;
+   use type Aclida.CLI.Value_Providers.Value_Provider_Access;
 
    ---------------------------------------------------------------------------
    --  Forward Declarations and Access Types
@@ -248,6 +250,60 @@ package Aclida.CLI.Commands.Root_Command is
    --  on the root command's engine (both global and per-command).
    --  @relation(FUNC-HOOK-007)
    function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
+
+   ---------------------------------------------------------------------------
+   --  Value Provider Registration  @relation(FUNC-SHELL-003-B)
+   ---------------------------------------------------------------------------
+
+   --  Register a Value_Provider on the root command.
+   --
+   --  Registered providers populate the Configuration_Provider slot
+   --  (position 3) of the value-source precedence chain and are consulted in
+   --  registration order: the first provider registered is the first
+   --  consulted, and the first provider that returns Found wins.  This order
+   --  is stable and deterministic.
+   --
+   --  The framework holds only a non-owning reference: the caller retains
+   --  ownership of the provider instance and is responsible for its lifetime.
+   --  The framework never copies, frees, or assumes ownership of a registered
+   --  provider.
+   --
+   --  **Accessibility:** because the framework stores the access value, the
+   --  provider instance MUST outlive the root command and have a compatible
+   --  accessibility level.  Declare the provider at library level (e.g. in a
+   --  package, following the captured-handle pattern of ADR-0015) or allocate
+   --  it on the heap.  The canonical idiom is:
+   --
+   --     Provider : constant Value_Provider_Access := new My_Provider'(...);
+   --     Register_Value_Provider (Root, Provider);
+   --
+   --  Passing 'Access of a local (stack) provider object will fail an
+   --  accessibility check at run time.
+   --
+   --  Non-null is guaranteed by the Value_Provider_Access subtype, so no
+   --  precondition is required.
+   --
+   --  @param Root     The root command receiving the provider.
+   --  @param Provider The provider to register.
+   --  @relation(FUNC-SHELL-003-B)
+   procedure Register_Value_Provider
+     (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access);
+
+   --  Access-based overload, consistent with the rest of the Root_Command API
+   --  (most operations take a Root_Command_Access).  Behaves identically to the
+   --  in-out form.
+   --
+   --  Non-null on Provider is guaranteed by the Value_Provider_Access subtype.
+   --
+   --  **Preconditions:**
+   --    - Root /= null
+   --
+   --  @param Root     Access to the root command receiving the provider.
+   --  @param Provider The provider to register.
+   --  @relation(FUNC-SHELL-003-B)
+   procedure Register_Value_Provider
+     (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
+   with Pre => Root /= null;
 
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
@@ -992,9 +1048,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Version_Short Short character for version flag (e.g., 'V')
    --  @return The early exit kind
    function Should_Early_Exit
-     (Arguments     : Aclida.CLI.Arguments.String_Type_Array;
-      Help_Short    : Character_Type;
-      Version_Short : Character_Type) return Early_Exit_Kind;
+     (Arguments : Aclida.CLI.Arguments.String_Type_Array; Help_Short : Character_Type; Version_Short : Character_Type)
+      return Early_Exit_Kind;
 
 private
 
@@ -1095,6 +1150,21 @@ private
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Env_Entity_Handle);
 
    ---------------------------------------------------------------------------
+   --  Standalone Value Provider Vector  @relation(FUNC-SHELL-003-B)
+   ---------------------------------------------------------------------------
+
+   --  Wrapper record required: access-to-class-wide types lack a visible "="
+   --  for generic matching (same rationale as Env_Entity_Handle above).
+   --  Nullable because SPARK formal vectors default-initialize elements; the
+   --  registration API stores only non-null Value_Provider_Access values here.
+   type Value_Provider_Handle is record
+      Ptr : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access;
+   end record;
+
+   package Value_Provider_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Value_Provider_Handle);
+
+   ---------------------------------------------------------------------------
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
 
@@ -1114,6 +1184,9 @@ private
       --  Standalone environment variable entities (declaration order preserved)
       --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
       Env_Entities : Env_Entity_Vectors.Vector;
+
+      --  Registered value providers (registration order preserved) @relation(FUNC-SHELL-003-B)
+      Value_Providers : Value_Provider_Vectors.Vector;
 
       --  Typed constraint rules (fully-typed constraint system)
       Typed_Rules : Typed_Rule_Vectors.Vector;

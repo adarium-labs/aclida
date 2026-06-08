@@ -1,0 +1,86 @@
+-------------------------------------------------------------------------------
+--  Dotenv_App - Library-Level Handles, Provider, and Handler
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Per the captured-handle pattern (ADR-0015) the option handles, the value
+--  provider, and the inline `.env` document are all declared at LIBRARY level
+--  here.  Library-level accessibility is required: the framework stores the
+--  captured handles and a non-owning reference to the provider, so locals in
+--  the main procedure would fail the runtime accessibility check.
+--
+--  The handler reads each option's value and resolved Value_Source directly
+--  through the captured handles -- no Execution_Context name/index lookups.
+--
+--  @relation(FUNC-SHELL-003-A) @relation(FUNC-SHELL-003-B)
+--  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-E)
+-------------------------------------------------------------------------------
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Context;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Value_Providers;
+with String_Types; use String_Types;
+
+with Dotenv_Provider;
+
+package Dotenv_App is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Ctx renames Aclida.CLI.Context;
+   package VP renames Aclida.CLI.Value_Providers;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+   ---------------------------------------------------------------------------
+   --  Captured option handles (library-level constants).
+   ---------------------------------------------------------------------------
+
+   Host_Opt : constant Args.Argument_Access :=
+     Strings.Create_Option (Long_Name => To_String_Type ("host"), Description => To_String_Type ("Database host"));
+
+   Port_Opt : constant Args.Argument_Access :=
+     Strings.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Database port"));
+
+   --  Sensitive at the CLI level too: redacted in help/errors.
+   --  @relation(FUNC-SHELL-003-E)
+   Db_Pass_Opt : constant Args.Argument_Access :=
+     Strings.Create_Option
+       (Long_Name   => To_String_Type ("db-pass"),
+        Description => To_String_Type ("Database password (sensitive)"),
+        Sensitive   => True);
+
+   ---------------------------------------------------------------------------
+   --  Inline sample `.env` document and the provider over it.
+   --  Mirrors the bundled sample.env so the example is self-contained.
+   ---------------------------------------------------------------------------
+
+   Sample_Env : constant String_Type :=
+     To_String_Type
+       ("# Aclida dotenv value-provider sample"
+        & ASCII.LF
+        & "HOST=localhost"
+        & ASCII.LF
+        & "PORT=8080"
+        & ASCII.LF
+        & "# the password below is flagged Sensitive by the provider"
+        & ASCII.LF
+        & "DB_PASS=hunter2"
+        & ASCII.LF);
+
+   --  Library-level aliased provider; the framework keeps a non-owning
+   --  reference to it via Provider_Ref below.
+   Provider : aliased Dotenv_Provider.Dotenv_Provider := Dotenv_Provider.Make (Sample_Env);
+
+   --  Class-wide reference passed to Register_Value_Provider.
+   --  @relation(FUNC-SHELL-003-B)
+   Provider_Ref : constant VP.Value_Provider_Access := Provider'Access;
+
+   ---------------------------------------------------------------------------
+   --  Handler: print each resolved value and the source it came from.
+   ---------------------------------------------------------------------------
+
+   procedure Handle_Show (Context : in out Ctx.Execution_Context);
+
+end Dotenv_App;

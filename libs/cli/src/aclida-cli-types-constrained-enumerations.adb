@@ -868,6 +868,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       end if;
    end Get_Default_Value_As_String;
 
+   overriding
+   function Default_Count (Arg : access Enum_Argument) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Enum_Argument; Index : Positive) return String_Type is
+   begin
+      return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+   end Get_Default_Value;
+
    ---------------------------------------------------------------------------
    --  Enum_Option Overrides
    ---------------------------------------------------------------------------
@@ -933,6 +945,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access Enum_Option) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Enum_Option; Index : Positive) return String_Type is
+   begin
+      return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+   end Get_Default_Value;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation
@@ -1213,5 +1237,17 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access Enumeration_Environment_Variable) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type is
+   begin
+      return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+   end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Enumerations;

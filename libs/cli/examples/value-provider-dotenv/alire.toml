@@ -1,0 +1,41 @@
+# Value Provider (.env) Example - Pluggable Value Providers (FUNC-SHELL-003)
+#
+# Demonstrates how a downstream application supplies its OWN configuration
+# backend by extending Aclida.CLI.Value_Providers.Value_Provider. The
+# framework ships NO config-file parser and gains NO external dependency;
+# this example hand-rolls a tiny `.env` (KEY=value) parser in pure Ada.
+#
+# Demonstrates:
+#   - Extending Value_Provider: override Name + Lookup (FUNC-SHELL-003-A)
+#   - Four-state Lookup_Result: Make_Found / Make_Absent / Make_Skipped /
+#     Make_Failed (FUNC-SHELL-003-A, -D)
+#   - Self-filtering on Command_Path (root scope only) -> Make_Skipped
+#   - Sensitive Found results (DB_PASS) redacted from output (FUNC-SHELL-003-E)
+#   - Registering the provider via Register_Value_Provider (FUNC-SHELL-003-B)
+#   - The Configuration_Provider precedence slot (FUNC-SHELL-003-C):
+#       CLI > Environment > Configuration_Provider > Default
+#   - Querying the resolved Value_Source per argument with Get_Value_Source
+#
+# ADR: docs/adr/0017-pluggable-value-providers.md
+#
+# Usage:
+#   alr build
+#   ./bin/value_provider_dotenv                  # host/port/db-pass from .env
+#   ./bin/value_provider_dotenv --host db.local  # CLI overrides the provider
+#   ./bin/value_provider_dotenv --help
+#
+# SECURITY: this demo PRINTS the resolved db-pass for illustration only.
+# Real applications MUST NOT print sensitive values; honour Is_Sensitive and
+# redact. See README.md.
+
+name = "value_provider_dotenv"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Pluggable Value_Provider with a tiny .env backend"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

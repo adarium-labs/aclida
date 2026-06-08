@@ -601,6 +601,24 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       end if;
    end Get_Default_Value_As_String;
 
+   overriding
+   function Default_Count (Arg : access Fixed_Argument) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Argument; Index : Positive) return String_Type is
+      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+      Img : constant String := T'Image (Val);
+   begin
+      if Img (Img'First) = ' ' then
+         return To_String_Type (Img (Img'First + 1 .. Img'Last));
+      else
+         return To_String_Type (Img);
+      end if;
+   end Get_Default_Value;
+
    ---------------------------------------------------------------------------
    --  Fixed_Option Overrides
    ---------------------------------------------------------------------------
@@ -679,6 +697,24 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access Fixed_Option) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Option; Index : Positive) return String_Type is
+      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+      Img : constant String := T'Image (Val);
+   begin
+      if Img (Img'First) = ' ' then
+         return To_String_Type (Img (Img'First + 1 .. Img'Last));
+      else
+         return To_String_Type (Img);
+      end if;
+   end Get_Default_Value;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation
@@ -1006,5 +1042,23 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          return Empty_String;
       end if;
    end Get_Default_Value_As_String;
+
+   overriding
+   function Default_Count (Arg : access Fixed_Point_Environment_Variable) return Natural is
+   begin
+      return Natural (Value_Vectors.Length (Arg.Default_Values));
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Arg : access Fixed_Point_Environment_Variable; Index : Positive) return String_Type is
+      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
+      Img : constant String := T'Image (Val);
+   begin
+      if Img (Img'First) = ' ' then
+         return To_String_Type (Img (Img'First + 1 .. Img'Last));
+      else
+         return To_String_Type (Img);
+      end if;
+   end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;

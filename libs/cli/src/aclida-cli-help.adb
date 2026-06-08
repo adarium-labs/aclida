@@ -38,7 +38,7 @@ is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF    : constant Character      := Ada.Characters.Latin_1.LF;
+   LF    : constant Character := Ada.Characters.Latin_1.LF;
    LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (LF));
 
    ---------------------------------------------------------------------------
@@ -195,9 +195,7 @@ is
    function Default_Config return Help_Config is
    begin
       return
-        (Format   => Format_Terminal,
-         Width    => Aclida.Defaults.Resolved_Terminal_Width,
-         Template => Default_Template);
+        (Format => Format_Terminal, Width => Aclida.Defaults.Resolved_Terminal_Width, Template => Default_Template);
    end Default_Config;
 
    function Make_Config
@@ -459,16 +457,13 @@ is
                            Depr_Msg : constant String_Type := To_String_Type (Cmd.Get_Deprecation_Message (Sub_Cmd));
                            Label    : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
                            Inner    : constant String_Type :=
-                             (if Length (Depr_Msg) > 0
-                              then Label & To_String_Type (": ") & Depr_Msg
-                              else Label);
+                             (if Length (Depr_Msg) > 0 then Label & To_String_Type (": ") & Depr_Msg else Label);
                         begin
                            UB.Append
                              (Result,
                               "  ("
                               & To_Latin_1
-                                  (Aclida.Style.Render
-                                     (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
+                                  (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
                               & ")");
                         end;
                      end if;
@@ -714,8 +709,7 @@ is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character :=
-        Character'Val (Character_Type'Pos (Args.Get_Short_Name (Arg)));
+      Short        : constant Character := Character'Val (Character_Type'Pos (Args.Get_Short_Name (Arg)));
       Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
       Desc         : constant String := To_Latin_1 (Args.Get_Description (Arg));
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
@@ -728,8 +722,8 @@ is
    begin
       declare
          Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural     := (if Short = ASCII.NUL then 4 else 0);
-         Value_Len : constant Natural     := (if not Is_Flg then 8 else 0);
+         Short_Pad : constant Natural := (if Short = ASCII.NUL then 4 else 0);
+         Value_Len : constant Natural := (if not Is_Flg then 8 else 0);
       begin
          if Short /= ASCII.NUL then
             UB.Append (Name_Buf, "-");
@@ -760,8 +754,7 @@ is
             UB.Append
               (Result,
                To_Latin_1
-                 (Aclida.Style.Render
-                    (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps)));
+                 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps)));
          end if;
          declare
             Unstyled_Len : constant Natural := 2 + UB.Length (Name_Buf) + Short_Pad + Value_Len;
@@ -824,8 +817,7 @@ is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character :=
-        Character'Val (Character_Type'Pos (Args.Get_Short_Name (Flag_Arg)));
+      Short        : constant Character := Character'Val (Character_Type'Pos (Args.Get_Short_Name (Flag_Arg)));
       Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
       Desc         : constant String := To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
       Default_Val  : constant Boolean := Args.Get_Default_Value (Flag_Arg);
@@ -834,7 +826,7 @@ is
    begin
       declare
          Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural     := (if Short = ASCII.NUL then 4 else 0);
+         Short_Pad : constant Natural := (if Short = ASCII.NUL then 4 else 0);
       begin
          if Short /= ASCII.NUL then
             UB.Append (Name_Buf, "-");

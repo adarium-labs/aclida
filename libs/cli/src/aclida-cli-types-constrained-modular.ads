@@ -458,6 +458,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Modular_Argument) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Modular_Argument; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Modular_Option Private Part
    ---------------------------------------------------------------------------
@@ -487,6 +493,12 @@ private
    overriding
    function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type;
 
+   overriding
+   function Default_Count (Arg : access Modular_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Modular_Option; Index : Positive) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Modular_Environment_Variable Private Part
    ---------------------------------------------------------------------------
@@ -515,5 +527,11 @@ private
 
    overriding
    function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type;
+
+   overriding
+   function Default_Count (Arg : access Modular_Environment_Variable) return Natural;
+
+   overriding
+   function Get_Default_Value (Arg : access Modular_Environment_Variable; Index : Positive) return String_Type;
 
 end Aclida.CLI.Types.Constrained.Modular;

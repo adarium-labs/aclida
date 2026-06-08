@@ -1,0 +1,567 @@
+-------------------------------------------------------------------------------
+--  Aclida_Value_Providers_Tests - TDD Tests for Pluggable Value Providers (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-SHELL-003)   @relation(FUNC-SHELL-003-A)
+--    @relation(FUNC-SHELL-003-B) @relation(FUNC-SHELL-003-C)
+--    @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
+--    @relation(FUNC-SHELL-003-F) @relation(FUNC-SHELL-002-C)
+
+with Ada.Strings.Fixed;
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+
+with String_Types; use String_Types;
+with Aclida.Errors;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_Providers;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Enumerations;
+
+package body Aclida_Value_Providers_Tests is
+
+   use AUnit.Assertions;
+
+   package Args renames Aclida.CLI.Arguments;
+   package VP renames Aclida.CLI.Value_Providers;
+   package VS renames Aclida.CLI.Value_Source;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Errs renames Aclida.Errors;
+
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   type Port_Range is range 0 .. 65_535;
+   package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
+
+   type Log_Level is (Trace, Debug, Info, Warn, Err);
+   package Enum_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
+
+   use type VP.Lookup_Status;
+   use type VS.Value_Source;
+   use type Args.Argument_Access;
+
+   ---------------------------------------------------------------------------
+   --  In-Test Stub Provider
+   ---------------------------------------------------------------------------
+   --
+   --  Stub_Provider is the concrete Value_Provider used throughout these
+   --  tests (and reusable by Phase-6 implementation work and examples).  It
+   --  returns a configurable canned outcome from Lookup; by default it returns
+   --  a single canned Found value for any long name, but it can be configured
+   --  to Absent / Skipped / Failed, or to match only a specific long name.
+
+   type Stub_Provider is new VP.Value_Provider with record
+      Id           : Natural := 0;
+      Outcome      : VP.Lookup_Status := VP.Found;
+      Match_Name   : String_Type := Empty_String;     --  empty = match any
+      Canned_Value : String_Type := To_String_Type ("from-provider");
+      Sensitive    : Boolean := False;
+   end record;
+
+   overriding
+   function Name (Self : Stub_Provider) return String_Type;
+
+   overriding
+   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Stub_Provider) return String_Type is
+   begin
+      return To_String_Type ("stub-") & To_String_Type (Self.Id'Image);
+   end Name;
+
+   overriding
+   function Lookup (Self : Stub_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+      pragma Unreferenced (Path);
+      Matches : constant Boolean := Length (Self.Match_Name) = 0 or else Self.Match_Name = Long_Name;
+   begin
+      if not Matches then
+         return VP.Make_Skipped;
+      end if;
+
+      case Self.Outcome is
+         when VP.Found   =>
+            declare
+               Values : VP.Value_Vector := VP.Empty_Values;
+            begin
+               VP.Append (Values, Self.Canned_Value);
+               return VP.Make_Found (Values, Self.Sensitive);
+            end;
+
+         when VP.Absent  =>
+            return VP.Make_Absent;
+
+         when VP.Skipped =>
+            return VP.Make_Skipped;
+
+         when VP.Failed  =>
+            return VP.Make_Failed (Errs.Make_Error (String'("stub provider failure")));
+      end case;
+   end Lookup;
+
+   ---------------------------------------------------------------------------
+   --  Local Helpers
+   ---------------------------------------------------------------------------
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   function Contains (Source, Pattern : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (Source, Pattern) > 0;
+   end Contains;
+
+   ---------------------------------------------------------------------------
+   --  Lookup_Result Constructors & Inspectors (FUNC-SHELL-003-A/-D/-E)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Make_Found_Empty_Values (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
+   begin
+      Assert (VP.Status (R) = VP.Found, "Status must be Found");
+      Assert (VP.Is_Found (R), "Is_Found must be True");
+      Assert (VP.Length (VP.Values (R)) = 0, "Values of empty-Found must be length 0");
+      Assert (not VP.Is_Sensitive (R), "Default Sensitive must be False");
+   end Test_Make_Found_Empty_Values;
+
+   procedure Test_Make_Found_Multi_Value (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (V, +"alpha");
+      VP.Append (V, +"beta");
+      VP.Append (V, +"gamma");
+      declare
+         R    : constant VP.Lookup_Result := VP.Make_Found (V);
+         Vals : constant VP.Value_Vector := VP.Values (R);
+      begin
+         Assert (VP.Is_Found (R), "Multi-value result must be Found");
+         Assert (VP.Length (Vals) = 3, "Found result must carry 3 values");
+         Assert (To_Latin_1 (VP.Element (Vals, 1)) = "alpha", "Element 1 round-trip");
+         Assert (To_Latin_1 (VP.Element (Vals, 2)) = "beta", "Element 2 round-trip");
+         Assert (To_Latin_1 (VP.Element (Vals, 3)) = "gamma", "Element 3 round-trip");
+      end;
+   end Test_Make_Found_Multi_Value;
+
+   procedure Test_Make_Found_Sensitive_True (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (V, +"secret");
+      declare
+         R : constant VP.Lookup_Result := VP.Make_Found (V, Sensitive => True);
+      begin
+         Assert (VP.Is_Found (R), "Result must be Found");
+         Assert (VP.Is_Sensitive (R), "Is_Sensitive must be True when flagged");
+      end;
+   end Test_Make_Found_Sensitive_True;
+
+   procedure Test_Make_Found_Sensitive_False (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (V, +"public");
+      declare
+         R : constant VP.Lookup_Result := VP.Make_Found (V, Sensitive => False);
+      begin
+         Assert (not VP.Is_Sensitive (R), "Is_Sensitive must be False when not flagged");
+      end;
+   end Test_Make_Found_Sensitive_False;
+
+   --  Single-value Make_Found overload (FUNC-SHELL-003-A): one value, no
+   --  hand-built Value_Vector; Sensitive flag is honoured.
+   procedure Test_Make_Found_Single_Value (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R : constant VP.Lookup_Result := VP.Make_Found (+"localhost");
+      S : constant VP.Lookup_Result := VP.Make_Found (+"hunter2", Sensitive => True);
+   begin
+      Assert (VP.Is_Found (R), "Single-value overload must produce Found");
+      Assert (VP.Length (VP.Values (R)) = 1, "Single-value overload must hold exactly one value");
+      Assert (VP.Element (VP.Values (R), 1) = +"localhost", "Value must round-trip");
+      Assert (not VP.Is_Sensitive (R), "Default Sensitive must be False");
+      Assert (VP.Is_Sensitive (S), "Sensitive => True must be honoured");
+   end Test_Make_Found_Single_Value;
+
+   procedure Test_Make_Absent_Status (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R : constant VP.Lookup_Result := VP.Make_Absent;
+   begin
+      Assert (VP.Status (R) = VP.Absent, "Status must be Absent");
+      Assert (VP.Is_Absent (R), "Is_Absent must be True");
+      Assert (not VP.Is_Found (R), "Absent is not Found");
+   end Test_Make_Absent_Status;
+
+   procedure Test_Make_Skipped_Status (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R : constant VP.Lookup_Result := VP.Make_Skipped;
+   begin
+      Assert (VP.Status (R) = VP.Skipped, "Status must be Skipped");
+      Assert (VP.Is_Skipped (R), "Is_Skipped must be True");
+      Assert (not VP.Is_Found (R), "Skipped is not Found");
+   end Test_Make_Skipped_Status;
+
+   procedure Test_Inspectors_Mutually_Exclusive (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      F : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
+      A : constant VP.Lookup_Result := VP.Make_Absent;
+      S : constant VP.Lookup_Result := VP.Make_Skipped;
+   begin
+      --  Each result satisfies exactly one Is_* inspector.
+      Assert
+        (VP.Is_Found (F) and not VP.Is_Absent (F) and not VP.Is_Skipped (F) and not VP.Is_Failed (F),
+         "Found result must satisfy only Is_Found");
+      Assert
+        (VP.Is_Absent (A) and not VP.Is_Found (A) and not VP.Is_Skipped (A) and not VP.Is_Failed (A),
+         "Absent result must satisfy only Is_Absent");
+      Assert
+        (VP.Is_Skipped (S) and not VP.Is_Found (S) and not VP.Is_Absent (S) and not VP.Is_Failed (S),
+         "Skipped result must satisfy only Is_Skipped");
+   end Test_Inspectors_Mutually_Exclusive;
+
+   procedure Test_Make_Failed_Error_Round_Trip (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      Err : constant Errs.String_Error := Errs.Make_Error (String'("disk on fire"));
+      R   : constant VP.Lookup_Result := VP.Make_Failed (Err);
+   begin
+      Assert (VP.Status (R) = VP.Failed, "Status must be Failed");
+      Assert (VP.Is_Failed (R), "Is_Failed must be True");
+      Assert (not VP.Is_Found (R), "Failed is not Found");
+      Assert (Errs.Get_Message (VP.Error (R)) = "disk on fire", "Error payload must round-trip the message");
+   end Test_Make_Failed_Error_Round_Trip;
+
+   ---------------------------------------------------------------------------
+   --  Command_Path (FUNC-SHELL-003-A)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Empty_Path_Length_Zero (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      P : constant VP.Command_Path := VP.Empty_Path;
+   begin
+      Assert (VP.Length (P) = 0, "Empty_Path must have Length 0");
+   end Test_Empty_Path_Length_Zero;
+
+   procedure Test_Append_Segment_Grows_Length (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      P0 : constant VP.Command_Path := VP.Empty_Path;
+      P1 : constant VP.Command_Path := VP.Append_Segment (P0, +"remote");
+      P2 : constant VP.Command_Path := VP.Append_Segment (P1, +"add");
+   begin
+      Assert (VP.Length (P1) = 1, "Append_Segment must grow length by 1 (to 1)");
+      Assert (VP.Length (P2) = 2, "Append_Segment must grow length by 1 (to 2)");
+   end Test_Append_Segment_Grows_Length;
+
+   procedure Test_Segment_Preserves_Order (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      P : VP.Command_Path := VP.Empty_Path;
+   begin
+      P := VP.Append_Segment (P, +"remote");
+      P := VP.Append_Segment (P, +"add");
+      Assert (VP.Length (P) = 2, "Path must have 2 segments");
+      Assert (To_Latin_1 (VP.Segment (P, 1)) = "remote", "Segment 1 (outermost) must be 'remote'");
+      Assert (To_Latin_1 (VP.Segment (P, 2)) = "add", "Segment 2 (innermost) must be 'add'");
+   end Test_Segment_Preserves_Order;
+
+   ---------------------------------------------------------------------------
+   --  Value_Vector (FUNC-SHELL-003-A)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Empty_Values_Length_Zero (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : constant VP.Value_Vector := VP.Empty_Values;
+   begin
+      Assert (VP.Length (V) = 0, "Empty_Values must have Length 0");
+   end Test_Empty_Values_Length_Zero;
+
+   procedure Test_Append_Grows_Length (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (V, +"one");
+      Assert (VP.Length (V) = 1, "Append must grow length to 1");
+      VP.Append (V, +"two");
+      Assert (VP.Length (V) = 2, "Append must grow length to 2");
+   end Test_Append_Grows_Length;
+
+   procedure Test_Element_Preserves_Order (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      V : VP.Value_Vector := VP.Empty_Values;
+   begin
+      VP.Append (V, +"first");
+      VP.Append (V, +"second");
+      VP.Append (V, +"third");
+      Assert (To_Latin_1 (VP.Element (V, 1)) = "first", "Element 1 preserves order");
+      Assert (To_Latin_1 (VP.Element (V, 2)) = "second", "Element 2 preserves order");
+      Assert (To_Latin_1 (VP.Element (V, 3)) = "third", "Element 3 preserves order");
+   end Test_Element_Preserves_Order;
+
+   ---------------------------------------------------------------------------
+   --  Register_Value_Provider Ordering (FUNC-SHELL-003-B)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Register_Three_Providers (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P1 : aliased Stub_Provider := (VP.Value_Provider with Id => 1, others => <>);
+      P2 : aliased Stub_Provider := (VP.Value_Provider with Id => 2, others => <>);
+      P3 : aliased Stub_Provider := (VP.Value_Provider with Id => 3, others => <>);
+   begin
+      --  Registration must accept multiple providers without raising and store
+      --  them in registration order.  Order is only directly observable via the
+      --  binding phase (Phase 6); here we assert what IS observable now, namely
+      --  that all three register successfully through the public API.
+      Root.Register_Value_Provider (R.all, P1'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, P2'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, P3'Unchecked_Access);
+      Assert (True, "Registering three providers must succeed");
+   end Test_Register_Three_Providers;
+
+   procedure Test_Stub_Provider_Name (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      P : constant Stub_Provider := (VP.Value_Provider with Id => 7, others => <>);
+   begin
+      Assert
+        (Contains (To_Latin_1 (VP.Value_Provider'Class (P).Name), "stub-"),
+         "Stub provider Name must carry the 'stub-' prefix");
+   end Test_Stub_Provider_Name;
+
+   procedure Test_Stub_Provider_Lookup_Found (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      P : constant Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"hello", others => <>);
+      R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup (+"anything", VP.Empty_Path);
+   begin
+      Assert (VP.Is_Found (R), "Default stub Lookup must return Found");
+      Assert (VP.Length (VP.Values (R)) = 1, "Found result must carry one canned value");
+      Assert (To_Latin_1 (VP.Element (VP.Values (R), 1)) = "hello", "Canned value must round-trip through Lookup");
+   end Test_Stub_Provider_Lookup_Found;
+
+   ---------------------------------------------------------------------------
+   --  Multi-Value Default Accessors (FUNC-SHELL-002-C / FUNC-SHELL-003)
+   ---------------------------------------------------------------------------
+
+   procedure Test_String_Default_Count_And_Value (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"anonymous");
+   begin
+      Assert (Args.Default_Count (Opt) = 1, "String option with a default must report Default_Count = 1");
+      Assert
+        (To_Latin_1 (Args.Get_Default_Value (Opt, 1)) = "anonymous",
+         "Get_Default_Value must return the declared string default");
+   end Test_String_Default_Count_And_Value;
+
+   procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
+   begin
+      Assert (Args.Default_Count (Opt) = 1, "Integer option with a default must report Default_Count = 1");
+      Assert
+        (Contains (To_Latin_1 (Args.Get_Default_Value (Opt, 1)), "8080"),
+         "Get_Default_Value must render the declared integer default");
+   end Test_Integer_Default_Count_And_Value;
+
+   procedure Test_Enumeration_Default_Count_And_Value (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access :=
+        Enum_Args.Create_Option (Long_Name => +"level", Description => +"Log level", Default => Info);
+   begin
+      Assert (Args.Default_Count (Opt) = 1, "Enumeration option with a default must report Default_Count = 1");
+      Assert
+        (Length (Args.Get_Default_Value (Opt, 1)) > 0,
+         "Get_Default_Value must render the declared enumeration default as a non-empty string");
+   end Test_Enumeration_Default_Count_And_Value;
+
+   procedure Test_No_Default_Count_Zero (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"flagless", Description => +"No default here");
+   begin
+      Assert (Args.Default_Count (Opt) = 0, "Option declared without a default must report Default_Count = 0");
+   end Test_No_Default_Count_Zero;
+
+   ---------------------------------------------------------------------------
+   --  Precedence / Binding Behaviour
+   --
+   --  EXPECTED-RED until the Phase-6 provider binding phase is wired into Run.
+   --  These tests encode the FUNC-SHELL-003-C/-D precedence contract: Run must
+   --  consult registered providers for arguments left Unset after the CLI and
+   --  environment phases, set Value_Source = Configuration_Provider on a
+   --  provider hit, honour first-Found-wins (no merge), let Skipped/Absent fall
+   --  through, and never abort on a Failed provider.  They build only against
+   --  the public API and MUST COMPILE; assertion failures here are the intended
+   --  TDD RED state, not a build break.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Provider_Value_When_Otherwise_Unset (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P    : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"from-provider", others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "Provider-sourced value must record Value_Source = Configuration_Provider");
+      Assert
+        (To_Latin_1 (Args.Get_Value (Opt)) = "from-provider",
+         "Provider value must be bound when nothing higher-priority is set");
+   end Test_Provider_Value_When_Otherwise_Unset;
+
+   procedure Test_Provider_Beats_Default (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"default-name");
+      P    : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"provider-name", others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "Provider must take precedence over the declared default");
+      Assert (To_Latin_1 (Args.Get_Value (Opt)) = "provider-name", "Provider value must beat the default value");
+   end Test_Provider_Beats_Default;
+
+   procedure Test_Skipped_And_Absent_Fall_Through (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt    : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"the-default");
+      P_Skip : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Skipped, others => <>);
+      P_Abs  : aliased Stub_Provider := (VP.Value_Provider with Id => 2, Outcome => VP.Absent, others => <>);
+      Code   : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P_Skip'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, P_Abs'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      --  Both providers decline; resolution must fall through to the default.
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Default, "Skipped/Absent providers must fall through to the Default source");
+      Assert
+        (To_Latin_1 (Args.Get_Value (Opt)) = "the-default",
+         "Value must come from the default when all providers decline");
+   end Test_Skipped_And_Absent_Fall_Through;
+
+   procedure Test_First_Found_Wins_No_Merge (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt      : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+      P_First  : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"winner", others => <>);
+      P_Second : aliased Stub_Provider := (VP.Value_Provider with Id => 2, Canned_Value => +"loser", others => <>);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P_First'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, P_Second'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      --  First provider that returns Found wins; no cross-provider merging.
+      Assert (To_Latin_1 (Args.Get_Value (Opt)) = "winner", "First Found provider must win (registration order)");
+      Assert
+        (Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Opt))) = 1,
+         "Values must not be merged across providers (first-Found-wins)");
+   end Test_First_Found_Wins_No_Merge;
+
+   procedure Test_Failed_Provider_Does_Not_Abort (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+      P_Fail  : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Failed, others => <>);
+      P_Found : aliased Stub_Provider := (VP.Value_Provider with Id => 2, Canned_Value => +"recovered", others => <>);
+      Code    : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P_Fail'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, P_Found'Unchecked_Access);
+      Code := Root.Run (R);
+      pragma Unreferenced (Code);
+
+      --  A Failed provider must not abort resolution; the next provider that
+      --  returns Found still supplies the value.
+      Assert
+        (To_Latin_1 (Args.Get_Value (Opt)) = "recovered",
+         "A Failed provider must not abort; the next provider must still be consulted");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "Value must still be sourced from a later provider after a Failed one");
+   end Test_Failed_Provider_Does_Not_Abort;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   package Caller is new AUnit.Test_Caller (Value_Providers_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      --  Lookup_Result constructors & inspectors (GREEN)
+      S.Add_Test (Caller.Create ("Test_Make_Found_Empty_Values", Test_Make_Found_Empty_Values'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Found_Multi_Value", Test_Make_Found_Multi_Value'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Found_Sensitive_True", Test_Make_Found_Sensitive_True'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Found_Sensitive_False", Test_Make_Found_Sensitive_False'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Found_Single_Value", Test_Make_Found_Single_Value'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Absent_Status", Test_Make_Absent_Status'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Skipped_Status", Test_Make_Skipped_Status'Access));
+      S.Add_Test (Caller.Create ("Test_Inspectors_Mutually_Exclusive", Test_Inspectors_Mutually_Exclusive'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Failed_Error_Round_Trip", Test_Make_Failed_Error_Round_Trip'Access));
+
+      --  Command_Path (GREEN)
+      S.Add_Test (Caller.Create ("Test_Empty_Path_Length_Zero", Test_Empty_Path_Length_Zero'Access));
+      S.Add_Test (Caller.Create ("Test_Append_Segment_Grows_Length", Test_Append_Segment_Grows_Length'Access));
+      S.Add_Test (Caller.Create ("Test_Segment_Preserves_Order", Test_Segment_Preserves_Order'Access));
+
+      --  Value_Vector (GREEN)
+      S.Add_Test (Caller.Create ("Test_Empty_Values_Length_Zero", Test_Empty_Values_Length_Zero'Access));
+      S.Add_Test (Caller.Create ("Test_Append_Grows_Length", Test_Append_Grows_Length'Access));
+      S.Add_Test (Caller.Create ("Test_Element_Preserves_Order", Test_Element_Preserves_Order'Access));
+
+      --  Register_Value_Provider ordering (GREEN)
+      S.Add_Test (Caller.Create ("Test_Register_Three_Providers", Test_Register_Three_Providers'Access));
+      S.Add_Test (Caller.Create ("Test_Stub_Provider_Name", Test_Stub_Provider_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Stub_Provider_Lookup_Found", Test_Stub_Provider_Lookup_Found'Access));
+
+      --  Multi-value default accessors (GREEN)
+      S.Add_Test (Caller.Create ("Test_String_Default_Count_And_Value", Test_String_Default_Count_And_Value'Access));
+      S.Add_Test (Caller.Create ("Test_Integer_Default_Count_And_Value", Test_Integer_Default_Count_And_Value'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Enumeration_Default_Count_And_Value", Test_Enumeration_Default_Count_And_Value'Access));
+      S.Add_Test (Caller.Create ("Test_No_Default_Count_Zero", Test_No_Default_Count_Zero'Access));
+
+      --  Precedence / binding behaviour (EXPECTED-RED until Phase 6)
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Value_When_Otherwise_Unset", Test_Provider_Value_When_Otherwise_Unset'Access));
+      S.Add_Test (Caller.Create ("Test_Provider_Beats_Default", Test_Provider_Beats_Default'Access));
+      S.Add_Test (Caller.Create ("Test_Skipped_And_Absent_Fall_Through", Test_Skipped_And_Absent_Fall_Through'Access));
+      S.Add_Test (Caller.Create ("Test_First_Found_Wins_No_Merge", Test_First_Found_Wins_No_Merge'Access));
+      S.Add_Test (Caller.Create ("Test_Failed_Provider_Does_Not_Abort", Test_Failed_Provider_Does_Not_Abort'Access));
+
+      return S;
+   end Suite;
+
+end Aclida_Value_Providers_Tests;
