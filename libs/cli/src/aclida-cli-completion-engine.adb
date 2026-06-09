@@ -21,20 +21,6 @@ package body Aclida.CLI.Completion.Engine is
 
    use type Cmd.Command_Id_Extended;
 
-   --  Check if a String_Type starts with a given prefix
-   function Starts_With (S : String_Type; Prefix : String_Type) return Boolean is
-      S_Str : constant String := To_Latin_1 (S);
-      P_Str : constant String := To_Latin_1 (Prefix);
-   begin
-      if P_Str'Length = 0 then
-         return True;
-      end if;
-      if S_Str'Length < P_Str'Length then
-         return False;
-      end if;
-      return S_Str (S_Str'First .. S_Str'First + P_Str'Length - 1) = P_Str;
-   end Starts_With;
-
    --  Check if a String starts with a given prefix (String variant)
    function Starts_With_Str (S : String; Prefix : String) return Boolean is
    begin
@@ -103,7 +89,7 @@ package body Aclida.CLI.Completion.Engine is
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if To_Latin_1 (Opt.Long_Name) = Long_Name then
+               if Opt.Long_Name = To_String_Type (Long_Name) then
                   return Opt.Requires_Value;
                end if;
             end;
@@ -230,7 +216,6 @@ package body Aclida.CLI.Completion.Engine is
    is
       Result      : Completion_Result := Empty_Result;
       Current_Id  : Cmd.Command_Id_Extended := Target_Command_Id;
-      Prefix_Str  : constant String := To_Latin_1 (Prefix);
       Seen_Longs  : Args.String_Type_Vectors.Vector;
       Seen_Shorts : Args.String_Type_Vectors.Vector;
 
@@ -248,7 +233,7 @@ package body Aclida.CLI.Completion.Engine is
       function Contains_Result_Value (Value : String) return Boolean is
       begin
          for I in 1 .. Item_Count (Result) loop
-            if To_Latin_1 (Completion_Item_Vectors.Element (Result.Items, I).Value) = Value then
+            if Completion_Item_Vectors.Element (Result.Items, I).Value = To_String_Type (Value) then
                return True;
             end if;
          end loop;
@@ -270,7 +255,9 @@ package body Aclida.CLI.Completion.Engine is
 
       procedure Append_If_New (Value : String; Description : String) is
       begin
-         if not Contains_Result_Value (Value) and then Starts_With_Str (Value, Prefix_Str) then
+         if not Contains_Result_Value (Value)
+           and then String_Types.Starts_With (To_String_Type (Value), Prefix)
+         then
             Append (Result, To_String_Type (Value), To_String_Type (Description));
          end if;
       end Append_If_New;
@@ -338,9 +325,8 @@ package body Aclida.CLI.Completion.Engine is
      (Registry : Cmd.Command_Registry; Target_Command_Id : Cmd.Command_Id; Prefix : String_Type)
       return Completion_Result
    is
-      Result     : Completion_Result := Empty_Result;
-      Cmd_Rec    : constant Cmd.Command := Cmd.Get_Command (Registry, Target_Command_Id);
-      Prefix_Str : constant String := To_Latin_1 (Prefix);
+      Result  : Completion_Result := Empty_Result;
+      Cmd_Rec : constant Cmd.Command := Cmd.Get_Command (Registry, Target_Command_Id);
    begin
       for I in 1 .. Cmd.Subcommand_Count (Cmd_Rec) loop
          declare
@@ -352,7 +338,7 @@ package body Aclida.CLI.Completion.Engine is
             --  Skip deprecated and hidden commands @relation(FUNC-SHELL-001)
             if not Cmd.Is_Deprecated (Sub_Cmd)
               and then not Cmd.Is_Hidden (Sub_Cmd)
-              and then Starts_With_Str (Name, Prefix_Str)
+              and then String_Types.Starts_With (To_String_Type (Name), Prefix)
             then
                Append (Result, To_String_Type (Name), To_String_Type (Desc));
             end if;

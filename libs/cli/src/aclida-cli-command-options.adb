@@ -322,7 +322,7 @@ is
             return not Opt.Is_Negated;
          else
             --  Return default value
-            return To_Latin_1 (Opt.Default_Value) = "true";
+            return Opt.Default_Value = To_String_Type ("true");
          end if;
       else
          --  Standard flag: present = true

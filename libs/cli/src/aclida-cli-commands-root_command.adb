@@ -337,7 +337,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
    function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Nullable_Argument_Access is
-      Name_Str : constant String := To_Latin_1 (Long_Name);
    begin
       if Current_Root = null then
          return null;
@@ -347,7 +346,9 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if not Args.Is_Argument (Arg) and then To_Latin_1 (Args.Get_Long_Name (Arg)) = Name_Str then
+            if not Args.Is_Argument (Arg)
+              and then String_Types."=" (Args.Get_Long_Name (Arg), Long_Name)
+            then
                return Arg;
             end if;
          end;
@@ -374,32 +375,34 @@ package body Aclida.CLI.Commands.Root_Command is
       end Matches_Short_Char;
    begin
       --  If first argument is __complete, bypass early exit entirely
-      if Arguments'Length > 0 and then To_Latin_1 (Arguments (Arguments'First)) = "__complete" then
+      if Arguments'Length > 0
+        and then String_Types."=" (Arguments (Arguments'First), To_String_Type ("__complete"))
+      then
          return Continue;
       end if;
 
       --  Check for --version (scans all args, like Run does)
       for I in Arguments'Range loop
-         declare
-            Arg_Str : constant String := To_Latin_1 (Arguments (I));
-         begin
-            if Arg_Str = "--version" or else Matches_Short_Char (Arguments (I), Version_Short) then
-               return Show_Version;
-            end if;
-         end;
+         if String_Types."=" (Arguments (I), To_String_Type ("--version"))
+           or else Matches_Short_Char (Arguments (I), Version_Short)
+         then
+            return Show_Version;
+         end if;
       end loop;
 
       --  Check for --help (stops at first non-option, like Run does)
       for I in Arguments'Range loop
          declare
-            Arg_Str : constant String := To_Latin_1 (Arguments (I));
+            Arg : constant String_Type := Arguments (I);
          begin
-            if Arg_Str = "--help" or else Matches_Short_Char (Arguments (I), Help_Short) then
+            if String_Types."=" (Arg, To_String_Type ("--help"))
+              or else Matches_Short_Char (Arg, Help_Short)
+            then
                return Show_Help;
             end if;
 
             --  Stop at first non-option argument (may be subcommand)
-            if Arg_Str'Length > 0 and then Arg_Str (Arg_Str'First) /= '-' then
+            if String_Types.Length (Arg) > 0 and then String_Types.Element (Arg, 1) /= '-' then
                exit;
             end if;
          end;
@@ -1756,7 +1759,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name then
+                           if Args.Is_Flag (Reg_Arg)
+                             and then String_Types."=" (Args.Get_Name (Reg_Arg), To_String_Type (AST_Flag_Name))
+                           then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Flag := Reg_Arg;
                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
@@ -1804,7 +1809,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                      begin
                         if Args.Is_Flag (Reg_Arg)
-                          and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = AST_Flag_Name
+                          and then String_Types."=" (Args.Get_Name (Reg_Arg), To_String_Type (AST_Flag_Name))
                           and then not Args.Has_Negation_Suppressed (Reg_Arg)
                         then
                            Resolved_Short := Args.Get_Short_Name (Reg_Arg);
@@ -1871,7 +1876,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                         begin
-                           if not Args.Is_Flag (Reg_Arg) and then To_Latin_1 (Args.Get_Name (Reg_Arg)) = Opt_Name then
+                           if not Args.Is_Flag (Reg_Arg)
+                             and then String_Types."=" (Args.Get_Name (Reg_Arg), To_String_Type (Opt_Name))
+                           then
                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
                               Matched_Arg := Reg_Arg;
                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;

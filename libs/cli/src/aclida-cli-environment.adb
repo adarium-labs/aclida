@@ -23,7 +23,6 @@ package body Aclida.CLI.Environment is
    ---------------------------------------------------------------------------
 
    function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type is
-      use Ada.Characters.Handling;
       Raw_Name : constant String := To_Latin_1 (Long_Name);
       Result   : String (Raw_Name'Range);
    begin
@@ -36,7 +35,7 @@ package body Aclida.CLI.Environment is
          if Raw_Name (I) = '-' then
             Result (I) := '_';
          else
-            Result (I) := To_Upper (Raw_Name (I));
+            Result (I) := Ada.Characters.Handling.To_Upper (Raw_Name (I));
          end if;
       end loop;
 
