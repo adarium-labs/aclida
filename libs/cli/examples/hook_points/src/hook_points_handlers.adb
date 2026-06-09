@@ -59,14 +59,17 @@ package body Hook_Points_Handlers is
 
       --  Read metadata set by earlier hooks or handlers
       if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count")) then
+         --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
          IO.Put_Line
            ("[On_Finalize] Total deployments this session: "
-            & Ctx.Get_Metadata (Context, To_String_Type ("deployments_count")));
+            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deployments_count"))));
       end if;
 
       if Ctx.Has_Metadata (Context, To_String_Type ("last_environment")) then
+         --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
          IO.Put_Line
-           ("[On_Finalize] Last environment: " & Ctx.Get_Metadata (Context, To_String_Type ("last_environment")));
+           ("[On_Finalize] Last environment: "
+            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("last_environment"))));
       end if;
 
       IO.Put_Line ("[On_Finalize] Shutdown complete.");
@@ -110,7 +113,9 @@ package body Hook_Points_Handlers is
    begin
       --  Log the command path that was validated
       if Ctx.Has_Command (Context) then
-         IO.Put_Line ("[On_Validation_Success] Command validated: " & Ctx.Get_Command_Name (Context));
+         --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+         IO.Put_Line
+           ("[On_Validation_Success] Command validated: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
       end if;
 
       --  Mark that validation logging has occurred via Hook_Context.
@@ -171,8 +176,10 @@ package body Hook_Points_Handlers is
       IO.Put_Line ("[On_Post_Handler] Post-deployment reporting...");
 
       if Ctx.Has_Metadata (Context, To_String_Type ("deploy_result")) then
+         --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
          IO.Put_Line
-           ("[On_Post_Handler] Deploy result: " & Ctx.Get_Metadata (Context, To_String_Type ("deploy_result")));
+           ("[On_Post_Handler] Deploy result: "
+            & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deploy_result"))));
       end if;
 
       Result := Hks.Hook_Continue;
@@ -203,9 +210,10 @@ package body Hook_Points_Handlers is
 
       --  Increment deployment counter in metadata
       declare
+         --  XXX(t3): lossy Natural'Value boundary, migrate via T3/T4
          Count_Str : constant String :=
            (if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count"))
-            then Ctx.Get_Metadata (Context, To_String_Type ("deployments_count"))
+            then To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deployments_count")))
             else "0");
          New_Count : constant String := Natural'Image (Natural'Value (Count_Str) + 1);
       begin

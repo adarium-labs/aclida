@@ -236,7 +236,7 @@ package body Aclida_Execution_Tests is
       --  Test error state
       Ctx.Set_Error (Context, To_String_Type ("Test error"));
       Assert (Ctx.Has_Error (Context), "Should have error");
-      Assert (Ctx.Get_Error_Message (Context) = "Test error", "Error message should match");
+      Assert (Ctx.Get_Error_Message (Context) = To_String_Type ("Test error"), "Error message should match");
       Assert (Ctx.Should_Exit (Context), "Should request exit on error");
 
       --  Test clear error
@@ -257,15 +257,15 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       --  Initially empty
-      Assert (Ctx.Get_Command_Name (Context) = "", "Initial command name should be empty");
+      Assert (Ctx.Get_Command_Name (Context) = Empty_String, "Initial command name should be empty");
 
       --  Test set/get command name
       Ctx.Set_Command_Name (Context, To_String_Type ("test-command"));
-      Assert (Ctx.Get_Command_Name (Context) = "test-command", "Command name should be 'test-command'");
+      Assert (Ctx.Get_Command_Name (Context) = To_String_Type ("test-command"), "Command name should be 'test-command'");
 
       --  Test update
       Ctx.Set_Command_Name (Context, To_String_Type ("new-command"));
-      Assert (Ctx.Get_Command_Name (Context) = "new-command", "Command name should be updated to 'new-command'");
+      Assert (Ctx.Get_Command_Name (Context) = To_String_Type ("new-command"), "Command name should be updated to 'new-command'");
    end Test_Context_Command_Name;
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
@@ -330,7 +330,7 @@ package body Aclida_Execution_Tests is
 
       --  Assert
       Assert (Ctx.Has_Value (Result), "Get_Option with Strategy should find 'output' option");
-      Assert (Ctx.Get_Value (Result) = "result.txt", "Option value should be 'result.txt'");
+      Assert (Ctx.Get_Value (Result) = To_String_Type ("result.txt"), "Option value should be 'result.txt'");
    end Test_Option_Access_With_Strategy;
 
    --  @relation(FUNC-ECN-011)
@@ -350,7 +350,7 @@ package body Aclida_Execution_Tests is
 
       --  Assert
       Assert (Ctx.Has_Value (Result), "Get_Local_Option should find 'config'");
-      Assert (Ctx.Get_Value (Result) = "app.conf", "Local option value should be 'app.conf'");
+      Assert (Ctx.Get_Value (Result) = To_String_Type ("app.conf"), "Local option value should be 'app.conf'");
    end Test_Get_Local_Option;
 
    --  @relation(FUNC-ECN-004)
@@ -379,8 +379,8 @@ package body Aclida_Execution_Tests is
       Ctx.Set_Metadata (Context, To_String_Type ("author"), To_String_Type ("Test"));
 
       Assert (Ctx.Has_Metadata (Context, To_String_Type ("version")), "Should have 'version' metadata");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("version")) = "1.0.0", "Version should be '1.0.0'");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("author")) = "Test", "Author should be 'Test'");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("version")) = To_String_Type ("1.0.0"), "Version should be '1.0.0'");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("author")) = To_String_Type ("Test"), "Author should be 'Test'");
       Assert (not Ctx.Has_Metadata (Context, To_String_Type ("missing")), "Should not have 'missing' metadata");
    end Test_Metadata_Access;
 
@@ -389,10 +389,10 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
       Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value1"));
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = "value1", "Initial value");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = To_String_Type ("value1"), "Initial value");
 
       Ctx.Set_Metadata (Context, To_String_Type ("key"), To_String_Type ("value2"));
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = "value2", "Updated value");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("key")) = To_String_Type ("value2"), "Updated value");
    end Test_Metadata_Update;
 
    ---------------------------------------------------------------------------
@@ -473,7 +473,7 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Ctx.Has_Metadata (Context, To_String_Type ("handler_ran")), "Handler should have set metadata");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = "true", "Metadata value should be 'true'");
+      Assert (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = To_String_Type ("true"), "Metadata value should be 'true'");
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is

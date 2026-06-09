@@ -151,18 +151,18 @@ is
       return False;
    end Has_Option;
 
-   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String is
+   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String_Type is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
             if Node.Kind = Node_Option and then Node.Option_Data.Name = Name then
-               return To_Latin_1 (Node.Option_Data.Value);
+               return Node.Option_Data.Value;
             end if;
          end;
       end loop;
-      return "";
+      return Empty_String;
    end Get_Option_Value;
 
    function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean is
@@ -179,18 +179,18 @@ is
       return False;
    end Has_Flag;
 
-   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String is
+   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String_Type is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
          declare
             Node : constant AST_Node := Element (Tree.Nodes, I);
          begin
             if Node.Kind = Node_Argument and then Node.Arg_Data.Position = Index then
-               return To_Latin_1 (Node.Arg_Data.Value);
+               return Node.Arg_Data.Value;
             end if;
          end;
       end loop;
-      return "";  --  Should not happen with precondition
+      return Empty_String;  --  Should not happen with precondition
    end Get_Argument;
 
    ---------------------------------------------------------------------------

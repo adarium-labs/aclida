@@ -154,7 +154,7 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := True;
       if Ctx.Has_Value (Opt_Result) then
-         Handler_Option_Value := +Ctx.Get_Value (Opt_Result);
+         Handler_Option_Value := +To_Latin_1 (Ctx.Get_Value (Opt_Result));
       end if;
       if Shared_Verbose_Flag /= null then
          Handler_Flag_Value := Shared_Verbose_Flag.Is_Set;

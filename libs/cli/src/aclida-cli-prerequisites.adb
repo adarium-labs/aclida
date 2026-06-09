@@ -197,7 +197,7 @@ is
          when Metadata_Key_Equals          =>
             return
               Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
-              and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = To_Latin_1 (Item.Metadata_Equals_Value);
+               and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value;
 
          when File_Exists                  =>
             return Path_Matches (Item.Path, Expect_Directory => False);

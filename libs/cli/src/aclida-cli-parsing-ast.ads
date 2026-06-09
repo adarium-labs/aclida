@@ -113,13 +113,13 @@ is
    function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option
    with Post => not Make_Option_No_Value'Result.Has_Value;
 
-   --  Get option name as string
-   function Get_Name (Opt : Parsed_Option) return String
-   is (To_Latin_1 (Opt.Name));
+   --  Get option name
+   function Get_Name (Opt : Parsed_Option) return String_Type
+   is (Opt.Name);
 
-   --  Get option value as string (empty if no value)
-   function Get_Value (Opt : Parsed_Option) return String
-   is (To_Latin_1 (Opt.Value));
+   --  Get option value (empty string if no value)
+   function Get_Value (Opt : Parsed_Option) return String_Type
+   is (Opt.Value);
 
    ---------------------------------------------------------------------------
    --  Parsed Flag Type
@@ -136,9 +136,9 @@ is
    function Make_Flag (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag
    with Post => Make_Flag'Result.Present = Present;
 
-   --  Get flag name as string
-   function Get_Name (Flag : Parsed_Flag) return String
-   is (To_Latin_1 (Flag.Name));
+   --  Get flag name
+   function Get_Name (Flag : Parsed_Flag) return String_Type
+   is (Flag.Name);
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Type
@@ -154,9 +154,9 @@ is
    function Make_Argument (Position : Positive; Value : String_Type) return Parsed_Argument
    with Post => Make_Argument'Result.Position = Position;
 
-   --  Get argument value as string
-   function Get_Value (Arg : Parsed_Argument) return String
-   is (To_Latin_1 (Arg.Value));
+   --  Get argument value
+   function Get_Value (Arg : Parsed_Argument) return String_Type
+   is (Arg.Value);
 
    ---------------------------------------------------------------------------
    --  AST Node (Variant Record)
@@ -329,13 +329,13 @@ is
    function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean;
 
    --  Get option value by name (returns empty string if not found)
-   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String;
+   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String_Type;
 
    --  Check if a flag with given name is present
    function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean;
 
    --  Get positional argument by index (1-based)
-   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String
+   function Get_Argument (Tree : Parse_Tree; Index : Positive) return String_Type
    with Pre => Index <= Tree.Argument_Count;
 
 end Aclida.CLI.Parsing.AST;

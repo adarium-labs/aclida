@@ -75,9 +75,9 @@ is
    --  Option Access
    ---------------------------------------------------------------------------
 
-   function Get_Value (Result : Option_Result) return String is
+   function Get_Value (Result : Option_Result) return String_Type is
    begin
-      return To_Latin_1 (Result.Value);
+      return Result.Value;
    end Get_Value;
 
    ---------------------------------------------------------------------------
@@ -94,7 +94,7 @@ is
             return (Found => True, Value => To_String_Type ("false"));
          end if;
       else
-         return (Found => True, Value => To_String_Type (Opt.Get_Value (Opt_Entry)));
+         return (Found => True, Value => Opt.Get_Value (Opt_Entry));
       end if;
    end To_Option_Result;
 
@@ -306,19 +306,19 @@ is
    --  Metadata Access
    ---------------------------------------------------------------------------
 
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String is
+   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type is
    begin
       for I in 1 .. Natural (Metadata_Vectors.Length (Ctx.Metadata)) loop
          declare
             Entry_Val : constant Metadata_Entry := Metadata_Vectors.Element (Ctx.Metadata, I);
          begin
             if Equal_Case_Insensitive (Entry_Val.Key, Key) then
-               return To_Latin_1 (Entry_Val.Value);
+               return Entry_Val.Value;
             end if;
          end;
       end loop;
 
-      return "";
+      return Empty_String;
    end Get_Metadata;
 
    function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean is

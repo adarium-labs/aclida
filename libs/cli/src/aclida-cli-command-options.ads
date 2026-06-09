@@ -315,12 +315,12 @@ is
    is (Opt.Kind = Option_Multiple);
 
    --  Get description
-   function Get_Description (Opt : Extended_Option) return String
-   is (To_Latin_1 (Opt.Description));
+   function Get_Description (Opt : Extended_Option) return String_Type
+   is (Opt.Description);
 
    --  Get default value
-   function Get_Default (Opt : Extended_Option) return String
-   is (To_Latin_1 (Opt.Default_Value));
+   function Get_Default (Opt : Extended_Option) return String_Type
+   is (Opt.Default_Value);
 
    ---------------------------------------------------------------------------
    --  Option Modification
@@ -376,7 +376,7 @@ is
    with Pre => Is_Flag (Opt);
 
    --  Get single option value (first value or default)
-   function Get_Value (Opt : Extended_Option) return String
+   function Get_Value (Opt : Extended_Option) return String_Type
    with Pre => not Is_Flag (Opt);
 
    --  Get number of stored values
@@ -384,7 +384,7 @@ is
    is (Natural (Value_Vectors.Length (Opt.Values)));
 
    --  Get value by index (1-based)
-   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type
    with Pre => Index <= Value_Count (Opt);
 
    ---------------------------------------------------------------------------

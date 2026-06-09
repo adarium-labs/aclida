@@ -209,7 +209,7 @@ package body Aclida_Unknown_Parameter_Tests is
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag (verbose)");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option (output)");
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("output")) = "result.txt",
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("result.txt"),
          "Output option value should be 'result.txt'");
    end Test_Permissive_Preserves_Known_Options;
 
@@ -287,7 +287,7 @@ package body Aclida_Unknown_Parameter_Tests is
       Assert (Result.Tree.Option_Count = 1, "Should have 1 known option (output)");
       Assert (AST.Unknown_Count (Result.Tree) = 1, "Should have collected 1 unknown parameter");
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("output")) = "file.txt",
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("output")) = To_String_Type ("file.txt"),
          "Known option value should be 'file.txt'");
    end Test_Collector_Preserves_Known_Options;
 

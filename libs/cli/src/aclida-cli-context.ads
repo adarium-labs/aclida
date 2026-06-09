@@ -262,8 +262,8 @@ is
    is (Ctx.Command_Id);
 
    --  Get the resolved command name.
-   function Get_Command_Name (Ctx : Execution_Context) return String
-   is (To_Latin_1 (Ctx.Command_Name));
+   function Get_Command_Name (Ctx : Execution_Context) return String_Type
+   is (Ctx.Command_Name);
 
    --  Check if context has a command.
    function Has_Command (Ctx : Execution_Context) return Boolean
@@ -295,8 +295,8 @@ is
    is (Ctx.State.Exit_Code);
 
    --  Get error message.
-   function Get_Error_Message (Ctx : Execution_Context) return String
-   is (To_Latin_1 (Ctx.State.Error_Msg));
+   function Get_Error_Message (Ctx : Execution_Context) return String_Type
+   is (Ctx.State.Error_Msg);
 
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean
@@ -320,9 +320,9 @@ is
    function Has_Value (Result : Option_Result) return Boolean
    is (Result.Found);
 
-   --  Get option value as string.
+   --  Get option value.
    --  @relation(FUNC-PARSE-005)
-   function Get_Value (Result : Option_Result) return String
+   function Get_Value (Result : Option_Result) return String_Type
    with Pre => Has_Value (Result);
 
    --  Get number of options in the context's Options vector.
@@ -432,7 +432,7 @@ is
    ---------------------------------------------------------------------------
 
    --  Get metadata by key.
-   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String;
+   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
 
    --  Check if metadata key exists.
    function Has_Metadata (Ctx : Execution_Context; Key : String_Type) return Boolean;

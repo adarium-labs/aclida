@@ -257,8 +257,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Local_Option (Context, To_String_Type ("output"));
       Assert (Ctx.Has_Value (Result), "Get_Local_Option should find the local option");
       Assert
-        (Ctx.Get_Value (Result) = "leaf-value",
-         "Get_Local_Option should return leaf command's value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
+         "Get_Local_Option should return leaf command's value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Local_Option;
 
    --  @relation(FUNC-PARSE-005)
@@ -290,8 +290,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Root_Option (Context, To_String_Type ("output"));
       Assert (Ctx.Has_Value (Result), "Get_Root_Option should find the root option");
       Assert
-        (Ctx.Get_Value (Result) = "root-value",
-         "Get_Root_Option should return root command's value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
+         "Get_Root_Option should return root command's value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Root_Option;
 
    --  @relation(FUNC-PARSE-005)
@@ -323,8 +323,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Parent_Option (Context, To_String_Type ("output"));
       Assert (Ctx.Has_Value (Result), "Get_Parent_Option should find the parent option");
       Assert
-        (Ctx.Get_Value (Result) = "parent-value",
-         "Get_Parent_Option should return parent command's value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("parent-value"),
+         "Get_Parent_Option should return parent command's value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Parent_Option;
 
    --  @relation(FUNC-PARSE-005)
@@ -390,8 +390,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
       Assert (Ctx.Has_Value (Result), "Local_Priority should find option");
       Assert
-        (Ctx.Get_Value (Result) = "leaf-value",
-         "Local_Priority should return leaf value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
+         "Local_Priority should return leaf value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Local_Priority_Returns_Leaf;
 
    --  @relation(FUNC-PARSE-005)
@@ -420,8 +420,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Global_Priority);
       Assert (Ctx.Has_Value (Result), "Global_Priority should find option");
       Assert
-        (Ctx.Get_Value (Result) = "root-value",
-         "Global_Priority should return root value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
+         "Global_Priority should return root value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Global_Priority_Returns_Root;
 
    --  @relation(FUNC-PARSE-005)
@@ -450,8 +450,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
       Assert (Ctx.Has_Value (Result), "Strict_Error should find option when no conflict");
       Assert
-        (Ctx.Get_Value (Result) = "leaf-value",
-         "Strict_Error should return the only value, got: " & Ctx.Get_Value (Result));
+        (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
+         "Strict_Error should return the only value, got: " & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Strict_Error_Single_Level_OK;
 
    --  @relation(FUNC-PARSE-005)

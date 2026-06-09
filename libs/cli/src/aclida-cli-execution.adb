@@ -388,9 +388,9 @@ is
 
       if Ctx.Has_Error (Context) then
          Result :=
-           (Status    => Exec_Middleware_Error,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
+            (Status    => Exec_Middleware_Error,
+             Exit_Code => Ctx.Get_Exit_Code (Context),
+             Error_Msg => Ctx.Get_Error_Message (Context));
          return;
       end if;
 
@@ -442,9 +442,9 @@ is
 
       if Ctx.Has_Error (Context) then
          Result :=
-           (Status    => Exec_Pre_Hook_Error,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
+            (Status    => Exec_Pre_Hook_Error,
+             Exit_Code => Ctx.Get_Exit_Code (Context),
+             Error_Msg => Ctx.Get_Error_Message (Context));
          return;
       end if;
 
@@ -488,7 +488,7 @@ is
             Result :=
               (Status    => Exec_Post_Hook_Error,
                Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
+               Error_Msg => Ctx.Get_Error_Message (Context));
             return;
          end if;
 
@@ -499,13 +499,13 @@ is
                Result :=
                  (Status    => Exec_Middleware_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => Ctx.Get_Error_Message (Context));
                return;
             else
                Result :=
                  (Status    => Exec_Handler_Error,
                   Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => To_String_Type (Ctx.Get_Error_Message (Context)));
+                  Error_Msg => Ctx.Get_Error_Message (Context));
                return;
             end if;
          end if;

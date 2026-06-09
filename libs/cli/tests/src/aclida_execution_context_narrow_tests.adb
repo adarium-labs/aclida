@@ -165,7 +165,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert
         (Ctx.Has_Value (Result), "FUNC-ECN-004/011: Get_Option with Strategy SHALL find option added via Add_Option");
       Assert
-        (Ctx.Get_Value (Result) = "true",
+        (Ctx.Get_Value (Result) = To_String_Type ("true"),
          "FUNC-ECN-011: Get_Option value SHALL equal the value inserted via Add_Option");
    end Test_Level_Aware_Get_Option_Local_Priority;
 
@@ -189,7 +189,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (Ctx.Has_Value (Result),
          "FUNC-ECN-004/011: Get_Option with Global_Priority SHALL find option added via Add_Option");
       Assert
-        (Ctx.Get_Value (Result) = "enabled",
+        (Ctx.Get_Value (Result) = To_String_Type ("enabled"),
          "FUNC-ECN-011: Get_Option value SHALL equal the value inserted via Add_Option");
    end Test_Level_Aware_Get_Option_Root_Priority;
 
@@ -210,7 +210,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       --  Assert
       Assert (Ctx.Has_Value (Result), "FUNC-ECN-011: Get_Option with Global_Priority SHALL find option in context");
-      Assert (Ctx.Get_Value (Result) = "yes", "FUNC-ECN-011: value SHALL match what was inserted");
+      Assert (Ctx.Get_Value (Result) = To_String_Type ("yes"), "FUNC-ECN-011: value SHALL match what was inserted");
    end Test_Level_Aware_Get_Option_Global_Priority;
 
    --  @relation(FUNC-ECN-011)
@@ -229,7 +229,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       --  Assert
       Assert (Ctx.Has_Value (Result), "FUNC-ECN-011: Get_Local_Option SHALL return value from local level");
-      Assert (Ctx.Get_Value (Result) = "prod.conf", "FUNC-ECN-011: local option value SHALL match");
+      Assert (Ctx.Get_Value (Result) = To_String_Type ("prod.conf"), "FUNC-ECN-011: local option value SHALL match");
    end Test_Level_Aware_Get_Local_Option;
 
    --  @relation(FUNC-ECN-011)
@@ -261,7 +261,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
 
       --  Assert
       Assert (Ctx.Has_Value (Result), "FUNC-ECN-011: Get_Root_Option SHALL find value at root level");
-      Assert (Ctx.Get_Value (Result) = "info", "FUNC-ECN-011: root option value SHALL match");
+      Assert (Ctx.Get_Value (Result) = To_String_Type ("info"), "FUNC-ECN-011: root option value SHALL match");
    end Test_Level_Aware_Get_Root_Option;
 
    --  @relation(FUNC-ECN-011)

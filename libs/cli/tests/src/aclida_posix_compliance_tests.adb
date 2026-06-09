@@ -203,7 +203,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = "a", "Value should be 'a'");
+      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a"), "Value should be 'a'");
    end Test_Long_Option_Equals_Arg;
 
    procedure Test_Long_Option_Negative_Float (T : in out POSIX_Test) is
@@ -220,7 +220,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=-2.5");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = "-2.5", "Value should be '-2.5'");
+      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"), "Value should be '-2.5'");
    end Test_Long_Option_Equals_Negative;
 
    procedure Test_Long_Option_Empty_Value (T : in out POSIX_Test) is
@@ -228,7 +228,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = "", "Value should be empty string");
+      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Value should be empty string");
    end Test_Long_Option_Empty_Value;
 
    ---------------------------------------------------------------------------
@@ -328,8 +328,8 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       --  Everything after -- should be positional
       Assert (Result.Tree.Argument_Count = 2, "Should have 2 positional args after --");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-a", "First positional should be '-a'");
-      Assert (AST.Get_Argument (Result.Tree, 2) = "-b", "Second positional should be '-b'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("-a"), "First positional should be '-a'");
+      Assert (AST.Get_Argument (Result.Tree, 2) = To_String_Type ("-b"), "Second positional should be '-b'");
    end Test_Double_Dash_Forces_Positional;
 
    procedure Test_Double_Dash_Mid_Command (T : in out POSIX_Test) is
@@ -339,7 +339,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag before --");
       Assert (AST.Has_Flag (Result.Tree, To_String_Type ("x")), "Should have flag 'x'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional after --");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-y", "Positional should be '-y'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("-y"), "Positional should be '-y'");
    end Test_Double_Dash_Mid_Command;
 
    procedure Test_Double_Dash_Alone (T : in out POSIX_Test) is
@@ -356,7 +356,7 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       Assert (AST.Has_Flag (Result.Tree, To_String_Type ("foo")), "Should have flag 'foo'");
       Assert (Result.Tree.Argument_Count = 1, "Should have 1 positional");
-      Assert (AST.Get_Argument (Result.Tree, 1) = "--bar", "Positional should be '--bar'");
+      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("--bar"), "Positional should be '--bar'");
    end Test_Double_Dash_With_Long_Options;
 
    ---------------------------------------------------------------------------
@@ -465,7 +465,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = "", "Should accept empty string value");
+      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Should accept empty string value");
    end Test_Empty_String_Argument;
 
    procedure Test_Argument_With_Equals (T : in out POSIX_Test) is
@@ -473,7 +473,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a=b=c");
    begin
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = "a=b=c",
+         (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a=b=c"),
          "Value should preserve all equals signs");
    end Test_Argument_With_Equals;
 
@@ -489,7 +489,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --  After --, arguments starting with dash are positional
       Result : constant Par.Parse_Result := Parse_OK ("-- -not-option");
    begin
-      Assert (AST.Get_Argument (Result.Tree, 1) = "-not-option", "Should be positional argument");
+      Assert (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("-not-option"), "Should be positional argument");
    end Test_Dash_Prefixed_Argument;
 
    procedure Test_Single_Dash_Stdio (T : in out POSIX_Test) is

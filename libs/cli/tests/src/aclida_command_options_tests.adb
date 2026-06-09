@@ -43,7 +43,7 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Standard, "Kind should be Flag_Standard");
       Assert (Opt.Is_Flag (Flag), "Should be a flag");
       Assert (not Opt.Is_Negatable (Flag), "Should not be negatable");
-      Assert (Opt.Get_Description (Flag) = "Enable verbose output", "Description should match");
+      Assert (Opt.Get_Description (Flag) = To_String_Type ("Enable verbose output"), "Description should match");
    end Test_Make_Flag;
 
    procedure Test_Make_Negatable_Flag (T : in out Options_Test) is
@@ -56,7 +56,7 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Negatable, "Kind should be Flag_Negatable");
       Assert (Opt.Is_Flag (Flag), "Should be a flag");
       Assert (Opt.Is_Negatable (Flag), "Should be negatable");
-      Assert (Opt.Get_Default (Flag) = "true", "Default should be 'true'");
+      Assert (Opt.Get_Default (Flag) = To_String_Type ("true"), "Default should be 'true'");
    end Test_Make_Negatable_Flag;
 
    --  @relation(FUNC-PARSE-010)
@@ -74,8 +74,8 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Kind (Flag_False) = Opt.Flag_Negatable, "Flag with default False should be Flag_Negatable");
 
       --  Verify default values
-      Assert (Opt.Get_Default (Flag_True) = "true", "Default should be 'true' for Flag_True");
-      Assert (Opt.Get_Default (Flag_False) = "false", "Default should be 'false' for Flag_False");
+      Assert (Opt.Get_Default (Flag_True) = To_String_Type ("true"), "Default should be 'true' for Flag_True");
+      Assert (Opt.Get_Default (Flag_False) = To_String_Type ("false"), "Default should be 'false' for Flag_False");
 
       --  Verify flag value reflects default when not provided
       Assert (Opt.Get_Flag_Value (Flag_True), "Flag with default True should return True when not provided");
@@ -137,7 +137,7 @@ package body Aclida_Command_Options_Tests is
       Assert (To_Latin_1 (Opt.Get_Long (O)) = "output", "Long name should be 'output'");
       Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
       Assert (not Opt.Is_Flag (O), "Should not be a flag");
-      Assert (Opt.Get_Default (O) = "out.txt", "Default should be 'out.txt'");
+      Assert (Opt.Get_Default (O) = To_String_Type ("out.txt"), "Default should be 'out.txt'");
    end Test_Make_Option;
 
    procedure Test_Make_Long_Option (T : in out Options_Test) is
@@ -184,7 +184,7 @@ package body Aclida_Command_Options_Tests is
       Assert (not Opt.Has_Long (O), "Should not have a long name");
       Assert (Opt.Has_Short (O), "Should have a short name");
       Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
-      Assert (Opt.Get_Default (O) = "out.txt", "Default should be 'out.txt'");
+      Assert (Opt.Get_Default (O) = To_String_Type ("out.txt"), "Default should be 'out.txt'");
    end Test_Make_Short_Only_Option;
 
    procedure Test_Make_Short_Only_Multi_Option (T : in out Options_Test) is
@@ -395,8 +395,8 @@ package body Aclida_Command_Options_Tests is
 
       Assert (Opt.Was_Provided (O), "Should be marked as provided");
       Assert (Opt.Value_Count (O) = 1, "Should have 1 value");
-      Assert (Opt.Get_Value (O) = "myfile.txt", "Value should match");
-      Assert (Opt.Get_Value_At (O, 1) = "myfile.txt", "Value at 1 should match");
+      Assert (Opt.Get_Value (O) = To_String_Type ("myfile.txt"), "Value should match");
+      Assert (Opt.Get_Value_At (O, 1) = To_String_Type ("myfile.txt"), "Value at 1 should match");
    end Test_Single_Option_Value;
 
    procedure Test_Option_Default_Value (T : in out Options_Test) is
@@ -407,7 +407,7 @@ package body Aclida_Command_Options_Tests is
    begin
       Assert (not Opt.Was_Provided (O), "Should not be provided yet");
       Assert (Opt.Value_Count (O) = 0, "Should have 0 values");
-      Assert (Opt.Get_Value (O) = "default.txt", "Should return default");
+      Assert (Opt.Get_Value (O) = To_String_Type ("default.txt"), "Should return default");
    end Test_Option_Default_Value;
 
    procedure Test_Multiple_Option_Values (T : in out Options_Test) is
@@ -419,10 +419,10 @@ package body Aclida_Command_Options_Tests is
       Opt.Add_Value (O, To_String_Type ("file3.txt"));
 
       Assert (Opt.Value_Count (O) = 3, "Should have 3 values");
-      Assert (Opt.Get_Value (O) = "file1.txt", "First value via Get_Value");
-      Assert (Opt.Get_Value_At (O, 1) = "file1.txt", "Value at 1");
-      Assert (Opt.Get_Value_At (O, 2) = "file2.txt", "Value at 2");
-      Assert (Opt.Get_Value_At (O, 3) = "file3.txt", "Value at 3");
+      Assert (Opt.Get_Value (O) = To_String_Type ("file1.txt"), "First value via Get_Value");
+      Assert (Opt.Get_Value_At (O, 1) = To_String_Type ("file1.txt"), "Value at 1");
+      Assert (Opt.Get_Value_At (O, 2) = To_String_Type ("file2.txt"), "Value at 2");
+      Assert (Opt.Get_Value_At (O, 3) = To_String_Type ("file3.txt"), "Value at 3");
    end Test_Multiple_Option_Values;
 
    procedure Test_Clear_State (T : in out Options_Test) is
@@ -710,7 +710,7 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Kind (O) = Opt.Option_Single, "Kind should be Option_Single");
       Assert (Opt.Get_Short (O) = 'c', "Short name should be 'c'");
       Assert (To_Latin_1 (Opt.Get_Long (O)) = "config", "Long name should be 'config'");
-      Assert (Opt.Get_Default (O) = "app.conf", "Default should be 'app.conf'");
+      Assert (Opt.Get_Default (O) = To_String_Type ("app.conf"), "Default should be 'app.conf'");
    end Test_Make_Global_Option;
 
    --  @relation(FUNC-PARSE-013)

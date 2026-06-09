@@ -365,7 +365,7 @@ is
       --  If not implicit root, first argument must match root name
       if not Implicit_Root then
          declare
-            First_Arg : constant String_Type := To_String_Type (AST.Get_Argument (Tree, 1));
+             First_Arg : constant String_Type := AST.Get_Argument (Tree, 1);
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
             if not Matches_Name (Root_Cmd, First_Arg) then
@@ -384,10 +384,8 @@ is
 
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
       while Arg_Index <= Tree.Argument_Count and then Path_Vectors.Length (Path) < Max_Path_Depth loop
-         --  Get argument value and convert to String_Type
          declare
-            Arg_Str  : constant String := AST.Get_Argument (Tree, Arg_Index);
-            Arg_Name : constant String_Type := To_String_Type (Arg_Str);
+            Arg_Name : constant String_Type := AST.Get_Argument (Tree, Arg_Index);
          begin
             --  Try to find matching subcommand
             Found_Id := Find_Subcommand (Registry, Command_Id (Current_Id), Arg_Name);

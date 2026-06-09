@@ -199,7 +199,8 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_pre_handler] resolved command: " & Ctx.Get_Command_Name (Context));
+         --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+         IO.Put_Line ("[hook on_pre_handler] resolved command: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
       end if;
       Result := Hks.Hook_Continue;
    end Log_Before_Handler;

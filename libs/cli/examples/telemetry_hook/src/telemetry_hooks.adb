@@ -39,7 +39,7 @@ package body Telemetry_Hooks is
      (Context : Ctx.Execution_Context; Key : String_Type; Default : String_Type) return String_Type is
    begin
       if Ctx.Has_Metadata (Context, Key) then
-         return To_String_Type (Ctx.Get_Metadata (Context, Key));
+         return Ctx.Get_Metadata (Context, Key);
       else
          return Default;
       end if;
@@ -58,7 +58,8 @@ package body Telemetry_Hooks is
    procedure Telemetry_On_Post_Handler
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
+      --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+      Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
       Phase    : constant Ctx.Execution_Phase := Ctx.Get_Phase (Context);
       Has_Err  : constant Boolean := Ctx.Has_Error (Context);
 
@@ -133,7 +134,8 @@ package body Telemetry_Hooks is
    is
       Exit_C  : constant Integer := Ctx.Get_Exit_Code (Context);
       Has_Err : constant Boolean := Ctx.Has_Error (Context);
-      Err_Msg : constant String := (if Has_Err then Ctx.Get_Error_Message (Context) else "");
+      --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+      Err_Msg : constant String := (if Has_Err then To_Latin_1 (Ctx.Get_Error_Message (Context)) else "");
 
       Payload : String_Type;
    begin
@@ -158,7 +160,8 @@ package body Telemetry_Hooks is
    procedure Telemetry_On_Validation_Success
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      Cmd_Name : constant String := Ctx.Get_Command_Name (Context);
+      --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+      Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
       Payload  : constant String_Type := To_String_Type ("cmd=" & Cmd_Name & " status=validation_ok");
    begin
       Emit_Event (To_String_Type ("command.validation_success"), Payload);

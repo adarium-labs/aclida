@@ -130,26 +130,26 @@ package body Aclida.CLI.Hooks is
                      --  Stop on Hook_Error or Hook_Short_Circuit
                      if Result = Hook_Error then
                         Aborted := True;
-                        Error_Msg := To_String_Type (Ctx.Get_Error_Message (Context));
-                        return;
-                     elsif Result = Hook_Short_Circuit then
-                        Aborted := True;
-                        return;
-                     end if;
+                         Error_Msg := Ctx.Get_Error_Message (Context);
+                         return;
+                      elsif Result = Hook_Short_Circuit then
+                         Aborted := True;
+                         return;
+                      end if;
 
-                  when Event      =>
-                     --  Run all hooks regardless of result.
-                     --  Record first error but continue executing.
-                     if Result = Hook_Error and then not Aborted then
-                        Aborted := True;
-                        Error_Msg := To_String_Type (Ctx.Get_Error_Message (Context));
-                     end if;
+                   when Event      =>
+                      --  Run all hooks regardless of result.
+                      --  Record first error but continue executing.
+                      if Result = Hook_Error and then not Aborted then
+                         Aborted := True;
+                         Error_Msg := Ctx.Get_Error_Message (Context);
+                      end if;
 
-                  when Guaranteed =>
-                     --  Stop only on Hook_Error; Short_Circuit = Continue
-                     if Result = Hook_Error then
-                        Aborted := True;
-                        Error_Msg := To_String_Type (Ctx.Get_Error_Message (Context));
+                   when Guaranteed =>
+                      --  Stop only on Hook_Error; Short_Circuit = Continue
+                      if Result = Hook_Error then
+                         Aborted := True;
+                         Error_Msg := Ctx.Get_Error_Message (Context);
                         return;
                      end if;
                   --  Hook_Short_Circuit is treated as Hook_Continue

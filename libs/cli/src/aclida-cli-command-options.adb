@@ -330,18 +330,18 @@ is
       end if;
    end Get_Flag_Value;
 
-   function Get_Value (Opt : Extended_Option) return String is
+   function Get_Value (Opt : Extended_Option) return String_Type is
    begin
       if Value_Vectors.Length (Opt.Values) > 0 then
-         return To_Latin_1 (Value_Vectors.Element (Opt.Values, 1));
+         return Value_Vectors.Element (Opt.Values, 1);
       else
-         return To_Latin_1 (Opt.Default_Value);
+         return Opt.Default_Value;
       end if;
    end Get_Value;
 
-   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String is
+   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type is
    begin
-      return To_Latin_1 (Value_Vectors.Element (Opt.Values, Index));
+      return Value_Vectors.Element (Opt.Values, Index);
    end Get_Value_At;
 
    ---------------------------------------------------------------------------
