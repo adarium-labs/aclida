@@ -102,6 +102,23 @@ procedure Aclida_Cli_Tests is
    procedure Run is new AUnit.Run.Test_Runner (All_Tests);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 
+   --  The Root_Command record and the transient Cmd.Command temporaries used
+   --  inside New_Root_Command default-initialise large inline SPARK formal
+   --  containers (Metadata_Map of 50 String_Type pairs, Option_Vector of 100
+   --  entries, ...). On Unicode-aware string backends (e.g. VSS, UXString)
+   --  each String_Type occupies ~256 bytes instead of the ~16 bytes a
+   --  Standard.Unbounded_String uses, multiplying the stack pressure roughly
+   --  16x. The default Linux main-thread stack of 8 MiB is then insufficient
+   --  for the AUnit harness because every test re-creates a fresh fixture
+   --  through Make_*_Root. Running the harness on a dedicated task with an
+   --  explicit Storage_Size shields the binary from the system rlimit and
+   --  keeps the suite green regardless of the chosen backend.
+   task Test_Runner_Task with Storage_Size => 64 * 1024 * 1024;
+   task body Test_Runner_Task is
+   begin
+      Run (Reporter);
+   end Test_Runner_Task;
+
 begin
-   Run (Reporter);
+   null;
 end Aclida_Cli_Tests;

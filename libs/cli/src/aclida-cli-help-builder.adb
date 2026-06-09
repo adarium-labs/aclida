@@ -173,16 +173,19 @@ is
    --  Build left-column text: [-X, ]--name[ <META>]
    --  @relation(FUNC-HELP-001)
    function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
-      Long_Name   : constant String := To_Latin_1 (Args.Get_Name (Arg));
-      Short_CT    : constant Character_Type := Args.Get_Short_Name (Arg);
-      Short_Ch    : constant Character :=
+      Long_Name : constant String := To_Latin_1 (Args.Get_Name (Arg));
+      Short_CT  : constant Character_Type := Args.Get_Short_Name (Arg);
+      Short_Ch  : constant Character :=
         (if Short_CT = Character_Type'Val (0) then ASCII.NUL else Character'Val (Character_Type'Pos (Short_CT)));
-      Is_Flg      : constant Boolean := Args.Is_Flag (Arg);
-      Long_Pfx    : constant String :=
+      Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
+      Long_Pfx  : constant String :=
         (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
-      Meta        : String (1 .. Long_Name'Length);
-      Meta_Suffix : constant String :=
-        (if not Is_Flg and then Args.Is_Variadic (Arg) then To_Latin_1 (Variadic_Ellipsis) else "");
+      Meta      : String (1 .. Long_Name'Length);
+      --  Keep the variadic ellipsis as a String_Type to preserve the U+2026
+      --  code point across non-Latin-1 backends (e.g. VSS). Round-tripping it
+      --  through Latin-1 would collapse U+2026 to '?'.
+      Suffix_ST : constant String_Type :=
+        (if not Is_Flg and then Args.Is_Variadic (Arg) then Variadic_Ellipsis else Empty_String);
    begin
       for K in Long_Name'Range loop
          if Long_Name (K) = '-' then
@@ -197,13 +200,16 @@ is
          elsif Is_Flg then
             return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
          else
-            return To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta & Meta_Suffix & ">");
+            return
+              To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta)
+              & Suffix_ST
+              & To_String_Type (">");
          end if;
       else
          if Is_Flg then
             return To_String_Type (Long_Pfx & Long_Name);
          else
-            return To_String_Type ("--" & Long_Name & " <" & Meta & Meta_Suffix & ">");
+            return To_String_Type ("--" & Long_Name & " <" & Meta) & Suffix_ST & To_String_Type (">");
          end if;
       end if;
    end Build_Left_Column;
@@ -591,16 +597,24 @@ is
                end Append_Text;
 
                function Style_Positional (S : String_Type) return String_Type is
-                  S_Lat : constant String := To_Latin_1 (S);
+                  --  Inspect bracket characters via Element/Slice so the
+                  --  Unicode content between delimiters (e.g. the U+2026
+                  --  variadic ellipsis) survives non-Latin-1 backends.
+                  Len      : constant Natural := Length (S);
+                  Is_Open  : constant Boolean :=
+                    Len > 0
+                    and then (Character_Type'Pos (Element (S, 1)) = Character'Pos ('<')
+                              or else Character_Type'Pos (Element (S, 1)) = Character'Pos ('['));
+                  Is_Close : constant Boolean :=
+                    Len > 0
+                    and then (Character_Type'Pos (Element (S, Len)) = Character'Pos ('>')
+                              or else Character_Type'Pos (Element (S, Len)) = Character'Pos (']'));
                begin
-                  if S_Lat'Length >= 2
-                    and then (S_Lat (S_Lat'First) = '<' or else S_Lat (S_Lat'First) = '[')
-                    and then (S_Lat (S_Lat'Last) = '>' or else S_Lat (S_Lat'Last) = ']')
-                  then
+                  if Len >= 2 and then Is_Open and then Is_Close then
                      declare
-                        Open    : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'First)));
-                        Content : constant String_Type := To_String_Type (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1));
-                        Close   : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'Last)));
+                        Open    : constant String_Type := Slice (S, 1, 1);
+                        Content : constant String_Type := Slice (S, 2, Len - 1);
+                        Close   : constant String_Type := Slice (S, Len, Len);
                      begin
                         return
                           Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps)

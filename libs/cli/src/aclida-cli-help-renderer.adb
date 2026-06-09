@@ -40,8 +40,15 @@ is
 
    procedure App (R : in out UB.Unbounded_String; S : String_Type) is
    begin
-      UB.Append (R, To_Latin_1 (S));
+      UB.Append (R, As_UTF_8 (S));
    end App;
+
+   --  The internal buffer carries UTF-8 bytes so multi-byte placeholders
+   --  (e.g. the U+2026 variadic ellipsis) survive on Unicode-aware backends.
+   --  We decode it back to a String_Type, falling back to a Latin-1
+   --  interpretation if the produced bytes are not valid UTF-8.
+   function Buffer_To_ST (Bytes : String) return String_Type is
+     (Get_Value_Or (Decode_UTF_8 (Bytes), To_String_Type (Bytes)));
 
    function Spaces (Count : Natural) return String is
    begin
@@ -66,14 +73,14 @@ is
    end Append_With_Separator;
 
    function Looks_Like_Number (S : String_Type) return Boolean is
-      S_Lat : constant String := To_Latin_1 (S);
+      S_Lat : constant String := As_UTF_8 (S);
    begin
       return S_Lat'Length > 0 and then S_Lat (S_Lat'First) in '0' .. '9' | '-' | '+';
    end Looks_Like_Number;
 
    function Style_Allowed_Text (S : String_Type; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Type
    is
-      S_Lat : constant String := To_Latin_1 (S);
+      S_Lat : constant String := As_UTF_8 (S);
       Dim   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Allowed_Annotation;
       Num   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Number_Value;
       Str_S : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.String_Value;
@@ -265,43 +272,53 @@ is
    end record;
 
    function Parse_Left_Column (Left_Column : String_Type) return Parsed_Left_Column is
-      S          : constant String := To_Latin_1 (Left_Column);
-      Result     : Parsed_Left_Column;
-      Comma_Pos  : constant Natural := Ada.Strings.Fixed.Index (S, ", ");
-      Rest_First : Positive := S'First;
+      --  Use String_Type slicing so multi-byte content inside the value
+      --  placeholder (e.g. the U+2026 variadic ellipsis) is preserved on
+      --  Unicode-aware backends. Structural separators (",", " ", "-") are
+      --  pure ASCII so Index_Latin_1 byte/char lookup is sound.
+      Len       : constant Natural := Length (Left_Column);
+      Result    : Parsed_Left_Column;
+      Comma_Pos : constant Natural := Index (Left_Column, String'(", "));
+      Cursor    : Natural := 1;
+
+      function Char_At (Pos : Positive) return Character is
+        (if Pos <= Len then Character'Val (Character_Type'Pos (Element (Left_Column, Pos)))
+         else ASCII.NUL);
    begin
-      if S'Length = 0 then
+      if Len = 0 then
          return Result;
       end if;
 
-      if S'Length >= 2 and then S (S'First) = '-' and then S (S'First + 1) /= '-' then
+      if Len >= 2 and then Char_At (1) = '-' and then Char_At (2) /= '-' then
          if Comma_Pos > 0 then
-            Result.Short_Flag := To_String_Type (S (S'First .. Comma_Pos - 1));
-            Rest_First := Comma_Pos + 2;
+            Result.Short_Flag := Slice (Left_Column, 1, Comma_Pos - 1);
+            Cursor := Comma_Pos + 2;
          else
-            Result.Short_Flag := To_String_Type (S);
+            Result.Short_Flag := Left_Column;
             return Result;
          end if;
       end if;
 
-      if Rest_First <= S'Last and then S (Rest_First) = '-' then
+      if Cursor <= Len and then Char_At (Cursor) = '-' then
          declare
-            Rest           : constant String := S (Rest_First .. S'Last);
-            Space_Pos      : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
-            Long_Last      : Natural := Rest'Last;
+            Rest_First     : constant Positive := Cursor;
+            --  Find a space starting from Cursor by slicing the tail.
+            Tail           : constant String_Type := Slice (Left_Column, Rest_First, Len);
+            Tail_Space     : constant Natural := Index (Tail, String'(" "));
+            Long_Last      : Natural := Len;
             Placeholder_At : Natural := 0;
          begin
-            if Space_Pos > 0 then
-               Long_Last := Space_Pos - 1;
-               Placeholder_At := Space_Pos + 1;
+            if Tail_Space > 0 then
+               Long_Last := Rest_First + Tail_Space - 2;
+               Placeholder_At := Rest_First + Tail_Space;
             end if;
 
-            if Long_Last >= Rest'First then
-               Result.Long_Flag := To_String_Type (Rest (Rest'First .. Long_Last));
+            if Long_Last >= Rest_First then
+               Result.Long_Flag := Slice (Left_Column, Rest_First, Long_Last);
             end if;
 
-            if Placeholder_At in Rest'Range then
-               Result.Value_Placeholder := To_String_Type (Rest (Placeholder_At .. Rest'Last));
+            if Placeholder_At in 1 .. Len then
+               Result.Value_Placeholder := Slice (Left_Column, Placeholder_At, Len);
             end if;
          end;
       end if;
@@ -452,7 +469,7 @@ is
    is
       Effective_Width : constant Positive :=
         (if Continuation_Indent < Total_Width then Total_Width - Continuation_Indent else 1);
-      Wrapped         : constant String := To_Latin_1 (Lay.Word_Wrap (Text, Effective_Width, Indent => 0));
+      Wrapped         : constant String := As_UTF_8 (Lay.Word_Wrap (Text, Effective_Width, Indent => 0));
    begin
       App (Acc, Prefix);
       if Length (Text) > 0 then
@@ -480,7 +497,7 @@ is
          declare
             Def_Entry : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Formatted : constant Formatted_Entry := Format_Entry (Def_Entry, Config);
-            Left_S    : constant String := To_Latin_1 (Formatted.Left_Text);
+            Left_S    : constant String := As_UTF_8 (Formatted.Left_Text);
          begin
             if not Def_Entry.Is_Hidden then
                if Length (Formatted.Right_Text) > 0 then
@@ -506,7 +523,7 @@ is
          end;
       end loop;
 
-      return To_String_Type (UB.To_String (Result));
+      return Buffer_To_ST (UB.To_String (Result));
    end Render_Configured_Entries;
 
    ---------------------------------------------------------------------------
@@ -518,24 +535,33 @@ is
 
    function Style_Placeholder_Token (S : String_Type; Caps : Termicap.Capabilities.Terminal_Capabilities) return String
    is
-      S_Lat : constant String := To_Latin_1 (S);
+      --  Inspect/slice via String_Type so multi-byte content (e.g. the
+      --  U+2026 variadic ellipsis) is preserved on Unicode backends. Going
+      --  through As_UTF_8 + To_String_Type would re-decode the UTF-8 bytes
+      --  as Latin-1 and double-encode the ellipsis.
+      Len      : constant Natural := Length (S);
+      Is_Open  : constant Boolean :=
+        Len > 0
+        and then (Character_Type'Pos (Element (S, 1)) = Character'Pos ('<')
+                  or else Character_Type'Pos (Element (S, 1)) = Character'Pos ('['));
+      Is_Close : constant Boolean :=
+        Len > 0
+        and then (Character_Type'Pos (Element (S, Len)) = Character'Pos ('>')
+                  or else Character_Type'Pos (Element (S, Len)) = Character'Pos (']'));
    begin
-      if S_Lat'Length >= 2
-        and then (S_Lat (S_Lat'First) = '<' or else S_Lat (S_Lat'First) = '[')
-        and then (S_Lat (S_Lat'Last) = '>' or else S_Lat (S_Lat'Last) = ']')
-      then
+      if Len >= 2 and then Is_Open and then Is_Close then
          declare
-            Open    : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'First)));
-            Content : constant String_Type := To_String_Type (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1));
-            Close   : constant String_Type := To_String_Type (String'(1 => S_Lat (S_Lat'Last)));
+            Open    : constant String_Type := Slice (S, 1, 1);
+            Content : constant String_Type := Slice (S, 2, Len - 1);
+            Close   : constant String_Type := Slice (S, Len, Len);
          begin
             return
-              To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps))
-              & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Content, Caps))
-              & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Close, Caps));
+              As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps))
+              & As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Content, Caps))
+              & As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Close, Caps));
          end;
       else
-         return To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, S, Caps));
+         return As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, S, Caps));
       end if;
    end Style_Placeholder_Token;
 
@@ -552,12 +578,12 @@ is
       Parsed : constant Parsed_Left_Column := Parse_Left_Column (Left_Column);
 
       function Style_Flag (S : String_Type) return String
-      is (To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, S, Caps)));
+      is (As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, S, Caps)));
 
       Result : UB.Unbounded_String := UB.Null_Unbounded_String;
    begin
       if Length (Parsed.Short_Flag) = 0 and then Length (Parsed.Long_Flag) = 0 then
-         return To_Latin_1 (Left_Column);
+         return As_UTF_8 (Left_Column);
       end if;
 
       if Length (Parsed.Short_Flag) > 0 then
@@ -592,7 +618,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_S             : constant String := To_Latin_1 (Def_Entry.Left_Column);
+            Left_S             : constant String := As_UTF_8 (Def_Entry.Left_Column);
             Left_Styled        : constant String := Style_Left_Column (Def_Entry.Left_Column, Caps);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
             Joined_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Def_Entry.Annotations);
@@ -611,21 +637,21 @@ is
                   declare
                      Prefix : constant String :=
                        Spaces (Indent) & Left_Styled & Spaces (Left_Width - Left_S'Length + Gap);
-                     Desc_S : constant String := To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
+                     Desc_S : constant String := As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
                   begin
                      App (Result, Prefix);
                      App (Result, Desc_S);
 
                      if Length (Joined_Annotations) > 0 then
                         if Length (Right_Text) = 0 then
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
                            App (Result, String'("  "));
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
                            App (Result, Spaces (Right_Start));
-                           App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                           App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                         end if;
                      end if;
 
@@ -637,12 +663,12 @@ is
                   App (Result, String'(1 => LF));
                   if Length (Right_Text) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                   if Length (Joined_Annotations) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                end if;
@@ -650,7 +676,7 @@ is
          end;
       end loop;
 
-      return To_String_Type (UB.To_String (Result));
+      return Buffer_To_ST (UB.To_String (Result));
    end Render_Canonical_Entries;
 
    ---------------------------------------------------------------------------
@@ -715,9 +741,9 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_S_Unstyled    : constant String := To_Latin_1 (Def_Entry.Left_Column);
+            Left_S_Unstyled    : constant String := As_UTF_8 (Def_Entry.Left_Column);
             Styled_Name        : constant String :=
-              To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Def_Entry.Left_Column, Caps));
+              As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Def_Entry.Left_Column, Caps));
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
             Joined_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Def_Entry.Annotations);
             Right_Text         : String_Type := Def_Entry.Right_Column;
@@ -734,7 +760,7 @@ is
                if Left_S_Unstyled'Length <= Left_Width then
                   declare
                      Padding : constant Natural := Left_Width - Left_S_Unstyled'Length;
-                     Desc_S  : constant String := To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
+                     Desc_S  : constant String := As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
                   begin
                      App (Result, Spaces (Indent));
                      App (Result, Styled_Name);
@@ -742,14 +768,14 @@ is
                      App (Result, Desc_S);
                      if Length (Joined_Annotations) > 0 then
                         if Length (Right_Text) = 0 then
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
                            App (Result, String'("  "));
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
                            App (Result, Spaces (Right_Start));
-                           App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                           App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                         end if;
                      end if;
                      App (Result, String'(1 => LF));
@@ -760,12 +786,12 @@ is
                   App (Result, String'(1 => LF));
                   if Length (Right_Text) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                   if Length (Joined_Annotations) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                end if;
@@ -773,7 +799,7 @@ is
          end;
       end loop;
 
-      return To_String_Type (UB.To_String (Result));
+      return Buffer_To_ST (UB.To_String (Result));
    end Render_Subcommand_Entries;
 
    ---------------------------------------------------------------------------
@@ -796,7 +822,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_S             : constant String := To_Latin_1 (Def_Entry.Left_Column);
+            Left_S             : constant String := As_UTF_8 (Def_Entry.Left_Column);
             Left_Styled        : constant String := Style_Placeholder_Token (Def_Entry.Left_Column, Caps);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
             Joined_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Def_Entry.Annotations);
@@ -815,21 +841,21 @@ is
                   declare
                      Prefix : constant String :=
                        Spaces (Indent) & Left_Styled & Spaces (Left_Width - Left_S'Length + Gap);
-                     Desc_S : constant String := To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
+                     Desc_S : constant String := As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0));
                   begin
                      App (Result, Prefix);
                      App (Result, Desc_S);
 
                      if Length (Joined_Annotations) > 0 then
                         if Length (Right_Text) = 0 then
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
                            App (Result, String'("  "));
-                           App (Result, To_Latin_1 (Joined_Annotations));
+                           App (Result, As_UTF_8 (Joined_Annotations));
                         else
                            App (Result, String'(1 => LF));
                            App (Result, Spaces (Right_Start));
-                           App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                           App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                         end if;
                      end if;
 
@@ -841,12 +867,12 @@ is
                   App (Result, String'(1 => LF));
                   if Length (Right_Text) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                   if Length (Joined_Annotations) > 0 then
                      App (Result, Spaces (Right_Start));
-                     App (Result, To_Latin_1 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
+                     App (Result, As_UTF_8 (Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0)));
                      App (Result, String'(1 => LF));
                   end if;
                end if;
@@ -854,7 +880,7 @@ is
          end;
       end loop;
 
-      return To_String_Type (UB.To_String (Result));
+      return Buffer_To_ST (UB.To_String (Result));
    end Render_Positional_Entries;
 
    ---------------------------------------------------------------------------
@@ -879,7 +905,7 @@ is
          when Content_Free_Text       =>
             if Length (Sec.Title) > 0 then
                App
-                 (Acc, To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
+                 (Acc, As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
                App (Acc, String'(1 => LF));
             end if;
             if Sec.Content.Wrap_On_Render then
@@ -893,7 +919,7 @@ is
          when Content_Definition_List =>
             if Length (Sec.Title) > 0 then
                App
-                 (Acc, To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
+                 (Acc, As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
                App (Acc, String'(1 => LF));
             end if;
             if Sec.Kind = Section_Positional_Arguments then
@@ -906,7 +932,7 @@ is
          when Content_Group_List      =>
             if Length (Sec.Title) > 0 then
                App
-                 (Acc, To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
+                 (Acc, As_UTF_8 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Sec.Title, Caps)));
                App (Acc, String'(1 => LF));
             end if;
             declare
@@ -928,7 +954,7 @@ is
                         App (Acc, String'("  "));
                         App
                           (Acc,
-                           To_Latin_1
+                           As_UTF_8
                              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, Grp.Title, Caps)));
                         App (Acc, String'(1 => LF));
                      end if;
@@ -997,14 +1023,14 @@ is
          begin
             if Sec.Visible then
                if Override /= null then
-                  App (Acc, To_Latin_1 (Override (Sec, Doc.Width)));
+                  App (Acc, As_UTF_8 (Override (Sec, Doc.Width)));
                else
                   Render_Section (Acc, Sec, Doc.Width, Root);
                end if;
             end if;
          end;
       end loop;
-      return To_String_Type (UB.To_String (Acc));
+      return Buffer_To_ST (UB.To_String (Acc));
    end Render;
 
    ---------------------------------------------------------------------------
@@ -1023,7 +1049,7 @@ is
             Render_Section (Acc, Sec, Doc.Width, null);
          end;
       end loop;
-      return To_String_Type (UB.To_String (Acc));
+      return Buffer_To_ST (UB.To_String (Acc));
    end Render;
 
 end Aclida.CLI.Help.Renderer;
