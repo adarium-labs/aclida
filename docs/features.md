@@ -1,0 +1,289 @@
+# Aclida CLI Framework — Feature Catalog
+
+**Scope:** This document lists the capabilities of the `Aclida.CLI` library as of the current development state.  It is derived from the public Ada specifications in `libs/cli/src/`, the StrictDoc requirements in `docs/requirements/`, the architecture decision records in `docs/adr/`, and the example applications in `libs/cli/examples/`.
+
+**Status legend:**
+- **Implemented** — present in the source tree and usable today.
+- **Draft** — requirement exists, design is underway, API may not be fully wired into `Run()`.
+- **Approved** — requirement accepted, scheduled for an upcoming phase.
+- **Partial** — core pieces exist, but the feature surface is still being completed.
+
+---
+
+## 1. Commands & Application Structure
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Root command entry point** — `New_Root_Command`, `Run()` and automatic built-in flags. | Implemented | `FUNC-CMD-011`, `libs/cli/src/aclida-cli-commands-root_command.ads` |
+| **Hierarchical subcommands** — unlimited nesting depth (`app remote add origin`). | Implemented | `FUNC-CMD-001`, `FUNC-PARSE-022`, `Aclida.CLI.Command` |
+| **Direct mode** — root command with positional arguments only, no subcommand resolution. | Implemented | `FUNC-CMD-006`, `Command_Mode = Mode_Direct` |
+| **Hybrid mode** — subcommands checked first, then positional arguments. | Implemented | `FUNC-CMD-007`, `Command_Mode = Mode_Hybrid` |
+| **Command aliases** — multiple names for the same command, case-insensitive matching. | Implemented | `FUNC-CMD-002`, `FUNC-CMD-008` |
+| **Command categories** — group commands under labeled headers in help output. | Implemented | `FUNC-CMD-003`, `FUNC-HELP-009`, `FUNC-HELP-012` |
+| **Category descriptions** — short or long explanatory text rendered with a category header. | Implemented | `FUNC-HELP-012` |
+| **Category display priority** — control ordering of command and option category groups. | Implemented | `FUNC-HELP-009`, `Set_Command_Category_Display_Priority`, `Set_Option_Category_Display_Priority` |
+| **Hidden commands** — commands that exist but are omitted from help listings. | Implemented | `Command.Hidden`, `Set_Hidden` |
+| **Deprecated commands** — commands marked with a deprecation message. | Implemented | `Command.Deprecated`, `Set_Deprecated` |
+| **Long descriptions** — extended multi-line description shown in a command's own help. | Implemented | `FUNC-HELP-011`, `Set_Long_Description` |
+| **Built-in `help` subcommand** — `app help`, `app help cmd`, `app help cmd subcmd`. | Implemented | `FUNC-CMD-013` |
+| **Built-in `version` subcommand** — alternative to `--version` flag. | Implemented | `FUNC-CMD-014` |
+| **Deferred help/version conflict resolution** — if `-h` or `-V` is taken, built-ins fall back to `-?` or long-form only. | Implemented | `FUNC-CMD-015` |
+| **Command prerequisites** — declarative prerequisite chain evaluated before handler execution. | Implemented | `FUNC-CMD-016`, `cmd-prerequisites.sdoc`, `Aclida.CLI.Prerequisites` |
+| **Extensible metadata** — key/value store on the root command. | Implemented | `Set_Metadata`, `Get_Metadata`, `Has_Metadata` |
+| **Version & author metadata** — `Set_Version`, `Add_Author`, `Set_Authors`. | Implemented | `FUNC-CMD-010`, `FUNC-CMD-011` |
+| **Epilogue text** — free-form bottom-of-help text (examples, links, copyright). | Implemented | `FUNC-HELP-010`, `Set_Epilogue` |
+
+---
+
+## 2. Argument Types
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Polymorphic argument hierarchy** — `Abstract_Argument` → `Argument`, `Option`, `Flag`. | Implemented | `FUNC-PARSE-016`, `ADR-0011`, `Aclida.CLI.Arguments` |
+| **Positional arguments** — required/optional, with arity, default values and type validation. | Implemented | `FUNC-PARSE-002`, `FUNC-VAL-007` |
+| **Named options** — short (`-p`), long (`--port`) or both; value-required or optional. | Implemented | `FUNC-PARSE-004`, `FUNC-PARSE-021` |
+| **Boolean flags** — `--verbose`, `-v`, occurrence counting, default value. | Implemented | `FUNC-PARSE-004`, `FUNC-PARSE-010`, `New_Flag` |
+| **Negatable flags** — automatic `--no-<flag>` counterpart unless suppressed. | Implemented | `FUNC-PARSE-010`, `No_Negation` parameter |
+| **Flag occurrence counting** — `-vvv` yields count 3 via `Get_Flag_Count`. | Implemented | `FUNC-PARSE-010`, `Flag.Occurrence_Count` |
+| **Variadic arguments/options** — exact, min, max, range, unbounded arity. | Implemented | `FUNC-PARSE-003`, `FUNC-PARSE-014`, `Aclida.CLI.Arity` |
+| **Variadic separator `++`** — terminates variadic value collection, allowing trailing options. | Implemented | `FUNC-PARSE-020` |
+| **Multiple values per option** — repeated (`--file a --file b`) or delimiter-separated. | Implemented | `FUNC-PARSE-011`, `FUNC-PARSE-015` |
+| **Option aliases** — multiple short or long aliases for one option. | Implemented | `FUNC-PARSE-009` |
+| **Hidden / deprecated / internal options** — visibility levels excluding items from help. | Implemented | `FUNC-PARSE-012`, `Set_Hidden`, `Set_Deprecated` |
+| **Group IDs** — mutual-exclusion grouping identifier on arguments. | Implemented | `Abstract_Argument.Group_ID`, `Set_Group_ID` |
+| **Option categories** — group options under labeled headers with optional descriptions. | Implemented | `FUNC-HELP-009`, `FUNC-HELP-012`, `Set_Category` |
+| **Inherited options** — options that propagate to subcommand help as "Inherited Options:". | Implemented | `Set_Inheritable`, `Set_Show_Inherited_Options` |
+| **Captured-handle pattern** — factory returns `Argument_Access` / `Flag_Access` used directly in handlers (no name/index lookup). | Implemented | `FUNC-HCAA-001..005`, `ADR-0015` |
+
+---
+
+## 3. Parsing & POSIX/GNU Syntax
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Lexer/Parser/AST architecture** — separate tokenization and AST construction. | Implemented | `ADR-0007`, `Aclida.CLI.Parsing.Lexer`, `Aclida.CLI.Parsing.Parser`, `Aclida.CLI.Parsing.AST` |
+| **POSIX short options** — `-f`, `-p 3000`, `-p3000`. | Implemented | `FUNC-PARSE-001`, `FUNC-PARSE-017` |
+| **GNU long options** — `--flag`, `--port=3000`, `--port 3000`. | Implemented | `FUNC-PARSE-001`, `FUNC-PARSE-021` |
+| **Combined short options** — `-abc`, `-vp3000`, `-abcovalue`. | Implemented | `FUNC-PARSE-018` |
+| **Arbitrary visible ASCII short option chars** — `-?`, `-@`, `-+`, `-#`, etc. | Implemented | `FUNC-PARSE-019` |
+| **`--` delimiter** — forces remaining tokens to be positional. | Implemented | `FUNC-PARSE-006`, parser state `State_After_Delimiter` |
+| **`++` variadic separator** — see §2. | Implemented | `FUNC-PARSE-020` |
+| **Stdio marker `-`** — recognized as a positional argument token. | Implemented | `Aclida.CLI.Parsing.Parser` |
+| **Nested subcommand resolution** — arbitrary depth, returns command path + remaining args. | Implemented | `FUNC-PARSE-022`, `Resolve_Command` |
+| **Ambiguity resolution** — subcommands prioritized over positional args by default. | Implemented | `FUNC-PARSE-006` |
+| **Unknown parameter handling** — strict (error), permissive (ignore), collector (store). | Implemented | `FUNC-PARSE-007`, `Unknown_Parameter_Mode` |
+| **Conflict resolution strategy** — local priority (default), global priority, merge, strict error. | Implemented | `FUNC-PARSE-005`, `Conflict_Strategy`, `Set_Conflict_Strategy` |
+| **Level-aware option access** — `Get_Option(Strategy)`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`, `Get_Option_Chain`. | Implemented | `FUNC-PARSE-005`, `Aclida.CLI.Context` |
+
+---
+
+## 4. Typed Values & Validation
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Result-pattern error handling** — no exceptions in library code; `Aclida.Results` everywhere. | Implemented | `ADR-0010`, `FUNC-VAL-005` |
+| **Type-safe constrained types** — generic packages for integers, floats, fixed-point, modular, enumerations, strings. | Implemented | `FUNC-VAL-010`, `ADR-0009`, `Aclida.CLI.Types.Constrained.*` |
+| **Range validation** — numeric bounds, enumeration choices, string length, pattern, prefix/suffix. | Implemented | `FUNC-VAL-001`, `FUNC-VAL-006`, `Aclida.CLI.Validation` |
+| **Default values** — static defaults applied when user omits the argument; shown in help. | Implemented | `FUNC-VAL-007`, `FUNC-HELP-007` |
+| **Custom validators** — user-defined `String_Validator_Function` chains attached to arguments. | Implemented | `FUNC-VAL-002`, `Add_Validator`, `Validator_Chain` |
+| **Built-in string validators** — `Not_Empty`, `Not_Blank`, `Max_Length`, `Min_Length`, `Alphanumeric_Only`, `Letters_Only`, `Digits_Only`, `Matches_Pattern`. | Implemented | `FUNC-VAL-006`, `Aclida.CLI.Validation` |
+| **Relationship validation** — mutual exclusion, requires, conflicts, co-occurring, at-least-one. | Implemented | `FUNC-VAL-003`, `Aclida.CLI.Validation.Typed_Relationships` |
+| **Value-based conditional constraints** — e.g. "if age < 18 then nightclub is forbidden". | Implemented | `FUNC-VAL-011`, `When_Less_Than_Forbids`, `When_Value_Requires`, etc. |
+| **Composable conditions** — logical AND, OR, NOT over typed conditions. | Implemented | `FUNC-VAL-012` |
+| **Reusable effects** — `Must_Have`, `Must_Have_One`, `Must_Not_Have`, `Fail`, `Fail_With_Message`, composite AND. | Implemented | `FUNC-VAL-013` |
+| **Rule-based constraint system** — condition + effect + message + severity + fluent API. | Implemented | `FUNC-VAL-014`, `Typed_Rule`, `Add_Constraint(Rule)` |
+| **Validation before handler invocation** — all checks run before the handler is called. | Implemented | `FUNC-VAL-009`, `FUNC-VAL-015` |
+| **Type-safe handler value access** — `Has_Value` / `Get_Value` on typed constrained packages. | Implemented | `FUNC-VAL-008`, constrained-type packages |
+| **Typo correction / suggestions** — Levenshtein-distance based suggestions for misspelled commands/options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |
+
+---
+
+## 5. Help Generation & Formatting
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Auto-generated help** — usage line, arguments table, options table, subcommands table. | Implemented | `FUNC-HELP-001`, `Aclida.CLI.Help.Builder` |
+| **12-section help pipeline IR** — `Section_Header`, `Section_Usage`, `Section_Description`, `Section_Positional_Arguments`, `Section_Options`, `Section_Inherited_Options`, `Section_Subcommands`, `Section_Environment_Variables`, `Section_Examples`, `Section_See_Also`, `Section_Epilogue`, `Section_Custom`. | Implemented | `FUNC-HELP-001`, `FUNC-HELP-004`, `Aclida.CLI.Help` |
+| **Section ordering** — override default order via `Set_Section_Order`. | Implemented | `FUNC-HELP-004` |
+| **Hide/show sections** — `Hide_Section`, `Show_Section`. | Implemented | `FUNC-HELP-004` |
+| **Per-section renderer overrides** — replace rendering of any single section. | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer` |
+| **Options format config** — declarative per-option field order/placement (`Option_Field`, `Field_Placement`, `Options_Format_Config`). | Implemented | `FUNC-HELP-004`, `Set_Options_Format_Config` |
+| **Arity display** — `(required)`, `(optional)`, `(1 or more values)`, etc. | Implemented | `FUNC-HELP-005`, `FUNC-HELP-013`, `FUNC-HELP-014` |
+| **Allowed-values display** — enumerations `[json\|xml\|text]`, ranges `[1..100]`, placeholders `<integer>`. | Implemented | `FUNC-HELP-006` |
+| **Default-value display** — `(default: value)`, suppressible. | Implemented | `FUNC-HELP-007`, `Hide_Default_Value` |
+| **Deprecation markers** — `(DEPRECATED)` in help and diagnostics. | Implemented | `FUNC-HELP-008` |
+| **Environment-variable annotations** — `[env: VAR, sensitive, empty value accepted]`. | Implemented | `FUNC-SHELL-002-E`, `FUNC-ENV-011`, `Annot_Env` |
+| **Environment-variables section** — optional standalone section for env-backed options / standalone env entities. | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help` |
+| **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Command_Help_Data` |
+| **See-also cross-references** — `Add_See_Also`. | Implemented | `Command_Help_Data` |
+| **Terminal-width aware rendering** — auto-detect or forced width, wrapping and indentation. | Implemented | `FUNC-HELP-001`, `ADR-0016`, `Aclida.Defaults.Resolved_Terminal_Width` |
+| **Multi-format export** — terminal, terminal-color, man page, Markdown. | Partial | `FUNC-HELP-002`, `Help_Format`; terminal path active, exporters stubbed/legacy |
+
+---
+
+## 6. Execution Lifecycle & Hooks
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Command handlers** — `Handler_Procedure` / `Command_Handler` invoked with `Execution_Context`. | Implemented | `FUNC-CMD-009`, `Aclida.CLI.Execution` |
+| **Pre-run / post-run hooks** — legacy binary hook model, still supported. | Implemented | `FUNC-CMD-004`, `Set_Handler` engine hooks |
+| **Middleware chain** — `Next`-callback pattern for cross-cutting concerns. | Implemented | `FUNC-CMD-005`, `Aclida.CLI.Execution` |
+| **Named hook points** — `On_Initialize`, `On_Pre_Parse`, `On_Post_Parse`, `On_Validation_Success`, `On_Validation_Failure`, `On_Command_Not_Found`, `On_Parse_Error`, `On_Pre_Handler`, `On_Post_Handler`, `On_Finalize`. | Implemented | `FUNC-HOOK-003`, `FUNC-HOOK-001..007`, `Aclida.CLI.Hooks` |
+| **Hook result propagation** — `Hook_Continue`, `Hook_Short_Circuit`, `Hook_Error`. | Implemented | `FUNC-HOOK-004` |
+| **Scope-limited hook context** — key/value store cleared between hook points. | Implemented | `FUNC-HOOK-004`, `Hook_Context` |
+| **Deterministic hook ordering** — priority + registration order; global before per-command at same priority. | Implemented | `FUNC-HOOK-007` |
+| **Hook point descriptors** — lifecycle/event/guaranteed categories with defined short-circuit semantics. | Implemented | `FUNC-HOOK-007`, `Hook_Point_Descriptor` |
+| **Execution phase tracking** — `Phase_Initialize` → `Phase_Pre_Parse` → `Phase_Post_Parse` → `Phase_Validation_Success/Failure` → `Phase_Prerequisites` → `Phase_Pre_Hooks` → `Phase_Middleware` → `Phase_Handler` → `Phase_Post_Hooks` → `Phase_Finalize`. | Implemented | `Aclida.CLI.Context.Execution_Phase` |
+| **Exit-code constants** — `Exit_Success`, `Exit_Failure`, `Exit_Usage_Error`, `Exit_Internal`. | Implemented | `Aclida.Defaults`, `Aclida.CLI.OS.Arguments` |
+
+---
+
+## 7. Shell Completion
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Built-in completion subcommand** — `app completion bash\|zsh\|fish\|powershell`. | Implemented | `FUNC-SHELL-001`, `FUNC-SHELL-004` |
+| **Runtime `__complete` subcommand** — hidden subcommand used by generated scripts. | Implemented | `FUNC-SHELL-005` |
+| **Completion scripts for Bash, Zsh, Fish, PowerShell** — generated from the command model. | Implemented | `FUNC-SHELL-001`, `Aclida.CLI.Completion.Shells.*` |
+| **Custom completion providers** — callback `Completion_Provider_Access` per argument. | Implemented | `FUNC-SHELL-006`, `Set_Completion_Provider` |
+| **Value hints** — `File_Path`, `Dir_Path`, `Username`, `Hostname`, `Url`, `Command_Name`, `Environment`. | Implemented | `FUNC-SHELL-007`, `Set_Value_Hint` |
+| **Completion directives** — `No_Space`, `No_File_Completion`, `Keep_Order`, `File_Completion`, `Dir_Completion`. | Implemented | `FUNC-SHELL-008`, `Completion_Directive` |
+| **Description-aware completions** — description shown by Zsh/Fish. | Implemented | `FUNC-SHELL-010`, `Completion_Item` |
+| **Disable completion** — `Disable_Completion` removes built-in completion subcommands. | Implemented | `Root_Command.Disable_Completion` |
+
+---
+
+## 8. Value Sources, Environment Variables & Configuration
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Environment-variable binding for options/arguments** — `Set_Env_Name`, derived names from `Set_Env_Prefix`. | Implemented | `FUNC-SHELL-002`, `FUNC-SHELL-002-B`, `Aclida.CLI.Environment` |
+| **Explicit vs. derived env names** — `Env_Is_Explicit` discriminator. | Implemented | `FUNC-SHELL-002-B`, `Is_Env_Explicit` |
+| **Value-source tracking** — records whether a value came from CLI, env, default, config provider, or is unset. | Implemented | `FUNC-SHELL-002-C`, `Value_Source`, `Get_Value_Source` |
+| **Configuration-provider slot** — value-provider precedence in the source chain. | Implemented | `FUNC-SHELL-003`, `FUNC-SHELL-003-B, C, D, E, F` |
+| **Pluggable value providers** — implement `Value_Provider` (`Name` + `Lookup`), `Lookup_Result` states (`Found`, `Absent`, `Skipped`, `Failed`). | Implemented | `FUNC-SHELL-003`, `ADR-0017`, `Aclida.CLI.Value_Providers` |
+| **Register value providers** — `Register_Value_Provider` on root command. | Implemented | `FUNC-SHELL-003-B`, `Root_Command.Register_Value_Provider` |
+| **Sensitive value redaction** — hides values in errors, logs, completion output. | Implemented | `FUNC-SHELL-002-G`, `Set_Sensitive`, `Is_Sensitive` |
+| **Allow empty env values** — opt-in to treat empty env var as a valid value. | Implemented | `FUNC-SHELL-002-F`, `Set_Allow_Empty_Env` |
+| **Standalone environment variables** — typed env entities independent of CLI options (`Environment_Variable` root type). | Implemented | `FUNC-ENV-002`, `Add_Environment_Variable`, `Get_Env_Entity_Count` |
+| **Project-wide defaults & constants** — terminal width, indent, option width, error templates, suggestion thresholds, exit codes. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
+| **Runtime default override** — function pointers in `Aclida.Defaults.Config` allow overriding string defaults at runtime. | Implemented | `FUNC-CONF-*`, `Aclida.Defaults.Config` |
+| **Alire-generated compile-time bounds** — `Aclida_Cli_Config` capacity limits. | Implemented | `FUNC-CONF-*`, `Aclida_Cli_Config` |
+
+---
+
+## 9. Error Handling, Diagnostics & Suggestions
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Aggregate validation results** — collect all validation errors, not just the first. | Implemented | `FUNC-VAL-005`, `Aggregate_Result` |
+| **Contextual error messages** — command/argument identity, actionable suggestions. | Implemented | `FUNC-VAL-005`, `Aclida.Errors`, `Aclida.CLI.Errors` |
+| **Typo suggestions** — Levenshtein distance 2–3 for commands and options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |
+| **Unknown parameter collection** — `Mode_Collector` stores unregistered tokens for custom handling. | Implemented | `FUNC-PARSE-007`, `Unknown_Parameter_Vector` |
+| **Parse error reporting** — token index and message in `Parse_Result`. | Implemented | `Aclida.CLI.Parsing.Parser` |
+| **Early-exit detection** — testable helper `Should_Early_Exit` for `--help`/`--version`. | Implemented | `Root_Command.Should_Early_Exit` |
+
+---
+
+## 10. SPARK, Safety & Quality Attributes
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **SPARK Gold target for core** — core lexer/parser/validation designed for formal proof. | Implemented / ongoing | `ADR-0003`, `NFR-SPARK-*` |
+| **Bounded SPARK formal containers** — `SPARK.Containers.Formal.Vectors`, `Formal.Unbounded_Vectors`, `Formal.Ordered_Maps`. | Implemented | Source specs with `SPARK_Mode` |
+| **183 parser proof obligations verified** — reported in `Aclida.CLI.Parsing.Parser`. | Implemented | Parser spec header |
+| **77 lexer proof obligations verified** — reported in project knowledge base. | Implemented | `ADR-0003` |
+| **No exceptions for control flow** — `Aclida.Results` pattern used throughout. | Implemented | `ADR-0010`, anti-pattern list |
+| **Bounded capacities** — compile-time limits via `Aclida_Cli_Config` (max commands, options, aliases, etc.). | Implemented | `Aclida_Cli_Config` |
+| **Generic string abstraction** — `String_Type` from `anystrings` crate; backend selectable (`standard`, `wide_string`, `wide_wide_string`, `uxstring`). | Implemented | `ADR-0006`, `String_Types` |
+| **Backend-portable public APIs** — no `String` overloads that shadow `String_Type`. | Implemented | `ADR-0006`, `AGENTS.md` conventions |
+
+---
+
+## 11. Extensibility & Customization
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Custom completion providers** — see §7. | Implemented | `FUNC-SHELL-006` |
+| **Pluggable value providers** — see §8. | Implemented | `FUNC-SHELL-003`, `ADR-0017` |
+| **Per-section help renderers** — see §5. | Implemented | `FUNC-HELP-004` |
+| **Hook system for lifecycle interception** — see §6. | Implemented | `FUNC-HOOK-*` |
+| **Custom validators** — see §4. | Implemented | `FUNC-VAL-002` |
+| **Custom metadata on root command** — see §1. | Implemented | `Set_Metadata` |
+| **Declarative options format config** — see §5. | Implemented | `FUNC-HELP-004` |
+| **Conflict resolution strategy plug point** — see §3. | Implemented | `FUNC-PARSE-005` |
+
+---
+
+## 12. Planned / Draft Features
+
+These are tracked in requirements but are not yet fully implemented or wired into the active `Run()` pipeline.
+
+| Feature | Status | Requirements / Source |
+|---------|--------|----------------------|
+| **Parse-time hooks (`On_Pre_Parse`)** — modify raw argument vector before tokenisation. | Draft | `FUNC-HOOK-001` |
+| **Validation-time hooks (`On_Validation_Success`)** — business-rule enforcement after built-in validation. | Draft | `FUNC-HOOK-002` |
+| **SPARK-compatible hook state redesign** — functional state threading, provable `Next` callback replacement. | Draft | `FUNC-HOOK-005` |
+| **Full multi-format help export** — man page (ROFF) and Markdown exporters beyond stubs. | Approved / Partial | `FUNC-HELP-002` |
+| **Variadic positional ellipsis in usage line** — `<name…>` suffix. | Approved | `FUNC-HELP-013` |
+| **Variadic positional ellipsis in arguments table** — `<name…>` in left column. | Approved | `FUNC-HELP-014` |
+| **i18n / localization** — placeholder requirements only. | Draft | `i18n.sdoc` |
+| **Future console/text libraries** — reflow, ANSI, style, color, hyperlinks, width, wrap. These belong to planned `libs/console` and `libs/reflow`, not `Aclida.CLI` itself. | Draft / Future | `docs/requirements/02-functional/reflow/`, `docs/requirements/02-functional/style/` |
+
+---
+
+## 13. Example Applications
+
+The `libs/cli/examples/` directory demonstrates most of the above features:
+
+| Example | Demonstrates |
+|---------|--------------|
+| `hello_world` | Root command, `Run()`, built-in help/version. |
+| `flags_demo` | Boolean flags, negatable flags (`--[no-]verbose`). |
+| `options_demo` | Typed options, port ranges, enum representations, option validation. |
+| `positional_args_demo` | Positional arguments, arity. |
+| `subcommands_app` | Subcommands, handlers, `Execution_Context`. |
+| `validation_app` | `Constrained.Integers`, `Constrained.Enumerations`, `Validation_Result`. |
+| `constrained_strings_demo` | `Constrained.Strings`, built-in string constraints, custom validators, relationship helpers. |
+| `help_demo` | Section ordering, hiding, custom renderers, category priority. |
+| `help_styles_demo` | Help formatting scenarios. |
+| `git_like_app` | Deep command hierarchies, positional args, global flags. |
+| `package_manager_app` | Global + subcommand options, JSON output. |
+| `completion_demo` | `Value_Hint`, `Completion_Provider`, shell completion. |
+| `defaults_demo` | `Aclida.Defaults`, runtime config, compile-time bounds. |
+| `env_vars`, `env_mapping` | Environment variable binding. |
+| `value-provider-dotenv` | Pluggable value providers, `.env` backend, redaction. |
+| `prerequisites` | Declarative command prerequisites. |
+| `relationships_demo` | Typed constraint relationships. |
+| `hook_points`, `telemetry_hook` | Hook registration and lifecycle interception. |
+| `advanced_parsing` | Captured-handle pattern. |
+| `ls_like` | Direct-mode / positional-only command. |
+| `showcase_app` | Multiple features combined. |
+
+---
+
+## 14. Notable Architecture Decisions
+
+Relevant ADRs that shape the feature set:
+
+- **ADR-0002** — Applicative pattern for parser composition.
+- **ADR-0003** — SPARK Gold target for the core.
+- **ADR-0006** — Generic string abstraction (`String_Type` mandate).
+- **ADR-0007** — Separate lexer/parser architecture.
+- **ADR-0008** — Vaton integration for numeric conversion.
+- **ADR-0009** — Generic type system for constrained value types.
+- **ADR-0010** — Functional result types (`Aclida.Results`).
+- **ADR-0011** — Polymorphic argument type hierarchy.
+- **ADR-0012** — POSIX short-option syntax compliance.
+- **ADR-0013** — Root command entry-point pattern.
+- **ADR-0014** — Shell completion architecture.
+- **ADR-0015** — Ban name and index lookups in handlers (captured-handle pattern).
+- **ADR-0016** — Discriminated terminal-width configuration with auto-detection.
+- **ADR-0017** — Pluggable value providers instead of bundled config parsers.
+- **ADR-0018** — `String_Type` return for user-value getters.
+
+---
+
+## 15. Summary
+
+Aclida.CLI currently provides a mature, type-safe, SPARK-oriented CLI foundation for Ada: hierarchical commands, POSIX/GNU parsing, typed constrained arguments, rich validation, customizable help, shell completion, environment-variable and pluggable-provider value sourcing, and a structured hook lifecycle.  Work continues on fully multi-format help export, finalizing the expanded hook pipeline, and extracting future console/text libraries from the CLI core.

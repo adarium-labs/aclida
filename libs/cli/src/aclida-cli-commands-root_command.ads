@@ -76,7 +76,7 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
-with Ada.Command_Line;
+with String_Types.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
 
@@ -95,7 +95,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Exit code returned by Run function
-   subtype Exit_Code is Ada.Command_Line.Exit_Status;
+   subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
    --  Standard exit codes
    Exit_Success     : constant Exit_Code := Aclida.Defaults.Exit_Success;

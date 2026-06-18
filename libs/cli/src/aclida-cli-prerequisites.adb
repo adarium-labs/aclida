@@ -5,10 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Directories; use Ada.Directories;
-with Ada.Environment_Variables;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with String_Types.Directories;
+use type String_Types.Directories.File_Kind;
+with String_Types.Environment;
 
 package body Aclida.CLI.Prerequisites
   with SPARK_Mode => Off
@@ -83,37 +84,34 @@ is
    end Require_Predicate;
 
    function Path_Matches (Path : String_Type; Expect_Directory : Boolean) return Boolean is
-      Native_Path : constant String := To_Latin_1 (Path);
    begin
-      if not Ada.Directories.Exists (Native_Path) then
+      if not String_Types.Directories.Exists (Path) then
          return False;
       end if;
 
       if Expect_Directory then
-         return Kind (Native_Path) = Directory;
+         return String_Types.Directories.Kind (Path) = String_Types.Directories.Directory;
       end if;
 
-      return Kind (Native_Path) = Ordinary_File;
+      return String_Types.Directories.Kind (Path) = String_Types.Directories.Ordinary_File;
    exception
       when others =>
          return False;
    end Path_Matches;
 
    function Environment_Present (Variable_Name : String_Type) return Boolean is
-      Native_Name : constant String := To_Latin_1 (Variable_Name);
    begin
-      return Ada.Environment_Variables.Exists (Native_Name);
+      return String_Types.Environment.Env_Exists (Variable_Name);
    exception
       when others =>
          return False;
    end Environment_Present;
 
    function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
-      Native_Name : constant String := To_Latin_1 (Variable_Name);
    begin
       return
-        Ada.Environment_Variables.Exists (Native_Name)
-        and then Ada.Environment_Variables.Value (Native_Name) = To_Latin_1 (Expected_Value);
+        String_Types.Environment.Env_Exists (Variable_Name)
+        and then String_Types.Environment.Get_Env (Variable_Name) = Expected_Value;
    exception
       when others =>
          return False;

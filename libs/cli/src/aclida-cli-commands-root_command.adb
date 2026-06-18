@@ -31,7 +31,8 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Help;
-with Ada.Environment_Variables;
+with String_Types.Command_Line;
+with String_Types.Environment;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
@@ -72,6 +73,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Sug renames Aclida.CLI.Suggestions;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
+   package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
 
    function Find_Category_Priority_Index
@@ -1614,7 +1616,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
          begin
             for I in 1 .. Arg_Count loop
-               Cmd_Args (I) := To_String_Type (Ada.Command_Line.Argument (I));
+               Cmd_Args (I) := OS_Args.Argument (I);
             end loop;
 
             case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
@@ -2194,7 +2196,7 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Args.Flag_Access;
 
       --  Build argument vector from command line
-      Arg_Count   : constant Natural := Ada.Command_Line.Argument_Count;
+      Arg_Count   : constant Natural := OS_Args.Argument_Count;
       Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
@@ -2266,7 +2268,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Step 3: Build argument vector for lexer
       for I in 1 .. Arg_Count loop
-         Str_Vec.Append_String (Args_Vector, Ada.Command_Line.Argument (I));
+         Str_Vec.Append (Args_Vector, OS_Args.Argument (I));
       end loop;
 
       --  Step 4: Build option definitions for POSIX-compliant tokenization
@@ -2420,9 +2422,13 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  --  Always show unknown command error
                                  --  Include suggestions if available
+                                 --  XXX(t8): lossy Ada.Text_IO boundary, migrate via T8
                                  Ada.Text_IO.Put_Line
                                    (Ada.Text_IO.Standard_Error,
-                                    "Error: Unknown command '" & To_Latin_1 (First_Arg) & "'." & Format_Suggestions (Suggestions));  --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
+                                    "Error: Unknown command '"
+                                    & To_Latin_1 (First_Arg)
+                                    & "'."
+                                    & Format_Suggestions (Suggestions));
                                  return Exit_Usage_Error;
                               end;
                            end if;
@@ -2853,24 +2859,32 @@ package body Aclida.CLI.Commands.Root_Command is
 
          --  Read cursor position from environment, default to last word
          Cursor := Arg_Count;
-         if Ada.Environment_Variables.Exists ("ACLIDA_COMP_CWORD") then
-            declare
-               Cword_Str : constant String := Ada.Environment_Variables.Value ("ACLIDA_COMP_CWORD");
-            begin
+         declare
+            Cword_Name : constant String_Type := To_String_Type ("ACLIDA_COMP_CWORD");
+         begin
+            if String_Types.Environment.Env_Exists (Cword_Name) then
                declare
-                  Cword_Val : constant Natural := Natural'Value (Cword_Str);
+                  --  Round-trip through Latin-1 for Natural'Value; the CWORD
+                  --  value is always ASCII digits. T4 will replace this with
+                  --  a String_Type-aware parser.
+                  Cword_Str : constant String :=
+                    To_Latin_1 (String_Types.Environment.Get_Env (Cword_Name));
                begin
-                  --  COMP_CWORD is 0-based (shell convention), convert to
-                  --  1-based Ada index.
-                  if Cword_Val + 1 in 1 .. Arg_Count then
-                     Cursor := Cword_Val + 1;
-                  end if;
+                  declare
+                     Cword_Val : constant Natural := Natural'Value (Cword_Str);
+                  begin
+                     --  COMP_CWORD is 0-based (shell convention), convert to
+                     --  1-based Ada index.
+                     if Cword_Val + 1 in 1 .. Arg_Count then
+                        Cursor := Cword_Val + 1;
+                     end if;
+                  end;
+               exception
+                  when Constraint_Error =>
+                     null;  --  Invalid value, keep default
                end;
-            exception
-               when Constraint_Error =>
-                  null;  --  Invalid value, keep default
-            end;
-         end if;
+            end if;
+         end;
 
          --  Generate completions
          Result :=
@@ -2882,16 +2896,20 @@ package body Aclida.CLI.Commands.Root_Command is
               Argument_Lookup => Lookup_Argument_By_Long_Name'Access);
 
          --  Detect shell from environment variable, default to Bash
-         if Ada.Environment_Variables.Exists ("ACLIDA_COMPLETE_SHELL") then
-            declare
-               Shell_Env : constant String := Ada.Environment_Variables.Value ("ACLIDA_COMPLETE_SHELL");
-               Parsed    : Shell_Kind;
-            begin
-               if Parse_Shell_Name (To_String_Type (Shell_Env), Parsed) then
-                  Shell := Parsed;
-               end if;
-            end;
-         end if;
+         declare
+            Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
+         begin
+            if String_Types.Environment.Env_Exists (Shell_Name) then
+               declare
+                  Shell_Env : constant String_Type := String_Types.Environment.Get_Env (Shell_Name);
+                  Parsed    : Shell_Kind;
+               begin
+                  if Parse_Shell_Name (Shell_Env, Parsed) then
+                     Shell := Parsed;
+                  end if;
+               end;
+            end if;
+         end;
 
          --  Output formatted result for the shell to parse
          Ada.Text_IO.Put (To_Latin_1 (Format_Output (Shell, Result)));

@@ -15,6 +15,7 @@
 pragma SPARK_Mode (Off);
 
 with Ada.Characters.Handling;
+with String_Types.Environment;
 
 package body Aclida.CLI.Environment is
 
@@ -55,12 +56,12 @@ package body Aclida.CLI.Environment is
       --  Env boundary: anystrings public API.  Names and values stay in
       --  String_Type so the rest of the parser pipeline never has to
       --  Latin_1-decode environment data.
-      if not String_Types.Env_Exists (Name) then
+      if not String_Types.Environment.Env_Exists (Name) then
          return (Source => Unset, Value => Empty_String);
       end if;
 
       declare
-         Value : constant String_Type := String_Types.Get_Env (Name);
+         Value : constant String_Type := String_Types.Environment.Get_Env (Name);
       begin
          if Length (Value) = 0 then
             return (Source => Empty, Value => Empty_String);

@@ -106,7 +106,8 @@ package Showcase_App_Args is
         Description         => To_String_Type ("Use the on-disk cache"),
         Is_Deprecated       => True,
         Deprecation_Message => To_String_Type ("on by default since 0.4.0 drop the flag"),
-        Inheritable         => True);
+        Inheritable         => True,
+        Default => True);
 
    --  Hidden flag — accepted on the command line but absent from help.
    Internal_Flag : constant Args.Flag_Access :=
