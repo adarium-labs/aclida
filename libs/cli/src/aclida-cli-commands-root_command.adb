@@ -2381,7 +2381,9 @@ package body Aclida.CLI.Commands.Root_Command is
                        and then Cmd.Is_Direct_Mode (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))
                        and then Resolution.Remaining_Args > 0
                        and then Resolution.Remaining_Args = Parse_Result.Tree.Argument_Count
-                       and then AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args) = "version"
+                       and then String_Types."="
+                                  (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args),
+                                   To_String_Type ("version"))
                        and then Version_Subcommand_Id /= Cmd.No_Command
                      then
                         Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Version_Subcommand_Id));
