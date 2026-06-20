@@ -17,6 +17,7 @@ with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Suggestions;
+with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -27,6 +28,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    use type Ada.Containers.Count_Type;
 
    package Sug renames Aclida.CLI.Suggestions;
+
+   --  Generic adapter bridging T'Value with String_Type. Only the parse
+   --  side is exercised here; enumerations have a custom display path via
+   --  Representation_Of, so Image is unused.
+   package Numeric is new
+     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
 
    Default_Alias_Capacity : constant := 64;
 
@@ -76,8 +83,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Derived_Representation (Value : T) return String_Type is
       Base_Image   : constant String := To_Lowercase (T'Image (Value));
-      Prefix_Image : constant String := To_Lowercase (To_Latin_1 (Representation_Prefix));
-      Suffix_Image : constant String := To_Lowercase (To_Latin_1 (Representation_Suffix));
+      Prefix_Image : constant String := As_UTF_8 (To_Lower (Representation_Prefix));
+      Suffix_Image : constant String := As_UTF_8 (To_Lower (Representation_Suffix));
       First_Index  : Positive := Base_Image'First;
       Last_Index   : Natural := Base_Image'Last;
    begin
@@ -103,7 +110,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Matches_Representation (Input : String; Value : T) return Boolean is
    begin
-      return To_Lowercase (Input) = To_Lowercase (To_Latin_1 (Representation_Of (Value)));
+      return To_Lowercase (Input) = As_UTF_8 (To_Lower (Representation_Of (Value)));
    end Matches_Representation;
 
    function Try_Parse_Representation (Input : String; Parsed_Value : out T) return Boolean is
@@ -118,22 +125,19 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return False;
    end Try_Parse_Representation;
 
-   function Parse_Enum_Value (Input : String; Parsed_Value : out T) return Boolean is
+   function Parse_Enum_Value (Value : String_Type; Parsed_Value : out T) return Boolean is
+      Input : constant String := As_UTF_8 (Value);
    begin
       if Try_Parse_Representation (Input, Parsed_Value) then
          return True;
       end if;
 
-      begin
-         Parsed_Value := T'Value (Input);
+      if Numeric.Try_Value (Value, Parsed_Value) then
          return True;
-      exception
-         when Constraint_Error =>
-            null;
-      end;
+      end if;
 
       declare
-         Key : constant String_Type := To_String_Type (To_Lowercase (Input));
+         Key : constant String_Type := To_Lower (Value);
       begin
          if Alias_Maps.Contains (Alias_Map, Key) then
             Parsed_Value := Alias_Maps.Element (Alias_Map, Key);
@@ -720,7 +724,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       for E in T'First .. T'Last loop
          declare
-            Display_Value : constant String := To_Latin_1 (Representation_Of (E));
+            Display_Value : constant String := As_UTF_8 (Representation_Of (E));
             Cursor        : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
          begin
             if not First then
@@ -733,7 +737,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
                   Append_Literal ("/");
-                  Append_Literal (To_Latin_1 (Alias_Maps.Key (Alias_Map, Cursor)));
+                  Append_Literal (As_UTF_8 (Alias_Maps.Key (Alias_Map, Cursor)));
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
@@ -780,11 +784,11 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
               "Invalid value: '"
               & Input
               & "'. Did you mean '"
-              & To_Latin_1 (Sug.Best_Suggestion (Suggestions).Name)
+              & As_UTF_8 (Sug.Best_Suggestion (Suggestions).Name)
               & "'?";
          else
             return
-              "Invalid enumeration value: '" & Input & "'. Valid values are: " & To_Latin_1 (Valid_Values_Description);
+              "Invalid enumeration value: '" & Input & "'. Valid values are: " & As_UTF_8 (Valid_Values_Description);
          end if;
       end;
    end Format_Invalid_Value_Error;
@@ -795,7 +799,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Value_String (Value : T) return String is
    begin
-      return To_Latin_1 (Representation_Of (Value));
+      return As_UTF_8 (Representation_Of (Value));
    end Value_String;
 
    ---------------------------------------------------------------------------
@@ -814,14 +818,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Enum_Argument; Value : String_Type) is
-      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
-      if not Parse_Enum_Value (Input, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (Input);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
       end if;
 
       --  Store typed value
@@ -892,14 +895,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Enum_Option; Value : String_Type) is
-      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
-      if not Parse_Enum_Value (Input, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (Input);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
       end if;
 
       --  Store typed value
@@ -963,10 +965,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    --  Image function for enum values
-   function Image (Value : T) return String is
-   begin
-      return To_Latin_1 (Representation_Of (Value));
-   end Image;
+   function Image (Value : T) return String is (As_UTF_8 (Representation_Of (Value)));
 
    --  For enums, we only use Equals and Not_Equals, but we need all comparison
    --  operators for the generic instantiation. We'll provide dummy implementations.
@@ -1058,12 +1057,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : String_Type) is
       pragma Unreferenced (Entity);
-      Key : constant String_Type := To_String_Type (To_Lowercase (To_Latin_1 (Alias)));
+      Key : constant String_Type := To_Lower (Alias);
    begin
       if Alias_Maps.Contains (Alias_Map, Key) then
          if Alias_Maps.Element (Alias_Map, Key) /= Value then
             raise Ada.Assertions.Assertion_Error
-              with "Alias '" & To_Latin_1 (Alias) & "' already registered for a different value";
+              with "Alias '" & As_UTF_8 (Alias) & "' already registered for a different value";
          end if;
       else
          Alias_Maps.Include (Alias_Map, Key, Value);
@@ -1189,11 +1188,10 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Enumeration_Environment_Variable; Value : String_Type) is
-      Input        : constant String := To_Latin_1 (Value);
       Parsed_Value : T;
    begin
-      if not Parse_Enum_Value (Input, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (Input);
+      if not Parse_Enum_Value (Value, Parsed_Value) then
+         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;

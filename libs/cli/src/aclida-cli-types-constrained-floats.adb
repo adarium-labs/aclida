@@ -15,6 +15,7 @@ with Ada.Containers;
 with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -23,6 +24,12 @@ with Aclida.CLI.Validation.Concrete_Effects;
 package body Aclida.CLI.Types.Constrained.Floats is
 
    use type Ada.Containers.Count_Type;
+
+   --  Generic adapter bridging T'Image with String_Type (display path).
+   --  The parse path uses Aclida.Conversion.To_Long_Float for finer-grained
+   --  error reporting and is intentionally left untouched.
+   package Numeric is new
+     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -535,20 +542,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
    ---------------------------------------------------------------------------
 
    function Range_Description return String_Type is
-      First_Img   : constant String := T'First'Image;
-      Last_Img    : constant String := T'Last'Image;
-      First_Start : Natural := First_Img'First;
-      Last_Start  : Natural := Last_Img'First;
    begin
-      if First_Img (First_Img'First) = ' ' then
-         First_Start := First_Img'First + 1;
-      end if;
-      if Last_Img (Last_Img'First) = ' ' then
-         Last_Start := Last_Img'First + 1;
-      end if;
-
-      return
-        To_String_Type (First_Img (First_Start .. First_Img'Last) & " .. " & Last_Img (Last_Start .. Last_Img'Last));
+      return Numeric.Image (T'First) & To_String_Type (" .. ") & Numeric.Image (T'Last);
    end Range_Description;
 
    ---------------------------------------------------------------------------
@@ -564,7 +559,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Argument; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := To_Latin_1 (Value);
+      Input       : constant String := As_UTF_8 (Value);
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
    begin
       --  Call parent to store string value
@@ -582,7 +577,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & To_Latin_1 (Range_Description);
+                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
          end if;
 
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
@@ -623,16 +618,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         declare
-            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img : constant String := T'Image (Val);
-         begin
-            if Img (Img'First) = ' ' then
-               return To_String_Type (Img (Img'First + 1 .. Img'Last));
-            else
-               return To_String_Type (Img);
-            end if;
-         end;
+         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -646,14 +632,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    overriding
    function Get_Default_Value (Arg : access Float_Argument; Index : Positive) return String_Type is
-      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
-      Img : constant String := T'Image (Val);
    begin
-      if Img (Img'First) = ' ' then
-         return To_String_Type (Img (Img'First + 1 .. Img'Last));
-      else
-         return To_String_Type (Img);
-      end if;
+      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -669,7 +649,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Option; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := To_Latin_1 (Value);
+      Input       : constant String := As_UTF_8 (Value);
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
    begin
       --  Call parent to store string value
@@ -685,7 +665,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & To_Latin_1 (Range_Description);
+                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
          end if;
 
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
@@ -726,16 +706,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         declare
-            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img : constant String := T'Image (Val);
-         begin
-            if Img (Img'First) = ' ' then
-               return To_String_Type (Img (Img'First + 1 .. Img'Last));
-            else
-               return To_String_Type (Img);
-            end if;
-         end;
+         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -749,24 +720,15 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    overriding
    function Get_Default_Value (Arg : access Float_Option; Index : Positive) return String_Type is
-      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
-      Img : constant String := T'Image (Val);
    begin
-      if Img (Img'First) = ' ' then
-         return To_String_Type (Img (Img'First + 1 .. Img'Last));
-      else
-         return To_String_Type (Img);
-      end if;
+      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String is
-   begin
-      return T'Image (Value);
-   end Image;
+   function Image (Value : T) return String is (As_UTF_8 (Numeric.Image (Value)));
 
    package Float_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1023,7 +985,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Environment_Variable; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := To_Latin_1 (Value);
+      Input       : constant String := As_UTF_8 (Value);
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
    begin
       if Long_Float_Results.Is_Failure (Conv_Result) then
@@ -1035,7 +997,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & To_Latin_1 (Range_Description);
+                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
          end if;
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
       end;
@@ -1075,16 +1037,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Environment_Variable) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         declare
-            Val : constant T := Value_Vectors.First_Element (Arg.Default_Values);
-            Img : constant String := T'Image (Val);
-         begin
-            if Img (Img'First) = ' ' then
-               return To_String_Type (Img (Img'First + 1 .. Img'Last));
-            else
-               return To_String_Type (Img);
-            end if;
-         end;
+         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -1098,14 +1051,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    overriding
    function Get_Default_Value (Arg : access Float_Environment_Variable; Index : Positive) return String_Type is
-      Val : constant T := Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
-      Img : constant String := T'Image (Val);
    begin
-      if Img (Img'First) = ' ' then
-         return To_String_Type (Img (Img'First + 1 .. Img'Last));
-      else
-         return To_String_Type (Img);
-      end if;
+      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Floats;
