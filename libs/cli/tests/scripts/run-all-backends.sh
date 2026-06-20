@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Run the libs/cli test suite under every anystrings backend.
+#
+# Usage:
+#   tests/scripts/run-all-backends.sh                 # run all backends
+#   tests/scripts/run-all-backends.sh standard vss    # run a subset
+#   BACKENDS="standard vss" tests/scripts/run-all-backends.sh
+#   KEEP_PINS=1 tests/scripts/run-all-backends.sh     # leave the manifests pinned
+#
+# Exit codes:
+#   0  every requested backend built and ran with 0 failed assertions / errors
+#   1  build failed or a backend reported failed assertions or unexpected errors
+#   2  invalid backend name / invocation
+#
+# Notes:
+# * Each run mutates libs/cli/alire.toml and libs/cli/tests/alire.toml
+#   in-place (the STRING_TYPE build switch). The original manifests are
+#   restored on exit (via trap), unless KEEP_PINS=1.
+# * Builds are forced clean (rm -rf obj lib config) between backends because
+#   the swap-source-directory mechanism in anystrings is invisible to
+#   gprbuild's dependency tracker.
+
+set -euo pipefail
+
+ALL_BACKENDS=(standard wide_string wide_wide_string vss uxstring)
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TESTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+CLI_DIR="$(cd "$TESTS_DIR/.." && pwd)"
+
+CLI_MANIFEST="$CLI_DIR/alire.toml"
+TESTS_MANIFEST="$TESTS_DIR/alire.toml"
+
+CLI_BACKUP="$CLI_MANIFEST.t3-backends.bak"
+TESTS_BACKUP="$TESTS_MANIFEST.t3-backends.bak"
+
+KEEP_PINS="${KEEP_PINS:-0}"
+
+cleanup () {
+   local exit_code=$?
+   if [[ "$KEEP_PINS" != "1" ]]; then
+      [[ -f "$CLI_BACKUP" ]]   && mv "$CLI_BACKUP"   "$CLI_MANIFEST"   || true
+      [[ -f "$TESTS_BACKUP" ]] && mv "$TESTS_BACKUP" "$TESTS_MANIFEST" || true
+   else
+      rm -f "$CLI_BACKUP" "$TESTS_BACKUP" || true
+   fi
+   exit "$exit_code"
+}
+trap cleanup EXIT
+
+selected=()
+if (( $# > 0 )); then
+   selected=("$@")
+elif [[ -n "${BACKENDS:-}" ]]; then
+   # shellcheck disable=SC2206
+   selected=($BACKENDS)
+else
+   selected=("${ALL_BACKENDS[@]}")
+fi
+
+for b in "${selected[@]}"; do
+   match=0
+   for known in "${ALL_BACKENDS[@]}"; do
+      [[ "$b" == "$known" ]] && { match=1; break; }
+   done
+   if (( ! match )); then
+      printf 'error: unknown backend "%s". Known: %s\n' "$b" "${ALL_BACKENDS[*]}" >&2
+      exit 2
+   fi
+done
+
+cp "$CLI_MANIFEST"   "$CLI_BACKUP"
+cp "$TESTS_MANIFEST" "$TESTS_BACKUP"
+
+pin_cli_manifest () {
+   local backend="$1"
+   cp "$CLI_BACKUP" "$CLI_MANIFEST"
+   {
+      echo ''
+      echo '[environment]'
+      printf 'STRING_TYPE.set = "%s"\n' "$backend"
+   } >> "$CLI_MANIFEST"
+}
+
+pin_tests_manifest () {
+   local backend="$1"
+   cp "$TESTS_BACKUP" "$TESTS_MANIFEST"
+   if grep -q '^NO_COLOR\.set' "$TESTS_MANIFEST"; then
+      sed -i "/^NO_COLOR\.set/a STRING_TYPE.set = \"$backend\"" "$TESTS_MANIFEST"
+   else
+      {
+         echo ''
+         echo '[environment]'
+         printf 'STRING_TYPE.set = "%s"\n' "$backend"
+      } >> "$TESTS_MANIFEST"
+   fi
+}
+
+run_backend () {
+   local backend="$1"
+   printf '\n=== backend: %s ===\n' "$backend"
+
+   pin_cli_manifest "$backend"
+   pin_tests_manifest "$backend"
+
+   (
+      cd "$CLI_DIR"
+      rm -rf obj lib config
+      alr build
+   )
+
+   (
+      cd "$TESTS_DIR"
+      rm -rf obj
+      alr build
+   )
+
+   local output
+   output="$(cd "$TESTS_DIR" && alr run 2>&1)"
+   printf '%s\n' "$output" | tail -6
+
+   local failed errors total
+   failed=$(grep -E '^Failed Assertions:' <<<"$output" | awk '{print $NF}')
+   errors=$(grep -E '^Unexpected Errors:' <<<"$output" | awk '{print $NF}')
+   total=$(grep  -E '^Total Tests Run:'   <<<"$output" | awk '{print $NF}')
+
+   if [[ -z "$failed" || -z "$errors" || -z "$total" ]]; then
+      printf 'error: backend %s — could not parse AUnit summary\n' "$backend" >&2
+      return 1
+   fi
+
+   if (( failed != 0 || errors != 0 )); then
+      printf 'error: backend %s — failed=%s errors=%s total=%s\n' \
+         "$backend" "$failed" "$errors" "$total" >&2
+      return 1
+   fi
+
+   printf 'ok: backend %s — %s tests passed\n' "$backend" "$total"
+   return 0
+}
+
+overall_status=0
+declare -a results
+
+for backend in "${selected[@]}"; do
+   if run_backend "$backend"; then
+      results+=("ok  $backend")
+   else
+      results+=("FAIL $backend")
+      overall_status=1
+   fi
+done
+
+printf '\n=== summary ===\n'
+for line in "${results[@]}"; do
+   printf '%s\n' "$line"
+done
+
+exit "$overall_status"
