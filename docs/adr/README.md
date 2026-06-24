@@ -47,3 +47,4 @@ Each ADR has a status:
 | [0016](0016-discriminated-terminal-width-configuration.md) | Discriminated Terminal Width Configuration with Auto-Detection | accepted |
 | [0017](0017-pluggable-value-providers-instead-of-bundled-config-parsers.md) | Pluggable Value Providers Instead of Bundled Config Parsers | accepted |
 | [0018](0018-string-type-for-user-value-getters.md) | String_Type Return for User-Value Getters | accepted |
+| [0019](0019-terminal-output-abstraction.md) | Terminal Output Abstraction with Deferred-Style Buffer | proposed |
