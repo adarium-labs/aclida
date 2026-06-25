@@ -5,21 +5,20 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Characters.Latin_1;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
 
-   use Ada.Characters.Latin_1;
-
    --  Character_Type counterparts of common ASCII control characters, used
    --  whenever we build a String_Type via the "&" operator (which is only
    --  defined for String_Type & Character_Type, not String_Type & Character).
-   HT_CT : constant Character_Type := Character_Type'Val (Character'Pos (HT));
-   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (LF));
-   CR_CT : constant Character_Type := Character_Type'Val (Character'Pos (CR));
+   --  Constructed from Universal_Integer code points (HT=9, LF=10, CR=13)
+   --  so the initializers are portable across every anystrings backend.
+   HT_CT : constant Character_Type := Character_Type'Val (9);
+   LF_CT : constant Character_Type := Character_Type'Val (10);
+   CR_CT : constant Character_Type := Character_Type'Val (13);
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
@@ -418,9 +417,14 @@ is
       Val_Len   : constant Natural := Length (Value);
       Start_Pos : Positive := 1;
       Delim_Pos : Natural;
+      --  Resolve the comma/colon delimiter against Character_Type so the
+      --  search is portable across every anystrings backend without routing
+      --  through Standard.Character'Pos.
+      Delim_CT  : constant Character_Type :=
+        (case Delimiter is when ',' => ',', when ':' => ':');
    begin
       loop
-         Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Character_Type'Val (Character'Pos (Delimiter)));
+         Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Delim_CT);
 
          if Delim_Pos = 0 then
             if Start_Pos <= Val_Len then

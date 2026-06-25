@@ -21,18 +21,6 @@ package body Aclida.CLI.Completion.Engine is
 
    use type Cmd.Command_Id_Extended;
 
-   --  Check if a String starts with a given prefix (String variant)
-   function Starts_With_Str (S : String; Prefix : String) return Boolean is
-   begin
-      if Prefix'Length = 0 then
-         return True;
-      end if;
-      if S'Length < Prefix'Length then
-         return False;
-      end if;
-      return S (S'First .. S'First + Prefix'Length - 1) = Prefix;
-   end Starts_With_Str;
-
    ---------------------------------------------------------------------------
    --  Resolve_Partial_Command
    ---------------------------------------------------------------------------
@@ -83,13 +71,13 @@ package body Aclida.CLI.Completion.Engine is
       Last_Requires_Value : Boolean := False;
       Last_Long_Name      : String_Type := Empty_String;
 
-      function Find_Option_Requires_Value (Long_Name : String) return Boolean is
+      function Find_Option_Requires_Value (Long_Name : String_Type) return Boolean is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if Opt.Long_Name = To_String_Type (Long_Name) then
+               if Opt.Long_Name = Long_Name then
                   return Opt.Requires_Value;
                end if;
             end;
@@ -98,14 +86,13 @@ package body Aclida.CLI.Completion.Engine is
          return False;
       end Find_Option_Requires_Value;
 
-      function Find_Short_Option_Requires_Value (Short : Character) return Boolean is
-         Short_CT : constant Character_Type := Character_Type'Val (Character'Pos (Short));
+      function Find_Short_Option_Requires_Value (Short : Character_Type) return Boolean is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if Opt.Short_Name = Short_CT then
+               if Opt.Short_Name = Short then
                   return Opt.Requires_Value;
                end if;
             end;
@@ -114,14 +101,13 @@ package body Aclida.CLI.Completion.Engine is
          return False;
       end Find_Short_Option_Requires_Value;
 
-      function Find_Short_Option_Long_Name (Short : Character) return String_Type is
-         Short_CT : constant Character_Type := Character_Type'Val (Character'Pos (Short));
+      function Find_Short_Option_Long_Name (Short : Character_Type) return String_Type is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
                Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
             begin
-               if Opt.Short_Name = Short_CT then
+               if Opt.Short_Name = Short then
                   return Opt.Long_Name;
                end if;
             end;
@@ -133,17 +119,22 @@ package body Aclida.CLI.Completion.Engine is
       if Cursor > Words'First + 1 + Consumed then
          for I in Words'First + 1 + Consumed .. Cursor - 1 loop
             declare
-               Word      : constant String := To_Latin_1 (Words (I));
+               Word      : constant String_Type := Words (I);
+               Word_Len  : constant Natural := Length (Word);
                Equal_Pos : Natural := 0;
             begin
                if Last_Requires_Value then
                   Last_Requires_Value := False;
                   Last_Long_Name := Empty_String;
-               elsif Word = "--" then
+               elsif Word = To_String_Type ("--") then
                   Options_Terminated := True;
-               elsif not Options_Terminated and then Word'Length >= 2 and then Starts_With_Str (Word, "--") then
-                  for J in Word'Range loop
-                     if Word (J) = '=' then
+               elsif not Options_Terminated
+                 and then Word_Len >= 2
+                 and then Element (Word, 1) = '-'
+                 and then Element (Word, 2) = '-'
+               then
+                  for J in 1 .. Word_Len loop
+                     if Element (Word, J) = '=' then
                         Equal_Pos := J;
                         exit;
                      end if;
@@ -152,21 +143,32 @@ package body Aclida.CLI.Completion.Engine is
                   if Equal_Pos /= 0 then
                      Last_Requires_Value := False;
                      Last_Long_Name := Empty_String;
-                  elsif Word'Length > 2 then
-                     Last_Requires_Value := Find_Option_Requires_Value (Word (3 .. Word'Last));
+                  elsif Word_Len > 2 then
+                     declare
+                        Bare : constant String_Type := Slice (Word, 3, Word_Len);
+                     begin
+                        Last_Requires_Value := Find_Option_Requires_Value (Bare);
+                        if Last_Requires_Value then
+                           Last_Long_Name := Bare;
+                        else
+                           Last_Long_Name := Empty_String;
+                        end if;
+                     end;
+                  end if;
+               elsif not Options_Terminated
+                 and then Word_Len > 1
+                 and then Element (Word, 1) = '-'
+               then
+                  declare
+                     Last_Char : constant Character_Type := Element (Word, Word_Len);
+                  begin
+                     Last_Requires_Value := Find_Short_Option_Requires_Value (Last_Char);
                      if Last_Requires_Value then
-                        Last_Long_Name := To_String_Type (Word (3 .. Word'Last));
+                        Last_Long_Name := Find_Short_Option_Long_Name (Last_Char);
                      else
                         Last_Long_Name := Empty_String;
                      end if;
-                  end if;
-               elsif not Options_Terminated and then Word'Length > 1 and then Word (Word'First) = '-' then
-                  Last_Requires_Value := Find_Short_Option_Requires_Value (Word (Word'Last));
-                  if Last_Requires_Value then
-                     Last_Long_Name := Find_Short_Option_Long_Name (Word (Word'Last));
-                  else
-                     Last_Long_Name := Empty_String;
-                  end if;
+                  end;
                else
                   Position_Count := Position_Count + 1;
                end if;
@@ -230,10 +232,10 @@ package body Aclida.CLI.Completion.Engine is
          return False;
       end Contains_String;
 
-      function Contains_Result_Value (Value : String) return Boolean is
+      function Contains_Result_Value (Value : String_Type) return Boolean is
       begin
          for I in 1 .. Item_Count (Result) loop
-            if Completion_Item_Vectors.Element (Result.Items, I).Value = To_String_Type (Value) then
+            if Completion_Item_Vectors.Element (Result.Items, I).Value = Value then
                return True;
             end if;
          end loop;
@@ -253,48 +255,50 @@ package body Aclida.CLI.Completion.Engine is
          return Arg /= null and then (Args.Is_Hidden (Arg) or else Args.Is_Deprecated (Arg));
       end Is_Filtered_Out;
 
-      procedure Append_If_New (Value : String; Description : String) is
+      procedure Append_If_New (Value : String_Type; Description : String_Type) is
       begin
          if not Contains_Result_Value (Value)
-           and then String_Types.Starts_With (To_String_Type (Value), Prefix)
+           and then String_Types.Starts_With (Value, Prefix)
          then
-            Append (Result, To_String_Type (Value), To_String_Type (Description));
+            Append (Result, Value, Description);
          end if;
       end Append_If_New;
 
       procedure Append_Command_Options (Command_Id : Cmd.Command_Id) is
+         package Par renames Aclida.CLI.Parsing.Parser;
          Cmd_Rec : constant Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       begin
-         for I in 1 .. Aclida.CLI.Parsing.Parser.Option_Length (Cmd_Rec.Options) loop
+         for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt          : constant Aclida.CLI.Parsing.Parser.Option_Def :=
-                 Aclida.CLI.Parsing.Parser.Option_Vectors.Element (Cmd_Rec.Options, I);
-               Long         : constant String := To_Latin_1 (Opt.Long_Name);
-               Short        : constant Character := Character'Val (Character_Type'Pos (Opt.Short_Name));
-               Desc         : constant String := To_Latin_1 (Opt.Description);
+               Opt          : constant Par.Option_Def :=
+                 Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Long         : constant String_Type := Opt.Long_Name;
+               Short_Char   : constant Character_Type := Opt.Short_Name;
+               Has_Short    : constant Boolean := Short_Char /= Par.No_Short_Option;
+               Desc         : constant String_Type := Opt.Description;
+               Long_Len     : constant Natural := Length (Long);
                Short_String : constant String_Type :=
-                 (if Short = ASCII.NUL then Empty_String else To_String_Type ((1 => Short)));
-               Long_Seen    : constant Boolean := Long'Length > 0 and then Contains_String (Seen_Longs, Opt.Long_Name);
+                 (if Has_Short then From_Character (Short_Char) else Empty_String);
+               Long_Seen    : constant Boolean :=
+                 Long_Len > 0 and then Contains_String (Seen_Longs, Long);
                Short_Seen   : constant Boolean :=
-                 Short /= ASCII.NUL and then Contains_String (Seen_Shorts, Short_String);
+                 Has_Short and then Contains_String (Seen_Shorts, Short_String);
             begin
                if Long_Seen or else Short_Seen then
                   null;
-               elsif Long'Length > 0 and then Is_Filtered_Out (Opt.Long_Name) then
-                  if Long'Length > 0 then
-                     Args.String_Type_Vectors.Append (Seen_Longs, Opt.Long_Name);
-                  end if;
-                  if Short /= ASCII.NUL then
+               elsif Long_Len > 0 and then Is_Filtered_Out (Long) then
+                  Args.String_Type_Vectors.Append (Seen_Longs, Long);
+                  if Has_Short then
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                else
-                  if Long'Length > 0 then
-                     Append_If_New ("--" & Long, Desc);
-                     Args.String_Type_Vectors.Append (Seen_Longs, Opt.Long_Name);
+                  if Long_Len > 0 then
+                     Append_If_New (To_String_Type ("--") & Long, Desc);
+                     Args.String_Type_Vectors.Append (Seen_Longs, Long);
                   end if;
 
-                  if Short /= ASCII.NUL then
-                     Append_If_New ("-" & Short, Desc);
+                  if Has_Short then
+                     Append_If_New (To_String_Type ("-") & Short_String, Desc);
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
                end if;
@@ -308,10 +312,10 @@ package body Aclida.CLI.Completion.Engine is
       end loop;
 
       --  Built-in --help is always available
-      Append_If_New ("--help", "Display help for this command");
+      Append_If_New (To_String_Type ("--help"), To_String_Type ("Display help for this command"));
 
       if Cmd.Get_Parent_Command (Registry, Target_Command_Id) = Cmd.No_Command then
-         Append_If_New ("--version", "Display version information");
+         Append_If_New (To_String_Type ("--version"), To_String_Type ("Display version information"));
       end if;
 
       return Result;

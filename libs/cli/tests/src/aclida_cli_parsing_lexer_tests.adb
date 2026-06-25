@@ -440,6 +440,31 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "my_long_option", "Underscored");
    end Test_Long_Option_With_Underscores;
 
+   procedure Test_Long_Option_Non_ASCII_Letter (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      --  Build "--café=value" as a UTF-8 byte string so the test is portable
+      --  across every anystrings backend regardless of source-file encoding:
+      --  the standard backend stores UTF-8 verbatim; the vss backend decodes
+      --  it to codepoints. From_UTF_8 is the documented portable entry point.
+      Eacute_UTF_8  : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#);
+      Input_UTF_8   : constant String := "--caf" & Eacute_UTF_8 & "=value";
+      Decoded       : constant UTF_8_Decode_Result := From_UTF_8 (Input_UTF_8);
+      Result        : Tokenize_Result;
+      --  Get_Value (token) returns a Latin-1 String (UTF-8 → Latin-1 on the
+      --  standard backend, codepoint → Latin-1 on vss), so the expected name
+      --  is a 4-byte Latin-1 string ending in code point 0xE9.
+      Expected_Name : constant String := "caf" & Character'Val (16#E9#);
+   begin
+      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
+      Result := Tokenize (Get_Value (Decoded));
+
+      Assert (Is_Success (Result), "--café=value tokenize should succeed");
+      Assert_Token_Count (Result.Tokens, 2, "Long option + value");
+      Assert_Token (Result.Tokens, 1, Tok.Long_Option, Expected_Name, "Long option name preserves non-ASCII letter");
+      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "value", "Attached value");
+   end Test_Long_Option_Non_ASCII_Letter;
+
    ---------------------------------------------------------------------------
    --  Tokenize_Args Tests
    ---------------------------------------------------------------------------
@@ -870,6 +895,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Multiple_Spaces", Test_Multiple_Spaces'Access));
       Result.Add_Test (Caller.Create ("Test_Long_Option_With_Hyphens", Test_Long_Option_With_Hyphens'Access));
       Result.Add_Test (Caller.Create ("Test_Long_Option_With_Underscores", Test_Long_Option_With_Underscores'Access));
+      Result.Add_Test
+        (Caller.Create ("Test_Long_Option_Non_ASCII_Letter", Test_Long_Option_Non_ASCII_Letter'Access));
 
       --  Tokenize_Args tests
       Result.Add_Test (Caller.Create ("Test_Tokenize_Args", Test_Tokenize_Args'Access));

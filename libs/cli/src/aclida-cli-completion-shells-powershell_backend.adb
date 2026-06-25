@@ -10,15 +10,14 @@
 --    @relation(FUNC-SHELL-001)
 --    @relation(FUNC-SHELL-010)
 
-with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 
 package body Aclida.CLI.Completion.Shells.Powershell_Backend is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF : constant Character := Ada.Characters.Latin_1.LF;
-   HT : constant Character := Ada.Characters.Latin_1.HT;
+   LF : constant Character := ASCII.LF;
+   HT : constant Character := ASCII.HT;
 
    ---------------------------------------------------------------------------
    --  Generate_Script

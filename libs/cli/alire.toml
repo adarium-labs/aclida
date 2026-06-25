@@ -36,7 +36,7 @@ Max_Hook_Context_Entries = {type = "Integer", first = 1, last = 64, default = 16
 Max_Prerequisites_Per_Command = {type = "Integer", first = 1, last = 64, default = 16}
 
 [[depends-on]]
-anystrings = "~0.1.0"
+anystrings = "~0.3.0"
 functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"

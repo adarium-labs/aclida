@@ -10,8 +10,6 @@
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
 
-with Ada.Characters.Latin_1;
-with Ada.Characters.Handling;
 with Ada.Strings.Unbounded;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
@@ -22,25 +20,25 @@ package body Aclida.CLI.Completion.Shells is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF : constant Character := Ada.Characters.Latin_1.LF;
+   LF : constant Character := ASCII.LF;
 
    ---------------------------------------------------------------------------
    --  Shell Name Parsing
    ---------------------------------------------------------------------------
 
    function Parse_Shell_Name (Name : String_Type; Shell : out Shell_Kind) return Boolean is
-      Lower : constant String := Ada.Characters.Handling.To_Lower (To_Latin_1 (Name));
+      Lower : constant String_Type := To_Lower (Name);
    begin
-      if Lower = "bash" then
+      if Lower = To_String_Type ("bash") then
          Shell := Bash;
          return True;
-      elsif Lower = "zsh" then
+      elsif Lower = To_String_Type ("zsh") then
          Shell := Zsh;
          return True;
-      elsif Lower = "fish" then
+      elsif Lower = To_String_Type ("fish") then
          Shell := Fish;
          return True;
-      elsif Lower = "powershell" or else Lower = "pwsh" then
+      elsif Lower = To_String_Type ("powershell") or else Lower = To_String_Type ("pwsh") then
          Shell := Powershell;
          return True;
       else

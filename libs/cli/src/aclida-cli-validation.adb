@@ -173,12 +173,17 @@ package body Aclida.CLI.Validation is
 
       for I in 1 .. Length (Value) loop
          declare
-            C  : constant Character_Type := Element (Value, I);
-            HT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.HT));
-            CR : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.CR));
-            LF : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
+            C : constant Character_Type := Element (Value, I);
          begin
-            if C /= ' ' and then C /= HT and then C /= CR and then C /= LF then
+            --  Whitespace recognised here: SP / HT / LF / CR. Construct the
+            --  control characters from their Universal_Integer code points so
+            --  the comparison is portable across every anystrings backend
+            --  without an ASCII.HT/'Pos round-trip.
+            if C /= ' '
+              and then C /= Character_Type'Val (9)
+              and then C /= Character_Type'Val (10)
+              and then C /= Character_Type'Val (13)
+            then
                Has_Non_Whitespace := True;
                exit;
             end if;

@@ -9,14 +9,13 @@
 --    @relation(FUNC-SHELL-001)
 --    @relation(FUNC-SHELL-010)
 
-with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
 
 package body Aclida.CLI.Completion.Shells.Zsh_Backend is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF : constant Character := Ada.Characters.Latin_1.LF;
+   LF : constant Character := ASCII.LF;
 
    ---------------------------------------------------------------------------
    --  Escape_Colon

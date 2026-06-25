@@ -8,7 +8,6 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-001)
 
-with Ada.Characters.Latin_1;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -17,7 +16,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
 
    package UB renames Ada.Strings.Unbounded;
 
-   LF : constant Character := Ada.Characters.Latin_1.LF;
+   LF : constant Character := ASCII.LF;
 
    ---------------------------------------------------------------------------
    --  Generate_Script

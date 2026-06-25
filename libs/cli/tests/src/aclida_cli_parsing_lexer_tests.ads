@@ -161,6 +161,10 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    --  Test long option names with underscores (--my_option)
    procedure Test_Long_Option_With_Underscores (T : in out Lexer_Test);
 
+   --  Test long option names with non-ASCII letters (--café), regression for T6.
+   --  @relation(FUNC-PARSE-001)
+   procedure Test_Long_Option_Non_ASCII_Letter (T : in out Lexer_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Token Vector API
    ---------------------------------------------------------------------------

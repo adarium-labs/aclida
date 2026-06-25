@@ -130,18 +130,24 @@ is
 
    function Looks_Like_Negative_Number (S : String_Type) return Boolean;
 
+   --  Long option names accept any Unicode letter, decimal digit, '-' or '_'.
+   --  Backed by anystrings' classification primitives so a name like "café"
+   --  tokenizes on every backend (Latin-1 on standard, full Unicode on vss).
    function Is_Option_Char (C : Character_Type) return Boolean
-   is (C in 'a' .. 'z' or else C in 'A' .. 'Z' or else C in '0' .. '9' or else C = '-' or else C = '_');
+   is (Is_Letter (C) or else Is_Digit (C) or else C = '-' or else C = '_');
 
    --  @relation(FUNC-PARSE-019)
    function Is_Valid_Short_Option_Char (C : Character_Type) return Boolean
    is (C in '!' .. '~' and then C /= '-' and then C /= ':' and then C /= ';');
 
+   --  Whitespace recognised by the lexer: SP / HT / LF / CR. We intentionally
+   --  keep this narrower than String_Types.Is_Whitespace (which also accepts
+   --  VT/FF and Unicode space separators) so token boundaries stay stable.
    function Is_Whitespace (C : Character_Type) return Boolean
    is (C = ' '
-       or else C = Character_Type'Val (Character'Pos (ASCII.HT))
-       or else C = Character_Type'Val (Character'Pos (ASCII.LF))
-       or else C = Character_Type'Val (Character'Pos (ASCII.CR)));
+       or else C = Character_Type'Val (9)
+       or else C = Character_Type'Val (10)
+       or else C = Character_Type'Val (13));
 
    ---------------------------------------------------------------------------
    --  Option-Aware Tokenization Support (POSIX Guideline 5)
