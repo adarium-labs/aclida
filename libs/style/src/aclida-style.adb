@@ -641,34 +641,29 @@ package body Aclida.Style is
    end Merge;
 
    ---------------------------------------------------------------------------
-   --  Render — v2 variant-aware
-   --  @relation(FUNC-STYLE-020)
-   --  @relation(FUNC-STYLE-021)
-   --  @relation(FUNC-STYLE-022)
-   --  @relation(FUNC-STYLE-023)
-   --  @relation(FUNC-STYLE-024)
-   --  @relation(FUNC-STYLE-025)
-   --  @relation(FUNC-STYLE-026)
-   --  @relation(FUNC-STYLE-027)
-   --  @relation(FUNC-STYLE-028)
-   --  @relation(FUNC-STYLE-086)
-   --  @relation(FUNC-STYLE-089)
-   --  @relation(FUNC-STYLE-089B)
+   --  Build_SGR_Open — Internal helper shared by Render / Prefix_For
+   --
+   --  Returns the combined SGR open sequence (e.g. "ESC [ 1 ; 31 m") as a
+   --  pure-ASCII String_Type, or Empty_String when no SGR bytes should be
+   --  emitted for this style on this capability snapshot.
+   --
+   --  Empty_String is returned when:
+   --    * Capabilities.Color = Termicap.Color.None (FUNC-STYLE-026), OR
+   --    * Style carries no attribute, no foreground, and no background, OR
+   --    * Style had FG/BG that all resolved to Level=None AND no attributes.
    ---------------------------------------------------------------------------
 
-   function Render
+   function Build_SGR_Open
      (Style_Value  : Style_Type;
-      Text         : String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Type
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
       Has_FG       : constant Boolean := Style_Value.Foreground.Kind /= Channel_None;
       Has_BG       : constant Boolean := Style_Value.Background.Kind /= Channel_None;
       Has_Any_Attr : Boolean := False;
    begin
-      --  FUNC-STYLE-026: Color=None → return Text unchanged regardless.
       if Color_Level = Termicap.Color.None then
-         return Text;
+         return Empty_String;
       end if;
 
       for Attr in Attribute loop
@@ -677,17 +672,14 @@ package body Aclida.Style is
          end if;
       end loop;
 
-      --  If nothing to emit, return text unchanged.
       if not Has_Any_Attr and then not Has_FG and then not Has_BG then
-         return Text;
+         return Empty_String;
       end if;
 
-      --  Build the SGR open sequence in a local Latin-1 buffer.
       declare
-         Sgr_Buf   : String (1 .. 200);
-         Sgr_Last  : Natural := 2;
-         First     : Boolean := True;
-         Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+         Sgr_Buf  : String (1 .. 200);
+         Sgr_Last : Natural := 2;
+         First    : Boolean := True;
       begin
          Sgr_Buf (1) := ESC;
          Sgr_Buf (2) := '[';
@@ -805,14 +797,69 @@ package body Aclida.Style is
 
          Append_Char (Sgr_Buf, Sgr_Last, 'm');
 
-         --  If nothing was actually added (all colors downsampled to None), return Text.
+         --  Nothing emitted (FG/BG all downsampled to None, no attrs) → empty.
          if Sgr_Last <= 3 then
-            return Text;
+            return Empty_String;
          end if;
 
-         return To_String_Type (Sgr_Buf (1 .. Sgr_Last)) & Text & To_String_Type (Sgr_Reset);
+         return To_String_Type (Sgr_Buf (1 .. Sgr_Last));
       end;
+   end Build_SGR_Open;
+
+   ---------------------------------------------------------------------------
+   --  Render — v2 variant-aware
+   --  @relation(FUNC-STYLE-020)
+   --  @relation(FUNC-STYLE-021)
+   --  @relation(FUNC-STYLE-022)
+   --  @relation(FUNC-STYLE-023)
+   --  @relation(FUNC-STYLE-024)
+   --  @relation(FUNC-STYLE-025)
+   --  @relation(FUNC-STYLE-026)
+   --  @relation(FUNC-STYLE-027)
+   --  @relation(FUNC-STYLE-028)
+   --  @relation(FUNC-STYLE-086)
+   --  @relation(FUNC-STYLE-089)
+   --  @relation(FUNC-STYLE-089B)
+   ---------------------------------------------------------------------------
+
+   function Render
+     (Style_Value  : Style_Type;
+      Text         : String_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
+   is
+      Open      : constant String_Type := Build_SGR_Open (Style_Value, Capabilities);
+      Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+   begin
+      if Length (Open) = 0 then
+         return Text;
+      end if;
+      return Open & Text & To_String_Type (Sgr_Reset);
    end Render;
+
+   ---------------------------------------------------------------------------
+   --  Prefix_For / Suffix_For — capability-aware SGR accessors (ADR-0019)
+   ---------------------------------------------------------------------------
+
+   function Prefix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
+   is
+   begin
+      return Build_SGR_Open (Style_Value, Capabilities);
+   end Prefix_For;
+
+   function Suffix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
+   is
+      Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+   begin
+      if Length (Build_SGR_Open (Style_Value, Capabilities)) > 0 then
+         return To_String_Type (Sgr_Reset);
+      else
+         return Empty_String;
+      end if;
+   end Suffix_For;
 
    ---------------------------------------------------------------------------
    --  Internal URL validation helper

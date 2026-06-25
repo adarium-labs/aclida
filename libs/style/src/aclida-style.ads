@@ -545,6 +545,40 @@ package Aclida.Style is
       Text         : String_Type;
       Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
 
+   --  Prefix_For / Suffix_For — capability-aware SGR accessors used by
+   --  Aclida.Terminal.Emit (ADR-0019). They split the byte production
+   --  performed by Render into a prefix (combined SGR open sequence) and a
+   --  suffix (full SGR reset), so that consumers can interleave styled
+   --  spans with plain content without splicing ANSI escape bytes into a
+   --  user-composed String_Type buffer. Both functions return pure-ASCII
+   --  String_Type values (safely representable in every anystrings
+   --  backend) and never raise.
+   --
+   --  Semantics:
+   --    * When Capabilities.Color = Termicap.Color.None, BOTH functions
+   --      return Empty_String. The emission boundary is a no-op for that
+   --      style on that capability snapshot.
+   --    * When Style_Value carries no attributes and no foreground or
+   --      background color, both functions return Empty_String.
+   --    * Otherwise, Prefix_For returns the combined SGR open sequence
+   --      (e.g. "ESC [ 1 ; 31 m") and Suffix_For returns the full SGR
+   --      reset "ESC [ 0 m".
+   --
+   --  Invariant: Render (S, T, C) is observationally equivalent to
+   --  Prefix_For (S, C) & T & Suffix_For (S, C).
+   --
+   --  @relation(FUNC-STYLE-020) @relation(FUNC-STYLE-021)
+   --  @relation(FUNC-STYLE-022) @relation(FUNC-STYLE-023)
+   --  @relation(FUNC-STYLE-024) @relation(FUNC-STYLE-025)
+   --  @relation(FUNC-STYLE-026)
+   function Prefix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
+
+   function Suffix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
