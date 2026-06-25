@@ -1,8 +1,8 @@
 # Terminal Output Abstraction with Deferred-Style Buffer
 
-* Status: proposed
+* Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-06-20
+* Date: 2026-06-20 (proposed); accepted 2026-06-25 after Momus sign-off and post-Momus placement / I/O-backend decisions recorded in this document
 
 ## Context and Problem Statement
 

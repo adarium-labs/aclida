@@ -114,12 +114,14 @@ is
    end Display_Width;
 
    function Display_Width (S : String_Types.String_Type) return Natural is
-      pragma Unreferenced (S);
    begin
-      --  XXX(t8) v1: return String_Types.Length (S).
-      return raise Program_Error
-        with "Aclida.Terminal.Display_Width (String_Type) not "
-             & "implemented (T8, ADR-0019)";
+      --  v1 per ADR-0019 "Width / Wrapping Policy": code-point count.
+      --  ANSI escape bytes never appear in user-composed String_Type
+      --  values, so Length is the correct measure here. v2 will adopt
+      --  UAX-11 east-asian-width via umwi inside this function -- the
+      --  change stays internal to this package; T7 call-sites see no
+      --  churn (FUNC-HELP-001).
+      return String_Types.Length (S);
    end Display_Width;
 
    --  ----------------------------------------------------------------

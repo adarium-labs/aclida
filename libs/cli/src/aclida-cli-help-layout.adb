@@ -11,71 +11,305 @@
 --  @relation(FUNC-HELP-007)
 --  @relation(FUNC-HELP-008)
 
-with Ada.Characters.Latin_1;
-with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
+--  T7 migration (ADR-0006, ADR-0019):
+--  This body operates on String_Type end-to-end. It no longer round-trips
+--  user-facing content through To_Latin_1, which previously corrupted
+--  non-Latin-1 codepoints under the wide_string / wide_wide_string /
+--  uxstring anystrings backends. Width tracking uses
+--  Aclida.Terminal.Display_Width so the v1 -> v2 width upgrade is
+--  transparent to T7's call-sites per ADR-0019 "Width / Wrapping Policy".
+
 with Aclida.Defaults;
 with Aclida.Style;
+with Aclida.Terminal;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Layout
   with SPARK_Mode => Off
 is
 
-   package UB renames Ada.Strings.Unbounded;
-
-   LF : constant Character := Ada.Characters.Latin_1.LF;
-
    ---------------------------------------------------------------------------
-   --  Internal helpers (String-based for simplicity; SPARK_Mode Off body)
+   --  Module-level constants
    ---------------------------------------------------------------------------
 
-   --  Append a plain string to an Unbounded_String.
-   procedure Append (UBS : in out UB.Unbounded_String; S : String) renames UB.Append;
+   --  ASCII-range Character_Type constants. Character literals are safe
+   --  across all anystrings backends thanks to Ada literal resolution.
+   --  ASCII.LF is Standard.Character, so we convert via 'Val ('Pos (...))
+   --  to obtain the matching Character_Type code point.
+   Space_CT : constant Character_Type := ' ';
+   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
+   LF_S     : constant String_Type := From_Character (LF_CT);
 
-   --  Append an annotation line to UBS, indented by Indent spaces.
-   procedure Append_Annotation_Line (UBS : in out UB.Unbounded_String; Indent : Natural; Text : String) is
-      Indent_Str : constant String (1 .. Indent) := [others => ' '];
+   ---------------------------------------------------------------------------
+   --  Local helpers
+   ---------------------------------------------------------------------------
+
+   --  Build a String_Type of Count ASCII spaces using anystrings.Head,
+   --  which "truncates or right-pads Source to exactly Count characters".
+   --  With an empty source it degenerates to producing Count Pad chars.
+   function Spaces (Count : Natural) return String_Type
+   is (Head (Empty_String, Count, Space_CT));
+
+   --  Append an annotation line to Buf, indented by Indent spaces and
+   --  terminated by an LF code point. No Latin-1 round-trip: the input
+   --  Text flows through unmodified.
+   procedure Append_Annotation_Line
+     (Buf    : in out String_Type;
+      Indent : Natural;
+      Text   : String_Type) is
    begin
-      Append (UBS, Indent_Str);
-      Append (UBS, Text);
-      Append (UBS, String'(1 => LF));
+      Buf := Buf & Spaces (Indent) & Text & LF_S;
    end Append_Annotation_Line;
+
+   --  Render the Allowed_Values annotation body. Two shapes are accepted:
+   --    "[A .. B]"   -- numeric range, A and B styled as Num
+   --    "a, b/c, d"  -- comma- and slash-separated values, each chunk
+   --                   styled as Num if it begins with a digit/+/-,
+   --                   otherwise as Str_S. Separators get the Dim style.
+   --  All scanning is done on String_Type via Index_From + Slice; no
+   --  Latin-1 byte-buffer pass.
+   procedure Render_Allowed_Values
+     (Buf        : in out String_Type;
+      Ann_Indent : Natural;
+      Text       : String_Type)
+   is
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Termicap.Capabilities.Get;
+      Dim   : constant Aclida.Style.Style_Type :=
+        Aclida.Defaults.Help_Styles.Allowed_Annotation;
+      Num   : constant Aclida.Style.Style_Type :=
+        Aclida.Defaults.Help_Styles.Number_Value;
+      Str_S : constant Aclida.Style.Style_Type :=
+        Aclida.Defaults.Help_Styles.String_Value;
+
+      Text_Len : constant Natural := Length (Text);
+
+      --  Style classification for a value fragment: numeric-looking
+      --  fragments (start with a digit / '+' / '-') use Num, everything
+      --  else uses Str_S. Re-implements the original byte-level
+      --  Looks_Like_Number test using Is_Digit on the first code point
+      --  per the T7 prompt's "MUST NOT" guidance.
+      function Style_For (Fragment : String_Type) return Aclida.Style.Style_Type is
+      begin
+         if Length (Fragment) = 0 then
+            return Str_S;
+         end if;
+         declare
+            First : constant Character_Type := Element (Fragment, 1);
+         begin
+            if Is_Digit (First) or else First = '-' or else First = '+' then
+               return Num;
+            else
+               return Str_S;
+            end if;
+         end;
+      end Style_For;
+   begin
+      --  Range detection: "[A .. B]" with at least one char on each side
+      --  of the separator and the opening / closing brackets present.
+      if Text_Len >= 7
+        and then Element (Text, 1) = '['
+        and then Element (Text, Text_Len) = ']'
+      then
+         declare
+            Inner     : constant String_Type := Slice (Text, 2, Text_Len - 1);
+            Inner_Len : constant Natural := Length (Inner);
+            DD_Pos    : constant Natural :=
+              Index_From (Inner, To_String_Type (" .. "), 1);
+         begin
+            if DD_Pos > 0 then
+               Append_Annotation_Line
+                 (Buf,
+                  Ann_Indent,
+                  To_String_Type ("Allowed: ")
+                  & Aclida.Style.Render (Dim, To_String_Type ("["), Caps)
+                  & Aclida.Style.Render
+                      (Num, Slice (Inner, 1, DD_Pos - 1), Caps)
+                  & Aclida.Style.Render (Dim, To_String_Type (" .. "), Caps)
+                  & Aclida.Style.Render
+                      (Num, Slice (Inner, DD_Pos + 4, Inner_Len), Caps)
+                  & Aclida.Style.Render (Dim, To_String_Type ("]"), Caps));
+               return;
+            end if;
+         end;
+      end if;
+
+      --  Non-range path: tokenise on "," (followed by space) and "/".
+      declare
+         Pos    : Positive := 1;
+         Styled : String_Type := Empty_String;
+      begin
+         while Pos <= Text_Len loop
+            declare
+               Comma_Pos : constant Natural :=
+                 Index_From (Text, To_String_Type (", "), Pos);
+               Slash_Pos : constant Natural :=
+                 Index_From (Text, To_String_Type ("/"), Pos);
+               Next      : Natural := 0;
+               Sep_Len   : Natural := 0;
+            begin
+               if Comma_Pos > 0
+                 and then (Slash_Pos = 0 or else Comma_Pos <= Slash_Pos)
+               then
+                  Next := Comma_Pos;
+                  Sep_Len := 2;
+               elsif Slash_Pos > 0 then
+                  Next := Slash_Pos;
+                  Sep_Len := 1;
+               end if;
+
+               if Next = 0 then
+                  declare
+                     Frag : constant String_Type := Slice (Text, Pos, Text_Len);
+                  begin
+                     Styled := Styled
+                               & Aclida.Style.Render (Style_For (Frag), Frag, Caps);
+                  end;
+                  Pos := Text_Len + 1;
+               else
+                  if Next > Pos then
+                     declare
+                        Frag : constant String_Type := Slice (Text, Pos, Next - 1);
+                     begin
+                        Styled := Styled
+                                  & Aclida.Style.Render (Style_For (Frag), Frag, Caps);
+                     end;
+                  end if;
+                  declare
+                     Sep : constant String_Type :=
+                       Slice (Text, Next, Next + Sep_Len - 1);
+                  begin
+                     Styled := Styled & Aclida.Style.Render (Dim, Sep, Caps);
+                  end;
+                  Pos := Next + Sep_Len;
+               end if;
+            end;
+         end loop;
+
+         Append_Annotation_Line
+           (Buf, Ann_Indent, To_String_Type ("Allowed: ") & Styled);
+      end;
+   end Render_Allowed_Values;
+
+   --  Dispatch on Annotation_Kind. All branches stay in String_Type;
+   --  capability-aware styling delegates to Aclida.Style.Render which
+   --  itself returns String_Type.
+   procedure Render_Annotation
+     (Buf        : in out String_Type;
+      Ann_Indent : Natural;
+      Ann        : Aclida.CLI.Help.Annotation) is
+   begin
+      case Ann.Kind is
+         when Aclida.CLI.Help.Annot_Default_Value =>
+            Append_Annotation_Line
+              (Buf,
+               Ann_Indent,
+               To_String_Type ("[default: ") & Ann.Text & To_String_Type ("]"));
+
+         when Aclida.CLI.Help.Annot_Arity =>
+            Append_Annotation_Line (Buf, Ann_Indent, Ann.Text);
+
+         when Aclida.CLI.Help.Annot_Allowed_Values =>
+            Render_Allowed_Values (Buf, Ann_Indent, Ann.Text);
+
+         when Aclida.CLI.Help.Annot_Env =>
+            if Ann.Hide_Name then
+               --  Suppress env name in Environment_Variables section
+               --  (already shown in the left column).
+               if Ann.Is_Sensitive and Ann.Allow_Empty then
+                  Append_Annotation_Line
+                    (Buf, Ann_Indent,
+                     To_String_Type ("[sensitive, empty value accepted]"));
+               elsif Ann.Is_Sensitive then
+                  Append_Annotation_Line
+                    (Buf, Ann_Indent, To_String_Type ("[sensitive]"));
+               elsif Ann.Allow_Empty then
+                  Append_Annotation_Line
+                    (Buf, Ann_Indent, To_String_Type ("[empty value accepted]"));
+               end if;
+            else
+               declare
+                  Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+                    Termicap.Capabilities.Get;
+                  Attrs : String_Type := Empty_String;
+               begin
+                  if Ann.Is_Sensitive then
+                     Attrs := Attrs & To_String_Type (", sensitive");
+                  end if;
+                  if Ann.Allow_Empty then
+                     Attrs := Attrs & To_String_Type (", empty value accepted");
+                  end if;
+                  Append_Annotation_Line
+                    (Buf,
+                     Ann_Indent,
+                     To_String_Type ("[env: ")
+                     & Aclida.Style.Render
+                         (Aclida.Defaults.Help_Styles.Literal, Ann.Env_Name, Caps)
+                     & Attrs
+                     & To_String_Type ("]"));
+               end;
+            end if;
+
+         when Aclida.CLI.Help.Annot_Deprecated =>
+            declare
+               Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+                 Termicap.Capabilities.Get;
+               Label : constant String_Type :=
+                 Aclida.Defaults.Config.Deprecated_Label.all;
+               Inner : constant String_Type :=
+                 (if Length (Ann.Text) > 0
+                  then Label & To_String_Type (": ") & Ann.Text
+                  else Label);
+            begin
+               Append_Annotation_Line
+                 (Buf,
+                  Ann_Indent,
+                  To_String_Type ("(")
+                  & Aclida.Style.Render
+                      (Aclida.Defaults.Help_Styles.Deprecated_Annotation,
+                       Inner,
+                       Caps)
+                  & To_String_Type (")"));
+            end;
+
+         when Aclida.CLI.Help.Annot_Sensitive =>
+            Append_Annotation_Line
+              (Buf, Ann_Indent, To_String_Type ("[sensitive]"));
+      end case;
+   end Render_Annotation;
 
    ---------------------------------------------------------------------------
    --  Pad_Right
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Pad_Right (Text : String_Type; Width : Positive) return String_Type is
-      Len    : constant Natural := Length (Text);
-      S      : constant String := To_Latin_1 (Text);
-      Result : String (1 .. Width) := [others => ' '];
-   begin
-      --  Pre: Len <= Width (checked by caller / precondition)
-      if Len <= Width then
-         Result (1 .. Len) := S;
-      else
-         --  Precondition violated: truncate defensively.
-         Result := S (S'First .. S'First + Width - 1);
-      end if;
-      return To_String_Type (Result);
-   end Pad_Right;
+   --  Right-pad Text with spaces to exactly Width code points. Delegates
+   --  to anystrings.Head, which both pads (when the source is shorter)
+   --  and truncates (defensively, if the precondition is violated) to
+   --  exactly Count characters. Postcondition Length (Result) = Width
+   --  is therefore preserved structurally.
+   function Pad_Right (Text : String_Type; Width : Positive) return String_Type
+   is (Head (Text, Width, Space_CT));
 
    ---------------------------------------------------------------------------
    --  Measure_Definition_Width
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural is
+   function Measure_Definition_Width
+     (Entries : Aclida.CLI.Help.Definition_List;
+      Width   : Positive) return Natural
+   is
       Max_Left : Natural := 0;
       Cap      : constant Natural := Width * 40 / 100;
-      Count    : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
+      Count    : constant Natural :=
+        Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
    begin
       for I in 1 .. Count loop
          declare
-            E   : constant Aclida.CLI.Help.Definition_Entry := Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Len : constant Natural := Length (E.Left_Column);
+            E   : constant Aclida.CLI.Help.Definition_Entry :=
+              Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
+            Len : constant Natural := Aclida.Terminal.Display_Width (E.Left_Column);
          begin
             if not E.Is_Hidden and then Len > Max_Left then
                Max_Left := Len;
@@ -83,12 +317,9 @@ is
          end;
       end loop;
 
-      --  Cap at 40% of Width.
       if Max_Left > Cap then
          Max_Left := Cap;
       end if;
-
-      --  Ensure result <= Width.
       if Max_Left > Width then
          Max_Left := Width;
       end if;
@@ -101,75 +332,86 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Word_Wrap (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type is
-      S               : constant String := To_Latin_1 (Text);
-      Result          : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Line_Length     : Natural := 0;
-      Word_Start      : Positive := S'First;
-      In_Word         : Boolean := False;
-      Indent_Str      : constant String (1 .. Indent) := [others => ' '];
-      Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
+   --  Code-point aware word-wrapping. Breaks lines at ASCII space or LF,
+   --  preserves embedded LFs as hard breaks, and uses Display_Width for
+   --  width tracking so the v1 -> v2 width metric upgrade in
+   --  Aclida.Terminal is transparent to this code path. No Latin-1
+   --  round-trip: input and output flow as String_Type end-to-end.
+   function Word_Wrap
+     (Text   : String_Type;
+      Width  : Positive;
+      Indent : Natural := 0) return String_Type
+   is
+      Text_Len        : constant Natural := Length (Text);
+      Indent_S        : constant String_Type := Spaces (Indent);
+      Space_S         : constant String_Type := From_Character (Space_CT);
+      Effective_Width : constant Positive :=
+        (if Width > Indent then Width - Indent else 1);
+
+      Result      : String_Type := Empty_String;
+      Line_Length : Natural := 0;
+      Word_Start  : Positive := 1;
+      In_Word     : Boolean := False;
    begin
-      if S'Length = 0 then
+      if Text_Len = 0 then
          return Empty_String;
       end if;
 
-      for I in S'Range loop
-         if S (I) = ' ' or else S (I) = LF then
-            if In_Word then
-               declare
-                  Word : constant String := S (Word_Start .. I - 1);
-               begin
-                  if Line_Length = 0 then
-                     Append (Result, Indent_Str);
-                     Append (Result, Word);
-                     Line_Length := Word'Length;
-                  elsif Line_Length + 1 + Word'Length <= Effective_Width then
-                     Append (Result, " ");
-                     Append (Result, Word);
-                     Line_Length := Line_Length + 1 + Word'Length;
-                  else
-                     --  Break before this word.
-                     Append (Result, String'(1 => LF));
-                     Append (Result, Indent_Str);
-                     Append (Result, Word);
-                     Line_Length := Word'Length;
-                  end if;
-               end;
-               In_Word := False;
+      for I in 1 .. Text_Len loop
+         declare
+            C : constant Character_Type := Element (Text, I);
+         begin
+            if C = Space_CT or else C = LF_CT then
+               if In_Word then
+                  declare
+                     Word     : constant String_Type := Slice (Text, Word_Start, I - 1);
+                     Word_Len : constant Natural :=
+                       Aclida.Terminal.Display_Width (Word);
+                  begin
+                     if Line_Length = 0 then
+                        Result := Result & Indent_S & Word;
+                        Line_Length := Word_Len;
+                     elsif Line_Length + 1 + Word_Len <= Effective_Width then
+                        Result := Result & Space_S & Word;
+                        Line_Length := Line_Length + 1 + Word_Len;
+                     else
+                        --  Break before this word.
+                        Result := Result & LF_S & Indent_S & Word;
+                        Line_Length := Word_Len;
+                     end if;
+                  end;
+                  In_Word := False;
+               end if;
+               if C = LF_CT then
+                  Result := Result & LF_S;
+                  Line_Length := 0;
+               end if;
+            else
+               if not In_Word then
+                  Word_Start := I;
+                  In_Word := True;
+               end if;
             end if;
-            if S (I) = LF then
-               Append (Result, String'(1 => LF));
-               Line_Length := 0;
-            end if;
-         else
-            if not In_Word then
-               Word_Start := I;
-               In_Word := True;
-            end if;
-         end if;
+         end;
       end loop;
 
-      --  Flush last word.
+      --  Flush trailing word (if the text did not end on whitespace).
       if In_Word then
          declare
-            Word : constant String := S (Word_Start .. S'Last);
+            Word     : constant String_Type := Slice (Text, Word_Start, Text_Len);
+            Word_Len : constant Natural := Aclida.Terminal.Display_Width (Word);
          begin
             if Line_Length = 0 then
-               Append (Result, Indent_Str);
-               Append (Result, Word);
-            elsif Line_Length + 1 + Word'Length <= Effective_Width then
-               Append (Result, " ");
-               Append (Result, Word);
+               Result := Result & Indent_S & Word;
+            elsif Line_Length + 1 + Word_Len <= Effective_Width then
+               Result := Result & Space_S & Word;
             else
-               Append (Result, String'(1 => LF));
-               Append (Result, Indent_Str);
-               Append (Result, Word);
+               Result := Result & LF_S & Indent_S & Word;
             end if;
          end;
       end if;
 
-      return To_String_Type (UB.To_String (Result));
+      return Result;
    end Word_Wrap;
 
    ---------------------------------------------------------------------------
@@ -179,17 +421,21 @@ is
    ---------------------------------------------------------------------------
 
    function Render_Definition_List
-     (Entries : Aclida.CLI.Help.Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type
+     (Entries     : Aclida.CLI.Help.Definition_List;
+      Left_Width  : Natural;
+      Total_Width : Positive;
+      Indent      : Natural := 2) return String_Type
    is
-      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Count  : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
+      Result      : String_Type := Empty_String;
+      Count       : constant Natural :=
+        Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
 
       --  The gap between left and right columns.
       Gap         : constant Natural := 2;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
       Right_Width : Natural;
-      Indent_Str  : constant String (1 .. Indent) := [others => ' '];
+      Indent_S    : constant String_Type := Spaces (Indent);
+      Gap_S       : constant String_Type := Spaces (Gap);
    begin
       if Right_Start < Total_Width then
          Right_Width := Total_Width - Right_Start;
@@ -201,48 +447,37 @@ is
          declare
             E       : constant Aclida.CLI.Help.Definition_Entry :=
               Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Left_S  : constant String := To_Latin_1 (E.Left_Column);
-            Right_S : constant String := To_Latin_1 (E.Right_Column);
+            Left    : constant String_Type := E.Left_Column;
+            Right   : constant String_Type := E.Right_Column;
+            Left_W  : constant Natural := Aclida.Terminal.Display_Width (Left);
+            Wrap_To : constant Positive :=
+              (if Right_Width > 0 then Right_Width else 1);
          begin
             if not E.Is_Hidden then
-               Append (Result, Indent_Str);
+               Result := Result & Indent_S;
 
-               if Left_S'Length <= Left_Width then
-                  --  Pad left column to Left_Width + Gap.
-                  declare
-                     Padded : constant String (1 .. Left_Width) := [others => ' '];
-                     P      : String := Padded;
-                  begin
-                     P (1 .. Left_S'Length) := Left_S;
-                     Append (Result, P);
-                  end;
-                  --  Gap spaces.
-                  Append (Result, String'(1 .. Gap => ' '));
-                  --  Right column, word-wrapped.
-                  declare
-                     Wrapped : constant String :=
-                       To_Latin_1 (Word_Wrap (To_String_Type (Right_S), (if Right_Width > 0 then Right_Width else 1)));
-                  begin
-                     Append (Result, Wrapped);
-                  end;
-                  Append (Result, String'(1 => LF));
+               if Left_W <= Left_Width then
+                  --  Pad left column to Left_Width (code points), then Gap.
+                  Result := Result
+                            & Head (Left, Left_Width, Space_CT)
+                            & Gap_S
+                            & Word_Wrap (Right, Wrap_To)
+                            & LF_S;
                else
-                  --  Left column overflows — put on its own line, then right.
-                  Append (Result, Left_S);
-                  Append (Result, String'(1 => LF));
-                  Append (Result, String'(1 .. Indent + Left_Width + Gap => ' '));
-                  declare
-                     Wrapped : constant String :=
-                       To_Latin_1 (Word_Wrap (To_String_Type (Right_S), (if Right_Width > 0 then Right_Width else 1)));
-                  begin
-                     Append (Result, Wrapped);
-                  end;
-                  Append (Result, String'(1 => LF));
+                  --  Left column overflows: put it on its own line, then
+                  --  the right column indented by Indent + Left_Width + Gap.
+                  Result := Result
+                            & Left
+                            & LF_S
+                            & Spaces (Indent + Left_Width + Gap)
+                            & Word_Wrap (Right, Wrap_To)
+                            & LF_S;
                end if;
 
                --  Render annotations.
                declare
-                  Ann_Count  : constant Natural := Natural (Aclida.CLI.Help.Annotation_Vectors.Length (E.Annotations));
+                  Ann_Count  : constant Natural :=
+                    Natural (Aclida.CLI.Help.Annotation_Vectors.Length (E.Annotations));
                   Ann_Indent : constant Natural := Indent + Left_Width + Gap;
                begin
                   for J in 1 .. Ann_Count loop
@@ -250,165 +485,7 @@ is
                         Ann : constant Aclida.CLI.Help.Annotation :=
                           Aclida.CLI.Help.Annotation_Vectors.Element (E.Annotations, J);
                      begin
-                        case Ann.Kind is
-                           when Aclida.CLI.Help.Annot_Default_Value  =>
-                              Append_Annotation_Line (Result, Ann_Indent, "[default: " & To_Latin_1 (Ann.Text) & "]");
-
-                           when Aclida.CLI.Help.Annot_Arity          =>
-                              Append_Annotation_Line (Result, Ann_Indent, To_Latin_1 (Ann.Text));
-
-                           when Aclida.CLI.Help.Annot_Allowed_Values =>
-                              declare
-                                 Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
-                                   Termicap.Capabilities.Get;
-                                 S_Lat    : constant String := To_Latin_1 (Ann.Text);
-                                 Dim      : constant Aclida.Style.Style_Type :=
-                                   Aclida.Defaults.Help_Styles.Allowed_Annotation;
-                                 Num      : constant Aclida.Style.Style_Type :=
-                                   Aclida.Defaults.Help_Styles.Number_Value;
-                                 DD_Pos   : Natural := 0;
-                                 Is_Range : Boolean := False;
-                              begin
-                                 if S_Lat'Length >= 7
-                                   and then S_Lat (S_Lat'First) = '['
-                                   and then S_Lat (S_Lat'Last) = ']'
-                                 then
-                                    DD_Pos :=
-                                      Ada.Strings.Fixed.Index (S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1), " .. ");
-                                    Is_Range := DD_Pos > 0;
-                                 end if;
-                                 if Is_Range then
-                                    declare
-                                       Inner : constant String := S_Lat (S_Lat'First + 1 .. S_Lat'Last - 1);
-                                    begin
-                                       Append_Annotation_Line
-                                         (Result,
-                                          Ann_Indent,
-                                          "Allowed: "
-                                          & To_Latin_1
-                                              (Aclida.Style.Render (Dim, To_String_Type ("["), Caps)
-                                               & Aclida.Style.Render
-                                                   (Num, To_String_Type (Inner (Inner'First .. DD_Pos - 1)), Caps)
-                                               & Aclida.Style.Render (Dim, To_String_Type (" .. "), Caps)
-                                               & Aclida.Style.Render
-                                                   (Num, To_String_Type (Inner (DD_Pos + 4 .. Inner'Last)), Caps)
-                                               & Aclida.Style.Render (Dim, To_String_Type ("]"), Caps)));
-                                    end;
-                                 else
-                                    declare
-                                       Str_S  : constant Aclida.Style.Style_Type :=
-                                         Aclida.Defaults.Help_Styles.String_Value;
-                                       Pos    : Natural := S_Lat'First;
-                                       Styled : String_Type := To_String_Type ("");
-                                    begin
-                                       while Pos <= S_Lat'Last loop
-                                          declare
-                                             Rest  : constant String := S_Lat (Pos .. S_Lat'Last);
-                                             C_Pos : constant Natural := Ada.Strings.Fixed.Index (Rest, ", ");
-                                             S_Pos : constant Natural := Ada.Strings.Fixed.Index (Rest, "/");
-                                             Next  : Natural := 0;
-                                             S_Len : Natural := 0;
-                                          begin
-                                             if C_Pos > 0 and then (S_Pos = 0 or else C_Pos <= S_Pos) then
-                                                Next := C_Pos;
-                                                S_Len := 2;
-                                             elsif S_Pos > 0 then
-                                                Next := S_Pos;
-                                                S_Len := 1;
-                                             end if;
-                                             if Next = 0 then
-                                                Styled :=
-                                                  Styled
-                                                  & Aclida.Style.Render
-                                                      ((if Rest'Length > 0
-                                                          and then Rest (Rest'First) in '0' .. '9' | '-' | '+'
-                                                        then Num
-                                                        else Str_S),
-                                                       To_String_Type (Rest),
-                                                       Caps);
-                                                Pos := S_Lat'Last + 1;
-                                             else
-                                                if Next > Pos then
-                                                   Styled :=
-                                                     Styled
-                                                     & Aclida.Style.Render
-                                                         ((if S_Lat (Pos) in '0' .. '9' | '-' | '+'
-                                                           then Num
-                                                           else Str_S),
-                                                          To_String_Type (S_Lat (Pos .. Next - 1)),
-                                                          Caps);
-                                                end if;
-                                                Styled :=
-                                                  Styled
-                                                  & Aclida.Style.Render
-                                                      (Dim, To_String_Type (S_Lat (Next .. Next + S_Len - 1)), Caps);
-                                                Pos := Next + S_Len;
-                                             end if;
-                                          end;
-                                       end loop;
-                                       Append_Annotation_Line (Result, Ann_Indent, "Allowed: " & To_Latin_1 (Styled));
-                                    end;
-                                 end if;
-                              end;
-
-                           when Aclida.CLI.Help.Annot_Env            =>
-                              if Ann.Hide_Name then
-                                 --  Suppress env name in Environment_Variables
-                                 --  section (already shown in the left column).
-                                 if Ann.Is_Sensitive and Ann.Allow_Empty then
-                                    Append_Annotation_Line (Result, Ann_Indent, "[sensitive, empty value accepted]");
-                                 elsif Ann.Is_Sensitive then
-                                    Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");
-                                 elsif Ann.Allow_Empty then
-                                    Append_Annotation_Line (Result, Ann_Indent, "[empty value accepted]");
-                                 end if;
-                              else
-                                 declare
-                                    Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
-                                      Termicap.Capabilities.Get;
-                                    Attrs : UB.Unbounded_String := UB.Null_Unbounded_String;
-                                 begin
-                                    if Ann.Is_Sensitive then
-                                       UB.Append (Attrs, ", sensitive");
-                                    end if;
-                                    if Ann.Allow_Empty then
-                                       UB.Append (Attrs, ", empty value accepted");
-                                    end if;
-                                    Append_Annotation_Line
-                                      (Result,
-                                       Ann_Indent,
-                                       "[env: "
-                                       & To_Latin_1
-                                           (Aclida.Style.Render
-                                              (Aclida.Defaults.Help_Styles.Literal, Ann.Env_Name, Caps))
-                                       & UB.To_String (Attrs)
-                                       & "]");
-                                 end;
-                              end if;
-
-                           when Aclida.CLI.Help.Annot_Deprecated     =>
-                              declare
-                                 Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
-                                   Termicap.Capabilities.Get;
-                                 Label : constant String := To_Latin_1 (Aclida.Defaults.Config.Deprecated_Label.all);
-                                 Inner : constant String :=
-                                   (if Length (Ann.Text) > 0 then Label & ": " & To_Latin_1 (Ann.Text) else Label);
-                              begin
-                                 Append_Annotation_Line
-                                   (Result,
-                                    Ann_Indent,
-                                    "("
-                                    & To_Latin_1
-                                        (Aclida.Style.Render
-                                           (Aclida.Defaults.Help_Styles.Deprecated_Annotation,
-                                            To_String_Type (Inner),
-                                            Caps))
-                                    & ")");
-                              end;
-
-                           when Aclida.CLI.Help.Annot_Sensitive      =>
-                              Append_Annotation_Line (Result, Ann_Indent, "[sensitive]");
-                        end case;
+                        Render_Annotation (Result, Ann_Indent, Ann);
                      end;
                   end loop;
                end;
@@ -416,7 +493,7 @@ is
          end;
       end loop;
 
-      return To_String_Type (UB.To_String (Result));
+      return Result;
    end Render_Definition_List;
 
 end Aclida.CLI.Help.Layout;
