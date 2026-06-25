@@ -1,0 +1,57 @@
+with "config/aclida_terminal_tests_config.gpr";
+with "aclida_terminal.gpr";
+with "aunit.gpr";
+
+project Aclida_Terminal_Tests is
+
+   for Source_Dirs use ("src/", "config/");
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("aclida_terminal_tests.adb");
+
+   type Coverage_Mode_Type is ("disabled", "enabled");
+   Coverage_Mode : Coverage_Mode_Type := external ("ACLIDA_COVERAGE", "disabled");
+
+   case Coverage_Mode is
+      when "disabled" =>
+         for Object_Dir use "obj/" & Aclida_Terminal_Tests_Config.Build_Profile;
+      when "enabled" =>
+         for Object_Dir use "obj/coverage";
+   end case;
+
+   Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
+
+   package Compiler is
+      case Coverage_Mode is
+         when "disabled" =>
+            for Default_Switches ("Ada") use Aclida_Terminal_Tests_Config.Ada_Compiler_Switches &
+               ("-gnatyM120", "-gnat2022");
+         when "enabled" =>
+            for Default_Switches ("Ada") use Aclida_Terminal_Tests_Config.Ada_Compiler_Switches &
+               ("-gnatyM120", "-gnat2022") & Coverage_Switches;
+      end case;
+   end Compiler;
+
+   package Linker is
+      case Coverage_Mode is
+         when "disabled" =>
+            null;
+         when "enabled" =>
+            for Default_Switches ("Ada") use ("--coverage");
+      end case;
+   end Linker;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-Es");
+   end Binder;
+
+   package Install is
+      for Artifacts (".") use ("share");
+   end Install;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+
+end Aclida_Terminal_Tests;

@@ -1,0 +1,17 @@
+name = "aclida_terminal_tests"
+description = "AUnit test suite for aclida_terminal"
+version = "0.1.0-dev"
+
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = ""
+tags = []
+
+[[depends-on]]
+aunit = "^26.0.0"
+aclida_terminal = "*"
+
+[[pins]]
+aclida_terminal = { path = ".." }
