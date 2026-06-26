@@ -16,9 +16,12 @@
 # * Each run mutates libs/cli/alire.toml and libs/cli/tests/alire.toml
 #   in-place (the STRING_TYPE build switch). The original manifests are
 #   restored on exit (via trap), unless KEEP_PINS=1.
-# * Builds are forced clean (rm -rf obj lib config) between backends because
-#   the swap-source-directory mechanism in anystrings is invisible to
-#   gprbuild's dependency tracker.
+# * The aclida_cli library is not yet partitioned per backend, so its obj/lib
+#   are wiped between backends to defeat the swap-source-directory mechanism
+#   in anystrings (invisible to gprbuild's dependency tracker).
+# * The aclida_cli_tests project IS partitioned per backend (obj/<backend>
+#   [/<encoding>]/<profile> and bin/<backend>[/<encoding>]) so it does not
+#   need wiping between runs.
 
 set -euo pipefail
 
@@ -111,12 +114,24 @@ run_backend () {
 
    (
       cd "$TESTS_DIR"
-      rm -rf obj
       alr build
    )
 
+   local bin_subdir="$backend"
+   case "$backend" in
+      wide_string|wide_wide_string)
+         bin_subdir="$backend/${ANYSTRING_WIDE_ENV_ENCODING:-utf_8}"
+         ;;
+   esac
+   local binary="$TESTS_DIR/bin/$bin_subdir/aclida_cli_tests"
+
+   if [[ ! -x "$binary" ]]; then
+      printf 'error: backend %s — binary not found at %s\n' "$backend" "$binary" >&2
+      return 1
+   fi
+
    local output
-   output="$(cd "$TESTS_DIR" && alr run 2>&1)"
+   output="$(cd "$TESTS_DIR" && "$binary" 2>&1)"
    printf '%s\n' "$output" | tail -6
 
    local failed errors total
