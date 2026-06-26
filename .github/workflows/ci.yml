@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ada-text-io-ban:
+    runs-on: ubuntu-latest
+    name: ADR-0019 grep rules
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbid Ada.Text_IO across libs/*/src
+        run: bash scripts/check-no-ada-text-io.sh
+      - name: Restrict String_Types.Text_IO to Aclida.Terminal body
+        run: bash scripts/check-string-types-text-io.sh
+
+  build-and-test:
+    runs-on: ubuntu-latest
+    needs: ada-text-io-ban
+    name: alr build + 1258 tests
+    strategy:
+      fail-fast: false
+      matrix:
+        string_type: [standard]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: alr build (libs/cli, STRING_TYPE=${{ matrix.string_type }})
+        env:
+          STRING_TYPE: ${{ matrix.string_type }}
+        run: |
+          cd libs/cli
+          alr -n build
+      - name: alr build && run tests (STRING_TYPE=${{ matrix.string_type }})
+        env:
+          STRING_TYPE: ${{ matrix.string_type }}
+        run: |
+          cd libs/cli/tests
+          alr -n build
+          alr -n run

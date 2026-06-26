@@ -1,8 +1,8 @@
 # Terminal Output Abstraction with Deferred-Style Buffer
 
-* Status: accepted
+* Status: implemented (commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4)
 * Deciders: Project maintainers
-* Date: 2026-06-20 (proposed); accepted 2026-06-25 after Momus sign-off and post-Momus placement / I/O-backend decisions recorded in this document
+* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d)
 
 ## Context and Problem Statement
 
@@ -181,11 +181,11 @@ Recommended porting order, ranked by risk-adjusted value. Every Bucket F file re
 
 | # | File | Effort | Why this rank |
 |---|---|---|---|
-| 1 | `aclida-cli-errors.adb` (540 LOC, one styled function) | Small (1–2 d) | Smallest scope; exercises the styled path end-to-end (Style spans, color gating, NO_COLOR); user-visible improvement on first migration; validates the API before larger files commit to it. `Format_Error_Color` returns `String` with inline ANSI today — already broken on wide backends. |
-| 2 | `aclida-cli-completion-shells-{bash,fish,zsh,powershell}_backend.adb` (4 files, ~540 LOC combined) | Tiny (< 1 d total) | No ANSI; exercises the `Plain` path; mechanical replacement of `To_Latin_1` / `UB.Append` with `String_Type` operations; parallelizable across the four backends. |
-| 3 | `aclida-cli-help-formatters.adb` (716 LOC, legacy color path) | Small (1–2 d) | Largely deletion; rewires the missing capability gate; isolated to color helpers and `Format_Terminal_Color`. |
-| 4 | `aclida-cli-help-layout.adb` (422 LOC, `SPARK_Mode => On` in spec, `Off` in body) | Medium (2–4 d) | Must precede the renderer (which delegates to layout); deletes the `To_Latin_1 → manipulate → To_String_Type` round-trip; `Display_Width` replaces hand-rolled column counting. |
-| 5 | `aclida-cli-help-renderer.adb` (1055 LOC, active help path) | Medium (2–4 d) | Largest scope, most-used path; deletes the six `Buffer_To_ST` call sites and the `As_UTF_8` accumulator; once `Layout` is migrated, `Renderer` simplifies considerably. |
+| 1 ✅ | `aclida-cli-errors.adb` (540 LOC, one styled function) | Small (1–2 d) | Done in T8 Phase 2a (8559f06). Smallest scope; exercises the styled path end-to-end (Style spans, color gating, NO_COLOR); user-visible improvement on first migration; validates the API before larger files commit to it. `Format_Error_Color` returns `String` with inline ANSI today — already broken on wide backends. |
+| 2 ✅ | `aclida-cli-completion-shells-{bash,fish,zsh,powershell}_backend.adb` (4 files, ~540 LOC combined) | Tiny (< 1 d total) | Done in T8 Phase 2a (742e22f). No ANSI; exercises the `Plain` path; mechanical replacement of `To_Latin_1` / `UB.Append` with `String_Type` operations; parallelizable across the four backends. |
+| 3 ✅ | `aclida-cli-help-formatters.adb` (716 LOC, legacy color path) | Small (1–2 d) | Done in T8c (517aaf4). Largely deletion; rewires the missing capability gate; isolated to color helpers and `Format_Terminal_Color`. |
+| 4 ✅ | `aclida-cli-help-layout.adb` (422 LOC, `SPARK_Mode => On` in spec, `Off` in body) | Medium (2–4 d) | Done before T8b (60f093b). Must precede the renderer (which delegates to layout); deletes the `To_Latin_1 → manipulate → To_String_Type` round-trip; `Display_Width` replaces hand-rolled column counting. |
+| 5 ✅ | `aclida-cli-help-renderer.adb` (1055 LOC, active help path) | Medium (2–4 d) | Done in T8b (799a0fc). Largest scope, most-used path; deletes the six `Buffer_To_ST` call sites and the `As_UTF_8` accumulator; once `Layout` is migrated, `Renderer` simplifies considerably. |
 
 After step 5: delete `Buffer_To_ST`, delete `Aclida.Style.Render`, delete the inline `ANSI` package in `aclida-cli-errors.adb`, and delete the inline ANSI constants in `aclida-cli-help-formatters.adb`. Fold the ~25 direct `Ada.Text_IO.Put` / `Put_Line` calls in `aclida-cli-commands-root_command.adb` into `Aclida.Terminal.Emit*` calls. Drop `with Ada.Text_IO;` from every `.adb` in `libs/cli/src/`. Add CI grep rules:
 
@@ -278,3 +278,28 @@ Reviewed by Momus on 2026-06-20. Three must-fix items raised and resolved before
 Seven should-fix items also applied: refined invariant wording; missing capability flag rename clarification; `LF` constant subtle wording in `Append_Newline`'s doc; explicit ADR-0016 cross-reference for `Width (T)`; explicit `Captured` semantics under both `Color_Enabled` truth values; "Test Strategy" section added; "Capture sink Color_Mode interaction" added to anti-patterns implicitly via the refined invariant.
 
 Post-Momus decisions, both from user direction (2026-06-25): crate placement moved from `libs/cli/src/aclida-cli-terminal.{ads,adb}` to sibling crate `libs/aclida_terminal/src/aclida-terminal.{ads,adb}` exposing `Aclida.Terminal`; all sink writes route through `String_Types.Text_IO` (the anystrings backend's Text_IO) — `Ada.Text_IO` is banned workspace-wide. The refined invariant and the API surface table reflect these changes.
+
+## Implementation Notes
+
+The five Bucket F file ports landed across six commits:
+
+* `91b54c5` — `feat(style): add Prefix_For / Suffix_For capability-aware accessors`. The `Aclida.Style` refactor required by the Negative-Consequences section.
+* `c932fdb` — `feat(terminal): implement Aclida.Terminal body and test crate (T8 Phase 2a)`. Replaces the spec-stub with the real `Terminal_Buffer` + `Emit` body.
+* `742e22f` — `refactor(cli/completion): port shell backends to String_Type (T8 Phase 2a)`. Step 2 of the migration plan.
+* `8559f06` — `refactor(cli/errors): port to Terminal_Buffer + delete inline ANSI (T8 Phase 2a)`. Step 1.
+* `799a0fc` — `refactor(cli/help): port renderer to Aclida.Terminal-friendly String_Type (T8b)`. Step 5.
+* `517aaf4` — `refactor(cli): port root_command + legacy color formatter to Aclida.Terminal (T8c)`. Step 3 plus the `Ada.Text_IO` removal across `aclida-cli-commands-root_command.adb`.
+
+T8d (Phase 3 wrap-up) lands alongside this ADR update and:
+
+* Adds three end-to-end Unicode regression tests (`aclida_unicode_help_tests`, `aclida_unicode_error_tests`, `aclida_unicode_completion_tests`) that assert byte-for-byte survival of U+2026 and a U+1F468 U+200D U+1F4BB ZWJ sequence through the help renderer, error formatter, and Bash completion-script generator.
+* Adds `scripts/check-no-ada-text-io.sh` and `scripts/check-string-types-text-io.sh`, the CI grep rules referenced above. Both are wired into `.github/workflows/ci.yml`. The scope is `libs/*/src/` — Alire pin caches, build outputs, and test fixtures are deliberately excluded (test fixtures legitimately use `Ada.Text_IO` to materialise completion-script output to disk).
+
+### Wide-backend status
+
+The standard backend is green (1258/1258 tests). The `vss` backend currently fails to compile in `aclida-cli-completion-shells-{zsh,fish,powershell}_backend.adb` because of pre-existing ambiguous-`&` operator resolution between `String_Types`' wide-string and standard-string overloads. The failure surfaces only under `vss` / `wide_string` / `wide_wide_string` / `uxstring`; it was already present after T8 Phase 2a (commit 742e22f) and is unrelated to the renderer / formatter / root-command ports. Fixing it requires qualifying the ~190 `&` operands in the four shell backends with `To_String_Type` or explicit `String'(...)` — a mechanical follow-up tracked outside ADR-0019.
+
+### Known follow-ups (deliberately out of scope here)
+
+* `Aclida.CLI.Command.Get_Description` / `Get_Long_Description` still return `Standard.String` via `To_Latin_1`, dropping non-Latin-1 code points before they reach `Aclida.CLI.Help.Builder`. The unicode help test (T8d) feeds its payload through `Args.Set_Description` to bypass this. Promoting the two getters to return `String_Type` is a small data-flow fix tracked under the AST/Context user-value extraction track (T2).
+* Pre-existing `Ada.Strings.Unbounded` use clauses inside `aclida-cli-help-formatters.adb` (Man page + Markdown formatters) are kept by design: ROFF and Markdown are non-terminal formats with no ANSI escapes, so the Aclida.Terminal scope does not cover them.

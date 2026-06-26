@@ -1,0 +1,177 @@
+-------------------------------------------------------------------------------
+--  Aclida_Unicode_Help_Tests - Help renderer Unicode survival (T8d)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  T8d (ADR-0019): end-to-end non-Latin-1 survival for the help pipeline.
+--  Asserts that a command description carrying U+2026 (the variadic
+--  ellipsis the original bug-class trigger) and an emoji ZWJ sequence
+--  (U+1F468 U+200D U+1F4BB - "man technologist") flows byte-for-byte
+--  from the Help_Document into the rendered output.
+
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Suites;
+with String_Types;     use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Help;
+with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Renderer;
+
+package body Aclida_Unicode_Help_Tests is
+
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Cmd renames Aclida.CLI.Command;
+   package Args renames Aclida.CLI.Arguments;
+   package Builder renames Aclida.CLI.Help.Builder;
+   package Renderer renames Aclida.CLI.Help.Renderer;
+
+   --  UTF-8 byte sequences used as substrings to look for inside the
+   --  rendered output. Encoded byte-by-byte (Character'Val (...)) so the
+   --  literals stay 7-bit ASCII in the source file and survive every
+   --  anystrings backend's source-encoding assumption.
+   --
+   --    U+2026 HORIZONTAL ELLIPSIS                     -> E2 80 A6
+   --    U+1F468 U+200D U+1F4BB  (man technologist ZWJ) -> F0 9F 91 A8
+   --                                                      E2 80 8D
+   --                                                      F0 9F 92 BB
+   function Ellipsis_Bytes return String is
+      (Character'Val (16#E2#)
+       & Character'Val (16#80#)
+       & Character'Val (16#A6#));
+
+   function Emoji_ZWJ_Bytes return String is
+      (Character'Val (16#F0#)
+       & Character'Val (16#9F#)
+       & Character'Val (16#91#)
+       & Character'Val (16#A8#)
+       & Character'Val (16#E2#)
+       & Character'Val (16#80#)
+       & Character'Val (16#8D#)
+       & Character'Val (16#F0#)
+       & Character'Val (16#9F#)
+       & Character'Val (16#92#)
+       & Character'Val (16#BB#));
+
+   --  Helper: build a root command whose --truncate flag description
+   --  carries the unicode payload. Returns the rendered help text.
+   --
+   --  Args.Set_Description / Args.Get_Description keep String_Type intact
+   --  end-to-end, so the renderer is exercised on a path that preserves
+   --  the original bytes; Cmd.Get_Description and Cmd.Get_Long_Description
+   --  pre-existing return Standard.String via To_Latin_1 and discard
+   --  non-Latin-1 code points, so they are not used here.
+   function Render_Unicode_Help return String_Type is
+      Unicode_Desc : constant String_Type :=
+        To_String_Type ("Truncate output ")
+        & To_String_Type (Ellipsis_Bytes)
+        & To_String_Type (" with persona ")
+        & To_String_Type (Emoji_ZWJ_Bytes);
+
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("uhelp"),
+           Description => To_String_Type ("ASCII-safe summary"));
+
+      Truncate_Flag : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name   => To_String_Type ("truncate"),
+           Description => Unicode_Desc);
+
+      Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Root.Add_Flag (R, Truncate_Flag);
+      Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
+      declare
+         Doc : constant Aclida.CLI.Help.Help_Document :=
+           Builder.Build_Help_Document
+             (Root_Cmd   => R,
+              Command_Id => Root.Get_Command_Id (R),
+              Path       => Path,
+              Use_Path   => True,
+              Width      => 120);
+      begin
+         return Renderer.Render (Doc, R);
+      end;
+   end Render_Unicode_Help;
+
+   ---------------------------------------------------------------------------
+   --  Test cases
+   ---------------------------------------------------------------------------
+
+   type Unicode_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String;
+
+   overriding procedure Register_Tests (T : in out Unicode_Help_Test_Case);
+
+   procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Unicode Help Renderer Tests");
+   end Name;
+
+   overriding procedure Register_Tests (T : in out Unicode_Help_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ellipsis_Survives'Access,
+          AUnit.Format ("U+2026 ellipsis bytes survive Renderer.Render")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Emoji_ZWJ_Survives'Access,
+          AUnit.Format ("Emoji ZWJ sequence bytes survive Renderer.Render")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Renderer_Does_Not_Crash'Access,
+          AUnit.Format ("Renderer.Render returns non-empty output for Unicode input")));
+   end Register_Tests;
+
+   procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Output  : constant String_Type := Render_Unicode_Help;
+      Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
+   begin
+      Assert
+        (Index (Output, Pattern) > 0,
+         "Rendered help must contain the U+2026 byte sequence end-to-end");
+   end Test_Ellipsis_Survives;
+
+   procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Output  : constant String_Type := Render_Unicode_Help;
+      Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
+   begin
+      Assert
+        (Index (Output, Pattern) > 0,
+         "Rendered help must contain the emoji-ZWJ byte sequence end-to-end");
+   end Test_Emoji_ZWJ_Survives;
+
+   procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Output : constant String_Type := Render_Unicode_Help;
+   begin
+      Assert (Length (Output) > 0, "Renderer must return non-empty output");
+   end Test_Renderer_Does_Not_Crash;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (new Unicode_Help_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Unicode_Help_Tests;

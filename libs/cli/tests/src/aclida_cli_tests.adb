@@ -48,6 +48,9 @@ with Aclida_Env_Tests;
 with Aclida_Typed_Env_Vars_Tests;
 with Aclida_Constrained_Enum_Alias_Tests;
 with Aclida_Value_Providers_Tests;
+with Aclida_Unicode_Help_Tests;
+with Aclida_Unicode_Error_Tests;
+with Aclida_Unicode_Completion_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -96,6 +99,9 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Typed_Env_Vars_Tests.Suite);
       Result.Add_Test (Aclida_Constrained_Enum_Alias_Tests.Suite);
       Result.Add_Test (Aclida_Value_Providers_Tests.Suite);
+      Result.Add_Test (Aclida_Unicode_Help_Tests.Suite);
+      Result.Add_Test (Aclida_Unicode_Error_Tests.Suite);
+      Result.Add_Test (Aclida_Unicode_Completion_Tests.Suite);
       return Result;
    end All_Tests;
 
