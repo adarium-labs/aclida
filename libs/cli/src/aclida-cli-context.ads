@@ -36,7 +36,7 @@
 --       procedure My_Handler (Ctx : Execution_Context) is
 --       begin
 --          if Name_Arg.Is_Set then
---             Ada.Text_IO.Put_Line (To_Latin_1 (Arguments.Get_Value (Name_Arg)));
+--             Put_Line (To_Latin_1 (Arguments.Get_Value (Name_Arg)));
 --          end if;
 --          if Verbose_Flag.Is_Set then
 --             ...

@@ -44,7 +44,7 @@
 --       procedure My_Handler (Ctx : Execution_Context) is
 --       begin
 --          if My_Name_Arg.Is_Set then
---             Ada.Text_IO.Put_Line (To_Latin_1 (Get_Value (My_Name_Arg)));
+--             Put_Line (To_Latin_1 (Get_Value (My_Name_Arg)));
 --          end if;
 --          if My_Verbose.Is_Set then
 --             ...
@@ -553,7 +553,7 @@ package Aclida.CLI.Arguments is
    --     ...
    --     --  Inside the handler:
    --     if Verbose_Flag.Is_Set then
-   --        Ada.Text_IO.Put_Line ("Verbose mode enabled.");
+   --        Put_Line ("Verbose mode enabled.");
    --     end if;
    --
    --  See also: libs/cli/examples/advanced_parsing/

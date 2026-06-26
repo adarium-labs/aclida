@@ -20,8 +20,8 @@
 with Ada.Assertions;
 with Ada.Containers;
 with Ada.Exceptions;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Ada.Text_IO;
+with Ada.Strings.Unbounded;
+with Aclida.Terminal;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
@@ -75,6 +75,14 @@ package body Aclida.CLI.Commands.Root_Command is
    package Env renames Aclida.CLI.Environment;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
+   package Term renames Aclida.Terminal;
+
+   --  T8c (ADR-0019): module-level Terminal sinks replace direct
+   --  text-output calls. Open is called once at elaboration so the
+   --  Termicap snapshot and NO_COLOR resolution happen once per
+   --  process, not per write.
+   Stdout_Sink : Term.Terminal := Term.Open (Term.Stdout);
+   Stderr_Sink : Term.Terminal := Term.Open (Term.Stderr);
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -230,6 +238,7 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
          declare
+            use Ada.Strings.Unbounded;
             Result : Unbounded_String := To_Unbounded_String (" Did you mean one of: ");
             First  : Boolean := True;
          begin
@@ -1053,14 +1062,14 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root)));
+         Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -1091,9 +1100,14 @@ package body Aclida.CLI.Commands.Root_Command is
                            Suggestions : constant Sug.Suggestion_Array :=
                              Sug.Suggest_Command (To_String_Type (Arg_Value), Available);
                         begin
-                           Ada.Text_IO.Put_Line
-                             (Ada.Text_IO.Standard_Error,
-                              "Error: Unknown command '" & Arg_Value & "'." & Format_Suggestions (Suggestions));
+                           Term.Emit_Line
+                             (Stderr_Sink,
+                              Term.Plain
+                                (To_String_Type
+                                   ("Error: Unknown command '"
+                                    & Arg_Value
+                                    & "'."
+                                    & Format_Suggestions (Suggestions))));
                         end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
@@ -1108,7 +1122,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Current_Root, Current_Id, Path)));
+               Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1118,7 +1132,7 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          return;
       end if;
 
@@ -1127,9 +1141,9 @@ package body Aclida.CLI.Commands.Root_Command is
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
-            Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+            Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
          else
-            Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+            Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" (no version set)")));
          end if;
       end;
    end Handle_Version;
@@ -1204,6 +1218,7 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String is
+      use Ada.Strings.Unbounded;
       Result   : Unbounded_String := Null_Unbounded_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
@@ -1626,16 +1641,16 @@ package body Aclida.CLI.Commands.Root_Command is
                      App_Name : constant String_Type := Get_Name (Root_Cmd);
                   begin
                      if String_Types.Length (Ver) > 0 then
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                        Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                      else
-                        Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+                        Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" (no version set)")));
                      end if;
                   end;
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
                when Show_Help    =>
-                  Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
+                  Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd)));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -2292,7 +2307,9 @@ package body Aclida.CLI.Commands.Root_Command is
               Lex.Tokenize_Args_With_Options (Args_Vector, Lexer_Defs (1 .. Lexer_Def_Count));
          begin
             if not Lex.Is_Success (Lex_Result) then
-               Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Lex_Result.Error_Message));
+               Term.Emit_Line
+                 (Stderr_Sink,
+                  Term.Plain (To_String_Type ("Error: ") & Lex_Result.Error_Message));
                return Exit_Usage_Error;
             end if;
 
@@ -2320,13 +2337,19 @@ package body Aclida.CLI.Commands.Root_Command is
                            Suggestions : constant Sug.Suggestion_Array :=
                              Sug.Suggest_Option (To_String_Type (Unknown_Opt), Available);
                         begin
-                           Ada.Text_IO.Put_Line
-                             (Ada.Text_IO.Standard_Error,
-                              "Error: Unknown option '" & Unknown_Opt & "'." & Format_Suggestions (Suggestions));
+                           Term.Emit_Line
+                             (Stderr_Sink,
+                              Term.Plain
+                                (To_String_Type
+                                   ("Error: Unknown option '"
+                                    & Unknown_Opt
+                                    & "'."
+                                    & Format_Suggestions (Suggestions))));
                         end;
                      else
                         --  Other parse errors - show as-is
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: " & Error_Msg);
+                        Term.Emit_Line
+                          (Stderr_Sink, Term.Plain (To_String_Type ("Error: " & Error_Msg)));
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -2355,17 +2378,24 @@ package body Aclida.CLI.Commands.Root_Command is
                               Suggestions  : constant Sug.Suggestion_Array :=
                                 Sug.Suggest_Command (To_String_Type (Unknown_Name), Available);
                            begin
-                              Ada.Text_IO.Put_Line
-                                (Ada.Text_IO.Standard_Error,
-                                 "Error: Unknown command '" & Unknown_Name & "'." & Format_Suggestions (Suggestions));
+                              Term.Emit_Line
+                                (Stderr_Sink,
+                                 Term.Plain
+                                   (To_String_Type
+                                      ("Error: Unknown command '"
+                                       & Unknown_Name
+                                       & "'."
+                                       & Format_Suggestions (Suggestions))));
                            end;
 
                         when Cmd.Resolution_No_Root     =>
-                           Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command configured");
+                           Term.Emit_Line
+                             (Stderr_Sink,
+                              Term.Plain (To_String_Type ("Error: No root command configured")));
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd)));
+                           Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
                         when Cmd.Resolution_Success     =>
@@ -2424,13 +2454,13 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  --  Always show unknown command error
                                  --  Include suggestions if available
-                                 --  XXX(t8): lossy Ada.Text_IO boundary, migrate via T8
-                                 Ada.Text_IO.Put_Line
-                                   (Ada.Text_IO.Standard_Error,
-                                    "Error: Unknown command '"
-                                    & To_Latin_1 (First_Arg)
-                                    & "'."
-                                    & Format_Suggestions (Suggestions));
+                                 Term.Emit_Line
+                                   (Stderr_Sink,
+                                    Term.Plain
+                                      (To_String_Type ("Error: Unknown command '")
+                                       & First_Arg
+                                       & To_String_Type
+                                           ("'." & Format_Suggestions (Suggestions))));
                                  return Exit_Usage_Error;
                               end;
                            end if;
@@ -2517,7 +2547,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                    and then AST.Has_Flag (Parse_Result.Tree, Version_Short_Str));
                      begin
                         if Help_Wanted then
-                           Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                           Term.Emit
+                             (Stdout_Sink,
+                              Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
@@ -2525,9 +2557,12 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
                               if String_Types.Length (Ver) > 0 then
-                                 Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " " & To_Latin_1 (Ver));
+                                 Term.Emit_Line
+                                   (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                               else
-                                 Ada.Text_IO.Put_Line (To_Latin_1 (App_Name) & " (no version set)");
+                                 Term.Emit_Line
+                                   (Stdout_Sink,
+                                    Term.Plain (App_Name & To_String_Type (" (no version set)")));
                               end if;
                            end;
                            return Exit_Success;
@@ -2607,8 +2642,10 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                         end;
 
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Validation failed:");
-                        Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, Val.Get_All_Errors (Validation_Errors));
+                        Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Validation failed:")));
+                        Term.Emit_Line
+                          (Stderr_Sink,
+                           Term.Plain (To_String_Type (Val.Get_All_Errors (Validation_Errors))));
                         return Exit_Usage_Error;
                      end if;
 
@@ -2658,12 +2695,16 @@ package body Aclida.CLI.Commands.Root_Command is
                         case Exec_Result.Status is
                            when Exec.Exec_No_Handler =>
                               --  No handler means show help for this command
-                              Ada.Text_IO.Put (To_Latin_1 (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                              Term.Emit
+                                (Stdout_Sink,
+                                 Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                               return Exit_Success;
 
                            when others               =>
-                              Ada.Text_IO.Put_Line
-                                (Ada.Text_IO.Standard_Error, "Error: " & To_Latin_1 (Exec_Result.Error_Msg));
+                              Term.Emit_Line
+                                (Stderr_Sink,
+                                 Term.Plain
+                                   (To_String_Type ("Error: ") & Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
@@ -2675,7 +2716,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    exception
       when others =>
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Internal error: An unexpected error occurred");
+         Term.Emit_Line
+           (Stderr_Sink, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
          return Exit_Internal;
    end Run;
 
@@ -2798,14 +2840,14 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       if Arg_Count = 0 then
          --  No shell argument: show usage for all shells
-         Ada.Text_IO.Put_Line (To_Latin_1 (Generate_Usage (App_Name)));
+         Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
       else
          --  Parse the shell name from the first positional argument
          declare
@@ -2814,13 +2856,17 @@ package body Aclida.CLI.Commands.Root_Command is
             Shell     : Shell_Kind;
          begin
             if Arg_Value'Length = 0 then
-               Ada.Text_IO.Put_Line (To_Latin_1 (Generate_Usage (App_Name)));
+               Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
             elsif Parse_Shell_Name (To_String_Type (Arg_Value), Shell) then
-               Ada.Text_IO.Put (To_Latin_1 (Generate_Script (Shell, App_Name)));
+               Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
             else
-               Ada.Text_IO.Put_Line
-                 (Ada.Text_IO.Standard_Error,
-                  "Error: Unknown shell '" & Arg_Value & "'. Supported: bash, zsh, fish, powershell");
+               Term.Emit_Line
+                 (Stderr_Sink,
+                  Term.Plain
+                    (To_String_Type
+                       ("Error: Unknown shell '"
+                        & Arg_Value
+                        & "'. Supported: bash, zsh, fish, powershell")));
                Ctx.Set_Exit_Code (Context, 1);
             end if;
          end;
@@ -2838,7 +2884,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
       if Current_Root = null then
-         Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Error: No root command set");
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -2914,7 +2960,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
 
          --  Output formatted result for the shell to parse
-         Ada.Text_IO.Put (To_Latin_1 (Format_Output (Shell, Result)));
+         Term.Emit (Stdout_Sink, Term.Plain (Format_Output (Shell, Result)));
       end;
    exception
       when others =>

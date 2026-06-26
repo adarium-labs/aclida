@@ -52,39 +52,13 @@ is
 
    package Cmd renames Aclida.CLI.Command;
 
-   ---------------------------------------------------------------------------
-   --  ANSI Color Codes
-   ---------------------------------------------------------------------------
-
-   --  Color enumeration for terminal output
-   type Terminal_Color is
-     (Color_Default,
-      Color_Black,
-      Color_Red,
-      Color_Green,
-      Color_Yellow,
-      Color_Blue,
-      Color_Magenta,
-      Color_Cyan,
-      Color_White,
-      Color_Bold,
-      Color_Dim,
-      Color_Underline);
-
-   --  Get ANSI escape code for color
-   function ANSI_Code (Color : Terminal_Color) return String;
-
-   --  Reset ANSI formatting
-   function ANSI_Reset return String;
-
-   --  Apply color to text (wraps with ANSI codes)
-   function Colorize (Text : String_Type; Color : Terminal_Color) return String;
-
-   --  Apply bold to text
-   function Bold (Text : String_Type) return String;
-
-   --  Apply dim to text
-   function Dim (Text : String_Type) return String;
+   --  T8c (ADR-0019): the legacy raw-ANSI helpers ANSI_Code, ANSI_Reset,
+   --  Colorize, Bold, Dim and the Terminal_Color enum that used to live
+   --  here have been deleted. Format_Terminal_Color now builds an
+   --  Aclida.Terminal.Terminal_Buffer with semantic Help_Styles spans
+   --  and renders it via Aclida.Terminal.Render_To_String_Type, so the
+   --  capability gate is respected end-to-end instead of being
+   --  bypassed by inline escape sequences.
 
    ---------------------------------------------------------------------------
    --  Terminal Formatter
