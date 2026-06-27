@@ -526,12 +526,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       --  Parse the modular value
       if not Numeric.Try_Value (Value, Parsed_Value) then
          raise Constraint_Error
-           with
-             "Invalid modular value: '"
-             & As_UTF_8 (Value)
-             & "'. "
-             & "Expected value in range "
-             & As_UTF_8 (Range_Description);
+           with As_UTF_8
+                  (To_String_Type ("Invalid modular value: '")
+                   & Value
+                   & To_String_Type ("'. Expected value in range ")
+                   & Range_Description);
       end if;
 
       --  Store typed value
@@ -555,7 +554,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -610,12 +609,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       --  Parse the modular value
       if not Numeric.Try_Value (Value, Parsed_Value) then
          raise Constraint_Error
-           with
-             "Invalid modular value: '"
-             & As_UTF_8 (Value)
-             & "'. "
-             & "Expected value in range "
-             & As_UTF_8 (Range_Description);
+           with As_UTF_8
+                  (To_String_Type ("Invalid modular value: '")
+                   & Value
+                   & To_String_Type ("'. Expected value in range ")
+                   & Range_Description);
       end if;
 
       --  Store typed value
@@ -639,7 +637,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -940,12 +938,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
    begin
       if not Numeric.Try_Value (Value, Parsed_Value) then
          raise Constraint_Error
-           with
-             "Invalid modular value: '"
-             & As_UTF_8 (Value)
-             & "'. "
-             & "Expected value in range "
-             & As_UTF_8 (Range_Description);
+           with As_UTF_8
+                  (To_String_Type ("Invalid modular value: '")
+                   & Value
+                   & To_String_Type ("'. Expected value in range ")
+                   & Range_Description);
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
@@ -967,7 +964,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;

@@ -338,7 +338,7 @@ package body Aclida_Help_Pipeline_Tests is
       Long_Text : constant String_Type :=
         To_String_Type
           ("This is a very long line of text that should be wrapped at the word boundary "
-           & "before it exceeds the specified width limit of twenty characters.");
+           & String'("before it exceeds the specified width limit of twenty characters."));
       Wrapped   : constant String_Type := Layout.Word_Wrap (Long_Text, 20);
       Wrapped_S : constant String := To_Latin_1 (Wrapped);
       Has_LF    : Boolean := False;
@@ -1002,7 +1002,7 @@ package body Aclida_Help_Pipeline_Tests is
         (String_Types.Index (Full_Output, Expected_Src_Token) > 0,
          "Usage line must end with the variadic token <sources"
          & To_Latin_1 (Build_Variadic_Token ("", Required => True))
-         & " (U+2026 or ASCII fallback '...') self-contained inside the brackets");
+         & String'(" (U+2026 or ASCII fallback '...') self-contained inside the brackets"));
    end Test_Usage_Line_Lists_Positional_Arguments_In_Order;
 
    --  @relation(FUNC-HELP-001)
@@ -1038,7 +1038,7 @@ package body Aclida_Help_Pipeline_Tests is
         (Pos_Src > 0,
          "Variadic positional argument must render as self-contained token <sources"
          & To_Latin_1 (Build_Variadic_Token ("", Required => True))
-         & " in the Arguments table name column");
+         & String'(" in the Arguments table name column"));
       --  Ordering: both Pos_Src and Pos_Wrk_ST are offsets inside Args_Block_ST,
       --  so they are directly comparable.
       Assert (Pos_Src > Pos_Wrk_ST, "Variadic positional arguments must preserve registration order");
@@ -1100,7 +1100,7 @@ package body Aclida_Help_Pipeline_Tests is
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
-         & "> (U+2026) or <name...> fallback, self-contained inside angle brackets");
+         & String'("> (U+2026) or <name...> fallback, self-contained inside angle brackets"));
    end Test_Required_Variadic_Token_In_Usage_Line;
 
    --  @relation(FUNC-HELP-013)
@@ -1130,11 +1130,11 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (String_Types.Index (Args_Block, Expected_Token) > 0,
          "Arguments table name column must render required-variadic positional as "
-         & "<name"
+         & String'("<name")
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
-         & "> (U+2026) or <name...> fallback");
+         & String'("> (U+2026) or <name...> fallback"));
    end Test_Required_Variadic_Token_In_Arguments_Table;
 
    --  @relation(FUNC-HELP-014)
@@ -1169,14 +1169,14 @@ package body Aclida_Help_Pipeline_Tests is
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
-         & "] (square brackets, U+2026 or '...' fallback)");
+         & String'("] (square brackets, U+2026 or '...' fallback)"));
       Assert
         (String_Types.Index (Full_Output, Wrong_Required_Token) = 0,
          "Optional-variadic positional must NOT render with angle brackets <name"
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
-         & ">");
+         & String'(">"));
    end Test_Optional_Variadic_Token_Shape;
 
    --  @relation(FUNC-HELP-013)
@@ -1188,13 +1188,13 @@ package body Aclida_Help_Pipeline_Tests is
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
    begin
       Assert
-        (not Contains (Output, "<input>...") and then not Contains (Output, "<input" & Character'Val (16#E2#) & ">"),
+        (not Contains (Output, "<input>...") and then not Contains (Output, String'("<input") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <input> must not have an ellipsis suffix");
       Assert
-        (not Contains (Output, "<output>...") and then not Contains (Output, "<output" & Character'Val (16#E2#) & ">"),
+        (not Contains (Output, "<output>...") and then not Contains (Output, String'("<output") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <output> must not have an ellipsis suffix");
       Assert
-        (not Contains (Output, "<format>...") and then not Contains (Output, "<format" & Character'Val (16#E2#) & ">"),
+        (not Contains (Output, "<format>...") and then not Contains (Output, String'("<format") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <format> must not have an ellipsis suffix");
    end Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line;
 
@@ -1218,7 +1218,7 @@ package body Aclida_Help_Pipeline_Tests is
          & Character'Val (16#E2#)
          & Character'Val (16#80#)
          & Character'Val (16#A6#)
-         & "> (U+2026) or <name...> fallback");
+         & String'("> (U+2026) or <name...> fallback"));
    end Test_Variadic_Option_Ellipsis_In_Options_Table;
 
    --  @relation(FUNC-HELP-013)
@@ -1413,7 +1413,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (Raised,
          "Set_Options_Format_Config must reject invalid configs"
-         & " via its precondition when Assertion_Policy(Pre => Check) is active");
+         & String'(" via its precondition when Assertion_Policy(Pre => Check) is active"));
    end Test_Set_Options_Format_Config_Invalid_Config_Raises;
 
    ---------------------------------------------------------------------------
@@ -1479,8 +1479,8 @@ package body Aclida_Help_Pipeline_Tests is
       Assert (Pos_Desc > 0, "Group description must appear in output");
       Assert (Pos_Entry > 0, "Group entry '--host' must appear in output");
       Assert
-        (Ada.Strings.Fixed.Index (Between, "" & ASCII.LF & ASCII.LF) > 0
-         or else Ada.Strings.Fixed.Index (Between, "" & ASCII.LF & ASCII.LF) > 0,
+        (Ada.Strings.Fixed.Index (Between, String'("") & ASCII.LF & ASCII.LF) > 0
+         or else Ada.Strings.Fixed.Index (Between, String'("") & ASCII.LF & ASCII.LF) > 0,
          "A blank line must separate the group description from the definition-list entries");
    end Test_Group_Description_Blank_Line_Before_Entries;
 
@@ -1498,7 +1498,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert (Pos_Conn > 0, "First group title 'Connection:' must appear in output");
       Assert (Pos_Out > 0, "Second group title 'Output:' must appear in output");
       Assert
-        (Ada.Strings.Fixed.Index (Between, "" & ASCII.LF & ASCII.LF) > 0,
+        (Ada.Strings.Fixed.Index (Between, String'("") & ASCII.LF & ASCII.LF) > 0,
          "A blank line must separate consecutive option groups in rendered output");
    end Test_Blank_Line_Between_Groups;
 

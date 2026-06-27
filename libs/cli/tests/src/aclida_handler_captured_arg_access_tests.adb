@@ -234,11 +234,11 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert
         (Handle.Is_Set,
          "The captured handle SHALL refer to the same object whose runtime state "
-         & "reflects the value set during execution");
+         & String'("reflects the value set during execution"));
       Assert
         (To_Latin_1 (String_Args.Get_Value (Handle)) = "release",
          "Registration-to-execution handle identity: value written to the object "
-         & "SHALL be visible through the captured handle");
+         & String'("SHALL be visible through the captured handle"));
    end Test_Handle_Identity_Registration_To_Execution;
 
    --  @relation(FUNC-HCAA-005)

@@ -42,7 +42,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       declare
          Parse_Result : constant Par.Parse_Result := Par.Parse (Lex_Result.Tokens);
       begin
-         Assert (Par.Is_Success (Parse_Result), "Parser should succeed for: " & Input);
+         Assert (Par.Is_Success (Parse_Result), String'("Parser should succeed for: ") & Input);
          return Parse_Result;
       end;
    end Parse_OK;

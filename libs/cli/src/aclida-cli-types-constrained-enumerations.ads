@@ -399,7 +399,7 @@ package Aclida.CLI.Types.Constrained.Enumerations is
 
    --  Returns the enum value as a lowercase string suitable for relationship
    --  rules.
-   function Value_String (Value : T) return String;
+   function Value_String (Value : T) return String_Type;
 
    ---------------------------------------------------------------------------
    --  NEW: Constraint Builder for Type-Safe Constraints

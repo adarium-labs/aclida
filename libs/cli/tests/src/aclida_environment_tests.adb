@@ -236,7 +236,7 @@ package body Aclida_Environment_Tests is
    begin
       Assert
         (To_Latin_1 (Result) = "DATABASE_URL",
-         "Hyphens in 'database-url' must become underscores: got '" & To_Latin_1 (Result) & "'");
+         String'("Hyphens in 'database-url' must become underscores: got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores;
 
    --  -------------------------------------------------------------------------
@@ -249,7 +249,7 @@ package body Aclida_Environment_Tests is
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
          "With prefix 'MYAPP' and long name 'database-url' expected 'MYAPP_DATABASE_URL', got '"
          & To_Latin_1 (Result)
-         & "'");
+         & String'("'"));
    end Test_Derive_Env_Name_Prepends_Prefix_With_Separator;
 
    --  -------------------------------------------------------------------------
@@ -258,7 +258,7 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
-      Assert (To_Latin_1 (Result) = "FOO_BAR", "No prefix: expected 'FOO_BAR', got '" & To_Latin_1 (Result) & "'");
+      Assert (To_Latin_1 (Result) = "FOO_BAR", String'("No prefix: expected 'FOO_BAR', got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Derive_Env_Name_Empty_Prefix_No_Separator;
 
    --  -------------------------------------------------------------------------
@@ -346,7 +346,7 @@ package body Aclida_Environment_Tests is
    begin
       Assert
         (To_Latin_1 (Result) = "MY_CUSTOM_VAR",
-         "Explicit env name should be returned unchanged; got '" & To_Latin_1 (Result) & "'");
+         String'("Explicit env name should be returned unchanged; got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit;
 
    --  -------------------------------------------------------------------------
@@ -359,7 +359,7 @@ package body Aclida_Environment_Tests is
    begin
       Assert
         (To_Latin_1 (Result) = "MYAPP_DATABASE_URL",
-         "Should derive 'MYAPP_DATABASE_URL'; got '" & To_Latin_1 (Result) & "'");
+         String'("Should derive 'MYAPP_DATABASE_URL'; got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Resolve_Derives_Name_When_Not_Explicit;
 
    --  -------------------------------------------------------------------------
@@ -399,7 +399,7 @@ package body Aclida_Environment_Tests is
    begin
       Assert
         (To_Latin_1 (Result) = "OVERRIDE_VAR",
-         "Explicit flag must prevent derivation; got '" & To_Latin_1 (Result) & "'");
+         String'("Explicit flag must prevent derivation; got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Resolve_Explicit_Name_Overrides_Derivation;
 
    ---------------------------------------------------------------------------

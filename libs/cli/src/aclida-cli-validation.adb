@@ -78,22 +78,24 @@ package body Aclida.CLI.Validation is
       return Result.Errors (Index);
    end Get_Error;
 
-   function Get_All_Errors (Result : Aggregate_Result) return String is
+   function Get_All_Errors (Result : Aggregate_Result) return String_Type is
    begin
       if Result.Error_Count = 0 then
-         return "";
+         return Empty_String;
       end if;
 
       declare
+         LF_S     : constant String_Type :=
+           From_Character (Character_Type'Val (Character'Pos (ASCII.LF)));
          Combined : String_Type := Empty_String;
       begin
          for I in 1 .. Result.Error_Count loop
             if I > 1 then
-               Combined := Combined & (ASCII.LF & "");
+               Combined := Combined & LF_S;
             end if;
-            Combined := Combined & To_String_Type (Aclida.Errors.Get_Message (Result.Errors (I)));
+            Combined := Combined & Aclida.Errors.Get_Message (Result.Errors (I));
          end loop;
-         return To_Latin_1 (Combined);
+         return Combined;
       end;
    end Get_All_Errors;
 

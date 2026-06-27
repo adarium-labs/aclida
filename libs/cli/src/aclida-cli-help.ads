@@ -411,8 +411,8 @@ is
       Format  : Help_Format;
    end record;
 
-   function To_String (Help : Help_Text) return String
-   is (To_Latin_1 (Help.Content));
+   function To_String (Help : Help_Text) return String_Type
+   is (Help.Content);
 
    function Get_Length (Help : Help_Text) return Natural
    is (Help.Length);
@@ -452,24 +452,24 @@ is
 
    --  Returns human-readable arity description.
    --  @relation(FUNC-HELP-005)
-   function Get_Arity_Description (Arity : Ari.Arity) return String;
+   function Get_Arity_Description (Arity : Ari.Arity) return String_Type;
 
    --  Format a polymorphic argument for help display.
    function Format_Argument
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
 
    --  Format an option or flag for help display.
    function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
 
    --  Format a flag for help display.
    function Format_Flag
-     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String;
+     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
 
 private
 
    --  Internal word-wrap helper (accessible to child packages: Help.Formatters).
-   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String;
+   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type;
 
    --  Internal pad-right helper.
    function Pad_Right (Text : String; Width : Positive) return String;

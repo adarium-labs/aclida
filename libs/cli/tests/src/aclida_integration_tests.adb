@@ -477,7 +477,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Resolved command should be 'serve'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "serve", "Resolved command should be 'serve'");
       end;
    end Test_Single_Level_Subcommand;
 
@@ -498,7 +498,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "set", "Resolved command should be 'set'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "set", "Resolved command should be 'set'");
       end;
    end Test_Two_Level_Subcommand;
 
@@ -533,7 +533,7 @@ package body Aclida_Integration_Tests is
       declare
          Leaf_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd.Path_Leaf (Resolve_Res.Path));
       begin
-         Assert (Cmd.Get_Name (Leaf_Cmd) = "serve", "Alias 's' should resolve to 'serve'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf_Cmd)) = "serve", "Alias 's' should resolve to 'serve'");
       end;
    end Test_Subcommand_Alias_Resolution;
 
@@ -810,7 +810,7 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
       Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 1);
-      Help_Str : constant String := Hlp.To_String (Help);
+      Help_Str : constant String := As_UTF_8 (Hlp.To_String (Help));
    begin
       Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
       Assert (Contains (Help_Str, "myapp"), "Help should contain app name");
@@ -822,7 +822,7 @@ package body Aclida_Integration_Tests is
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
       --  Command 2 is 'serve'
       Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 2);
-      Help_Str : constant String := Hlp.To_String (Help);
+      Help_Str : constant String := As_UTF_8 (Hlp.To_String (Help));
    begin
       Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
       Assert (Contains (Help_Str, "serve"), "Help should contain 'serve'");
@@ -942,7 +942,7 @@ package body Aclida_Integration_Tests is
       Valid_Commands : constant Sug.String_Array :=
         [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
       Error          : constant Err.CLI_Error := Err.Unknown_Command_Error (To_String_Type ("serv"), Valid_Commands);
-      Formatted      : constant String := Err.Format_Error (Error);
+      Formatted      : constant String := As_UTF_8 (Err.Format_Error (Error));
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Command, "Category should be Unknown_Command");
       Assert (Err.Has_Suggestions (Error), "Error should have suggestions");
@@ -955,7 +955,7 @@ package body Aclida_Integration_Tests is
       Valid_Options : constant Sug.String_Array :=
         [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
       Error         : constant Err.CLI_Error := Err.Unknown_Option_Error (To_String_Type ("--por"), Valid_Options);
-      Formatted     : constant String := Err.Format_Error (Error);
+      Formatted     : constant String := As_UTF_8 (Err.Format_Error (Error));
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Option, "Category should be Unknown_Option");
       Assert (Contains (Formatted, "--port"), "Should suggest '--port'");
@@ -964,7 +964,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error := Err.Missing_Required_Error (To_String_Type ("--output"), True);
-      Formatted : constant String := Err.Format_Error (Error);
+      Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
    begin
       Assert (Err.Get_Category (Error) = Err.Missing_Required, "Category should be Missing_Required");
       Assert (Contains (Formatted, "--output"), "Should mention missing option name");
@@ -982,7 +982,7 @@ package body Aclida_Integration_Tests is
         Val.Validation_Failure (To_String_Type ("Port must be between 1 and 65_535"));
       Error      : constant Err.CLI_Error :=
         Err.From_Validation_Result (Val_Result, To_String_Type ("--port"), To_String_Type ("70000"));
-      Formatted  : constant String := Err.Format_Error (Error);
+      Formatted  : constant String := As_UTF_8 (Err.Format_Error (Error));
    begin
       Assert (Err.Get_Category (Error) = Err.Validation_Error, "Category should be Validation_Error");
       Assert (Contains (Formatted, "65_535"), "Should contain validation message");
@@ -996,7 +996,7 @@ package body Aclida_Integration_Tests is
            To_String_Type ("Invalid value"),
            To_String_Type ("myapp serve"),
            To_String_Type ("--port"));
-      Colored : constant String := Err.Format_Error_Color (Error);
+      Colored : constant String := As_UTF_8 (Err.Format_Error_Color (Error));
       ESC     : constant Character := Character'Val (27);
    begin
       Assert (Ada.Strings.Fixed.Index (Colored, [1 => ESC]) > 0, "Colored output should contain ANSI escape codes");
@@ -1010,7 +1010,7 @@ package body Aclida_Integration_Tests is
            To_String_Type ("Must be a number"),
            To_String_Type ("myapp serve"),
            To_String_Type ("--port"));
-      Formatted : constant String := Err.Format_Error (Error);
+      Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
    begin
       Assert (Contains (Formatted, "myapp serve"), "Should contain command path context");
       Assert (Contains (Formatted, "--port"), "Should contain argument name context");
@@ -1391,7 +1391,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--value " & Long_Str));
+      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type (String'("--value ") & Long_Str));
    begin
       Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
    end Test_Very_Long_Argument;

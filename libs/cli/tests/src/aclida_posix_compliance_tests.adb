@@ -50,11 +50,11 @@ package body Aclida_POSIX_Compliance_Tests is
    function Parse_OK (Input : String) return Par.Parse_Result is
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type (Input));
    begin
-      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed for: " & Input);
+      Assert (Lex.Is_Success (Lex_Result), String'("Lexer should succeed for: ") & Input);
       declare
          Parse_Result : constant Par.Parse_Result := Par.Parse (Lex_Result.Tokens);
       begin
-         Assert (Par.Is_Success (Parse_Result), "Parser should succeed for: " & Input);
+         Assert (Par.Is_Success (Parse_Result), String'("Parser should succeed for: ") & Input);
          return Parse_Result;
       end;
    end Parse_OK;
@@ -68,18 +68,18 @@ package body Aclida_POSIX_Compliance_Tests is
    is
       T : Tok.Token;
    begin
-      Assert (Index <= Natural (Tok.Length (Tokens)), Message & ": Token index out of range");
+      Assert (Index <= Natural (Tok.Length (Tokens)), Message & String'(": Token index out of range"));
       T := Tok.Element (Tokens, Index);
       Assert
         (T.Kind = Expected_Kind,
          Message
-         & ": Expected kind "
+         & String'(": Expected kind ")
          & Tok.Token_Kind'Image (Expected_Kind)
-         & " but got "
+         & String'(" but got ")
          & Tok.Token_Kind'Image (T.Kind));
       Assert
-        (Tok.Get_Value (T) = Expected_Value,
-         Message & ": Expected value '" & Expected_Value & "' but got '" & Tok.Get_Value (T) & "'");
+        (As_UTF_8 (Tok.Get_Value (T)) = Expected_Value,
+         Message & String'(": Expected value '") & Expected_Value & String'("' but got '") & As_UTF_8 (Tok.Get_Value (T)) & String'("'"));
    end Assert_Token;
 
    ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Defs   : constant Lex.Lexer_Option_Def_Array := (1 => (Short_Name => 'x', Requires_Value => True));
       Result : Lex.Tokenize_Result;
    begin
-      SV.Append_String (Args, "-xa");
+      SV.Append_String (Args, To_String_Type ("-xa"));
       Result := Lex.Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Lex.Is_Success (Result), "Should tokenize '-xa'");
@@ -309,7 +309,7 @@ package body Aclida_POSIX_Compliance_Tests is
         ((Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False));
       Result : Lex.Tokenize_Result;
    begin
-      SV.Append_String (Args, "-12");
+      SV.Append_String (Args, To_String_Type ("-12"));
       Result := Lex.Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Lex.Is_Success (Result), "Should tokenize '-12'");

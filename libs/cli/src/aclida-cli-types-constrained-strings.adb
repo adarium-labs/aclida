@@ -57,20 +57,29 @@ is
    ---------------------------------------------------------------------------
 
    function Has_Substring (Source : String_Type; Sub : String_Type) return Boolean is
-      Source_Str : constant String := To_Latin_1 (Source);
-      Sub_Str    : constant String := To_Latin_1 (Sub);
-      Sub_Len    : constant Natural := Sub_Str'Length;
+      Source_Len : constant Natural := Length (Source);
+      Sub_Len    : constant Natural := Length (Sub);
    begin
       if Sub_Len = 0 then
          return True;
       end if;
-      if Source_Str'Length < Sub_Len then
+      if Source_Len < Sub_Len then
          return False;
       end if;
-      for I in Source_Str'First .. Source_Str'Last - Sub_Len + 1 loop
-         if Source_Str (I .. I + Sub_Len - 1) = Sub_Str then
-            return True;
-         end if;
+      for I in 1 .. Source_Len - Sub_Len + 1 loop
+         declare
+            Match : Boolean := True;
+         begin
+            for J in 1 .. Sub_Len loop
+               if Element (Source, I + J - 1) /= Element (Sub, J) then
+                  Match := False;
+                  exit;
+               end if;
+            end loop;
+            if Match then
+               return True;
+            end if;
+         end;
       end loop;
       return False;
    end Has_Substring;
@@ -90,7 +99,23 @@ is
       return Result;
    end To_Character_Set;
 
-   function Format_Character_Literal (C : Character) return String_Type;
+   function To_Character_Set (Characters : String_Type) return Character_Set is
+      Result : Character_Set := (others => False);
+      Len    : constant Natural := Length (Characters);
+   begin
+      for I in 1 .. Len loop
+         declare
+            Pos : constant Natural := Character_Type'Pos (Element (Characters, I));
+         begin
+            if Pos in Character'Pos (Character'First) .. Character'Pos (Character'Last) then
+               Result (Character'Val (Pos)) := True;
+            end if;
+         end;
+      end loop;
+      return Result;
+   end To_Character_Set;
+
+   function Format_Character_Literal (CT : Character_Type) return String_Type;
    function Format_Character_Literals_Only (Characters : String_Type) return String_Type;
 
    function Is_Subset (Candidate : Character_Set; Container : Character_Set) return Boolean is
@@ -104,23 +129,39 @@ is
       return True;
    end Is_Subset;
 
-   function Extract_Extra_Characters (Characters : String; Base_Set : Character_Set) return String_Type is
+   function Extract_Extra_Characters (Characters : String_Type; Base_Set : Character_Set) return String_Type
+   is
       Seen   : Character_Set := Base_Set;
       Result : String_Type := Empty_String;
+      Len    : constant Natural := Length (Characters);
    begin
-      for C of Characters loop
-         if not Seen (C) then
-            Seen (C) := True;
-            Result := Result & To_String_Type (To_Single_Character_String (C));
-         end if;
+      for I in 1 .. Len loop
+         declare
+            CT  : constant Character_Type := Element (Characters, I);
+            Pos : constant Natural := Character_Type'Pos (CT);
+         begin
+            if Pos in Character'Pos (Character'First) .. Character'Pos (Character'Last) then
+               declare
+                  C : constant Character := Character'Val (Pos);
+               begin
+                  if not Seen (C) then
+                     Seen (C) := True;
+                     Result := Result & From_Character (CT);
+                  end if;
+               end;
+            else
+               --  Non-Latin-1 code points cannot be tracked in the Character_Set
+               --  bitmap; include them once each (best-effort de-duplication).
+               Result := Result & From_Character (CT);
+            end if;
+         end;
       end loop;
 
       return Result;
    end Extract_Extra_Characters;
 
    function Format_Recognized_Character_Set (Characters : String_Type) return String_Type is
-      Provided_String        : constant String := To_Latin_1 (Characters);
-      Provided_Set           : constant Character_Set := To_Character_Set (Provided_String);
+      Provided_Set           : constant Character_Set := To_Character_Set (Characters);
       Lower_Alpha_Set        : constant Character_Set := To_Character_Set (LOWER_ALPHA_CHARACTERS);
       Upper_Alpha_Set        : constant Character_Set := To_Character_Set (UPPER_ALPHA_CHARACTERS);
       Alphabetic_Set         : constant Character_Set :=
@@ -163,7 +204,7 @@ is
          return Empty_String;
       end if;
 
-      Extra_Characters := Extract_Extra_Characters (Provided_String, Base_Set);
+      Extra_Characters := Extract_Extra_Characters (Characters, Base_Set);
 
       if Length (Extra_Characters) = 0 then
          return Base_Name;
@@ -173,39 +214,38 @@ is
         Base_Name & To_String_Type (" + [") & Format_Character_Literals_Only (Extra_Characters) & To_String_Type ("]");
    end Format_Recognized_Character_Set;
 
-   function Format_Character_Literal (C : Character) return String_Type is
+   function Format_Character_Literal (CT : Character_Type) return String_Type is
+      HT_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.HT));
+      LF_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
+      CR_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.CR));
+      NUL_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.NUL));
+      BSL_CT : constant Character_Type := Character_Type'Val (Character'Pos ('\'));
    begin
-      case C is
-         when ASCII.HT  =>
-            return To_String_Type ("'\\t'");
-
-         when ASCII.LF  =>
-            return To_String_Type ("'\\n'");
-
-         when ASCII.CR  =>
-            return To_String_Type ("'\\r'");
-
-         when ASCII.NUL =>
-            return To_String_Type ("'\\0'");
-
-         when '\'       =>
-            return To_String_Type ("'\\\\'");
-
-         when others    =>
-            return To_String_Type ("'") & To_String_Type (To_Single_Character_String (C)) & To_String_Type ("'");
-      end case;
+      if CT = HT_CT then
+         return To_String_Type ("'\t'");
+      elsif CT = LF_CT then
+         return To_String_Type ("'\n'");
+      elsif CT = CR_CT then
+         return To_String_Type ("'\r'");
+      elsif CT = NUL_CT then
+         return To_String_Type ("'\0'");
+      elsif CT = BSL_CT then
+         return To_String_Type ("'\\'");
+      else
+         return To_String_Type ("'") & From_Character (CT) & To_String_Type ("'");
+      end if;
    end Format_Character_Literal;
 
    function Format_Character_Literals_Only (Characters : String_Type) return String_Type is
-      S      : constant String := To_Latin_1 (Characters);
       Result : String_Type := Empty_String;
+      Len    : constant Natural := Length (Characters);
    begin
-      for I in S'Range loop
-         if I > S'First then
+      for I in 1 .. Len loop
+         if I > 1 then
             Result := Result & To_String_Type (", ");
          end if;
 
-         Result := Result & Format_Character_Literal (S (I));
+         Result := Result & Format_Character_Literal (Element (Characters, I));
       end loop;
 
       return Result;
@@ -254,8 +294,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Check_String_Constraints (C : String_Constraint_Set; Value : String_Type) is
-      S   : constant String := To_Latin_1 (Value);
-      Len : constant Natural := S'Length;
+      Len : constant Natural := Length (Value);
    begin
       --  Require_Non_Empty
       if C.Require_Non_Empty and then Len = 0 then
@@ -265,13 +304,21 @@ is
       --  Min length
       if C.Min_Length_Bound > 0 and then Len < C.Min_Length_Bound then
          raise Constraint_Error
-           with "Value length" & Natural'Image (Len) & " is below minimum" & Natural'Image (C.Min_Length_Bound);
+           with As_UTF_8
+                  (To_String_Type ("Value length")
+                   & To_String_Type (Natural'Image (Len))
+                   & To_String_Type (" is below minimum")
+                   & To_String_Type (Natural'Image (C.Min_Length_Bound)));
       end if;
 
       --  Max length
       if C.Max_Length_Bound < Natural'Last and then Len > C.Max_Length_Bound then
          raise Constraint_Error
-           with "Value length" & Natural'Image (Len) & " exceeds maximum" & Natural'Image (C.Max_Length_Bound);
+           with As_UTF_8
+                  (To_String_Type ("Value length")
+                   & To_String_Type (Natural'Image (Len))
+                   & To_String_Type (" exceeds maximum")
+                   & To_String_Type (Natural'Image (C.Max_Length_Bound)));
       end if;
 
       --  Allowed values
@@ -287,11 +334,11 @@ is
             end loop;
             if not Found then
                raise Constraint_Error
-                 with
-                   "Value '"
-                   & To_Latin_1 (Value)
-                   & "' is not in allowed values: "
-                   & To_Latin_1 (Format_Value_List (C.Allowed_Values));
+                 with As_UTF_8
+                        (To_String_Type ("Value '")
+                         & Value
+                         & To_String_Type ("' is not in allowed values: ")
+                         & Format_Value_List (C.Allowed_Values));
             end if;
          end;
       end if;
@@ -301,11 +348,11 @@ is
          for I in 1 .. Natural (Value_Vectors.Length (C.Forbidden_Values)) loop
             if Value = Value_Vectors.Element (C.Forbidden_Values, I) then
                raise Constraint_Error
-                 with
-                   "Value '"
-                   & To_Latin_1 (Value)
-                   & "' is in forbidden values: "
-                   & To_Latin_1 (Format_Value_List (C.Forbidden_Values));
+                 with As_UTF_8
+                        (To_String_Type ("Value '")
+                         & Value
+                         & To_String_Type ("' is in forbidden values: ")
+                         & Format_Value_List (C.Forbidden_Values));
             end if;
          end loop;
       end if;
@@ -313,25 +360,26 @@ is
       --  Allowed characters
       if C.Has_Allowed_Characters then
          declare
-            Allowed_Str : constant String := To_Latin_1 (C.Allowed_Characters);
+            Allowed_Len : constant Natural := Length (C.Allowed_Characters);
          begin
-            for I in S'Range loop
+            for I in 1 .. Len loop
                declare
+                  CT    : constant Character_Type := Element (Value, I);
                   Found : Boolean := False;
                begin
-                  for J in Allowed_Str'Range loop
-                     if S (I) = Allowed_Str (J) then
+                  for J in 1 .. Allowed_Len loop
+                     if Element (C.Allowed_Characters, J) = CT then
                         Found := True;
                         exit;
                      end if;
                   end loop;
                   if not Found then
                      raise Constraint_Error
-                       with
-                         "Character "
-                         & To_Latin_1 (Format_Character_Literal (S (I)))
-                         & " is not in allowed characters: "
-                         & To_Latin_1 (Format_Character_List (C.Allowed_Characters));
+                       with As_UTF_8
+                              (To_String_Type ("Character ")
+                               & Format_Character_Literal (CT)
+                               & To_String_Type (" is not in allowed characters: ")
+                               & Format_Character_List (C.Allowed_Characters));
                   end if;
                end;
             end loop;
@@ -341,19 +389,23 @@ is
       --  Forbidden characters
       if C.Has_Forbidden_Characters then
          declare
-            Forbidden_Str : constant String := To_Latin_1 (C.Forbidden_Characters);
+            Forbidden_Len : constant Natural := Length (C.Forbidden_Characters);
          begin
-            for I in S'Range loop
-               for J in Forbidden_Str'Range loop
-                  if S (I) = Forbidden_Str (J) then
-                     raise Constraint_Error
-                       with
-                         "Character "
-                         & To_Latin_1 (Format_Character_Literal (S (I)))
-                         & " is in forbidden characters: "
-                         & To_Latin_1 (Format_Character_List (C.Forbidden_Characters));
-                  end if;
-               end loop;
+            for I in 1 .. Len loop
+               declare
+                  CT : constant Character_Type := Element (Value, I);
+               begin
+                  for J in 1 .. Forbidden_Len loop
+                     if Element (C.Forbidden_Characters, J) = CT then
+                        raise Constraint_Error
+                          with As_UTF_8
+                                 (To_String_Type ("Character ")
+                                  & Format_Character_Literal (CT)
+                                  & To_String_Type (" is in forbidden characters: ")
+                                  & Format_Character_List (C.Forbidden_Characters));
+                     end if;
+                  end loop;
+               end;
             end loop;
          end;
       end if;
@@ -361,10 +413,23 @@ is
       --  Required prefix
       if C.Has_Required_Prefix then
          declare
-            Prefix_Str : constant String := To_Latin_1 (C.Required_Prefix);
+            Prefix_Len : constant Natural := Length (C.Required_Prefix);
+            OK         : Boolean := Len >= Prefix_Len;
          begin
-            if S'Length < Prefix_Str'Length or else S (S'First .. S'First + Prefix_Str'Length - 1) /= Prefix_Str then
-               raise Constraint_Error with "Value must start with '" & Prefix_Str & "'";
+            if OK then
+               for I in 1 .. Prefix_Len loop
+                  if Element (Value, I) /= Element (C.Required_Prefix, I) then
+                     OK := False;
+                     exit;
+                  end if;
+               end loop;
+            end if;
+            if not OK then
+               raise Constraint_Error
+                 with As_UTF_8
+                        (To_String_Type ("Value must start with '")
+                         & C.Required_Prefix
+                         & To_String_Type ("'"));
             end if;
          end;
       end if;
@@ -372,10 +437,23 @@ is
       --  Required suffix
       if C.Has_Required_Suffix then
          declare
-            Suffix_Str : constant String := To_Latin_1 (C.Required_Suffix);
+            Suffix_Len : constant Natural := Length (C.Required_Suffix);
+            OK         : Boolean := Len >= Suffix_Len;
          begin
-            if S'Length < Suffix_Str'Length or else S (S'Last - Suffix_Str'Length + 1 .. S'Last) /= Suffix_Str then
-               raise Constraint_Error with "Value must end with '" & Suffix_Str & "'";
+            if OK then
+               for I in 1 .. Suffix_Len loop
+                  if Element (Value, Len - Suffix_Len + I) /= Element (C.Required_Suffix, I) then
+                     OK := False;
+                     exit;
+                  end if;
+               end loop;
+            end if;
+            if not OK then
+               raise Constraint_Error
+                 with As_UTF_8
+                        (To_String_Type ("Value must end with '")
+                         & C.Required_Suffix
+                         & To_String_Type ("'"));
             end if;
          end;
       end if;
@@ -383,7 +461,11 @@ is
       --  Required substring
       if C.Has_Required_Substring then
          if not Has_Substring (Value, C.Required_Substring) then
-            raise Constraint_Error with "Value must contain '" & To_Latin_1 (C.Required_Substring) & "'";
+            raise Constraint_Error
+              with As_UTF_8
+                     (To_String_Type ("Value must contain '")
+                      & C.Required_Substring
+                      & To_String_Type ("'"));
          end if;
       end if;
    end Check_String_Constraints;
@@ -1068,7 +1150,7 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
                end if;
             end;
          end;
@@ -1151,7 +1233,7 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
                end if;
             end;
          end;
@@ -1449,16 +1531,31 @@ is
       end if;
       declare
          Val     : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
-         S       : constant String := To_Latin_1 (Val);
-         Pat     : constant String := To_Latin_1 (Self.Pattern);
-         Pat_Len : constant Natural := Pat'Length;
+         Val_Len : constant Natural := Length (Val);
+         Pat_Len : constant Natural := Length (Self.Pattern);
       begin
          case Self.Kind is
             when Starts_With_Kind =>
-               return S'Length >= Pat_Len and then S (S'First .. S'First + Pat_Len - 1) = Pat;
+               if Val_Len < Pat_Len then
+                  return False;
+               end if;
+               for I in 1 .. Pat_Len loop
+                  if Element (Val, I) /= Element (Self.Pattern, I) then
+                     return False;
+                  end if;
+               end loop;
+               return True;
 
             when Ends_With_Kind   =>
-               return S'Length >= Pat_Len and then S (S'Last - Pat_Len + 1 .. S'Last) = Pat;
+               if Val_Len < Pat_Len then
+                  return False;
+               end if;
+               for I in 1 .. Pat_Len loop
+                  if Element (Val, Val_Len - Pat_Len + I) /= Element (Self.Pattern, I) then
+                     return False;
+                  end if;
+               end loop;
+               return True;
 
             when Contains_Kind    =>
                return Has_Substring (Val, Self.Pattern);
@@ -1535,17 +1632,18 @@ is
       end if;
       declare
          Val      : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
-         S        : constant String := To_Latin_1 (Val);
-         Char_Str : constant String := To_Latin_1 (Self.Char_Set);
+         Val_Len  : constant Natural := Length (Val);
+         CS_Len   : constant Natural := Length (Self.Char_Set);
       begin
          case Self.Kind is
             when Only_Chars_Kind    =>
-               for I in S'Range loop
+               for I in 1 .. Val_Len loop
                   declare
+                     CT    : constant Character_Type := Element (Val, I);
                      Found : Boolean := False;
                   begin
-                     for J in Char_Str'Range loop
-                        if S (I) = Char_Str (J) then
+                     for J in 1 .. CS_Len loop
+                        if Element (Self.Char_Set, J) = CT then
                            Found := True;
                            exit;
                         end if;
@@ -1558,12 +1656,16 @@ is
                return True;
 
             when Without_Chars_Kind =>
-               for I in S'Range loop
-                  for J in Char_Str'Range loop
-                     if S (I) = Char_Str (J) then
-                        return False;
-                     end if;
-                  end loop;
+               for I in 1 .. Val_Len loop
+                  declare
+                     CT : constant Character_Type := Element (Val, I);
+                  begin
+                     for J in 1 .. CS_Len loop
+                        if Element (Self.Char_Set, J) = CT then
+                           return False;
+                        end if;
+                     end loop;
+                  end;
                end loop;
                return True;
          end case;
@@ -2072,7 +2174,7 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
                end if;
             end;
          end;

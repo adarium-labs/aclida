@@ -175,7 +175,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   Index := Index + 1;
-                  Result (Index) := To_String_Type (Cmd.Get_Name (Sub_Cmd));
+                  Result (Index) := Cmd.Get_Name (Sub_Cmd);
                end if;
             end;
          end loop;
@@ -210,7 +210,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Add custom options and flags only; positionals are not --options.
          for I in 1 .. Root.Custom_Args.Count loop
             if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
-               Result (Idx) := String_Types."&" (String'("--"), Args.Get_Name (Root.Custom_Args.Args (I).Arg));
+               Result (Idx) := To_String_Type ("--") & Args.Get_Name (Root.Custom_Args.Args (I).Arg);
                Idx := Idx + 1;
             end if;
          end loop;
@@ -228,31 +228,33 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Returns empty string if no suggestions, otherwise:
    --    " Did you mean 'X'?" for single suggestion
    --    " Did you mean one of: X, Y, Z?" for multiple suggestions
-   function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String is
+   function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String_Type is
       Count : constant Natural := Sug.Suggestion_Count (Suggestions);
    begin
       if Count = 0 then
-         return "";
+         return Empty_String;
       elsif Count = 1 then
-         return " Did you mean '" & To_Latin_1 (Suggestions (Suggestions'First).Name) & "'?";
+         return
+           To_String_Type (" Did you mean '")
+           & Suggestions (Suggestions'First).Name
+           & To_String_Type ("'?");
       else
          --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
          declare
-            use Ada.Strings.Unbounded;
-            Result : Unbounded_String := To_Unbounded_String (" Did you mean one of: ");
+            Result : String_Type := To_String_Type (" Did you mean one of: ");
             First  : Boolean := True;
          begin
             for I in Suggestions'Range loop
                if Suggestions (I).Distance <= Sug.Max_Distance then
                   if not First then
-                     Append (Result, ", ");
+                     Result := Result & To_String_Type (", ");
                   end if;
-                  Append (Result, To_Latin_1 (Suggestions (I).Name));
+                  Result := Result & Suggestions (I).Name;
                   First := False;
                end if;
             end loop;
-            Append (Result, "?");
-            return To_String (Result);
+            Result := Result & To_String_Type ("?");
+            return Result;
          end;
       end if;
    end Format_Suggestions;
@@ -535,19 +537,19 @@ package body Aclida.CLI.Commands.Root_Command is
    function Get_Name (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Name (Root_Cmd));
+      return Cmd.Get_Name (Root_Cmd);
    end Get_Name;
 
    function Get_Description (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Description (Root_Cmd));
+      return Cmd.Get_Description (Root_Cmd);
    end Get_Description;
 
    function Get_Long_Description (Root : Root_Command_Access) return String_Type is
       Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
-      return To_String_Type (Cmd.Get_Long_Description (Root_Cmd));
+      return Cmd.Get_Long_Description (Root_Cmd);
    end Get_Long_Description;
 
    procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type) is
@@ -1081,16 +1083,15 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd.Path_Vectors.Append (Path, Current_Id);
 
             --  Walk through arguments to resolve command path
-            for I in 1 .. Arg_Count loop
+             for I in 1 .. Arg_Count loop
                declare
-                  Arg_Value : constant String :=
-                    To_Latin_1
-                      (Args.String_Type_Vectors.Element (Path_Values, Args.String_Type_Vectors.Extended_Index (I)));
+                  Arg_Value : constant String_Type :=
+                    Args.String_Type_Vectors.Element (Path_Values, Args.String_Type_Vectors.Extended_Index (I));
                   Sub_Id    : Cmd.Command_Id_Extended;
                begin
-                  if Arg_Value'Length > 0 then
+                  if Length (Arg_Value) > 0 then
                      --  Look for subcommand with this name
-                     Sub_Id := Cmd.Find_Subcommand (Current_Root.Registry, Current_Id, To_String_Type (Arg_Value));
+                     Sub_Id := Cmd.Find_Subcommand (Current_Root.Registry, Current_Id, Arg_Value);
 
                      if Sub_Id = Cmd.No_Command then
                         --  Unknown command - provide suggestions
@@ -1098,16 +1099,15 @@ package body Aclida.CLI.Commands.Root_Command is
                            Available   : constant Sug.String_Array :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Command (To_String_Type (Arg_Value), Available);
+                             Sug.Suggest_Command (Arg_Value, Available);
                         begin
                            Term.Emit_Line
                              (Stderr_Sink,
                               Term.Plain
-                                (To_String_Type
-                                   ("Error: Unknown command '"
-                                    & Arg_Value
-                                    & "'."
-                                    & Format_Suggestions (Suggestions))));
+                                (To_String_Type ("Error: Unknown command '")
+                                 & Arg_Value
+                                 & To_String_Type ("'.")
+                                 & Format_Suggestions (Suggestions)));
                         end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
@@ -1217,27 +1217,32 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Path Utilities
    ---------------------------------------------------------------------------
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String is
-      use Ada.Strings.Unbounded;
-      Result   : Unbounded_String := Null_Unbounded_String;
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String_Type
+   is
+      Result   : String_Type := Empty_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
       for I in 1 .. Path_Len loop
          declare
             Cmd_Id  : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
-            The_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
+            The_Cmd : constant Cmd.Command :=
+              Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
          begin
             if I > 1 then
-               Append (Result, " ");
+               Result := Result & To_String_Type (" ");
             end if;
-            Append (Result, Cmd.Get_Name (The_Cmd));
+            Result := Result & Cmd.Get_Name (The_Cmd);
          end;
       end loop;
 
-      return To_String (Result);
+      return Result;
    end Get_Path_String;
 
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context) return String is
+   function Get_Path_String
+     (Root_Cmd : Root_Command_Access;
+      Context  : Ctx.Execution_Context) return String_Type
+   is
    begin
       return Get_Path_String (Root_Cmd, Ctx.Get_Command_Path (Context));
    end Get_Path_String;
@@ -1721,7 +1726,9 @@ package body Aclida.CLI.Commands.Root_Command is
                            when E : Constraint_Error =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type (To_Latin_1 (Arg_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                 Arg_Name
+                                 & To_String_Type (": ")
+                                 & To_String_Type (Ada.Exceptions.Exception_Message (E)));
                         end;
                      end;
                   end loop;
@@ -1912,13 +1919,14 @@ package body Aclida.CLI.Commands.Root_Command is
                          --  @relation(FUNC-SHELL-002-C)
                          Args.Set_Value_Source (Matched_Arg.all, Aclida.CLI.Value_Source.CLI);
                       exception
-                         when E : Constraint_Error =>
-                            --  Collect type conversion error
-                            Val.Add_Error
-                              (Validation_Errors,
-                               String_Types."&"
-                                 (String_Types."&" (To_String_Type ("--"), Resolved_Long),
-                                  To_String_Type (": " & Ada.Exceptions.Exception_Message (E))));
+                          when E : Constraint_Error =>
+                             --  Collect type conversion error
+                             Val.Add_Error
+                               (Validation_Errors,
+                                To_String_Type ("--")
+                                & Resolved_Long
+                                & To_String_Type (": ")
+                                & To_String_Type (Ada.Exceptions.Exception_Message (E)));
                       end;
                    end if;
 
@@ -1979,8 +1987,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      when E : others =>
                         Val.Add_Error
                           (Validation_Errors,
-                           To_String_Type
-                             ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                           To_String_Type ("Env ")
+                           & Env_Name
+                           & To_String_Type (": ")
+                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
                   end;
                end;
             else
@@ -2005,11 +2015,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                  when E : others =>
                                     Val.Add_Error
                                       (Validation_Errors,
-                                       To_String_Type
-                                         ("Env "
-                                          & To_Latin_1 (Env_Name)
-                                          & ": "
-                                          & Ada.Exceptions.Exception_Message (E)));
+                                       To_String_Type ("Env ")
+                                       & Env_Name
+                                       & To_String_Type (": ")
+                                       & To_String_Type (Ada.Exceptions.Exception_Message (E)));
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
@@ -2022,8 +2031,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            when E : others =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type
-                                   ("Env " & To_Latin_1 (Env_Name) & ": " & Ada.Exceptions.Exception_Message (E)));
+                                 To_String_Type ("Env ")
+                                 & Env_Name
+                                 & To_String_Type (": ")
+                                 & To_String_Type (Ada.Exceptions.Exception_Message (E)));
                         end;
                      end if;
                   end if;
@@ -2061,7 +2072,7 @@ package body Aclida.CLI.Commands.Root_Command is
       while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
          declare
             Cmd_Name : constant String_Type :=
-              To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current))));
+              Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current)));
          begin
             Args.String_Type_Vectors.Append (Segments, Cmd_Name);
          end;
@@ -2126,18 +2137,17 @@ package body Aclida.CLI.Commands.Root_Command is
                               for K in 1 .. VP.Length (Vals) loop
                                  begin
                                     Args.Add_Value_From_String (Entity.all, VP.Element (Vals, K));
-                                 exception
-                                    when E : others =>
-                                       Val.Add_Error
-                                         (Validation_Errors,
-                                          To_String_Type
-                                            ("provider '"
-                                             & To_Latin_1 (VP.Name (Handle.Ptr.all))
-                                             & "' value for '"
-                                             & To_Latin_1 (Long_Name)
-                                             & "': "
-                                             & Ada.Exceptions.Exception_Message (E)));
-                                 end;
+                                  exception
+                                     when E : others =>
+                                        Val.Add_Error
+                                          (Validation_Errors,
+                                           To_String_Type ("provider '")
+                                           & VP.Name (Handle.Ptr.all)
+                                           & To_String_Type ("' value for '")
+                                           & Long_Name
+                                           & To_String_Type ("': ")
+                                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                  end;
                               end loop;
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
                            end;
@@ -2146,15 +2156,14 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
-                           Val.Add_Error
-                             (Validation_Errors,
-                              To_String_Type
-                                ("error for field '"
-                                 & To_Latin_1 (Long_Name)
-                                 & "' provided by "
-                                 & To_Latin_1 (VP.Name (Handle.Ptr.all))
-                                 & ": "
-                                 & Aclida.Errors.Get_Message (VP.Error (Result))));
+                            Val.Add_Error
+                              (Validation_Errors,
+                               To_String_Type ("error for field '")
+                               & Long_Name
+                               & To_String_Type ("' provided by ")
+                               & VP.Name (Handle.Ptr.all)
+                               & To_String_Type (": ")
+                               & Aclida.Errors.Get_Message (VP.Error (Result)));
                         else
                            --  Absent or Skipped: fall through to next provider.
                            null;
@@ -2193,12 +2202,11 @@ package body Aclida.CLI.Commands.Root_Command is
                      when E : others =>
                         Val.Add_Error
                           (Validation_Errors,
-                           To_String_Type
-                             ("default for '"
-                              & To_Latin_1 (Args.Get_Long_Name (Entity))
-                              & "': "
-                              & Ada.Exceptions.Exception_Message (E)));
-                  end;
+                           To_String_Type ("default for '")
+                           & Args.Get_Long_Name (Entity)
+                           & To_String_Type ("': ")
+                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                   end;
                end loop;
                Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
             end if;
@@ -2256,7 +2264,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Error_Msg    : String_Type;
       begin
          Ctx.Set_Command_Name
-           (Init_Context, To_String_Type (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))));
+           (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Initialize,
@@ -2321,35 +2329,49 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Par.Is_Success (Parse_Result) then
                   declare
-                     Error_Msg          : constant String := To_Latin_1 (Parse_Result.Error_Message);
-                     Unknown_Opt_Prefix : constant String := "Unknown option: ";
+                     Error_Msg          : constant String_Type := Parse_Result.Error_Message;
+                     Unknown_Opt_Prefix : constant String_Type := To_String_Type ("Unknown option: ");
+                     Prefix_Len         : constant Natural := Length (Unknown_Opt_Prefix);
+                     Msg_Len            : constant Natural := Length (Error_Msg);
+                     Is_Unknown_Opt     : Boolean := Msg_Len > Prefix_Len;
                   begin
                      --  Check if this is an unknown option error
-                     if Error_Msg'Length > Unknown_Opt_Prefix'Length
-                       and then Error_Msg (Error_Msg'First .. Error_Msg'First + Unknown_Opt_Prefix'Length - 1)
-                                = Unknown_Opt_Prefix
-                     then
-                        --  Extract the unknown option name
+                     if Is_Unknown_Opt then
+                        for I in 1 .. Prefix_Len loop
+                           if Element (Error_Msg, I) /= Element (Unknown_Opt_Prefix, I) then
+                              Is_Unknown_Opt := False;
+                              exit;
+                           end if;
+                        end loop;
+                     end if;
+
+                     if Is_Unknown_Opt then
+                        --  Extract the unknown option name (slice after the prefix)
                         declare
-                           Unknown_Opt : constant String :=
-                             Error_Msg (Error_Msg'First + Unknown_Opt_Prefix'Length .. Error_Msg'Last);
+                           Unknown_Opt : String_Type := Empty_String;
                            Available   : constant Sug.String_Array := Collect_Option_Names (Root_Cmd);
-                           Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Option (To_String_Type (Unknown_Opt), Available);
                         begin
-                           Term.Emit_Line
-                             (Stderr_Sink,
-                              Term.Plain
-                                (To_String_Type
-                                   ("Error: Unknown option '"
+                           for I in Prefix_Len + 1 .. Msg_Len loop
+                              Unknown_Opt := Unknown_Opt & From_Character (Element (Error_Msg, I));
+                           end loop;
+
+                           declare
+                              Suggestions : constant Sug.Suggestion_Array :=
+                                Sug.Suggest_Option (Unknown_Opt, Available);
+                           begin
+                              Term.Emit_Line
+                                (Stderr_Sink,
+                                 Term.Plain
+                                   (To_String_Type ("Error: Unknown option '")
                                     & Unknown_Opt
-                                    & "'."
-                                    & Format_Suggestions (Suggestions))));
+                                    & To_String_Type ("'.")
+                                    & Format_Suggestions (Suggestions)));
+                           end;
                         end;
                      else
                         --  Other parse errors - show as-is
                         Term.Emit_Line
-                          (Stderr_Sink, Term.Plain (To_String_Type ("Error: " & Error_Msg)));
+                          (Stderr_Sink, Term.Plain (To_String_Type ("Error: ") & Error_Msg));
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -2364,9 +2386,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   if not Cmd.Is_Resolved (Resolution) then
                      --  Handle resolution errors
                      case Resolution.Status is
-                        when Cmd.Resolution_Unknown_Cmd =>
+                         when Cmd.Resolution_Unknown_Cmd =>
                            declare
-                              Unknown_Name : constant String := To_Latin_1 (Resolution.Error_Name);
+                              Unknown_Name : constant String_Type := Resolution.Error_Name;
                               --  Get parent command for suggestion lookup
                               --  Use last resolved command or root if none resolved
                               Parent_Id    : constant Cmd.Command_Id :=
@@ -2376,16 +2398,15 @@ package body Aclida.CLI.Commands.Root_Command is
                               Available    : constant Sug.String_Array :=
                                 Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
                               Suggestions  : constant Sug.Suggestion_Array :=
-                                Sug.Suggest_Command (To_String_Type (Unknown_Name), Available);
+                                Sug.Suggest_Command (Unknown_Name, Available);
                            begin
                               Term.Emit_Line
                                 (Stderr_Sink,
                                  Term.Plain
-                                   (To_String_Type
-                                      ("Error: Unknown command '"
-                                       & Unknown_Name
-                                       & "'."
-                                       & Format_Suggestions (Suggestions))));
+                                   (To_String_Type ("Error: Unknown command '")
+                                    & Unknown_Name
+                                    & To_String_Type ("'.")
+                                    & Format_Suggestions (Suggestions)));
                            end;
 
                         when Cmd.Resolution_No_Root     =>
@@ -2454,13 +2475,13 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  --  Always show unknown command error
                                  --  Include suggestions if available
-                                 Term.Emit_Line
-                                   (Stderr_Sink,
-                                    Term.Plain
-                                      (To_String_Type ("Error: Unknown command '")
-                                       & First_Arg
-                                       & To_String_Type
-                                           ("'." & Format_Suggestions (Suggestions))));
+                                  Term.Emit_Line
+                                    (Stderr_Sink,
+                                     Term.Plain
+                                       (To_String_Type ("Error: Unknown command '")
+                                        & First_Arg
+                                        & To_String_Type ("'.")
+                                        & Format_Suggestions (Suggestions)));
                                  return Exit_Usage_Error;
                               end;
                            end if;
@@ -2472,7 +2493,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Resolved_Cmd_Id   : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                      Resolved_Cmd      : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name     : constant String := Cmd.Get_Name (Resolved_Cmd);
+                     Resolved_Name     : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
                      Context           : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result       : Exec.Execution_Result;
@@ -2583,29 +2604,27 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Arity_Result : constant Ari.Arity_Result :=
                                    Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Parsed_Value_Count (Reg_Arg));
                               begin
-                                 if not Arity_Result.Is_Valid then
-                                    Val.Add_Error
-                                      (Validation_Errors,
-                                       To_String_Type
-                                         (To_Latin_1 (Arg_Name) & ": " & To_Latin_1 (Arity_Result.Error_Message)));
-                                 end if;
+                                  if not Arity_Result.Is_Valid then
+                                     Val.Add_Error
+                                       (Validation_Errors,
+                                        Arg_Name & To_String_Type (": ") & Arity_Result.Error_Message);
+                                  end if;
                               end;
                            end if;
 
                            --  Call Validate and catch any validation errors
                            begin
                               Args.Validate (Reg_Arg);
-                           exception
-                              when E : Constraint_Error =>
-                                 --  Collect validation error with an argument-kind-aware label.
-                                 Val.Add_Error
-                                   (Validation_Errors,
-                                    To_String_Type
-                                      ((if Args.Is_Argument (Reg_Arg) then "" else "--")
-                                       & To_Latin_1 (Arg_Name)
-                                       & ": "
-                                       & Ada.Exceptions.Exception_Message (E)));
-                           end;
+                            exception
+                               when E : Constraint_Error =>
+                                  --  Collect validation error with an argument-kind-aware label.
+                                  Val.Add_Error
+                                    (Validation_Errors,
+                                     (if Args.Is_Argument (Reg_Arg) then Empty_String else To_String_Type ("--"))
+                                     & Arg_Name
+                                     & To_String_Type (": ")
+                                     & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                            end;
                         end;
                      end loop;
 
@@ -2645,7 +2664,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Validation failed:")));
                         Term.Emit_Line
                           (Stderr_Sink,
-                           Term.Plain (To_String_Type (Val.Get_All_Errors (Validation_Errors))));
+                           Term.Plain (Val.Get_All_Errors (Validation_Errors)));
                         return Exit_Usage_Error;
                      end if;
 
@@ -2851,22 +2870,21 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          --  Parse the shell name from the first positional argument
          declare
-            Arg_Value : constant String :=
-              To_Latin_1 (Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1)));
+            Arg_Value : constant String_Type :=
+              Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1));
             Shell     : Shell_Kind;
          begin
-            if Arg_Value'Length = 0 then
+            if Length (Arg_Value) = 0 then
                Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
-            elsif Parse_Shell_Name (To_String_Type (Arg_Value), Shell) then
+            elsif Parse_Shell_Name (Arg_Value, Shell) then
                Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
             else
                Term.Emit_Line
                  (Stderr_Sink,
                   Term.Plain
-                    (To_String_Type
-                       ("Error: Unknown shell '"
-                        & Arg_Value
-                        & "'. Supported: bash, zsh, fish, powershell")));
+                    (To_String_Type ("Error: Unknown shell '")
+                     & Arg_Value
+                     & To_String_Type ("'. Supported: bash, zsh, fish, powershell")));
                Ctx.Set_Exit_Code (Context, 1);
             end if;
          end;
@@ -2912,11 +2930,11 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if String_Types.Environment.Env_Exists (Cword_Name) then
                declare
-                  --  Round-trip through Latin-1 for Natural'Value; the CWORD
+                  --  Round-trip through UTF-8 for Natural'Value; the CWORD
                   --  value is always ASCII digits. T4 will replace this with
                   --  a String_Type-aware parser.
                   Cword_Str : constant String :=
-                    To_Latin_1 (String_Types.Environment.Get_Env (Cword_Name));
+                    As_UTF_8 (String_Types.Environment.Get_Env (Cword_Name));
                begin
                   declare
                      Cword_Val : constant Natural := Natural'Value (Cword_Str);

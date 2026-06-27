@@ -167,7 +167,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Help     : constant Help_Text := Generate_Help (Registry, 1);
-      Help_Str : constant String := To_String (Help);
+      Help_Str : constant String := As_UTF_8 (To_String (Help));
    begin
       Assert (Contains (Help_Str, "myapp"), "Help should contain command name 'myapp'");
       Assert (Contains (Help_Str, "NAME"), "Help should contain NAME section");
@@ -177,7 +177,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Help     : constant Help_Text := Generate_Help (Registry, 1);
-      Help_Str : constant String := To_String (Help);
+      Help_Str : constant String := As_UTF_8 (To_String (Help));
    begin
       Assert (Contains (Help_Str, "OPTIONS"), "Help should contain OPTIONS section");
       Assert (Contains (Help_Str, "--verbose"), "Help should contain --verbose option");
@@ -189,7 +189,7 @@ package body Aclida_Help_Tests is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
       Help     : constant Help_Text := Generate_Help (Registry, 1);
-      Help_Str : constant String := To_String (Help);
+      Help_Str : constant String := As_UTF_8 (To_String (Help));
    begin
       Assert (Contains (Help_Str, "COMMANDS"), "Help should contain COMMANDS section");
       Assert (Contains (Help_Str, "serve"), "Help should contain 'serve' subcommand");
@@ -415,7 +415,7 @@ package body Aclida_Help_Tests is
       Assert (Template.Show_Examples, "Default template should show examples");
       Assert
         (Template.Terminal_Width = Aclida.Defaults.Resolved_Terminal_Width,
-         "Default width should be " & Positive'Image (Aclida.Defaults.Resolved_Terminal_Width));
+         String'("Default width should be ") & Positive'Image (Aclida.Defaults.Resolved_Terminal_Width));
    end Test_Default_Template;
 
    procedure Test_Minimal_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -448,7 +448,7 @@ package body Aclida_Help_Tests is
 
       declare
          Help     : constant Help_Text := Generate_Help (Registry, 1, Config);
-         Help_Str : constant String := To_String (Help);
+         Help_Str : constant String := As_UTF_8 (To_String (Help));
       begin
          --  Should still have basic sections
          Assert (Contains (Help_Str, "NAME"), "Help should contain NAME");
@@ -515,7 +515,7 @@ package body Aclida_Help_Tests is
       Registry : constant Command_Registry := Create_Test_Registry;
       --  Command 2 is "serve" subcommand
       Help     : constant Help_Text := Generate_Help (Registry, 2);
-      Help_Str : constant String := To_String (Help);
+      Help_Str : constant String := As_UTF_8 (To_String (Help));
    begin
       Assert (Contains (Help_Str, "serve"), "Subcommand help should contain 'serve'");
       Assert (Contains (Help_Str, "Start the server"), "Subcommand help should contain description");
@@ -526,7 +526,7 @@ package body Aclida_Help_Tests is
       Registry : constant Command_Registry := Create_Test_Registry;
       --  Command 2 is "serve" subcommand
       Help     : constant Help_Text := Generate_Help (Registry, 2);
-      Help_Str : constant String := To_String (Help);
+      Help_Str : constant String := As_UTF_8 (To_String (Help));
    begin
       Assert (Contains (Help_Str, "--port"), "Subcommand help should contain --port option");
       Assert (Contains (Help_Str, "--daemon"), "Subcommand help should contain --daemon option");
@@ -580,7 +580,7 @@ package body Aclida_Help_Tests is
    procedure Test_Arity_Description_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Optional_Arity : constant Ari.Arity := (Kind => Ari.Zero_Or_One);
-      Desc           : constant String := Get_Arity_Description (Optional_Arity);
+      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Optional_Arity));
    begin
       Assert (Contains (Desc, "optional"), "Optional arity should contain 'optional'");
    end Test_Arity_Description_Optional;
@@ -588,7 +588,7 @@ package body Aclida_Help_Tests is
    procedure Test_Arity_Description_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Required_Arity : constant Ari.Arity := Ari.Exactly (1);
-      Desc           : constant String := Get_Arity_Description (Required_Arity);
+      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Required_Arity));
    begin
       Assert (Contains (Desc, "required"), "Required arity should contain 'required'");
    end Test_Arity_Description_Required;
@@ -596,7 +596,7 @@ package body Aclida_Help_Tests is
    procedure Test_Arity_Description_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Variadic_Arity : constant Ari.Arity := (Kind => Ari.One_Or_More);
-      Desc           : constant String := Get_Arity_Description (Variadic_Arity);
+      Desc           : constant String := As_UTF_8 (Get_Arity_Description (Variadic_Arity));
    begin
       Assert (Contains (Desc, "required"), "One_Or_More arity should contain 'required'");
       Assert (Contains (Desc, "more"), "One_Or_More arity should contain 'more'");
@@ -609,7 +609,7 @@ package body Aclida_Help_Tests is
           (Name        => To_String_Type ("source"),
            Description => To_String_Type ("Source file to process"),
            Arity_In    => Ari.Exactly (1));
-      Formatted : constant String := Format_Argument (Test_Arg);
+      Formatted : constant String := As_UTF_8 (Format_Argument (Test_Arg));
    begin
       Assert (Contains (Formatted, "<source>"), "Format should contain argument name in angle brackets");
       Assert (Contains (Formatted, "Source file"), "Format should contain description");
@@ -625,7 +625,7 @@ package body Aclida_Help_Tests is
            Short_Name  => 'v',
            Description => To_String_Type ("Enable verbose output"),
            No_Negation => False);  --  Negatable flag
-      Formatted : constant String := Format_Flag (Test_Flag);
+      Formatted : constant String := As_UTF_8 (Format_Flag (Test_Flag));
    begin
       Assert (Contains (Formatted, "--[no-]verbose"), "Negatable flag should show --[no-]verbose format");
       Assert (Contains (Formatted, "-v"), "Flag should show short name");
@@ -640,7 +640,7 @@ package body Aclida_Help_Tests is
            Arity_In            => Ari.Exactly (1),
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("Use --new-option instead"));
-      Formatted      : constant String := Format_Argument (Deprecated_Arg);
+      Formatted      : constant String := As_UTF_8 (Format_Argument (Deprecated_Arg));
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated argument should show DEPRECATED marker");
       Assert (Contains (Formatted, "Use --new-option instead"), "Deprecated argument should show deprecation message");
@@ -656,7 +656,7 @@ package body Aclida_Help_Tests is
            Default_Value      => False,
            No_Negation        => True,
            Hide_Default_Value => True);
-      Formatted_Hidden    : constant String := Format_Flag (Hidden_Default_Flag);
+      Formatted_Hidden    : constant String := As_UTF_8 (Format_Flag (Hidden_Default_Flag));
 
       --  Create a flag with visible default
       Visible_Default_Flag : constant Arg.Flag_Access :=
@@ -666,7 +666,7 @@ package body Aclida_Help_Tests is
            Default_Value      => True,
            No_Negation        => True,
            Hide_Default_Value => False);
-      Formatted_Visible    : constant String := Format_Flag (Visible_Default_Flag);
+      Formatted_Visible    : constant String := As_UTF_8 (Format_Flag (Visible_Default_Flag));
    begin
       --  Hidden default should not show [default: ...]
       Assert (not Contains (Formatted_Hidden, "[default:"), "Hidden default flag should not show default value");
@@ -728,7 +728,7 @@ package body Aclida_Help_Tests is
       --  Generate help and check for option formatting
       declare
          Help     : constant Help_Text := Generate_Help (Registry, Root_Id);
-         Help_Str : constant String := To_String (Help);
+         Help_Str : constant String := As_UTF_8 (To_String (Help));
       begin
          Assert (Contains (Help_Str, "--format"), "Help should contain --format option");
          Assert (Contains (Help_Str, "-f"), "Help should contain -f short option");
@@ -746,7 +746,7 @@ package body Aclida_Help_Tests is
            Arity_In            => Ari.Exactly (1),
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("use --new-opt"));
-      Formatted      : constant String := Format_Argument (Deprecated_Arg);
+      Formatted      : constant String := As_UTF_8 (Format_Argument (Deprecated_Arg));
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated argument should show DEPRECATED marker");
       Assert (Contains (Formatted, "use --new-opt"), "Deprecated argument should show deprecation message");
@@ -762,7 +762,7 @@ package body Aclida_Help_Tests is
            Description         => To_String_Type ("Old verbose mode"),
            Is_Deprecated       => True,
            Deprecation_Message => To_String_Type ("use --verbose instead"));
-      Formatted       : constant String := Format_Flag (Deprecated_Flag);
+      Formatted       : constant String := As_UTF_8 (Format_Flag (Deprecated_Flag));
    begin
       Assert (Contains (Formatted, "DEPRECATED"), "Deprecated flag should show DEPRECATED marker");
       Assert (Contains (Formatted, "use --verbose instead"), "Deprecated flag should show deprecation message");
@@ -787,7 +787,7 @@ package body Aclida_Help_Tests is
       --  Generate help and check for deprecation marker
       declare
          Help     : constant Help_Text := Generate_Help (Registry, Root_Id);
-         Help_Str : constant String := To_String (Help);
+         Help_Str : constant String := As_UTF_8 (To_String (Help));
       begin
          Assert (Contains (Help_Str, "legacy"), "Help should contain deprecated command name");
          Assert (Contains (Help_Str, "DEPRECATED"), "Help should show DEPRECATED marker for command");
@@ -989,7 +989,7 @@ package body Aclida_Help_Tests is
            Default_Value      => True,
            No_Negation        => True,
            Hide_Default_Value => False);
-      Formatted         : constant String := Format_Flag (Flag_With_Default);
+      Formatted         : constant String := As_UTF_8 (Format_Flag (Flag_With_Default));
    begin
       --  The default value string should be available
       Assert
@@ -1013,7 +1013,7 @@ package body Aclida_Help_Tests is
       Help_Mode_Args.Configure_Representation (Prefix => To_String_Type ("mode_"), Suffix => To_String_Type ("_enum"));
 
       declare
-         Formatted : constant String := Format_Option_Or_Flag (Enum_Arg);
+         Formatted : constant String := As_UTF_8 (Format_Option_Or_Flag (Enum_Arg));
       begin
          Assert
            (Contains (Formatted, "[default: help-text]"), "Help should show configured enum default representation");
@@ -1156,7 +1156,7 @@ package body Aclida_Help_Tests is
       begin
          Assert (Contains (Formatted, "[env:"), "Help for sensitive option must still show '[env:' annotation");
          Assert
-           (Contains (Formatted, "[env: " & Env_Var_Name & ", sensitive]"),
+           (Contains (Formatted, String'("[env: ") & Env_Var_Name & String'(", sensitive]")),
             "Help annotation for sensitive option must show the env var NAME and sensitive modifier");
 
          Assert
@@ -1317,7 +1317,7 @@ package body Aclida_Help_Tests is
          Desc_UTF8 : constant String :=
            "D"
            & Character'Val (16#C3#) & Character'Val (16#A9#)  --  U+00E9
-           & "marche"
+           & String'("marche")
            & Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
                                                                      --  U+2026
          Desc_R    : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
@@ -1354,7 +1354,7 @@ package body Aclida_Help_Tests is
             Assert
               (Index (Help, E_Acute_S) > 0,
                "U+00E9 from command description must survive help wrapping at"
-               & " width 40 (T7 / ADR-0019)");
+               & String'(" width 40 (T7 / ADR-0019)"));
 
          --  XXX(t7-upstream-getters): The U+2026 SURVIVAL in the
          --  description path is currently blocked by a Bucket D bug
@@ -1455,15 +1455,15 @@ package body Aclida_Help_Tests is
             Assert
               (Index (Help_With_Opt, Ellipsis) > 0,
                "U+2026 default value must survive in the [default: ...]"
-               & " annotation (T7 / ADR-0019)");
+               & String'(" annotation (T7 / ADR-0019)"));
             Assert
               (Index (Help_With_Opt, Default) > 0,
                "Full default value 'trailing' & U+2026 must appear"
-               & " verbatim in the help output (T7 / ADR-0019)");
+               & String'(" verbatim in the help output (T7 / ADR-0019)"));
             Assert
               (Index (Help_With_Opt, To_String_Type ("?")) = 0,
                "[default: ...] annotation for a non-Latin-1 value must"
-               & " not contain any '?' substitution (T7 / ADR-0019)");
+               & String'(" not contain any '?' substitution (T7 / ADR-0019)"));
          end;
       end;
    end Test_Default_Value_Preserves_Non_Latin1;

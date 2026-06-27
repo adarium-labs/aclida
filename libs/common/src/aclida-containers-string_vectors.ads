@@ -58,10 +58,11 @@ is
    --  Convenience function: Create with default capacity
    function Create (Capacity : Capacity_Range := Default_Capacity) return Vector renames Vectors.Empty_Vector;
 
-   --  Append a standard String to the vector (converts to String_Type)
-   procedure Append_String (Container : in out Vector; Item : String);
+   --  Append a String_Type to the vector.
+   procedure Append_String (Container : in out Vector; Item : String_Type);
 
-   --  Get element at Index as a standard String
-   function Get_String (Container : Vector; Index : Extended_Index) return String;
+   --  Get element at Index.
+   function Get_String
+     (Container : Vector; Index : Extended_Index) return String_Type;
 
 end Aclida.Containers.String_Vectors;

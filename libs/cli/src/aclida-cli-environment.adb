@@ -24,26 +24,35 @@ package body Aclida.CLI.Environment is
    ---------------------------------------------------------------------------
 
    function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type is
-      Raw_Name : constant String := To_Latin_1 (Long_Name);
-      Result   : String (Raw_Name'Range);
+      Dash       : constant Character_Type :=
+        Character_Type'Val (Character'Pos ('-'));
+      Underscore : constant Character_Type :=
+        Character_Type'Val (Character'Pos ('_'));
+      Upper_Name : constant String_Type := To_Upper (Long_Name);
+      Result     : String_Type := Empty_String;
    begin
       if Is_Empty (Long_Name) then
          return Empty_String;
       end if;
 
-      --  Upper-case and replace '-' with '_'
-      for I in Raw_Name'Range loop
-         if Raw_Name (I) = '-' then
-            Result (I) := '_';
-         else
-            Result (I) := Ada.Characters.Handling.To_Upper (Raw_Name (I));
-         end if;
+      --  Replace '-' with '_' code-point by code-point.  To_Upper
+      --  already handles the letter-casing.
+      for I in 1 .. Length (Upper_Name) loop
+         declare
+            C : constant Character_Type := Element (Upper_Name, I);
+         begin
+            if C = Dash then
+               Result := Result & From_Character (Underscore);
+            else
+               Result := Result & From_Character (C);
+            end if;
+         end;
       end loop;
 
       if Is_Empty (Prefix) then
-         return To_String_Type (Result);
+         return Result;
       else
-         return Prefix & To_String_Type ("_") & To_String_Type (Result);
+         return Prefix & To_String_Type ("_") & Result;
       end if;
    end Derive_Env_Name;
 
@@ -79,19 +88,23 @@ package body Aclida.CLI.Environment is
      (Raw : String_Type; Delimiter : Character_Type) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
    is
       use Aclida.CLI.Arguments.String_Type_Vectors;
-      Raw_Str      : constant String := To_Latin_1 (Raw);
-      Delimiter_L1 : constant Character := Character'Val (Character_Type'Pos (Delimiter));
-      Result       : Vector;
-      Start        : Positive := Raw_Str'First;
+      Result : Vector;
+      Start  : Positive := 1;
+      N      : constant Natural := Length (Raw);
+
+      function Segment (From, To : Natural) return String_Type is
+        (if To < From then Empty_String else Slice (Raw, From, To));
    begin
-      --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics)
-      for I in Raw_Str'Range loop
-         if Raw_Str (I) = Delimiter_L1 then
-            Append (Result, To_String_Type (Raw_Str (Start .. I - 1)));
+      --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics).
+      --  Walk the String_Type code-point by code-point so the function
+      --  stays Standard.String-free.
+      for I in 1 .. N loop
+         if Element (Raw, I) = Delimiter then
+            Append (Result, Segment (Start, I - 1));
             Start := I + 1;
          end if;
       end loop;
-      Append (Result, To_String_Type (Raw_Str (Start .. Raw_Str'Last)));
+      Append (Result, Segment (Start, N));
       return Result;
    end Decode_Multi_Value;
 

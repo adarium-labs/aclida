@@ -11,7 +11,6 @@
 --    @relation(FUNC-VAL-010)
 
 with Ada.Assertions;
-with Ada.Characters.Handling;
 with Ada.Containers;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
@@ -46,74 +45,106 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    Representation_Separator : Character_Type := DEFAULT_SEPARATOR;
    Explicit_Representations : Value_Representation_Array := (others => Empty_String);
 
-   function To_Lowercase (Input : String) return String is
-      Result : String := Input;
+   function Has_Prefix (Text : String_Type; Prefix : String_Type) return Boolean is
+      Prefix_Length : constant Natural := Length (Prefix);
+      Text_Length   : constant Natural := Length (Text);
    begin
-      for I in Result'Range loop
-         Result (I) := Ada.Characters.Handling.To_Lower (Result (I));
-      end loop;
-      return Result;
-   end To_Lowercase;
-
-   function Starts_With (Text : String; Prefix : String) return Boolean is
-   begin
-      return
-        Prefix'Length = 0
-        or else (Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix);
-   end Starts_With;
-
-   function Ends_With (Text : String; Suffix : String) return Boolean is
-   begin
-      return
-        Suffix'Length = 0
-        or else (Text'Length >= Suffix'Length and then Text (Text'Last - Suffix'Length + 1 .. Text'Last) = Suffix);
-   end Ends_With;
-
-   function Replace_Underscores (Input : String) return String is
-      Result    : String := Input;
-      Separator : constant Character := Character'Val (Character_Type'Pos (Representation_Separator));
-   begin
-      for I in Result'Range loop
-         if Result (I) = '_' then
-            Result (I) := Separator;
+      if Prefix_Length = 0 then
+         return True;
+      end if;
+      if Text_Length < Prefix_Length then
+         return False;
+      end if;
+      for I in 1 .. Prefix_Length loop
+         if Element (Text, I) /= Element (Prefix, I) then
+            return False;
          end if;
       end loop;
+      return True;
+   end Has_Prefix;
+
+   function Has_Suffix (Text : String_Type; Suffix : String_Type) return Boolean is
+      Suffix_Length : constant Natural := Length (Suffix);
+      Text_Length   : constant Natural := Length (Text);
+   begin
+      if Suffix_Length = 0 then
+         return True;
+      end if;
+      if Text_Length < Suffix_Length then
+         return False;
+      end if;
+      for I in 1 .. Suffix_Length loop
+         if Element (Text, Text_Length - Suffix_Length + I) /= Element (Suffix, I) then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Has_Suffix;
+
+   function Slice_String (Text : String_Type; First : Positive; Last : Natural) return String_Type is
+      Result : String_Type := Empty_String;
+   begin
+      if Last < First then
+         return Empty_String;
+      end if;
+      for I in First .. Last loop
+         Result := Result & From_Character (Element (Text, I));
+      end loop;
       return Result;
-   end Replace_Underscores;
+   end Slice_String;
+
+   function Replace_Character (Input : String_Type; Old_Char, New_Char : Character_Type) return String_Type
+   is
+      Result : String_Type := Empty_String;
+      Len    : constant Natural := Length (Input);
+   begin
+      for I in 1 .. Len loop
+         declare
+            C : constant Character_Type := Element (Input, I);
+         begin
+            if C = Old_Char then
+               Result := Result & From_Character (New_Char);
+            else
+               Result := Result & From_Character (C);
+            end if;
+         end;
+      end loop;
+      return Result;
+   end Replace_Character;
 
    function Derived_Representation (Value : T) return String_Type is
-      Base_Image   : constant String := To_Lowercase (T'Image (Value));
-      Prefix_Image : constant String := As_UTF_8 (To_Lower (Representation_Prefix));
-      Suffix_Image : constant String := As_UTF_8 (To_Lower (Representation_Suffix));
-      First_Index  : Positive := Base_Image'First;
-      Last_Index   : Natural := Base_Image'Last;
+      Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
+      Base       : constant String_Type := To_Lower (To_String_Type (T'Image (Value)));
+      Prefix     : constant String_Type := To_Lower (Representation_Prefix);
+      Suffix     : constant String_Type := To_Lower (Representation_Suffix);
+      First_Idx  : Positive := 1;
+      Last_Idx   : Natural := Length (Base);
    begin
-      if Prefix_Image'Length > 0 and then Starts_With (Base_Image, Prefix_Image) then
-         First_Index := Base_Image'First + Prefix_Image'Length;
+      if Length (Prefix) > 0 and then Has_Prefix (Base, Prefix) then
+         First_Idx := Length (Prefix) + 1;
       end if;
 
-      if Suffix_Image'Length > 0 and then Ends_With (Base_Image, Suffix_Image) then
-         Last_Index := Base_Image'Last - Suffix_Image'Length;
+      if Length (Suffix) > 0 and then Has_Suffix (Base, Suffix) then
+         Last_Idx := Length (Base) - Length (Suffix);
       end if;
 
-      if Last_Index < First_Index then
+      if Last_Idx < First_Idx then
          return Empty_String;
       end if;
 
       declare
-         Trimmed_Image : String := Base_Image (First_Index .. Last_Index);
+         Trimmed : constant String_Type := Slice_String (Base, First_Idx, Last_Idx);
       begin
-         Trimmed_Image := Replace_Underscores (Trimmed_Image);
-         return To_String_Type (Trimmed_Image);
+         return Replace_Character (Trimmed, Underscore, Representation_Separator);
       end;
    end Derived_Representation;
 
-   function Matches_Representation (Input : String; Value : T) return Boolean is
+   function Matches_Representation (Input : String_Type; Value : T) return Boolean is
    begin
-      return To_Lowercase (Input) = As_UTF_8 (To_Lower (Representation_Of (Value)));
+      return To_Lower (Input) = To_Lower (Representation_Of (Value));
    end Matches_Representation;
 
-   function Try_Parse_Representation (Input : String; Parsed_Value : out T) return Boolean is
+   function Try_Parse_Representation (Input : String_Type; Parsed_Value : out T) return Boolean is
    begin
       for Value in T'First .. T'Last loop
          if Matches_Representation (Input, Value) then
@@ -126,9 +157,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Try_Parse_Representation;
 
    function Parse_Enum_Value (Value : String_Type; Parsed_Value : out T) return Boolean is
-      Input : constant String := As_UTF_8 (Value);
    begin
-      if Try_Parse_Representation (Input, Parsed_Value) then
+      if Try_Parse_Representation (Value, Parsed_Value) then
          return True;
       end if;
 
@@ -707,37 +737,23 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       --  Build a comma-separated list of valid enumeration values, grouping
       --  each canonical value with any aliases registered via Add_Alias_For.
       --  Format: "canonical/alias1/alias2, next_canonical/...".
-      Max_Enum_Values   : constant := 256;
-      Max_Result_Length : constant := Max_Enum_Values * 68;
-
-      Result : String (1 .. Max_Result_Length);
-      Pos    : Natural := 0;
+      Result : String_Type := Empty_String;
       First  : Boolean := True;
-
-      procedure Append_Literal (Literal : String) is
-      begin
-         if Pos + Literal'Length <= Max_Result_Length then
-            Result (Pos + 1 .. Pos + Literal'Length) := Literal;
-            Pos := Pos + Literal'Length;
-         end if;
-      end Append_Literal;
    begin
       for E in T'First .. T'Last loop
          declare
-            Display_Value : constant String := As_UTF_8 (Representation_Of (E));
-            Cursor        : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
+            Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
          begin
             if not First then
-               Append_Literal (", ");
+               Result := Result & To_String_Type (", ");
             end if;
 
-            Append_Literal (Display_Value);
+            Result := Result & Representation_Of (E);
 
             --  Append "/<alias>" for every alias whose target is E.
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
-                  Append_Literal ("/");
-                  Append_Literal (As_UTF_8 (Alias_Maps.Key (Alias_Map, Cursor)));
+                  Result := Result & To_String_Type ("/") & Alias_Maps.Key (Alias_Map, Cursor);
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
@@ -746,7 +762,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          end;
       end loop;
 
-      return To_String_Type (Result (1 .. Pos));
+      return Result;
    end Valid_Values_Description;
 
    --  Build the error message for an invalid input value. When a close match
@@ -754,7 +770,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  representations or registered aliases, emit a "did you mean" hint;
    --  otherwise fall back to listing the allowed values.
    --  @relation(FUNC-VAL-004)
-   function Format_Invalid_Value_Error (Input : String) return String is
+   function Format_Invalid_Value_Error (Input : String_Type) return String_Type is
       Enum_Count  : constant Natural := Natural (T'Pos (T'Last) - T'Pos (T'First) + 1);
       Alias_Count : constant Natural := Natural (Alias_Maps.Length (Alias_Map));
       Total       : constant Natural := Enum_Count + Alias_Count;
@@ -777,18 +793,21 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       end;
 
       declare
-         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (To_String_Type (Input), Candidates);
+         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Input, Candidates);
       begin
          if Sug.Has_Suggestions (Suggestions) then
             return
-              "Invalid value: '"
+              To_String_Type ("Invalid value: '")
               & Input
-              & "'. Did you mean '"
-              & As_UTF_8 (Sug.Best_Suggestion (Suggestions).Name)
-              & "'?";
+              & To_String_Type ("'. Did you mean '")
+              & Sug.Best_Suggestion (Suggestions).Name
+              & To_String_Type ("'?");
          else
             return
-              "Invalid enumeration value: '" & Input & "'. Valid values are: " & As_UTF_8 (Valid_Values_Description);
+              To_String_Type ("Invalid enumeration value: '")
+              & Input
+              & To_String_Type ("'. Valid values are: ")
+              & Valid_Values_Description;
          end if;
       end;
    end Format_Invalid_Value_Error;
@@ -797,9 +816,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Type-Safe Rule Helpers
    ---------------------------------------------------------------------------
 
-   function Value_String (Value : T) return String is
+   function Value_String (Value : T) return String_Type is
    begin
-      return As_UTF_8 (Representation_Of (Value));
+      return Representation_Of (Value);
    end Value_String;
 
    ---------------------------------------------------------------------------
@@ -824,7 +843,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
+         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
       end if;
 
       --  Store typed value
@@ -848,7 +867,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -901,7 +920,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
+         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
       end if;
 
       --  Store typed value
@@ -925,7 +944,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -1062,7 +1081,10 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       if Alias_Maps.Contains (Alias_Map, Key) then
          if Alias_Maps.Element (Alias_Map, Key) /= Value then
             raise Ada.Assertions.Assertion_Error
-              with "Alias '" & As_UTF_8 (Alias) & "' already registered for a different value";
+              with As_UTF_8
+                     (To_String_Type ("Alias '")
+                      & Alias
+                      & To_String_Type ("' already registered for a different value"));
          end if;
       else
          Alias_Maps.Include (Alias_Map, Key, Value);
@@ -1191,7 +1213,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with Format_Invalid_Value_Error (As_UTF_8 (Value));
+         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
@@ -1213,7 +1235,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;

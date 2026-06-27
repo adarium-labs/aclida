@@ -180,7 +180,7 @@ package body Aclida_Typed_Constraints_Tests is
       Condition   : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Age_Option).Less_Than (18);
       Option_Name : constant String := To_Latin_1 (Condition.Get_Primary_Option_Name);
    begin
-      Assert (Option_Name = "age", "Primary option name should be 'age', got: " & Option_Name);
+      Assert (Option_Name = "age", String'("Primary option name should be 'age', got: ") & Option_Name);
    end Test_Condition_Primary_Option_Name;
 
    ---------------------------------------------------------------------------
@@ -371,7 +371,7 @@ package body Aclida_Typed_Constraints_Tests is
          declare
             Condition : constant Cond_If.Condition_Interface_Ref := Log_Args.Constraints (Level_Option).Equals (Level);
          begin
-            Assert (Condition /= null, "Constraint for " & Level'Image & " should be created");
+            Assert (Condition /= null, String'("Constraint for ") & Level'Image & String'(" should be created"));
          end;
       end loop;
    end Test_Enum_All_Values;

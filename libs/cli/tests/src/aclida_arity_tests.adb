@@ -434,14 +434,14 @@ package body Aclida_Arity_Tests is
    procedure Test_Describe_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Describe_Arity (Exactly (1)) = "exactly 1", "Exactly(1) description");
-      Assert (Describe_Arity (Exactly (3)) = "exactly 3", "Exactly(3) description");
-      Assert (Describe_Arity (At_Least (2)) = "at least 2", "At_Least(2) description");
-      Assert (Describe_Arity (At_Most (5)) = "at most 5", "At_Most(5) description");
-      Assert (Describe_Arity (In_Range (1, 4)) = "1 to 4", "Range description");
-      Assert (Describe_Arity (Optional) = "0 or 1", "Optional description");
-      Assert (Describe_Arity (Any_Count) = "any number", "Any_Count description");
-      Assert (Describe_Arity (One_Plus) = "1 or more", "One_Plus description");
+      Assert (As_UTF_8 (Describe_Arity (Exactly (1))) = "exactly 1", "Exactly(1) description");
+      Assert (As_UTF_8 (Describe_Arity (Exactly (3))) = "exactly 3", "Exactly(3) description");
+      Assert (As_UTF_8 (Describe_Arity (At_Least (2))) = "at least 2", "At_Least(2) description");
+      Assert (As_UTF_8 (Describe_Arity (At_Most (5))) = "at most 5", "At_Most(5) description");
+      Assert (As_UTF_8 (Describe_Arity (In_Range (1, 4))) = "1 to 4", "Range description");
+      Assert (As_UTF_8 (Describe_Arity (Optional)) = "0 or 1", "Optional description");
+      Assert (As_UTF_8 (Describe_Arity (Any_Count)) = "any number", "Any_Count description");
+      Assert (As_UTF_8 (Describe_Arity (One_Plus)) = "1 or more", "One_Plus description");
    end Test_Describe_Arity;
 
    procedure Test_Satisfies_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is

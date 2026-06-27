@@ -173,43 +173,75 @@ is
    --  Build left-column text: [-X, ]--name[ <META>]
    --  @relation(FUNC-HELP-001)
    function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
-      Long_Name : constant String := To_Latin_1 (Args.Get_Name (Arg));
-      Short_CT  : constant Character_Type := Args.Get_Short_Name (Arg);
-      Short_Ch  : constant Character :=
-        (if Short_CT = Character_Type'Val (0) then ASCII.NUL else Character'Val (Character_Type'Pos (Short_CT)));
-      Is_Flg    : constant Boolean := Args.Is_Flag (Arg);
-      Long_Pfx  : constant String :=
-        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg) then "--[no-]" else "--");
-      Meta      : String (1 .. Long_Name'Length);
+      Long_Name  : constant String_Type := Args.Get_Name (Arg);
+      Short_CT   : constant Character_Type := Args.Get_Short_Name (Arg);
+      Short_Null : constant Character_Type := Character_Type'Val (0);
+      Has_Short  : constant Boolean := Short_CT /= Short_Null;
+      Is_Flg     : constant Boolean := Args.Is_Flag (Arg);
+      Long_Pfx   : constant String_Type :=
+        (if Is_Flg and then not Args.Has_Negation_Suppressed (Arg)
+         then To_String_Type ("--[no-]")
+         else To_String_Type ("--"));
+
+      --  META is the uppercase variant of Long_Name with '-' → '_'.
+      Dash       : constant Character_Type :=
+        Character_Type'Val (Character'Pos ('-'));
+      Underscore : constant Character_Type :=
+        Character_Type'Val (Character'Pos ('_'));
+      Upper_Name : constant String_Type := To_Upper (Long_Name);
+
+      function Build_Meta return String_Type is
+         Result : String_Type := Empty_String;
+      begin
+         for K in 1 .. Length (Upper_Name) loop
+            declare
+               C : constant Character_Type := Element (Upper_Name, K);
+            begin
+               if C = Dash then
+                  Result := Result & From_Character (Underscore);
+               else
+                  Result := Result & From_Character (C);
+               end if;
+            end;
+         end loop;
+         return Result;
+      end Build_Meta;
+
+      Meta_ST : constant String_Type := Build_Meta;
+
       --  Keep the variadic ellipsis as a String_Type to preserve the U+2026
-      --  code point across non-Latin-1 backends (e.g. VSS). Round-tripping it
-      --  through Latin-1 would collapse U+2026 to '?'.
+      --  code point across non-Latin-1 backends (e.g. VSS).
       Suffix_ST : constant String_Type :=
-        (if not Is_Flg and then Args.Is_Variadic (Arg) then Variadic_Ellipsis else Empty_String);
+        (if not Is_Flg and then Args.Is_Variadic (Arg)
+         then Variadic_Ellipsis else Empty_String);
+
+      Short_ST : constant String_Type :=
+        (if Has_Short then From_Character (Short_CT) else Empty_String);
    begin
-      for K in Long_Name'Range loop
-         if Long_Name (K) = '-' then
-            Meta (K) := '_';
-         else
-            Meta (K) := Ada.Characters.Handling.To_Upper (Long_Name (K));
-         end if;
-      end loop;
-      if Short_Ch /= ASCII.NUL then
-         if Long_Name'Length = 0 then
-            return To_String_Type ("-" & Short_Ch);
+      if Has_Short then
+         if Length (Long_Name) = 0 then
+            return To_String_Type ("-") & Short_ST;
          elsif Is_Flg then
-            return To_String_Type ("-" & Short_Ch & ", " & Long_Pfx & Long_Name);
+            return
+              To_String_Type ("-") & Short_ST
+              & To_String_Type (", ") & Long_Pfx & Long_Name;
          else
             return
-              To_String_Type ("-" & Short_Ch & ", --" & Long_Name & " <" & Meta)
+              To_String_Type ("-") & Short_ST
+              & To_String_Type (", --") & Long_Name
+              & To_String_Type (" <") & Meta_ST
               & Suffix_ST
               & To_String_Type (">");
          end if;
       else
          if Is_Flg then
-            return To_String_Type (Long_Pfx & Long_Name);
+            return Long_Pfx & Long_Name;
          else
-            return To_String_Type ("--" & Long_Name & " <" & Meta) & Suffix_ST & To_String_Type (">");
+            return
+              To_String_Type ("--") & Long_Name
+              & To_String_Type (" <") & Meta_ST
+              & Suffix_ST
+              & To_String_Type (">");
          end if;
       end if;
    end Build_Left_Column;
@@ -229,7 +261,7 @@ is
    begin
       --  1. Arity annotation
       declare
-         Arity_S : constant String_Type := To_String_Type (Get_Arity_Description (Args.Get_Arity (Arg)));
+         Arity_S : constant String_Type := Get_Arity_Description (Args.Get_Arity (Arg));
          Ann     : Annotation (Annot_Arity);
       begin
          if Length (Arity_S) > 0 then
@@ -278,19 +310,30 @@ is
                if Has_Explicit then
                   Ann.Env_Name := Args.Get_Env_Name (Arg);
                else
-                  --  Derive env name: PREFIX_LONG_NAME (uppercase, dashes→underscores)
+                  --  Derive env name: PREFIX_LONG_NAME (uppercase,
+                  --  dashes→underscores). Pure String_Type pipeline.
                   declare
-                     Raw     : constant String := To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
-                     Derived : String := Raw;
+                     Combined   : constant String_Type :=
+                       Env_Prefix & To_String_Type ("_") & Long_Name;
+                     Upper      : constant String_Type := To_Upper (Combined);
+                     Dash       : constant Character_Type :=
+                       Character_Type'Val (Character'Pos ('-'));
+                     Underscore : constant Character_Type :=
+                       Character_Type'Val (Character'Pos ('_'));
+                     Result     : String_Type := Empty_String;
                   begin
-                     for I in Derived'Range loop
-                        if Derived (I) in 'a' .. 'z' then
-                           Derived (I) := Character'Val (Character'Pos (Derived (I)) - 32);
-                        elsif Derived (I) = '-' then
-                           Derived (I) := '_';
-                        end if;
+                     for K in 1 .. Length (Upper) loop
+                        declare
+                           C : constant Character_Type := Element (Upper, K);
+                        begin
+                           if C = Dash then
+                              Result := Result & From_Character (Underscore);
+                           else
+                              Result := Result & From_Character (C);
+                           end if;
+                        end;
                      end loop;
-                     Ann.Env_Name := To_String_Type (Derived);
+                     Ann.Env_Name := Result;
                   end;
                end if;
                Ann.Is_Sensitive := Args.Is_Sensitive (Arg);
@@ -511,7 +554,7 @@ is
                --  by Section_Description above the usage line.
                Name_S  : constant String_Type := Root.Get_Name (Root_Cmd);
                Ver_S   : constant String_Type := Root.Get_Version (Root_Cmd);
-               Desc_S  : constant String_Type := To_String_Type (Cmd.Get_Description (The_Cmd));
+               Desc_S  : constant String_Type := Cmd.Get_Description (The_Cmd);
                Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
                LF_S    : constant String_Type := To_String_Type ((1 => ASCII.LF));
@@ -657,12 +700,12 @@ is
                Desc : String_Type;
             begin
                if Cmd.Has_Long_Description (The_Cmd) then
-                  Desc := To_String_Type (Cmd.Get_Long_Description (The_Cmd));
+                  Desc := Cmd.Get_Long_Description (The_Cmd);
                elsif not Is_Root then
                   --  For the root command, the short description already
                   --  appears on the first line of Section_Header.  Sub-commands
                   --  fall back to the short description as before.
-                  Desc := To_String_Type (Cmd.Get_Description (The_Cmd));
+                  Desc := Cmd.Get_Description (The_Cmd);
                end if;
                if Length (Desc) = 0 then
                   return Invisible_Section;
@@ -726,15 +769,15 @@ is
                               else 0);
                            E           : Definition_Entry;
                         begin
-                           E.Left_Column := To_String_Type (Cmd.Get_Name (Sc));
-                           E.Right_Column := To_String_Type (Cmd.Get_Description (Sc));
+                           E.Left_Column := Cmd.Get_Name (Sc);
+                           E.Right_Column := Cmd.Get_Description (Sc);
                            E.Is_Hidden := False;
                            E.Is_Deprecated := Cmd.Is_Deprecated (Sc);
                            if Cmd.Is_Deprecated (Sc) then
                               declare
                                  Ann : Annotation (Annot_Deprecated);
                               begin
-                                 Ann.Text := To_String_Type (Cmd.Get_Deprecation_Message (Sc));
+                                 Ann.Text := Cmd.Get_Deprecation_Message (Sc);
                                  if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
                                     Annotation_Vectors.Append (E.Annotations, Ann);
                                  end if;
@@ -822,22 +865,37 @@ is
                               if Has_Exp then
                                  Env_Name := Args.Get_Env_Name (A);
                               else
+                                 --  Derive env name in pure String_Type.
                                  declare
-                                    Raw     : constant String := To_Latin_1 (Env_Prefix) & "_" & To_Latin_1 (Long_Name);
-                                    Derived : String := Raw;
+                                    Combined   : constant String_Type :=
+                                      Env_Prefix & To_String_Type ("_") & Long_Name;
+                                    Upper      : constant String_Type :=
+                                      To_Upper (Combined);
+                                    Dash       : constant Character_Type :=
+                                      Character_Type'Val (Character'Pos ('-'));
+                                    Underscore : constant Character_Type :=
+                                      Character_Type'Val (Character'Pos ('_'));
+                                    Result     : String_Type := Empty_String;
                                  begin
-                                    for K in Derived'Range loop
-                                       if Derived (K) in 'a' .. 'z' then
-                                          Derived (K) := Character'Val (Character'Pos (Derived (K)) - 32);
-                                       elsif Derived (K) = '-' then
-                                          Derived (K) := '_';
-                                       end if;
+                                    for K in 1 .. Length (Upper) loop
+                                       declare
+                                          C : constant Character_Type :=
+                                            Element (Upper, K);
+                                       begin
+                                          if C = Dash then
+                                             Result :=
+                                               Result & From_Character (Underscore);
+                                          else
+                                             Result :=
+                                               Result & From_Character (C);
+                                          end if;
+                                       end;
                                     end loop;
-                                    Env_Name := To_String_Type (Derived);
+                                    Env_Name := Result;
                                  end;
                               end if;
                               E.Left_Column := Env_Name;
-                              E.Right_Column := To_String_Type ("--" & To_Latin_1 (Long_Name));
+                              E.Right_Column := To_String_Type ("--") & Long_Name;
                               E.Is_Hidden := False;
                               E.Is_Deprecated := False;
                               Append_Group_Entry (Raw_Groups, To_String_Type ("Options"), Empty_String, 0, E);
@@ -944,7 +1002,7 @@ is
       The_Cmd  : Cmd.Command renames Cmd_Ptr.all;
       Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
 
-      Path_Str : constant String := Root.Get_Path_String (Root_Cmd, Path);
+      Path_Str : constant String := As_UTF_8 (Root.Get_Path_String (Root_Cmd, Path));
 
       Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
 

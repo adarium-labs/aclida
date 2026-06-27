@@ -18,27 +18,32 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Helper: Generate Automatic Error Message
    ---------------------------------------------------------------------------
 
-   function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String is
+   function Generate_Auto_Message
+     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref)
+      return String_Type
+   is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
-      Cond_Desc : constant String := (if Cond /= null then To_Latin_1 (Cond.To_String) else "always");
-      Eff_Desc  : constant String := (if Eff /= null then To_Latin_1 (Eff.To_String) else "no effect");
+      Cond_Desc : constant String_Type :=
+        (if Cond /= null then Cond.To_String else To_String_Type ("always"));
+      Eff_Desc  : constant String_Type :=
+        (if Eff /= null then Eff.To_String else To_String_Type ("no effect"));
    begin
-      --  Generate a message based on the condition and effect
+      --  Generate a message based on the condition and effect.
       --  Format: "Effect_Description when Condition_Description"
 
-      --  Special case: if condition is Always, just use effect description
+      --  Special case: if condition is Always, just use effect description.
       if Cond = null then
          return Eff_Desc;
       end if;
 
-      --  Special case: if effect is Fail, describe the invalid condition
-      if Eff_Desc = "unconditional failure" then
-         return "Constraint violated: " & Cond_Desc;
+      --  Special case: if effect is Fail, describe the invalid condition.
+      if Eff_Desc = To_String_Type ("unconditional failure") then
+         return To_String_Type ("Constraint violated: ") & Cond_Desc;
       end if;
 
-      --  General case: describe what's required and when
-      return Eff_Desc & " when " & Cond_Desc;
+      --  General case: describe what's required and when.
+      return Eff_Desc & To_String_Type (" when ") & Cond_Desc;
    end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
@@ -158,18 +163,25 @@ package body Aclida.CLI.Validation.Typed_Rules is
             --  Use effect's own error message, or generate one
             declare
                use Single_Results;
-               Effect_Error : constant String :=
-                 (if Is_Failure (Effect_Result) then To_Latin_1 (Get_Error (Effect_Result).Message) else "");
+               Effect_Error : constant String_Type :=
+                 (if Is_Failure (Effect_Result)
+                  then Get_Error (Effect_Result).Message
+                  else Empty_String);
             begin
-               if Effect_Error'Length > 0 then
-                  --  Effect generated its own message - use it
-                  --  But enhance it with condition context if useful
+               if Length (Effect_Error) > 0 then
+                  --  Effect generated its own message - use it,
+                  --  enhanced with condition context.
                   return
                     Validation_Failure
-                      (To_String_Type (Effect_Error & " [when ") & R.Condition.To_String & To_String_Type ("]"));
+                      (Effect_Error
+                       & To_String_Type (" [when ")
+                       & R.Condition.To_String
+                       & To_String_Type ("]"));
                else
                   --  Generate message from condition and effect
-                  return Validation_Failure (To_String_Type (Generate_Auto_Message (R.Condition, R.Effect)));
+                  return
+                    Validation_Failure
+                      (Generate_Auto_Message (R.Condition, R.Effect));
                end if;
             end;
          end if;

@@ -183,7 +183,7 @@ is
    function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Command'Result) = To_Latin_1 (Name)
+       Get_Name (Make_Command'Result) = Name
        and then Get_Parent (Make_Command'Result) = No_Command
        and then not Is_Root_Command (Make_Command'Result)
        and then Get_Mode (Make_Command'Result) = Mode_Normal;
@@ -192,7 +192,7 @@ is
    function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Root_Command'Result) = To_Latin_1 (Name)
+       Get_Name (Make_Root_Command'Result) = Name
        and then Is_Root_Command (Make_Root_Command'Result)
        and then Get_Mode (Make_Root_Command'Result) = Mode_Normal;
 
@@ -201,30 +201,32 @@ is
    function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Direct_Command'Result) = To_Latin_1 (Name) and then Is_Direct_Mode (Make_Direct_Command'Result);
+       Get_Name (Make_Direct_Command'Result) = Name
+       and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007) @relation(FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
    function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
    with
      Post =>
-       Get_Name (Make_Hybrid_Command'Result) = To_Latin_1 (Name) and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
+       Get_Name (Make_Hybrid_Command'Result) = Name
+       and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    ---------------------------------------------------------------------------
    --  Command Property Accessors
    ---------------------------------------------------------------------------
 
-   --  Get command name as string
-   function Get_Name (Cmd : Command) return String
-   is (To_Latin_1 (Cmd.Name));
+   --  Get command name.
+   function Get_Name (Cmd : Command) return String_Type
+   is (Cmd.Name);
 
-   --  Get command short description as string
-   function Get_Description (Cmd : Command) return String
-   is (To_Latin_1 (Cmd.Description));
+   --  Get command short description.
+   function Get_Description (Cmd : Command) return String_Type
+   is (Cmd.Description);
 
-   --  Get command long description as string (empty if not set)
-   function Get_Long_Description (Cmd : Command) return String
-   is (To_Latin_1 (Cmd.Long_Description));
+   --  Get command long description (empty if not set).
+   function Get_Long_Description (Cmd : Command) return String_Type
+   is (Cmd.Long_Description);
 
    --  Check if command has a long description set
    function Has_Long_Description (Cmd : Command) return Boolean
@@ -258,9 +260,9 @@ is
    function Is_Hidden (Cmd : Command) return Boolean
    is (Cmd.Hidden);
 
-   --  Get deprecation message (empty if not deprecated or no message)
-   function Get_Deprecation_Message (Cmd : Command) return String
-   is (To_Latin_1 (Cmd.Deprecated_Msg));
+   --  Get deprecation message (empty if not deprecated or no message).
+   function Get_Deprecation_Message (Cmd : Command) return String_Type
+   is (Cmd.Deprecated_Msg);
 
    --  Get command category reference (null if uncategorised).
    --  See Aclida.CLI.Arguments.Category_Description for the record shape.
@@ -287,8 +289,8 @@ is
    function Alias_Count (Cmd : Command) return Natural
    is (Natural (Alias_Vectors.Length (Cmd.Aliases)));
 
-   --  Get alias by index (1-based)
-   function Get_Alias (Cmd : Command; Index : Positive) return String
+   --  Get alias by index (1-based).
+   function Get_Alias (Cmd : Command; Index : Positive) return String_Type
    with Pre => Index <= Natural (Alias_Vectors.Length (Cmd.Aliases));
 
    ---------------------------------------------------------------------------

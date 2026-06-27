@@ -119,7 +119,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    begin
       Assert (not Port_Args.Has_Value (Port_Opt), "Option without default should have no value");
       Assert (Port_Args.Value_Count (Port_Opt) = 0, "Value count should be 0");
-      Assert (Aclida.CLI.Arguments.Get_Name (Port_Opt) = To_String_Type ("port"), "Name should be 'port'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Port_Opt)) = "port", "Name should be 'port'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Port_Opt) = 'p', "Short name should be 'p'");
    end Test_Create_Option_No_Default;
 
@@ -221,11 +221,11 @@ package body Aclida_Types_Constrained_Integers_Tests is
            Default             => 8080);
    begin
       Assert
-        (Aclida.CLI.Arguments.Get_Description (Port_Opt) = To_String_Type ("Server port number"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Port_Opt)) = "Server port number",
          "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Port_Opt), "Option should be deprecated");
       Assert
-        (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt) = To_String_Type ("Use --listen-port instead"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt)) = "Use --listen-port instead",
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Port_Opt) = To_String_Type ("network"), "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Port_Opt) = Network_Options_Cat'Access, "Category should match");
@@ -482,7 +482,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --  Should contain both bounds
       Assert (Desc_Str'Length > 0, "Range description should not be empty");
       --  The exact format is "-40 .. 85"
-      Assert (Desc_Str = "-40 .. 85", "Temperature range should be '-40 .. 85', got '" & Desc_Str & "'");
+      Assert (Desc_Str = "-40 .. 85", String'("Temperature range should be '-40 .. 85', got '") & Desc_Str & String'("'"));
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------
@@ -515,7 +515,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
         Percent_Args.Create_Argument
           (Name => To_String_Type ("quality"), Description => To_String_Type ("Quality percentage (0-100)"));
    begin
-      Assert (Aclida.CLI.Arguments.Get_Name (Pct_Arg) = To_String_Type ("quality"), "Name should be 'quality'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Pct_Arg)) = "quality", "Name should be 'quality'");
    end Test_Create_Argument;
 
    ---------------------------------------------------------------------------

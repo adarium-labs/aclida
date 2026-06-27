@@ -102,7 +102,7 @@ package body Aclida_Value_Providers_Tests is
             return VP.Make_Skipped;
 
          when VP.Failed  =>
-            return VP.Make_Failed (Errs.Make_Error (String'("stub provider failure")));
+            return VP.Make_Failed (Errs.Make_Error (To_String_Type ("stub provider failure")));
       end case;
    end Lookup;
 
@@ -227,13 +227,16 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Value_Providers_Test) is
       pragma Unreferenced (T);
-      Err : constant Errs.String_Error := Errs.Make_Error (String'("disk on fire"));
+      Err : constant Errs.String_Error :=
+        Errs.Make_Error (To_String_Type ("disk on fire"));
       R   : constant VP.Lookup_Result := VP.Make_Failed (Err);
    begin
       Assert (VP.Status (R) = VP.Failed, "Status must be Failed");
       Assert (VP.Is_Failed (R), "Is_Failed must be True");
       Assert (not VP.Is_Found (R), "Failed is not Found");
-      Assert (Errs.Get_Message (VP.Error (R)) = "disk on fire", "Error payload must round-trip the message");
+      Assert
+        (As_UTF_8 (Errs.Get_Message (VP.Error (R))) = "disk on fire",
+         "Error payload must round-trip the message");
    end Test_Make_Failed_Error_Round_Trip;
 
    ---------------------------------------------------------------------------

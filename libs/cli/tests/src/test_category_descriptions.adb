@@ -40,11 +40,11 @@ package body Test_Category_Descriptions is
       Description =>
         To_String_Type
           ("These commands allow you to manage all of your project dependencies including installation, "
-           & "removal, updating, and version pinning of packages from any configured registry source"));
+           & String'("removal, updating, and version pinning of packages from any configured registry source")));
    Build_Commands_Multi_Desc_Cat    : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Build Commands:"),
       Description =>
-        To_String_Type ("Commands for building and compiling." & ASCII.LF & "Use these to produce artifacts."));
+        To_String_Type (String'("Commands for building and compiling.") & ASCII.LF & String'("Use these to produce artifacts.")));
    Network_Options_Desc_Cat         : aliased constant Args.Category_Description :=
      (Name => To_String_Type ("Network Options:"), Description => To_String_Type ("Configure network settings"));
    Package_Commands_Convenience_Cat : aliased constant Args.Category_Description :=

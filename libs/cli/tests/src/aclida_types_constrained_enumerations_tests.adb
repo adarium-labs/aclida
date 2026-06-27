@@ -128,7 +128,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    begin
       Assert (not Log_Args.Has_Value (Log_Opt), "Option without default should have no value");
       Assert (Log_Args.Value_Count (Log_Opt) = 0, "Value count should be 0");
-      Assert (Aclida.CLI.Arguments.Get_Name (Log_Opt) = To_String_Type ("log-level"), "Name should be 'log-level'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Log_Opt)) = "log-level", "Name should be 'log-level'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Log_Opt) = 'l', "Short name should be 'l'");
    end Test_Create_Option_No_Default;
 
@@ -222,11 +222,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            Default             => Info);
    begin
       Assert
-        (Aclida.CLI.Arguments.Get_Description (Log_Opt) = To_String_Type ("Logging verbosity"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Log_Opt)) = "Logging verbosity",
          "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Log_Opt), "Option should be deprecated");
       Assert
-        (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt) = To_String_Type ("Use --verbosity instead"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt)) = "Use --verbosity instead",
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Log_Opt) = To_String_Type ("logging"), "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Log_Opt) = Logging_Options_Cat'Access, "Category should match");

@@ -110,14 +110,14 @@ package body Aclida_Validation_Tests is
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
-      Msg : constant String := Get_All_Errors (Create_Aggregate);
+      Msg : constant String := As_UTF_8 (Get_All_Errors (Create_Aggregate));
    begin
       Assert (Msg'Length = 0, "Empty aggregate should return empty string");
 
       Add_Error (Agg, To_String_Type ("Error A"));
       Add_Error (Agg, To_String_Type ("Error B"));
       declare
-         Combined : constant String := Get_All_Errors (Agg);
+         Combined : constant String := As_UTF_8 (Get_All_Errors (Agg));
       begin
          Assert (Combined'Length > 0, "Should have combined error message");
       end;

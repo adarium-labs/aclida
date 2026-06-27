@@ -43,7 +43,7 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Get_Kind (Flag) = Opt.Flag_Standard, "Kind should be Flag_Standard");
       Assert (Opt.Is_Flag (Flag), "Should be a flag");
       Assert (not Opt.Is_Negatable (Flag), "Should not be negatable");
-      Assert (Opt.Get_Description (Flag) = To_String_Type ("Enable verbose output"), "Description should match");
+      Assert (As_UTF_8 (Opt.Get_Description (Flag)) = "Enable verbose output", "Description should match");
    end Test_Make_Flag;
 
    procedure Test_Make_Negatable_Flag (T : in out Options_Test) is

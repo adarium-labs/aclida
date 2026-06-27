@@ -280,7 +280,7 @@ package Aclida.CLI.Errors is
    --  @param Template Template string with placeholders
    --  @param Subs Array of substitutions to apply
    --  @return Formatted string with substitutions applied
-   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String;
+   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String_Type;
 
    --  Create substitution from key-value pair
    function Make_Sub (Key, Value : String_Type) return Substitution;
@@ -289,22 +289,22 @@ package Aclida.CLI.Errors is
    --  Error Formatting
    ---------------------------------------------------------------------------
 
-   --  Format error for display (plain text)
+   --  Format error for display (plain text).
    --  @param Error The error to format
-   --  @return User-friendly error message string
-   function Format_Error (Error : CLI_Error) return String;
+   --  @return User-friendly error message
+   function Format_Error (Error : CLI_Error) return String_Type;
 
-   --  Format error with ANSI colors for terminal
+   --  Format error with ANSI colors for terminal.
    --  @param Error The error to format
    --  @return Error message with ANSI color codes
-   function Format_Error_Color (Error : CLI_Error) return String;
+   function Format_Error_Color (Error : CLI_Error) return String_Type;
 
-   --  Format suggestions for display
-   --  Returns "Did you mean 'X'?" or "Did you mean one of: 'X', 'Y', 'Z'?"
+   --  Format suggestions for display.
+   --  Returns "Did you mean 'X'?" or "Did you mean one of: 'X', 'Y', 'Z'?".
    --  @param Suggestions Array of suggestions to format
    --  @param Count Number of valid suggestions
    --  @return Formatted suggestion string, or empty if no suggestions
-   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String;
+   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Error Inspection
@@ -322,14 +322,14 @@ package Aclida.CLI.Errors is
    --  Get error category
    function Get_Category (Error : CLI_Error) return Error_Category;
 
-   --  Get error message (base message, not formatted)
-   function Get_Message (Error : CLI_Error) return String;
+   --  Get error message (base message, not formatted).
+   function Get_Message (Error : CLI_Error) return String_Type;
 
-   --  Get command path context
-   function Get_Command_Path (Error : CLI_Error) return String;
+   --  Get command path context.
+   function Get_Command_Path (Error : CLI_Error) return String_Type;
 
-   --  Get argument/option name context
-   function Get_Argument_Name (Error : CLI_Error) return String;
+   --  Get argument/option name context.
+   function Get_Argument_Name (Error : CLI_Error) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Error Modification

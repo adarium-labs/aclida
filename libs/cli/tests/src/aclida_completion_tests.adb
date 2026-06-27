@@ -1220,7 +1220,7 @@ package body Aclida_Completion_Tests is
       Output := Bash_Backend.Format_Output (Result);
 
       Assert
-        (To_Latin_1 (Output) = "0" & ASCII.LF & "value1" & ASCII.LF & "value2" & ASCII.LF,
+        (To_Latin_1 (Output) = String'("0") & ASCII.LF & String'("value1") & ASCII.LF & String'("value2") & ASCII.LF,
          "Format_Output should emit directive followed by one value per line");
    end Test_Format_Output_With_Items;
 
@@ -1262,7 +1262,7 @@ package body Aclida_Completion_Tests is
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Sample_Result));
    begin
       Assert
-        (Output = "0" & ASCII.LF & "alpha" & ASCII.LF & "beta" & ASCII.LF,
+        (Output = String'("0") & ASCII.LF & String'("alpha") & ASCII.LF & String'("beta") & ASCII.LF,
          "Bash format should emit directive and plain values");
    end Test_Bash_Format_Output_With_Items;
 
@@ -1271,7 +1271,7 @@ package body Aclida_Completion_Tests is
       Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
    begin
       Assert
-        (Output = " 0" & ASCII.LF & "alpha:Alpha item" & ASCII.LF & "beta:Beta item" & ASCII.LF,
+        (Output = String'(" 0") & ASCII.LF & String'("alpha:Alpha item") & ASCII.LF & String'("beta:Beta item") & ASCII.LF,
          "Zsh format should emit directive and colon-delimited descriptions");
    end Test_Zsh_Format_Output_With_Items;
 
@@ -1281,7 +1281,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF & "beta" & ASCII.HT & "Beta item" & ASCII.LF,
+         = String'(" 0") & ASCII.LF & String'("alpha") & ASCII.HT & String'("Alpha item") & ASCII.LF & String'("beta") & ASCII.HT & String'("Beta item") & ASCII.LF,
          "Fish format should emit directive and tab-delimited descriptions");
    end Test_Fish_Format_Output_With_Items;
 
@@ -1291,7 +1291,7 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = " 0" & ASCII.LF & "alpha" & ASCII.HT & "Alpha item" & ASCII.LF & "beta" & ASCII.HT & "Beta item" & ASCII.LF,
+         = String'(" 0") & ASCII.LF & String'("alpha") & ASCII.HT & String'("Alpha item") & ASCII.LF & String'("beta") & ASCII.HT & String'("Beta item") & ASCII.LF,
          "PowerShell format should emit directive and tab-delimited descriptions");
    end Test_Powershell_Format_Output_With_Items;
 
@@ -1477,7 +1477,7 @@ package body Aclida_Completion_Tests is
             GNAT.OS_Lib.Free (A);
          end loop;
          Assert
-           (Status = 0, "Generated bash script failed `bash -n` syntax check (exit " & Integer'Image (Status) & ")");
+           (Status = 0, String'("Generated bash script failed `bash -n` syntax check (exit ") & Integer'Image (Status) & String'(")"));
       end;
    end Test_Bash_Generated_Script_Passes_Syntax_Check;
 
@@ -1519,10 +1519,10 @@ package body Aclida_Completion_Tests is
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
 
       Obj_Dir       : constant String := "obj";
-      Script_Path   : constant String := Obj_Dir & "/comp_script.sh";
-      Stub_App_Path : constant String := Obj_Dir & "/myapp";
-      Driver_Path   : constant String := Obj_Dir & "/comp_driver.sh";
-      Output_Path   : constant String := Obj_Dir & "/comp_output.txt";
+      Script_Path   : constant String := Obj_Dir & String'("/comp_script.sh");
+      Stub_App_Path : constant String := Obj_Dir & String'("/myapp");
+      Driver_Path   : constant String := Obj_Dir & String'("/comp_driver.sh");
+      Output_Path   : constant String := Obj_Dir & String'("/comp_output.txt");
 
       --  Stub `myapp` binary: responds to `__complete --` by emitting the
       --  directive line first (Aclida/Cobra convention), then two completion
@@ -1531,15 +1531,15 @@ package body Aclida_Completion_Tests is
       Stub_App : constant String :=
         "#!/usr/bin/env bash"
         & ASCII.LF
-        & "if [[ ""$1"" == ""__complete"" ]]; then"
+        & String'("if [[ ""$1"" == ""__complete"" ]]; then")
         & ASCII.LF
-        & "  printf ':0\n'"
+        & String'("  printf ':0\n'")
         & ASCII.LF
-        & "  printf '%s\n' serve"
+        & String'("  printf '%s\n' serve")
         & ASCII.LF
-        & "  printf '%s\n' status"
+        & String'("  printf '%s\n' status")
         & ASCII.LF
-        & "fi"
+        & String'("fi")
         & ASCII.LF;
 
       --  Driver: sets up stubs required by the generated script and invokes
@@ -1550,36 +1550,36 @@ package body Aclida_Completion_Tests is
       Driver : constant String :=
         "#!/usr/bin/env bash"
         & ASCII.LF
-        & "export PATH=""$PWD/"
+        & String'("export PATH=""$PWD/")
         & Obj_Dir
-        & ":$PATH"""
+        & String'(":$PATH""")
         & ASCII.LF
-        & "_init_completion() { cur=""${COMP_WORDS[$COMP_CWORD]}""; "
-        & "prev=""${COMP_WORDS[$COMP_CWORD-1]:-}""; return 0; }"
+        & String'("_init_completion() { cur=""${COMP_WORDS[$COMP_CWORD]}""; ")
+        & String'("prev=""${COMP_WORDS[$COMP_CWORD-1]:-}""; return 0; }")
         & ASCII.LF
-        & "__ltrim_colon_completions() { :; }"
+        & String'("__ltrim_colon_completions() { :; }")
         & ASCII.LF
-        & "compopt() { :; }"
+        & String'("compopt() { :; }")
         & ASCII.LF
-        & "source "
+        & String'("source ")
         & Script_Path
         & ASCII.LF
-        & "COMP_WORDS=(myapp """")"
+        & String'("COMP_WORDS=(myapp """")")
         & ASCII.LF
-        & "COMP_CWORD=1"
+        & String'("COMP_CWORD=1")
         & ASCII.LF
-        & "COMP_LINE=""myapp """
+        & String'("COMP_LINE=""myapp """)
         & ASCII.LF
-        & "COMP_POINT=6"
+        & String'("COMP_POINT=6")
         & ASCII.LF
-        & "COMPREPLY=()"
+        & String'("COMPREPLY=()")
         & ASCII.LF
-        & "_myapp_completions 2>/dev/null || true"
+        & String'("_myapp_completions 2>/dev/null || true")
         & ASCII.LF
-        & "printf '%s\n' ""${COMPREPLY[@]}"" > "
+        & String'("printf '%s\n' ""${COMPREPLY[@]}"" > ")
         & Output_Path
         & ASCII.LF
-        & "exit 0"
+        & String'("exit 0")
         & ASCII.LF;
    begin
       if Bash = "" then
@@ -1613,7 +1613,7 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, "Bash driver script failed (exit " & Integer'Image (Status) & ")");
+         Assert (Status = 0, String'("Bash driver script failed (exit ") & Integer'Image (Status) & String'(")"));
       end;
 
       --  Read captured COMPREPLY contents and assert expected values.
@@ -1684,7 +1684,7 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, "Generated zsh script failed `zsh -n` syntax check (exit " & Integer'Image (Status) & ")");
+         Assert (Status = 0, String'("Generated zsh script failed `zsh -n` syntax check (exit ") & Integer'Image (Status) & String'(")"));
       end;
    end Test_Zsh_Generated_Script_Passes_Syntax_Check;
 
@@ -1740,7 +1740,7 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, "Generated bash script failed shellcheck (exit " & Integer'Image (Status) & ")");
+         Assert (Status = 0, String'("Generated bash script failed shellcheck (exit ") & Integer'Image (Status) & String'(")"));
       end;
    end Test_Bash_Script_Passes_Shellcheck;
 
@@ -1749,42 +1749,42 @@ package body Aclida_Completion_Tests is
       Bash         : constant String := Find_Bash_Executable;
       Example_Dir  : constant String := "/home/heziode/workspaces/aclida-next/libs/cli/examples/positional_args_demo";
       Obj_Dir      : constant String := "obj";
-      Script_Path  : constant String := Obj_Dir & "/positional_args_demo_check.sh";
-      Version_Path : constant String := Obj_Dir & "/positional_args_demo_version.txt";
-      Missing_Path : constant String := Obj_Dir & "/positional_args_demo_missing.txt";
-      Success_Path : constant String := Obj_Dir & "/positional_args_demo_success.txt";
+      Script_Path  : constant String := Obj_Dir & String'("/positional_args_demo_check.sh");
+      Version_Path : constant String := Obj_Dir & String'("/positional_args_demo_version.txt");
+      Missing_Path : constant String := Obj_Dir & String'("/positional_args_demo_missing.txt");
+      Success_Path : constant String := Obj_Dir & String'("/positional_args_demo_success.txt");
       Script       : constant String :=
         "#!/usr/bin/env bash"
         & ASCII.LF
-        & "set -euo pipefail"
+        & String'("set -euo pipefail")
         & ASCII.LF
-        & "for v in $(env | cut -d= -f1 | grep '_ALIRE_PREFIX$'); do unset $v; done"
+        & String'("for v in $(env | cut -d= -f1 | grep '_ALIRE_PREFIX$'); do unset $v; done")
         & ASCII.LF
-        & "cd '"
+        & String'("cd '")
         & Example_Dir
-        & "'"
+        & String'("'")
         & ASCII.LF
-        & "alr build >/dev/null"
+        & String'("alr build >/dev/null")
         & ASCII.LF
-        & "./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & String'("./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
         & Version_Path
-        & "' 2>&1"
+        & String'("' 2>&1")
         & ASCII.LF
-        & "set +e"
+        & String'("set +e")
         & ASCII.LF
-        & "./bin/positional_args_demo convert only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & String'("./bin/positional_args_demo convert only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
         & Missing_Path
-        & "' 2>&1"
+        & String'("' 2>&1")
         & ASCII.LF
-        & "status=$?"
+        & String'("status=$?")
         & ASCII.LF
-        & "set -e"
+        & String'("set -e")
         & ASCII.LF
-        & "test ""$status"" -eq 2"
+        & String'("test ""$status"" -eq 2")
         & ASCII.LF
-        & "./bin/positional_args_demo convert input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/"
+        & String'("./bin/positional_args_demo convert input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
         & Success_Path
-        & "' 2>&1"
+        & String'("' 2>&1")
         & ASCII.LF;
    begin
       if Bash = "" then
@@ -1804,7 +1804,7 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, "positional_args_demo validation driver failed (exit " & Integer'Image (Status) & ")");
+         Assert (Status = 0, String'("positional_args_demo validation driver failed (exit ") & Integer'Image (Status) & String'(")"));
       end;
 
       declare

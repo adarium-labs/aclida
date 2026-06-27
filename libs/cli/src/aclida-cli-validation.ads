@@ -109,7 +109,7 @@ is
    with Pre => Index <= Error_Count (Result);
 
    --  Returns all errors as a single combined message
-   function Get_All_Errors (Result : Aggregate_Result) return String;
+   function Get_All_Errors (Result : Aggregate_Result) return String_Type;
 
    --  Converts aggregate to single result (first error if any)
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result;

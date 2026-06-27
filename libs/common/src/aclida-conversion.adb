@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with String_Types; use String_Types;
 with Vaton;
 
 package body Aclida.Conversion
@@ -58,13 +59,13 @@ is
       if Num.Kind = Vaton.Integer then
          return Integer_Results.Success (Num.Integer);
       elsif Num.Kind = Vaton.NaN then
-         return Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
+         return Integer_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
       else
          --  Number parsed but is too large/small for Integer
          --  or is a floating-point value
          return
            Integer_Results.Failure
-             (Aclida.Errors.Make_Error ("Value out of Integer range or not an integer: '" & Source & "'"));
+             (Aclida.Errors.Make_Error (To_String_Type ("Value out of Integer range or not an integer: '") & Source & To_String_Type ("'")));
       end if;
    end To_Integer;
 
@@ -77,11 +78,11 @@ is
       elsif Num.Kind = Vaton.Long_Integer then
          return Long_Integer_Results.Success (Num.Long_Integer);
       elsif Num.Kind = Vaton.NaN then
-         return Long_Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
+         return Long_Integer_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
       else
          return
            Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error ("Value out of Long_Integer range or not an integer: '" & Source & "'"));
+             (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Integer range or not an integer: '") & Source & To_String_Type ("'")));
       end if;
    end To_Long_Integer;
 
@@ -96,11 +97,11 @@ is
          return Long_Long_Integer_Results.Success (Num.Long_Long_Integer);
       elsif Num.Kind = Vaton.NaN then
          return
-           Long_Long_Integer_Results.Failure (Aclida.Errors.Make_Error ("Invalid integer format: '" & Source & "'"));
+           Long_Long_Integer_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'")));
       else
          return
            Long_Long_Integer_Results.Failure
-             (Aclida.Errors.Make_Error ("Value out of Long_Long_Integer range or not an integer: '" & Source & "'"));
+             (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Long_Integer range or not an integer: '") & Source & To_String_Type ("'")));
       end if;
    end To_Long_Long_Integer;
 
@@ -124,10 +125,10 @@ is
          --  Convert from Long_Long_Float (may lose precision)
          return Float_Results.Success (Float (Num.Long_Long_Float));
       elsif Num.Kind = Vaton.NaN then
-         return Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
+         return Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
       else
          --  Value is too large for Float or is Big_Integer/Big_Real
-         return Float_Results.Failure (Aclida.Errors.Make_Error ("Value out of Float range: '" & Source & "'"));
+         return Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of Float range: '") & Source & To_String_Type ("'")));
       end if;
    end To_Float;
 
@@ -146,10 +147,10 @@ is
          --  Convert from Long_Long_Float (may lose some precision)
          return Long_Float_Results.Success (Long_Float (Num.Long_Long_Float));
       elsif Num.Kind = Vaton.NaN then
-         return Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
+         return Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
       else
          return
-           Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Value out of Long_Float range: '" & Source & "'"));
+           Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Float range: '") & Source & To_String_Type ("'")));
       end if;
    end To_Long_Float;
 
@@ -169,12 +170,12 @@ is
       elsif Num.Kind = Vaton.Long_Long_Float then
          return Long_Long_Float_Results.Success (Num.Long_Long_Float);
       elsif Num.Kind = Vaton.NaN then
-         return Long_Long_Float_Results.Failure (Aclida.Errors.Make_Error ("Invalid number format: '" & Source & "'"));
+         return Long_Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
       else
          --  Big_Integer or Big_Real - too large
          return
            Long_Long_Float_Results.Failure
-             (Aclida.Errors.Make_Error ("Value out of Long_Long_Float range: '" & Source & "'"));
+             (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
       end if;
    end To_Long_Long_Float;
 
@@ -198,7 +199,7 @@ is
             --  Check if value is within fixed-point range
             if Float_Value < Long_Float (Fixed_Type'First) or else Float_Value > Long_Float (Fixed_Type'Last) then
                return
-                 Fixed_Results.Failure (Aclida.Errors.Make_Error ("Value out of fixed-point range: '" & Source & "'"));
+                 Fixed_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of fixed-point range: '") & Source & To_String_Type ("'")));
             end if;
 
             --  Convert to fixed-point type

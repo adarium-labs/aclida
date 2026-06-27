@@ -88,9 +88,9 @@ is
       return Subcommand_Vectors.Element (Cmd.Subcommands, Index);
    end Get_Subcommand_Id;
 
-   function Get_Alias (Cmd : Command; Index : Positive) return String is
+   function Get_Alias (Cmd : Command; Index : Positive) return String_Type is
    begin
-      return To_Latin_1 (Alias_Vectors.Element (Cmd.Aliases, Index));
+      return Alias_Vectors.Element (Cmd.Aliases, Index);
    end Get_Alias;
 
    function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition

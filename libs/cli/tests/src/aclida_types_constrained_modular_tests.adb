@@ -121,7 +121,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    begin
       Assert (not Hash_Args.Has_Value (Hash_Opt), "Option without default should have no value");
       Assert (Hash_Args.Value_Count (Hash_Opt) = 0, "Value count should be 0");
-      Assert (Aclida.CLI.Arguments.Get_Name (Hash_Opt) = To_String_Type ("hash"), "Name should be 'hash'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Hash_Opt)) = "hash", "Name should be 'hash'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Hash_Opt) = 'h', "Short name should be 'h'");
    end Test_Create_Option_No_Default;
 
@@ -236,11 +236,11 @@ package body Aclida_Types_Constrained_Modular_Tests is
            Default             => 12345);
    begin
       Assert
-        (Aclida.CLI.Arguments.Get_Description (Hash_Opt) = To_String_Type ("Hash value (32-bit)"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Hash_Opt)) = "Hash value (32-bit)",
          "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Hash_Opt), "Option should be deprecated");
       Assert
-        (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt) = To_String_Type ("Use --checksum instead"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Hash_Opt)) = "Use --checksum instead",
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Hash_Opt) = To_String_Type ("digest"), "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Hash_Opt) = Digest_Options_Cat'Access, "Category should match");

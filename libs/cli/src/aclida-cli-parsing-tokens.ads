@@ -161,9 +161,9 @@ is
    function Is_End (T : Token) return Boolean
    is (T.Kind = End_Of_Input);
 
-   --  Get the token value as a standard String
-   function Get_Value (T : Token) return String
-   is (To_Latin_1 (T.Value));
+   --  Get the token value.
+   function Get_Value (T : Token) return String_Type
+   is (T.Value);
 
    --  Get the token value length
    function Value_Length (T : Token) return Natural

@@ -122,7 +122,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("source"));
    begin
       --  The returned handle must be usable through the base Arguments API
-      Assert (Aclida.CLI.Arguments.Get_Name (Arg) = To_String_Type ("source"), "Get_Name must return 'source'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Arg)) = "source", "Get_Name must return 'source'");
    end Test_Derived_Argument_Type_Exists;
 
    --  @relation(FUNC-CS-002)
@@ -131,7 +131,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("format"), Short_Name => 'f');
    begin
-      Assert (Aclida.CLI.Arguments.Get_Name (Opt) = To_String_Type ("format"), "Get_Name must return 'format'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Opt)) = "format", "Get_Name must return 'format'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Opt) = 'f', "Get_Short_Name must return 'f'");
    end Test_Derived_Option_Type_Exists;
 
@@ -193,7 +193,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("path"));
    begin
       Assert (Arg /= null, "Handle must be non-null");
-      Assert (Aclida.CLI.Arguments.Get_Name (Arg) = To_String_Type ("path"), "Name must be 'path'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Arg)) = "path", "Name must be 'path'");
       Assert (not String_Args.Has_Value (Arg), "No value before parsing");
       Assert (String_Args.Value_Count (Arg) = 0, "Value count must be 0");
    end Test_Create_Argument_No_Default;
@@ -216,9 +216,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
            Allow_Empty_Env     => False);
    begin
       Assert (Arg /= null, "Handle must be non-null");
-      Assert (Aclida.CLI.Arguments.Get_Name (Arg) = To_String_Type ("config"), "Name must be 'config'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Arg)) = "config", "Name must be 'config'");
       Assert
-        (Aclida.CLI.Arguments.Get_Description (Arg) = To_String_Type ("Configuration file path"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Arg)) = "Configuration file path",
          "Description must match");
    end Test_Create_Argument_With_Metadata;
 
@@ -228,7 +228,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("output"));
    begin
       Assert (Opt /= null, "Handle must be non-null");
-      Assert (Aclida.CLI.Arguments.Get_Name (Opt) = To_String_Type ("output"), "Long name must be 'output'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Opt)) = "output", "Long name must be 'output'");
       Assert (not String_Args.Has_Value (Opt), "No value before parsing");
    end Test_Create_Option_No_Default;
 
@@ -273,7 +273,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
            Allow_Empty_Env     => False);
    begin
       Assert (Opt /= null, "Handle must be non-null");
-      Assert (Aclida.CLI.Arguments.Get_Name (Opt) = To_String_Type ("format"), "Long name must be 'format'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Opt)) = "format", "Long name must be 'format'");
    end Test_Create_Option_With_Metadata;
 
    ---------------------------------------------------------------------------

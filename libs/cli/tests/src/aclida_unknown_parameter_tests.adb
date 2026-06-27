@@ -65,7 +65,7 @@ package body Aclida_Unknown_Parameter_Tests is
    function Tokenize_OK (Input : String) return Lex.Tokenize_Result is
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type (Input));
    begin
-      Assert (Lex.Is_Success (Result), "Lexer should succeed for: " & Input);
+      Assert (Lex.Is_Success (Result), String'("Lexer should succeed for: ") & Input);
       return Result;
    end Tokenize_OK;
 

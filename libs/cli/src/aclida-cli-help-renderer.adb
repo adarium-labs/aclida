@@ -114,8 +114,8 @@ is
          while Pos <= Text_Len loop
             declare
                Rest  : constant String_Type := Slice (Text, Pos, Text_Len);
-               C_Pos : constant Natural := Index (Rest, String'(", "));
-               S_Pos : constant Natural := Index (Rest, String'("/"));
+               C_Pos : constant Natural := Index (Rest, To_String_Type (", "));
+               S_Pos : constant Natural := Index (Rest, To_String_Type ("/"));
                Next  : Natural := 0;
                S_Len : Natural := 0;
             begin
@@ -158,7 +158,7 @@ is
          declare
             Inner     : constant String_Type := Slice (S, 2, S_Len - 1);
             Inner_Len : constant Natural := Length (Inner);
-            DD_Pos    : constant Natural := Index (Inner, String'(" .. "));
+            DD_Pos    : constant Natural := Index (Inner, To_String_Type (" .. "));
          begin
             if DD_Pos > 0 then
                return
@@ -301,7 +301,7 @@ is
       --  pure ASCII so Index_Latin_1 byte/char lookup is sound.
       Len       : constant Natural := Length (Left_Column);
       Result    : Parsed_Left_Column;
-      Comma_Pos : constant Natural := Index (Left_Column, String'(", "));
+      Comma_Pos : constant Natural := Index (Left_Column, To_String_Type (", "));
       Cursor    : Natural := 1;
 
       function Char_At (Pos : Positive) return Character is
@@ -327,7 +327,7 @@ is
             Rest_First     : constant Positive := Cursor;
             --  Find a space starting from Cursor by slicing the tail.
             Tail           : constant String_Type := Slice (Left_Column, Rest_First, Len);
-            Tail_Space     : constant Natural := Index (Tail, String'(" "));
+            Tail_Space     : constant Natural := Index (Tail, To_String_Type (" "));
             Long_Last      : Natural := Len;
             Placeholder_At : Natural := 0;
          begin

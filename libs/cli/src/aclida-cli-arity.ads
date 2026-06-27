@@ -168,7 +168,7 @@ package Aclida.CLI.Arity is
 
    --  Returns a human-readable description of an arity specification.
    --  Examples: "exactly 2", "at least 1", "0 to 3", "any number"
-   function Describe_Arity (Spec : Arity) return String;
+   function Describe_Arity (Spec : Arity) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Integration with Validation Framework

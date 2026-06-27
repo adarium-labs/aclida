@@ -329,7 +329,7 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Short desc"));
    begin
       Root.Set_Long_Description
-        (R, To_String_Type ("This is a detailed long description." & ASCII.LF & "It spans multiple lines."));
+        (R, To_String_Type (String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines.")));
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin
@@ -709,9 +709,9 @@ package body Aclida_Root_Command_Tests is
 
       --  Test Get_Path_String
       declare
-         Path_Str : constant String := Root.Get_Path_String (R, Path);
+         Path_Str : constant String := As_UTF_8 (Root.Get_Path_String (R, Path));
       begin
-         Assert (Path_Str = "mygit remote add", "Path string should be 'mygit remote add', got: " & Path_Str);
+         Assert (Path_Str = "mygit remote add", String'("Path string should be 'mygit remote add', got: ") & Path_Str);
       end;
    end Test_Get_Path_String;
 
@@ -1333,12 +1333,12 @@ package body Aclida_Root_Command_Tests is
          To_String_Type
            ("Examples:"
             & LF
-            & "  myapp install alire"
+            & String'("  myapp install alire")
             & LF
-            & "  myapp remove --force obsolete-pkg"
+            & String'("  myapp remove --force obsolete-pkg")
             & LF
             & LF
-            & "For more info: https://example.com/docs"));
+            & String'("For more info: https://example.com/docs")));
 
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));

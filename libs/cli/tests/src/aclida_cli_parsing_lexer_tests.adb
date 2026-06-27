@@ -40,18 +40,18 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    is
       T : Tok.Token;
    begin
-      Assert (Index <= Natural (Tok.Length (Tokens)), Message & ": Token index out of range");
+      Assert (Index <= Natural (Tok.Length (Tokens)), Message & String'(": Token index out of range"));
       T := Tok.Element (Tokens, Index);
       Assert
         (T.Kind = Expected_Kind,
          Message
-         & ": Expected kind "
+         & String'(": Expected kind ")
          & Tok.Token_Kind'Image (Expected_Kind)
-         & " but got "
+         & String'(" but got ")
          & Tok.Token_Kind'Image (T.Kind));
       Assert
-        (Tok.Get_Value (T) = Expected_Value,
-         Message & ": Expected value '" & Expected_Value & "' but got '" & Tok.Get_Value (T) & "'");
+        (As_UTF_8 (Tok.Get_Value (T)) = Expected_Value,
+         Message & String'(": Expected value '") & Expected_Value & String'("' but got '") & As_UTF_8 (Tok.Get_Value (T)) & String'("'"));
    end Assert_Token;
 
    --  Assert token count (excluding End_Of_Input)
@@ -61,7 +61,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  Expected + 1 for End_Of_Input
       Assert
         (Actual = Expected + 1,
-         Message & ": Expected " & Natural'Image (Expected) & " tokens but got " & Natural'Image (Actual - 1));
+         Message & String'(": Expected ") & Natural'Image (Expected) & String'(" tokens but got ") & Natural'Image (Actual - 1));
    end Assert_Token_Count;
 
    ---------------------------------------------------------------------------
@@ -386,7 +386,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token_Count (Result.Tokens, 1, "With escape");
       --  \n should become actual newline
       Assert
-        (Tok.Get_Value (Tok.Element (Result.Tokens, 1)) = "hello" & ASCII.LF & "world",
+        (As_UTF_8 (Tok.Get_Value (Tok.Element (Result.Tokens, 1))) = String'("hello") & ASCII.LF & String'("world"),
          "Newline escape should be converted");
    end Test_Escaped_Characters;
 
@@ -448,13 +448,15 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  it to codepoints. From_UTF_8 is the documented portable entry point.
       Eacute_UTF_8  : constant String :=
         Character'Val (16#C3#) & Character'Val (16#A9#);
-      Input_UTF_8   : constant String := "--caf" & Eacute_UTF_8 & "=value";
+      Input_UTF_8   : constant String := String'("--caf") & Eacute_UTF_8 & String'("=value");
       Decoded       : constant UTF_8_Decode_Result := From_UTF_8 (Input_UTF_8);
       Result        : Tokenize_Result;
-      --  Get_Value (token) returns a Latin-1 String (UTF-8 → Latin-1 on the
-      --  standard backend, codepoint → Latin-1 on vss), so the expected name
-      --  is a 4-byte Latin-1 string ending in code point 0xE9.
-      Expected_Name : constant String := "caf" & Character'Val (16#E9#);
+      --  Get_Value (token) now returns the underlying String_Type. We
+      --  compare via As_UTF_8 in Assert_Token, so the expected name is
+      --  the UTF-8 byte sequence corresponding to "café": "caf" followed
+      --  by 0xC3 0xA9 (UTF-8 encoding of U+00E9).
+      Expected_Name : constant String :=
+        String'("caf") & Eacute_UTF_8;
    begin
       Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
       Result := Tokenize (Get_Value (Decoded));
@@ -474,9 +476,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : SV.Vector := SV.Create (10);
       Result : Tokenize_Result;
    begin
-      SV.Append_String (Args, "--verbose");
-      SV.Append_String (Args, "-o");
-      SV.Append_String (Args, "output.txt");
+      SV.Append_String (Args, To_String_Type ("--verbose"));
+      SV.Append_String (Args, To_String_Type ("-o"));
+      SV.Append_String (Args, To_String_Type ("output.txt"));
 
       Result := Tokenize_Args (Args);
 
@@ -500,7 +502,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-p1234");
+      Append_String (Args, To_String_Type ("-p1234"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -518,7 +520,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'f', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-ftext");
+      Append_String (Args, To_String_Type ("-ftext"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -537,7 +539,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         ((Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-vp1234");
+      Append_String (Args, To_String_Type ("-vp1234"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -560,7 +562,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-abcp1234");
+      Append_String (Args, To_String_Type ("-abcp1234"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -584,7 +586,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          (Short_Name => 'c', Requires_Value => False));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-abc");
+      Append_String (Args, To_String_Type ("-abc"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -603,7 +605,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'p', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-p");
+      Append_String (Args, To_String_Type ("-p"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       --  Lexer succeeds - parser will catch missing value
@@ -619,7 +621,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Args   : Vector := Create (10);
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-abc");
+      Append_String (Args, To_String_Type ("-abc"));
       --  No option definitions - falls back to heuristic
       Result := Tokenize_Args_With_Options (Args, No_Option_Defs);
 
@@ -665,7 +667,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => '?', Requires_Value => False));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-?");
+      Append_String (Args, To_String_Type ("-?"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");
@@ -744,7 +746,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Defs   : constant Lexer_Option_Def_Array := (1 => (Short_Name => '@', Requires_Value => True));
       Result : Tokenize_Result;
    begin
-      Append_String (Args, "-@files.txt");
+      Append_String (Args, To_String_Type ("-@files.txt"));
       Result := Tokenize_Args_With_Options (Args, Defs);
 
       Assert (Is_Success (Result), "Tokenization should succeed");

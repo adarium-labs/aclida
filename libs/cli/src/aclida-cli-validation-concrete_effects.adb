@@ -16,20 +16,22 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Helper: Create Argument List String
    ---------------------------------------------------------------------------
 
-   function Format_Argument_List (Arguments : Argument_Access_Array; Count : Natural) return String is
+   function Format_Argument_List
+     (Arguments : Argument_Access_Array; Count : Natural) return String_Type
+   is
       Result : String_Type := Empty_String;
    begin
       for I in 1 .. Count loop
          if I > 1 then
             if I = Count then
-               Result := Result & String'(" and ");
+               Result := Result & To_String_Type (" and ");
             else
-               Result := Result & String'(", ");
+               Result := Result & To_String_Type (", ");
             end if;
          end if;
-         Result := Result & String'("--") & Args.Get_Long_Name (Arguments (I));
+         Result := Result & To_String_Type ("--") & Args.Get_Long_Name (Arguments (I));
       end loop;
-      return To_Latin_1 (Result);
+      return Result;
    end Format_Argument_List;
 
    ---------------------------------------------------------------------------
@@ -50,9 +52,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       for I in 1 .. Self.Count loop
          if not Is_Present (Self.Arguments (I)) then
             if Missing_Count > 0 then
-               Missing := Missing & String'(", ");
+               Missing := Missing & To_String_Type (", ");
             end if;
-            Missing := Missing & String'("--") & Args.Get_Long_Name (Self.Arguments (I));
+            Missing := Missing & To_String_Type ("--") & Args.Get_Long_Name (Self.Arguments (I));
             Missing_Count := Missing_Count + 1;
          end if;
       end loop;
@@ -83,7 +85,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          return
            To_String_Type ("option --") & Args.Get_Long_Name (Self.Arguments (1)) & To_String_Type (" must be present");
       else
-         return To_String_Type ("options " & Format_Argument_List (Self.Arguments, Self.Count) & " must be present");
+         return To_String_Type ("options ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must be present");
       end if;
    end To_String;
 
@@ -119,15 +121,16 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       --  None present - failure
       return
         Aclida.CLI.Validation.Validation_Failure
-          (To_String_Type
-             ("At least one of " & Format_Argument_List (Self.Arguments, Self.Count) & " must be present"));
+          (To_String_Type ("At least one of ")
+           & Format_Argument_List (Self.Arguments, Self.Count)
+           & To_String_Type (" must be present"));
    end Evaluate;
 
    overriding
    function To_String (Self : Must_Have_One_Effect) return String_Type is
    begin
       return
-        To_String_Type ("at least one of " & Format_Argument_List (Self.Arguments, Self.Count) & " must be present");
+        To_String_Type ("at least one of ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must be present");
    end To_String;
 
    overriding
@@ -158,9 +161,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       for I in 1 .. Self.Count loop
          if Is_Present (Self.Arguments (I)) then
             if Present_Count > 0 then
-               Present_Args := Present_Args & String'(", ");
+               Present_Args := Present_Args & To_String_Type (", ");
             end if;
-            Present_Args := Present_Args & String'("--") & Args.Get_Long_Name (Self.Arguments (I));
+            Present_Args := Present_Args & To_String_Type ("--") & Args.Get_Long_Name (Self.Arguments (I));
             Present_Count := Present_Count + 1;
          end if;
       end loop;
@@ -192,7 +195,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
            & To_String_Type (" must not be present");
       else
          return
-           To_String_Type ("options " & Format_Argument_List (Self.Arguments, Self.Count) & " must not be present");
+           To_String_Type ("options ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must not be present");
       end if;
    end To_String;
 
@@ -268,10 +271,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          declare
             Left_Err  : constant Aclida.Errors.String_Error := Get_Error (Left_Result);
             Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
-            Left_Msg  : constant String := To_Latin_1 (Left_Err.Message);
-            Right_Msg : constant String := To_Latin_1 (Right_Err.Message);
          begin
-            return Aclida.CLI.Validation.Validation_Failure (To_String_Type (Left_Msg & "; " & Right_Msg));
+            return
+              Aclida.CLI.Validation.Validation_Failure
+                (Left_Err.Message
+                 & To_String_Type ("; ")
+                 & Right_Err.Message);
          end;
       elsif Is_Failure (Left_Result) then
          return Left_Result;
@@ -374,13 +379,14 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       declare
          Left_Err  : constant Aclida.Errors.String_Error := Get_Error (Left_Result);
          Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
-         Left_Msg  : constant String := To_Latin_1 (Left_Err.Message);
-         Right_Msg : constant String := To_Latin_1 (Right_Err.Message);
       begin
          return
            Aclida.CLI.Validation.Validation_Failure
-             (To_String_Type
-                ("At least one of the following must be satisfied: (" & Left_Msg & ") or (" & Right_Msg & ")"));
+             (To_String_Type ("At least one of the following must be satisfied: (")
+              & Left_Err.Message
+              & To_String_Type (") or (")
+              & Right_Err.Message
+              & To_String_Type (")"));
       end;
    end Evaluate;
 

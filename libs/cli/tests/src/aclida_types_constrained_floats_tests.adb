@@ -119,7 +119,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Assert (not Temp_Args.Has_Value (Temp_Opt), "Option without default should have no value");
       Assert (Temp_Args.Value_Count (Temp_Opt) = 0, "Value count should be 0");
       Assert
-        (Aclida.CLI.Arguments.Get_Name (Temp_Opt) = To_String_Type ("temperature"), "Name should be 'temperature'");
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Temp_Opt)) = "temperature", "Name should be 'temperature'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Temp_Opt) = 't', "Short name should be 't'");
    end Test_Create_Option_No_Default;
 
@@ -219,11 +219,11 @@ package body Aclida_Types_Constrained_Floats_Tests is
            Default             => 20.0);
    begin
       Assert
-        (Aclida.CLI.Arguments.Get_Description (Temp_Opt) = To_String_Type ("Temperature in Celsius"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Temp_Opt)) = "Temperature in Celsius",
          "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Temp_Opt), "Option should be deprecated");
       Assert
-        (Aclida.CLI.Arguments.Get_Deprecation_Message (Temp_Opt) = To_String_Type ("Use --temp instead"),
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Temp_Opt)) = "Use --temp instead",
          "Deprecation message should match");
       Assert (Aclida.CLI.Arguments.Get_Group_ID (Temp_Opt) = To_String_Type ("weather"), "Group ID should match");
       Assert (Aclida.CLI.Arguments.Get_Category (Temp_Opt) = Weather_Options_Cat'Access, "Category should match");

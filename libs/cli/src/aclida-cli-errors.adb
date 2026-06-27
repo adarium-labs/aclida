@@ -202,22 +202,18 @@ package body Aclida.CLI.Errors is
 
    --  Render with Color forced to True_Color.
    function To_Output_String_Colored (B : Aclida.Terminal.Terminal_Buffer)
-     return String
+     return String_Type
    is
-      Bytes : constant String_Type :=
-        Aclida.Terminal.Render_To_String_Type (B, Forced_Color_Caps);
    begin
-      return As_UTF_8 (Bytes);
+      return Aclida.Terminal.Render_To_String_Type (B, Forced_Color_Caps);
    end To_Output_String_Colored;
 
    --  Render with Color forced to None.
    function To_Output_String_Plain (B : Aclida.Terminal.Terminal_Buffer)
-     return String
+     return String_Type
    is
-      Bytes : constant String_Type :=
-        Aclida.Terminal.Render_To_String_Type (B, Plain_Caps);
    begin
-      return As_UTF_8 (Bytes);
+      return Aclida.Terminal.Render_To_String_Type (B, Plain_Caps);
    end To_Output_String_Plain;
 
    --  -------------------------------------------------------------------
@@ -391,7 +387,7 @@ package body Aclida.CLI.Errors is
          return No_Error;
       else
          declare
-            Err_Msg : constant String := Aclida.Errors.Get_Message (Get_Error (Result));
+            Err_Msg : constant String := As_UTF_8 (Aclida.Errors.Get_Message (Get_Error (Result)));
          begin
             return Validation_Error_Create (Argument_Name, Value, To_String_Type (Err_Msg));
          end;
@@ -413,7 +409,7 @@ package body Aclida.CLI.Errors is
          for I in 1 .. Count loop
             declare
                Err : constant Aclida.Errors.String_Error := Val.Get_Error (Result, I);
-               Msg : constant String := Aclida.Errors.Get_Message (Err);
+               Msg : constant String := As_UTF_8 (Aclida.Errors.Get_Message (Err));
             begin
                Errors (I) := Validation_Error_Create (Argument_Name, Value, To_String_Type (Msg));
             end;
@@ -440,7 +436,7 @@ package body Aclida.CLI.Errors is
    end Make_Sub;
 
    function Format_With_Template (Template : String_Type; Subs : Substitution_Array)
-     return String
+     return String_Type
    is
       Result : String_Type := Template;
    begin
@@ -457,7 +453,7 @@ package body Aclida.CLI.Errors is
             end;
          end loop;
       end loop;
-      return As_UTF_8 (Result);
+      return Result;
    end Format_With_Template;
 
    --  -------------------------------------------------------------------
@@ -465,32 +461,31 @@ package body Aclida.CLI.Errors is
    --  -------------------------------------------------------------------
 
    function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural)
-     return String
+     return String_Type
    is
-      Live  : constant Termicap.Capabilities.Terminal_Capabilities :=
+      Live : constant Termicap.Capabilities.Terminal_Capabilities :=
         Termicap.Capabilities.Get;
-      Bytes : constant String_Type :=
-        Aclida.Terminal.Render_To_String_Type
-          (Build_Suggestions_Buffer (Suggestions, Count), Live);
    begin
       if Count = 0 then
-         return "";
+         return Empty_String;
       end if;
-      return As_UTF_8 (Bytes);
+      return
+        Aclida.Terminal.Render_To_String_Type
+          (Build_Suggestions_Buffer (Suggestions, Count), Live);
    end Format_Suggestions;
 
-   function Format_Error (Error : CLI_Error) return String is
+   function Format_Error (Error : CLI_Error) return String_Type is
    begin
       if Error.Has_Custom then
-         return As_UTF_8 (Error.Custom_Message);
+         return Error.Custom_Message;
       end if;
       return To_Output_String_Plain (Build_Error_Buffer (Error));
    end Format_Error;
 
-   function Format_Error_Color (Error : CLI_Error) return String is
+   function Format_Error_Color (Error : CLI_Error) return String_Type is
    begin
       if Error.Has_Custom then
-         return As_UTF_8 (Error.Custom_Message);
+         return Error.Custom_Message;
       end if;
       return To_Output_String_Colored (Build_Error_Buffer (Error));
    end Format_Error_Color;
@@ -519,19 +514,19 @@ package body Aclida.CLI.Errors is
       return Error.Category;
    end Get_Category;
 
-   function Get_Message (Error : CLI_Error) return String is
+   function Get_Message (Error : CLI_Error) return String_Type is
    begin
-      return As_UTF_8 (Error.Message);
+      return Error.Message;
    end Get_Message;
 
-   function Get_Command_Path (Error : CLI_Error) return String is
+   function Get_Command_Path (Error : CLI_Error) return String_Type is
    begin
-      return As_UTF_8 (Error.Command_Path);
+      return Error.Command_Path;
    end Get_Command_Path;
 
-   function Get_Argument_Name (Error : CLI_Error) return String is
+   function Get_Argument_Name (Error : CLI_Error) return String_Type is
    begin
-      return As_UTF_8 (Error.Argument_Name);
+      return Error.Argument_Name;
    end Get_Argument_Name;
 
    function With_Command_Path (Error : CLI_Error; Path : String_Type) return CLI_Error is

@@ -10,7 +10,6 @@
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
 
-with Ada.Strings.Unbounded;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Completion.Shells.Fish_Backend;
@@ -18,9 +17,9 @@ with Aclida.CLI.Completion.Shells.Powershell_Backend;
 
 package body Aclida.CLI.Completion.Shells is
 
-   package UB renames Ada.Strings.Unbounded;
-
-   LF : constant Character := ASCII.LF;
+   LF_CT : constant Character_Type :=
+     Character_Type'Val (Character'Pos (ASCII.LF));
+   LF_S  : constant String_Type := From_Character (LF_CT);
 
    ---------------------------------------------------------------------------
    --  Shell Name Parsing
@@ -115,34 +114,40 @@ package body Aclida.CLI.Completion.Shells is
    ---------------------------------------------------------------------------
 
    function Generate_Usage (App_Name : String_Type) return String_Type is
-      App : constant String := To_Latin_1 (App_Name);
-      Buf : UB.Unbounded_String;
+      Buf : String_Type := Empty_String;
    begin
-      UB.Append (Buf, "Generate shell completion scripts." & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "Usage:" & LF);
-      UB.Append (Buf, "  " & App & " completion <shell>" & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "Supported shells:" & LF);
-      UB.Append (Buf, "  bash        Bash completion script" & LF);
-      UB.Append (Buf, "  zsh         Zsh completion script" & LF);
-      UB.Append (Buf, "  fish        Fish completion script" & LF);
-      UB.Append (Buf, "  powershell  PowerShell completion script" & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "Examples:" & LF);
-      UB.Append (Buf, "  # Bash" & LF);
-      UB.Append (Buf, "  source <(" & App & " completion bash)" & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "  # Zsh" & LF);
-      UB.Append (Buf, "  " & App & " completion zsh > ""${fpath[1]}/_" & App & """" & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "  # Fish" & LF);
-      UB.Append (Buf, "  " & App & " completion fish > ~/.config/fish/completions/" & App & ".fish" & LF);
-      UB.Append (Buf, LF);
-      UB.Append (Buf, "  # PowerShell" & LF);
-      UB.Append (Buf, "  " & App & " completion powershell >> $PROFILE" & LF);
+      Buf := Buf & To_String_Type ("Generate shell completion scripts.") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("Usage:") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name
+                 & To_String_Type (" completion <shell>") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("Supported shells:") & LF_S;
+      Buf := Buf & To_String_Type ("  bash        Bash completion script") & LF_S;
+      Buf := Buf & To_String_Type ("  zsh         Zsh completion script") & LF_S;
+      Buf := Buf & To_String_Type ("  fish        Fish completion script") & LF_S;
+      Buf := Buf & To_String_Type ("  powershell  PowerShell completion script") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("Examples:") & LF_S;
+      Buf := Buf & To_String_Type ("  # Bash") & LF_S;
+      Buf := Buf & To_String_Type ("  source <(") & App_Name
+                 & To_String_Type (" completion bash)") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("  # Zsh") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name
+                 & To_String_Type (" completion zsh > ""${fpath[1]}/_")
+                 & App_Name & To_String_Type ("""") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("  # Fish") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name
+                 & To_String_Type (" completion fish > ~/.config/fish/completions/")
+                 & App_Name & To_String_Type (".fish") & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf & To_String_Type ("  # PowerShell") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name
+                 & To_String_Type (" completion powershell >> $PROFILE") & LF_S;
 
-      return To_String_Type (UB.To_String (Buf));
+      return Buf;
    end Generate_Usage;
 
 end Aclida.CLI.Completion.Shells;

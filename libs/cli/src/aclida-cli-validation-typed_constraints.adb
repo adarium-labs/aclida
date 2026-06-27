@@ -13,8 +13,8 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Helper: Get Option Name
    ---------------------------------------------------------------------------
 
-   function Get_Option_Name (Option_Ref : Argument_Access) return String
-   is (To_Latin_1 (Aclida.CLI.Arguments.Get_Name (Option_Ref)));
+   function Get_Option_Name (Option_Ref : Argument_Access) return String_Type
+   is (Aclida.CLI.Arguments.Get_Name (Option_Ref));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -85,7 +85,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
 
    overriding
    function To_String (Self : Typed_Comparison_Condition) return String_Type is
-      Option_Name : constant String := Get_Option_Name (Self.Option_Ref);
+      Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
       Operator    : constant String :=
         (case Self.Comparison is
            when Lt => "<",
@@ -96,7 +96,13 @@ package body Aclida.CLI.Validation.Typed_Constraints is
            when Ne => "/=");
       Value_Str   : constant String := Image (Self.Value);
    begin
-      return To_String_Type ("option --" & Option_Name & " " & Operator & " " & Value_Str);
+      return
+        To_String_Type ("option --")
+        & Option_Name
+        & To_String_Type (" ")
+        & To_String_Type (Operator)
+        & To_String_Type (" ")
+        & To_String_Type (Value_Str);
    end To_String;
 
    overriding
@@ -126,11 +132,17 @@ package body Aclida.CLI.Validation.Typed_Constraints is
 
    overriding
    function To_String (Self : Typed_Range_Condition) return String_Type is
-      Option_Name : constant String := Get_Option_Name (Self.Option_Ref);
+      Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
       Min_Str     : constant String := Image (Self.Min_Value);
       Max_Str     : constant String := Image (Self.Max_Value);
    begin
-      return To_String_Type ("option --" & Option_Name & " in range " & Min_Str & " .. " & Max_Str);
+      return
+        To_String_Type ("option --")
+        & Option_Name
+        & To_String_Type (" in range ")
+        & To_String_Type (Min_Str)
+        & To_String_Type (" .. ")
+        & To_String_Type (Max_Str);
    end To_String;
 
    overriding

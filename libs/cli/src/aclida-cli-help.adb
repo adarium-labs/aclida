@@ -28,7 +28,6 @@
 --  @relation(FUNC-HELP-009)
 
 with Ada.Characters.Latin_1;
-with Ada.Strings.Unbounded;
 with Aclida.Style;
 with Termicap.Capabilities;
 
@@ -36,52 +35,62 @@ package body Aclida.CLI.Help
   with SPARK_Mode
 is
 
-   package UB renames Ada.Strings.Unbounded;
+   LF       : constant Character := Ada.Characters.Latin_1.LF;
+   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (LF));
+   Space_CT : constant Character_Type := Character_Type'Val (Character'Pos (' '));
+   LF_S     : constant String_Type := From_Character (LF_CT);
+   Space_S  : constant String_Type := From_Character (Space_CT);
 
-   LF    : constant Character := Ada.Characters.Latin_1.LF;
-   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (LF));
+   function Spaces (Count : Natural) return String_Type is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Count loop
+         Result := Result & Space_S;
+      end loop;
+      return Result;
+   end Spaces;
 
    ---------------------------------------------------------------------------
    --  Internal Formatting Helpers (private bodies)
    ---------------------------------------------------------------------------
 
-   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String is
-      Result          : UB.Unbounded_String := UB.Null_Unbounded_String;
+   function Wrap_Text
+     (Text : String_Type; Width : Positive; Indent : Natural := 0)
+      return String_Type
+   is
+      Result          : String_Type := Empty_String;
+      Indent_Str      : constant String_Type := Spaces (Indent);
       Line_Length     : Natural := 0;
       Word_Start      : Positive := 1;
       In_Word         : Boolean := False;
-      Indent_Str      : constant String (1 .. Indent) := [others => ' '];
       Effective_Width : constant Positive := (if Width > Indent then Width - Indent else 1);
    begin
       if Is_Empty (Text) then
-         return "";
+         return Empty_String;
       end if;
 
       for I in 1 .. Length (Text) loop
          if Element (Text, I) = ' ' or else Element (Text, I) = LF_CT then
             if In_Word then
                declare
-                  Word : constant String := To_Latin_1 (Slice (Text, Word_Start, I - 1));
+                  Word     : constant String_Type := Slice (Text, Word_Start, I - 1);
+                  Word_Len : constant Natural := Length (Word);
                begin
                   if Line_Length = 0 then
-                     UB.Append (Result, Indent_Str);
-                     UB.Append (Result, Word);
-                     Line_Length := Word'Length;
-                  elsif Line_Length + 1 + Word'Length <= Effective_Width then
-                     UB.Append (Result, " ");
-                     UB.Append (Result, Word);
-                     Line_Length := Line_Length + 1 + Word'Length;
+                     Result := Result & Indent_Str & Word;
+                     Line_Length := Word_Len;
+                  elsif Line_Length + 1 + Word_Len <= Effective_Width then
+                     Result := Result & Space_S & Word;
+                     Line_Length := Line_Length + 1 + Word_Len;
                   else
-                     UB.Append (Result, String'(1 => LF));
-                     UB.Append (Result, Indent_Str);
-                     UB.Append (Result, Word);
-                     Line_Length := Word'Length;
+                     Result := Result & LF_S & Indent_Str & Word;
+                     Line_Length := Word_Len;
                   end if;
                end;
                In_Word := False;
             end if;
             if Element (Text, I) = LF_CT then
-               UB.Append (Result, String'(1 => LF));
+               Result := Result & LF_S;
                Line_Length := 0;
             end if;
          else
@@ -94,23 +103,20 @@ is
 
       if In_Word then
          declare
-            Word : constant String := To_Latin_1 (Slice (Text, Word_Start, Length (Text)));
+            Word     : constant String_Type := Slice (Text, Word_Start, Length (Text));
+            Word_Len : constant Natural := Length (Word);
          begin
             if Line_Length = 0 then
-               UB.Append (Result, Indent_Str);
-               UB.Append (Result, Word);
-            elsif Line_Length + 1 + Word'Length <= Effective_Width then
-               UB.Append (Result, " ");
-               UB.Append (Result, Word);
+               Result := Result & Indent_Str & Word;
+            elsif Line_Length + 1 + Word_Len <= Effective_Width then
+               Result := Result & Space_S & Word;
             else
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, Indent_Str);
-               UB.Append (Result, Word);
+               Result := Result & LF_S & Indent_Str & Word;
             end if;
          end;
       end if;
 
-      return UB.To_String (Result);
+      return Result;
    end Wrap_Text;
 
    function Pad_Right (Text : String; Width : Positive) return String is
@@ -233,12 +239,12 @@ is
       Config    : Help_Config;
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
    is
-      pragma SPARK_Mode (Off);  --  uses Ada.Strings.Unbounded indirectly
+      pragma SPARK_Mode (Off);
 
       The_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result  : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Name    : constant String_Type := To_String_Type (Cmd.Get_Name (The_Cmd));
-      Desc    : constant String_Type := To_String_Type (Cmd.Get_Description (The_Cmd));
+      Result  : String_Type := Empty_String;
+      Name    : constant String_Type := Cmd.Get_Name (The_Cmd);
+      Desc    : constant String_Type := Cmd.Get_Description (The_Cmd);
       Width   : constant Positive := Config.Width;
       Opt_W   : constant Positive := Aclida.Defaults.Config.Option_Width;
       Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
@@ -247,192 +253,160 @@ is
       --  Markdown format: delegate to markdown-specific layout
       if Config.Format = Format_Markdown then
          --  Title heading
-         UB.Append (Result, "# ");
-         UB.Append (Result, To_Latin_1 (Name));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type ("# ") & Name & LF_S & LF_S;
          if Length (Desc) > 0 then
-            UB.Append (Result, To_Latin_1 (Desc));
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & Desc & LF_S & LF_S;
          end if;
          if not Is_Empty (Help_Data.Extra_Desc) then
-            UB.Append (Result, To_Latin_1 (Help_Data.Extra_Desc));
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & Help_Data.Extra_Desc & LF_S & LF_S;
          end if;
          if Cmd.Par.Option_Length (The_Cmd.Options) > 0 then
-            UB.Append (Result, "## Options");
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & To_String_Type ("## Options") & LF_S & LF_S;
             for I in 1 .. Cmd.Par.Option_Length (The_Cmd.Options) loop
                declare
                   O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
                begin
-                  UB.Append (Result, "* `");
+                  Result := Result & To_String_Type ("* `");
                   if O.Short_Name /= Character_Type'Val (0) then
-                     UB.Append (Result, "-");
-                     UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
+                     Result := Result & To_String_Type ("-") & From_Character (O.Short_Name);
                      if Length (O.Long_Name) > 0 then
-                        UB.Append (Result, "`, `");
+                        Result := Result & To_String_Type ("`, `");
                      end if;
                   end if;
                   if Length (O.Long_Name) > 0 then
-                     UB.Append (Result, "--");
-                     UB.Append (Result, To_Latin_1 (O.Long_Name));
+                     Result := Result & To_String_Type ("--") & O.Long_Name;
                   end if;
-                  UB.Append (Result, "`");
+                  Result := Result & To_String_Type ("`");
                   if O.Requires_Value then
-                     UB.Append (Result, " `<VALUE>`");
+                     Result := Result & To_String_Type (" `<VALUE>`");
                   end if;
                   if Length (O.Description) > 0 then
-                     UB.Append (Result, " - ");
-                     UB.Append (Result, To_Latin_1 (O.Description));
+                     Result := Result & To_String_Type (" - ") & O.Description;
                   end if;
-                  UB.Append (Result, String'(1 => LF));
+                  Result := Result & LF_S;
                end;
             end loop;
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & LF_S;
          end if;
          if Cmd.Has_Subcommands (The_Cmd) then
-            UB.Append (Result, "## Commands");
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & To_String_Type ("## Commands") & LF_S & LF_S;
             for I in 1 .. Cmd.Subcommand_Count (The_Cmd) loop
                declare
                   Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, I);
                   Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
                begin
                   if not Cmd.Is_Hidden (Sub_Cmd) then
-                     UB.Append (Result, "* `");
-                     UB.Append (Result, Cmd.Get_Name (Sub_Cmd));
-                     UB.Append (Result, "`");
+                     Result := Result & To_String_Type ("* `") & Cmd.Get_Name (Sub_Cmd) & To_String_Type ("`");
                      declare
-                        S : constant String_Type := To_String_Type (Cmd.Get_Description (Sub_Cmd));
+                        S : constant String_Type := Cmd.Get_Description (Sub_Cmd);
                      begin
                         if Length (S) > 0 then
-                           UB.Append (Result, " - ");
-                           UB.Append (Result, To_Latin_1 (S));
+                           Result := Result & To_String_Type (" - ") & S;
                         end if;
                      end;
-                     UB.Append (Result, String'(1 => LF));
+                     Result := Result & LF_S;
                   end if;
                end;
             end loop;
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & LF_S;
          end if;
-         declare
-            Content : constant String_Type := To_String_Type (UB.To_String (Result));
-         begin
-            return (Content => Content, Length => Length (Content), Format => Config.Format);
-         end;
+         return (Content => Result, Length => Length (Result), Format => Config.Format);
       end if;
 
       --  NAME section (terminal / plain-text formats)
-      UB.Append
-        (Result,
-         To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("NAME"), Caps)));
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, "  ");
-      UB.Append (Result, To_Latin_1 (Name));
+      Result :=
+        Result
+        & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("NAME"), Caps)
+        & LF_S
+        & To_String_Type ("  ")
+        & Name;
       if Length (Desc) > 0 then
-         UB.Append (Result, " - ");
-         UB.Append (Result, To_Latin_1 (Desc));
+         Result := Result & To_String_Type (" - ") & Desc;
       end if;
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, String'(1 => LF));
+      Result := Result & LF_S & LF_S;
 
       --  USAGE / SYNOPSIS section
-      UB.Append
-        (Result,
-         To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("USAGE"), Caps)));
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, "  ");
-      UB.Append (Result, To_Latin_1 (Name));
+      Result :=
+        Result
+        & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("USAGE"), Caps)
+        & LF_S
+        & To_String_Type ("  ")
+        & Name;
       if Cmd.Par.Option_Length (The_Cmd.Options) > 0 then
-         UB.Append (Result, " [OPTIONS]");
+         Result := Result & To_String_Type (" [OPTIONS]");
       end if;
       if Cmd.Has_Subcommands (The_Cmd) then
          if Cmd.Is_Hybrid_Mode (The_Cmd) then
-            UB.Append (Result, " [COMMAND | ARGS...]");
+            Result := Result & To_String_Type (" [COMMAND | ARGS...]");
          else
-            UB.Append (Result, " <COMMAND>");
+            Result := Result & To_String_Type (" <COMMAND>");
          end if;
       elsif Cmd.Is_Direct_Mode (The_Cmd) then
-         UB.Append (Result, " [ARGS...]");
+         Result := Result & To_String_Type (" [ARGS...]");
       end if;
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, String'(1 => LF));
+      Result := Result & LF_S & LF_S;
 
       --  DESCRIPTION section (extra description when present)
       if not Is_Empty (Help_Data.Extra_Desc) then
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"), Caps)));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "  ");
-         UB.Append (Result, Wrap_Text (Help_Data.Extra_Desc, Width, 2));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"), Caps)
+           & LF_S
+           & To_String_Type ("  ")
+           & Wrap_Text (Help_Data.Extra_Desc, Width, 2)
+           & LF_S
+           & LF_S;
       end if;
 
       --  OPTIONS section
       if Cmd.Par.Option_Length (The_Cmd.Options) > 0 then
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("OPTIONS"), Caps)));
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("OPTIONS"), Caps)
+           & LF_S;
          for I in 1 .. Cmd.Par.Option_Length (The_Cmd.Options) loop
             declare
                O       : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (The_Cmd.Options, I);
-               Opt_Str : UB.Unbounded_String := UB.Null_Unbounded_String;
+               Opt_Str : String_Type := To_String_Type ("  ");
                Col     : Natural := 2;
             begin
-               UB.Append (Opt_Str, "  ");
                if O.Short_Name /= Character_Type'Val (0) then
-                  UB.Append (Opt_Str, "-");
-                  UB.Append (Opt_Str, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
+                  Opt_Str := Opt_Str & To_String_Type ("-") & From_Character (O.Short_Name);
                   Col := Col + 2;
                   if Length (O.Long_Name) > 0 then
-                     UB.Append (Opt_Str, ", ");
+                     Opt_Str := Opt_Str & To_String_Type (", ");
                      Col := Col + 2;
                   end if;
                else
-                  UB.Append (Opt_Str, "    ");
+                  Opt_Str := Opt_Str & To_String_Type ("    ");
                   Col := Col + 4;
                end if;
                if Length (O.Long_Name) > 0 then
-                  UB.Append (Opt_Str, "--");
-                  UB.Append (Opt_Str, To_Latin_1 (O.Long_Name));
+                  Opt_Str := Opt_Str & To_String_Type ("--") & O.Long_Name;
                   Col := Col + 2 + Length (O.Long_Name);
                end if;
                if O.Requires_Value then
-                  UB.Append (Opt_Str, " <VALUE>");
+                  Opt_Str := Opt_Str & To_String_Type (" <VALUE>");
                   Col := Col + 8;
                end if;
                if Col < Opt_W then
-                  UB.Append (Opt_Str, String'(1 .. Opt_W - Col => ' '));
+                  Opt_Str := Opt_Str & Spaces (Opt_W - Col);
                else
-                  UB.Append (Opt_Str, String'(1 => LF));
-                  UB.Append (Opt_Str, String'(1 .. Opt_W => ' '));
+                  Opt_Str := Opt_Str & LF_S & Spaces (Opt_W);
                end if;
-               UB.Append (Opt_Str, To_Latin_1 (O.Description));
-               UB.Append (Result, UB.To_String (Opt_Str));
-               UB.Append (Result, String'(1 => LF));
+               Opt_Str := Opt_Str & O.Description;
+               Result := Result & Opt_Str & LF_S;
             end;
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
       --  COMMANDS section
       if Cmd.Has_Subcommands (The_Cmd) then
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("COMMANDS"), Caps)));
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("COMMANDS"), Caps)
+           & LF_S;
          for I in 1 .. Cmd.Subcommand_Count (The_Cmd) loop
             declare
                Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, I);
@@ -440,85 +414,71 @@ is
             begin
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   declare
-                     Sub_Name : constant String_Type := To_String_Type (Cmd.Get_Name (Sub_Cmd));
-                     Sub_Desc : constant String_Type := To_String_Type (Cmd.Get_Description (Sub_Cmd));
+                     Sub_Name : constant String_Type := Cmd.Get_Name (Sub_Cmd);
+                     Sub_Desc : constant String_Type := Cmd.Get_Description (Sub_Cmd);
                   begin
-                     UB.Append (Result, "  ");
-                     UB.Append (Result, To_Latin_1 (Sub_Name));
+                     Result := Result & To_String_Type ("  ") & Sub_Name;
                      if Length (Sub_Name) + 2 < Opt_W then
-                        UB.Append (Result, String'(1 .. Opt_W - 2 - Length (Sub_Name) => ' '));
+                        Result := Result & Spaces (Opt_W - 2 - Length (Sub_Name));
                      else
-                        UB.Append (Result, String'(1 => LF));
-                        UB.Append (Result, String'(1 .. Opt_W => ' '));
+                        Result := Result & LF_S & Spaces (Opt_W);
                      end if;
-                     UB.Append (Result, To_Latin_1 (Sub_Desc));
+                     Result := Result & Sub_Desc;
                      if Cmd.Is_Deprecated (Sub_Cmd) then
                         declare
-                           Depr_Msg : constant String_Type := To_String_Type (Cmd.Get_Deprecation_Message (Sub_Cmd));
+                           Depr_Msg : constant String_Type := Cmd.Get_Deprecation_Message (Sub_Cmd);
                            Label    : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
                            Inner    : constant String_Type :=
                              (if Length (Depr_Msg) > 0 then Label & To_String_Type (": ") & Depr_Msg else Label);
                         begin
-                           UB.Append
-                             (Result,
-                              "  ("
-                              & To_Latin_1
-                                  (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
-                              & ")");
+                           Result :=
+                             Result
+                             & To_String_Type ("  (")
+                             & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
+                             & To_String_Type (")");
                         end;
                      end if;
-                     UB.Append (Result, String'(1 => LF));
+                     Result := Result & LF_S;
                   end;
                end if;
             end;
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
       --  EXAMPLES section
       if Example_Count (Help_Data.Examples) > 0 then
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("EXAMPLES"), Caps)));
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("EXAMPLES"), Caps)
+           & LF_S;
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
                Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
-               UB.Append (Result, "  ");
-               UB.Append (Result, To_Latin_1 (Ex.Description));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, "    $ ");
-               UB.Append (Result, To_Latin_1 (Ex.Command));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 => LF));
+               Result := Result & To_String_Type ("  ") & Ex.Description & LF_S;
+               Result := Result & To_String_Type ("    $ ") & Ex.Command & LF_S & LF_S;
             end;
          end loop;
       end if;
 
       --  SEE ALSO section
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SEE ALSO"), Caps)));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "  ");
+         Result :=
+           Result
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SEE ALSO"), Caps)
+           & LF_S
+           & To_String_Type ("  ");
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
             if I > 1 then
-               UB.Append (Result, ", ");
+               Result := Result & To_String_Type (", ");
             end if;
-            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
+            Result := Result & Cmd.Alias_Vectors.Element (Help_Data.See_Also, I);
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
-      declare
-         Content : constant String_Type := To_String_Type (UB.To_String (Result));
-      begin
-         return (Content => Content, Length => Length (Content), Format => Config.Format);
-      end;
+      return (Content => Result, Length => Length (Result), Format => Config.Format);
    end Generate_Help;
 
    --  @relation(FUNC-HELP-001)
@@ -532,57 +492,71 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HELP-005)
-   function Get_Arity_Description (Arity : Ari.Arity) return String is
+   function Get_Arity_Description (Arity : Ari.Arity) return String_Type is
       pragma SPARK_Mode (Off);
-      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Termicap.Capabilities.Get;
    begin
       case Arity.Kind is
          when Ari.Zero_Or_One  =>
-            return "(optional)";
+            return To_String_Type ("(optional)");
 
          when Ari.Zero_Or_More =>
-            return "(optional, multiple values)";
+            return To_String_Type ("(optional, multiple values)");
 
          when Ari.One_Or_More  =>
-            return "(required, 1 or more values)";
+            return To_String_Type ("(required, 1 or more values)");
 
          when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
                return
-                 To_Latin_1
-                   (Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Required_Marker, To_String_Type ("(required)"), Caps));
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Required_Marker,
+                    To_String_Type ("(required)"), Caps);
             else
-               return "(required, exactly" & Natural'Image (Arity.Exact_Count) & " values)";
+               return
+                 To_String_Type ("(required, exactly")
+                 & To_String_Type (Natural'Image (Arity.Exact_Count))
+                 & To_String_Type (" values)");
             end if;
 
          when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
-               return "(required, 1 or more values)";
+               return To_String_Type ("(required, 1 or more values)");
             else
-               return "(required, at least" & Natural'Image (Arity.Min_Count) & " values)";
+               return
+                 To_String_Type ("(required, at least")
+                 & To_String_Type (Natural'Image (Arity.Min_Count))
+                 & To_String_Type (" values)");
             end if;
 
          when Ari.At_Most_N    =>
             if Arity.Max_Count = 0 then
-               return "";
+               return Empty_String;
             elsif Arity.Max_Count = 1 then
-               return "(optional)";
+               return To_String_Type ("(optional)");
             else
-               return "(optional, up to" & Natural'Image (Arity.Max_Count) & " values)";
+               return
+                 To_String_Type ("(optional, up to")
+                 & To_String_Type (Natural'Image (Arity.Max_Count))
+                 & To_String_Type (" values)");
             end if;
 
          when Ari.Range_N_M    =>
             if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
-               return "(optional)";
+               return To_String_Type ("(optional)");
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
-                 To_Latin_1
-                   (Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Required_Marker, To_String_Type ("(required)"), Caps));
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Required_Marker,
+                    To_String_Type ("(required)"), Caps);
             else
                return
-                 "(required," & Natural'Image (Arity.Range_Min) & " to" & Natural'Image (Arity.Range_Max) & " values)";
+                 To_String_Type ("(required,")
+                 & To_String_Type (Natural'Image (Arity.Range_Min))
+                 & To_String_Type (" to")
+                 & To_String_Type (Natural'Image (Arity.Range_Max))
+                 & To_String_Type (" values)");
             end if;
       end case;
    end Get_Arity_Description;
@@ -592,311 +566,305 @@ is
    --  which is deleted in Slice 5; retained for backward compatibility)
    ---------------------------------------------------------------------------
 
-   function Get_Env_Modifier_Text (Arg : Args.Argument_Access) return String is
-      Result    : UB.Unbounded_String := UB.Null_Unbounded_String;
+   function Get_Env_Modifier_Text (Arg : Args.Argument_Access) return String_Type is
+      Result    : String_Type := Empty_String;
       Has_Entry : Boolean := False;
 
-      procedure Append_Modifier (Item : String) is
+      procedure Append_Modifier (Item : String_Type) is
       begin
          if Has_Entry then
-            UB.Append (Result, ", ");
+            Result := Result & To_String_Type (", ");
          end if;
-         UB.Append (Result, Item);
+         Result := Result & Item;
          Has_Entry := True;
       end Append_Modifier;
    begin
       if Args.Is_Sensitive (Arg) then
-         Append_Modifier ("sensitive");
+         Append_Modifier (To_String_Type ("sensitive"));
       end if;
       if Args.Has_Allow_Empty_Env (Arg) then
-         Append_Modifier ("empty value accepted");
+         Append_Modifier (To_String_Type ("empty value accepted"));
       end if;
-      return UB.To_String (Result);
+      return Result;
    end Get_Env_Modifier_Text;
 
-   procedure Append_Env_Annotation (Result : in out UB.Unbounded_String; Arg : Args.Argument_Access) is
+   function Env_Annotation (Arg : Args.Argument_Access) return String_Type is
       pragma SPARK_Mode (Off);
       Env_Name  : constant String_Type := Args.Get_Env_Name (Arg);
-      Env_N     : constant String := To_Latin_1 (Env_Name);
-      Modifiers : constant String := Get_Env_Modifier_Text (Arg);
+      Modifiers : constant String_Type := Get_Env_Modifier_Text (Arg);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
-      if Env_N'Length > 0 then
+      if Length (Env_Name) > 0 then
          declare
             Ann_Text : constant String_Type :=
-              To_String_Type ("[env: " & Env_N & (if Modifiers'Length > 0 then ", " & Modifiers else "") & "]");
+              To_String_Type ("[env: ")
+              & Env_Name
+              & (if Length (Modifiers) > 0 then To_String_Type (", ") & Modifiers else Empty_String)
+              & To_String_Type ("]");
          begin
-            UB.Append
-              (Result,
-               " " & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, Ann_Text, Caps)));
+            return
+              Space_S
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, Ann_Text, Caps);
          end;
       end if;
-   end Append_Env_Annotation;
+      return Empty_String;
+   end Env_Annotation;
 
    function Format_Argument
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
    is
       pragma SPARK_Mode (Off);
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-      Result      : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Name        : constant String := To_Latin_1 (Args.Get_Name (Arg));
-      Desc        : constant String := To_Latin_1 (Args.Get_Description (Arg));
-      Allowed     : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Result      : String_Type := Empty_String;
+      Name        : constant String_Type := Args.Get_Name (Arg);
+      Desc        : constant String_Type := Args.Get_Description (Arg);
+      Allowed     : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+      Default_Val : constant String_Type := Args.Get_Default_Value_As_String (Arg);
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
-      Arity_Desc  : constant String := Get_Arity_Description (Arity);
+      Arity_Desc  : constant String_Type := Get_Arity_Description (Arity);
    begin
-      UB.Append (Result, "  <");
-      UB.Append
-        (Result,
-         To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Argument_Name, To_String_Type (Name), Caps)));
-      UB.Append (Result, ">");
+      Result :=
+        To_String_Type ("  <")
+        & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Argument_Name, Name, Caps)
+        & To_String_Type (">");
       declare
-         Name_Text : constant String := UB.To_String (Result);
+         Name_Len : constant Natural := Length (Result);
       begin
-         if Name_Text'Length < Opt_Width then
-            Result := UB.To_Unbounded_String (Pad_Right (Name_Text, Opt_Width));
+         if Name_Len < Opt_Width then
+            Result := Result & Spaces (Opt_Width - Name_Len);
          else
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, String'(1 .. Opt_Width => ' '));
+            Result := Result & LF_S & Spaces (Opt_Width);
          end if;
       end;
-      UB.Append (Result, Desc);
+      Result := Result & Desc;
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
-            Label    : constant String := To_Latin_1 (Aclida.Defaults.Config.Deprecated_Label.all);
+            Depr_Msg : constant String_Type := Args.Get_Deprecation_Message (Arg);
+            Label    : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
             Inner    : constant String_Type :=
-              To_String_Type (if Depr_Msg'Length > 0 then Label & ": " & Depr_Msg else Label);
+              (if Length (Depr_Msg) > 0 then Label & To_String_Type (": ") & Depr_Msg else Label);
          begin
-            UB.Append
-              (Result,
-               " ("
-               & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
-               & ")");
+            Result :=
+              Result
+              & To_String_Type (" (")
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
+              & To_String_Type (")");
          end;
       end if;
-      if Arity_Desc'Length > 0 then
-         UB.Append (Result, " ");
-         UB.Append (Result, Arity_Desc);
+      if Length (Arity_Desc) > 0 then
+         Result := Result & Space_S & Arity_Desc;
       end if;
-      if Default_Val'Length > 0 then
-         UB.Append
-           (Result,
-            " "
-            & To_Latin_1
-                (Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Default_Annotation,
-                    To_String_Type ("[default: " & Default_Val & "]"),
-                    Caps)));
+      if Length (Default_Val) > 0 then
+         Result :=
+           Result
+           & Space_S
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Default_Annotation,
+                To_String_Type ("[default: ") & Default_Val & To_String_Type ("]"),
+                Caps);
       end if;
-      UB.Append (Result, String'(1 => LF));
-      if Allowed'Length > 0 then
-         UB.Append (Result, String'(1 .. Opt_Width => ' '));
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed: " & Allowed), Caps)));
-         UB.Append (Result, String'(1 => LF));
+      Result := Result & LF_S;
+      if Length (Allowed) > 0 then
+         Result :=
+           Result
+           & Spaces (Opt_Width)
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+                To_String_Type ("Allowed: ") & Allowed,
+                Caps)
+           & LF_S;
       end if;
-      return UB.To_String (Result);
+      return Result;
    end Format_Argument;
 
    function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
+     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
    is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-      Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character := Character'Val (Character_Type'Pos (Args.Get_Short_Name (Arg)));
-      Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Arg));
-      Desc         : constant String := To_Latin_1 (Args.Get_Description (Arg));
+      Result       : String_Type := Empty_String;
+      NUL_CT       : constant Character_Type := Character_Type'Val (0);
+      Short        : constant Character_Type := Args.Get_Short_Name (Arg);
+      Long         : constant String_Type := Args.Get_Long_Name (Arg);
+      Desc         : constant String_Type := Args.Get_Description (Arg);
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
-      Allowed      : constant String := To_Latin_1 (Args.Get_Allowed_Values_Description (Arg.all));
-      Default_Val  : constant String := To_Latin_1 (Args.Get_Default_Value_As_String (Arg));
+      Allowed      : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+      Default_Val  : constant String_Type := Args.Get_Default_Value_As_String (Arg);
       Arity        : constant Ari.Arity := Args.Get_Arity (Arg);
-      Arity_Desc   : constant String := Get_Arity_Description (Arity);
+      Arity_Desc   : constant String_Type := Get_Arity_Description (Arity);
       No_Negation  : constant Boolean := (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);
       Hide_Default : constant Boolean := (if Is_Flg then Args.Has_Default_Value_Hidden (Arg) else False);
    begin
       declare
-         Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural := (if Short = ASCII.NUL then 4 else 0);
+         Name_Buf  : String_Type := Empty_String;
+         Short_Pad : constant Natural := (if Short = NUL_CT then 4 else 0);
          Value_Len : constant Natural := (if not Is_Flg then 8 else 0);
       begin
-         if Short /= ASCII.NUL then
-            UB.Append (Name_Buf, "-");
-            UB.Append (Name_Buf, String'(1 => Short));
-            if Long'Length > 0 then
-               UB.Append (Name_Buf, ", ");
+         if Short /= NUL_CT then
+            Name_Buf := Name_Buf & To_String_Type ("-") & From_Character (Short);
+            if Length (Long) > 0 then
+               Name_Buf := Name_Buf & To_String_Type (", ");
             end if;
          end if;
-         if Long'Length > 0 then
+         if Length (Long) > 0 then
             if Is_Flg and then not No_Negation then
-               UB.Append (Name_Buf, "--[no-]");
+               Name_Buf := Name_Buf & To_String_Type ("--[no-]");
             else
-               UB.Append (Name_Buf, "--");
+               Name_Buf := Name_Buf & To_String_Type ("--");
             end if;
-            UB.Append (Name_Buf, Long);
+            Name_Buf := Name_Buf & Long;
          end if;
-         UB.Append (Result, "  ");
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (UB.To_String (Name_Buf)), Caps)));
-         if Short = ASCII.NUL then
-            UB.Append (Result, "    ");
+         Result :=
+           Result
+           & To_String_Type ("  ")
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
+         if Short = NUL_CT then
+            Result := Result & To_String_Type ("    ");
          end if;
          if not Is_Flg then
-            UB.Append (Result, " ");
-            UB.Append
-              (Result,
-               To_Latin_1
-                 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps)));
+            Result :=
+              Result
+              & Space_S
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps);
          end if;
          declare
-            Unstyled_Len : constant Natural := 2 + UB.Length (Name_Buf) + Short_Pad + Value_Len;
+            Unstyled_Len : constant Natural := 2 + Length (Name_Buf) + Short_Pad + Value_Len;
          begin
             if Unstyled_Len < Opt_Width then
-               UB.Append (Result, String'(1 .. Opt_Width - Unstyled_Len => ' '));
+               Result := Result & Spaces (Opt_Width - Unstyled_Len);
             else
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 .. Opt_Width => ' '));
+               Result := Result & LF_S & Spaces (Opt_Width);
             end if;
          end;
       end;
-      UB.Append (Result, Desc);
+      Result := Result & Desc;
       if Args.Is_Deprecated (Arg) then
          declare
-            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Arg));
-            Label    : constant String := To_Latin_1 (Aclida.Defaults.Config.Deprecated_Label.all);
+            Depr_Msg : constant String_Type := Args.Get_Deprecation_Message (Arg);
+            Label    : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
             Inner    : constant String_Type :=
-              To_String_Type (if Depr_Msg'Length > 0 then Label & ": " & Depr_Msg else Label);
+              (if Length (Depr_Msg) > 0 then Label & To_String_Type (": ") & Depr_Msg else Label);
          begin
-            UB.Append
-              (Result,
-               " ("
-               & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
-               & ")");
+            Result :=
+              Result
+              & To_String_Type (" (")
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
+              & To_String_Type (")");
          end;
       end if;
-      if not Is_Flg and then Arity_Desc'Length > 0 then
-         UB.Append (Result, " ");
-         UB.Append (Result, Arity_Desc);
+      if not Is_Flg and then Length (Arity_Desc) > 0 then
+         Result := Result & Space_S & Arity_Desc;
       end if;
-      if Default_Val'Length > 0 and then not Hide_Default then
-         UB.Append
-           (Result,
-            " "
-            & To_Latin_1
-                (Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Default_Annotation,
-                    To_String_Type ("[default: " & Default_Val & "]"),
-                    Caps)));
+      if Length (Default_Val) > 0 and then not Hide_Default then
+         Result :=
+           Result
+           & Space_S
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Default_Annotation,
+                To_String_Type ("[default: ") & Default_Val & To_String_Type ("]"),
+                Caps);
       end if;
       --  @relation(FUNC-SHELL-002-E)
-      Append_Env_Annotation (Result, Arg);
-      UB.Append (Result, String'(1 => LF));
-      if Allowed'Length > 0 then
-         UB.Append (Result, String'(1 .. Opt_Width => ' '));
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed: " & Allowed), Caps)));
-         UB.Append (Result, String'(1 => LF));
+      Result := Result & Env_Annotation (Arg);
+      Result := Result & LF_S;
+      if Length (Allowed) > 0 then
+         Result :=
+           Result
+           & Spaces (Opt_Width)
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+                To_String_Type ("Allowed: ") & Allowed,
+                Caps)
+           & LF_S;
       end if;
-      return UB.To_String (Result);
+      return Result;
    end Format_Option_Or_Flag;
 
    function Format_Flag
-     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String
+     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
    is
       pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-      Result       : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Short        : constant Character := Character'Val (Character_Type'Pos (Args.Get_Short_Name (Flag_Arg)));
-      Long         : constant String := To_Latin_1 (Args.Get_Long_Name (Flag_Arg));
-      Desc         : constant String := To_Latin_1 (Args.Get_Description (Args.Argument_Access (Flag_Arg)));
+      Result       : String_Type := Empty_String;
+      NUL_CT       : constant Character_Type := Character_Type'Val (0);
+      Short        : constant Character_Type := Args.Get_Short_Name (Flag_Arg);
+      Long         : constant String_Type := Args.Get_Long_Name (Flag_Arg);
+      Desc         : constant String_Type := Args.Get_Description (Args.Argument_Access (Flag_Arg));
       Default_Val  : constant Boolean := Args.Get_Default_Value (Flag_Arg);
       No_Negation  : constant Boolean := Args.Has_Negation_Suppressed (Flag_Arg);
       Hide_Default : constant Boolean := Args.Has_Default_Value_Hidden (Flag_Arg);
    begin
       declare
-         Name_Buf  : UB.Unbounded_String := UB.Null_Unbounded_String;
-         Short_Pad : constant Natural := (if Short = ASCII.NUL then 4 else 0);
+         Name_Buf  : String_Type := Empty_String;
+         Short_Pad : constant Natural := (if Short = NUL_CT then 4 else 0);
       begin
-         if Short /= ASCII.NUL then
-            UB.Append (Name_Buf, "-");
-            UB.Append (Name_Buf, String'(1 => Short));
-            if Long'Length > 0 then
-               UB.Append (Name_Buf, ", ");
+         if Short /= NUL_CT then
+            Name_Buf := Name_Buf & To_String_Type ("-") & From_Character (Short);
+            if Length (Long) > 0 then
+               Name_Buf := Name_Buf & To_String_Type (", ");
             end if;
          end if;
-         if Long'Length > 0 then
+         if Length (Long) > 0 then
             if not No_Negation then
-               UB.Append (Name_Buf, "--[no-]");
+               Name_Buf := Name_Buf & To_String_Type ("--[no-]");
             else
-               UB.Append (Name_Buf, "--");
+               Name_Buf := Name_Buf & To_String_Type ("--");
             end if;
-            UB.Append (Name_Buf, Long);
+            Name_Buf := Name_Buf & Long;
          end if;
-         UB.Append (Result, "  ");
-         UB.Append
-           (Result,
-            To_Latin_1
-              (Aclida.Style.Render
-                 (Aclida.Defaults.Help_Styles.Literal, To_String_Type (UB.To_String (Name_Buf)), Caps)));
-         if Short = ASCII.NUL then
-            UB.Append (Result, "    ");
+         Result :=
+           Result
+           & To_String_Type ("  ")
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
+         if Short = NUL_CT then
+            Result := Result & To_String_Type ("    ");
          end if;
          declare
-            Unstyled_Len : constant Natural := 2 + UB.Length (Name_Buf) + Short_Pad;
+            Unstyled_Len : constant Natural := 2 + Length (Name_Buf) + Short_Pad;
          begin
             if Unstyled_Len < Opt_Width then
-               UB.Append (Result, String'(1 .. Opt_Width - Unstyled_Len => ' '));
+               Result := Result & Spaces (Opt_Width - Unstyled_Len);
             else
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 .. Opt_Width => ' '));
+               Result := Result & LF_S & Spaces (Opt_Width);
             end if;
          end;
       end;
-      UB.Append (Result, Desc);
+      Result := Result & Desc;
       if Args.Is_Deprecated (Args.Argument_Access (Flag_Arg)) then
          declare
-            Depr_Msg : constant String := To_Latin_1 (Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg)));
-            Label    : constant String := To_Latin_1 (Aclida.Defaults.Config.Deprecated_Label.all);
+            Depr_Msg : constant String_Type := Args.Get_Deprecation_Message (Args.Argument_Access (Flag_Arg));
+            Label    : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
             Inner    : constant String_Type :=
-              To_String_Type (if Depr_Msg'Length > 0 then Label & ": " & Depr_Msg else Label);
+              (if Length (Depr_Msg) > 0 then Label & To_String_Type (": ") & Depr_Msg else Label);
          begin
-            UB.Append
-              (Result,
-               " ("
-               & To_Latin_1 (Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps))
-               & ")");
+            Result :=
+              Result
+              & To_String_Type (" (")
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
+              & To_String_Type (")");
          end;
       end if;
       if not Hide_Default then
          if Default_Val then
-            UB.Append
-              (Result,
-               " "
-               & To_Latin_1
-                   (Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Default_Annotation, To_String_Type ("[default: enabled]"), Caps)));
+            Result :=
+              Result
+              & Space_S
+              & Aclida.Style.Render
+                  (Aclida.Defaults.Help_Styles.Default_Annotation,
+                   To_String_Type ("[default: enabled]"),
+                   Caps);
          else
-            UB.Append
-              (Result,
-               " "
-               & To_Latin_1
-                   (Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Default_Annotation, To_String_Type ("[default: disabled]"), Caps)));
+            Result :=
+              Result
+              & Space_S
+              & Aclida.Style.Render
+                  (Aclida.Defaults.Help_Styles.Default_Annotation,
+                   To_String_Type ("[default: disabled]"),
+                   Caps);
          end if;
       end if;
-      UB.Append (Result, String'(1 => LF));
-      return UB.To_String (Result);
+      Result := Result & LF_S;
+      return Result;
    end Format_Flag;
 
 end Aclida.CLI.Help;

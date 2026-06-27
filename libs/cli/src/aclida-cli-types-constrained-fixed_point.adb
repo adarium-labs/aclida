@@ -538,8 +538,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
            with
              "Invalid fixed-point value: '"
              & Input
-             & "'. "
-             & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result));
+             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
 
       --  Store typed value
@@ -563,7 +562,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -621,8 +620,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
            with
              "Invalid fixed-point value: '"
              & Input
-             & "'. "
-             & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result));
+             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
 
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
@@ -645,7 +643,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -949,8 +947,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
            with
              "Invalid fixed-point value: '"
              & Input
-             & "'. "
-             & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result));
+             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
    end Add_Value_From_String;
@@ -972,7 +969,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;

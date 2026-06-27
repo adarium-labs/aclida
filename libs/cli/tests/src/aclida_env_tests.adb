@@ -69,7 +69,7 @@ package body Aclida_Env_Tests is
       Num : constant String := S (S'First + 1 .. S'Last);
       Pad : constant String := (if Index < 10 then "00" elsif Index < 100 then "0" else "");
    begin
-      return To_String_Type ("VAR_" & Pad & Num);
+      return To_String_Type (String'("VAR_") & Pad & Num);
    end Env_Var_Name;
 
    ---------------------------------------------------------------------------
@@ -318,7 +318,7 @@ package body Aclida_Env_Tests is
       Assert
         (Root_Cmd.Get_Env_Entity_Count (Root) = Batch_Count,
          "Registering 80 entities must yield Get_Env_Entity_Count = 80 "
-         & "(proves the > 64 SPARK Unbounded_Vectors path does not raise)");
+         & String'("(proves the > 64 SPARK Unbounded_Vectors path does not raise)"));
    end Test_Over_64_Entities_Registered_Without_Raise;
 
    --  @relation(FUNC-ENV-013)
@@ -341,9 +341,9 @@ package body Aclida_Env_Tests is
            (Root_Cmd.Get_Env_Entity (Root, I) = Handles (I),
             "Get_Env_Entity (Root,"
             & I'Image
-            & ") must return the"
+            & String'(") must return the")
             & I'Image
-            & "-th registered handle (declaration order preserved)");
+            & String'("-th registered handle (declaration order preserved)"));
       end loop;
    end Test_Entity_Registration_Order_Preserved;
 

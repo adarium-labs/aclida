@@ -15,6 +15,15 @@
 --
 --  The primary error type is String_Error which wraps a String_Type
 --  message for simple textual error reporting.
+--
+--  Backend portability (ADR-0019):
+--    Every public subprogram in this package speaks String_Type, never
+--    Standard.String. This guarantees that the error path is identical
+--    under every anystrings backend (standard, wide_string,
+--    wide_wide_string, vss, uxstring) and that Unicode payloads in
+--    error messages round-trip losslessly. Callers that need a
+--    Standard.String at the I/O boundary should call As_UTF_8 on the
+--    returned String_Type themselves.
 
 with String_Types; use String_Types;
 
@@ -32,24 +41,18 @@ is
       Message : String_Type;
    end record;
 
-   --  Creates a String_Error from a plain String
-   function Make_Error (Message : String) return String_Error
-   with Inline;
-
-   --  Creates a String_Error from a String_Type
+   --  Creates a String_Error from a String_Type message.
    function Make_Error (Message : String_Type) return String_Error
    with Inline;
 
-   --  Returns the error message as a plain String
-   function Get_Message (Error : String_Error) return String
+   --  Returns the error message.
+   function Get_Message (Error : String_Error) return String_Type
    with Inline;
 
-   --  Returns the error message as a String_Type
-   function Get_Message_String_Type (Error : String_Error) return String_Type
-   with Inline;
-
-   --  Appends context to an existing error (for error chaining)
-   function With_Context (Error : String_Error; Context : String) return String_Error
+   --  Appends context to an existing error (for error chaining).
+   --  The resulting message is "<Context>: <previous message>".
+   function With_Context
+     (Error : String_Error; Context : String_Type) return String_Error
    with Inline;
 
 end Aclida.Errors;

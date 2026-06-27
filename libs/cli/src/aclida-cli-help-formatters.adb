@@ -23,7 +23,6 @@
 --    @relation(FUNC-HELP-002)
 
 with Ada.Characters.Latin_1;
-with Ada.Strings.Unbounded;
 with Aclida.Style;
 with Aclida.Terminal;
 with Termicap.Capabilities;
@@ -33,9 +32,11 @@ package body Aclida.CLI.Help.Formatters
   with SPARK_Mode
 is
 
-   package UB renames Ada.Strings.Unbounded;
-
-   LF : constant Character := Ada.Characters.Latin_1.LF;
+   LF       : constant Character := Ada.Characters.Latin_1.LF;
+   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (LF));
+   Space_CT : constant Character_Type := Character_Type'Val (Character'Pos (' '));
+   LF_S     : constant String_Type := From_Character (LF_CT);
+   Space_S  : constant String_Type := From_Character (Space_CT);
 
    ---------------------------------------------------------------------------
    --  Terminal_Buffer helpers (T8c)
@@ -62,21 +63,20 @@ is
            Hyperlinks => Live.Hyperlinks);
    end Forced_Color_Caps;
 
-   --  Build a String_Type containing Count ASCII spaces. Defined as
-   --  Standard.String first (cheap aggregate) then converted; spaces are
-   --  pure ASCII so the round-trip is safe on every anystrings backend.
+   --  Build a String_Type containing Count ASCII spaces.
    function Spaces (Count : Natural) return String_Type is
+      Result : String_Type := Empty_String;
    begin
-      if Count = 0 then
-         return Empty_String;
-      end if;
-      return To_String_Type ((1 .. Count => ' '));
+      for I in 1 .. Count loop
+         Result := Result & Space_S;
+      end loop;
+      return Result;
    end Spaces;
 
    --  ASCII LF as a single-character String_Type.
    function LF_ST return String_Type is
    begin
-      return To_String_Type (String'(1 => LF));
+      return LF_S;
    end LF_ST;
 
    ---------------------------------------------------------------------------
@@ -159,7 +159,7 @@ is
             else
                Result := Result & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (Spaces (Col_W));
             end if;
-            Result := Result & Aclida.Terminal.Plain (To_String_Type (To_Latin_1 (O.Description)));
+            Result := Result & Aclida.Terminal.Plain (To_String_Type (As_UTF_8 (O.Description)));
             Result := Result & Aclida.Terminal.Plain (LF_ST);
          end;
       end loop;
@@ -186,8 +186,8 @@ is
             --  Skip hidden commands (e.g. __complete) @relation(FUNC-SHELL-001)
             if not Cmd.Is_Hidden (Sub_Cmd) then
                declare
-                  Name : constant String := Cmd.Get_Name (Sub_Cmd);
-                  Desc : constant String := Cmd.Get_Description (Sub_Cmd);
+                  Name : constant String := As_UTF_8 (Cmd.Get_Name (Sub_Cmd));
+                  Desc : constant String := As_UTF_8 (Cmd.Get_Description (Sub_Cmd));
                begin
                   Result := Result
                     & Aclida.Terminal.Plain (To_String_Type ("  "))
@@ -225,7 +225,7 @@ is
    is
       Config : constant Help_Config := Make_Config (Format_Terminal, Width);
    begin
-      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));
+      return As_UTF_8 (To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data)));
    end Format_Terminal;
 
    function Format_Terminal_Color
@@ -236,7 +236,7 @@ is
    is
       use type Aclida.Terminal.Terminal_Buffer;
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Desc   : constant String := Cmd.Get_Description (C);
+      Desc   : constant String_Type := Cmd.Get_Description (C);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
       Buf    : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
@@ -247,9 +247,9 @@ is
         & Aclida.Terminal.Plain (LF_ST)
         & Aclida.Terminal.Plain (To_String_Type ("  "))
         & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Literal, To_String_Type (Cmd.Get_Name (C)));
-      if Desc'Length > 0 then
-         Buf := Buf & Aclida.Terminal.Plain (To_String_Type (" - " & Desc));
+            (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
+      if Length (Desc) > 0 then
+         Buf := Buf & Aclida.Terminal.Plain (To_String_Type (" - ") & Desc);
       end if;
       Buf := Buf & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (LF_ST);
 
@@ -260,7 +260,7 @@ is
         & Aclida.Terminal.Plain (LF_ST)
         & Aclida.Terminal.Plain (To_String_Type ("  "))
         & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Literal, To_String_Type (Cmd.Get_Name (C)));
+            (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
       if Cmd.Par.Option_Length (C.Options) > 0 then
          Buf := Buf
            & Aclida.Terminal.Plain (To_String_Type (" "))
@@ -295,7 +295,7 @@ is
                (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"))
            & Aclida.Terminal.Plain (LF_ST)
            & Aclida.Terminal.Plain (To_String_Type ("  "))
-           & Aclida.Terminal.Plain (To_String_Type (Wrap_Text (Help_Data.Extra_Desc, Width, 2)))
+           & Aclida.Terminal.Plain (Wrap_Text (Help_Data.Extra_Desc, Width, 2))
            & Aclida.Terminal.Plain (LF_ST)
            & Aclida.Terminal.Plain (LF_ST);
       end if;
@@ -376,7 +376,7 @@ is
          Buf := Buf & Aclida.Terminal.Plain (LF_ST);
       end if;
 
-      return To_Latin_1 (Aclida.Terminal.Render_To_String_Type (Buf, Caps));
+      return As_UTF_8 (Aclida.Terminal.Render_To_String_Type (Buf, Caps));
    end Format_Terminal_Color;
 
    ---------------------------------------------------------------------------
@@ -393,161 +393,130 @@ is
       Section   : Positive := 1;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String
    is
-      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Name   : constant String := Cmd.Get_Name (C);
-      Desc   : constant String := Cmd.Get_Description (C);
+      C             : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Result        : String_Type := Empty_String;
+      Name          : constant String_Type := Cmd.Get_Name (C);
+      Desc          : constant String_Type := Cmd.Get_Description (C);
+      Section_Image : constant String := Positive'Image (Section);
    begin
-      --  Header
-      UB.Append (Result, ".TH ");
-      --  Convert to uppercase for man page title
-      for Char of Name loop
-         if Char in 'a' .. 'z' then
-            UB.Append (Result, String'(1 => Character'Val (Character'Pos (Char) - 32)));
-         else
-            UB.Append (Result, String'(1 => Char));
-         end if;
-      end loop;
-      UB.Append (Result, " ");
-      UB.Append (Result, Positive'Image (Section) (2 .. Positive'Image (Section)'Last));
-      UB.Append (Result, String'(1 => LF));
+      --  Header (title in uppercase per man-page convention)
+      Result :=
+        Result
+        & To_String_Type (".TH ")
+        & To_Upper (Name)
+        & Space_S
+        & To_String_Type (Section_Image (Section_Image'First + 1 .. Section_Image'Last))
+        & LF_S;
 
       --  NAME section
-      UB.Append (Result, ".SH NAME");
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, Name);
-      if Desc'Length > 0 then
-         UB.Append (Result, " \- ");
-         UB.Append (Result, Desc);
+      Result := Result & To_String_Type (".SH NAME") & LF_S & Name;
+      if Length (Desc) > 0 then
+         Result := Result & To_String_Type (" \- ") & Desc;
       end if;
-      UB.Append (Result, String'(1 => LF));
+      Result := Result & LF_S;
 
       --  SYNOPSIS section
-      UB.Append (Result, ".SH SYNOPSIS");
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, ".B ");
-      UB.Append (Result, Name);
-      UB.Append (Result, String'(1 => LF));
+      Result :=
+        Result
+        & To_String_Type (".SH SYNOPSIS") & LF_S
+        & To_String_Type (".B ") & Name & LF_S;
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         UB.Append (Result, "[\fIOPTIONS\fR]");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type ("[\fIOPTIONS\fR]") & LF_S;
       end if;
       if Cmd.Has_Subcommands (C) then
-         UB.Append (Result, "[\fICOMMAND\fR]");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type ("[\fICOMMAND\fR]") & LF_S;
       end if;
 
       --  DESCRIPTION section
-      if not Is_Empty (Help_Data.Extra_Desc) or else Desc'Length > 0 then
-         UB.Append (Result, ".SH DESCRIPTION");
-         UB.Append (Result, String'(1 => LF));
-         if Desc'Length > 0 then
-            UB.Append (Result, Desc);
-            UB.Append (Result, String'(1 => LF));
+      if not Is_Empty (Help_Data.Extra_Desc) or else Length (Desc) > 0 then
+         Result := Result & To_String_Type (".SH DESCRIPTION") & LF_S;
+         if Length (Desc) > 0 then
+            Result := Result & Desc & LF_S;
          end if;
          if not Is_Empty (Help_Data.Extra_Desc) then
-            UB.Append (Result, ".PP");
-            UB.Append (Result, String'(1 => LF));
-            UB.Append (Result, To_Latin_1 (Help_Data.Extra_Desc));
-            UB.Append (Result, String'(1 => LF));
+            Result := Result & To_String_Type (".PP") & LF_S & Help_Data.Extra_Desc & LF_S;
          end if;
       end if;
 
       --  OPTIONS section
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         UB.Append (Result, ".SH OPTIONS");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type (".SH OPTIONS") & LF_S;
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
                O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
-               UB.Append (Result, ".TP");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".B ");
+               Result := Result & To_String_Type (".TP") & LF_S & To_String_Type (".B ");
                if O.Short_Name /= Character_Type'Val (0) then
-                  UB.Append (Result, "\-");
-                  UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
+                  Result := Result & To_String_Type ("\-") & From_Character (O.Short_Name);
                   if Length (O.Long_Name) > 0 then
-                     UB.Append (Result, ", ");
+                     Result := Result & To_String_Type (", ");
                   end if;
                end if;
                if Length (O.Long_Name) > 0 then
-                  UB.Append (Result, "\-\-");
-                  UB.Append (Result, To_Latin_1 (O.Long_Name));
+                  Result := Result & To_String_Type ("\-\-") & O.Long_Name;
                end if;
                if O.Requires_Value then
-                  UB.Append (Result, " \fIVALUE\fR");
+                  Result := Result & To_String_Type (" \fIVALUE\fR");
                end if;
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, To_Latin_1 (O.Description));
-               UB.Append (Result, String'(1 => LF));
+               Result := Result & LF_S & O.Description & LF_S;
             end;
          end loop;
       end if;
 
       --  COMMANDS section
       if Cmd.Has_Subcommands (C) then
-         UB.Append (Result, ".SH COMMANDS");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type (".SH COMMANDS") & LF_S;
          for I in 1 .. Cmd.Subcommand_Count (C) loop
             declare
                Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
                Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
             begin
-               UB.Append (Result, ".TP");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".B ");
-               UB.Append (Result, Cmd.Get_Name (Sub_Cmd));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, Cmd.Get_Description (Sub_Cmd));
-               UB.Append (Result, String'(1 => LF));
+               Result :=
+                 Result
+                 & To_String_Type (".TP") & LF_S
+                 & To_String_Type (".B ") & Cmd.Get_Name (Sub_Cmd) & LF_S
+                 & Cmd.Get_Description (Sub_Cmd) & LF_S;
             end;
          end loop;
       end if;
 
       --  EXAMPLES section
       if Example_Count (Help_Data.Examples) > 0 then
-         UB.Append (Result, ".SH EXAMPLES");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type (".SH EXAMPLES") & LF_S;
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
                Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
-               UB.Append (Result, ".PP");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, To_Latin_1 (Ex.Description));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".RS");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".nf");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, "$ ");
-               UB.Append (Result, To_Latin_1 (Ex.Command));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".fi");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, ".RE");
-               UB.Append (Result, String'(1 => LF));
+               Result :=
+                 Result
+                 & To_String_Type (".PP") & LF_S
+                 & Ex.Description & LF_S
+                 & To_String_Type (".RS") & LF_S
+                 & To_String_Type (".nf") & LF_S
+                 & To_String_Type ("$ ") & Ex.Command & LF_S
+                 & To_String_Type (".fi") & LF_S
+                 & To_String_Type (".RE") & LF_S;
             end;
          end loop;
       end if;
 
       --  SEE ALSO section
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-         UB.Append (Result, ".SH SEE ALSO");
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type (".SH SEE ALSO") & LF_S;
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
             if I > 1 then
-               UB.Append (Result, ", ");
+               Result := Result & To_String_Type (", ");
             end if;
-            UB.Append (Result, ".BR ");
-            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
-            UB.Append (Result, " (1)");
+            Result :=
+              Result
+              & To_String_Type (".BR ")
+              & Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)
+              & To_String_Type (" (1)");
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
-      return UB.To_String (Result);
+      return As_UTF_8 (Result);
    end Format_Man_Page;
 
    ---------------------------------------------------------------------------
@@ -564,7 +533,7 @@ is
    is
       Config : constant Help_Config := Make_Config (Format_Markdown);
    begin
-      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));
+      return As_UTF_8 (To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data)));
    end Format_Markdown;
 
    function Format_Markdown_Tables
@@ -572,148 +541,130 @@ is
       return String
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Result : UB.Unbounded_String := UB.Null_Unbounded_String;
-      Name   : constant String := Cmd.Get_Name (C);
-      Desc   : constant String := Cmd.Get_Description (C);
+      Result : String_Type := Empty_String;
+      Name   : constant String_Type := Cmd.Get_Name (C);
+      Desc   : constant String_Type := Cmd.Get_Description (C);
    begin
       --  Title
-      UB.Append (Result, "# ");
-      UB.Append (Result, Name);
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, String'(1 => LF));
+      Result := Result & To_String_Type ("# ") & Name & LF_S & LF_S;
 
       --  Description
-      if Desc'Length > 0 then
-         UB.Append (Result, Desc);
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+      if Length (Desc) > 0 then
+         Result := Result & Desc & LF_S & LF_S;
       end if;
 
       if not Is_Empty (Help_Data.Extra_Desc) then
-         UB.Append (Result, To_Latin_1 (Help_Data.Extra_Desc));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & Help_Data.Extra_Desc & LF_S & LF_S;
       end if;
 
       --  Synopsis
-      UB.Append (Result, "## Synopsis");
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, "```bash");
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, Name);
+      Result :=
+        Result
+        & To_String_Type ("## Synopsis") & LF_S & LF_S
+        & To_String_Type ("```bash") & LF_S
+        & Name;
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         UB.Append (Result, " [OPTIONS]");
+         Result := Result & To_String_Type (" [OPTIONS]");
       end if;
       if Cmd.Has_Subcommands (C) then
-         UB.Append (Result, " <COMMAND>");
+         Result := Result & To_String_Type (" <COMMAND>");
       end if;
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, "```");
-      UB.Append (Result, String'(1 => LF));
-      UB.Append (Result, String'(1 => LF));
+      Result := Result & LF_S & To_String_Type ("```") & LF_S & LF_S;
 
       --  Options table
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         UB.Append (Result, "## Options");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "| Option | Description |");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "|--------|-------------|");
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & To_String_Type ("## Options") & LF_S & LF_S
+           & To_String_Type ("| Option | Description |") & LF_S
+           & To_String_Type ("|--------|-------------|") & LF_S;
 
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
                O : constant Cmd.Par.Option_Def := Cmd.Par.Option_Vectors.Element (C.Options, I);
             begin
-               UB.Append (Result, "| `");
+               Result := Result & To_String_Type ("| `");
                if O.Short_Name /= Character_Type'Val (0) then
-                  UB.Append (Result, "-");
-                  UB.Append (Result, String'(1 => Character'Val (Character_Type'Pos (O.Short_Name))));
+                  Result := Result & To_String_Type ("-") & From_Character (O.Short_Name);
                   if Length (O.Long_Name) > 0 then
-                     UB.Append (Result, "`, `");
+                     Result := Result & To_String_Type ("`, `");
                   end if;
                end if;
                if Length (O.Long_Name) > 0 then
-                  UB.Append (Result, "--");
-                  UB.Append (Result, To_Latin_1 (O.Long_Name));
+                  Result := Result & To_String_Type ("--") & O.Long_Name;
                end if;
-               UB.Append (Result, "` | ");
-               UB.Append (Result, To_Latin_1 (O.Description));
-               UB.Append (Result, " |");
-               UB.Append (Result, String'(1 => LF));
+               Result :=
+                 Result
+                 & To_String_Type ("` | ")
+                 & O.Description
+                 & To_String_Type (" |")
+                 & LF_S;
             end;
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
       --  Commands table
       if Cmd.Has_Subcommands (C) then
-         UB.Append (Result, "## Commands");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "| Command | Description |");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, "|---------|-------------|");
-         UB.Append (Result, String'(1 => LF));
+         Result :=
+           Result
+           & To_String_Type ("## Commands") & LF_S & LF_S
+           & To_String_Type ("| Command | Description |") & LF_S
+           & To_String_Type ("|---------|-------------|") & LF_S;
 
          for I in 1 .. Cmd.Subcommand_Count (C) loop
             declare
                Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, I);
                Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
             begin
-               UB.Append (Result, "| `");
-               UB.Append (Result, Cmd.Get_Name (Sub_Cmd));
-               UB.Append (Result, "` | ");
-               UB.Append (Result, Cmd.Get_Description (Sub_Cmd));
-               UB.Append (Result, " |");
-               UB.Append (Result, String'(1 => LF));
+               Result :=
+                 Result
+                 & To_String_Type ("| `")
+                 & Cmd.Get_Name (Sub_Cmd)
+                 & To_String_Type ("` | ")
+                 & Cmd.Get_Description (Sub_Cmd)
+                 & To_String_Type (" |")
+                 & LF_S;
             end;
          end loop;
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & LF_S;
       end if;
 
       --  Examples
       if Example_Count (Help_Data.Examples) > 0 then
-         UB.Append (Result, "## Examples");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type ("## Examples") & LF_S & LF_S;
 
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
                Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
-               UB.Append (Result, "**");
-               UB.Append (Result, To_Latin_1 (Ex.Description));
-               UB.Append (Result, "**");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, "```bash");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, To_Latin_1 (Ex.Command));
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, "```");
-               UB.Append (Result, String'(1 => LF));
-               UB.Append (Result, String'(1 => LF));
+               Result :=
+                 Result
+                 & To_String_Type ("**")
+                 & Ex.Description
+                 & To_String_Type ("**")
+                 & LF_S & LF_S
+                 & To_String_Type ("```bash") & LF_S
+                 & Ex.Command & LF_S
+                 & To_String_Type ("```") & LF_S & LF_S;
             end;
          end loop;
       end if;
 
       --  See Also
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-         UB.Append (Result, "## See Also");
-         UB.Append (Result, String'(1 => LF));
-         UB.Append (Result, String'(1 => LF));
+         Result := Result & To_String_Type ("## See Also") & LF_S & LF_S;
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
-            UB.Append (Result, "- `");
-            UB.Append (Result, To_Latin_1 (Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)));
-            UB.Append (Result, "`");
-            UB.Append (Result, String'(1 => LF));
+            Result :=
+              Result
+              & To_String_Type ("- `")
+              & Cmd.Alias_Vectors.Element (Help_Data.See_Also, I)
+              & To_String_Type ("`")
+              & LF_S;
          end loop;
       end if;
 
-      return UB.To_String (Result);
+      return As_UTF_8 (Result);
    end Format_Markdown_Tables;
 
 end Aclida.CLI.Help.Formatters;

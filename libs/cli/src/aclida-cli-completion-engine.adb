@@ -336,8 +336,8 @@ package body Aclida.CLI.Completion.Engine is
          declare
             Sub_Id  : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Cmd_Rec, I);
             Sub_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Sub_Id);
-            Name    : constant String := Cmd.Get_Name (Sub_Cmd);
-            Desc    : constant String := Cmd.Get_Description (Sub_Cmd);
+            Name    : constant String := As_UTF_8 (Cmd.Get_Name (Sub_Cmd));
+            Desc    : constant String := As_UTF_8 (Cmd.Get_Description (Sub_Cmd));
          begin
             --  Skip deprecated and hidden commands @relation(FUNC-SHELL-001)
             if not Cmd.Is_Deprecated (Sub_Cmd)

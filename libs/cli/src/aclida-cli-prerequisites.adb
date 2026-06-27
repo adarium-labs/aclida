@@ -117,63 +117,72 @@ is
          return False;
    end Environment_Equals;
 
-   function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
-      Command_Name : constant String := Cmd.Get_Name (Command_Definition);
+   function Default_Message
+     (Command_Definition : Cmd.Command; Item : Prerequisite_Definition)
+      return String_Type
+   is
+      Command_Name : constant String_Type := Cmd.Get_Name (Command_Definition);
    begin
       case Item.Kind is
          when Metadata_Key_Present         =>
             return
-              To_String_Type
-                ("command '"
-                 & Command_Name
-                 & "' requires metadata key '"
-                 & To_Latin_1 (Item.Metadata_Presence_Key)
-                 & "'");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires metadata key '")
+              & Item.Metadata_Presence_Key
+              & To_String_Type ("'");
 
          when Metadata_Key_Equals          =>
             return
-              To_String_Type
-                ("command '"
-                 & Command_Name
-                 & "' requires metadata '"
-                 & To_Latin_1 (Item.Metadata_Equals_Key)
-                 & "' = '"
-                 & To_Latin_1 (Item.Metadata_Equals_Value)
-                 & "'");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires metadata '")
+              & Item.Metadata_Equals_Key
+              & To_String_Type ("' = '")
+              & Item.Metadata_Equals_Value
+              & To_String_Type ("'");
 
          when File_Exists                  =>
             return
-              To_String_Type ("command '" & Command_Name & "' requires file '" & To_Latin_1 (Item.Path) & "' to exist");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires file '")
+              & Item.Path
+              & To_String_Type ("' to exist");
 
          when Directory_Exists             =>
             return
-              To_String_Type
-                ("command '" & Command_Name & "' requires directory '" & To_Latin_1 (Item.Path) & "' to exist");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires directory '")
+              & Item.Path
+              & To_String_Type ("' to exist");
 
          when Environment_Variable_Present =>
             return
-              To_String_Type
-                ("command '"
-                 & Command_Name
-                 & "' requires environment variable '"
-                 & To_Latin_1 (Item.Environment_Presence_Name)
-                 & "'");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires environment variable '")
+              & Item.Environment_Presence_Name
+              & To_String_Type ("'");
 
          when Environment_Variable_Equals  =>
             return
-              To_String_Type
-                ("command '"
-                 & Command_Name
-                 & "' requires environment variable '"
-                 & To_Latin_1 (Item.Environment_Equals_Name)
-                 & "' = '"
-                 & To_Latin_1 (Item.Environment_Equals_Value)
-                 & "'");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' requires environment variable '")
+              & Item.Environment_Equals_Name
+              & To_String_Type ("' = '")
+              & Item.Environment_Equals_Value
+              & To_String_Type ("'");
 
          when Custom_Predicate             =>
             return
-              To_String_Type
-                ("command '" & Command_Name & "' failed prerequisite '" & To_Latin_1 (Item.Predicate_Name) & "'");
+              To_String_Type ("command '")
+              & Command_Name
+              & To_String_Type ("' failed prerequisite '")
+              & Item.Predicate_Name
+              & To_String_Type ("'");
       end case;
    end Default_Message;
 

@@ -567,7 +567,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
       --  Check if conversion succeeded
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with "Invalid floating-point value: '" & Input & "'";
+         raise Constraint_Error
+           with As_UTF_8 (To_String_Type ("Invalid floating-point value: \'") & Value & To_String_Type ("\'"));
       end if;
 
       --  Get the Long_Float value and check range
@@ -577,7 +578,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
+                As_UTF_8 (To_String_Type ("Value out of range: \'") & Value & To_String_Type ("\'. Expected value in range ") & Range_Description);
          end if;
 
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
@@ -601,7 +602,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -656,7 +657,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with "Invalid floating-point value: '" & Input & "'";
+         raise Constraint_Error
+           with As_UTF_8 (To_String_Type ("Invalid floating-point value: \'") & Value & To_String_Type ("\'"));
       end if;
 
       declare
@@ -665,7 +667,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
+                As_UTF_8 (To_String_Type ("Value out of range: \'") & Value & To_String_Type ("\'. Expected value in range ") & Range_Description);
          end if;
 
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
@@ -689,7 +691,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;
@@ -989,7 +991,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
    begin
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with "Invalid floating-point value: '" & Input & "'";
+         raise Constraint_Error
+           with As_UTF_8 (To_String_Type ("Invalid floating-point value: \'") & Value & To_String_Type ("\'"));
       end if;
       declare
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
@@ -997,7 +1000,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
             raise Constraint_Error
               with
-                "Value out of range: '" & Input & "'. " & "Expected value in range " & As_UTF_8 (Range_Description);
+                As_UTF_8 (To_String_Type ("Value out of range: \'") & Value & To_String_Type ("\'. Expected value in range ") & Range_Description);
          end if;
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
       end;
@@ -1020,7 +1023,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with "Validation failed: " & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result));
+                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
             end if;
          end;
       end loop;

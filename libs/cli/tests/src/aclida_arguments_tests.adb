@@ -280,7 +280,7 @@ package body Aclida_Arguments_Tests is
    begin
       --  All three should be stored successfully via Argument_Access
       for I in Storage'Range loop
-         Assert (Storage (I) /= null, "Stored argument at index" & I'Image & " should not be null");
+         Assert (Storage (I) /= null, String'("Stored argument at index") & I'Image & String'(" should not be null"));
       end loop;
 
       --  Verify they retain their type-specific properties after polymorphic storage
@@ -365,7 +365,7 @@ package body Aclida_Arguments_Tests is
 
       --  Is_Set works uniformly (all should initially be not set)
       for I in All_Args'Range loop
-         Assert (not Args.Is_Set (All_Args (I)), "Argument at index" & I'Image & " should not be set initially");
+         Assert (not Args.Is_Set (All_Args (I)), String'("Argument at index") & I'Image & String'(" should not be set initially"));
       end loop;
    end Test_Uniform_Handling;
 

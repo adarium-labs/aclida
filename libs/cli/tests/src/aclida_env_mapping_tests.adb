@@ -404,7 +404,7 @@ package body Aclida_Env_Mapping_Tests is
            Value         => +"super-secret-value",
            Expected_Type => +"string",
            Sensitive     => True);
-      Formatted : constant String := Errs.Format_Error (Err);
+      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
    begin
       Assert
         (not Contains (Formatted, "super-secret-value"),
@@ -425,7 +425,7 @@ package body Aclida_Env_Mapping_Tests is
            Value         => +"abc",
            Expected_Type => +"integer",
            Sensitive     => False);
-      Formatted : constant String := Errs.Format_Error (Err);
+      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
    begin
       --  The error must reference the env var name as source
       Assert (Contains (Formatted, "MYAPP_PORT"), "Non-sensitive error must contain the env var name 'MYAPP_PORT'");
@@ -451,7 +451,7 @@ package body Aclida_Env_Mapping_Tests is
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
           (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => +"MYAPP_TOKEN");
-      Formatted : constant String := Errs.Format_Error (Err);
+      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
    begin
       Assert
         (Contains (Formatted, "MYAPP_TOKEN"),
@@ -466,7 +466,7 @@ package body Aclida_Env_Mapping_Tests is
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
           (Argument_Name => +"token", Is_Option => True, Effective_Env_Name => Empty_String);
-      Formatted : constant String := Errs.Format_Error (Err);
+      Formatted : constant String := As_UTF_8 (Errs.Format_Error (Err));
    begin
       --  Must not crash; must still mention the argument name
       Assert

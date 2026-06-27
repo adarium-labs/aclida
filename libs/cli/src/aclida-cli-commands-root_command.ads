@@ -829,7 +829,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root_Cmd The root command (provides registry for name lookup)
    --  @param Path The command path to convert
    --  @return Space-separated command names
-   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path) return String;
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Aclida.CLI.Command.Command_Path) return String_Type;
 
    --  Get the full command path from a context as a string.
    --  Convenience wrapper around Get_Path_String.
@@ -838,7 +838,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Context The execution context containing the path
    --  @return Space-separated command names
    function Get_Path_String
-     (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return String;
+     (Root_Cmd : Root_Command_Access; Context : Aclida.CLI.Context.Execution_Context) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Help Generation  @relation(FUNC-HELP-001)

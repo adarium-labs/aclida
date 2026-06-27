@@ -87,7 +87,7 @@ package body Aclida_Command_Tests is
    function Parse_String (Input : String) return AST.Parse_Tree is
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type (Input));
    begin
-      Assert (Par.Is_Success (Result), "Parsing should succeed for: " & Input);
+      Assert (Par.Is_Success (Result), String'("Parsing should succeed for: ") & Input);
       return Result.Tree;
    end Parse_String;
 
@@ -99,8 +99,8 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("A test command"));
    begin
-      Assert (Cmd.Get_Name (C) = "test", "Name should be 'test'");
-      Assert (Cmd.Get_Description (C) = "A test command", "Description should match");
+      Assert (As_UTF_8 (Cmd.Get_Name (C)) = "test", "Name should be 'test'");
+      Assert (As_UTF_8 (Cmd.Get_Description (C)) = "A test command", "Description should match");
       Assert (not Cmd.Is_Root_Command (C), "Should not be root command");
       Assert (Cmd.Get_Parent (C) = Cmd.No_Command, "Should have no parent");
       Assert (not Cmd.Has_Subcommands (C), "Should have no subcommands");
@@ -110,7 +110,7 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
    begin
-      Assert (Cmd.Get_Name (C) = "myapp", "Name should be 'myapp'");
+      Assert (As_UTF_8 (Cmd.Get_Name (C)) = "myapp", "Name should be 'myapp'");
       Assert (Cmd.Is_Root_Command (C), "Should be root command");
    end Test_Make_Root_Command;
 
@@ -118,8 +118,8 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("example"), To_String_Type ("Example description"));
    begin
-      Assert (Cmd.Get_Name (C) = "example", "Name accessor should work");
-      Assert (Cmd.Get_Description (C) = "Example description", "Description accessor should work");
+      Assert (As_UTF_8 (Cmd.Get_Name (C)) = "example", "Name accessor should work");
+      Assert (As_UTF_8 (Cmd.Get_Description (C)) = "Example description", "Description accessor should work");
       Assert (Cmd.Subcommand_Count (C) = 0, "Subcommand count should be 0");
       Assert (Cmd.Alias_Count (C) = 0, "Alias count should be 0");
    end Test_Command_Accessors;
@@ -136,8 +136,8 @@ package body Aclida_Command_Tests is
       Cmd.Add_Alias (C, To_String_Type ("delete"));
 
       Assert (Cmd.Alias_Count (C) = 2, "Should have 2 aliases");
-      Assert (Cmd.Get_Alias (C, 1) = "rm", "First alias should be 'rm'");
-      Assert (Cmd.Get_Alias (C, 2) = "delete", "Second alias should be 'delete'");
+      Assert (As_UTF_8 (Cmd.Get_Alias (C, 1)) = "rm", "First alias should be 'rm'");
+      Assert (As_UTF_8 (Cmd.Get_Alias (C, 2)) = "delete", "Second alias should be 'delete'");
    end Test_Command_Aliases;
 
    procedure Test_Matches_Name_With_Aliases (T : in out Command_Test) is
@@ -202,8 +202,8 @@ package body Aclida_Command_Tests is
       Cmd.Add_Command (R, C, Id);
       Retrieved := Cmd.Get_Command (R, Id);
 
-      Assert (Cmd.Get_Name (Retrieved) = "myapp", "Retrieved name should match");
-      Assert (Cmd.Get_Description (Retrieved) = "My App", "Retrieved description should match");
+      Assert (As_UTF_8 (Cmd.Get_Name (Retrieved)) = "myapp", "Retrieved name should match");
+      Assert (As_UTF_8 (Cmd.Get_Description (Retrieved)) = "My App", "Retrieved description should match");
    end Test_Get_Command;
 
    procedure Test_Root_Command_Detection (T : in out Command_Test) is
@@ -324,7 +324,7 @@ package body Aclida_Command_Tests is
       declare
          Serve : constant Cmd.Command := Cmd.Get_Command (R, Cmd.Command_Id (Found));
       begin
-         Assert (Cmd.Get_Name (Serve) = "serve", "Found command should be 'serve'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Serve)) = "serve", "Found command should be 'serve'");
       end;
    end Test_Find_Subcommand;
 
@@ -341,7 +341,7 @@ package body Aclida_Command_Tests is
       declare
          List : constant Cmd.Command := Cmd.Get_Command (R, Cmd.Command_Id (Found));
       begin
-         Assert (Cmd.Get_Name (List) = "list", "Found command should be 'list'");
+         Assert (As_UTF_8 (Cmd.Get_Name (List)) = "list", "Found command should be 'list'");
       end;
    end Test_Find_Subcommand_By_Alias;
 
@@ -414,7 +414,7 @@ package body Aclida_Command_Tests is
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
          Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
-         Assert (Cmd.Get_Name (Leaf) = "serve", "Leaf should be 'serve'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf)) = "serve", "Leaf should be 'serve'");
       end;
    end Test_Resolve_One_Subcommand;
 
@@ -437,7 +437,7 @@ package body Aclida_Command_Tests is
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
          Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
-         Assert (Cmd.Get_Name (Leaf) = "start", "Leaf should be 'start'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf)) = "start", "Leaf should be 'start'");
       end;
    end Test_Resolve_Nested_Subcommands;
 
@@ -587,7 +587,7 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate"));
    begin
-      Assert (Cmd.Get_Name (C) = "cat", "Name should be 'cat'");
+      Assert (As_UTF_8 (Cmd.Get_Name (C)) = "cat", "Name should be 'cat'");
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Direct, "Mode should be Direct");
       Assert (Cmd.Is_Direct_Mode (C), "Is_Direct_Mode should be true");
       Assert (not Cmd.Is_Hybrid_Mode (C), "Is_Hybrid_Mode should be false");
@@ -597,7 +597,7 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
-      Assert (Cmd.Get_Name (C) = "git", "Name should be 'git'");
+      Assert (As_UTF_8 (Cmd.Get_Name (C)) = "git", "Name should be 'git'");
       Assert (Cmd.Get_Mode (C) = Cmd.Mode_Hybrid, "Mode should be Hybrid");
       Assert (not Cmd.Is_Direct_Mode (C), "Is_Direct_Mode should be false");
       Assert (Cmd.Is_Hybrid_Mode (C), "Is_Hybrid_Mode should be true");
@@ -767,7 +767,7 @@ package body Aclida_Command_Tests is
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
          Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
-         Assert (Cmd.Get_Name (Leaf) = "status", "Leaf should be 'status'");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf)) = "status", "Leaf should be 'status'");
       end;
    end Test_Hybrid_Mode_Matches_Subcommand;
 
@@ -861,7 +861,7 @@ package body Aclida_Command_Tests is
          Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Result.Path);
          Leaf    : constant Cmd.Command := Cmd.Get_Command (R, Leaf_Id);
       begin
-         Assert (Cmd.Get_Name (Leaf) = "file", "Should resolve to 'file' command");
+         Assert (As_UTF_8 (Cmd.Get_Name (Leaf)) = "file", "Should resolve to 'file' command");
       end;
    end Test_Subcommand_Priority;
 

@@ -564,7 +564,7 @@ is
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
-            Arg_Str : constant String := Get_String (Args, I);
+            Arg_Str : constant String := As_UTF_8 (Get_String (Args, I));
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
@@ -613,7 +613,7 @@ is
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
-            Arg_Str : constant String := Get_String (Args, I);
+            Arg_Str : constant String := As_UTF_8 (Get_String (Args, I));
             Arg     : constant String_Type := To_String_Type (Arg_Str);
          begin
             if Context.State = State_After_Delimiter then

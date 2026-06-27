@@ -221,7 +221,7 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert
         (Suggestion_Count (Suggestions) <= Max_Suggestions,
-         "Should return at most " & Natural'Image (Max_Suggestions) & " suggestions");
+         String'("Should return at most ") & Natural'Image (Max_Suggestions) & String'(" suggestions"));
    end Test_Command_Max_Three_Suggestions;
 
    ---------------------------------------------------------------------------

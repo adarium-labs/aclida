@@ -29,15 +29,27 @@ package body Aclida.CLI.Types.Constrained.Booleans is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type) is
-      Lower      : constant String := Ada.Characters.Handling.To_Lower (To_Latin_1 (Value));
+      Lower      : constant String_Type := To_Lower (Value);
       Translated : String_Type := Value;
    begin
-      if Arg.Numeric_Enabled and then (Lower = "1" or else Lower = "0") then
-         Translated := (if Lower = "1" then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.Yes_No_Enabled and then (Lower = "yes" or else Lower = "no") then
-         Translated := (if Lower = "yes" then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.On_Off_Enabled and then (Lower = "on" or else Lower = "off") then
-         Translated := (if Lower = "on" then To_String_Type ("true") else To_String_Type ("false"));
+      if Arg.Numeric_Enabled
+        and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0"))
+      then
+         Translated :=
+           (if Lower = To_String_Type ("1")
+            then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.Yes_No_Enabled
+        and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no"))
+      then
+         Translated :=
+           (if Lower = To_String_Type ("yes")
+            then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.On_Off_Enabled
+        and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off"))
+      then
+         Translated :=
+           (if Lower = To_String_Type ("on")
+            then To_String_Type ("true") else To_String_Type ("false"));
       end if;
       begin
          Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated);
@@ -46,11 +58,11 @@ package body Aclida.CLI.Types.Constrained.Booleans is
             --  Replace the parent's canonical-only "Valid values are: ..." with
             --  one that reflects the per-entity alias groups actually in effect.
             raise Constraint_Error
-              with
-                "Invalid enumeration value: '"
-                & To_Latin_1 (Value)
-                & "'. Valid values are: "
-                & To_Latin_1 (Get_Allowed_Values_Description (Arg));
+              with As_UTF_8
+                     (To_String_Type ("Invalid enumeration value: '")
+                      & Value
+                      & To_String_Type ("'. Valid values are: ")
+                      & Get_Allowed_Values_Description (Arg));
       end;
    end Add_Value_From_String;
 

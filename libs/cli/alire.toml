@@ -54,5 +54,3 @@ termicap = { url = "https://github.com/adarium-labs/termicap", commit = "84b1cb4
 aclida_style = { path = "../style" }
 aclida_terminal = { path = "../aclida_terminal" }
 
-
-

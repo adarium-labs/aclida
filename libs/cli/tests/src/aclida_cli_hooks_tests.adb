@@ -188,7 +188,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (T);
       Count : constant Natural := Hks.Get_Hook_Point_Count;
    begin
-      Assert (Count = 10, "Expected Get_Hook_Point_Count = 10, got" & Natural'Image (Count));
+      Assert (Count = 10, String'("Expected Get_Hook_Point_Count = 10, got") & Natural'Image (Count));
    end Test_Hook_Point_Name_Count;
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006)
@@ -338,7 +338,7 @@ package body Aclida_CLI_Hooks_Tests is
       Count : constant Natural :=
         Hks.Hook_Result'Pos (Hks.Hook_Result'Last) - Hks.Hook_Result'Pos (Hks.Hook_Result'First) + 1;
    begin
-      Assert (Count = 3, "Hook_Result shall have exactly 3 values, got" & Natural'Image (Count));
+      Assert (Count = 3, String'("Hook_Result shall have exactly 3 values, got") & Natural'Image (Count));
    end Test_Hook_Result_Enumerations;
 
    -------------------------------------------------------------------------
@@ -522,7 +522,7 @@ package body Aclida_CLI_Hooks_Tests is
          Error_Msg  => Err_Msg);
 
       Assert
-        (Get_Order_Log = "p1,p10,p100", "Hooks should execute in ascending priority order," & " got: " & Get_Order_Log);
+        (Get_Order_Log = "p1,p10,p100", String'("Hooks should execute in ascending priority order,") & String'(" got: ") & Get_Order_Log);
       Assert (not Aborted, "Should not be aborted on all Continue results");
    end Test_Hook_Priority_Ordering;
 
@@ -550,7 +550,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       Assert
         (Get_Order_Log = "p1,p10",
-         "Equal-priority hooks should execute in registration order," & " got: " & Get_Order_Log);
+         String'("Equal-priority hooks should execute in registration order,") & String'(" got: ") & Get_Order_Log);
    end Test_Hook_Registration_Order_Tiebreaking;
 
    --  @relation(FUNC-HOOK-007)
@@ -592,7 +592,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       Assert
         (Hook_Call_Count = 1,
-         "Lifecycle should stop after error hook; got " & Natural'Image (Hook_Call_Count) & " calls");
+         String'("Lifecycle should stop after error hook; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
       Assert (Aborted, "Lifecycle point should be aborted on Hook_Error");
    end Test_Lifecycle_Stops_On_Error;
 
@@ -620,7 +620,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       Assert
         (Hook_Call_Count = 1,
-         "Lifecycle should stop after Short_Circuit; got " & Natural'Image (Hook_Call_Count) & " calls");
+         String'("Lifecycle should stop after Short_Circuit; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
    end Test_Lifecycle_Stops_On_Short_Circuit;
 
    --  @relation(FUNC-HOOK-007)
@@ -648,7 +648,7 @@ package body Aclida_CLI_Hooks_Tests is
          Error_Msg  => Err_Msg);
 
       Assert
-        (Hook_Call_Count = 2, "Event point should run all hooks; got " & Natural'Image (Hook_Call_Count) & " calls");
+        (Hook_Call_Count = 2, String'("Event point should run all hooks; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
    end Test_Event_Runs_All_Hooks;
 
    --  @relation(FUNC-HOOK-007)
@@ -677,9 +677,9 @@ package body Aclida_CLI_Hooks_Tests is
       Assert
         (Hook_Call_Count = 2,
          "Guaranteed point should continue after Short_Circuit;"
-         & " got "
+         & String'(" got ")
          & Natural'Image (Hook_Call_Count)
-         & " calls");
+         & String'(" calls"));
       Assert (not Aborted, "Guaranteed point should not abort on Short_Circuit");
    end Test_Guaranteed_Stops_Only_On_Error;
 

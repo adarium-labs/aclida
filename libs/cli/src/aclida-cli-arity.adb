@@ -228,43 +228,52 @@ package body Aclida.CLI.Arity is
       end case;
    end Maximum_Allowed;
 
-   function Describe_Arity (Spec : Arity) return String is
+   function Describe_Arity (Spec : Arity) return String_Type is
    begin
       case Spec.Kind is
          when Exactly_N    =>
             if Spec.Exact_Count = 1 then
-               return "exactly 1";
+               return To_String_Type ("exactly 1");
             else
-               return "exactly " & Natural_Image (Spec.Exact_Count);
+               return
+                 To_String_Type ("exactly ")
+                 & To_String_Type (Natural_Image (Spec.Exact_Count));
             end if;
 
          when At_Least_N   =>
             if Spec.Min_Count = 1 then
-               return "at least 1";
+               return To_String_Type ("at least 1");
             else
-               return "at least " & Natural_Image (Spec.Min_Count);
+               return
+                 To_String_Type ("at least ")
+                 & To_String_Type (Natural_Image (Spec.Min_Count));
             end if;
 
          when At_Most_N    =>
             if Spec.Max_Count = 0 then
-               return "none";
+               return To_String_Type ("none");
             elsif Spec.Max_Count = 1 then
-               return "at most 1";
+               return To_String_Type ("at most 1");
             else
-               return "at most " & Natural_Image (Spec.Max_Count);
+               return
+                 To_String_Type ("at most ")
+                 & To_String_Type (Natural_Image (Spec.Max_Count));
             end if;
 
          when Range_N_M    =>
-            return Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max);
+            return
+              To_String_Type (Natural_Image (Spec.Range_Min))
+              & To_String_Type (" to ")
+              & To_String_Type (Natural_Image (Spec.Range_Max));
 
          when Zero_Or_One  =>
-            return "0 or 1";
+            return To_String_Type ("0 or 1");
 
          when Zero_Or_More =>
-            return "any number";
+            return To_String_Type ("any number");
 
          when One_Or_More  =>
-            return "1 or more";
+            return To_String_Type ("1 or more");
       end case;
    end Describe_Arity;
 
