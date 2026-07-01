@@ -21,7 +21,6 @@
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with Ada.Strings.Unbounded;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Command;
@@ -33,7 +32,7 @@ package body Aclida_Execution_Tests is
 
    use AUnit.Assertions;
 
-   package UB renames Ada.Strings.Unbounded;
+
 
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
@@ -50,24 +49,24 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    --  Global state for tracking execution order in tests
-   Execution_Log : UB.Unbounded_String;
+   Execution_Log : String_Type := Empty_String;
 
    procedure Clear_Log is
    begin
-      Execution_Log := UB.Null_Unbounded_String;
+      Execution_Log := Empty_String;
    end Clear_Log;
 
    procedure Append_Log (Msg : String) is
    begin
-      if UB.Length (Execution_Log) > 0 then
-         UB.Append (Execution_Log, ",");
+      if Length (Execution_Log) > 0 then
+         Execution_Log := Execution_Log & Character_Type'(',');
       end if;
-      UB.Append (Execution_Log, Msg);
+      Execution_Log := Execution_Log & Msg;
    end Append_Log;
 
    function Get_Log return String is
    begin
-      return UB.To_String (Execution_Log);
+      return As_UTF_8 (Execution_Log);
    end Get_Log;
 
    ---------------------------------------------------------------------------

@@ -28,11 +28,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    package Sug renames Aclida.CLI.Suggestions;
 
-   --  Generic adapter bridging T'Value with String_Type. Only the parse
-   --  side is exercised here; enumerations have a custom display path via
-   --  Representation_Of, so Image is unused.
+   --  Generic adapter bridging T'Wide_Wide_Value with String_Type. Only the
+   --  parse side is exercised here; enumerations have a custom display path
+   --  via Representation_Of, so Image is unused.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
+     Aclida.CLI.Types.Numeric_Conversions
+       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    Default_Alias_Capacity : constant := 64;
 
@@ -114,7 +115,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    function Derived_Representation (Value : T) return String_Type is
       Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
-      Base       : constant String_Type := To_Lower (To_String_Type (T'Image (Value)));
+      Base       : constant String_Type := To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value)));
       Prefix     : constant String_Type := To_Lower (Representation_Prefix);
       Suffix     : constant String_Type := To_Lower (Representation_Suffix);
       First_Idx  : Positive := 1;
@@ -984,7 +985,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    --  Image function for enum values
-   function Image (Value : T) return String is (As_UTF_8 (Representation_Of (Value)));
+   function Image (Value : T) return String_Type is (Representation_Of (Value));
 
    --  For enums, we only use Equals and Not_Equals, but we need all comparison
    --  operators for the generic instantiation. We'll provide dummy implementations.

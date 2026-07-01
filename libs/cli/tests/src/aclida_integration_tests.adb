@@ -35,7 +35,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Ada.Containers;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+
 
 --  Core CLI packages
 with String_Types;         use String_Types;
@@ -81,7 +81,7 @@ package body Aclida_Integration_Tests is
    package Sug renames Aclida.CLI.Suggestions;
 
    --  Helper for string array creation
-   function "+" (S : String) return Unbounded_String renames To_Unbounded_String;
+   function "+" (S : String) return String_Type renames To_String_Type;
 
    --  Check if substring exists in text
    function Contains (Text : String; Substring : String) return Boolean is
@@ -95,8 +95,8 @@ package body Aclida_Integration_Tests is
 
    Handler_Called        : Boolean := False;
    Handler_Context_Valid : Boolean := False;
-   Handler_Arg_Value     : Unbounded_String := Null_Unbounded_String;
-   Handler_Option_Value  : Unbounded_String := Null_Unbounded_String;
+   Handler_Arg_Value     : String_Type := Empty_String;
+   Handler_Option_Value  : String_Type := Empty_String;
    Handler_Flag_Value    : Boolean := False;
 
    --  Captured argument/flag handles used across handler + test setup pairs
@@ -115,8 +115,8 @@ package body Aclida_Integration_Tests is
    begin
       Handler_Called := False;
       Handler_Context_Valid := False;
-      Handler_Arg_Value := Null_Unbounded_String;
-      Handler_Option_Value := Null_Unbounded_String;
+      Handler_Arg_Value := Empty_String;
+      Handler_Option_Value := Empty_String;
       Handler_Flag_Value := False;
       Shared_File_Arg := null;
       Shared_Verbose_Flag := null;
@@ -360,7 +360,7 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (To_String (Handler_Option_Value) = "result.txt", "Option value should be 'result.txt'");
+         Assert (As_UTF_8 (Handler_Option_Value) = "result.txt", "Option value should be 'result.txt'");
          Assert (Handler_Flag_Value, "Verbose flag should be true");
       end;
    end Test_Full_Pipeline_With_Options;
@@ -401,7 +401,7 @@ package body Aclida_Integration_Tests is
          end;
 
          Assert (Handler_Called, "Handler should be called");
-         Assert (To_String (Handler_Arg_Value) = "input.txt", "Argument value should be 'input.txt'");
+         Assert (As_UTF_8 (Handler_Arg_Value) = "input.txt", "Argument value should be 'input.txt'");
       end;
    end Test_Full_Pipeline_With_Args;
 
@@ -838,7 +838,7 @@ package body Aclida_Integration_Tests is
       Hlp.Add_Example (Data, To_String_Type ("Start on custom port"), To_String_Type ("myapp serve --port 9000"));
 
       declare
-         Help_Str : constant String := Fmt.Format_Terminal (Registry, 1, 80, Data);
+         Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1, 80, Data));
       begin
          Assert (Contains (Help_Str, "EXAMPLES"), "Help should contain EXAMPLES section");
          Assert (Contains (Help_Str, "myapp serve --port 9000"), "Help should contain example command");
@@ -851,7 +851,7 @@ package body Aclida_Integration_Tests is
    begin
       --  Test terminal format
       declare
-         Terminal_Help : constant String := Fmt.Format_Terminal (Registry, 1);
+         Terminal_Help : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
       begin
          Assert (Terminal_Help'Length > 0, "Terminal help should not be empty");
          Assert (Contains (Terminal_Help, "NAME"), "Terminal help should have NAME section");
@@ -859,7 +859,7 @@ package body Aclida_Integration_Tests is
 
       --  Test markdown format
       declare
-         Md_Help : constant String := Fmt.Format_Markdown (Registry, 1);
+         Md_Help : constant String := As_UTF_8 (Fmt.Format_Markdown (Registry, 1));
       begin
          Assert (Md_Help'Length > 0, "Markdown help should not be empty");
          Assert (Contains (Md_Help, "# myapp"), "Markdown help should have heading");
@@ -867,7 +867,7 @@ package body Aclida_Integration_Tests is
 
       --  Test man page format
       declare
-         Man_Help : constant String := Fmt.Format_Man_Page (Registry, 1);
+         Man_Help : constant String := As_UTF_8 (Fmt.Format_Man_Page (Registry, 1));
       begin
          Assert (Man_Help'Length > 0, "Man page help should not be empty");
          Assert (Contains (Man_Help, ".TH"), "Man page should have .TH header");
@@ -877,7 +877,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Help_Shows_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
    begin
       Assert (Contains (Help_Str, "OPTIONS"), "Help should have OPTIONS section");
       Assert (Contains (Help_Str, "--verbose") or else Contains (Help_Str, "-v"), "Help should show verbose option");
@@ -887,7 +887,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Help_Str : constant String := Fmt.Format_Terminal (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
    begin
       Assert (Contains (Help_Str, "COMMANDS"), "Help should have COMMANDS section");
       Assert (Contains (Help_Str, "serve"), "Help should list 'serve' subcommand");

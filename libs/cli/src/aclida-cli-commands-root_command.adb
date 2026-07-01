@@ -20,7 +20,6 @@
 with Ada.Assertions;
 with Ada.Containers;
 with Ada.Exceptions;
-with Ada.Strings.Unbounded;
 with Aclida.Terminal;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;

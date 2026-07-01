@@ -94,7 +94,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
            when Ge => ">=",
            when Eq => "=",
            when Ne => "/=");
-      Value_Str   : constant String := Image (Self.Value);
+      Value_Str   : constant String_Type := Image (Self.Value);
    begin
       return
         To_String_Type ("option --")
@@ -102,7 +102,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
         & To_String_Type (" ")
         & To_String_Type (Operator)
         & To_String_Type (" ")
-        & To_String_Type (Value_Str);
+        & Value_Str;
    end To_String;
 
    overriding
@@ -133,16 +133,16 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    overriding
    function To_String (Self : Typed_Range_Condition) return String_Type is
       Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
-      Min_Str     : constant String := Image (Self.Min_Value);
-      Max_Str     : constant String := Image (Self.Max_Value);
+      Min_Str     : constant String_Type := Image (Self.Min_Value);
+      Max_Str     : constant String_Type := Image (Self.Max_Value);
    begin
       return
         To_String_Type ("option --")
         & Option_Name
         & To_String_Type (" in range ")
-        & To_String_Type (Min_Str)
+        & Min_Str
         & To_String_Type (" .. ")
-        & To_String_Type (Max_Str);
+        & Max_Str;
    end To_String;
 
    overriding

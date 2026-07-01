@@ -15,7 +15,7 @@
 --
 --  Available child packages:
 --    - Aclida.Containers.Integer_Vectors - Vectors of Integer values
---    - Aclida.Containers.String_Vectors - Vectors of Unbounded_String values
+--    - Aclida.Containers.String_Vectors - Vectors of String_Type values
 --
 --  The underlying containers are bounded (fixed capacity) which enables
 --  SPARK proof obligations to be discharged without heap analysis.

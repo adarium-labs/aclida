@@ -13,7 +13,7 @@ package body Aclida.CLI.Types.Numeric_Conversions is
 
    function Value (S : String_Type) return T is
    begin
-      return Value_Of (As_UTF_8 (S));
+      return Value_Of (To_Wide_Wide_String (S));
    end Value;
 
    ---------------------------------------------------------------------------
@@ -21,12 +21,12 @@ package body Aclida.CLI.Types.Numeric_Conversions is
    ---------------------------------------------------------------------------
 
    function Image (V : T) return String_Type is
-      Img : constant String := Image_Of (V);
+      Img : constant Wide_Wide_String := Image_Of (V);
    begin
       if Img'Length > 0 and then Img (Img'First) = ' ' then
-         return To_String_Type (Img (Img'First + 1 .. Img'Last));
+         return From_Wide_Wide_String (Img (Img'First + 1 .. Img'Last));
       else
-         return To_String_Type (Img);
+         return From_Wide_Wide_String (Img);
       end if;
    end Image;
 
@@ -36,7 +36,7 @@ package body Aclida.CLI.Types.Numeric_Conversions is
 
    function Try_Value (S : String_Type; Result : out T) return Boolean is
    begin
-      Result := Value_Of (As_UTF_8 (S));
+      Result := Value_Of (To_Wide_Wide_String (S));
       return True;
    exception
       when Constraint_Error =>

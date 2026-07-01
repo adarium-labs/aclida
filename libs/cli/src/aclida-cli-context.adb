@@ -12,7 +12,6 @@
 --    @relation(FUNC-VAL-008)
 --    @relation(FUNC-VAL-009)
 
-with Ada.Characters.Handling;
 with Aclida.CLI.Prerequisites;
 with String_Types; use String_Types;
 

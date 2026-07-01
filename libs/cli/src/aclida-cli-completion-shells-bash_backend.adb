@@ -6,12 +6,8 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-001)
 --
---  T8 migration (ADR-0019):
---    String_Type flows end-to-end. The previous Unbounded_String + Latin-1
---    accumulator pattern (with To_Latin_1 (App_Name) at boundaries) is
---    replaced by direct String_Type concatenation, which preserves
---    non-ASCII App_Name and Item.Value code points across all anystrings
---    backends (standard, wide_string, wide_wide_string, uxstring, vss).
+--  String_Type flows end-to-end (ADR-0019) so that non-ASCII App_Name and
+--  Item.Value code points are preserved across every anystrings backend.
 
 package body Aclida.CLI.Completion.Shells.Bash_Backend is
 

@@ -1,7 +1,5 @@
 pragma SPARK_Mode (Off);
 
-with Ada.Characters.Handling;
-
 package body Aclida.CLI.Types.Constrained.Booleans is
 
    ---------------------------------------------------------------------------

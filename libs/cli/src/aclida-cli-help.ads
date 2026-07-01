@@ -471,7 +471,4 @@ private
    --  Internal word-wrap helper (accessible to child packages: Help.Formatters).
    function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type;
 
-   --  Internal pad-right helper.
-   function Pad_Right (Text : String; Width : Positive) return String;
-
 end Aclida.CLI.Help;

@@ -221,18 +221,17 @@ is
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    is
       Config : constant Help_Config := Make_Config (Format_Terminal, Width);
    begin
-      return As_UTF_8 (To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data)));
-   end Format_Terminal;
+      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));   end Format_Terminal;
 
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    is
       use type Aclida.Terminal.Terminal_Buffer;
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
@@ -376,8 +375,7 @@ is
          Buf := Buf & Aclida.Terminal.Plain (LF_ST);
       end if;
 
-      return As_UTF_8 (Aclida.Terminal.Render_To_String_Type (Buf, Caps));
-   end Format_Terminal_Color;
+      return Aclida.Terminal.Render_To_String_Type (Buf, Caps);   end Format_Terminal_Color;
 
    ---------------------------------------------------------------------------
    --  Man Page Formatter
@@ -391,7 +389,7 @@ is
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Section   : Positive := 1;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    is
       C             : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result        : String_Type := Empty_String;
@@ -516,8 +514,7 @@ is
          Result := Result & LF_S;
       end if;
 
-      return As_UTF_8 (Result);
-   end Format_Man_Page;
+      return Result;   end Format_Man_Page;
 
    ---------------------------------------------------------------------------
    --  Markdown Formatter
@@ -529,16 +526,15 @@ is
 
    function Format_Markdown
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+      return String_Type
    is
       Config : constant Help_Config := Make_Config (Format_Markdown);
    begin
-      return As_UTF_8 (To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data)));
-   end Format_Markdown;
+      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));   end Format_Markdown;
 
    function Format_Markdown_Tables
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+      return String_Type
    is
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result : String_Type := Empty_String;
@@ -664,7 +660,6 @@ is
          end loop;
       end if;
 
-      return As_UTF_8 (Result);
-   end Format_Markdown_Tables;
+      return Result;   end Format_Markdown_Tables;
 
 end Aclida.CLI.Help.Formatters;

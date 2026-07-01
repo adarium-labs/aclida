@@ -20,23 +20,25 @@ is
 
    --  Parses a Standard.String into a Vaton.Number
    --  Returns NaN kind if parsing fails
-   function Parse_String (Source : String) return Vaton.Number is
-      --  Use default initialization as per Vaton's own usage pattern
+   function Parse_String (Source : String_Type) return Vaton.Number is
+      --  Bridge String_Type to Vaton by encoding to UTF-8 bytes. Numeric
+      --  literals are ASCII, so UTF-8 is byte-identical to Latin-1 for
+      --  every valid numeric input.
+      Bytes   : constant String := As_UTF_8 (Source);
       Pieces  : Vaton.Number_Pieces;
       Success : Boolean;
    begin
       --  Handle empty string
-      if Source'Length = 0 then
+      if Bytes'Length = 0 then
          return (Kind => Vaton.NaN);
       end if;
 
-      --  Append each character from the string
-      for I in Source'Range loop
+      --  Append each byte from the encoded string
+      for I in Bytes'Range loop
          declare
             --  Convert Character to Wide_Character for Vaton API
-            Wide_Char : constant Wide_Character := Wide_Character'Val (Character'Pos (Source (I)));
+            Wide_Char : constant Wide_Character := Wide_Character'Val (Character'Pos (Bytes (I)));
          begin
-            --  Append the character - Success indicates if it was valid
             Vaton.Append (Pieces, Wide_Char, Success);
 
             if not Success then
@@ -53,7 +55,7 @@ is
    --  Integer Conversion Functions
    ---------------------------------------------------------------------------
 
-   function To_Integer (Source : String) return Integer_Results.Result is
+   function To_Integer (Source : String_Type) return Integer_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -69,7 +71,7 @@ is
       end if;
    end To_Integer;
 
-   function To_Long_Integer (Source : String) return Long_Integer_Results.Result is
+   function To_Long_Integer (Source : String_Type) return Long_Integer_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -86,7 +88,7 @@ is
       end if;
    end To_Long_Integer;
 
-   function To_Long_Long_Integer (Source : String) return Long_Long_Integer_Results.Result is
+   function To_Long_Long_Integer (Source : String_Type) return Long_Long_Integer_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -109,7 +111,7 @@ is
    --  Floating-Point Conversion Functions
    ---------------------------------------------------------------------------
 
-   function To_Float (Source : String) return Float_Results.Result is
+   function To_Float (Source : String_Type) return Float_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -132,7 +134,7 @@ is
       end if;
    end To_Float;
 
-   function To_Long_Float (Source : String) return Long_Float_Results.Result is
+   function To_Long_Float (Source : String_Type) return Long_Float_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -154,7 +156,7 @@ is
       end if;
    end To_Long_Float;
 
-   function To_Long_Long_Float (Source : String) return Long_Long_Float_Results.Result is
+   function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result is
       Num : constant Vaton.Number := Parse_String (Source);
    begin
       if Num.Kind = Vaton.Integer then
@@ -185,7 +187,7 @@ is
 
    package body Fixed_Point_Conversion is
 
-      function To_Fixed (Source : String) return Fixed_Results.Result is
+      function To_Fixed (Source : String_Type) return Fixed_Results.Result is
          Long_Float_Result : constant Long_Float_Results.Result := To_Long_Float (Source);
       begin
          if Long_Float_Results.Is_Failure (Long_Float_Result) then

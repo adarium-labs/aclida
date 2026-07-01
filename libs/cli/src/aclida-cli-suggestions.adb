@@ -9,16 +9,21 @@
 --    @relation(FUNC-VAL-004)
 
 with Distance.Textual.Damerau_Levenshtein;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Suggestions is
 
-   --  Instantiate Levenshtein distance for standard strings
-   function String_Levenshtein is new
+   --  Damerau-Levenshtein at the Unicode code-point level: each
+   --  Wide_Wide_Character is exactly one code-point, so the returned
+   --  distance counts character edits (insert / delete / substitute /
+   --  transpose), not byte edits. This makes distances meaningful for
+   --  non-ASCII input — e.g. "café" vs "cafe" is distance 1 (one
+   --  substitution), not 2 (two byte changes as it would be on a UTF-8
+   --  byte-level Levenshtein).
+   function WW_Damerau_Levenshtein is new
      Distance.Textual.Damerau_Levenshtein
        (Index_Type   => Positive,
-        Element_Type => Character,
-        Text_Type    => String,
+        Element_Type => Wide_Wide_Character,
+        Text_Type    => Wide_Wide_String,
         Max_Length   => Max_String_Length);
 
    ---------------------------------------------------------------------------
@@ -62,39 +67,30 @@ package body Aclida.CLI.Suggestions is
       end if;
    end Insert_Sorted;
 
-   --  Lower-case via anystrings' Unicode-aware case mapping, then encode
-   --  as UTF-8 bytes for the Damerau-Levenshtein engine, which operates on
-   --  Standard.String. Multi-byte option names (e.g. "café") survive intact
-   --  because UTF-8 is a lossless encoding for every Character_Type value.
-   function To_Lower_UTF_8 (S : String_Type) return String is
-   begin
-      return As_UTF_8 (To_Lower (S));
-   end To_Lower_UTF_8;
-
-   --  Strip option prefix (-- or -) from an option string.
-   --  Returned as UTF-8 bytes so multi-byte names round-trip unchanged.
-   function Strip_Prefix (Option : String_Type) return String is
+   --  Strip option prefix ("--" or "-") from an option string. Preserves
+   --  String_Type representation end-to-end; no byte-level re-encoding.
+   function Strip_Prefix (Option : String_Type) return String_Type is
       Len : constant Natural := Length (Option);
    begin
       if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
-         return As_UTF_8 (Slice (Option, 3, Len));
+         return Slice (Option, 3, Len);
       elsif Len >= 1 and then Element (Option, 1) = '-' then
-         return As_UTF_8 (Slice (Option, 2, Len));
+         return Slice (Option, 2, Len);
       else
-         return As_UTF_8 (Option);
+         return Option;
       end if;
    end Strip_Prefix;
 
-   --  Get prefix (-- or -) from an option string
-   function Get_Prefix (Option : String_Type) return String is
+   --  Get prefix ("--" or "-") from an option string; Empty_String otherwise.
+   function Get_Prefix (Option : String_Type) return String_Type is
       Len : constant Natural := Length (Option);
    begin
       if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
-         return "--";
+         return To_String_Type ("--");
       elsif Len >= 1 and then Element (Option, 1) = '-' then
-         return "-";
+         return To_String_Type ("-");
       else
-         return "";
+         return Empty_String;
       end if;
    end Get_Prefix;
 
@@ -115,8 +111,10 @@ package body Aclida.CLI.Suggestions is
    ---------------------------------------------------------------------------
 
    function Edit_Distance (Left, Right : String_Type) return Natural is
-      L_Len : constant Natural := Length (Left);
-      R_Len : constant Natural := Length (Right);
+      WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (Left);
+      WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (Right);
+      L_Len    : constant Natural := WW_Left'Length;
+      R_Len    : constant Natural := WW_Right'Length;
    begin
       --  Handle edge cases
       if L_Len = 0 then
@@ -131,16 +129,23 @@ package body Aclida.CLI.Suggestions is
          return Natural'Last;
       end if;
 
-      --  Operate in the byte domain via UTF-8 (not Latin-1) so multi-byte
-      --  names like "café" are preserved end-to-end. Distance is then a
-      --  byte-edit distance, not a code-point distance; thresholds
-      --  Max_Distance / Max_String_Length stay in bytes.
-      return String_Levenshtein (As_UTF_8 (Left), As_UTF_8 (Right));
+      return WW_Damerau_Levenshtein (WW_Left, WW_Right);
    end Edit_Distance;
 
    function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural is
+      WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (To_Lower (Left));
+      WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (To_Lower (Right));
+      L_Len    : constant Natural := WW_Left'Length;
+      R_Len    : constant Natural := WW_Right'Length;
    begin
-      return String_Levenshtein (To_Lower_UTF_8 (Left), To_Lower_UTF_8 (Right));
+      if L_Len = 0 then
+         return R_Len;
+      elsif R_Len = 0 then
+         return L_Len;
+      elsif L_Len > Max_String_Length or else R_Len > Max_String_Length then
+         return Natural'Last;
+      end if;
+      return WW_Damerau_Levenshtein (WW_Left, WW_Right);
    end Edit_Distance_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -178,28 +183,24 @@ package body Aclida.CLI.Suggestions is
       Buffer       : Suggestion_Buffer := Empty_Buffer;
       Count        : Natural;
       Distance     : Natural;
-      Input_Bare   : constant String := Strip_Prefix (Input);
-      Input_Prefix : constant String := Get_Prefix (Input);
+      Input_Bare   : constant String_Type := Strip_Prefix (Input);
+      Input_Prefix : constant String_Type := Get_Prefix (Input);
    begin
       --  Compare input against each valid option
       for I in Valid_Options'Range loop
          declare
-            Option_Bare   : constant String := Strip_Prefix (Valid_Options (I));
-            Option_Prefix : constant String := Get_Prefix (Valid_Options (I));
+            Option_Bare   : constant String_Type := Strip_Prefix (Valid_Options (I));
+            Option_Prefix : constant String_Type := Get_Prefix (Valid_Options (I));
          begin
-            --  Compare the bare option names (without prefixes), case-insensitive.
-            --  Strip_Prefix returns UTF-8 byte strings; To_String_Type re-lifts
-            --  them as Latin-1 (lossy on multi-byte names), but both inputs take
-            --  the exact same lossy transformation, so the byte-domain Levenshtein
-            --  distance between them stays comparable.
-            Distance :=
-              String_Levenshtein
-                (To_Lower_UTF_8 (To_String_Type (Input_Bare)),
-                 To_Lower_UTF_8 (To_String_Type (Option_Bare)));
+            --  Compare the bare option names (without prefixes), case-insensitive,
+            --  at the Unicode code-point level via Wide_Wide_String.
+            Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
 
             --  Prefer same-prefix matches by adding penalty for different prefixes
-            if Input_Prefix /= Option_Prefix and then Input_Prefix'Length > 0 and then Option_Prefix'Length > 0 then
-               --  Add small penalty for prefix mismatch (but still consider it)
+            if Input_Prefix /= Option_Prefix
+              and then Length (Input_Prefix) > 0
+              and then Length (Option_Prefix) > 0
+            then
                if Distance < Natural'Last then
                   Distance := Distance + 1;
                end if;

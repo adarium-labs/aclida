@@ -119,16 +119,6 @@ is
       return Result;
    end Wrap_Text;
 
-   function Pad_Right (Text : String; Width : Positive) return String is
-      Result : String (1 .. Width) := [others => ' '];
-      Len    : constant Natural := Natural'Min (Text'Length, Width);
-   begin
-      if Len > 0 then
-         Result (Result'First .. Result'First + Len - 1) := Text (Text'First .. Text'First + Len - 1);
-      end if;
-      return Result;
-   end Pad_Right;
-
    ---------------------------------------------------------------------------
    --  Example Entry Creation
    ---------------------------------------------------------------------------

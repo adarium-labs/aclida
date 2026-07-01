@@ -17,7 +17,6 @@
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with Ada.Strings.Unbounded;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Hooks;
@@ -29,7 +28,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    use AUnit.Assertions;
 
-   package UB renames Ada.Strings.Unbounded;
+
 
    package Hks renames Aclida.CLI.Hooks;
    package Exec renames Aclida.CLI.Execution;
@@ -102,25 +101,25 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Hks.Hook_Continue;
    end Continue_Hook_2;
 
-   --  Track execution order via an unbounded string log
-   Execution_Order_Log : UB.Unbounded_String;
+   --  Track execution order via a String_Type log
+   Execution_Order_Log : String_Type := Empty_String;
 
    procedure Clear_Order_Log is
    begin
-      Execution_Order_Log := UB.Null_Unbounded_String;
+      Execution_Order_Log := Empty_String;
    end Clear_Order_Log;
 
    procedure Append_Order_Log (Name : String) is
    begin
-      if UB.Length (Execution_Order_Log) > 0 then
-         UB.Append (Execution_Order_Log, ",");
+      if Length (Execution_Order_Log) > 0 then
+         Execution_Order_Log := Execution_Order_Log & Character_Type'(',');
       end if;
-      UB.Append (Execution_Order_Log, Name);
+      Execution_Order_Log := Execution_Order_Log & Name;
    end Append_Order_Log;
 
    function Get_Order_Log return String is
    begin
-      return UB.To_String (Execution_Order_Log);
+      return As_UTF_8 (Execution_Order_Log);
    end Get_Order_Log;
 
    --  Priority-1 hook (lower number = runs first)

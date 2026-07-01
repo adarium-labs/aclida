@@ -51,8 +51,8 @@ with String_Types; use String_Types;
 generic
    type T is private;  --  The constraint value type (Integer, Enum, Float, etc.)
 
-   --  Required operation: Convert T to string for error messages
-   with function Image (Value : T) return String is <>;
+   --  Required operation: Convert T to String_Type for error messages
+   with function Image (Value : T) return String_Type is <>;
 
    --  Required operation: Compare two values for less-than
    --  (Not needed for all types, but we'll make it optional via default)

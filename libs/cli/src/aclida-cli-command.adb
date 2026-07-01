@@ -14,7 +14,6 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
-with Ada.Characters.Handling;
 with Aclida.CLI.Arguments;
 
 package body Aclida.CLI.Command

@@ -235,7 +235,7 @@ package body Aclida_Help_Tests is
    procedure Test_Terminal_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
-      Help_Str : constant String := Format_Terminal (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Format_Terminal (Registry, 1));
    begin
       Assert (Help_Str'Length > 0, "Terminal format should not be empty");
       Assert (Contains (Help_Str, "NAME"), "Terminal format should have NAME section");
@@ -245,7 +245,7 @@ package body Aclida_Help_Tests is
    procedure Test_Terminal_Color_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
-      Help_Str : constant String := Format_Terminal_Color (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Format_Terminal_Color (Registry, 1));
    begin
       Assert (Help_Str'Length > 0, "Color format should not be empty");
       --  Check for ESC character (ANSI code start)
@@ -256,7 +256,7 @@ package body Aclida_Help_Tests is
    procedure Test_Man_Page_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
-      Help_Str : constant String := Format_Man_Page (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Format_Man_Page (Registry, 1));
    begin
       Assert (Help_Str'Length > 0, "Man page format should not be empty");
       Assert (Contains (Help_Str, ".TH"), "Man page should have .TH header");
@@ -268,7 +268,7 @@ package body Aclida_Help_Tests is
    procedure Test_Markdown_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
-      Help_Str : constant String := Format_Markdown (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Format_Markdown (Registry, 1));
    begin
       Assert (Help_Str'Length > 0, "Markdown format should not be empty");
       Assert (Contains (Help_Str, "# myapp"), "Markdown should have heading with command name");
@@ -278,7 +278,7 @@ package body Aclida_Help_Tests is
    procedure Test_Markdown_Tables_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
-      Help_Str : constant String := Format_Markdown_Tables (Registry, 1);
+      Help_Str : constant String := As_UTF_8 (Format_Markdown_Tables (Registry, 1));
    begin
       Assert (Help_Str'Length > 0, "Markdown tables format should not be empty");
       Assert (Contains (Help_Str, "| Option |"), "Markdown tables should have options table header");
@@ -336,7 +336,7 @@ package body Aclida_Help_Tests is
    begin
       Add_Example (Data, To_String_Type ("Start server on port 8080"), To_String_Type ("myapp serve --port 8080"));
       declare
-         Help : constant String := Format_Terminal (Registry, 1, 80, Data);
+         Help : constant String := As_UTF_8 (Format_Terminal (Registry, 1, 80, Data));
       begin
          Last := Natural'Min (Help'Length, Help_Str'Length);
          Help_Str (1 .. Last) := Help (Help'First .. Help'First + Last - 1);
@@ -363,7 +363,7 @@ package body Aclida_Help_Tests is
       Add_See_Also (Data, To_String_Type ("other-command"));
       Add_See_Also (Data, To_String_Type ("related-tool"));
       declare
-         Help : constant String := Format_Terminal (Registry, 1, 80, Data);
+         Help : constant String := As_UTF_8 (Format_Terminal (Registry, 1, 80, Data));
       begin
          Assert (Contains (Help, "SEE ALSO"), "Help should contain SEE ALSO section");
          Assert (Contains (Help, "other-command"), "Help should contain see also reference");

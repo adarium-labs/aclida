@@ -25,11 +25,12 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    use type Ada.Containers.Count_Type;
 
-   --  Generic adapter bridging T'Image with String_Type (display path).
+   --  Generic adapter bridging T'Wide_Wide_Image with String_Type (display path).
    --  The parse path uses Aclida.Conversion.To_Long_Float for finer-grained
    --  error reporting and is intentionally left untouched.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
+     Aclida.CLI.Types.Numeric_Conversions
+       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -559,8 +560,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Argument; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
+      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
@@ -650,8 +650,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Option; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
+      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
@@ -730,7 +729,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String is (As_UTF_8 (Numeric.Image (Value)));
+   function Image (Value : T) return String_Type is (Numeric.Image (Value));
 
    package Float_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -987,8 +986,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    procedure Add_Value_From_String (Arg : in out Float_Environment_Variable; Value : String_Type) is
       use Aclida.Conversion;
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Input);
+      Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
       if Long_Float_Results.Is_Failure (Conv_Result) then
          raise Constraint_Error

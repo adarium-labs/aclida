@@ -28,11 +28,12 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    --  Instantiate Vaton's generic fixed-point converter for our type
    package Fixed_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Fixed_Type => T);
 
-   --  Generic adapter bridging T'Image with String_Type (display path).
+   --  Generic adapter bridging T'Wide_Wide_Image with String_Type (display path).
    --  The parse path uses Fixed_Conv.To_Fixed for finer-grained error
    --  reporting and is intentionally left untouched.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
+     Aclida.CLI.Types.Numeric_Conversions
+       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -526,8 +527,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Fixed_Argument; Value : String_Type) is
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Input);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
@@ -537,7 +537,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          raise Constraint_Error
            with
              "Invalid fixed-point value: '"
-             & Input
+             & As_UTF_8 (Value)
              & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
 
@@ -609,8 +609,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Fixed_Option; Value : String_Type) is
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Input);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
       --  Call parent to store string value
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
@@ -619,7 +618,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          raise Constraint_Error
            with
              "Invalid fixed-point value: '"
-             & Input
+             & As_UTF_8 (Value)
              & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
 
@@ -682,7 +681,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String is (As_UTF_8 (Numeric.Image (Value)));
+   function Image (Value : T) return String_Type is (Numeric.Image (Value));
 
    package Fixed_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -939,14 +938,13 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
    overriding
    procedure Add_Value_From_String (Arg : in out Fixed_Point_Environment_Variable; Value : String_Type) is
-      Input       : constant String := As_UTF_8 (Value);
-      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Input);
+      Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          raise Constraint_Error
            with
              "Invalid fixed-point value: '"
-             & Input
+             & As_UTF_8 (Value)
              & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));

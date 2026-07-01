@@ -69,7 +69,7 @@ is
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help with ANSI colors
@@ -77,7 +77,7 @@ is
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
@@ -90,7 +90,7 @@ is
       Cmd_Id    : Cmd.Command_Id;
       Section   : Positive := 1;
       --  Man section (1 = commands)
-      Help_Data : Command_Help_Data := Empty_Help_Data) return String
+      Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
@@ -100,13 +100,13 @@ is
    --  Format help as Markdown
    function Format_Markdown
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+      return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    --  Format help as Markdown with table-based options
    function Format_Markdown_Tables
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
-      return String
+      return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
 end Aclida.CLI.Help.Formatters;

@@ -24,9 +24,10 @@ package body Aclida.CLI.Types.Constrained.Modular is
 
    use type Ada.Containers.Count_Type;
 
-   --  Generic adapter bridging T'Value / T'Image with String_Type.
+   --  Generic adapter bridging T'Wide_Wide_Value / T'Wide_Wide_Image with String_Type.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Value, Image_Of => T'Image);
+     Aclida.CLI.Types.Numeric_Conversions
+       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -676,7 +677,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  Constraint Builder Implementation
    ---------------------------------------------------------------------------
 
-   function Image (Value : T) return String is (As_UTF_8 (Numeric.Image (Value)));
+   function Image (Value : T) return String_Type is (Numeric.Image (Value));
 
    package Modular_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints

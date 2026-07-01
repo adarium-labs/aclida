@@ -95,9 +95,9 @@ package body Aclida_Unicode_Error_Tests is
          else To_String_Type (Emoji_ZWJ_Bytes));
 
       Message : constant String_Type :=
-        To_String_Type (String'("Could not load profile "))
+        To_String_Type ("Could not load profile ")
         & Ellipsis_ST
-        & To_String_Type (String'(" assigned to "))
+        & To_String_Type (" assigned to ")
         & Emoji_ST;
    begin
       return Make_Error (Parsing_Error, Message);

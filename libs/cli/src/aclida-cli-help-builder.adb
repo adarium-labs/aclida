@@ -15,7 +15,6 @@
 --    @relation(FUNC-HELP-013)
 --    @relation(FUNC-HELP-014)
 
-with Ada.Characters.Handling;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Defaults;

@@ -6,11 +6,11 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Formally verified string-to-number conversion using Vaton library.
+--  Formally verified String_Type-to-number conversion using Vaton library.
 --
 --  @description
 --  This package wraps the Vaton library to provide type-safe, exception-free
---  string-to-number conversion. All conversions return Result types that
+--  String_Type-to-number conversion. All conversions return Result types that
 --  indicate success or failure without raising exceptions.
 --
 --  Vaton provides SPARK-proven AoRTE (Absence of Run-Time Errors) for:
@@ -26,6 +26,7 @@
 
 with Aclida.Results;
 with Aclida.Errors;
+with String_Types; use String_Types;
 
 package Aclida.Conversion
   with SPARK_Mode
@@ -65,45 +66,45 @@ is
    --  Integer Conversion Functions
    ---------------------------------------------------------------------------
 
-   --  Converts a string to Standard.Integer
+   --  Converts a String_Type to Standard.Integer
    --  Returns Success with the value or Failure with error message
    --  Supports: decimal digits, optional leading minus sign, underscores
-   function To_Integer (Source : String) return Integer_Results.Result;
+   function To_Integer (Source : String_Type) return Integer_Results.Result;
 
-   --  Converts a string to Standard.Long_Integer
+   --  Converts a String_Type to Standard.Long_Integer
    --  Returns Success with the value or Failure with error message
-   function To_Long_Integer (Source : String) return Long_Integer_Results.Result;
+   function To_Long_Integer (Source : String_Type) return Long_Integer_Results.Result;
 
-   --  Converts a string to Standard.Long_Long_Integer
+   --  Converts a String_Type to Standard.Long_Long_Integer
    --  Returns Success with the value or Failure with error message
    --  Note: SPARK proofs are partial for this type
-   function To_Long_Long_Integer (Source : String) return Long_Long_Integer_Results.Result;
+   function To_Long_Long_Integer (Source : String_Type) return Long_Long_Integer_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Floating-Point Conversion Functions
    ---------------------------------------------------------------------------
 
-   --  Converts a string to Standard.Float
+   --  Converts a String_Type to Standard.Float
    --  Returns Success with the value or Failure with error message
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
    --  Note: SPARK proofs are partial for floating-point
-   function To_Float (Source : String) return Float_Results.Result;
+   function To_Float (Source : String_Type) return Float_Results.Result;
 
-   --  Converts a string to Standard.Long_Float
+   --  Converts a String_Type to Standard.Long_Float
    --  Returns Success with the value or Failure with error message
    --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Float (Source : String) return Long_Float_Results.Result;
+   function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
 
-   --  Converts a string to Standard.Long_Long_Float
+   --  Converts a String_Type to Standard.Long_Long_Float
    --  Returns Success with the value or Failure with error message
    --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Long_Float (Source : String) return Long_Long_Float_Results.Result;
+   function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Generic Fixed-Point Conversion
    ---------------------------------------------------------------------------
 
-   --  Generic function for converting strings to fixed-point types
+   --  Generic function for converting String_Type to fixed-point types
    --  Converts via Long_Float and checks range constraints
    generic
       type Fixed_Type is delta <>;
@@ -113,11 +114,11 @@ is
       package Fixed_Results is new
         Aclida.Results (Success_Type => Fixed_Type, Error_Type => Aclida.Errors.String_Error);
 
-      --  Converts a string to the specified fixed-point type
+      --  Converts a String_Type to the specified fixed-point type
       --  Returns Success with the value or Failure with error message
       --  The value is first parsed as Long_Float, then converted to Fixed_Type
       --  Range checking ensures the value fits in the fixed-point type
-      function To_Fixed (Source : String) return Fixed_Results.Result;
+      function To_Fixed (Source : String_Type) return Fixed_Results.Result;
 
    end Fixed_Point_Conversion;
 
