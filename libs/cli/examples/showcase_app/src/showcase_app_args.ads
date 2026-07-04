@@ -33,6 +33,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Showcase_App_Types;
 with String_Types; use String_Types;
@@ -106,8 +107,8 @@ package Showcase_App_Args is
         Description         => To_String_Type ("Use the on-disk cache"),
         Is_Deprecated       => True,
         Deprecation_Message => To_String_Type ("on by default since 0.4.0 drop the flag"),
-        Inheritable         => True,
-        Default => True);
+         Inheritable         => True,
+         Default_Value       => True);
 
    --  Hidden flag — accepted on the command line but absent from help.
    Internal_Flag : constant Args.Flag_Access :=
@@ -311,5 +312,23 @@ package Showcase_App_Args is
        (Name           => To_String_Type ("SHOWCASE_NO_COLOR"),
         Presence_Means => False,
         Description    => To_String_Type ("If set (any value), disable coloured output"));
+
+   ---------------------------------------------------------------------------
+   --  9. Command shortcuts (FUNC-SHELL-011)
+   ---------------------------------------------------------------------------
+   --
+   --  Static in-memory shortcut provider seeded by the main procedure at
+   --  start-up.  Placement here (rather than inside main's declarative
+   --  part) satisfies the ADR-0015 captured-handle accessibility contract:
+   --  Register_Shortcut_Provider stores a class-wide access value, so the
+   --  underlying object MUST outlive the root command.
+
+   Shortcut_Provider : aliased Aclida.CLI.Shortcuts.Static_Shortcut_Provider :=
+     Aclida.CLI.Shortcuts.Make (To_String_Type ("showcase_app.static"));
+
+   --  Non-owning reference passed to Register_Shortcut_Provider and to
+   --  Register_Builtin_Shortcut_Command.
+   Shortcut_Provider_Ref : constant Aclida.CLI.Shortcuts.Shortcut_Provider_Access :=
+     Shortcut_Provider'Access;
 
 end Showcase_App_Args;

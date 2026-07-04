@@ -1,0 +1,36 @@
+# Command Shortcuts Example - Argv Token Expansion (FUNC-SHELL-011)
+#
+# Demonstrates the pluggable Shortcut_Provider pattern: applications register
+# in-memory (Static) shortcut providers that map single argv tokens to
+# ordered token sequences BEFORE parsing.  The framework bundles no config
+# format; the File_Shortcut_Provider callback contract lets developers plug
+# in any serializer.
+#
+# Demonstrates:
+#   - Enable_Shortcuts opt-in per Root_Command (FUNC-SHELL-011-A)
+#   - Aclida.CLI.Shortcuts.Static_Shortcut_Provider (FUNC-SHELL-011-D)
+#   - Register_Shortcut_Provider on Root_Command (FUNC-SHELL-011-B)
+#   - Register_Shortcut_Provider collision walk vs. subcommand names,
+#     subcommand aliases, and earlier providers (FUNC-SHELL-011-C)
+#   - argv[1] rewriting via Bind_Shortcuts before lexing (FUNC-SHELL-011-G)
+#   - Built-in `shortcut add | remove | list` subcommand tree
+#     wired via Register_Builtin_Shortcut_Command (FUNC-SHELL-011-F)
+#   - ADR-0015 captured-handle accessibility (library-level provider)
+#
+# ADR: docs/adr/0020-provider-pattern-conventions.md
+#
+# Usage:
+#   alr build
+#   ./bin/command_shortcuts --help
+
+name = "command_shortcuts"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Command shortcuts: single-token argv expansion via pluggable providers"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

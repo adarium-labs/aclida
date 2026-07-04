@@ -1,0 +1,322 @@
+--  Aclida.CLI.Shortcuts - Command Shortcut (argv Token Expansion) Framework
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+--  @summary
+--  Abstract provider interface, value types, and framework-shipped concrete
+--  providers (Static, File) for single-token argv expansion.
+--
+--  @description
+--  A shortcut maps a single argv token to an ordered sequence of tokens
+--  applied before lexing, parsing, or command routing.  The token "radd"
+--  may expand to ["remote", "add"], so "my_app radd origin" reaches the
+--  parser as if the user typed "my_app remote add origin".
+--
+--  The feature is opt-in per Root_Command (Enable_Shortcuts) and zero-cost
+--  when disabled.  Expansion is single-pass: a result token that itself
+--  matches a registered shortcut is never re-expanded.
+--
+--  Key types:
+--    Token_Vector             - ordered argv token sequence
+--    Entries                  - ordered (token, expansion) pair collection
+--    Lookup_Result (tristate) - Found / Absent / Failed
+--    Result_Type   (bistate)  - Success / Failure for mutation operations
+--    Shortcut_Provider        - abstract provider interface
+--    Static_Shortcut_Provider - in-memory concrete provider
+--    File_Shortcut_Provider   - file-backed concrete provider (dev serializer)
+--
+--  Package-Layout Rationale (ADR-0020 §1):
+--    Both concrete providers live in this parent package rather than in
+--    child packages.  A downstream author needing an alternative concrete
+--    provider composes it via multi-interface inheritance against the same
+--    abstract Shortcut_Provider.
+--
+--  Requirements Coverage:
+--    @relation(FUNC-SHELL-011)
+--    @relation(FUNC-SHELL-011-A)
+--    @relation(FUNC-SHELL-011-B)
+--    @relation(FUNC-SHELL-011-C)
+--    @relation(FUNC-SHELL-011-D)
+--    @relation(FUNC-SHELL-011-E)
+--
+--  Architecture:
+--    ADR-0020: Provider Pattern Conventions (single-package layout for
+--              domains that host their own concrete providers).
+--    ADR-0017: Pluggable Value Providers Instead of Bundled Config Parsers
+--              (precedent: framework does NOT bundle a TOML/JSON/INI parser).
+--
+--  SPARK Status: Package-level SPARK_Mode is not set because
+--    File_Shortcut_Provider carries access-to-subprogram callbacks that
+--    fall outside the SPARK subset.  Individual SPARK-friendly subprograms
+--    may re-enable SPARK_Mode locally.
+
+with SPARK.Containers.Formal.Unbounded_Vectors;
+with String_Types; use String_Types;
+with Aclida.CLI.Arguments;
+with Aclida.Errors;
+
+package Aclida.CLI.Shortcuts is
+
+   --  Token_Vector - Ordered Argv Token Sequence  @relation(FUNC-SHELL-011-A)
+
+   type Token_Vector is private;
+
+   function Empty_Tokens return Token_Vector;
+
+   function Length (V : Token_Vector) return Natural;
+
+   function Element (V : Token_Vector; I : Positive) return String_Type
+     with Pre => I <= Length (V);
+
+   procedure Append (V : in out Token_Vector; T : String_Type);
+
+   --  Entries - Ordered (Token, Expansion) Pair Collection  @relation(FUNC-SHELL-011-C)
+
+   type Entries is private;
+
+   function Empty_Entries return Entries;
+
+   function Length (E : Entries) return Natural;
+
+   function Token (E : Entries; I : Positive) return String_Type
+     with Pre => I <= Length (E);
+
+   function Expansion (E : Entries; I : Positive) return Token_Vector
+     with Pre => I <= Length (E);
+
+   procedure Append (E : in out Entries; T : String_Type; X : Token_Vector);
+
+   --  Lookup_Result - Tristate Outcome  @relation(FUNC-SHELL-011-B)
+
+   type Lookup_Status is (Found, Absent, Failed);
+   type Lookup_Result (Status : Lookup_Status) is private;
+
+   function Make_Found  (Tokens : Token_Vector) return Lookup_Result;
+   function Make_Absent return Lookup_Result;
+   function Make_Failed (Error  : Aclida.Errors.String_Error) return Lookup_Result;
+
+   function Status    (R : Lookup_Result) return Lookup_Status;
+   function Is_Found  (R : Lookup_Result) return Boolean;
+   function Is_Absent (R : Lookup_Result) return Boolean;
+   function Is_Failed (R : Lookup_Result) return Boolean;
+
+   function Tokens (R : Lookup_Result) return Token_Vector
+     with Pre => Is_Found (R);
+   function Error  (R : Lookup_Result) return Aclida.Errors.String_Error
+     with Pre => Is_Failed (R);
+
+   --  Result_Type - Bistate Outcome for Mutation Operations
+
+   type Mutation_Status is (Success, Failure);
+   --  Default discriminant so callers can declare `Result : Result_Type`
+   --  unconstrained; callees may then set any variant through the out
+   --  parameter without triggering CONSTRAINT_ERROR at return time.
+   type Result_Type (Status : Mutation_Status := Success) is private;
+
+   function Make_Success return Result_Type;
+   function Make_Failure (Error : Aclida.Errors.String_Error) return Result_Type;
+
+   function Is_Success (R : Result_Type) return Boolean;
+   function Is_Failure (R : Result_Type) return Boolean;
+   function Get_Error  (R : Result_Type) return Aclida.Errors.String_Error
+     with Pre => Is_Failure (R);
+
+   --  Shortcut_Provider - Abstract Provider Interface  @relation(FUNC-SHELL-011-B)
+
+   type Shortcut_Provider is abstract tagged limited private;
+
+   type Nullable_Shortcut_Provider_Access is access all Shortcut_Provider'Class;
+   subtype Shortcut_Provider_Access is not null Nullable_Shortcut_Provider_Access;
+
+   --  Stable diagnostic identifier (e.g. "app.static", "file:.myapp/shortcuts.toml").
+   --  Appears verbatim in every shortcut-related diagnostic.  @relation(FUNC-SHELL-011-B)
+   function Name (Self : Shortcut_Provider) return String_Type is abstract;
+
+   --  Look up a single argv token.  Implementations MUST NOT propagate
+   --  exceptions; report internal errors via Make_Failed.  @relation(FUNC-SHELL-011-C)
+   function Lookup
+     (Self  : Shortcut_Provider;
+      Token : String_Type) return Lookup_Result is abstract;
+
+   --  Enumerate all (token, expansion) pairs; ordering stable across calls.
+   --  Consumed at registration time for the collision walk and by the
+   --  built-in "shortcut list" command.  @relation(FUNC-SHELL-011-C)
+   function List (Self : Shortcut_Provider) return Entries is abstract;
+
+   --  Register or replace a shortcut mapping.  Empty Token or empty
+   --  Expansion must return Failure.  Duplicate-token policy is
+   --  concrete-provider-specific: framework-shipped providers replace
+   --  the existing entry so the later Expansion wins.  Providers that
+   --  do not support mutation (e.g. read-only user-defined ones) shall
+   --  return a Failure result naming the unsupported operation.
+   --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
+   --  @relation(FUNC-SHELL-011-F)
+   procedure Add
+     (Self      : in out Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : Token_Vector;
+      Result    : out Result_Type) is abstract;
+
+   --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
+   --  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
+   --  @relation(FUNC-SHELL-011-F)
+   procedure Remove
+     (Self   : in out Shortcut_Provider;
+      Token  : String_Type;
+      Result : out Result_Type) is abstract;
+
+   --  Load/Save Callback Types (used by File_Shortcut_Provider)  @relation(FUNC-SHELL-011-E)
+
+   type Nullable_Load_Callback is access function
+     (Path   : String_Type;
+      Result : out Entries) return Result_Type;
+   subtype Load_Callback is not null Nullable_Load_Callback;
+
+   type Nullable_Save_Callback is access procedure
+     (Path   : String_Type;
+      Values : Entries;
+      Result : out Result_Type);
+   subtype Save_Callback is not null Nullable_Save_Callback;
+
+   --  Static_Shortcut_Provider - In-Memory Concrete Provider  @relation(FUNC-SHELL-011-D)
+
+   type Static_Shortcut_Provider is new Shortcut_Provider with private;
+
+   --  Construct a Static provider with a caller-set diagnostic name.
+   --  The name is echoed verbatim in every shortcut-related diagnostic
+   --  attributed to this provider (ADR-0020 §3 attribution rule).
+   function Make (Name : String_Type) return Static_Shortcut_Provider;
+
+   overriding
+   function Name (Self : Static_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self  : Static_Shortcut_Provider;
+      Token : String_Type) return Lookup_Result;
+
+   overriding
+   function List (Self : Static_Shortcut_Provider) return Entries;
+
+   --  Register or replace a shortcut mapping.  Empty Token or empty
+   --  Expansion returns Failure.  Duplicate policy: existing entry for
+   --  the same Token is replaced (later Expansion wins).  Cross-provider
+   --  collision detection is performed at Register_Shortcut_Provider
+   --  time, not here.
+   overriding
+   procedure Add
+     (Self      : in out Static_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : Token_Vector;
+      Result    : out Result_Type);
+
+   --  Remove a shortcut mapping.  Returns Failure if Token is unknown.
+   overriding
+   procedure Remove
+     (Self   : in out Static_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out Result_Type);
+
+   --  Drop all shortcuts unconditionally.
+   procedure Clear (Self : in out Static_Shortcut_Provider);
+
+   --  File_Shortcut_Provider - File-Backed Concrete Provider  @relation(FUNC-SHELL-011-E)
+
+   type File_Shortcut_Provider is new Shortcut_Provider with private;
+
+   --  Construct a File provider bound to Path with developer-supplied
+   --  Load/Save callbacks.  Load is called once at construction time to
+   --  populate the in-memory cache; subsequent Lookup/List operate on the
+   --  cache.  Save is called after every successful Add/Remove; a Save
+   --  failure rolls back the in-memory mutation.  The framework
+   --  bundles no format parser -- TOML/JSON/INI/etc. are entirely the
+   --  developer's concern (ADR-0017 stance).
+   function Create
+     (Path : String_Type;
+      Load : Load_Callback;
+      Save : Save_Callback) return File_Shortcut_Provider;
+
+   overriding
+   function Name (Self : File_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self  : File_Shortcut_Provider;
+      Token : String_Type) return Lookup_Result;
+
+   overriding
+   function List (Self : File_Shortcut_Provider) return Entries;
+
+   --  Add mutates the in-memory Cache, then invokes Save.  If Save
+   --  returns Failure the Cache is rolled back to its pre-mutation
+   --  snapshot and the Save failure is propagated.  Empty Token or
+   --  empty Expansion returns Failure without touching the Cache or
+   --  invoking Save.  Duplicate policy mirrors Static_Shortcut_Provider:
+   --  an existing entry for the same Token is replaced.
+   overriding
+   procedure Add
+     (Self      : in out File_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : Token_Vector;
+      Result    : out Result_Type);
+
+   --  Remove deletes the matching entry from the Cache and invokes Save.
+   --  On Save failure the Cache is rolled back.  Returns Failure if
+   --  Token is not registered.
+   overriding
+   procedure Remove
+     (Self   : in out File_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out Result_Type);
+
+private
+
+   package Token_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
+
+   type Token_Vector is record
+      Items : Token_Vectors.Vector;
+   end record;
+
+   type Entry_Pair is record
+      Pair_Token     : String_Type          := Empty_String;
+      Pair_Expansion : Token_Vectors.Vector := Token_Vectors.Empty_Vector;
+   end record;
+
+   package Entry_Pair_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Entry_Pair);
+
+   type Entries is record
+      Pairs : Entry_Pair_Vectors.Vector;
+   end record;
+
+   type Lookup_Result (Status : Lookup_Status) is record
+      case Status is
+         when Found  => Found_Tokens : Token_Vector;
+         when Failed => Lookup_Error : Aclida.Errors.String_Error;
+         when Absent => null;
+      end case;
+   end record;
+
+   type Result_Type (Status : Mutation_Status := Success) is record
+      case Status is
+         when Failure => Mutation_Error : Aclida.Errors.String_Error;
+         when Success => null;
+      end case;
+   end record;
+
+   type Shortcut_Provider is abstract tagged limited null record;
+
+   type Static_Shortcut_Provider is new Shortcut_Provider with record
+      Provider_Name : String_Type := Empty_String;
+      Data          : Entries;
+   end record;
+
+   type File_Shortcut_Provider is new Shortcut_Provider with record
+      File_Path : String_Type            := Empty_String;
+      Load      : Nullable_Load_Callback := null;
+      Save      : Nullable_Save_Callback := null;
+      Cache     : Entries;
+   end record;
+
+end Aclida.CLI.Shortcuts;

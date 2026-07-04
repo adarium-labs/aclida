@@ -22,6 +22,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Typed_Relationships;
 
 with String_Types; use String_Types;
@@ -303,7 +304,51 @@ begin
    pragma Unreferenced (Remove_Id, Config_Get_Id, Config_Set_Id, Tag_Id, Stats_Id, Debug_Id);
 
    ---------------------------------------------------------------------------
-   --  10. Run — dispatches help / version / completion / handler
+   --  10. Command shortcuts (argv token expansion) — FUNC-SHELL-011
+   ---------------------------------------------------------------------------
+   --
+   --  Enable per-Root_Command shortcut expansion, seed the library-level
+   --  Static provider with two shortcuts (`ci` -> `install`, `rm` -> `remove`),
+   --  register it on Root, and wire the built-in
+   --  `shortcut add | remove | list` subcommand tree onto the same provider.
+   --
+   --  Users can then run:
+   --    ./bin/showcase_app ci ada         --  argv rewritten to `install ada`
+   --    ./bin/showcase_app rm pkg1 pkg2   --  argv rewritten to `remove pkg1 pkg2`
+   --    ./bin/showcase_app shortcut list  --  enumerate every registered shortcut
+   --    ./bin/showcase_app shortcut add greet install
+   --    ./bin/showcase_app shortcut remove greet
+
+   Root.Enable_Shortcuts (App);
+
+   declare
+      package Shr renames Aclida.CLI.Shortcuts;
+      Exp_Cg : Shr.Token_Vector := Shr.Empty_Tokens;
+      Exp_Set_Host : Shr.Token_Vector := Shr.Empty_Tokens;
+      Add_R  : Shr.Result_Type  := Shr.Make_Success;
+   begin
+      Shr.Append (Exp_Cg, To_String_Type ("config"));
+      Shr.Append (Exp_Cg, To_String_Type ("get"));
+      Shr.Add (A.Shortcut_Provider, To_String_Type ("cg"), Exp_Cg, Add_R);
+      
+      Shr.Append (Exp_Set_Host, To_String_Type ("config"));
+      Shr.Append (Exp_Set_Host, To_String_Type ("set"));
+      Shr.Append (Exp_Set_Host, To_String_Type ("host"));
+      Shr.Add (A.Shortcut_Provider, To_String_Type ("set-host"), Exp_Set_Host, Add_R);
+   end;
+
+   declare
+      package Shr renames Aclida.CLI.Shortcuts;
+      Reg_R : Shr.Result_Type := Shr.Make_Success;
+   begin
+      Root.Register_Shortcut_Provider (App, A.Shortcut_Provider_Ref, Reg_R);
+      pragma Assert (Shr.Is_Success (Reg_R));
+   end;
+
+   Root.Register_Builtin_Shortcut_Command (App, A.Shortcut_Provider_Ref);
+
+   ---------------------------------------------------------------------------
+   --  11. Run — dispatches help / version / completion / handler
    ---------------------------------------------------------------------------
 
    Exit_Status := Root.Run (App);

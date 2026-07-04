@@ -75,7 +75,10 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Value_Providers;
+with Aclida.CLI.Validation;
+with Aclida.Containers.String_Vectors;
 with String_Types.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
@@ -304,6 +307,97 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Register_Value_Provider
      (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
    with Pre => Root /= null;
+
+   --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
+
+   --  Enable single-token argv shortcut expansion on this root command.
+   --  Idempotent: repeat calls are no-ops.  Zero cost when disabled.
+   --  @relation(FUNC-SHELL-011-A)
+   procedure Enable_Shortcuts (Self : in out Root_Command);
+
+   --  Access-based overload of Enable_Shortcuts.  @relation(FUNC-SHELL-011-A)
+   procedure Enable_Shortcuts (Root : Root_Command_Access)
+   with Pre => Root /= null;
+
+   --  Return True if shortcut expansion is enabled on this root command.
+   --  @relation(FUNC-SHELL-011-A)
+   function Are_Shortcuts_Enabled (Root : Root_Command_Access) return Boolean
+   with Pre => Root /= null;
+
+   --  Register a shortcut provider on the root command.
+   --
+   --  Performs a collision walk: every token returned by Provider.List is
+   --  checked against existing subcommand names.  On any collision Result is
+   --  set to Failure and the provider is NOT registered (fail-fast, no
+   --  partial state).  On success the provider is appended to the
+   --  consultation chain (first-registered, first-consulted).
+   --
+   --  Non-null on Provider is guaranteed by Shortcut_Provider_Access.
+   --  @relation(FUNC-SHELL-011-B)
+   procedure Register_Shortcut_Provider
+     (Self     : in out Root_Command;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Result   : out Aclida.CLI.Shortcuts.Result_Type);
+
+   --  Access-based overload of Register_Shortcut_Provider.
+   --  @relation(FUNC-SHELL-011-B)
+   procedure Register_Shortcut_Provider
+     (Root     : Root_Command_Access;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+   with Pre => Root /= null;
+
+   --  Wire the built-in "shortcut" subcommand tree onto Root.
+   --  Provider is the write destination for "shortcut add" and
+   --  "shortcut remove"; "shortcut list" reads all registered providers.
+   --  Applications must call this explicitly — no auto-registration.
+   --  @relation(FUNC-SHELL-011-F)
+   procedure Register_Builtin_Shortcut_Command
+     (Self     : in out Root_Command;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
+
+   --  Access-based overload of Register_Builtin_Shortcut_Command.
+   --  @relation(FUNC-SHELL-011-F)
+   procedure Register_Builtin_Shortcut_Command
+     (Root     : Root_Command_Access;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   with Pre => Root /= null;
+
+   --  Expand Argv (1) through the registered shortcut providers.
+   --
+   --  When shortcut expansion is disabled (Are_Shortcuts_Enabled is False),
+   --  when Argv is empty, or when the first token is "--", the returned
+   --  vector is a plain copy of Argv.  Otherwise walks the providers in
+   --  registration order; the first Found result wins.  The winning
+   --  expansion tokens replace Argv (1), followed by the untouched
+   --  Argv (2 .. Length).  A Failed provider is aggregated into
+   --  Validation_Errors and the walk continues to the next provider
+   --  (matching the Bind_Config_Providers precedent).  Single-pass --
+   --  expanded tokens are NOT re-expanded, matching git-alias semantics.
+   --
+   --  On a successful expansion, Expanded is set True, Original_Token
+   --  records the pre-expansion Argv (1), and Provider_Name records the
+   --  winning provider's Name.  Downstream error paths thread these
+   --  through to build the FUNC-SHELL-011-G expansion trace ("expanded
+   --  from shortcut X provided by Y").
+   --
+   --  @param Root_Cmd          Root command carrying the provider vector.
+   --  @param Argv              Input argv; index 1 is the first user token.
+   --  @param Validation_Errors Aggregate for provider failures.
+   --  @param Expanded          True iff an expansion was applied.
+   --  @param Original_Token    Pre-expansion Argv (1); Empty otherwise.
+   --  @param Provider_Name     Winning provider's diagnostic Name; Empty otherwise.
+   --  @return                  Rewritten (or copied) argv vector.
+   --
+   --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
+   function Bind_Shortcuts
+     (Root_Cmd          : Root_Command_Access;
+      Argv              : Aclida.Containers.String_Vectors.Vector;
+      Validation_Errors : in out Aclida.CLI.Validation.Aggregate_Result;
+      Expanded          : out Boolean;
+      Original_Token    : out String_Type;
+      Provider_Name     : out String_Type) return Aclida.Containers.String_Vectors.Vector
+   with Pre => Root_Cmd /= null;
 
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
@@ -1164,6 +1258,20 @@ private
    package Value_Provider_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Value_Provider_Handle);
 
+   --  Standalone Shortcut Provider Vector  @relation(FUNC-SHELL-011)
+
+   --  Wrapper record required: access-to-class-wide types lack a visible "="
+   --  for generic matching (same rationale as Value_Provider_Handle above).
+   --  Nullable because SPARK formal vectors default-initialize elements; the
+   --  registration API stores only non-null Shortcut_Provider_Access values here.
+   type Shortcut_Provider_Handle is record
+      Ptr : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
+   end record;
+
+   package Shortcut_Provider_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type => Positive, Element_Type => Shortcut_Provider_Handle);
+
    ---------------------------------------------------------------------------
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
@@ -1233,6 +1341,12 @@ private
 
       --  Shell completion enabled (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
       Completion_Enabled : Boolean := True;
+
+      --  Registered shortcut providers (registration order preserved) @relation(FUNC-SHELL-011)
+      Shortcut_Providers : Shortcut_Provider_Vectors.Vector;
+
+      --  Shortcut expansion gate — false until Enable_Shortcuts is called @relation(FUNC-SHELL-011-A)
+      Shortcuts_Enabled : Boolean := False;
    end record;
 
    ---------------------------------------------------------------------------

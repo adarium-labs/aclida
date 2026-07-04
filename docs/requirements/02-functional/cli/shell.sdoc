@@ -781,4 +781,352 @@ no second, divergent code path and error reporting stays consistent
 regardless of source.
 <<<
 
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011
+STATUS: Approved
+PRIORITY: Should
+TITLE: Command Shortcuts (Umbrella)
+STATEMENT: >>>
+The framework SHALL support command shortcuts: single-token argv expansions
+applied before argument parsing. A shortcut maps one input token to an ordered
+sequence of replacement tokens. When the first positional token in an
+invocation matches a registered shortcut, the framework SHALL substitute that
+token with its expansion sequence and pass the resulting argv to the parser as
+if the user had typed the expanded form.
+
+Example: with shortcut ``radd → remote add`` registered on ``my_app``,
+the invocation ``my_app radd origin https://example.com`` is treated by the
+parser as ``my_app remote add origin https://example.com``.
+
+This feature is explicitly distinct from command aliases (FUNC-CMD-002,
+FUNC-CMD-008). An alias gives one command an alternative name — ``co`` and
+``checkout`` resolve to the same command object. A shortcut expands one token
+into many tokens and operates at the argv level, before command lookup. The
+two mechanisms are independent and may coexist. The term "shortcut" is used
+throughout this feature to avoid any naming clash with the existing alias
+mechanism.
+
+Sub-requirements FUNC-SHELL-011-A through FUNC-SHELL-011-G specify the
+activation model, provider interface, registration and precedence, built-in
+concrete providers, optional management subcommand, and expansion semantics.
+All sub-requirements MUST be satisfied for the feature to be considered
+complete.
+<<<
+COMMENT: >>>
+The provider-pattern design (Shortcut_Provider, Register_Shortcut_Provider,
+Name, Lookup, List, first-found-wins) mirrors the established Value_Provider
+pattern (FUNC-SHELL-003) and its upcoming ADR-0018 "Provider Pattern
+Conventions" (UPCOMING — not yet filed). The two providers are intentionally
+orthogonal: there is no shared abstract root. A developer who requires both
+interfaces on the same object may compose them via Ada multi-interface
+inheritance:
+
+  type My_Provider is new Value_Provider and Shortcut_Provider with private;
+
+The package for this feature SHALL be ``Aclida.CLI.Shortcuts``.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-A
+STATUS: Approved
+PRIORITY: Should
+TITLE: Opt-In Activation per Root_Command
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL provide an ``Enable_Shortcuts`` primitive on
+``Root_Command`` that activates shortcut expansion for that application.
+
+Shortcut expansion SHALL be disabled by default. When not enabled, the
+framework SHALL impose zero runtime overhead: no argv scan, no provider
+consultation, and no shortcut-related allocation occurs during a normal
+invocation.
+
+When enabled, shortcut expansion SHALL be performed as the first step of
+command-line processing, before token classification, argument parsing, or
+command routing.
+<<<
+COMMENT: >>>
+The opt-in default ensures that applications not calling Enable_Shortcuts pay
+no cost, consistent with the project stance of zero overhead for unused
+features. Performing expansion before parsing means the rest of the framework
+sees a fully expanded argv and requires no knowledge of shortcuts.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-B
+STATUS: Approved
+PRIORITY: Should
+TITLE: Abstract Shortcut_Provider Interface
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL define ``Shortcut_Provider`` in package
+``Aclida.CLI.Shortcuts`` as an abstract limited tagged type exposing the
+following dispatching primitive operations:
+
+* ``Name`` — returns a ``String_Type`` identifying the provider for diagnostics
+  (for example ``"file:.myapp/shortcuts.toml"``). The framework SHALL include
+  this identifier in every shortcut-related error message so the user can
+  determine which provider originated the problem.
+
+* ``Lookup (Token : String_Type) return Lookup_Result`` — resolves a single
+  input token. The result SHALL be one of three states:
+
+  * **Found** — the provider recognises the token and returns the ordered
+    expansion as a vector of ``String_Type`` tokens.
+  * **Absent** — the provider has no shortcut for this token; consultation
+    continues with the next registered provider.
+  * **Failed** — the provider encountered an error while attempting resolution.
+    The result SHALL carry an ``Aclida.Results.Result_Type`` payload.
+
+* ``List`` — enumerates all ``(token, expansion)`` pairs held by this provider.
+  The framework uses this primitive for collision detection at registration time
+  and for populating ``shortcut list`` output (FUNC-SHELL-011-F).
+
+Provider implementations MUST NOT propagate exceptions across the package
+boundary. Any internal failure SHALL be reported through the ``Failed`` state
+using the ``Aclida.Results`` Result pattern.
+
+``Lookup_Result`` is an independent type defined in ``Aclida.CLI.Shortcuts``;
+its three-state shape mirrors ``Aclida.CLI.Value_Providers.Lookup_Result``
+(FUNC-SHELL-003-A) but shares no code or inheritance with it.
+<<<
+COMMENT: >>>
+The three-state Lookup_Result (Found / Absent / Failed) deliberately omits the
+``Skipped`` state present in Value_Provider. Shortcuts are global and
+root-scoped in v1; there is no per-command filtering that would motivate a
+provider opting out by command path. A ``Scoped_Absent`` state may be
+introduced if command-scoped shortcuts are added in a future version.
+
+``List`` enables O(1) collision detection and built-in list output without
+requiring a Lookup round-trip per candidate.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-C
+STATUS: Approved
+PRIORITY: Should
+TITLE: Provider Registration and First-Found-Wins Precedence
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL provide a ``Register_Shortcut_Provider`` primitive on
+``Root_Command`` to register ``Shortcut_Provider`` instances.
+
+Multiple providers MAY be registered. Providers SHALL be consulted in
+registration order — first registered, first consulted. For a given token, the
+first provider returning Found wins; no further providers are consulted for
+that token once a Found result is obtained.
+
+When a provider returns Failed for a token, the framework SHALL record the
+error in the aggregate diagnostic result and continue consulting the next
+registered provider for the same token, consistent with FUNC-SHELL-003-D.
+
+The framework SHALL hold only a non-owning reference to each registered
+provider. Ownership and lifetime remain with the caller. Provider instances
+MUST reside at library level or be heap-allocated (same accessibility rules as
+``Register_Value_Provider``; see FUNC-SHELL-003-B).
+<<<
+COMMENT: >>>
+First-found-wins with error-aggregation-and-continue mirrors FUNC-SHELL-003-C
+and FUNC-SHELL-003-D. Developers already familiar with Value_Provider will find
+the mental model identical.
+
+The accessibility constraint exists because Ada access-to-classwide types used
+for dispatching must not outlive their designated object. Stack-allocated
+providers would violate this guarantee.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-D
+STATUS: Approved
+PRIORITY: Should
+TITLE: Static_Shortcut_Provider Concrete Implementation
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL provide ``Static_Shortcut_Provider`` as a concrete
+``Shortcut_Provider`` backed by in-memory storage, suitable for shortcuts
+defined at application start-up.
+
+``Static_Shortcut_Provider`` SHALL expose the following subprograms:
+
+* ``Add (Provider; Token : String_Type; Expansion : String_Type)
+  return Result_Type`` — registers a shortcut mapping ``Token`` to the
+  whitespace-delimited token sequence in ``Expansion``. If ``Token`` already has
+  a mapping, the previous expansion SHALL be replaced. If ``Token`` collides with
+  an existing subcommand name at call time, the call SHALL return a failure
+  result (see FUNC-SHELL-011-G for the full collision policy).
+* ``Remove (Provider; Token : String_Type) return Result_Type`` — removes the
+  mapping for ``Token``; returns a failure result if ``Token`` is not registered.
+* ``Clear (Provider)`` — removes all mappings unconditionally.
+<<<
+COMMENT: >>>
+Splitting the Expansion string at Add time (rather than at Lookup time) means
+the expansion token vector is pre-computed and Lookup can return it with no
+additional allocation on the hot path.
+
+The collision check at Add time enforces fail-fast semantics: a badly
+registered shortcut is caught immediately rather than surfacing as a confusing
+parse error at invocation time.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-E
+STATUS: Approved
+PRIORITY: Should
+TITLE: File_Shortcut_Provider with Developer-Supplied Serializer
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL provide ``File_Shortcut_Provider`` as a concrete
+``Shortcut_Provider`` that delegates all file I/O and format parsing to a
+developer-supplied serializer callback.
+
+The serializer callback contract SHALL expose two operations:
+
+* **Load** — given a file path (``String_Type``), reads and returns an ordered
+  sequence of ``(Token : String_Type, Expansion : String_Type)`` pairs, or a
+  failure ``Result_Type``.
+* **Save** — given a file path and an ordered sequence of
+  ``(Token, Expansion)`` pairs, persists the data and returns a ``Result_Type``
+  indicating success or failure.
+
+The framework SHALL NOT bundle, embed, or depend on any configuration-file
+format parser. The format (TOML, JSON, plain key=value, etc.) is entirely the
+developer's responsibility, consistent with ADR-0017 and with the equivalent
+constraint on Value_Provider (FUNC-SHELL-003).
+
+``File_Shortcut_Provider`` SHALL expose the same ``Add``, ``Remove``, and
+``Clear`` subprograms as ``Static_Shortcut_Provider`` and SHALL invoke the
+Save callback after each mutation to keep the backing file consistent with the
+in-memory state.
+<<<
+COMMENT: >>>
+"We own composition, users own formats" (ADR-0017) keeps the dependency surface
+minimal (NFR-DEP) and avoids imposing a format choice on downstream
+applications, consistent with the equivalent design in Value_Provider.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-F
+STATUS: Approved
+PRIORITY: Should
+TITLE: Optional Built-in Shortcut Management Subcommand
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL provide a ``Register_Builtin_Shortcut_Command`` primitive
+that, when called by the developer, attaches a built-in ``shortcut``
+subcommand to the root command with the following sub-operations:
+
+* ``shortcut add <token> <expansion…>`` — adds a shortcut via the supplied
+  provider's ``Add`` subprogram.
+* ``shortcut remove <token>`` — removes a shortcut via the supplied provider's
+  ``Remove`` subprogram.
+* ``shortcut list`` — enumerates all ``(token, expansion)`` pairs across every
+  provider registered on the root command, using each provider's ``List``
+  primitive (FUNC-SHELL-011-B), and writes the result to stdout.
+
+``Register_Builtin_Shortcut_Command`` SHALL accept a mutable
+``Shortcut_Provider`` access parameter identifying which concrete provider the
+``add`` and ``remove`` sub-operations target. The developer selects this
+provider; the framework does not choose.
+
+The framework SHALL NOT auto-register this subcommand. It is an opt-in
+capability analogous to the built-in ``completion`` and ``help`` subcommands.
+<<<
+COMMENT: >>>
+Accepting a single mutable provider as the mutation target keeps the built-in
+command simple. ``shortcut list`` reading from all providers via ``List`` gives
+users a unified view across multiple registered backends without requiring the
+command to mutate multiple targets.
+
+Not auto-registering avoids name collisions for applications that already
+define a ``shortcut`` subcommand of their own, and is consistent with the
+zero-overhead-for-unused-features stance.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-011-G
+STATUS: Approved
+PRIORITY: Should
+TITLE: Expansion Semantics, Collision Policy, and Diagnostics
+RELATIONS:
+- TYPE: Parent
+  val: FUNC-SHELL-011
+STATEMENT: >>>
+The framework SHALL apply the following rules when performing shortcut
+expansion:
+
+**Expansion target and v1 scope**
+The framework SHALL inspect only the first positional token of the argument
+vector (the token that would otherwise select the subcommand) as the shortcut
+candidate. Shortcut expansion is global and applies at root command level only
+in v1; per-subcommand scoped shortcuts (e.g., ``radd`` valid only under
+``remote``) are deferred to a future version.
+
+**Trailing token passthrough**
+All argv tokens that follow the matched shortcut token SHALL be appended, in
+their original order, after the expansion token sequence. Given shortcut
+``radd → remote add`` and invocation ``app radd origin https://example.com``,
+the argv presented to the parser SHALL be
+``app remote add origin https://example.com``.
+
+**Single-pass expansion**
+Expansion is applied exactly once. If an expansion token itself matches a
+registered shortcut, it SHALL NOT be re-expanded. This single-pass rule
+eliminates cycle detection, bounds expansion to O(1) work, and produces
+deterministic results. Developers requiring chained expansions MUST define a
+single shortcut covering the full expansion sequence.
+
+**Name collision policy**
+A shortcut token that is identical to an existing subcommand name of the root
+command SHALL be rejected at registration time. The ``Add`` subprogram of any
+concrete provider and ``Register_Shortcut_Provider`` SHALL return a failure
+``Result_Type`` identifying the colliding name when such a conflict is
+detected. The real command always takes precedence; silent shadowing is not
+permitted.
+
+**Diagnostic traceability**
+When argument parsing fails on an expanded argv, the framework SHALL include
+the phrase ``expanded from shortcut '<token>'`` (where ``<token>`` is the
+original user-supplied token) in the diagnostic output. The provider name
+(from the ``Name`` primitive of the provider that supplied the expansion)
+SHALL also appear in the diagnostic so the user can identify the source and
+reproduce the failure by typing the expanded form directly.
+
+**Sensitive-value consideration**
+Shortcut expansion tokens are not secrets. The sensitive-value handling defined
+in FUNC-SHELL-002-G does not apply to shortcut expansion tokens, and no
+redaction mechanism is defined for shortcut content.
+<<<
+COMMENT: >>>
+Resolution of open questions from the feature specification:
+
+* Recursion (Q1): no — single-pass is deterministic and requires no cycle
+  detection.
+* Argument passthrough (Q2): yes — trailing tokens append after expansion in
+  original order.
+* Name collision (Q3): real command wins; registration fails fast via
+  Result_Type rather than silently shadowing.
+* Diagnostic trace (Q4): the phrase "expanded from shortcut '<token>'" is
+  mandated in parse-failure output together with the provider Name.
+* v1 scope (Q5): global (root-only); per-subcommand scoping is deferred.
+* Sensitive-value (Q6): N/A — no secrets in shortcut tokens.
+
+"Real command wins" was chosen over "shortcut wins" to prevent a user-defined
+shortcut from silently overriding a framework-managed subcommand (help,
+version, completion). Fail-fast at registration converts a potential runtime
+confusion into an immediate, actionable error via Result_Type.
+<<<
+
 [[/SECTION]]

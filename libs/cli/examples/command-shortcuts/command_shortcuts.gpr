@@ -1,0 +1,30 @@
+--  Command Shortcuts Example Project - Argv Token Expansion.
+
+with "aclida_cli.gpr";
+
+project Command_Shortcuts is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Main use ("command_shortcuts.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",
+         "-gnatwa",
+         "-gnatyM120",
+         "-gnato",
+         "-gnatf",
+         "-gnatVa");
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+end Command_Shortcuts;

@@ -1,0 +1,1020 @@
+-------------------------------------------------------------------------------
+--  Aclida_Shortcuts_Tests - TDD Tests for Command Shortcuts (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-SHELL-011)   @relation(FUNC-SHELL-011-A)
+--    @relation(FUNC-SHELL-011-B) @relation(FUNC-SHELL-011-C)
+--    @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
+--    @relation(FUNC-SHELL-011-F) @relation(FUNC-SHELL-011-G)
+
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+
+with String_Types; use String_Types;
+with Aclida.Errors;
+with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Command;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Validation;
+with Aclida.Containers.String_Vectors;
+
+package body Aclida_Shortcuts_Tests is
+
+   use AUnit.Assertions;
+
+   package SC   renames Aclida.CLI.Shortcuts;
+   package Cmd  renames Aclida.CLI.Command;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Errs renames Aclida.Errors;
+   package Val  renames Aclida.CLI.Validation;
+   package Vec  renames Aclida.Containers.String_Vectors;
+
+   use type SC.Lookup_Status;
+   use type SC.Mutation_Status;
+   use type Cmd.Command_Id_Extended;
+
+   --  File-persistence test toggles.  Existing Test_Save is repurposed
+   --  to consult these so File.Add/Remove roll-back paths are testable
+   --  without introducing an additional Save callback.
+   Save_Call_Count  : Natural := 0;
+   Save_Should_Fail : Boolean := False;
+
+   ---------------------------------------------------------------------------
+   --  Helpers
+   ---------------------------------------------------------------------------
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   --  Consultation counters observed by Counting_Stub_Shortcut_Provider.
+   --  Package-body scope so tests can pass 'Access without accessibility
+   --  gymnastics.  Each test resets the counters it cares about.
+
+   Fw_Provider_A_Consults       : aliased Natural := 0;
+   Fw_Provider_B_Consults       : aliased Natural := 0;
+   Fp_Failed_Provider_Consults  : aliased Natural := 0;
+   Fp_Success_Provider_Consults : aliased Natural := 0;
+
+   type Nat_Ptr is access all Natural;
+
+   --  Counting_Stub_Shortcut_Provider - dispatched provider used by the
+   --  Bind_Shortcuts tests.  Bumps Consult_Counter.all on every Lookup
+   --  invocation so first-Found-wins and failed-provider-continues can
+   --  observe which providers the walk actually reached.
+
+   type Counting_Stub_Shortcut_Provider is new SC.Shortcut_Provider with record
+      Provider_Name   : String_Type      := Empty_String;
+      Match_Token     : String_Type      := Empty_String;
+      Canned_Tokens   : SC.Token_Vector  := SC.Empty_Tokens;
+      Outcome_On_Hit  : SC.Lookup_Status := SC.Found;
+      Consult_Counter : Nat_Ptr          := null;
+   end record;
+
+   overriding
+   function Name (Self : Counting_Stub_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self  : Counting_Stub_Shortcut_Provider;
+      Token : String_Type) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Counting_Stub_Shortcut_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Counting_Stub_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove
+     (Self   : in out Counting_Stub_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Counting_Stub_Shortcut_Provider) return String_Type is
+   begin
+      return Self.Provider_Name;
+   end Name;
+
+   overriding
+   function List (Self : Counting_Stub_Shortcut_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Counting_Stub_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion);
+   begin
+      Result := SC.Make_Failure
+        (Errs.Make_Error (+"counting-stub: Add not supported"));
+   end Add;
+
+   overriding
+   procedure Remove
+     (Self   : in out Counting_Stub_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure
+        (Errs.Make_Error (+"counting-stub: Remove not supported"));
+   end Remove;
+
+   overriding
+   function Lookup
+     (Self  : Counting_Stub_Shortcut_Provider;
+      Token : String_Type) return SC.Lookup_Result
+   is
+      Matches : constant Boolean :=
+        Length (Self.Match_Token) = 0 or else Self.Match_Token = Token;
+   begin
+      if Self.Consult_Counter /= null then
+         Self.Consult_Counter.all := Self.Consult_Counter.all + 1;
+      end if;
+      if not Matches then
+         return SC.Make_Absent;
+      end if;
+      case Self.Outcome_On_Hit is
+         when SC.Found  =>
+            return SC.Make_Found (Self.Canned_Tokens);
+         when SC.Absent =>
+            return SC.Make_Absent;
+         when SC.Failed =>
+            return SC.Make_Failed (Errs.Make_Error (+"counting-stub provider failure"));
+      end case;
+   end Lookup;
+
+   ---------------------------------------------------------------------------
+   --  Stub_Shortcut_Provider - concrete provider used to drive dispatch
+   --  tests without depending on Static/File body implementation.
+   ---------------------------------------------------------------------------
+
+   type Stub_Shortcut_Provider is new SC.Shortcut_Provider with record
+      Provider_Name  : String_Type      := Empty_String;
+      Match_Token    : String_Type      := Empty_String;   --  empty = match any
+      Canned_Tokens  : SC.Token_Vector  := SC.Empty_Tokens;
+      Outcome_On_Hit : SC.Lookup_Status := SC.Found;
+   end record;
+
+   overriding
+   function Name (Self : Stub_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self  : Stub_Shortcut_Provider;
+      Token : String_Type) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Stub_Shortcut_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Stub_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove
+     (Self   : in out Stub_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Stub_Shortcut_Provider) return String_Type is
+   begin
+      return Self.Provider_Name;
+   end Name;
+
+   overriding
+   function Lookup
+     (Self  : Stub_Shortcut_Provider;
+      Token : String_Type) return SC.Lookup_Result
+   is
+      Matches : constant Boolean :=
+        Length (Self.Match_Token) = 0 or else Self.Match_Token = Token;
+   begin
+      if not Matches then
+         return SC.Make_Absent;
+      end if;
+      case Self.Outcome_On_Hit is
+         when SC.Found  =>
+            return SC.Make_Found (Self.Canned_Tokens);
+         when SC.Absent =>
+            return SC.Make_Absent;
+         when SC.Failed =>
+            return SC.Make_Failed (Errs.Make_Error (+"stub shortcut provider failure"));
+      end case;
+   end Lookup;
+
+   overriding
+   function List (Self : Stub_Shortcut_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Stub_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion);
+   begin
+      Result := SC.Make_Failure
+        (Errs.Make_Error (+"stub: Add not supported"));
+   end Add;
+
+   overriding
+   procedure Remove
+     (Self   : in out Stub_Shortcut_Provider;
+      Token  : String_Type;
+      Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure
+        (Errs.Make_Error (+"stub: Remove not supported"));
+   end Remove;
+
+   ---------------------------------------------------------------------------
+   --  File_Shortcut_Provider callbacks + observability counter
+   ---------------------------------------------------------------------------
+
+   Load_Call_Count : Natural := 0;
+
+   function Test_Load
+     (Path   : String_Type;
+      Result : out SC.Entries) return SC.Result_Type;
+
+   procedure Test_Save
+     (Path   : String_Type;
+      Values : SC.Entries;
+      Result : out SC.Result_Type);
+
+   function Test_Load
+     (Path   : String_Type;
+      Result : out SC.Entries) return SC.Result_Type
+   is
+      pragma Unreferenced (Path);
+   begin
+      Load_Call_Count := Load_Call_Count + 1;
+      Result := SC.Empty_Entries;
+      return SC.Make_Success;
+   end Test_Load;
+
+   procedure Test_Save
+     (Path   : String_Type;
+      Values : SC.Entries;
+      Result : out SC.Result_Type)
+   is
+      pragma Unreferenced (Path, Values);
+   begin
+      Save_Call_Count := Save_Call_Count + 1;
+      if Save_Should_Fail then
+         Result := SC.Make_Failure
+           (Errs.Make_Error (+"synthetic save failure"));
+      else
+         Result := SC.Make_Success;
+      end if;
+   end Test_Save;
+
+   ---------------------------------------------------------------------------
+   --  Token_Vector
+   ---------------------------------------------------------------------------
+
+   procedure Test_Empty_Tokens_Length_Zero (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      V : constant SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      Assert (SC.Length (V) = 0, "Empty_Tokens must have Length 0");
+   end Test_Empty_Tokens_Length_Zero;
+
+   procedure Test_Token_Vector_Append_Grows (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      V : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (V, +"remote");
+      Assert (SC.Length (V) = 1, "Append must grow Length to 1");
+      SC.Append (V, +"add");
+      Assert (SC.Length (V) = 2, "Append must grow Length to 2");
+   end Test_Token_Vector_Append_Grows;
+
+   procedure Test_Token_Vector_Element_Order (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      V : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (V, +"remote");
+      SC.Append (V, +"add");
+      SC.Append (V, +"origin");
+      Assert (SC.Element (V, 1) = +"remote", "Element 1 must be 'remote'");
+      Assert (SC.Element (V, 2) = +"add",    "Element 2 must be 'add'");
+      Assert (SC.Element (V, 3) = +"origin", "Element 3 must be 'origin'");
+   end Test_Token_Vector_Element_Order;
+
+   ---------------------------------------------------------------------------
+   --  Entries
+   ---------------------------------------------------------------------------
+
+   procedure Test_Empty_Entries_Length_Zero (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      E : constant SC.Entries := SC.Empty_Entries;
+   begin
+      Assert (SC.Length (E) = 0, "Empty_Entries must have Length 0");
+   end Test_Empty_Entries_Length_Zero;
+
+   procedure Test_Entries_Append_Round_Trip (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      E    : SC.Entries      := SC.Empty_Entries;
+      Exp1 : SC.Token_Vector := SC.Empty_Tokens;
+      Exp2 : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (Exp1, +"remote");
+      SC.Append (Exp1, +"add");
+      SC.Append (Exp2, +"commit");
+      SC.Append (Exp2, +"-v");
+
+      SC.Append (E, +"radd", Exp1);
+      SC.Append (E, +"ci",   Exp2);
+
+      Assert (SC.Length (E) = 2, "Two Appends must yield Length 2");
+      Assert (SC.Token (E, 1) = +"radd", "Token 1 must round-trip");
+      Assert (SC.Token (E, 2) = +"ci",   "Token 2 must round-trip");
+      Assert (SC.Length (SC.Expansion (E, 1)) = 2, "Expansion 1 must have 2 tokens");
+      Assert (SC.Element (SC.Expansion (E, 1), 1) = +"remote", "Expansion 1[1] must be 'remote'");
+      Assert (SC.Element (SC.Expansion (E, 2), 2) = +"-v",     "Expansion 2[2] must be '-v'");
+   end Test_Entries_Append_Round_Trip;
+
+   ---------------------------------------------------------------------------
+   --  Lookup_Result
+   ---------------------------------------------------------------------------
+
+   procedure Test_Make_Found_Round_Trip (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      Toks : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (Toks, +"remote");
+      SC.Append (Toks, +"add");
+      declare
+         --  Lookup_Result is a constrained discriminated type (no default)
+         --  so we build it directly instead of assigning across variants.
+         R : constant SC.Lookup_Result := SC.Make_Found (Toks);
+      begin
+         Assert (SC.Status (R) = SC.Found, "Make_Found must set Status = Found");
+         Assert (SC.Is_Found (R),          "Is_Found must be True");
+         Assert (not SC.Is_Absent (R),     "Is_Absent must be False");
+         Assert (not SC.Is_Failed (R),     "Is_Failed must be False");
+         Assert (SC.Length (SC.Tokens (R)) = 2, "Tokens must round-trip length");
+         Assert (SC.Element (SC.Tokens (R), 1) = +"remote", "Tokens[1] must round-trip");
+      end;
+   end Test_Make_Found_Round_Trip;
+
+   procedure Test_Make_Absent_Status (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R : constant SC.Lookup_Result := SC.Make_Absent;
+   begin
+      Assert (SC.Status (R) = SC.Absent, "Make_Absent must set Status = Absent");
+      Assert (SC.Is_Absent (R),          "Is_Absent must be True");
+      Assert (not SC.Is_Found (R),       "Is_Found must be False");
+      Assert (not SC.Is_Failed (R),      "Is_Failed must be False");
+   end Test_Make_Absent_Status;
+
+   procedure Test_Make_Failed_Error_Round_Trip (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      E : constant Errs.String_Error := Errs.Make_Error (+"provider blew up");
+      R : constant SC.Lookup_Result  := SC.Make_Failed (E);
+   begin
+      Assert (SC.Status (R) = SC.Failed, "Make_Failed must set Status = Failed");
+      Assert (SC.Is_Failed (R),          "Is_Failed must be True");
+      Assert (not SC.Is_Found (R),       "Is_Found must be False");
+      Assert (not SC.Is_Absent (R),      "Is_Absent must be False");
+      --  Error round-trip: the string_error's payload survives the wrap.
+      Assert (Length (Errs.Get_Message (SC.Error (R))) > 0,
+              "Error payload must be non-empty after round-trip");
+   end Test_Make_Failed_Error_Round_Trip;
+
+   ---------------------------------------------------------------------------
+   --  Result_Type
+   ---------------------------------------------------------------------------
+
+   procedure Test_Result_Success (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R : constant SC.Result_Type := SC.Make_Success;
+   begin
+      Assert (SC.Is_Success (R),      "Make_Success must be Is_Success");
+      Assert (not SC.Is_Failure (R),  "Make_Success must NOT be Is_Failure");
+   end Test_Result_Success;
+
+   procedure Test_Result_Failure_Round_Trip (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      E : constant Errs.String_Error := Errs.Make_Error (+"mutation rejected");
+      R : constant SC.Result_Type    := SC.Make_Failure (E);
+   begin
+      Assert (SC.Is_Failure (R),     "Make_Failure must be Is_Failure");
+      Assert (not SC.Is_Success (R), "Make_Failure must NOT be Is_Success");
+      Assert (Length (Errs.Get_Message (SC.Get_Error (R))) > 0,
+              "Get_Error payload must be non-empty");
+   end Test_Result_Failure_Round_Trip;
+
+   ---------------------------------------------------------------------------
+   --  Static_Shortcut_Provider
+   ---------------------------------------------------------------------------
+
+   procedure Test_Static_Make_Name (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+   begin
+      Assert (SC.Shortcut_Provider'Class (P).Name = +"app.static",
+              "Static.Make must set Provider_Name for diagnostics");
+   end Test_Static_Make_Name;
+
+   procedure Test_Static_Lookup_Empty_Absent (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      R : constant SC.Lookup_Result :=
+        SC.Shortcut_Provider'Class (P).Lookup (+"radd");
+   begin
+      Assert (SC.Is_Absent (R),
+              "Fresh Static provider must return Absent for any Token");
+   end Test_Static_Lookup_Empty_Absent;
+
+   ---------------------------------------------------------------------------
+   --  File_Shortcut_Provider
+   ---------------------------------------------------------------------------
+
+   procedure Test_File_Create_Calls_Load (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      Before : constant Natural := Load_Call_Count;
+      FP     : constant SC.File_Shortcut_Provider :=
+        SC.Create
+          (Path => +"config/shortcuts.toml",
+           Load => Test_Load'Access,
+           Save => Test_Save'Access);
+      pragma Unreferenced (FP);
+   begin
+      Assert (Load_Call_Count = Before + 1,
+              "File.Create must call Load exactly once");
+   end Test_File_Create_Calls_Load;
+
+   procedure Test_File_Name_Format (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      FP : constant SC.File_Shortcut_Provider :=
+        SC.Create
+          (Path => +".myapp/shortcuts.toml",
+           Load => Test_Load'Access,
+           Save => Test_Save'Access);
+   begin
+      Assert (SC.Shortcut_Provider'Class (FP).Name = +"file:.myapp/shortcuts.toml",
+              "File provider Name must be 'file:' & path for diagnostics");
+   end Test_File_Name_Format;
+
+   ---------------------------------------------------------------------------
+   --  Stub_Shortcut_Provider dispatch
+   ---------------------------------------------------------------------------
+
+   procedure Test_Stub_Provider_Name_And_Lookup (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      Toks : SC.Token_Vector := SC.Empty_Tokens;
+   begin
+      SC.Append (Toks, +"remote");
+      SC.Append (Toks, +"add");
+      declare
+         P : constant Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name  => +"stub-provider",
+              Match_Token    => +"radd",
+              Canned_Tokens  => Toks,
+              Outcome_On_Hit => SC.Found);
+         R_Hit  : constant SC.Lookup_Result :=
+           SC.Shortcut_Provider'Class (P).Lookup (+"radd");
+         R_Miss : constant SC.Lookup_Result :=
+           SC.Shortcut_Provider'Class (P).Lookup (+"other");
+      begin
+         Assert (SC.Shortcut_Provider'Class (P).Name = +"stub-provider",
+                 "Stub Name must round-trip through dispatch");
+         Assert (SC.Is_Found (R_Hit),   "Matching Token must yield Found");
+         Assert (SC.Length (SC.Tokens (R_Hit)) = 2,
+                 "Found tokens must round-trip length");
+         Assert (SC.Is_Absent (R_Miss), "Non-matching Token must yield Absent");
+      end;
+   end Test_Stub_Provider_Name_And_Lookup;
+
+   ---------------------------------------------------------------------------
+   --  Root_Command integration
+   ---------------------------------------------------------------------------
+
+   procedure Test_Enable_Shortcuts_Idempotent (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+   begin
+      Assert (not Root.Are_Shortcuts_Enabled (R),
+              "Fresh Root_Command must have shortcuts disabled");
+      Root.Enable_Shortcuts (R);
+      Assert (Root.Are_Shortcuts_Enabled (R),
+              "After Enable_Shortcuts, Are_Shortcuts_Enabled must be True");
+      Root.Enable_Shortcuts (R);
+      Assert (Root.Are_Shortcuts_Enabled (R),
+              "Enable_Shortcuts must be idempotent");
+   end Test_Enable_Shortcuts_Idempotent;
+
+   procedure Test_Register_Shortcut_Provider_Success (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P      : aliased Stub_Shortcut_Provider :=
+        (SC.Shortcut_Provider with
+           Provider_Name  => +"stub",
+           Match_Token    => Empty_String,
+           Canned_Tokens  => SC.Empty_Tokens,
+           Outcome_On_Hit => SC.Absent);
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Result);
+      Assert (SC.Is_Success (Result),
+              "Register_Shortcut_Provider must accept a valid provider");
+   end Test_Register_Shortcut_Provider_Success;
+
+   ---------------------------------------------------------------------------
+   --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Add_Empty_Token_Failure (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, +"remote");
+      SC.Append (Exp, +"add");
+      SC.Add (P, Empty_String, Exp, Result);
+      Assert (SC.Is_Failure (Result),
+              "Add with empty Token must return Failure (FUNC-SHELL-011-D)");
+   end Test_Add_Empty_Token_Failure;
+
+   procedure Test_Add_Empty_Expansion_Failure (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Empty  : constant SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Add (P, +"radd", Empty, Result);
+      Assert (SC.Is_Failure (Result),
+              "Add with empty Expansion must return Failure (FUNC-SHELL-011-D)");
+   end Test_Add_Empty_Expansion_Failure;
+
+   procedure Test_Remove_Unknown_Token_Failure (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Result : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Remove (P, +"never-registered", Result);
+      Assert (SC.Is_Failure (Result),
+              "Remove of unknown Token must return Failure (FUNC-SHELL-011-D)");
+   end Test_Remove_Unknown_Token_Failure;
+
+   --  Bind_Shortcuts argv rewriting (FUNC-SHELL-011-C / -G)
+
+   procedure Test_Bind_Shortcuts_Basic_Expansion (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Reg_Result : SC.Result_Type       := SC.Make_Success;
+      Toks       : SC.Token_Vector      := SC.Empty_Tokens;
+      Argv       : Vec.Vector           := Vec.Empty_Vector (4);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+      Expanded   : Boolean              := False;
+      Orig       : String_Type          := Empty_String;
+      Prov       : String_Type          := Empty_String;
+   begin
+      Fw_Provider_A_Consults := 0;
+
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks, +"commit");
+      SC.Append (Toks, +"-v");
+
+      Vec.Append (Argv, +"ci");
+      Vec.Append (Argv, +"--message");
+      Vec.Append (Argv, +"hello");
+
+      declare
+         P : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name   => +"stub",
+              Match_Token     => +"ci",
+              Canned_Tokens   => Toks,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Fw_Provider_A_Consults'Access);
+      begin
+         Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "provider must register");
+
+         declare
+            Result : constant Vec.Vector :=
+              Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+         begin
+            Assert (Expanded, "Expected expansion applied");
+            Assert (Orig = +"ci", "Original_Token must round-trip");
+            Assert (Prov = +"stub", "Provider_Name must round-trip");
+            Assert (Natural (Vec.Length (Result)) = 4,
+                    "expansion(2) + trailing(2) must yield 4 tokens");
+            Assert (Vec.Element (Result, 1) = +"commit", "token 1 must be 'commit'");
+            Assert (Vec.Element (Result, 2) = +"-v",     "token 2 must be '-v'");
+            Assert (Vec.Element (Result, 3) = +"--message",
+                    "token 3 must be '--message' (from trailing)");
+            Assert (Vec.Element (Result, 4) = +"hello",
+                    "token 4 must be 'hello' (from trailing)");
+            Assert (Val.Error_Count (Errs_Agg) = 0,
+                    "clean walk must not aggregate any errors");
+         end;
+      end;
+   end Test_Bind_Shortcuts_Basic_Expansion;
+
+   procedure Test_Bind_Shortcuts_First_Found_Wins (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Reg_Result : SC.Result_Type       := SC.Make_Success;
+      Toks_A     : SC.Token_Vector      := SC.Empty_Tokens;
+      Toks_B     : SC.Token_Vector      := SC.Empty_Tokens;
+      Argv       : Vec.Vector           := Vec.Empty_Vector (2);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+      Expanded   : Boolean              := False;
+      Orig       : String_Type          := Empty_String;
+      Prov       : String_Type          := Empty_String;
+   begin
+      Fw_Provider_A_Consults := 0;
+      Fw_Provider_B_Consults := 0;
+
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_A, +"A1"); SC.Append (Toks_A, +"A2");
+      SC.Append (Toks_B, +"B1"); SC.Append (Toks_B, +"B2");
+
+      Vec.Append (Argv, +"ci");
+      Vec.Append (Argv, +"extra");
+
+      declare
+         P_A : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name   => +"prov-A",
+              Match_Token     => +"ci",
+              Canned_Tokens   => Toks_A,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Fw_Provider_A_Consults'Access);
+         P_B : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name   => +"prov-B",
+              Match_Token     => +"ci",
+              Canned_Tokens   => Toks_B,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Fw_Provider_B_Consults'Access);
+      begin
+         Root.Register_Shortcut_Provider (R.all, P_A'Unchecked_Access, Reg_Result);
+         Root.Register_Shortcut_Provider (R.all, P_B'Unchecked_Access, Reg_Result);
+
+         declare
+            Result : constant Vec.Vector :=
+              Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+         begin
+            Assert (Expanded, "expansion applied via first-registered provider");
+            Assert (Prov = +"prov-A", "first-Found-wins: winning provider must be prov-A");
+            Assert (Vec.Element (Result, 1) = +"A1",
+                    "expansion must come from prov-A, not prov-B");
+            Assert (Vec.Element (Result, 2) = +"A2",
+                    "expansion must come from prov-A, not prov-B");
+            Assert (Vec.Element (Result, 3) = +"extra", "trailing token preserved");
+            Assert (Fw_Provider_A_Consults = 1,
+                    "prov-A must be consulted exactly once");
+            Assert (Fw_Provider_B_Consults = 0,
+                    "prov-B must NEVER be consulted (first-Found-wins short-circuit)");
+         end;
+      end;
+   end Test_Bind_Shortcuts_First_Found_Wins;
+
+   procedure Test_Bind_Shortcuts_Failed_Provider_Continues (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Reg_Result : SC.Result_Type       := SC.Make_Success;
+      Toks_OK    : SC.Token_Vector      := SC.Empty_Tokens;
+      Argv       : Vec.Vector           := Vec.Empty_Vector (2);
+      Errs_Agg   : Val.Aggregate_Result := Val.Create_Aggregate;
+      Expanded   : Boolean              := False;
+      Orig       : String_Type          := Empty_String;
+      Prov       : String_Type          := Empty_String;
+   begin
+      Fp_Failed_Provider_Consults  := 0;
+      Fp_Success_Provider_Consults := 0;
+
+      Root.Enable_Shortcuts (R);
+      SC.Append (Toks_OK, +"good");
+      SC.Append (Toks_OK, +"tokens");
+
+      Vec.Append (Argv, +"ci");
+      Vec.Append (Argv, +"trailing");
+
+      declare
+         P_Fail : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name   => +"failing",
+              Match_Token     => +"ci",
+              Canned_Tokens   => SC.Empty_Tokens,
+              Outcome_On_Hit  => SC.Failed,
+              Consult_Counter => Fp_Failed_Provider_Consults'Access);
+         P_OK   : aliased Counting_Stub_Shortcut_Provider :=
+           (SC.Shortcut_Provider with
+              Provider_Name   => +"ok",
+              Match_Token     => +"ci",
+              Canned_Tokens   => Toks_OK,
+              Outcome_On_Hit  => SC.Found,
+              Consult_Counter => Fp_Success_Provider_Consults'Access);
+      begin
+         Root.Register_Shortcut_Provider (R.all, P_Fail'Unchecked_Access, Reg_Result);
+         Root.Register_Shortcut_Provider (R.all, P_OK'Unchecked_Access,   Reg_Result);
+
+         declare
+            Result : constant Vec.Vector :=
+              Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+         begin
+            Assert (Expanded, "expansion applied via the surviving provider");
+            Assert (Prov = +"ok",
+                    "failed provider must NOT be recorded as the winning provider");
+            Assert (Vec.Element (Result, 1) = +"good",
+                    "expansion must come from the surviving provider");
+            Assert (Vec.Element (Result, 2) = +"tokens",
+                    "expansion must come from the surviving provider");
+            Assert (Vec.Element (Result, 3) = +"trailing",
+                    "trailing token preserved");
+            Assert (Fp_Failed_Provider_Consults = 1,
+                    "failing provider must have been consulted");
+            Assert (Fp_Success_Provider_Consults = 1,
+                    "success provider must have been consulted after failure");
+            Assert (Val.Error_Count (Errs_Agg) = 1,
+                    "exactly one aggregated error from the failing provider");
+         end;
+      end;
+   end Test_Bind_Shortcuts_Failed_Provider_Continues;
+
+   --  Collision walk (FUNC-SHELL-011-C polish)
+
+   procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Sub_Cmd    : Cmd.Command := Cmd.Make_Command (+"remote", +"Manage remotes");
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Add_R      : SC.Result_Type := SC.Make_Success;
+   begin
+      Root.Add_Subcommand (R, Sub_Cmd);
+      SC.Append (Exp, +"remote");
+      SC.Append (Exp, +"add");
+      SC.Add (Prov, +"remote", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "static add should succeed");
+      Root.Register_Shortcut_Provider (R.all, Prov'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Failure (Reg_Result),
+              "registration must fail when shortcut token collides with subcommand name");
+   end Test_Register_Collides_With_Subcommand_Name;
+
+   procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Sub_Cmd    : Cmd.Command := Cmd.Make_Command (+"remote", +"Manage remotes");
+      Exp        : SC.Token_Vector := SC.Empty_Tokens;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+      Prov       : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Add_R      : SC.Result_Type := SC.Make_Success;
+   begin
+      Cmd.Add_Alias (Sub_Cmd, +"r");
+      Root.Add_Subcommand (R, Sub_Cmd);
+      SC.Append (Exp, +"remote");
+      SC.Append (Exp, +"add");
+      SC.Add (Prov, +"r", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "static add should succeed");
+      Root.Register_Shortcut_Provider (R.all, Prov'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Failure (Reg_Result),
+              "registration must fail when shortcut token collides with subcommand alias");
+   end Test_Register_Collides_With_Alias;
+
+   procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R            : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Exp          : SC.Token_Vector := SC.Empty_Tokens;
+      Prov_A       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-a");
+      Prov_B       : aliased SC.Static_Shortcut_Provider := SC.Make (+"prov-b");
+      Reg_A_Result : SC.Result_Type := SC.Make_Success;
+      Reg_B_Result : SC.Result_Type := SC.Make_Success;
+      Add_R        : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp, +"commit");
+      SC.Add (Prov_A, +"ci", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "prov_a add");
+      SC.Add (Prov_B, +"ci", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "prov_b add");
+      Root.Register_Shortcut_Provider (R.all, Prov_A'Unchecked_Access, Reg_A_Result);
+      Assert (SC.Is_Success (Reg_A_Result), "first registration should succeed");
+      Root.Register_Shortcut_Provider (R.all, Prov_B'Unchecked_Access, Reg_B_Result);
+      Assert (SC.Is_Failure (Reg_B_Result),
+              "second registration must fail: token 'ci' already registered by prov-a");
+   end Test_Register_Collides_With_Earlier_Provider;
+
+   --  File persistence + rollback (FUNC-SHELL-011-E completion)
+
+   procedure Test_File_Add_Persists_Via_Save (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      Before : constant Natural := Save_Call_Count;
+      FP     : SC.File_Shortcut_Provider :=
+        SC.Create
+          (Path => +"config/shortcuts.toml",
+           Load => Test_Load'Access,
+           Save => Test_Save'Access);
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      R      : SC.Result_Type := SC.Make_Success;
+   begin
+      Save_Should_Fail := False;
+      SC.Append (Exp, +"remote");
+      SC.Append (Exp, +"add");
+      SC.Add (FP, +"radd", Exp, R);
+      Assert (SC.Is_Success (R), "File.Add must succeed on happy path");
+      Assert (Save_Call_Count = Before + 1,
+              "Save must be invoked exactly once for a successful Add");
+      Assert (SC.Length (SC.Shortcut_Provider'Class (FP).List) = 1,
+              "Cache must contain the new entry after successful Save");
+   end Test_File_Add_Persists_Via_Save;
+
+   procedure Test_File_Add_Rollback_On_Save_Failure (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      FP     : SC.File_Shortcut_Provider :=
+        SC.Create
+          (Path => +"config/shortcuts.toml",
+           Load => Test_Load'Access,
+           Save => Test_Save'Access);
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      R      : SC.Result_Type := SC.Make_Success;
+      Before : constant Natural :=
+        SC.Length (SC.Shortcut_Provider'Class (FP).List);
+   begin
+      Save_Should_Fail := True;
+      SC.Append (Exp, +"remote");
+      SC.Append (Exp, +"add");
+      SC.Add (FP, +"radd", Exp, R);
+      Save_Should_Fail := False;
+      Assert (SC.Is_Failure (R),
+              "File.Add must propagate Save failure");
+      Assert (SC.Length (SC.Shortcut_Provider'Class (FP).List) = Before,
+              "Cache must be rolled back when Save fails");
+   end Test_File_Add_Rollback_On_Save_Failure;
+
+   --  Register_Builtin_Shortcut_Command (FUNC-SHELL-011-F)
+
+   procedure Test_Register_Builtin_Adds_Subcommands (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Prov        : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Shortcut_Id : Cmd.Command_Id_Extended;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, Prov'Unchecked_Access);
+      Shortcut_Id := Root.Find_Subcommand (R, +"shortcut");
+      Assert (Shortcut_Id /= Cmd.No_Command,
+              "Register_Builtin_Shortcut_Command must add 'shortcut' subcommand");
+      declare
+         Add_Id    : constant Cmd.Command_Id_Extended :=
+           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"add");
+         Remove_Id : constant Cmd.Command_Id_Extended :=
+           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"remove");
+         List_Id   : constant Cmd.Command_Id_Extended :=
+           Root.Find_Subcommand (R, Cmd.Command_Id (Shortcut_Id), +"list");
+      begin
+         Assert (Add_Id /= Cmd.No_Command, "shortcut add subcommand must exist");
+         Assert (Remove_Id /= Cmd.No_Command, "shortcut remove subcommand must exist");
+         Assert (List_Id /= Cmd.No_Command, "shortcut list subcommand must exist");
+      end;
+   end Test_Register_Builtin_Adds_Subcommands;
+
+   --  Static.Add duplicate replacement (polish)
+
+   procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test) is
+      pragma Unreferenced (T);
+      P    : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Exp1 : SC.Token_Vector := SC.Empty_Tokens;
+      Exp2 : SC.Token_Vector := SC.Empty_Tokens;
+      R    : SC.Result_Type := SC.Make_Success;
+   begin
+      SC.Append (Exp1, +"first");
+      SC.Append (Exp2, +"second");
+      SC.Add (P, +"tok", Exp1, R);
+      Assert (SC.Is_Success (R), "first Add succeeds");
+      SC.Add (P, +"tok", Exp2, R);
+      Assert (SC.Is_Success (R), "second Add succeeds");
+      Assert (SC.Length (SC.Shortcut_Provider'Class (P).List) = 1,
+              "duplicate policy: same-token second Add replaces, not appends");
+      declare
+         Look : constant SC.Lookup_Result :=
+           SC.Shortcut_Provider'Class (P).Lookup (+"tok");
+      begin
+         Assert (SC.Is_Found (Look), "token still resolvable after replace");
+         Assert (SC.Element (SC.Tokens (Look), 1) = +"second",
+                 "duplicate policy: later Expansion wins");
+      end;
+   end Test_Static_Add_Replaces_Duplicate;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   package Caller is new AUnit.Test_Caller (Shortcuts_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      --  Token_Vector (GREEN)
+      S.Add_Test (Caller.Create ("Test_Empty_Tokens_Length_Zero", Test_Empty_Tokens_Length_Zero'Access));
+      S.Add_Test (Caller.Create ("Test_Token_Vector_Append_Grows", Test_Token_Vector_Append_Grows'Access));
+      S.Add_Test (Caller.Create ("Test_Token_Vector_Element_Order", Test_Token_Vector_Element_Order'Access));
+
+      --  Entries (GREEN)
+      S.Add_Test (Caller.Create ("Test_Empty_Entries_Length_Zero", Test_Empty_Entries_Length_Zero'Access));
+      S.Add_Test (Caller.Create ("Test_Entries_Append_Round_Trip", Test_Entries_Append_Round_Trip'Access));
+
+      --  Lookup_Result (GREEN)
+      S.Add_Test (Caller.Create ("Test_Make_Found_Round_Trip", Test_Make_Found_Round_Trip'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Absent_Status", Test_Make_Absent_Status'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Failed_Error_Round_Trip", Test_Make_Failed_Error_Round_Trip'Access));
+
+      --  Result_Type (GREEN)
+      S.Add_Test (Caller.Create ("Test_Result_Success", Test_Result_Success'Access));
+      S.Add_Test (Caller.Create ("Test_Result_Failure_Round_Trip", Test_Result_Failure_Round_Trip'Access));
+
+      --  Concrete providers (GREEN)
+      S.Add_Test (Caller.Create ("Test_Static_Make_Name", Test_Static_Make_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Static_Lookup_Empty_Absent", Test_Static_Lookup_Empty_Absent'Access));
+      S.Add_Test (Caller.Create ("Test_File_Create_Calls_Load", Test_File_Create_Calls_Load'Access));
+      S.Add_Test (Caller.Create ("Test_File_Name_Format", Test_File_Name_Format'Access));
+      S.Add_Test (Caller.Create ("Test_Stub_Provider_Name_And_Lookup", Test_Stub_Provider_Name_And_Lookup'Access));
+
+      --  Root_Command integration (GREEN)
+      S.Add_Test (Caller.Create ("Test_Enable_Shortcuts_Idempotent", Test_Enable_Shortcuts_Idempotent'Access));
+      S.Add_Test (Caller.Create ("Test_Register_Shortcut_Provider_Success",
+                                 Test_Register_Shortcut_Provider_Success'Access));
+
+      --  Static.Add / Static.Remove validation contract (FUNC-SHELL-011-D)
+      S.Add_Test (Caller.Create ("Test_Add_Empty_Token_Failure", Test_Add_Empty_Token_Failure'Access));
+      S.Add_Test (Caller.Create ("Test_Add_Empty_Expansion_Failure", Test_Add_Empty_Expansion_Failure'Access));
+      S.Add_Test (Caller.Create ("Test_Remove_Unknown_Token_Failure", Test_Remove_Unknown_Token_Failure'Access));
+
+      --  Bind_Shortcuts argv rewriting (FUNC-SHELL-011-C / -G)
+      S.Add_Test (Caller.Create ("Test_Bind_Shortcuts_Basic_Expansion",
+                                 Test_Bind_Shortcuts_Basic_Expansion'Access));
+      S.Add_Test (Caller.Create ("Test_Bind_Shortcuts_First_Found_Wins",
+                                 Test_Bind_Shortcuts_First_Found_Wins'Access));
+      S.Add_Test (Caller.Create ("Test_Bind_Shortcuts_Failed_Provider_Continues",
+                                 Test_Bind_Shortcuts_Failed_Provider_Continues'Access));
+
+      --  Collision walk (FUNC-SHELL-011-C polish)
+      S.Add_Test (Caller.Create ("Test_Register_Collides_With_Subcommand_Name",
+                                 Test_Register_Collides_With_Subcommand_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Register_Collides_With_Alias",
+                                 Test_Register_Collides_With_Alias'Access));
+      S.Add_Test (Caller.Create ("Test_Register_Collides_With_Earlier_Provider",
+                                 Test_Register_Collides_With_Earlier_Provider'Access));
+
+      --  File persistence + rollback (FUNC-SHELL-011-E completion)
+      S.Add_Test (Caller.Create ("Test_File_Add_Persists_Via_Save",
+                                 Test_File_Add_Persists_Via_Save'Access));
+      S.Add_Test (Caller.Create ("Test_File_Add_Rollback_On_Save_Failure",
+                                 Test_File_Add_Rollback_On_Save_Failure'Access));
+
+      --  Register_Builtin_Shortcut_Command (FUNC-SHELL-011-F)
+      S.Add_Test (Caller.Create ("Test_Register_Builtin_Adds_Subcommands",
+                                 Test_Register_Builtin_Adds_Subcommands'Access));
+
+      --  Static.Add duplicate replacement (polish)
+      S.Add_Test (Caller.Create ("Test_Static_Add_Replaces_Duplicate",
+                                 Test_Static_Add_Replaces_Duplicate'Access));
+
+      return S;
+   end Suite;
+
+end Aclida_Shortcuts_Tests;

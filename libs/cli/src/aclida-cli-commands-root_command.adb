@@ -55,6 +55,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    use type Exec.Command_Handler;
    use type Args.Argument_Access;
+   use type Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -344,6 +345,18 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
+
+   --  Built-in shortcut management subcommand state.  Set by
+   --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
+   --  @relation(FUNC-SHELL-011-F)
+   Current_Shortcut_Provider :
+     Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
+   Shortcut_Add_Args_Arg     : Args.Nullable_Argument_Access := null;
+   Shortcut_Remove_Token_Arg : Args.Nullable_Argument_Access := null;
+
+   procedure Handle_Shortcut_Add    (Context : in out Ctx.Execution_Context);
+   procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context);
+   procedure Handle_Shortcut_List   (Context : in out Ctx.Execution_Context);
 
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
@@ -1146,6 +1159,188 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end;
    end Handle_Version;
+
+   procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context) is
+      package Shr renames Aclida.CLI.Shortcuts;
+      Values : constant Args.String_Type_Vectors.Vector :=
+        (if Shortcut_Add_Args_Arg /= null
+         then Args.Get_Values (Shortcut_Add_Args_Arg)
+         else Args.String_Type_Vectors.Empty_Vector);
+      Count  : constant Natural :=
+        Natural (Args.String_Type_Vectors.Length (Values));
+   begin
+      if Current_Shortcut_Provider = null then
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (To_String_Type ("shortcut add: no provider registered")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+      if Count < 2 then
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (To_String_Type ("Usage: shortcut add <token> <expansion...>")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+      declare
+         Tok : constant String_Type :=
+           Args.String_Type_Vectors.Element
+             (Values, Args.String_Type_Vectors.Extended_Index (1));
+         Exp : Shr.Token_Vector := Shr.Empty_Tokens;
+         R   : Shr.Result_Type;
+      begin
+         for I in 2 .. Count loop
+            Shr.Append
+              (Exp,
+               Args.String_Type_Vectors.Element
+                 (Values, Args.String_Type_Vectors.Extended_Index (I)));
+         end loop;
+         Current_Shortcut_Provider.all.Add (Tok, Exp, R);
+         if Shr.Is_Failure (R) then
+            Term.Emit_Line
+              (Stderr_Sink,
+               Term.Plain (To_String_Type ("shortcut add failed: ")
+                           & Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+            Ctx.Set_Exit_Code (Context, 1);
+         else
+            Term.Emit_Line
+              (Stdout_Sink,
+               Term.Plain (To_String_Type ("Shortcut '")
+                           & Tok & To_String_Type ("' registered.")));
+         end if;
+      end;
+   end Handle_Shortcut_Add;
+
+   procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context) is
+      package Shr renames Aclida.CLI.Shortcuts;
+      Values : constant Args.String_Type_Vectors.Vector :=
+        (if Shortcut_Remove_Token_Arg /= null
+         then Args.Get_Values (Shortcut_Remove_Token_Arg)
+         else Args.String_Type_Vectors.Empty_Vector);
+      Count  : constant Natural :=
+        Natural (Args.String_Type_Vectors.Length (Values));
+   begin
+      if Current_Shortcut_Provider = null then
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (To_String_Type ("shortcut remove: no provider registered")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+      if Count = 0 then
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (To_String_Type ("Usage: shortcut remove <token>")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+      declare
+         Tok : constant String_Type :=
+           Args.String_Type_Vectors.Element
+             (Values, Args.String_Type_Vectors.Extended_Index (1));
+         R   : Shr.Result_Type;
+      begin
+         Current_Shortcut_Provider.all.Remove (Tok, R);
+         if Shr.Is_Failure (R) then
+            Term.Emit_Line
+              (Stderr_Sink,
+               Term.Plain (To_String_Type ("shortcut remove failed: ")
+                           & Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+            Ctx.Set_Exit_Code (Context, 1);
+         else
+            Term.Emit_Line
+              (Stdout_Sink,
+               Term.Plain (To_String_Type ("Shortcut '")
+                           & Tok & To_String_Type ("' removed.")));
+         end if;
+      end;
+   end Handle_Shortcut_Remove;
+
+   procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context) is
+      package Shr renames Aclida.CLI.Shortcuts;
+      pragma Unreferenced (Context);
+   begin
+      if Current_Root = null then
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (To_String_Type ("shortcut list: no root set")));
+         return;
+      end if;
+
+      declare
+         Prov_Count : constant Natural :=
+           Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers));
+
+         type List_Row is record
+            Row_Token         : String_Type      := Empty_String;
+            Row_Expansion     : Shr.Token_Vector := Shr.Empty_Tokens;
+            Row_Provider_Name : String_Type      := Empty_String;
+         end record;
+
+         Max_Rows  : constant Positive := 1024;
+         Rows      : array (1 .. Max_Rows) of List_Row;
+         Row_Count : Natural := 0;
+
+         Show_Suffix : constant Boolean := Prov_Count > 1;
+      begin
+         for P in 1 .. Prov_Count loop
+            declare
+               H  : constant Shortcut_Provider_Handle :=
+                 Shortcut_Provider_Vectors.Element
+                   (Current_Root.Shortcut_Providers, P);
+               E  : constant Shr.Entries := H.Ptr.all.List;
+               Ec : constant Natural := Shr.Length (E);
+               Pn : constant String_Type := H.Ptr.all.Name;
+            begin
+               for I in 1 .. Ec loop
+                  exit when Row_Count >= Max_Rows;
+                  Row_Count := Row_Count + 1;
+                  Rows (Row_Count) :=
+                    (Row_Token         => Shr.Token (E, I),
+                     Row_Expansion     => Shr.Expansion (E, I),
+                     Row_Provider_Name => Pn);
+               end loop;
+            end;
+         end loop;
+
+         --  Insertion sort by Token ascending; Row_Count bounded.
+         for I in 2 .. Row_Count loop
+            declare
+               Key : constant List_Row := Rows (I);
+               J   : Integer := I - 1;
+            begin
+               while J >= 1 and then Rows (J).Row_Token > Key.Row_Token loop
+                  Rows (J + 1) := Rows (J);
+                  J := J - 1;
+               end loop;
+               Rows (J + 1) := Key;
+            end;
+         end loop;
+
+         for I in 1 .. Row_Count loop
+            declare
+               Line : String_Type :=
+                 Rows (I).Row_Token & To_String_Type ("  ");
+               Exp  : constant Shr.Token_Vector := Rows (I).Row_Expansion;
+            begin
+               for M in 1 .. Shr.Length (Exp) loop
+                  if M > 1 then
+                     Line := Line & To_String_Type (" ");
+                  end if;
+                  Line := Line & Shr.Element (Exp, M);
+               end loop;
+               if Show_Suffix then
+                  Line := Line
+                        & To_String_Type ("  (from ")
+                        & Rows (I).Row_Provider_Name
+                        & To_String_Type (")");
+               end if;
+               Term.Emit_Line (Stdout_Sink, Term.Plain (Line));
+            end;
+         end loop;
+      end;
+   end Handle_Shortcut_List;
 
    ---------------------------------------------------------------------------
    --  Built-in Subcommand Creation
@@ -2217,13 +2412,39 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Cmd.Command_Id_Extended;
       use type Args.Flag_Access;
 
-      --  Build argument vector from command line
       Arg_Count   : constant Natural := OS_Args.Argument_Count;
-      Args_Vector : Str_Vec.Vector (Str_Vec.Capacity_Range (Arg_Count + 1));
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
+
+      --  Shortcut expansion state.  Args_Vector is initialised from a
+      --  Bind_Shortcuts call so any argv[1] rewriting happens once,
+      --  before the lexer, and the resulting expansion trace flows into
+      --  downstream error paths (FUNC-SHELL-011-G).  Bind_Shortcuts is
+      --  a no-op when Are_Shortcuts_Enabled is False, so the cost is a
+      --  single vector copy for callers that never opt in.
+      --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
+      Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
+
+      function Build_Raw_Argv return Str_Vec.Vector is
+         V : Str_Vec.Vector :=
+           Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      begin
+         for I in 1 .. Arg_Count loop
+            Str_Vec.Append (V, OS_Args.Argument (I));
+         end loop;
+         return V;
+      end Build_Raw_Argv;
+
+      Raw_Argv          : constant Str_Vec.Vector := Build_Raw_Argv;
+      Shortcut_Expanded : Boolean        := False;
+      Original_Shortcut : String_Type    := Empty_String;
+      Winning_Provider  : String_Type    := Empty_String;
+      Args_Vector       : constant Str_Vec.Vector :=
+        Bind_Shortcuts
+          (Root_Cmd, Raw_Argv, Shortcut_Errors,
+           Shortcut_Expanded, Original_Shortcut, Winning_Provider);
    begin
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
@@ -2288,9 +2509,17 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end;
 
-      --  Step 3: Build argument vector for lexer
-      for I in 1 .. Arg_Count loop
-         Str_Vec.Append (Args_Vector, OS_Args.Argument (I));
+      --  Step 3: Surface any errors accumulated during shortcut
+      --  expansion.  Args_Vector has already been populated (with
+      --  the possibly-rewritten argv) at Run's elaboration time.
+      --  @relation(FUNC-SHELL-011-G)
+      for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain
+              (To_String_Type ("Error: ")
+               & Aclida.Errors.Get_Message
+                   (Val.Get_Error (Shortcut_Errors, K))));
       end loop;
 
       --  Step 4: Build option definitions for POSIX-compliant tokenization
@@ -2316,7 +2545,15 @@ package body Aclida.CLI.Commands.Root_Command is
             if not Lex.Is_Success (Lex_Result) then
                Term.Emit_Line
                  (Stderr_Sink,
-                  Term.Plain (To_String_Type ("Error: ") & Lex_Result.Error_Message));
+                  Term.Plain
+                    (To_String_Type ("Error: ") & Lex_Result.Error_Message
+                     & (if Shortcut_Expanded
+                        then To_String_Type (" (expanded from shortcut '")
+                             & Original_Shortcut
+                             & To_String_Type ("' provided by ")
+                             & Winning_Provider
+                             & To_String_Type (")")
+                        else Empty_String)));
                return Exit_Usage_Error;
             end if;
 
@@ -2364,13 +2601,29 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (To_String_Type ("Error: Unknown option '")
                                     & Unknown_Opt
                                     & To_String_Type ("'.")
-                                    & Format_Suggestions (Suggestions)));
+                                    & Format_Suggestions (Suggestions)
+                                    & (if Shortcut_Expanded
+                                       then To_String_Type (" (expanded from shortcut '")
+                                            & Original_Shortcut
+                                            & To_String_Type ("' provided by ")
+                                            & Winning_Provider
+                                            & To_String_Type (")")
+                                       else Empty_String)));
                            end;
                         end;
                      else
                         --  Other parse errors - show as-is
                         Term.Emit_Line
-                          (Stderr_Sink, Term.Plain (To_String_Type ("Error: ") & Error_Msg));
+                          (Stderr_Sink,
+                           Term.Plain
+                             (To_String_Type ("Error: ") & Error_Msg
+                              & (if Shortcut_Expanded
+                                 then To_String_Type (" (expanded from shortcut '")
+                                      & Original_Shortcut
+                                      & To_String_Type ("' provided by ")
+                                      & Winning_Provider
+                                      & To_String_Type (")")
+                                 else Empty_String)));
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -3018,5 +3271,319 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Show_Option_Env_In_Env_Section;
    end Get_Show_Option_Env_In_Env_Section;
+
+   --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
+
+   procedure Enable_Shortcuts (Self : in out Root_Command) is
+   begin
+      Self.Shortcuts_Enabled := True;
+   end Enable_Shortcuts;
+
+   procedure Enable_Shortcuts (Root : Root_Command_Access) is
+   begin
+      Enable_Shortcuts (Root.all);
+   end Enable_Shortcuts;
+
+   function Are_Shortcuts_Enabled (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Shortcuts_Enabled;
+   end Are_Shortcuts_Enabled;
+
+   procedure Register_Shortcut_Provider
+     (Self     : in out Root_Command;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+
+      Incoming       : constant Shr.Entries := Provider.all.List;
+      Incoming_Count : constant Natural := Shr.Length (Incoming);
+
+      Root_Cmd_Val : constant Cmd.Command :=
+        Cmd.Get_Command (Self.Registry, Self.Root_Id);
+      Sub_Count : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
+
+      Prov_Count : constant Natural :=
+        Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
+   begin
+      --  Collision walk against subcommand names / aliases / already-registered
+      --  provider tokens.  On first collision the whole registration is
+      --  rejected; the provider vector is left unchanged.
+      --  @relation(FUNC-SHELL-011-C)
+      for I in 1 .. Incoming_Count loop
+         declare
+            Tok : constant String_Type := Shr.Token (Incoming, I);
+         begin
+            --  (a) direct subcommand names + (b) subcommand aliases
+            for S in 1 .. Sub_Count loop
+               declare
+                  Sub_Id      : constant Cmd.Command_Id :=
+                    Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
+                  Sub_Cmd_Val : constant Cmd.Command :=
+                    Cmd.Get_Command (Self.Registry, Sub_Id);
+                  Sub_Name    : constant String_Type := Cmd.Get_Name (Sub_Cmd_Val);
+                  Alias_Cnt   : constant Natural := Cmd.Alias_Count (Sub_Cmd_Val);
+               begin
+                  if Sub_Name = Tok then
+                     Result := Shr.Make_Failure
+                       (Aclida.Errors.Make_Error
+                          (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                           & Tok
+                           & To_String_Type ("' collides with subcommand '")
+                           & Sub_Name
+                           & To_String_Type ("' on root")));
+                     return;
+                  end if;
+                  for A in 1 .. Alias_Cnt loop
+                     declare
+                        Alias : constant String_Type :=
+                          Cmd.Get_Alias (Sub_Cmd_Val, A);
+                     begin
+                        if Alias = Tok then
+                           Result := Shr.Make_Failure
+                             (Aclida.Errors.Make_Error
+                                (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                                 & Tok
+                                 & To_String_Type ("' collides with alias '")
+                                 & Alias
+                                 & To_String_Type ("' of subcommand '")
+                                 & Sub_Name
+                                 & To_String_Type ("'")));
+                           return;
+                        end if;
+                     end;
+                  end loop;
+               end;
+            end loop;
+
+            --  (c) tokens already registered by earlier providers
+            for P in 1 .. Prov_Count loop
+               declare
+                  Existing_Handle  : constant Shortcut_Provider_Handle :=
+                    Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
+                  Existing_Name    : constant String_Type :=
+                    Existing_Handle.Ptr.all.Name;
+                  Existing_Entries : constant Shr.Entries :=
+                    Existing_Handle.Ptr.all.List;
+                  Existing_Count   : constant Natural :=
+                    Shr.Length (Existing_Entries);
+               begin
+                  for J in 1 .. Existing_Count loop
+                     if Shr.Token (Existing_Entries, J) = Tok then
+                        Result := Shr.Make_Failure
+                          (Aclida.Errors.Make_Error
+                             (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                              & Tok
+                              & To_String_Type ("' already registered by provider '")
+                              & Existing_Name
+                              & To_String_Type ("'")));
+                        return;
+                     end if;
+                  end loop;
+               end;
+            end loop;
+         end;
+      end loop;
+
+      Shortcut_Provider_Vectors.Append (Self.Shortcut_Providers, (Ptr => Provider));
+      Result := Shr.Make_Success;
+   end Register_Shortcut_Provider;
+
+   procedure Register_Shortcut_Provider
+     (Root     : Root_Command_Access;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+   is
+   begin
+      Register_Shortcut_Provider (Root.all, Provider, Result);
+   end Register_Shortcut_Provider;
+
+   function Bind_Shortcuts
+     (Root_Cmd          : Root_Command_Access;
+      Argv              : Str_Vec.Vector;
+      Validation_Errors : in out Val.Aggregate_Result;
+      Expanded          : out Boolean;
+      Original_Token    : out String_Type;
+      Provider_Name     : out String_Type) return Str_Vec.Vector
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+
+      Input_Length : constant Natural := Natural (Str_Vec.Length (Argv));
+
+      function Clone_Argv return Str_Vec.Vector is
+         Cap : constant Str_Vec.Capacity_Range :=
+           Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
+         V   : Str_Vec.Vector := Str_Vec.Empty_Vector (Cap);
+      begin
+         for I in 1 .. Input_Length loop
+            Str_Vec.Append (V, Str_Vec.Element (Argv, I));
+         end loop;
+         return V;
+      end Clone_Argv;
+   begin
+      Expanded       := False;
+      Original_Token := Empty_String;
+      Provider_Name  := Empty_String;
+
+      if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
+         return Clone_Argv;
+      end if;
+
+      declare
+         First_Token : constant String_Type := Str_Vec.Element (Argv, 1);
+      begin
+         if First_Token = To_String_Type ("--") then
+            return Clone_Argv;
+         end if;
+
+         declare
+            Provider_Count : constant Natural :=
+              Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
+            Winner_Tokens  : Shr.Token_Vector := Shr.Empty_Tokens;
+            Winner_Name    : String_Type      := Empty_String;
+            Found_Provider : Boolean          := False;
+         begin
+            for I in 1 .. Provider_Count loop
+               exit when Found_Provider;
+               declare
+                  Handle : constant Shortcut_Provider_Handle :=
+                    Shortcut_Provider_Vectors.Element
+                      (Root_Cmd.Shortcut_Providers, I);
+                  Lookup : constant Shr.Lookup_Result :=
+                    Handle.Ptr.all.Lookup (First_Token);
+               begin
+                  case Shr.Status (Lookup) is
+                     when Shr.Found =>
+                        Winner_Tokens  := Shr.Tokens (Lookup);
+                        Winner_Name    := Handle.Ptr.all.Name;
+                        Found_Provider := True;
+
+                     when Shr.Failed =>
+                        --  Aggregate failure and continue with the next
+                        --  provider.  Matches Bind_Config_Providers.
+                        --  @relation(FUNC-SHELL-011-G)
+                        Val.Add_Error
+                          (Validation_Errors,
+                           To_String_Type ("shortcut expansion of '")
+                           & First_Token
+                           & To_String_Type ("' failed at provider ")
+                           & Handle.Ptr.all.Name
+                           & To_String_Type (": ")
+                           & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
+
+                     when Shr.Absent =>
+                        null;
+                  end case;
+               end;
+            end loop;
+
+            if not Found_Provider then
+               return Clone_Argv;
+            end if;
+
+            declare
+               Expansion_Length : constant Natural := Shr.Length (Winner_Tokens);
+               Trailing_Length  : constant Natural := Input_Length - 1;
+               Total_Capacity   : constant Positive :=
+                 Positive'Max (1, Expansion_Length + Trailing_Length);
+               Rewritten        : Str_Vec.Vector :=
+                 Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
+            begin
+               for K in 1 .. Expansion_Length loop
+                  Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
+               end loop;
+               for K in 2 .. Input_Length loop
+                  Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
+               end loop;
+               Expanded       := True;
+               Original_Token := First_Token;
+               Provider_Name  := Winner_Name;
+               return Rewritten;
+            end;
+         end;
+      end;
+   end Bind_Shortcuts;
+
+   procedure Register_Builtin_Shortcut_Command
+     (Self     : in out Root_Command;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   is
+      Shortcut_Cmd : Cmd.Command := Cmd.Make_Command
+        (To_String_Type ("shortcut"),
+         To_String_Type ("Manage argv token expansion shortcuts"));
+      Shortcut_Id  : Cmd.Command_Id;
+
+      Add_Cmd    : Cmd.Command := Cmd.Make_Direct_Command
+        (To_String_Type ("add"),
+         To_String_Type ("Register or replace a shortcut mapping"));
+      Add_Id     : Cmd.Command_Id;
+
+      Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command
+        (To_String_Type ("remove"),
+         To_String_Type ("Delete a shortcut mapping"));
+      Remove_Id  : Cmd.Command_Id;
+
+      List_Cmd   : Cmd.Command := Cmd.Make_Direct_Command
+        (To_String_Type ("list"),
+         To_String_Type ("List all registered shortcut mappings"));
+      List_Id    : Cmd.Command_Id;
+   begin
+      --  Body-level provider handle used by the three handlers.
+      --  Last-wins if this is invoked more than once, matching the
+      --  single-Root_Command convention used by Handle_Help/Version.
+      --  @relation(FUNC-SHELL-011-F)
+      Current_Shortcut_Provider := Provider;
+
+      --  Parent 'shortcut' subcommand.
+      Cmd.Add_Subcommand
+        (Registry  => Self.Registry, Parent_Id => Self.Root_Id,
+         Cmd       => Shortcut_Cmd, Child_Id  => Shortcut_Id);
+
+      --  shortcut add <token> <expansion...>
+      Cmd.Add_Subcommand
+        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
+         Cmd       => Add_Cmd, Child_Id  => Add_Id);
+      Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
+      Shortcut_Add_Args_Arg :=
+        String_Args.Create_Argument
+          (Name        => To_String_Type ("arguments"),
+           Description => To_String_Type ("Token followed by expansion tokens"),
+           Arity_In    => Ari.Any_Count);
+      if Self.Custom_Args.Count < Max_Custom_Args then
+         Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
+         Self.Custom_Args.Args (Self.Custom_Args.Count) :=
+           (Arg => Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
+      end if;
+
+      --  shortcut remove <token>
+      Cmd.Add_Subcommand
+        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
+         Cmd       => Remove_Cmd, Child_Id  => Remove_Id);
+      Exec.Attach_Handler (Self.Engine, Remove_Id, Handle_Shortcut_Remove'Access);
+      Shortcut_Remove_Token_Arg :=
+        String_Args.Create_Argument
+          (Name        => To_String_Type ("token"),
+           Description => To_String_Type ("Token to unregister"),
+           Arity_In    => Ari.Any_Count);
+      if Self.Custom_Args.Count < Max_Custom_Args then
+         Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
+         Self.Custom_Args.Args (Self.Custom_Args.Count) :=
+           (Arg => Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));
+      end if;
+
+      --  shortcut list
+      Cmd.Add_Subcommand
+        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
+         Cmd       => List_Cmd, Child_Id  => List_Id);
+      Exec.Attach_Handler (Self.Engine, List_Id, Handle_Shortcut_List'Access);
+   end Register_Builtin_Shortcut_Command;
+
+   procedure Register_Builtin_Shortcut_Command
+     (Root     : Root_Command_Access;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   is
+   begin
+      Register_Builtin_Shortcut_Command (Root.all, Provider);
+   end Register_Builtin_Shortcut_Command;
 
 end Aclida.CLI.Commands.Root_Command;
