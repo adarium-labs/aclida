@@ -59,7 +59,8 @@ package body Validation_App_Handler is
             begin
                if CLI_Types.Validation_Results.Is_Failure (Result) then
                   IO.Put_Line
-                    ("  WARNING: " & Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result)));
+                    ("  WARNING: "
+                     & To_Latin_1 (Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result))));
                end if;
             end;
          exception
@@ -78,7 +79,8 @@ package body Validation_App_Handler is
          begin
             if CLI_Types.Validation_Results.Is_Failure (Result) then
                IO.Put_Line
-                 ("  WARNING: " & Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result)));
+                 ("  WARNING: "
+                  & To_Latin_1 (Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result))));
             end if;
          end;
       exception
