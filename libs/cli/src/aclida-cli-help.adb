@@ -50,6 +50,104 @@ is
       return Result;
    end Spaces;
 
+   --  Element-by-element equality of two Allowed_Value_Details vectors:
+   --  same length, and matching Label + Description at every index.
+   --  @relation(FUNC-CE-002)
+   function Details_Equal
+     (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean
+   is
+      package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
+      L_Count : constant Natural := Natural (AVD.Length (Left));
+      R_Count : constant Natural := Natural (AVD.Length (Right));
+   begin
+      if L_Count /= R_Count then
+         return False;
+      end if;
+      for I in 1 .. L_Count loop
+         declare
+            L : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Left, I);
+            R : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Right, I);
+         begin
+            if L.Label /= R.Label or else L.Description /= R.Description then
+               return False;
+            end if;
+         end;
+      end loop;
+      return True;
+   end Details_Equal;
+
+   --  Renders the "Allowed values" help block, shared by Format_Argument and
+   --  Format_Option_Or_Flag.  When Details is non-empty, emits the aligned
+   --  per-value list (FUNC-CE-002 clause 1): an "Allowed:" header followed by
+   --  one indented line per value, its label padded to the longest label plus a
+   --  three-space gutter and (when present) its description.  When Details is
+   --  empty, falls back to the legacy single-line "Allowed: a, b, c" form using
+   --  Allowed (FUNC-CE-002 clause 2).  Emits nothing when there is no allowed
+   --  information at all.  @relation(FUNC-CE-002)
+   function Render_Allowed_Block
+     (Details   : Args.Allowed_Value_Details;
+      Allowed   : String_Type;
+      Opt_Width : Natural) return String_Type
+   is
+      pragma SPARK_Mode (Off);
+      package AVD renames Args.Allowed_Value_Detail_Vectors;
+      Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+      Count     : constant Natural := Natural (AVD.Length (Details));
+      Result    : String_Type := Empty_String;
+      Label_Col : Natural := 0;
+   begin
+      if Count > 0 then
+         --  Detailed per-value form.
+         Result :=
+           Spaces (Opt_Width)
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps)
+           & LF_S;
+
+         for I in 1 .. Count loop
+            declare
+               Detail : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+               Lbl_Len : constant Natural := Length (Detail.Label);
+            begin
+               if Lbl_Len > Label_Col then
+                  Label_Col := Lbl_Len;
+               end if;
+            end;
+         end loop;
+
+         for I in 1 .. Count loop
+            declare
+               Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+               Lbl_Len : constant Natural := Length (Detail.Label);
+            begin
+               Result :=
+                 Result
+                 & Spaces (Opt_Width + 2)
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Detail.Label, Caps);
+               if Length (Detail.Description) > 0 then
+                  Result :=
+                    Result
+                    & Spaces (Label_Col - Lbl_Len + 3)
+                    & Aclida.Style.Render
+                        (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+               end if;
+               Result := Result & LF_S;
+            end;
+         end loop;
+      elsif Length (Allowed) > 0 then
+         --  Legacy single-line fallback (unchanged).
+         Result :=
+           Spaces (Opt_Width)
+           & Aclida.Style.Render
+               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+                To_String_Type ("Allowed: ") & Allowed,
+                Caps)
+           & LF_S;
+      end if;
+
+      return Result;
+   end Render_Allowed_Block;
+
    ---------------------------------------------------------------------------
    --  Internal Formatting Helpers (private bodies)
    ---------------------------------------------------------------------------
@@ -609,6 +707,7 @@ is
       Name        : constant String_Type := Args.Get_Name (Arg);
       Desc        : constant String_Type := Args.Get_Description (Arg);
       Allowed     : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+      Details     : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
       Default_Val : constant String_Type := Args.Get_Default_Value_As_String (Arg);
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc  : constant String_Type := Get_Arity_Description (Arity);
@@ -654,16 +753,7 @@ is
                 Caps);
       end if;
       Result := Result & LF_S;
-      if Length (Allowed) > 0 then
-         Result :=
-           Result
-           & Spaces (Opt_Width)
-           & Aclida.Style.Render
-               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
-                To_String_Type ("Allowed: ") & Allowed,
-                Caps)
-           & LF_S;
-      end if;
+      Result := Result & Render_Allowed_Block (Details, Allowed, Opt_Width);
       return Result;
    end Format_Argument;
 
@@ -679,6 +769,7 @@ is
       Desc         : constant String_Type := Args.Get_Description (Arg);
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
       Allowed      : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+      Details      : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
       Default_Val  : constant String_Type := Args.Get_Default_Value_As_String (Arg);
       Arity        : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc   : constant String_Type := Get_Arity_Description (Arity);
@@ -757,16 +848,7 @@ is
       --  @relation(FUNC-SHELL-002-E)
       Result := Result & Env_Annotation (Arg);
       Result := Result & LF_S;
-      if Length (Allowed) > 0 then
-         Result :=
-           Result
-           & Spaces (Opt_Width)
-           & Aclida.Style.Render
-               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
-                To_String_Type ("Allowed: ") & Allowed,
-                Caps)
-           & LF_S;
-      end if;
+      Result := Result & Render_Allowed_Block (Details, Allowed, Opt_Width);
       return Result;
    end Format_Option_Or_Flag;
 

@@ -144,3 +144,132 @@ application handler.
 <<<
 
 [[/SECTION]]
+
+[[SECTION]]
+TITLE: Constrained Enumerations Generic Package — Value Descriptions
+
+[TEXT]
+STATEMENT: >>>
+This section specifies the per-value **description** capability for the
+``Aclida.CLI.Types.Constrained.Enumerations`` generic package (ADR-0009).
+
+Value descriptions allow a short, human-readable explanation to be attached
+to a specific enumeration value, so that generated ``--help`` output can show
+what each allowed value means next to the value itself (for example, rendering
+``debug`` together with ``Verbose diagnostic tracing``).
+
+This is a **display-only** type-system enhancement and is the third per-value
+metadata facet on this package, alongside the per-value *representation*
+(``Set_Value_Representation`` / ``Representation_Of``) and the per-value
+*aliases* (``Add_Alias_For``, FUNC-CE-001). Like those facets, it is available
+to any CLI argument, CLI option, or standalone typed env var (FUNC-ENV-002)
+whose type is an instantiation of the constrained Enumerations package.
+
+Source files (existing, to be extended):
+
+* ``libs/cli/src/aclida-cli-types-constrained-enumerations.ads``
+* ``libs/cli/src/aclida-cli-types-constrained-enumerations.adb``
+* ``libs/cli/src/aclida-cli-help.adb`` (help rendering)
+<<<
+
+[REQUIREMENT]
+UID: FUNC-CE-002
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Enumeration Value Description Registration and Help Display
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-001
+STATEMENT: >>>
+The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package (ADR-0009)
+SHALL support attaching an optional human-readable description to each
+enumeration value, and SHALL surface those descriptions in generated
+``--help`` output next to their corresponding allowed values.
+
+**Registration**:
+
+Descriptions are configured on a specific constrained-enumerations
+instantiation via operations with signatures of the form, parallel to the
+existing per-value representation operations::
+
+  procedure Set_Value_Description
+    (Value       : T;
+     Description : String_Type);
+
+  procedure Clear_Value_Description (Value : T);
+
+  function Description_Of (Value : T) return String_Type;
+
+* ``Set_Value_Description`` associates ``Description`` with ``Value``; a later
+  call for the same ``Value`` replaces the previous description.
+* ``Clear_Value_Description`` removes any description registered for ``Value``.
+* ``Description_Of`` returns the registered description for ``Value``, or the
+  empty string (``Empty_String``) when none is registered.
+* Description storage is **per-package-instantiation** and is **shared across
+  all entity types** (``Enum_Argument``, ``Enum_Option``,
+  ``Enumeration_Environment_Variable``) created from the same instantiation,
+  mirroring the scoping of the representation and alias facets.
+
+**No-regression baseline**:
+
+An enumeration value with no registered description SHALL behave exactly as it
+does today. Registration of descriptions SHALL have no effect on any value for
+which a description was not set.
+
+**Help display**:
+
+The framework SHALL extend the current allowed-values rendering (today a single
+line of the form ``Allowed: debug, info, warning, error``) as follows:
+
+1. When **at least one** value of a given enum entity has a non-empty
+   registered description, the help output SHALL render each allowed value
+   together with its description as a per-value list (one entry per allowed
+   value). Values without a description are still listed; their description
+   column is simply empty.
+2. When **no** value of the entity has a registered description, the help
+   output SHALL fall back to the existing single-line
+   ``Allowed: a, b, c`` behaviour with no change (no regression).
+
+The exact list layout (indentation, separators, column alignment) is
+implementation-defined, but the rendering SHALL be aligned and readable, and
+the label shown for each value SHALL be that value's user-facing representation
+as returned by ``Representation_Of`` — never the raw Ada image when a
+representation or explicit alias-facing label differs.
+
+**Interaction and scope**:
+
+* The description is **display-only**. It SHALL NOT affect parsing,
+  string-to-enum conversion, validation, alias resolution, or representation
+  resolution in any way.
+* The description facet SHALL compose independently with FUNC-CE-001 (aliases)
+  and with the ``Set_Value_Representation`` / ``Representation_Of``
+  configuration: configuring one facet SHALL NOT alter the others.
+* The capability is available for all consumers of the constrained
+  Enumerations package (CLI arguments, CLI options, standalone typed env vars
+  per FUNC-ENV-002), not limited to any single feature.
+<<<
+COMMENT: >>>
+FUNC-CE-002 is placed in ``constrained-enumerations.sdoc`` beside FUNC-CE-001
+for the same reason: it is a general type-system capability on the constrained
+Enumerations package, not a validation-framework or env-var-specific feature,
+so it is scoped to the type package it extends. It carries the same parent
+relation to FUNC-VAL-001 as FUNC-CE-001.
+
+This is the third per-value metadata facet on the package. It is deliberately
+modelled after ``Set_Value_Representation`` / ``Clear_Value_Representation`` /
+``Representation_Of`` (registration + clear + query, per-instantiation, shared
+across entity types) so that representation, aliases, and descriptions form a
+consistent trio. Representation controls the *label* a value is shown/parsed
+under; aliases (FUNC-CE-001) control alternative *input* spellings; this
+requirement controls the *explanatory text* shown in help — three orthogonal
+concerns.
+
+The help-rendering half of this requirement extends the allowed-values display
+governed by ``docs/requirements/02-functional/cli/help.sdoc`` (FUNC-HELP-006,
+"Allowed Values Display"). FUNC-CE-002 refines the enumeration branch of that
+display to optionally carry per-value descriptions; the FUNC-HELP-006 single-
+line form remains the mandated fallback when no descriptions are registered, so
+the two requirements are complementary rather than conflicting.
+<<<
+
+[[/SECTION]]

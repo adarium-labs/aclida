@@ -200,6 +200,15 @@ package body Aclida.CLI.Arguments is
       return To_String_Type ("");
    end Get_Allowed_Values_Description;
 
+   function Get_Allowed_Values_Detailed (Argument_Instance : Abstract_Argument) return Allowed_Value_Details is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      --  Base implementation returns an empty vector, so the help renderer
+      --  falls back to the single-line Get_Allowed_Values_Description form.
+      --  Constrained enumeration entity types override this.  @relation(FUNC-CE-002)
+      return Allowed_Value_Detail_Vectors.Empty_Vector;
+   end Get_Allowed_Values_Detailed;
+
    ---------------------------------------------------------------------------
    --  Argument Type Implementation
    ---------------------------------------------------------------------------

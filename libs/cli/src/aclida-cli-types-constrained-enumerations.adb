@@ -46,6 +46,11 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    Representation_Separator : Character_Type := DEFAULT_SEPARATOR;
    Explicit_Representations : Value_Representation_Array := (others => Empty_String);
 
+   --  Per-value help descriptions for constrained enumerations.  Empty_String
+   --  means "no description".  Shared across all entity types created from this
+   --  instantiation.  @relation(FUNC-CE-002)
+   Value_Descriptions : Value_Description_Array := (others => Empty_String);
+
    function Has_Prefix (Text : String_Type; Prefix : String_Type) return Boolean is
       Prefix_Length : constant Natural := Length (Prefix);
       Text_Length   : constant Natural := Length (Text);
@@ -731,6 +736,60 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Representation_Of;
 
    ---------------------------------------------------------------------------
+   --  Enumeration Value Description Registration  @relation(FUNC-CE-002)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Value_Description (Value : T; Description : String_Type) is
+   begin
+      Value_Descriptions (Value) := Description;
+   end Set_Value_Description;
+
+   procedure Clear_Value_Description (Value : T) is
+   begin
+      Value_Descriptions (Value) := Empty_String;
+   end Clear_Value_Description;
+
+   function Description_Of (Value : T) return String_Type is
+   begin
+      return Value_Descriptions (Value);
+   end Description_Of;
+
+   procedure Reset_Descriptions is
+   begin
+      Value_Descriptions := (others => Empty_String);
+   end Reset_Descriptions;
+
+   --  Builds the (label, description) detail list once for the three enum
+   --  entity overrides.  Returns an empty vector when no value carries a
+   --  description, so the help renderer falls back to the single-line form.
+   --  Otherwise appends one entry per value in T'First .. T'Last order, using
+   --  Representation_Of as the label.  @relation(FUNC-CE-002)
+   function Build_Allowed_Value_Details return Aclida.CLI.Arguments.Allowed_Value_Details is
+      Details : Aclida.CLI.Arguments.Allowed_Value_Details :=
+        Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Empty_Vector;
+      Any     : Boolean := False;
+   begin
+      for E in T'First .. T'Last loop
+         if Length (Value_Descriptions (E)) > 0 then
+            Any := True;
+         end if;
+      end loop;
+
+      if not Any then
+         return Details;
+      end if;
+
+      for E in T'First .. T'Last loop
+         Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Append
+           (Details,
+            (Label       => Representation_Of (E),
+             Description => Value_Descriptions (E)));
+      end loop;
+
+      return Details;
+   end Build_Allowed_Value_Details;
+
+   ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
 
@@ -882,6 +941,14 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Get_Allowed_Values_Description;
 
    overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enum_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Allowed_Value_Details;
+   end Get_Allowed_Values_Detailed;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
@@ -957,6 +1024,14 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       return Valid_Values_Description;
    end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enum_Option) return Aclida.CLI.Arguments.Allowed_Value_Details is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Allowed_Value_Details;
+   end Get_Allowed_Values_Detailed;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type is
@@ -1248,6 +1323,14 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       return Valid_Values_Description;
    end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Allowed_Value_Details;
+   end Get_Allowed_Values_Detailed;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type is

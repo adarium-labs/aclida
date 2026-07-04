@@ -106,6 +106,19 @@ package body Help_Demo_Scenarios is
          Root.Add_Option (App, Port_Option);
       end;
 
+      --  Per-value help descriptions (FUNC-CE-002).  Because at least one
+      --  Demo_Log_Level value carries a non-empty description, --help renders
+      --  the log-level option's allowed values as an aligned per-value list
+      --  instead of the single-line "Allowed: debug, info, warn, error" form.
+      --  Warn also gets a custom representation so its help label ("warning")
+      --  differs from both its Ada image and its description.
+      Log_Level_Options.Set_Value_Representation (Warn, To_String_Type ("warning"));
+      Log_Level_Options.Set_Value_Description (Debug, To_String_Type ("Verbose diagnostic tracing"));
+      Log_Level_Options.Set_Value_Description (Warn, To_String_Type ("Recoverable problems only"));
+      Log_Level_Options.Set_Value_Description (Error, To_String_Type ("Fatal, unrecoverable failures"));
+      --  Info is deliberately left without a description to show that
+      --  undescribed values are still listed, with an empty description column.
+
       declare
          Log_Level_Option : constant Args.Argument_Access :=
            Log_Level_Options.Create_Option

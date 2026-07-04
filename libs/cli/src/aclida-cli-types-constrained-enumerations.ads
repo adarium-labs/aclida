@@ -349,6 +349,33 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    function Representation_Of (Value : T) return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Enumeration Value Description Registration  @relation(FUNC-CE-002)
+   ---------------------------------------------------------------------------
+
+   --  Associates a human-readable description with a single enumeration value
+   --  for display in generated --help output.  A later call for the same
+   --  Value replaces the previous description.  Description storage is per-
+   --  package-instantiation and shared across all entity types created from
+   --  this instantiation.  Display-only: has no effect on parsing, conversion,
+   --  validation, alias resolution, or representation resolution.
+   --  @relation(FUNC-CE-002)
+   procedure Set_Value_Description (Value : T; Description : String_Type);
+
+   --  Clears any description registered for a single enumeration value.
+   --  @relation(FUNC-CE-002)
+   procedure Clear_Value_Description (Value : T);
+
+   --  Returns the registered description for an enumeration value, or
+   --  Empty_String when none is registered.
+   --  @relation(FUNC-CE-002)
+   function Description_Of (Value : T) return String_Type;
+
+   --  Resets all per-value descriptions for this package instantiation.
+   --  Independent of Reset_Representation_Configuration and of alias state.
+   --  @relation(FUNC-CE-002)
+   procedure Reset_Descriptions;
+
+   ---------------------------------------------------------------------------
    --  Enumeration Value Alias Registration  @relation(FUNC-CE-001)
    ---------------------------------------------------------------------------
 
@@ -501,6 +528,8 @@ private
 
    type Value_Representation_Array is array (T) of String_Type;
 
+   type Value_Description_Array is array (T) of String_Type;
+
    package Validator_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
 
@@ -540,6 +569,10 @@ private
    function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
 
    overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enum_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type;
 
    overriding
@@ -575,6 +608,10 @@ private
    function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
 
    overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enum_Option) return Aclida.CLI.Arguments.Allowed_Value_Details;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type;
 
    overriding
@@ -608,6 +645,10 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Allowed_Values_Detailed
+     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enumeration_Environment_Variable) return String_Type;

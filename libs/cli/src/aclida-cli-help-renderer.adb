@@ -208,6 +208,13 @@ is
               Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed: "), Caps)
               & Style_Allowed_Text (Ann.Text, Caps);
 
+         when Annot_Allowed_Values_Detailed =>
+            --  The detailed (aligned, multi-line) form is rendered separately
+            --  on its own lines by Render_Allowed_Detailed_Block so that the
+            --  per-value list is not smuggled into the inline annotation join.
+            --  Returning Empty_String here keeps it out of that join.
+            return Empty_String;
+
          when Annot_Env            =>
             if Ann.Hide_Name then
                --  Suppress the env name in the Environment_Variables section
@@ -287,6 +294,84 @@ is
 
       return Result;
    end Join_Non_Deprecated_Annotations;
+
+   --  Render the aligned per-value "Allowed:" block for a detailed annotation.
+   --  Layout mirrors the legacy Render_Allowed_Block in aclida-cli-help.adb:
+   --    <indent>Allowed:
+   --    <indent+2><label padded to longest+3 gutter><description>
+   --  Labels use the Placeholder style; descriptions use Allowed_Annotation.
+   --  Each emitted line (including the trailing one) ends with LF.
+   --  @relation(FUNC-CE-002)
+   function Render_Detailed_Block (Details : Args.Allowed_Value_Details; Indent : Natural) return String_Type is
+      package AVD renames Args.Allowed_Value_Detail_Vectors;
+      Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+      Count     : constant Natural := Natural (AVD.Length (Details));
+      Result    : String_Type := Empty_String;
+      Label_Col : Natural := 0;
+   begin
+      if Count = 0 then
+         return Empty_String;
+      end if;
+
+      Result :=
+        Spaces (Indent)
+        & Aclida.Style.Render
+            (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps)
+        & LF_S;
+
+      for I in 1 .. Count loop
+         declare
+            Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+            Lbl_Len : constant Natural := Length (Detail.Label);
+         begin
+            if Lbl_Len > Label_Col then
+               Label_Col := Lbl_Len;
+            end if;
+         end;
+      end loop;
+
+      for I in 1 .. Count loop
+         declare
+            Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+            Lbl_Len : constant Natural := Length (Detail.Label);
+         begin
+            Result :=
+              Result
+              & Spaces (Indent + 2)
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Detail.Label, Caps);
+            if Length (Detail.Description) > 0 then
+               Result :=
+                 Result
+                 & Spaces (Label_Col - Lbl_Len + 3)
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+            end if;
+            Result := Result & LF_S;
+         end;
+      end loop;
+
+      return Result;
+   end Render_Detailed_Block;
+
+   --  Emit the detailed "Allowed:" block(s) carried by an entry's annotations,
+   --  each indented by Indent.  Returns Empty_String when the entry has no
+   --  Annot_Allowed_Values_Detailed annotation.
+   --  @relation(FUNC-CE-002)
+   function Detailed_Allowed_Block (Annotations : Annotation_List; Indent : Natural) return String_Type is
+      Result    : String_Type := Empty_String;
+      Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
+   begin
+      for I in 1 .. Ann_Count loop
+         declare
+            Ann : constant Annotation := Annotation_Vectors.Element (Annotations, I);
+         begin
+            if Ann.Kind = Annot_Allowed_Values_Detailed then
+               Result := Result & Render_Detailed_Block (Ann.Details, Indent);
+            end if;
+         end;
+      end loop;
+
+      return Result;
+   end Detailed_Allowed_Block;
 
    type Parsed_Left_Column is record
       Short_Flag        : String_Type := Empty_String;
@@ -706,6 +791,9 @@ is
                      Result := Result & LF_S;
                   end if;
                end if;
+
+               --  Detailed per-value allowed-values block (FUNC-CE-002).
+               Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
             end if;
          end;
       end loop;
@@ -744,7 +832,25 @@ is
             if Length (Joined_Other_Annotations) > 0 then
                Append_With_Separator (Dst.Right_Column, To_String_Type ("  "), Joined_Other_Annotations);
             end if;
+            --  Drop inline annotations (already merged into Right_Column) but
+            --  preserve any detailed per-value allowed-values annotation so the
+            --  layout renders its aligned block on its own lines (FUNC-CE-002).
             Dst.Annotations := Empty_Annotations;
+            declare
+               Src_Count : constant Natural := Natural (Annotation_Vectors.Length (Src.Annotations));
+            begin
+               for J in 1 .. Src_Count loop
+                  declare
+                     Ann : constant Annotation := Annotation_Vectors.Element (Src.Annotations, J);
+                  begin
+                     if Ann.Kind = Annot_Allowed_Values_Detailed
+                       and then Natural (Annotation_Vectors.Length (Dst.Annotations)) < Max_Annotations_Per_Entry
+                     then
+                        Annotation_Vectors.Append (Dst.Annotations, Ann);
+                     end if;
+                  end;
+               end loop;
+            end;
             Definition_Vectors.Append (Merged_Ptr.all, Dst);
          end;
       end loop;
@@ -829,6 +935,9 @@ is
                      Result := Result & LF_S;
                   end if;
                end if;
+
+               --  Detailed per-value allowed-values block (FUNC-CE-002).
+               Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
             end if;
          end;
       end loop;
@@ -910,6 +1019,9 @@ is
                      Result := Result & LF_S;
                   end if;
                end if;
+
+               --  Detailed per-value allowed-values block (FUNC-CE-002).
+               Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
             end if;
          end;
       end loop;

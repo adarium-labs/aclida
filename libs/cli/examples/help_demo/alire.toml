@@ -9,8 +9,15 @@
 #   - Width variation: Generate_Help at Width => 40 and Width => 120
 #   - Legacy overload: backward-compatible String-returning Generate_Help
 #
+# Also demonstrates (FUNC-CE-002, enum per-value descriptions):
+#   - Set_Value_Description on the --log-level enum option, so --help renders
+#     an aligned per-value "Allowed:" list (debug/warn/error described, info
+#     left undescribed) instead of the single-line comma form
+#   - Set_Value_Representation (Warn -> "warning") to show label vs description
+#
 # Requirements:
 #   @relation(FUNC-HELP-001) @relation(FUNC-HELP-004) @relation(FUNC-HELP-009)
+#   @relation(FUNC-CE-002)
 #
 # Usage:
 #   alr -n build

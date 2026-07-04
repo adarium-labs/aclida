@@ -191,6 +191,66 @@ is
       end;
    end Render_Allowed_Values;
 
+   --  Render the aligned per-value "Allowed:" block for a detailed annotation
+   --  (constrained enumerations with registered value descriptions). Mirrors
+   --  the legacy Render_Allowed_Block layout: an "Allowed:" header line, then
+   --  one line per value whose label is padded to the longest label plus a
+   --  three-space gutter, followed by the description. Labels use the
+   --  Placeholder style; descriptions use the Allowed_Annotation style. One
+   --  line per value; descriptions are not re-wrapped.
+   --  @relation(FUNC-CE-002)
+   procedure Render_Allowed_Detailed
+     (Buf        : in out String_Type;
+      Ann_Indent : Natural;
+      Details    : Aclida.CLI.Arguments.Allowed_Value_Details)
+   is
+      package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
+      Caps      : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Termicap.Capabilities.Get;
+      Count     : constant Natural := Natural (AVD.Length (Details));
+      Label_Col : Natural := 0;
+   begin
+      if Count = 0 then
+         return;
+      end if;
+
+      Append_Annotation_Line
+        (Buf,
+         Ann_Indent,
+         Aclida.Style.Render
+           (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps));
+
+      for I in 1 .. Count loop
+         declare
+            Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
+            Lbl_Len : constant Natural := Length (Detail.Label);
+         begin
+            if Lbl_Len > Label_Col then
+               Label_Col := Lbl_Len;
+            end if;
+         end;
+      end loop;
+
+      for I in 1 .. Count loop
+         declare
+            Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
+            Lbl_Len : constant Natural := Length (Detail.Label);
+            Line    : String_Type :=
+              Aclida.Style.Render
+                (Aclida.Defaults.Help_Styles.Placeholder, Detail.Label, Caps);
+         begin
+            if Length (Detail.Description) > 0 then
+               Line :=
+                 Line
+                 & Spaces (Label_Col - Lbl_Len + 3)
+                 & Aclida.Style.Render
+                     (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+            end if;
+            Append_Annotation_Line (Buf, Ann_Indent + 2, Line);
+         end;
+      end loop;
+   end Render_Allowed_Detailed;
+
    --  Dispatch on Annotation_Kind. All branches stay in String_Type;
    --  capability-aware styling delegates to Aclida.Style.Render which
    --  itself returns String_Type.
@@ -211,6 +271,9 @@ is
 
          when Aclida.CLI.Help.Annot_Allowed_Values =>
             Render_Allowed_Values (Buf, Ann_Indent, Ann.Text);
+
+         when Aclida.CLI.Help.Annot_Allowed_Values_Detailed =>
+            Render_Allowed_Detailed (Buf, Ann_Indent, Ann.Details);
 
          when Aclida.CLI.Help.Annot_Env =>
             if Ann.Hide_Name then

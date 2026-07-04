@@ -285,15 +285,33 @@ is
          end;
       end if;
       --  3. Allowed values annotation
+      --  Prefer the structured per-value form when the entity carries at least
+      --  one registered value description (constrained enumerations, FUNC-CE-002);
+      --  otherwise fall back to the legacy single-line "Allowed: a, b, c" form.
       declare
-         Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
-         Ann       : Annotation (Annot_Allowed_Values);
+         Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
       begin
-         if Length (Allowed_S) > 0 then
-            Ann.Text := Allowed_S;
-            if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
-               Annotation_Vectors.Append (E.Annotations, Ann);
-            end if;
+         if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
+            declare
+               Ann : Annotation (Annot_Allowed_Values_Detailed);
+            begin
+               Ann.Details := Details;
+               if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
+                  Annotation_Vectors.Append (E.Annotations, Ann);
+               end if;
+            end;
+         else
+            declare
+               Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
+               Ann       : Annotation (Annot_Allowed_Values);
+            begin
+               if Length (Allowed_S) > 0 then
+                  Ann.Text := Allowed_S;
+                  if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
+                     Annotation_Vectors.Append (E.Annotations, Ann);
+                  end if;
+               end if;
+            end;
          end if;
       end;
       --  4. Env annotation — explicit or prefix-derived

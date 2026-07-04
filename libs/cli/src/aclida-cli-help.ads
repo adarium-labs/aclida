@@ -115,17 +115,26 @@ is
 
    --  @relation(FUNC-ENV-011)
    type Annotation_Kind is
-     (Annot_Default_Value,    --  [default: 8080]
-      Annot_Arity,            --  (required, 1 or more values)
-      Annot_Allowed_Values,   --  Allowed: foo|bar|baz
-      Annot_Env,              --  [env: VAR, sensitive, empty value accepted]
-      Annot_Deprecated,       --  (DEPRECATED: use --new-flag)
-      Annot_Sensitive);       --  [sensitive] (value is redacted in help/errors)
+     (Annot_Default_Value,           --  [default: 8080]
+      Annot_Arity,                   --  (required, 1 or more values)
+      Annot_Allowed_Values,          --  Allowed: foo|bar|baz
+      Annot_Allowed_Values_Detailed, --  Allowed: (aligned per-value + descriptions)
+      Annot_Env,                     --  [env: VAR, sensitive, empty value accepted]
+      Annot_Deprecated,              --  (DEPRECATED: use --new-flag)
+      Annot_Sensitive);              --  [sensitive] (value is redacted in help/errors)
 
    type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
       case Kind is
          when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated | Annot_Sensitive =>
             Text : String_Type;
+
+         when Annot_Allowed_Values_Detailed =>
+            --  Structured per-value help text for constrained enumerations that
+            --  register at least one value description (FUNC-CE-002).  Carried
+            --  through the IR as a vector of (Label, Description) pairs rather
+            --  than a pre-formatted multi-line string, so each renderer aligns
+            --  and styles the block itself.
+            Details : Aclida.CLI.Arguments.Allowed_Value_Details;
 
          when Annot_Env =>
             Env_Name     : String_Type;
@@ -138,15 +147,21 @@ is
       end case;
    end record;
 
+   --  Element-by-element comparison of two detail vectors (Label + Description).
+   function Details_Equal
+     (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean;
+
    function Annotations_Equal (Left, Right : Annotation) return Boolean
    is (Left.Kind = Right.Kind
        and then (case Left.Kind is
-                   when Annot_Env =>
+                   when Annot_Env                      =>
                      Left.Env_Name = Right.Env_Name
                      and then Left.Is_Sensitive = Right.Is_Sensitive
                      and then Left.Allow_Empty = Right.Allow_Empty
                      and then Left.Hide_Name = Right.Hide_Name,
-                   when others    => Left.Text = Right.Text));
+                   when Annot_Allowed_Values_Detailed  =>
+                     Details_Equal (Left.Details, Right.Details),
+                   when others                         => Left.Text = Right.Text));
 
    Max_Annotations_Per_Entry : constant := Aclida_Cli_Config.Max_Annotations_Per_Entry;
 

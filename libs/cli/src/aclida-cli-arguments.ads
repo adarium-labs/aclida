@@ -485,6 +485,34 @@ package Aclida.CLI.Arguments is
    --  Examples: "[1..100]", "yes|no", "<file>", "[integer]"
    function Get_Allowed_Values_Description (Argument_Instance : Abstract_Argument) return String_Type;
 
+   --  One allowed value together with its optional help description, for the
+   --  detailed --help rendering of constrained enumeration entities.
+   --  @relation(FUNC-CE-002)
+   type Allowed_Value_Detail is record
+      --  User-facing label for the value (Representation_Of for enums).
+      Label : String_Type := Empty_String;
+
+      --  Optional per-value help description; Empty_String means "no text".
+      Description : String_Type := Empty_String;
+   end record;
+
+   --  Vector of (label, description) pairs carrying per-value help text.
+   --  @relation(FUNC-CE-002)
+   package Allowed_Value_Detail_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Allowed_Value_Detail);
+
+   subtype Allowed_Value_Details is Allowed_Value_Detail_Vectors.Vector;
+
+   --  Returns a structured (label, description) list for entities whose allowed
+   --  values carry per-value help text (constrained enumerations with at least
+   --  one registered description).  The BASE implementation returns an EMPTY
+   --  vector; every non-enum argument type inherits that empty default, so the
+   --  help renderer falls back to the single-line Get_Allowed_Values_Description
+   --  form.  Enum entity types override this to return one entry per allowed
+   --  value, in declaration order, using Representation_Of as the label.
+   --  @relation(FUNC-CE-002)
+   function Get_Allowed_Values_Detailed (Argument_Instance : Abstract_Argument) return Allowed_Value_Details;
+
    --  Returns the default value as a string for help display.
    function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
    is (Empty_String);
