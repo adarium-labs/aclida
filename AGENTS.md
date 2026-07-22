@@ -73,7 +73,7 @@ aclida/
 - **Type system**: Generic constrained types (ADR-0009) — integers, floats, enums, modular
 - **Parsing**: Lexer→Parser→AST architecture (ADR-0007)
 - **Arguments**: Polymorphic hierarchy — Abstract_Argument → Argument/Option/Flag (ADR-0011)
-- **Dependencies**: anystrings, functional, gnatprove, sparklib, distance, vaton
+- **Dependencies**: anystrings, functional, gnatprove, sparklib, distance, vaton, radix_literals (front-end to vaton, see ADR-0021)
 
 ### Build
 - **Build modes**: debug (default), release — `ACLIDA_BUILD_MODE` env var

@@ -42,6 +42,7 @@ gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 distance = "~0.1.0"
 vaton = "~0.1.0"
+radix_literals = "~0.1.0"
 termicap = "^1.0.0"
 aclida_style = "*"
 aclida_terminal = "*"
@@ -53,4 +54,5 @@ anystrings = { path = "../../../anystring" }
 termicap = { url = "https://github.com/adarium-labs/termicap", commit = "84b1cb45c5bded59118679e49f49a73ba669a4a1" }
 aclida_style = { path = "../style" }
 aclida_terminal = { path = "../aclida_terminal" }
+radix_literals = { path = "../../../radix_literals" }
 

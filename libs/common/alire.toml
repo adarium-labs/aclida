@@ -16,8 +16,10 @@ functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 vaton = "~0.1.0"
+radix_literals = "~0.1.0"
 
 [[pins]]
 
-anystrings = { path = "../../../anystrings" }
-functional = { path = "/tmp/functional_clone" }
+anystrings = { path = "../../../anystring" }
+functional = { url = "https://github.com/abitofhelp/functional.git", commit = "9795914f8c0c3ad82921ddf2f589b8d5413a2014" }
+radix_literals = { path = "../../../radix_literals" }

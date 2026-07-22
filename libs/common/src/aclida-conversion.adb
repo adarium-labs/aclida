@@ -7,48 +7,38 @@
 
 with String_Types; use String_Types;
 with Vaton;
+with Radix_Literals;
 
 package body Aclida.Conversion
   with SPARK_Mode
 is
 
    use type Vaton.Number_Kind;
+   use type Radix_Literals.Parse_Status;
 
    ---------------------------------------------------------------------------
    --  Internal Helper: Parse String to Vaton.Number
    ---------------------------------------------------------------------------
 
-   --  Parses a Standard.String into a Vaton.Number
-   --  Returns NaN kind if parsing fails
+   --  Delegates to Radix_Literals.Parse so every conversion inherits
+   --  multi-radix support out of the box: decimal, 0x/0o/0b prefixes,
+   --  and Ada-style based literals (e.g. 16#FF#, 16#FF#E2). The parser
+   --  returns a Vaton.Number, so the discriminant-dispatch logic in the
+   --  To_* functions below is unchanged.
+   --
+   --  Numeric literals are pure ASCII, so As_UTF_8 preserves them
+   --  byte-for-byte on every anystrings backend. Any parse failure
+   --  (syntax, overflow, storage) is folded into Vaton.NaN, matching
+   --  the pre-existing failure signalling contract.
    function Parse_String (Source : String_Type) return Vaton.Number is
-      --  Bridge String_Type to Vaton by encoding to UTF-8 bytes. Numeric
-      --  literals are ASCII, so UTF-8 is byte-identical to Latin-1 for
-      --  every valid numeric input.
-      Bytes   : constant String := As_UTF_8 (Source);
-      Pieces  : Vaton.Number_Pieces;
-      Success : Boolean;
+      Bytes  : constant String                     := As_UTF_8 (Source);
+      Parsed : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Bytes);
    begin
-      --  Handle empty string
-      if Bytes'Length = 0 then
+      if Parsed.Status = Radix_Literals.Ok then
+         return Parsed.Value;
+      else
          return (Kind => Vaton.NaN);
       end if;
-
-      --  Append each byte from the encoded string
-      for I in Bytes'Range loop
-         declare
-            --  Convert Character to Wide_Character for Vaton API
-            Wide_Char : constant Wide_Character := Wide_Character'Val (Character'Pos (Bytes (I)));
-         begin
-            Vaton.Append (Pieces, Wide_Char, Success);
-
-            if not Success then
-               return (Kind => Vaton.NaN);
-            end if;
-         end;
-      end loop;
-
-      --  Convert to final number (To_Number handles validation internally)
-      return Vaton.To_Number (Pieces);
    end Parse_String;
 
    ---------------------------------------------------------------------------

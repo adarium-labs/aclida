@@ -6,12 +6,13 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Test suite for the Aclida.Conversion package (Vaton wrapper).
+--  Test suite for the Aclida.Conversion package (Radix_Literals + Vaton).
 --
 --  @description
 --  Tests string-to-number conversion operations:
 --  - Valid integer conversions (positive, negative, zero)
 --  - Valid float conversions (decimal, scientific notation)
+--  - Multi-radix integer conversions (0x, 0o, 0b, Ada-based literals)
 --  - Invalid input handling (empty, malformed, non-numeric)
 --  - Boundary values (type limits)
 --  - Integration with Aclida.Results

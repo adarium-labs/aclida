@@ -6,19 +6,34 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Formally verified String_Type-to-number conversion using Vaton library.
+--  Type-safe String_Type-to-number conversion with multi-radix support.
 --
 --  @description
---  This package wraps the Vaton library to provide type-safe, exception-free
---  String_Type-to-number conversion. All conversions return Result types that
---  indicate success or failure without raising exceptions.
+--  This package provides type-safe, exception-free String_Type-to-number
+--  conversion. All conversions return Result types that indicate success
+--  or failure without raising exceptions.
 --
---  Vaton provides SPARK-proven AoRTE (Absence of Run-Time Errors) for:
+--  Parsing is delegated to the Radix_Literals library, which layers a
+--  radix-aware front-end (0x/0o/0b prefixes and Ada-style based literals
+--  such as 16#FF# or 16#FF#E2) on top of Vaton's verified decimal engine.
+--  Every conversion function therefore accepts:
+--    - Decimal integers and floats:  "-1_000", "3.14", "1.5e2"
+--    - Hexadecimal (C-style):        "0xDEAD_BEEF", "0xFF"
+--    - Octal   (C-style):            "0o377"
+--    - Binary  (C-style):            "0b1010_1010"
+--    - Ada based:                    "16#FF#", "2#1010#"
+--    - Ada based with exponent:      "16#FF#E2"  (= 65280)
+--
+--  Underscore separators are permitted inside any digit run. A leading
+--  '+' or '-' is accepted on every path.
+--
+--  Vaton still provides SPARK-proven AoRTE (Absence of Run-Time Errors) for:
 --    - Integer, Long_Integer conversions (fully proven)
 --    - Float, Long_Float, Long_Long_Float conversions (partial proofs)
 --    - Long_Long_Integer conversions (partial proofs)
 --
---  This follows ADR-0008 (Vaton Integration) for SPARK Gold compatibility.
+--  See ADR-0008 (Vaton Integration) and ADR-0021 (Radix_Literals front-end)
+--  for the design rationale.
 --
 --  @note
 --  Fixed_Point types are supported via Float conversion with range checking.

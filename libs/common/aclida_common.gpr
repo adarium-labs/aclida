@@ -2,6 +2,7 @@ with "anystrings";
 with "functional";
 with "sparklib";
 with "vaton";
+with "radix_literals";
 
 project Aclida_Common is
 
