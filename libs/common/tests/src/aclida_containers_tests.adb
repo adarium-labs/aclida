@@ -6,7 +6,9 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
+with AUnit.Test_Cases.Registration;
 with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;    use String_Types;
 with Aclida.Containers.Integer_Vectors;
 with Aclida.Containers.String_Vectors;
 with Standard_String_Operations;
@@ -155,8 +157,8 @@ package body Aclida_Containers_Tests is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, "hello");
-      Str_Vectors.Append_String (V, "world");
+      Str_Vectors.Append_String (V, To_String_Type ("hello"));
+      Str_Vectors.Append_String (V, To_String_Type ("world"));
 
       Assert (Str_Vectors.Length (V) = 2, "Length should be 2");
 
@@ -171,21 +173,21 @@ package body Aclida_Containers_Tests is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, "alpha");
-      Str_Vectors.Append_String (V, "beta");
-      Str_Vectors.Append_String (V, "gamma");
+      Str_Vectors.Append_String (V, To_String_Type ("alpha"));
+      Str_Vectors.Append_String (V, To_String_Type ("beta"));
+      Str_Vectors.Append_String (V, To_String_Type ("gamma"));
 
-      Assert (Str_Vectors.Get_String (V, 1) = "alpha", "First should be 'alpha'");
-      Assert (Str_Vectors.Get_String (V, 2) = "beta", "Second should be 'beta'");
-      Assert (Str_Vectors.Get_String (V, 3) = "gamma", "Third should be 'gamma'");
+      Assert (Str_Vectors.Get_String (V, 1) = To_String_Type ("alpha"), "First should be 'alpha'");
+      Assert (Str_Vectors.Get_String (V, 2) = To_String_Type ("beta"), "Second should be 'beta'");
+      Assert (Str_Vectors.Get_String (V, 3) = To_String_Type ("gamma"), "Third should be 'gamma'");
    end Test_Get_String;
 
    procedure Test_String_Clear (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : Str_Vectors.Vector (Capacity => 100);
    begin
-      Str_Vectors.Append_String (V, "test1");
-      Str_Vectors.Append_String (V, "test2");
+      Str_Vectors.Append_String (V, To_String_Type ("test1"));
+      Str_Vectors.Append_String (V, To_String_Type ("test2"));
       Assert (Str_Vectors.Length (V) = 2, "Length should be 2 before clear");
 
       Str_Vectors.Clear (V);
