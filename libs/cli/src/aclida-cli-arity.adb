@@ -12,13 +12,17 @@
 
 with String_Types; use String_Types;
 
-package body Aclida.CLI.Arity is
+package body Aclida.CLI.Arity
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
 
-   function Natural_Image (N : Natural) return String is
+   function Natural_Image (N : Natural) return String
+   with SPARK_Mode => Off
+   is
       Img : constant String := Natural'Image (N);
    begin
       --  Remove leading space from 'Image
@@ -109,7 +113,9 @@ package body Aclida.CLI.Arity is
       end case;
    end Satisfies_Arity;
 
-   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result is
+   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result
+   with SPARK_Mode => Off
+   is
    begin
       if Satisfies_Arity (Spec, Value_Count) then
          return Valid_Arity;
@@ -228,7 +234,9 @@ package body Aclida.CLI.Arity is
       end case;
    end Maximum_Allowed;
 
-   function Describe_Arity (Spec : Arity) return String_Type is
+   function Describe_Arity (Spec : Arity) return String_Type
+   with SPARK_Mode => Off
+   is
    begin
       case Spec.Kind is
          when Exactly_N    =>
@@ -406,7 +414,9 @@ package body Aclida.CLI.Arity is
       List.Values (List.Count) := Value;
    end Append;
 
-   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result is
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
+   with SPARK_Mode => Off
+   is
    begin
       return Validate_Arity (Spec, List.Count);
    end Validate_Value_List;
@@ -416,7 +426,9 @@ package body Aclida.CLI.Arity is
    ---------------------------------------------------------------------------
 
    function Parse_And_Validate
-     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result is
+     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result
+   with SPARK_Mode => Off
+   is
    begin
       Values := Split_By_Delimiter (Input, Delim);
       return Validate_Value_List (Values, Arity_Spec);

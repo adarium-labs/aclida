@@ -49,7 +49,9 @@
 with Aclida.CLI.Validation;
 with String_Types; use String_Types;
 
-package Aclida.CLI.Arity is
+package Aclida.CLI.Arity
+  with SPARK_Mode
+is
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -151,7 +153,8 @@ package Aclida.CLI.Arity is
    --  @param Spec The arity specification to validate against
    --  @param Value_Count The actual number of values provided
    --  @return Arity_Result indicating success or failure with error message
-   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result;
+   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result
+   with SPARK_Mode => Off;
 
    --  Checks if a value count satisfies an arity specification.
    --  @param Spec The arity specification
@@ -168,7 +171,8 @@ package Aclida.CLI.Arity is
 
    --  Returns a human-readable description of an arity specification.
    --  Examples: "exactly 2", "at least 1", "0 to 3", "any number"
-   function Describe_Arity (Spec : Arity) return String_Type;
+   function Describe_Arity (Spec : Arity) return String_Type
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Integration with Validation Framework
@@ -268,7 +272,8 @@ package Aclida.CLI.Arity is
    with Pre => List.Count < Max_Values;
 
    --  Validates a value list against an arity specification.
-   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result;
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Combined Parsing and Validation
@@ -281,7 +286,8 @@ package Aclida.CLI.Arity is
    --  @param Values Output: the parsed values
    --  @return Arity_Result indicating validation success/failure
    function Parse_And_Validate
-     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result;
+     (Input : String_Type; Delim : Delimiter_Spec; Arity_Spec : Arity; Values : out Value_List) return Arity_Result
+   with SPARK_Mode => Off;
 
 private
 

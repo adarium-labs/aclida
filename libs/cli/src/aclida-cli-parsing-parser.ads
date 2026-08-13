@@ -273,7 +273,9 @@ private
 
    --  Get the next token (lookahead)
    function Peek_Next (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Tok.Token
-   with Pre => Index >= Tok.First_Index (Tokens) and then Index <= Tok.Last_Index (Tokens);
+   with
+     Pre  => Index >= Tok.First_Index (Tokens) and then Index <= Tok.Last_Index (Tokens),
+     Post => (if Index >= Tok.Last_Index (Tokens) then Tok.Is_End (Peek_Next'Result));
 
    --  Advance to next token
    function Advance (Index : Tok.Token_Index) return Tok.Token_Index

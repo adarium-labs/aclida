@@ -176,6 +176,8 @@ is
    --  Value Delimiter Support
    ---------------------------------------------------------------------------
 
+   --  Intentionally Standard.Character: ASCII delimiters are code-point-identical
+   --  across all anystrings backends.
    subtype Value_Delimiter is Character with Static_Predicate => Value_Delimiter in ',' | ':';
 
    procedure Split_Value (Value : String_Type; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector)
@@ -201,7 +203,8 @@ private
      Pre =>
        Length (Arg) >= 3
        and then Starts_With (Arg, To_String_Type ("--"))
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5;
+       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5,
+     Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
@@ -211,7 +214,8 @@ private
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
        and then Element (Arg, 2) /= '-'
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50;
+       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50,
+     Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old + 1;
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options_With_Defs

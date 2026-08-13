@@ -1623,7 +1623,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end if;
       end loop;
-      raise Program_Error with "Get_Custom_Arg: index out of range";
+      return null;
    end Get_Custom_Arg;
 
    ---------------------------------------------------------------------------
