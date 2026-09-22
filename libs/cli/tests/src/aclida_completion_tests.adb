@@ -1747,7 +1747,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Positional_Args_Demo_Version_And_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Bash         : constant String := Find_Bash_Executable;
-      Example_Dir  : constant String := "/home/heziode/workspaces/aclida-next/libs/cli/examples/positional_args_demo";
+      --  The runner is started from libs/cli/tests (Obj_Dir below is relative too).
+      Tests_Dir    : constant String := Ada.Directories.Current_Directory;
+      Example_Dir  : constant String :=
+        Ada.Directories.Compose
+          (Ada.Directories.Compose (Ada.Directories.Containing_Directory (Tests_Dir), "examples"),
+           "positional_args_demo");
       Obj_Dir      : constant String := "obj";
       Script_Path  : constant String := Obj_Dir & String'("/positional_args_demo_check.sh");
       Version_Path : constant String := Obj_Dir & String'("/positional_args_demo_version.txt");
@@ -1766,13 +1771,17 @@ package body Aclida_Completion_Tests is
         & ASCII.LF
         & String'("alr build >/dev/null")
         & ASCII.LF
-        & String'("./bin/positional_args_demo version > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
+        & String'("./bin/positional_args_demo version > '")
+        & Tests_Dir
+        & String'("/")
         & Version_Path
         & String'("' 2>&1")
         & ASCII.LF
         & String'("set +e")
         & ASCII.LF
-        & String'("./bin/positional_args_demo convert only-input > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
+        & String'("./bin/positional_args_demo convert only-input > '")
+        & Tests_Dir
+        & String'("/")
         & Missing_Path
         & String'("' 2>&1")
         & ASCII.LF
@@ -1782,7 +1791,9 @@ package body Aclida_Completion_Tests is
         & ASCII.LF
         & String'("test ""$status"" -eq 2")
         & ASCII.LF
-        & String'("./bin/positional_args_demo convert input.txt output.json json 4 > '/home/heziode/workspaces/aclida-next/libs/cli/tests/")
+        & String'("./bin/positional_args_demo convert input.txt output.json json 4 > '")
+        & Tests_Dir
+        & String'("/")
         & Success_Path
         & String'("' 2>&1")
         & ASCII.LF;
