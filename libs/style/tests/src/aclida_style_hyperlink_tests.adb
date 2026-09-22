@@ -320,7 +320,7 @@ package body Aclida_Style_Hyperlink_Tests is
       Label  : constant String_Type := To_String_Type ("Ada");
       Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
-      Assert (Contains (Output, "https://ada-lang.io"), "OSC 8 output must embed the URL text");
+      Assert (Contains (Output, String'("https://ada-lang.io")), "OSC 8 output must embed the URL text");
    end Test_Hyperlink_OSC_8_Contains_URL;
 
    --  @relation(FUNC-STYLE-033)
@@ -331,7 +331,7 @@ package body Aclida_Style_Hyperlink_Tests is
       Output : constant String_Type := Style.Hyperlink (URL, Label, Make_Supported_Caps);
    begin
       Assert
-        (Contains (Output, "Ada Language"),
+        (Contains (Output, String'("Ada Language")),
          "OSC 8 output must embed the label text between the open and close sequences");
    end Test_Hyperlink_OSC_8_Contains_Label;
 

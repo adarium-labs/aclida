@@ -171,12 +171,17 @@ package body Aclida_Style_Width_Tests is
       pragma Unreferenced (T);
       --  U+4E2D (中) and U+6587 (文) are CJK wide characters — 2 columns each.
       --  UTF-8: 中 = E4 B8 AD, 文 = E6 96 87
-      CJK_1 : constant String := [Character'Val (16#E4#), Character'Val (16#B8#), Character'Val (16#AD#)];
-      CJK_2 : constant String := [Character'Val (16#E6#), Character'Val (16#96#), Character'Val (16#87#)];
-      Input : constant String_Type := S (CJK_1 & CJK_2);
-      Width : constant Natural := Style.Visible_Width (Input);
+      --  Decoded through From_UTF_8 so that the String_Type holds the two code
+      --  points on every backend (To_String_Type reads the bytes as Latin-1 on
+      --  the wide backends).
+      CJK_1   : constant String := [Character'Val (16#E4#), Character'Val (16#B8#), Character'Val (16#AD#)];
+      CJK_2   : constant String := [Character'Val (16#E6#), Character'Val (16#96#), Character'Val (16#87#)];
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (CJK_1 & CJK_2);
    begin
-      Assert (Width = 4, "Visible_Width of two CJK wide chars must be 4 (2 columns each)");
+      Assert (Is_Ok (Decoded), "CJK UTF-8 input must decode on every backend");
+      Assert
+        (Style.Visible_Width (Get_Value (Decoded)) = 4,
+         "Visible_Width of two CJK wide chars must be 4 (2 columns each)");
    end Test_Width_Wide_Chars;
 
    --  @relation(FUNC-STYLE-050)

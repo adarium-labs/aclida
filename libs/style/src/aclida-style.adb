@@ -987,7 +987,7 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Strip_Ansi (Input_Text : String_Type) return String_Type is
-      Raw    : constant String := To_Latin_1 (Input_Text);
+      Raw    : constant String := To_UTF_8 (Input_Text);
       Buf    : String (1 .. Raw'Length);
       B_Last : Natural := 0;
       I      : Positive := Raw'First;
@@ -1078,7 +1078,7 @@ package body Aclida.Style is
    function Visible_Width (Input_Text : String_Type; Width_Config : Umwi.Configuration := Umwi.Default) return Natural
    is
       Stripped : constant String_Type := Strip_Ansi (Input_Text);
-      Raw      : constant String := To_Latin_1 (Stripped);
+      Raw      : constant String := To_UTF_8 (Stripped);
       Counts   : constant Umwi.Counts := Umwi.Count (Umwi.UTF8_String (Raw), Width_Config);
    begin
       return Counts.Width;
