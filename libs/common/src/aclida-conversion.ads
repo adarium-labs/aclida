@@ -32,6 +32,12 @@
 --    - Float, Long_Float, Long_Long_Float conversions (partial proofs)
 --    - Long_Long_Integer conversions (partial proofs)
 --
+--  Floating-point targets accept every kind Vaton returns, including the
+--  Big_Real / Big_Integer it falls back to when a numeral has more
+--  significant digits than Long_Long_Float keeps (15 on aarch64, 18 on
+--  x86_64): the exact value is range-checked, then rounded to nearest, so
+--  results do not depend on the platform's float types.
+--
 --  See ADR-0008 (Vaton Integration) and ADR-0021 (Radix_Literals front-end)
 --  for the design rationale.
 --
@@ -100,18 +106,24 @@ is
    ---------------------------------------------------------------------------
 
    --  Converts a String_Type to Standard.Float
-   --  Returns Success with the value or Failure with error message
+   --  Returns Success with the value rounded to nearest, or Failure when
+   --  Source is not a number or lies outside Float'First .. Float'Last
+   --  (a value just above Float'Last is rejected, not rounded onto it)
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
    --  Note: SPARK proofs are partial for floating-point
    function To_Float (Source : String_Type) return Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Float
-   --  Returns Success with the value or Failure with error message
+   --  Returns Success with the value rounded to nearest, or Failure when
+   --  Source is not a number or lies outside Long_Float'First ..
+   --  Long_Float'Last
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Long_Float
-   --  Returns Success with the value or Failure with error message
+   --  Returns Success with the value rounded to nearest, or Failure when
+   --  Source is not a number or lies outside Long_Long_Float'First ..
+   --  Long_Long_Float'Last
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
 

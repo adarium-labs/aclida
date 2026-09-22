@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Numerics.Big_Numbers.Big_Reals;
 with String_Types; use String_Types;
 with Vaton;
 with Radix_Literals;
@@ -12,6 +13,8 @@ with Radix_Literals;
 package body Aclida.Conversion
   with SPARK_Mode
 is
+
+   package Big_Reals renames Ada.Numerics.Big_Numbers.Big_Reals;
 
    use type Vaton.Number_Kind;
    use type Radix_Literals.Parse_Status;
@@ -40,6 +43,101 @@ is
          return (Kind => Vaton.NaN);
       end if;
    end Parse_String;
+
+   ---------------------------------------------------------------------------
+   --  Internal Helper: Vaton.Number to a Floating-Point Type
+   ---------------------------------------------------------------------------
+
+   --  Outcome of Convert_To_Real.
+   type Real_Conversion_Status is (Converted, Invalid_Format, Out_Of_Range);
+
+   --  Converts a parsed number of any Vaton kind to Target.
+   --
+   --  Vaton picks the smallest standard type that keeps every significant
+   --  digit, and that choice depends on the platform: Long_Long_Float holds
+   --  18 digits on x86_64 but only 15 on aarch64, where it is a 64-bit
+   --  double. Beyond that (or beyond its exponent range) Vaton returns a
+   --  Big_Real, and a Big_Integer for integers of 19 digits or more. Every
+   --  kind is therefore handled:
+   --
+   --    * integer kinds convert directly: each predefined float type covers
+   --      the whole Long_Long_Integer range;
+   --    * machine-float kinds are range-checked in Long_Long_Float, the
+   --      widest predefined float type, then converted directly (round to
+   --      nearest, sign of zero kept);
+   --    * Big_Real and Big_Integer values are range-checked exactly, then
+   --      rounded to nearest by Float_Conversions.From_Big_Real.
+   --
+   --  Out_Of_Range means outside Target'First .. Target'Last: a value just
+   --  above Target'Last is rejected even if it would round onto it.
+   --  Magnitudes below the smallest subnormal round to zero.
+   generic
+      type Target is digits <>;
+   procedure Convert_To_Real (Num : Vaton.Number; Value : out Target; Status : out Real_Conversion_Status);
+
+   procedure Convert_To_Real (Num : Vaton.Number; Value : out Target; Status : out Real_Conversion_Status) is
+
+      package Target_Conversions is new Big_Reals.Float_Conversions (Target);
+
+      procedure Convert_Machine_Float (Wide : Long_Long_Float) is
+      begin
+         if Wide >= Long_Long_Float (Target'First) and then Wide <= Long_Long_Float (Target'Last) then
+            Value := Target (Wide);
+         else
+            Status := Out_Of_Range;
+         end if;
+      end Convert_Machine_Float;
+
+      procedure Convert_Exact (Exact : Big_Reals.Valid_Big_Real) is
+      begin
+         if Big_Reals.In_Range
+             (Exact,
+              Low  => Target_Conversions.To_Big_Real (Target'First),
+              High => Target_Conversions.To_Big_Real (Target'Last))
+         then
+            Value := Target_Conversions.From_Big_Real (Exact);
+         else
+            Status := Out_Of_Range;
+         end if;
+      end Convert_Exact;
+
+   begin
+      Value := 0.0;
+      Status := Converted;
+
+      case Num.Kind is
+         when Vaton.NaN =>
+            Status := Invalid_Format;
+
+         when Vaton.Integer =>
+            Value := Target (Num.Integer);
+
+         when Vaton.Long_Integer =>
+            Value := Target (Num.Long_Integer);
+
+         when Vaton.Long_Long_Integer =>
+            Value := Target (Num.Long_Long_Integer);
+
+         when Vaton.Float =>
+            Convert_Machine_Float (Long_Long_Float (Num.Float));
+
+         when Vaton.Long_Float =>
+            Convert_Machine_Float (Long_Long_Float (Num.Long_Float));
+
+         when Vaton.Long_Long_Float =>
+            Convert_Machine_Float (Num.Long_Long_Float);
+
+         when Vaton.Big_Real =>
+            Convert_Exact (Num.Big_Real);
+
+         when Vaton.Big_Integer =>
+            Convert_Exact (Big_Reals.To_Big_Real (Num.Big_Integer));
+      end case;
+   end Convert_To_Real;
+
+   procedure Convert_To_Float is new Convert_To_Real (Float);
+   procedure Convert_To_Long_Float is new Convert_To_Real (Long_Float);
+   procedure Convert_To_Long_Long_Float is new Convert_To_Real (Long_Long_Float);
 
    ---------------------------------------------------------------------------
    --  Integer Conversion Functions
@@ -102,73 +200,75 @@ is
    ---------------------------------------------------------------------------
 
    function To_Float (Source : String_Type) return Float_Results.Result is
-      Num : constant Vaton.Number := Parse_String (Source);
+      Value  : Float;
+      Status : Real_Conversion_Status;
    begin
-      if Num.Kind = Vaton.Integer then
-         return Float_Results.Success (Float (Num.Integer));
-      elsif Num.Kind = Vaton.Long_Integer then
-         return Float_Results.Success (Float (Num.Long_Integer));
-      elsif Num.Kind = Vaton.Float then
-         return Float_Results.Success (Num.Float);
-      elsif Num.Kind = Vaton.Long_Float then
-         --  Convert from Long_Float (may lose precision)
-         return Float_Results.Success (Float (Num.Long_Float));
-      elsif Num.Kind = Vaton.Long_Long_Float then
-         --  Convert from Long_Long_Float (may lose precision)
-         return Float_Results.Success (Float (Num.Long_Long_Float));
-      elsif Num.Kind = Vaton.NaN then
-         return Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
-      else
-         --  Value is too large for Float or is Big_Integer/Big_Real
-         return Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of Float range: '") & Source & To_String_Type ("'")));
-      end if;
+      Convert_To_Float (Parse_String (Source), Value, Status);
+
+      case Status is
+         when Converted =>
+            return Float_Results.Success (Value);
+
+         when Invalid_Format =>
+            return
+              Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
+
+         when Out_Of_Range =>
+            return
+              Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Value out of Float range: '") & Source & To_String_Type ("'")));
+      end case;
    end To_Float;
 
    function To_Long_Float (Source : String_Type) return Long_Float_Results.Result is
-      Num : constant Vaton.Number := Parse_String (Source);
+      Value  : Long_Float;
+      Status : Real_Conversion_Status;
    begin
-      if Num.Kind = Vaton.Integer then
-         return Long_Float_Results.Success (Long_Float (Num.Integer));
-      elsif Num.Kind = Vaton.Long_Integer then
-         return Long_Float_Results.Success (Long_Float (Num.Long_Integer));
-      elsif Num.Kind = Vaton.Float then
-         return Long_Float_Results.Success (Long_Float (Num.Float));
-      elsif Num.Kind = Vaton.Long_Float then
-         return Long_Float_Results.Success (Num.Long_Float);
-      elsif Num.Kind = Vaton.Long_Long_Float then
-         --  Convert from Long_Long_Float (may lose some precision)
-         return Long_Float_Results.Success (Long_Float (Num.Long_Long_Float));
-      elsif Num.Kind = Vaton.NaN then
-         return Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
-      else
-         return
-           Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Float range: '") & Source & To_String_Type ("'")));
-      end if;
+      Convert_To_Long_Float (Parse_String (Source), Value, Status);
+
+      case Status is
+         when Converted =>
+            return Long_Float_Results.Success (Value);
+
+         when Invalid_Format =>
+            return
+              Long_Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
+
+         when Out_Of_Range =>
+            return
+              Long_Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Value out of Long_Float range: '") & Source & To_String_Type ("'")));
+      end case;
    end To_Long_Float;
 
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result is
-      Num : constant Vaton.Number := Parse_String (Source);
+      Value  : Long_Long_Float;
+      Status : Real_Conversion_Status;
    begin
-      if Num.Kind = Vaton.Integer then
-         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Integer));
-      elsif Num.Kind = Vaton.Long_Integer then
-         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Integer));
-      elsif Num.Kind = Vaton.Long_Long_Integer then
-         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Long_Integer));
-      elsif Num.Kind = Vaton.Float then
-         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Float));
-      elsif Num.Kind = Vaton.Long_Float then
-         return Long_Long_Float_Results.Success (Long_Long_Float (Num.Long_Float));
-      elsif Num.Kind = Vaton.Long_Long_Float then
-         return Long_Long_Float_Results.Success (Num.Long_Long_Float);
-      elsif Num.Kind = Vaton.NaN then
-         return Long_Long_Float_Results.Failure (Aclida.Errors.Make_Error (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
-      else
-         --  Big_Integer or Big_Real - too large
-         return
-           Long_Long_Float_Results.Failure
-             (Aclida.Errors.Make_Error (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
-      end if;
+      Convert_To_Long_Long_Float (Parse_String (Source), Value, Status);
+
+      case Status is
+         when Converted =>
+            return Long_Long_Float_Results.Success (Value);
+
+         when Invalid_Format =>
+            return
+              Long_Long_Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Invalid number format: '") & Source & To_String_Type ("'")));
+
+         when Out_Of_Range =>
+            return
+              Long_Long_Float_Results.Failure
+                (Aclida.Errors.Make_Error
+                   (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
+      end case;
    end To_Long_Long_Float;
 
    ---------------------------------------------------------------------------
