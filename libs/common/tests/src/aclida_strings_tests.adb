@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Test_Cases.Registration;
 with AUnit.Assertions; use AUnit.Assertions;
 with Standard_Strings;
 with Standard_String_Operations;

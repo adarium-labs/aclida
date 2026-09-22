@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Test_Cases.Registration;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;    use String_Types;
 with Aclida.Containers.Integer_Vectors;
