@@ -93,7 +93,9 @@ package body Dotenv_Provider is
                      --  Non-comment, non-blank line with no '=' is malformed.
                      --  Report it as a Failed result rather than raising.
                      --  @relation(FUNC-SHELL-003-D)
-                     return VP.Make_Failed (Aclida.Errors.Make_Error ("dotenv: malformed line (missing '='): " & Raw));
+                     return
+                       VP.Make_Failed
+                         (Aclida.Errors.Make_Error (To_String_Type ("dotenv: malformed line (missing '='): " & Raw)));
                   end if;
 
                   declare

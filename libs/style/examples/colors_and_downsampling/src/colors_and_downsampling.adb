@@ -95,7 +95,7 @@ procedure Colors_And_Downsampling is
          declare
             Err : constant Aclida.Errors.String_Error := Hex_Results.Unwrap_Err (Result);
          begin
-            Ada.Text_IO.Put_Line ("Hex " & Hex_Str & " rejected: " & Aclida.Errors.Get_Message (Err));
+            Ada.Text_IO.Put_Line ("Hex " & Hex_Str & " rejected: " & To_Latin_1 (Aclida.Errors.Get_Message (Err)));
          end;
       end if;
    end Demo_Hex;
