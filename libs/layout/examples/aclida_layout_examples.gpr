@@ -1,4 +1,11 @@
-aggregate project Aclida_Layout_Examples is
-   for Project_Files use
-     ();
+--  aclida_layout has no public API yet, hence no example. gprbuild rejects an
+--  aggregate project with an empty Project_Files list, so this stays abstract
+--  until the first example lands; then turn it back into an aggregate:
+--
+--  aggregate project Aclida_Layout_Examples is
+--     for Project_Files use
+--       ("<name>/<gpr_name>.gpr");
+--  end Aclida_Layout_Examples;
+
+abstract project Aclida_Layout_Examples is
 end Aclida_Layout_Examples;
