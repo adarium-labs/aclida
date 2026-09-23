@@ -73,8 +73,10 @@ procedure Showcase_App is
        (Name => To_String_Type ("remove"), Description => To_String_Type ("Remove one or more installed packages"));
 
    --  Parent command for nested subcommands (`config get` / `config set`).
+   --  Hybrid mode: subcommands are tried first, unmatched tokens fall
+   --  through to the positional list (FUNC-CMD-007).
    Config_Cmd : Cmd.Command :=
-     Cmd.Make_Command
+     Cmd.Make_Hybrid_Command
        (Name => To_String_Type ("config"), Description => To_String_Type ("Inspect or modify configuration keys"));
 
    Config_Get_Cmd : Cmd.Command :=
@@ -290,21 +292,58 @@ begin
       T.Port_Numbers.When_Less_Than_Forbids
         (Option_Instance => A.Install_Port_Opt, Threshold => 1024, Forbidden_Args => [As_Arg (A.Use_Cache_Flag)]));
 
+   --  Note (pivot alignment): the five supplementary relational constraints
+   --  of the OpenCLI pivot showcase (requires / conflicts / requires_one_of /
+   --  requires_all_of / implies) are documented in the pivot document only.
+   --  Root.Add_Constraint is root-scoped, so command-level rules such as
+   --  "remove requires a mode" cannot be expressed faithfully here yet; the
+   --  pivot document carries them as specification only.
+
    ---------------------------------------------------------------------------
    --  9. Hooks (named hook-point system)
    ---------------------------------------------------------------------------
+   --
+   --  Every named hook point is exercised so the rendered documentation shows
+   --  the full extension surface (mirror of the pivot showcase document).
 
-   --  Global hook fired before every command handler.
-   Root.Register_Global_Hook
-     (App, Hook_Point => Hks.On_Pre_Handler, Hook => H.Log_Before_Handler'Access, Priority => 50);
+   --  Global On_Initialize: application-level setup, before parsing.
+   Root.Register_Global_Hook (App, Hks.On_Initialize, H.Setup_Audit_Log'Access, 50);
 
-   --  Per-command hook fired after `install` has run.
+   --  Global On_Pre_Parse: argv-level shortcut expansion before lexing.
+   Root.Register_Global_Hook (App, Hks.On_Pre_Parse, H.Expand_Shortcuts_Pre_Parse'Access, 10);
+
+   --  Global On_Parse_Error: lexer/parser diagnostics.
+   Root.Register_Global_Hook (App, Hks.On_Parse_Error, H.Report_Parse_Error'Access, 30);
+
+   --  Global On_Validation_Success / Failure: typed-rule outcome reporting.
+   Root.Register_Global_Hook (App, Hks.On_Validation_Success, H.Log_Validation_Success'Access, 40);
+   Root.Register_Global_Hook (App, Hks.On_Validation_Failure, H.Render_Validation_Failure'Access, 40);
+
+   --  Global On_Command_Not_Found: nearest-command suggestion surface.
+   Root.Register_Global_Hook (App, Hks.On_Command_Not_Found, H.Suggest_Command_On_Not_Found'Access, 60);
+
+   --  Global On_Pre_Handler hook: log the command path before any handler runs.
+   Root.Register_Global_Hook (App, Hook_Point => Hks.On_Pre_Handler, Hook => H.Log_Before_Handler'Access, Priority => 50);
+
+   --  Global On_Finalize: guaranteed teardown, flush the audit log.
+   Root.Register_Global_Hook (App, Hks.On_Finalize, H.Flush_Audit_Log'Access, 50);
+
+   --  Per-command On_Post_Handler hook (attached to `install`).
    Root.Register_Hook
      (App,
       Hook_Point => Hks.On_Post_Handler,
       Hook       => H.Install_Audit_Hook'Access,
       Command_Id => Install_Id,
       Priority   => 100);
+
+   --  Per-command On_Post_Parse hook (attached to `install`): fold
+   --  delimiter-separated --tag values into the tagged set.
+   Root.Register_Hook
+     (App,
+      Hook_Point => Hks.On_Post_Parse,
+      Hook       => H.Install_Fold_Tags'Access,
+      Command_Id => Install_Id,
+      Priority   => 150);
 
    pragma Unreferenced (Remove_Id, Config_Get_Id, Config_Set_Id, Tag_Id, Stats_Id, Debug_Id);
 

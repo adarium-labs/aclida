@@ -194,6 +194,7 @@ package Showcase_App_Args is
    Install_Token_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
        (Long_Name   => To_String_Type ("token"),
+        Short_Name  => 'T',
         Description => To_String_Type ("API authentication token"),
         Category    => Network_Cat,
         Sensitive   => True);
@@ -202,6 +203,7 @@ package Showcase_App_Args is
    Install_Extra_Tags_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
        (Long_Name   => To_String_Type ("tag"),
+        Short_Name  => 'g',
         Description => To_String_Type ("Additional tag (may be repeated)"),
         Arity_In    => Arity.Any_Count,
         Category    => Output_Cat);
@@ -266,6 +268,7 @@ package Showcase_App_Args is
    Tag_Checksum_Opt : constant Args.Argument_Access :=
      T.Checksum_Modulars.Create_Option
        (Long_Name   => To_String_Type ("checksum"),
+        Short_Name  => 'C',
         Description => To_String_Type ("CRC-32 of the tagged artefact"),
         Category    => Network_Cat);
 
@@ -273,6 +276,7 @@ package Showcase_App_Args is
    Tag_Ratio_Opt : constant Args.Argument_Access :=
      T.Ratio_Fixed_Points.Create_Option
        (Long_Name   => To_String_Type ("ratio"),
+        Short_Name  => 'r',
         Description => To_String_Type ("Completion ratio (0.0 .. 1.0)"),
         Category    => Output_Cat,
         Default     => T.Completion_Ratio (0.5));

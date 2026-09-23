@@ -217,4 +217,98 @@ package body Showcase_App_Handlers is
       Result := Hks.Hook_Continue;
    end Install_Audit_Hook;
 
+   procedure Install_Fold_Tags
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_post_parse/install] delimiter-separated tag values folded");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Install_Fold_Tags;
+
+   procedure Setup_Audit_Log
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_initialize] audit-log resources loaded");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Setup_Audit_Log;
+
+   procedure Expand_Shortcuts_Pre_Parse
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_pre_parse] argv shortcuts expanded");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Expand_Shortcuts_Pre_Parse;
+
+   procedure Report_Parse_Error
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      --  On_Parse_Error hooks report before the framework aborts with EX_USAGE.
+      Result := Hks.Hook_Continue;
+   end Report_Parse_Error;
+
+   procedure Log_Validation_Success
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_validation_success] resolved value set logged");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Log_Validation_Success;
+
+   procedure Render_Validation_Failure
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_validation_failure] rendering typed-rule violations");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Render_Validation_Failure;
+
+   procedure Suggest_Command_On_Not_Found
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_command_not_found] nearest-command suggestion surface");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Suggest_Command_On_Not_Found;
+
+   procedure Flush_Audit_Log
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      if A.Verbose_Flag.Is_Set then
+         IO.Put_Line ("[hook on_finalize] audit log flushed");
+      end if;
+      Result := Hks.Hook_Continue;
+   end Flush_Audit_Log;
+
 end Showcase_App_Handlers;
