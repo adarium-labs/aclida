@@ -51,6 +51,7 @@ package body Aclida_Typed_Relationships_Tests is
    procedure Test_Create_Co_Occurring (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Requires_Single (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Requires_Multiple (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Create_Implies (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -72,6 +73,7 @@ package body Aclida_Typed_Relationships_Tests is
         (T, (Test_Create_Requires_Single'Access, AUnit.Format ("Create Requires (single target)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Requires_Multiple'Access, AUnit.Format ("Create Requires (multiple targets)")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Create_Implies'Access, AUnit.Format ("Create Implies rule")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Create_Conflicts'Access, AUnit.Format ("Create Conflicts rule")));
    end Register_Tests;
 
@@ -138,6 +140,16 @@ package body Aclida_Typed_Relationships_Tests is
       Rule := TR.Requires (Args.Argument_Access (SSL), [Args.Argument_Access (Cert), Args.Argument_Access (Key)]);
       Assert (True, "Requires (multiple) rule created successfully");
    end Test_Create_Requires_Multiple;
+
+   procedure Test_Create_Implies (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Debug   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("debug"));
+      Verbose : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Rule    : TR.Typed_Rule;
+   begin
+      Rule := TR.Implies (Args.Argument_Access (Debug), Args.Argument_Access (Verbose));
+      Assert (True, "Implies rule created successfully");
+   end Test_Create_Implies;
 
    procedure Test_Create_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

@@ -141,8 +141,21 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       --  If both are present, it's a violation
       Cond : constant Conditions.Condition_Interface_Ref :=
         Conditions.Make_And_Condition (Conditions.Present (Arg1), Conditions.Present (Arg2));
-   begin
+    begin
       return Rule (Cond => Cond, Eff => Effects.Fail);
    end Conflicts;
+
+   ---------------------------------------------------------------------------
+   --  Implies (pivot-format alias of the single-target Requires rule)
+   ---------------------------------------------------------------------------
+
+   function Implies (Source : Argument_Access; Target : Argument_Access) return Typed_Rule is
+      --  Source present implies target must be present.
+      --  Same engine rule as Requires (Source, Target); the dedicated name
+      --  mirrors the "implies" constraint kind of the OpenCLI pivot proposal.
+      Target_Array : constant Argument_Access_Array := [Target];
+   begin
+      return Rule (Cond => Conditions.Present (Source), Eff => Effects.Must_Have (Target_Array));
+   end Implies;
 
 end Aclida.CLI.Validation.Typed_Relationships;

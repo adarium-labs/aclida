@@ -126,6 +126,20 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @param Arg1 First conflicting argument
    --  @param Arg2 Second conflicting argument
    --  @return A typed rule enforcing the conflict
+   --  Implies: Logical implication between two arguments.
+   --
+   --  Typed alias of the single-target Requires rule, named to mirror the
+   --  "implies" constraint kind of the OpenCLI pivot proposal: when the
+   --  source argument is present, the target argument must be present.
+   --
+   --  **Example:**
+   --     Root.Add_Constraint (App, Implies (Debug_Flag, Verbose_Flag));
+   --
+   --  @param Source Argument whose presence triggers the requirement
+   --  @param Target Argument that must be present when Source is present
+   --  @return A typed rule enforcing the implication
+   function Implies (Source : Argument_Access; Target : Argument_Access) return Typed_Rule;
+
    function Conflicts (Arg1 : Argument_Access; Arg2 : Argument_Access) return Typed_Rule;
 
 end Aclida.CLI.Validation.Typed_Relationships;
