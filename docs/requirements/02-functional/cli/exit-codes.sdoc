@@ -1,0 +1,390 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Exit Code Declaration
+
+[TEXT]
+STATEMENT: >>>
+This document specifies requirements for declaring NAMED exit codes with
+per-command descriptions and surfacing them in the Help IR — the
+"exit code declaration" feature (roadmap ID: EXIT-CODE-DECLARATION, tier T3).
+
+Architecture summary:
+
+ * A declaration API on ``Root_Command``, mirroring the established
+   ``Set_Epilogue``/``Set_Metadata`` builder patterns, lets an application
+   attach ``Exit_Code_Entry`` records (``Code`` + ``Description``) to a
+   command.
+ * Declarations are stored PER COMMAND (on the root command object for the
+   root, and on subcommand ``Command`` records for subcommands), in a bounded
+   container (``Max_Exit_Codes``).
+ * The Help IR gains a 13th section kind, ``Section_Exit_Codes``, aligned with
+   ``Section_Environment_Variables`` and ``Section_Examples``. The terminal
+   renderer emits an ``Exit status:`` section listing ``CODE — description``
+   entries in deterministic ascending code order.
+ * Runtime behaviour is unchanged: handlers already request exit codes through
+   ``Aclida.CLI.Context.Request_Exit`` / ``Set_Exit_Code``, and ``Run``
+   propagates them unchanged. The declared codes DOCUMENT that contract; no
+   runtime enforcement (validation of requested codes against declared codes)
+   is in scope.
+ * This feature is the prerequisite for MAN-PAGE-GEN (EXIT STATUS section) and
+   DOC-PIVOT (per-command ``exitCodes`` list, strict 0.1 profile fields:``code:``
+   integer, ``description:`` text — see ``existing/spec-cli/examples/aclida-showcase.yaml``).
+
+Scope OUT of this feature:
+
+ * man/mdoc rendering (MAN-PAGE-GEN).
+ * OpenCLI exporter (DOC-PIVOT-OPENCLI).
+ * Localization of exit code descriptions (I18N-LOCALIZATION). The pivot
+   document models descriptions with ``msgid``/``default`` pairs; the in-code
+   API carries a single ``String_Type`` description until I18N lands.
+ * Runtime validation that a handler's requested exit code is declared.
+
+ROADMAP DEVIATION NOTE: the roadmap rationale for EXIT-CODE-DECLARATION
+suggests auto-injecting the 4 standard codes when none are declared. This
+spec instead requires the section to appear ONLY for commands that have at
+least one explicit declaration (REQ-EXIT-005), keeping every existing help
+output unchanged unless the application opts in; conventional bundles are
+provided by a one-call declaration helper (REQ-EXIT-004). This keeps the
+blast radius of the feature additive and reviewable.
+<<<
+[[/SECTION]]
+
+[REQUIREMENT]
+UID: REQ-EXIT-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Exit Code Declaration (Umbrella)
+STATEMENT: >>>
+The framework SHALL allow applications to declare named exit codes with
+per-command descriptions, and SHALL surface those declarations in the Help IR
+through a dedicated ``Section_Exit_Codes`` section rendered by the terminal
+help renderer.
+
+Specifically:
+
+ * A command's declared exit codes are part of the command's documentation
+   surface and of the framework's intermediate help representation.
+ * Declarations are metadata only: they do not alter parsing, validation, or
+   the error pipeline.
+ * The declared codes form the documentation contract consumed by later
+   features (MAN-PAGE-GEN EXIT STATUS section; DOC-PIVOT per-command
+   ``exitCodes`` list).
+
+Sub-requirements REQ-EXIT-002 through REQ-EXIT-008 specify the detailed
+behaviour. All Must sub-requirements MUST be satisfied for the feature to be
+considered complete.
+<<<
+COMMENT: >>>
+Target surface model: `existing/spec-cli/examples/aclida-showcase.yaml`
+models per-command ``exitCodes`` lists (e.g., install: 0 / 64 / 69, remove:
+0 / 64 / 66) with strict 0.1 profile fields ``code:`` (integer) and
+``description:`` (text). Names in this feature must stay aligned with those
+field names so DOC-PIVOT can map 1:1.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Declaration API on Root_Command (Add_Exit_Code)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+``Root_Command`` SHALL expose a builder-style declaration API mirroring the
+``Set_Epilogue``/``Set_Metadata`` pattern::
+
+ procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);
+
+where ``Exit_Code`` is the existing subtype from ``Aclida.CLI.Defaults``
+(``String_Types.Command_Line.Exit_Status``).
+
+Semantics:
+
+ * Each call appends one ``Exit_Code_Entry`` (``Code : Exit_Code;``
+   ``Description : String_Type``) to the command's bounded exit-code
+   container (``Max_Exit_Codes := 16``, pre-declared standard names count
+   against the bound).
+ * Declaring the same numeric code twice on the same command SHALL replace
+   the previous description (last-write-wins, deterministic); the physical
+   container ordering is internal and MUST NOT leak into any rendered output.
+ * Duplicate-checking and replacement MUST be implementable without runtime
+   name/index string resolution; entries are identified by their numeric
+   code, which is not subject to ADR-0015 (captured-handle) constraints.
+ * For SUBCOMMANDS, the equivalent declaration path SHALL exist on
+   ``Aclida.CLI.Command.Command`` (e.g., a ``Command`` record field plus the
+   existing ``Add_Subcommand`` flow) or as a ``Root_Command`` overload
+   accepting the subcommand's ``Command_Id`` — exact placement is a
+   tech-spec decision; the requirement mandates a single uniform
+   declaration entry point per command and per-command storage.
+ * The public API uses ``String_Type`` (anystrings) exclusively for
+   descriptions.
+<<<
+COMMENT: >>>
+The bounded container size follows the roadmap intake plan
+(.sisyphus/plans/roadmap-intake-2026-07-12.md, initial value 16); because the
+full BSD sysexits bundle is 15 codes (64–78), the final bound MUST be chosen
+in the tech spec so that ``Style_Sysexits`` plus application codes fit — the
+intake plan's 16 is a floor, not a ceiling. Precondition-style programming
+errors (overfull container) surface as framework assertions, matching how
+other ``Root_Command`` builders behave; user-input-dependent failures never
+occur because ``Code`` is a numeric subtype. Storage on the ``Command``
+record matches the intake plan (``Exit_Code_Vector`` in ``aclida-cli-command.ads``).
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Conventional Constants Reuse and Justified Additions
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+The feature SHALL reuse the existing conventional constants from
+``Aclida.CLI.Defaults`` — ``Exit_Success`` (0), ``Exit_Failure`` (1),
+``Exit_Usage_Error`` (2), ``Exit_Internal`` (3) — in its documentation and in
+the common declaration bundle (REQ-EXIT-004). No parallel set of exit-code
+constants SHALL be introduced.
+
+Additional conventional names (e.g., ``Exit_Not_Found``) MAY be added to
+``Aclida.CLI.Defaults`` ONLY where a documented justification exists from
+the reference-framework survey (cobra, click, clap, picocli); any addition
+SHALL carry a ``@relation`` tag and a rationale comment naming the surveyed
+convention it adopts. Absent such justification, no new constant is added.
+<<<
+COMMENT: >>>
+The showcase yaml uses BSD sysexits numbers (64 ``EX_USAGE``, 66
+``EX_NOINPUT``, 69 ``EX_UNAVAILABLE``) embedded in description text, not as
+library constants; constants should not multiply unless a documented
+convention requires it.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Exit Code Style Selection (Common Declaration Bundle Helper)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+``Root_Command`` SHALL expose a one-call helper that declares a conventional
+bundle of exit codes, selected by::
+
+ procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Exit_Code_Style);
+
+with ``type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);``
+
+ * ``Style_None`` (default): clears any bundle previously installed by this
+   helper; explicitly declared codes from ``Add_Exit_Code`` are unaffected by
+   later ``Style_None``/``Style_*`` calls only as documented below.
+ * ``Style_Plain``: declares the four conventional codes from
+   ``Aclida.CLI.Defaults`` (0/1/2/3) with conventional short descriptions.
+ * ``Style_Sysexits``: declares the BSD sysexits bundle used by the pivot
+   document — at minimum 64 (EX_USAGE), 65 (EX_DATAERR), 66 (EX_NOINPUT), 67
+    (EX_NOINPUT), 67 (EX_NOUSER), 68 (EX_NOHOST), 69 (EX_UNAVAILABLE), 70
+    (EX_SOFTWARE), 71 (EX_OSERR), 72 (EX_OSFILE), 73 (EX_CANTCREAT), 74
+   (EX_IOERR), 75 (EX_TEMPFAIL), 76 (EX_PROTOCOL), 77 (EX_NOPERM), 78
+   (EX_CONFIG) — with one-line conventional descriptions; the bound
+   ``Max_Exit_Codes`` SHALL accommodate the full bundle plus application
+   codes (tech-spec may adjust the bound or trim the bundle, deterministically
+   and documented).
+
+Bundle installation behaves like repeated ``Add_Exit_Code`` calls: a code
+already explicitly declared keeps its existing description unless the bundle
+is installed AFTER the explicit declaration (then last-write-wins per
+REQ-EXIT-002); codes declared explicitly AFTER the bundle override bundle
+descriptions. This ordering rule SHALL be documented in the ``.ads``.
+<<<
+COMMENT: >>>
+This satisfies the "styles should change display" and "common set helper"
+options in the feature brief with one mechanism: the style helper IS the
+common set; "style" grants conventional wording. Framework precedent: picocli
+bundles conventional exit codes with conventional descriptions; BSD sysexits
+is the de-facto standard for richer CLI status vocabularies (used by the
+OpenCLI pivot showcase).
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Per-Command Scoping and Display Inheritance Rule
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+Exit code declarations SHALL be scoped per command. The display inheritance
+rule SHALL be: a command's help shows ONLY that command's own declared exit
+codes; codes declared on ancestors (including the root) are NOT inherited
+into descendant help output.
+
+Rationale (documented as part of the specification): unlike options — which
+are ambient and inherited into ``Section_Inherited_Options`` — exit codes
+describe the behavioural contract of the specific command's handler.
+cobra and click document exit codes per command (or per tool) and do not
+propagate parent exit-code documentation to children. If an application wants
+a shared set, it calls ``Set_Exit_Code_Style`` (or ``Add_Exit_Code``) per
+command or per subtree registration.
+
+When a command has NO explicitly declared codes (directly or via the style
+helper), the ``Section_Exit_Codes`` section SHALL be omitted from its help
+output entirely (no auto-injected standard set), so all existing help outputs
+remain byte-identical unless the application opts in.
+<<<
+COMMENT: >>>
+This requirement resolves the framework-wide "auto-inject 4 standard codes"
+rationale in favour of explicit opt-in; see the deviation note in the section
+text. Man-page aggregation (MAN-PAGE-GEN) may later collect unique codes
+across a subtree, but that is out of scope here.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Help IR — Section_Exit_Codes and Deterministic Ordering
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+The Help IR SHALL gain a new section kind ``Section_Exit_Codes`` in the
+``Section_Kind`` enumeration of ``Aclida.CLI.Help`` (a 13th value), aligned
+with ``Section_Environment_Variables`` and ``Section_Examples``:
+
+ * Content kind: ``Content_Definition_List`` with one definition entry per
+   declared code — name field carries the numeric code rendered as text,
+   description field carries the declared ``String_Type`` description.
+ * The help builder SHALL populate the section from the command's declared
+   entries in ASCENDING numeric code order (deterministic), one entry per
+   unique code, regardless of declaration order.
+ * The section SHALL participate in the existing per-section machinery:
+   default section ordering places it immediately after
+   ``Section_Environment_Variables`` and before ``Section_Examples``;
+   ``Set_Section_Order``, ``Hide_Section``/``Show_Section``, and
+   ``Set_Section_Renderer`` SHALL accept it like any other section.
+ * IR equality/copy operations used by tests and the builder SHALL treat the
+   new section uniformly.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Terminal Renderer — "Exit status:" Section Format
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+The terminal help renderer SHALL emit the exit code section with heading
+``Exit status:`` followed by one line per entry in the deterministic order
+delivered by the builder::
+
+ Exit status:
+   0  Success
+   2  Usage error
+   64 Usage error (EX_USAGE)
+
+ * Layout aligns with the existing definition-list rendering (code column,
+   description column), honouring the configured terminal width through the
+   existing reflow/description-wrapping machinery.
+ * The exact column alignment and indentation SHALL match the standard
+   definition-list style used by the ``Environment variables:`` section so
+   the two sections render consistently; golden-style tests SHALL pin the
+   rendered bytes.
+ * Output MUST be deterministic on all string backends (standard, wide
+   string, wide wide string, uxstring): same code order, same wrapping.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: Runtime Follow-Through (Thin Wiring, No Redesign)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+The existing runtime exit-code mechanism SHALL remain the single source of
+runtime truth: handlers request exit codes via
+``Aclida.CLI.Context.Request_Exit`` / ``Set_Exit_Code``, and ``Run``
+propagates the requested code to process termination unchanged. This feature
+SHALL be thin wiring only: no redesign of the error pipeline, no new
+exception paths, no runtime validation that a requested code is declared.
+
+The framework documentation (package headers and user guide) SHALL document
+the mapping convention: a handler maps its failure modes to its DECLARED
+codes (e.g., an install command declaring 0/64/69 maps its registry-unavailable
+failure to 69), so the rendered help and actual behaviour stay in sync. The
+framework MAY, in a later feature, validate requested codes against declared
+codes; that is explicitly out of scope here.
+<<<
+COMMENT: >>>
+Round-trip behaviour (declared code N → handler Request_Exit(N) → process
+exit N) SHALL be covered by AUnit tests using the existing example/handler
+plumbing, without new runtime machinery.
+<<<
+
+[REQUIREMENT]
+UID: REQ-EXIT-009
+STATUS: Approved
+PRIORITY: Should
+TITLE: Documentation Contract Alignment with the Pivot 0.1 Profile
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-001
+STATEMENT: >>>
+All names introduced by this feature SHALL stay aligned with the OpenCLI
+pivot strict 0.1 profile so later DOC-PIVOT work maps without renaming: the
+per-command list is conceptually ``exitCodes``, and every entry carries
+exactly two fields — ``code`` (integer, the ``Exit_Code`` value) and
+``description`` (text, the declared ``String_Type``). The API
+``Add_Exit_Code``/``Exit_Code_Entry`` field names SHOULD match these tokens
+(``Code``, ``Description``).
+
+Localization hooks (``msgid``/``default`` pairs in the pivot document) are
+NOT introduced in the in-code API; I18N-LOCALIZATION will layer message IDs
+later. The showcase_app example SHALL declare the codes documented in the
+pivot example for matching commands (e.g., install: 0, 64, 69) so rendered
+help exercises the new section. AUnit coverage SHALL include: declaration
+API (append, replace, bound), per-command scoping/no-inheritance, Help IR
+section build + ordering machinery, renderer determinism (golden lines,
+sorted by code), and runtime round-trip of a declared code; the full battery
+(``cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests``)
+MUST stay green, and ``gnatprove`` on touched files MUST remain clean or
+improve. Code MUST compile and behave identically on at least one wide
+backend and uxstring in addition to standard.
+<<<
+[[/SECTION]]

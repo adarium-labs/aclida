@@ -893,6 +893,51 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Epilogue (Root : Root_Command_Access) return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
+   ---------------------------------------------------------------------------
+
+   --  Declare an exit code with a description on the ROOT command itself.
+   --  Redeclaring an existing Code replaces its description
+   --  (last-write-wins).  @relation(REQ-EXIT-002)
+   --
+   --  @param Root The root command
+   --  @param Code The exit status value
+   --  @param Description One-line documentation of the code's meaning
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);  --  @relation(REQ-EXIT-002)
+
+   --  Declare an exit code with a description on a SUBCOMMAND (identified by
+   --  its registry Command_Id, e.g. the Id returned by Add_Subcommand).
+   --  Codes are per command: no inheritance from ancestors is applied
+   --  anywhere in the help pipeline.  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type);  --  @relation(REQ-EXIT-002)
+
+   --  Install a conventional exit-code bundle on the ROOT command
+   --  (Style_Plain: conventional 0/1/2/3; Style_Sysexits: BSD sysexits
+   --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
+   procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+
+   --  Install a conventional exit-code bundle on a SUBCOMMAND.
+   --  @relation(REQ-EXIT-004)
+   procedure Set_Exit_Code_Style
+     (Root  : Root_Command_Access;
+      Id    : Aclida.CLI.Command.Command_Id;
+      Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+
+   --  Get the declared exit codes of the ROOT command, ascending by Code.
+   --  @relation(REQ-EXIT-002)
+   function Get_Exit_Codes
+     (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Entry_Array;
+
+   --  Get the declared exit codes of a SUBCOMMAND, ascending by Code.
+   --  @relation(REQ-EXIT-002)
+   function Get_Exit_Codes
+     (Root : Root_Command_Access;
+      Id   : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Entry_Array;
+   ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
 

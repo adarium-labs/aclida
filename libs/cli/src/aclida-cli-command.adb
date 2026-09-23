@@ -45,6 +45,7 @@ is
          Parent_Id             => No_Command,
          Subcommands           => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Exit_Codes            => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
          Prerequisites         =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
              (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
@@ -187,6 +188,128 @@ is
    begin
       return Left.Name = Right.Name;
    end Commands_Equal;
+
+   ---------------------------------------------------------------------------
+   --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
+   ---------------------------------------------------------------------------
+
+   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
+      Idx : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
+      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
+   begin
+      while Idx <= Last loop
+         if Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx).Code = Code then
+            --  Redeclaration: replace the description (last-write-wins) and
+            --  clear the bundle flag (explicit declaration takes over).
+            declare
+               Existing : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx);
+            begin
+               Existing.Description := Description;
+               Existing.From_Style  := False;
+               Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes, Idx, Existing);
+            end;
+            return;
+         end if;
+         Idx := Idx + 1;
+      end loop;
+      Exit_Code_Vectors.Append (Cmd.Exit_Codes, (Code, Description, False));
+   end Add_Exit_Code;
+
+   function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
+      Idx : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
+      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
+   begin
+      while Idx <= Last loop
+         if Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx).Code = Code then
+            return True;
+         end if;
+         Idx := Idx + 1;
+      end loop;
+      return False;
+   end Has_Exit_Code;
+
+   function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry is
+   begin
+      return Exit_Code_Vectors.Element (Cmd.Exit_Codes, Index);
+   end Get_Exit_Code_Entry;
+
+   --  Remove every entry installed by a previous Set_Exit_Code_Style call
+   --  (the From_Style flag identifies them).  Invoked before installing a
+   --  new bundle.  Internal helper for Set_Exit_Code_Style.
+   procedure Remove_Style_Bundle (Cmd : in out Command) is
+      Kept : Exit_Code_Vector (Max_Exit_Codes) := Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes);
+      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
+   begin
+      for Idx in 1 .. Last loop
+         declare
+            E : constant Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx);
+         begin
+            if not E.From_Style then
+               Exit_Code_Vectors.Append (Kept, E);
+            end if;
+         end;
+      end loop;
+      Cmd.Exit_Codes := Kept;
+   end Remove_Style_Bundle;
+
+   --  Install one bundle entry with the From_Style flag set, without ever
+   --  clobbering an explicit Add_Exit_Code declaration (From_Style = False).
+   --  Internal helper for Set_Exit_Code_Style.
+   procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
+      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
+      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
+   begin
+      while Idx <= Last loop
+         if Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx).Code = Code then
+            if not Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx).From_Style then
+               --  Explicit declaration wins: the bundle must not clobber it.
+               return;
+            end if;
+            declare
+               Styled : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx);
+            begin
+               Styled.Description := Description;
+               Styled.From_Style  := True;
+               Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes, Idx, Styled);
+            end;
+            exit;
+         end if;
+         Idx := Idx + 1;
+      end loop;
+      if Idx > Last then
+         Exit_Code_Vectors.Append (Cmd.Exit_Codes, (Code, Description, True));
+      end if;
+   end Install_Style_Entry;
+
+   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
+   begin
+      Remove_Style_Bundle (Cmd);
+      case Style is
+         when Style_None =>
+            null;
+         when Style_Plain =>
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Success, To_String_Type ("Success"));
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Failure, To_String_Type ("General failure"));
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Usage_Error, To_String_Type ("Usage error"));
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Internal, To_String_Type ("Internal error"));
+         when Style_Sysexits =>
+            Install_Style_Entry (Cmd, 64, To_String_Type ("Usage error (EX_USAGE)"));
+            Install_Style_Entry (Cmd, 65, To_String_Type ("Data format error (EX_DATAERR)"));
+            Install_Style_Entry (Cmd, 66, To_String_Type ("Input not found (EX_NOINPUT)"));
+            Install_Style_Entry (Cmd, 67, To_String_Type ("User not found (EX_NOUSER)"));
+            Install_Style_Entry (Cmd, 68, To_String_Type ("Host not found (EX_NOHOST)"));
+            Install_Style_Entry (Cmd, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)"));
+            Install_Style_Entry (Cmd, 70, To_String_Type ("Internal software error (EX_SOFTWARE)"));
+            Install_Style_Entry (Cmd, 71, To_String_Type ("Operating system error (EX_OSERR)"));
+            Install_Style_Entry (Cmd, 72, To_String_Type ("Missing system file (EX_OSFILE)"));
+            Install_Style_Entry (Cmd, 73, To_String_Type ("Cannot create output (EX_CANTCREAT)"));
+            Install_Style_Entry (Cmd, 74, To_String_Type ("I/O error (EX_IOERR)"));
+            Install_Style_Entry (Cmd, 75, To_String_Type ("Temporary failure (EX_TEMPFAIL)"));
+            Install_Style_Entry (Cmd, 76, To_String_Type ("Protocol error (EX_PROTOCOL)"));
+            Install_Style_Entry (Cmd, 77, To_String_Type ("Permission denied (EX_NOPERM)"));
+            Install_Style_Entry (Cmd, 78, To_String_Type ("Configuration error (EX_CONFIG)"));
+      end case;
+   end Set_Exit_Code_Style;
 
    ---------------------------------------------------------------------------
    --  Command Registry

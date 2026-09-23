@@ -270,6 +270,39 @@ begin
    Root.Add_Subcommand (App, Debug_Cmd, Debug_Id, H.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
+   --  7.5 Declared exit codes (EXIT-CODE-DECLARATION / REQ-EXIT-002, -004, -005)
+   --
+   --  Exit codes are declared per command and surface in help as an
+   --  "Exit status:" section (Section_Exit_Codes).  Codes describe the
+   --  handler's failure contract: the handler reports failures via
+   --  Aclida.CLI.Context.Request_Exit / Set_Exit_Code, and Run propagates
+   --  the requested code unchanged.  Names align with the OpenCLI pivot
+   --  example (existing/spec-cli/examples/aclida-showcase.yaml).
+   --
+   --  NOTE: placed AFTER every Add_Subcommand registration so each Id is
+   --  valid (declarations resolve against the registry via Command_Id).
+   ---------------------------------------------------------------------------
+
+   --  Root: conventional 0 / 64 pair (strict 0.1 profile: code, description)
+   Root.Add_Exit_Code (App, 0, To_String_Type ("Success"));
+   Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error (EX_USAGE)"));
+
+   --  install: 0 / 64 / 69
+   Root.Add_Exit_Code (App, Install_Id, 0, To_String_Type ("Success"));
+   Root.Add_Exit_Code (App, Install_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Install_Id, 69, To_String_Type ("Registry unavailable (EX_UNAVAILABLE)"));
+
+   --  remove: 0 / 64 / 66
+   Root.Add_Exit_Code (App, Remove_Id, 0, To_String_Type ("Success"));
+   Root.Add_Exit_Code (App, Remove_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Remove_Id, 66, To_String_Type ("Package not found (EX_NOINPUT)"));
+
+   --  config get: 0 / 64 / 67
+   Root.Add_Exit_Code (App, Config_Get_Id, 0, To_String_Type ("Success"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
+
+   ---------------------------------------------------------------------------
    --  8. Constraints (typed-rule API)
    ---------------------------------------------------------------------------
 

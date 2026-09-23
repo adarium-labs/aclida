@@ -1030,6 +1030,90 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Epilogue;
 
    ---------------------------------------------------------------------------
+   --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
+   ---------------------------------------------------------------------------
+
+   --  Copy a command's declared exit codes into a result array sorted
+   --  ascending by Code (deterministic help order).  Internal helper shared
+   --  by the Get_Exit_Codes accessors.
+   function Sorted_Exit_Codes (Source : Cmd.Command) return Cmd.Exit_Code_Entry_Array is
+      Count  : constant Natural := Cmd.Get_Exit_Code_Count (Source);
+      Sorted : Cmd.Exit_Code_Entry_Array (1 .. Cmd.Max_Exit_Codes);
+      Result : Cmd.Exit_Code_Entry_Array (1 .. Count);
+      use type Cmd.Exit_Code;
+   begin
+      --  Insert each declared entry at its ascending-code position
+      for Source_Idx in 1 .. Count loop
+         declare
+            Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (Source, Source_Idx);
+            Insert_At : Positive                     := Source_Idx;
+         begin
+            while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
+               Sorted (Insert_At) := Sorted (Insert_At - 1);
+               Insert_At          := Insert_At - 1;
+            end loop;
+            Sorted (Insert_At) := Entry_In;
+         end;
+      end loop;
+      for Idx in 1 .. Count loop
+         Result (Idx) := Sorted (Idx);
+      end loop;
+      return Result;
+   end Sorted_Exit_Codes;
+
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type) is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Add_Exit_Code (Root_Cmd, Code, Description);
+      Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+   end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      Cmd.Add_Exit_Code (Target_Cmd, Code, Description);
+      Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
+   end Add_Exit_Code;
+
+   procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Set_Exit_Code_Style (Root_Cmd, Style);
+      Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+   end Set_Exit_Code_Style;
+
+   procedure Set_Exit_Code_Style
+     (Root  : Root_Command_Access;
+      Id    : Aclida.CLI.Command.Command_Id;
+      Style : Aclida.CLI.Command.Exit_Code_Style)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      Cmd.Set_Exit_Code_Style (Target_Cmd, Style);
+      Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
+   end Set_Exit_Code_Style;
+
+   function Get_Exit_Codes (Root : Root_Command_Access) return Cmd.Exit_Code_Entry_Array is
+      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Sorted_Exit_Codes (Root_Cmd);
+   end Get_Exit_Codes;
+
+   function Get_Exit_Codes
+     (Root : Root_Command_Access;
+      Id   : Aclida.CLI.Command.Command_Id) return Cmd.Exit_Code_Entry_Array
+   is
+      Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      return Sorted_Exit_Codes (Target_Cmd);
+   end Get_Exit_Codes;
+
+   ---------------------------------------------------------------------------
    --  Recursive Help Flag Addition
    ---------------------------------------------------------------------------
 

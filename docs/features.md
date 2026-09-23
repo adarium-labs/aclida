@@ -32,6 +32,7 @@
 | **Extensible metadata** — key/value store on the root command. | Implemented | `Set_Metadata`, `Get_Metadata`, `Has_Metadata` |
 | **Version & author metadata** — `Set_Version`, `Add_Author`, `Set_Authors`. | Implemented | `FUNC-CMD-010`, `FUNC-CMD-011` |
 | **Epilogue text** — free-form bottom-of-help text (examples, links, copyright). | Implemented | `FUNC-HELP-010`, `Set_Epilogue` |
+| **Exit code declaration** — named exit codes per command (`Add_Exit_Code`), conventional bundles (`Set_Exit_Code_Style`: Plain/Sysexits), `Exit status:` help section (ascending code order, opt-in; prerequisite for MAN-PAGE-GEN). | Implemented | `REQ-EXIT-001`..`REQ-EXIT-009`, `Aclida.CLI.Command`, `Aclida.CLI.Help` |
 
 ---
 
@@ -103,7 +104,7 @@
 | Feature | Status | Requirements / Source |
 |---------|--------|----------------------|
 | **Auto-generated help** — usage line, arguments table, options table, subcommands table. | Implemented | `FUNC-HELP-001`, `Aclida.CLI.Help.Builder` |
-| **12-section help pipeline IR** — `Section_Header`, `Section_Usage`, `Section_Description`, `Section_Positional_Arguments`, `Section_Options`, `Section_Inherited_Options`, `Section_Subcommands`, `Section_Environment_Variables`, `Section_Examples`, `Section_See_Also`, `Section_Epilogue`, `Section_Custom`. | Implemented | `FUNC-HELP-001`, `FUNC-HELP-004`, `Aclida.CLI.Help` |
+| **13-section help pipeline IR** — `Section_Header`, `Section_Usage`, `Section_Description`, `Section_Positional_Arguments`, `Section_Options`, `Section_Inherited_Options`, `Section_Subcommands`, `Section_Environment_Variables`, `Section_Exit_Codes`, `Section_Examples`, `Section_See_Also`, `Section_Epilogue`, `Section_Custom`. | Implemented | `FUNC-HELP-001`, `REQ-EXIT-006`, `Aclida.CLI.Help` |
 | **Section ordering** — override default order via `Set_Section_Order`. | Implemented | `FUNC-HELP-004` |
 | **Hide/show sections** — `Hide_Section`, `Show_Section`. | Implemented | `FUNC-HELP-004` |
 | **Per-section renderer overrides** — replace rendering of any single section. | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer` |

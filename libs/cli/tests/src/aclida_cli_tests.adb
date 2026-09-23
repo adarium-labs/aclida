@@ -52,6 +52,7 @@ with Aclida_Enum_Description_Help_Tests;
 with Aclida_Value_Providers_Tests;
 with Aclida_Shortcuts_Tests;
 with Aclida_Unicode_Help_Tests;
+with Aclida_Exit_Code_Tests;
 with Aclida_Unicode_Error_Tests;
 with Aclida_Unicode_Completion_Tests;
 
@@ -108,6 +109,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Unicode_Help_Tests.Suite);
       Result.Add_Test (Aclida_Unicode_Error_Tests.Suite);
       Result.Add_Test (Aclida_Unicode_Completion_Tests.Suite);
+      Result.Add_Test (Aclida_Exit_Code_Tests.Suite);
       return Result;
    end All_Tests;
 

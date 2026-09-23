@@ -50,6 +50,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
+with Aclida.Defaults;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Command
@@ -77,6 +78,9 @@ is
 
    --  Maximum command path depth (for resolution)
    Max_Path_Depth : constant := Aclida_Cli_Config.Max_Path_Depth;
+
+   --  Maximum number of declared exit codes per command @relation(REQ-EXIT-002)
+   Max_Exit_Codes : constant := Aclida_Cli_Config.Max_Exit_Codes;
 
    ---------------------------------------------------------------------------
    --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
@@ -131,6 +135,52 @@ is
    subtype Subcommand_Vector is Subcommand_Vectors.Vector;
 
    ---------------------------------------------------------------------------
+   --  Exit Code Declaration Types @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
+   ---------------------------------------------------------------------------
+
+   --  Exit status subtype carried by a declared exit code entry.  This is
+   --  the same subtype published by Root_Command and Aclida.Defaults.
+   subtype Exit_Code is Aclida.Defaults.Exit_Code;
+   use type Exit_Code;
+
+   --  One declared exit code: numeric status plus documentation text.
+   --  Declarations are metadata only: they describe the contract a command's
+   --  handler documents via Aclida.CLI.Context.Request_Exit /
+   --  Set_Exit_Code, and are surfaced by the help system.  @relation(REQ-EXIT-001)
+   type Exit_Code_Entry is record
+      Code        : Exit_Code;
+      Description : String_Type;
+      --  True when installed by Set_Exit_Code_Style (bundle entry).
+      --  Explicit Add_Exit_Code clears the flag; a style change only
+      --  replaces/removes entries carrying the flag. @relation(REQ-EXIT-004)
+      From_Style  : Boolean := False;
+   end record;
+
+   --  Equality for exit code entries (code identity only; description and
+   --  bundle-flag differences are not discriminated by container equality)
+   function Exit_Code_Entries_Equal (Left, Right : Exit_Code_Entry) return Boolean
+   is (Left.Code = Right.Code);
+
+   --  Bounded vector of declared exit codes; component equality compares
+   --  code identity only (an expression function, mirroring Strings_Equal)
+   package Exit_Code_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type => Positive, Element_Type => Exit_Code_Entry,
+        "="        => Exit_Code_Entries_Equal);
+
+   subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
+
+   --  Conventional bundle flavour installed by Set_Exit_Code_Style
+   --  @relation(REQ-EXIT-004)
+   type Exit_Code_Style is
+     (Style_None,      --  clear previously installed bundle entries
+      Style_Plain,     --  conventional 0/1/2/3 set (Exit_Success .. Exit_Internal)
+      Style_Sysexits); --  BSD sysexits 64..78 conventional description set
+
+   --  Contiguous result array (ascending by Code) returned by accessors
+   type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
+
+   ---------------------------------------------------------------------------
    --  Command Type
    ---------------------------------------------------------------------------
 
@@ -152,6 +202,11 @@ is
 
       --  Option definitions (for this command)
       Options : Par.Option_Vector (Par.Max_Options);
+
+      --  Declared exit codes for this command.  Scoping is per command: a
+      --  command's help shows ONLY its own declared codes (no inheritance
+      --  from ancestors).  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
+      Exit_Codes : Exit_Code_Vector (Max_Exit_Codes);
 
       --  Declarative prerequisite chain evaluated before handler execution.
       --  @relation(FUNC-CMD-016)
@@ -306,6 +361,50 @@ is
    --  Add an option definition to the command
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def)
    with Pre => Par.Option_Length (Cmd.Options) < Par.Max_Options;
+
+   ---------------------------------------------------------------------------
+   --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
+   ---------------------------------------------------------------------------
+
+   --  Declare an exit code with a description for this command.
+   --  Redeclaring an existing Code replaces its Description
+   --  (last-write-wins) and clears the bundle flag: explicit declarations
+   --  take over bundle entries deterministically.
+   --  @relation(REQ-EXIT-002)
+   procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
+   with
+     Pre  => Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes
+             or else Has_Exit_Code (Cmd, Code),
+     Post => Has_Exit_Code (Cmd, Code);
+
+   --  True if Code is declared on this command.  @relation(REQ-EXIT-002)
+   function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean;
+
+   --  Number of declared exit codes (bounded by Max_Exit_Codes).
+   --  @relation(REQ-EXIT-002)
+   function Get_Exit_Code_Count (Cmd : Command) return Natural
+   is (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)));
+
+   --  Declared exit code entry by 1-based internal index.  Internal order is
+   --  declaration order; the Help.Builder sorts ascending by Code for all
+   --  rendered output.  @relation(REQ-EXIT-002)
+   function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry
+   with Pre => Index <= Get_Exit_Code_Count (Cmd);
+
+   --  Install a conventional exit-code bundle (or clear the previous one).
+   --  * Style_Plain installs the conventional codes from Aclida.Defaults
+   --    (Exit_Success/Exit_Failure/Exit_Usage_Error/Exit_Internal) with
+   --    conventional short descriptions.
+   --  * Style_Sysexits installs the BSD sysexits bundle (64..78) with
+   --    conventional one-line descriptions (EX_USAGE, EX_DATAERR, ...).
+   --  * Style_None removes every still-bundle-installed entry.
+   --
+   --  Bundle installation behaves like Add_Exit_Code for entries carrying
+   --  the From_Style flag: bundle replacement never touches entries that
+   --  were declared explicitly (flag cleared), so "bundle then customize"
+   --  and "customize then bundle" are both deterministic.
+   --  @relation(REQ-EXIT-004)
+   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style);
 
    --  Append a prerequisite to the command in evaluation order.
    --  @relation(FUNC-CMD-016)

@@ -42,6 +42,11 @@ package body Aclida.Defaults is
       return To_String_Type ("Environment variables:");
    end Title_Environment_Default;
 
+   function Title_Exit_Status_Default return String_Type is
+   begin
+      return To_String_Type ("Exit status:");
+   end Title_Exit_Status_Default;
+
    function Title_Examples_Default return String_Type is
    begin
       return To_String_Type ("Examples:");
@@ -204,6 +209,7 @@ begin
       Title_Arguments             => Title_Arguments_Default'Access,
       Title_Commands              => Title_Commands_Default'Access,
       Title_Environment           => Title_Environment_Default'Access,
+      Title_Exit_Status           => Title_Exit_Status_Default'Access,
       Title_Examples              => Title_Examples_Default'Access,
       Title_See_Also              => Title_See_Also_Default'Access,
       Title_Inherited_Options     => Title_Inherited_Options_Default'Access,

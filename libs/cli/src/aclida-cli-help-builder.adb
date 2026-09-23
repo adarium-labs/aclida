@@ -19,6 +19,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.Defaults;
 with Aclida.Style;
+with Ada.Strings;
+with Ada.Strings.Fixed;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Builder
@@ -29,6 +31,7 @@ is
    package Args renames Aclida.CLI.Arguments;
 
    use type Args.Category_Access;
+   use type Cmd.Exit_Code;
 
    --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 (three bytes: 0xE2 0x80 0xA6).
    --  Used to mark variadic positional placeholders without embedding a
@@ -970,6 +973,71 @@ is
                end;
             end;
 
+         when Section_Exit_Codes =>
+            --  Declared exit codes  @relation(REQ-EXIT-006) @relation(REQ-EXIT-002)
+            --  Per-command surface only: the entries come from THIS command's
+            --  Command record — no ancestor inheritance (REQ-EXIT-005).  When
+            --  nothing is declared the section is omitted entirely, keeping
+            --  every existing help output byte-identical (opt-in surface).
+            --
+            --  Builder emits entries in ascending numeric code order,
+            --  regardless of declaration order (deterministic output);
+            --  duplicates cannot occur (Add_Exit_Code replacement semantics).
+            declare
+               type Help_Section_PtrX is access Help_Section;
+               type Def_List_PtrX is access Definition_List;
+               Count       : constant Natural := Cmd.Get_Exit_Code_Count (The_Cmd);
+               Sorted      : Cmd.Exit_Code_Entry_Array (1 .. Cmd.Max_Exit_Codes);
+               Entries_Ptr : constant Def_List_PtrX := new Definition_List (Max_Entries_Per_Section);
+            begin
+               if Count = 0 then
+                  return Invisible_Section;
+               end if;
+
+               --  Insertion-sort the declared entries ascending by Code.
+               for Source_Idx in 1 .. Count loop
+                  declare
+                     Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (The_Cmd, Source_Idx);
+                     Insert_At : Positive                     := Source_Idx;
+                  begin
+                     while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
+                        Sorted (Insert_At) := Sorted (Insert_At - 1);
+                        Insert_At          := Insert_At - 1;
+                     end loop;
+                     Sorted (Insert_At) := Entry_In;
+                  end;
+               end loop;
+
+               for Idx in 1 .. Count loop
+                  exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
+                  declare
+                     E : Definition_Entry;
+                     --  Decimal image without the leading space 'Image adds.
+                     Code_Str : constant String :=
+                       Ada.Strings.Fixed.Trim
+                         (Integer'Image (Integer (Sorted (Idx).Code)), Ada.Strings.Both);
+                  begin
+                     E.Left_Column   := To_String_Type (Code_Str);
+                     E.Right_Column  := Sorted (Idx).Description;
+                     E.Is_Hidden     := False;
+                     E.Is_Deprecated := False;
+                     Definition_Vectors.Append (Entries_Ptr.all, E);
+                  end;
+               end loop;
+
+               declare
+                  Sec_Ptr : constant Help_Section_PtrX :=
+                    new Help_Section'
+                      (Kind        => Section_Exit_Codes,
+                       Title       => Aclida.Defaults.Config.Title_Exit_Status.all,
+                       Description => Empty_String,
+                       Visible     => True,
+                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
+               begin
+                  return Sec_Ptr.all;
+               end;
+            end;
+
          when others                        =>
             return Invisible_Section;
 
@@ -989,6 +1057,7 @@ is
       Section_Subcommands,
       Section_Inherited_Options,
       Section_Environment_Variables,
+      Section_Exit_Codes,
       Section_Examples,
       Section_See_Also,
       Section_Epilogue,
