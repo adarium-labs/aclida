@@ -1,7 +1,7 @@
 # PROJECT KNOWLEDGE BASE
 
-**Generated:** 2026-04-16
-**Commit:** 4697d9a
+**Generated:** 2026-09-23
+**Commit:** 3205020
 **Branch:** main
 
 ## OVERVIEW
@@ -18,26 +18,28 @@ Aclida — Modern CLI framework for Ada 2012+/SPARK. Mono-repo with multi-crate 
 ```
 aclida/
 ├── libs/
-│   ├── cli/              # Core CLI library (60 src files, 590+ tests)
+│   ├── cli/              # Core CLI library (99 src files — 54 .ads; 1302 AUnit tests across 93 test files)
 │   │   ├── src/          # All .ads/.adb — flat, dash-encoded package names
-│   │   ├── tests/        # AUnit test suites
-│   │   └── examples/     # 11 example apps, each with own .gpr + alire.toml
-│   └── common/           # Shared utilities (Results, Containers, Strings)
-│       ├── src/
-│       └── tests/
+│   │   ├── tests/        # AUnit test suites (multi-backend: bin/{standard,uxstring,vss,wide_string,wide_wide_string}/)
+│   │   ├── scripts/      # run_coverage.sh, …
+│   │   └── examples/     # 23 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
+│   ├── common/           # Shared utilities (Results, Containers, Strings)
+│   ├── style/            # aclida_style — style-first terminal foundation (skeleton)
+│   ├── reflow/           # aclida_reflow — text measurement/reflow (skeleton)
+│   ├── layout/           # aclida_layout — composition primitives, tables (skeleton)
+│   └── aclida_terminal/  # terminal capability/size integration (skeleton)
 ├── meta/aclida/          # Meta-package alire.toml (combines all libs)
 ├── docs/
-│   ├── adr/              # 13 Architecture Decision Records (MADR)
+│   ├── adr/              # 23 Architecture Decision Records (MADR)
 │   ├── architecture/     # arc42 technical architecture
-│   ├── requirements/     # StrictDoc formal requirements (77 total)
+│   ├── requirements/     # StrictDoc formal requirements (35 files)
 │   └── guide/            # User documentation (Diataxis)
-├── existing/             # Reference CLI libs from other languages
-│   ├── cobra/            # Go — github.com/spf13/cobra
-│   ├── clap/             # Rust — github.com/clap-rs/clap
-│   ├── click/            # Python — github.com/pallets/click
-│   ├── picocli/          # Java — github.com/remkop/picocli
-│   └── optparse-applicative/  # Haskell — github.com/pcapriotti/optparse-applicative
-└── tools/                # Dev tooling
+├── existing/             # Local analysis area — NOT under git (see .gitignore)
+│   ├── frameworks/       # Reference CLI libs: clap, click, cobra, clip/cliffy, commander.js, oclif, optparse-applicative, picocli + analysis docs
+│   ├── frameworks-analysis/ # Feature catalog, planning docs, and the canonical roadmap.json
+│   └── spec-cli/         # OpenCLI pivot proposal: pivot yaml, schema-delta.md, and the rendering workbench (Deno) — own git repo
+├── .opencode/            # Workflow assets: /dev command, agents, skills, ada-lessons-learned.md
+└── tools/                # format_code.sh, generate_spec_doc.sh, generate_trace_matrix.sh, roadmap.ts
 ```
 
 ## WHERE TO LOOK
@@ -45,16 +47,19 @@ aclida/
 |------|----------|-------|
 | Add CLI feature | `libs/cli/src/aclida-cli-*.ads` | Spec first, body second |
 | Add shared utility | `libs/common/src/aclida-*.ads` | Used by all libs |
-| Write tests | `libs/cli/tests/src/` | AUnit, 590+ existing |
+| Write tests | `libs/cli/tests/src/` | AUnit, 1302 existing, multi-backend binaries |
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
-| Design decision | `docs/adr/` | MADR format, 13 existing |
+| Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
+| Design decision | `docs/adr/` | MADR format, 23 existing |
 | Requirement | `docs/requirements/` | StrictDoc format |
 | Build config | `libs/cli/aclida_cli.gpr` | GPRbuild project file |
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
-| Reference impl | `existing/{cobra,clap,click,picocli}` | Compare patterns |
-| Coding standards | `existing/CODING_STYLE.md` | Ada naming/doc rules |
-| Roadmap state | `existing/frameworks-analysis/roadmap.json` | Canonical machine-readable roadmap |
+| Roadmap state | `existing/frameworks-analysis/roadmap.json` | Canonical machine-readable roadmap (outside git by policy; snapshot in `existing/spec-cli/snapshots/`) |
 | Roadmap tooling | `tools/roadmap.ts` | Canonical non-interactive interface for roadmap queries and updates |
+| Dev workflow | `.opencode/commands/dev.md` | 7-phase orchestration (/spec-write → /tech-spec → … → /validate) |
+| Pivot & docs pipeline | `existing/spec-cli/workbench/` | OpenCLI superset validation, man/mdoc/help/markdown/completions/.pot renderers (Deno) |
+| Reference impl | `existing/frameworks/{clap,cobra,click,picocli,optparse-applicative,…}` | Compare patterns |
+| Coding standards | `existing/CODING_STYLE.md` + `.opencode/ada-style-guide.md` | Ada naming/doc rules |
 
 ## CONVENTIONS
 
@@ -66,13 +71,15 @@ aclida/
 - **Naming**: See `existing/CODING_STYLE.md` — Pascal_Case, UPPER_CONSTANTS, `E_` exceptions, `Is_`/`Has_` predicates
 - **Symbolic traceback**: Binder flag `-Es`
 - **SPARK**: Gold target for core (ADR-0003), 77 lexer proofs verified
+- **Handler API**: captured `Argument_Access`/`Flag_Access` handles only — no name/index lookup (ADR-0015, EXECUTION-CONTEXT-NARROW)
 
 ### Project
 - **Error handling**: Result pattern (`Aclida.Results`), not exceptions
 - **String abstraction**: Generic via ADR-0006, depends on `anystrings` crate
-- **Type system**: Generic constrained types (ADR-0009) — integers, floats, enums, modular
+- **Type system**: Generic constrained types (ADR-0009) — integers, floats, enums, modular, fixed_point, constrained strings
 - **Parsing**: Lexer→Parser→AST architecture (ADR-0007)
 - **Arguments**: Polymorphic hierarchy — Abstract_Argument → Argument/Option/Flag (ADR-0011)
+- **Constraints**: typed rules via `Aclida.CLI.Validation.Typed_Relationships` + AdaSAT engine (ADR for constraints); `Root.Add_Constraint` is root-scoped today
 - **Dependencies**: anystrings, functional, gnatprove, sparklib, distance, vaton, radix_literals (front-end to vaton, see ADR-0021)
 
 ### Build
@@ -83,10 +90,11 @@ aclida/
 ### Backend portability (anystrings)
 - `anystrings` is the only string type allowed in public APIs. Backend selected at build time via `STRING_TYPE`:
   `standard` | `wide_string` | `wide_wide_string` | `uxstring`. Code must compile **and** behave identically on all four.
+- Test binaries land in backend-specific dirs — `bin/standard/aclida_cli_tests`, `bin/uxstring/…` etc. `alr run` in `libs/cli/tests` fails with "Too many candidates"; invoke the backend binary directly.
 - Default build uses `standard` (`String_Type = Unbounded_String`, `Character_Type = Character`) and **hides most portability bugs**.
   When touching string-handling code, validate at least once under a wide backend and once under `uxstring`.
 - Local validation: add `[environment] STRING_TYPE.set = "<backend>"` to `libs/cli/alire.toml` (do **not** commit that block),
-  then `cd libs/cli && rm -rf obj lib config && alr build`. Tests: same trick in `libs/cli/tests`, then `alr build && alr run`.
+  then `cd libs/cli && rm -rf obj lib config && alr build`. Tests: same trick in `libs/cli/tests`, then `alr build` and run the binary.
 - The recurring traps and their fixes live in `.opencode/ada-lessons-learned.md` under **String Types**;
   the short checklist is in `.opencode/skills/ada-conventions/SKILL.md` under **Backend-Agnostic Code**.
   Read those before adding `Character_Type`/`String_Type` usages or overloaded `String`/`String_Type` subprograms.
@@ -96,10 +104,11 @@ aclida/
 - Prefer the script over hand-editing the JSON when changing status, order, dependencies, or `doc_refs`
 - Typical usage:
   - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts next`
-  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts show HELP-PIPELINE-REDESIGN --pretty`
-  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts update HELP-PIPELINE-REDESIGN --add-doc-ref "file:section:line"`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts show EXIT-CODE-DECLARATION --pretty`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts move --id HELP-TOPICS --after EXIT-CODE-DECLARATION`
+  - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts update <ID> --add-doc-ref "file:section:line"`
   - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts deps`
-- The script is designed for LLM-driven workflows: terse output, stable exit codes, and non-interactive mutations
+- The script is designed for LLM-driven workflows: terse output, stable exit codes, and non-interactive mutations. Validate with `deps` after mutations.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 - Do NOT use exceptions for control flow — use `Aclida.Results`
@@ -107,26 +116,28 @@ aclida/
 - Do NOT skip package header documentation (mandatory per CODING_STYLE.md)
 - Do NOT use abbreviations in identifiers
 - Do NOT add dependencies without ADR justification
+- Do NOT resolve arguments by name/index at runtime — captured handles only
 
 ## COMMANDS
 ```bash
 # Build library
 cd libs/cli && alr build
 
-# Run tests
-cd libs/cli/tests && alr build && alr run
+# Run tests (multi-backend — invoke the backend binary directly)
+cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
 
 # Build example
 cd libs/cli/examples/hello_world && alr build && alr run
 
 # SPARK proofs
-cd libs/cli && alr gnatprove
+cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
 ```
 
 ## NOTES
-- Phase 7.7 complete, Phase 8 (docs & polish) in progress
-- 31/53 functional requirements implemented
-- `existing/` contains shallow clones of reference libs — do NOT modify
+- Roadmap: **57/79 features done**; current next task: **EXIT-CODE-DECLARATION** (T3 doc band, dependency-ordered chain: EXIT-CODE → HELP-TOPICS → COMMAND-IR-JSON-DUMP → ENV-PREFIX-RUNTIME-BINDING → MAN-PAGE-GEN → MARKDOWN-DOC-GEN → DOC-PIVOT → I18N → SHELL-COMP-POLISH)
+- HOOK-POINTS implemented (commit 2fddb93): 10 named points, priority-ordered, Hook_Context KV, per-command scope
+- Terminal stack crates (`style`, `reflow`, `layout`, `aclida_terminal`) are skeletons — Tier 4 band
+- `existing/` is under `.gitignore` (local analysis area): reference clones under `existing/frameworks/` — do NOT modify; `existing/spec-cli/` is its own git repo (pivot proposal + workbench + roadmap snapshots)
 - `meta/aclida/` is a virtual meta-package, not built directly
 - Licensed: Apache-2.0 WITH LLVM-exception
 - When roadmap work is involved, update roadmap entries through `tools/roadmap.ts` and validate with the script's `deps` command
