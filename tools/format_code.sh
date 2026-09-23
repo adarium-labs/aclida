@@ -37,20 +37,20 @@ for lib_dir in "$REPO_ROOT"/libs/*/; do
     lib_name="$(basename "$lib_dir")"
 
     # Library sources.
-    mapfile -t lib_srcs < <(find "$lib_dir/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort)
+    lib_srcs=($(find "$lib_dir/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort))
     format_sources "libs/$lib_name/src" "${lib_srcs[@]}"
 
     # Test sources.
     if [ -d "$lib_dir/tests/src" ]; then
-        mapfile -t test_srcs < <(find "$lib_dir/tests/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort)
+        test_srcs=($(find "$lib_dir/tests/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort))
         format_sources "libs/$lib_name/tests/src" "${test_srcs[@]}"
     fi
 
     # Examples (multiple sub-examples with src/ dirs). Skip Alire pin caches.
     if [ -d "$lib_dir/examples" ]; then
-        mapfile -t example_srcs < <(find "$lib_dir/examples" \
+        example_srcs=($(find "$lib_dir/examples" \
             -path '*/alire/cache/*' -prune -o \
-            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print 2>/dev/null | sort)
+            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print 2>/dev/null | sort))
         format_sources "libs/$lib_name/examples" "${example_srcs[@]}"
     fi
 done
