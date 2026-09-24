@@ -1,0 +1,394 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Command.Serialization - Command Registry to JSON emitter
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Command.Serialization
+--
+--  Purpose: Turn the Command IR (Aclida.CLI.Command.Command_Registry, plus a
+--  supplemental captured-handle feed of rich per-argument metadata) into a
+--  single, deterministic, lossless JSON document shaped after the OpenCLI +
+--  Aclida superset schema.  The document is printed to standard output by the
+--  hidden built-in "__dump-registry" root subcommand (roadmap ID:
+--  COMMAND-IR-JSON-DUMP) and consumed by external tooling: the doc-renderer
+--  workbench, man-page and markdown generators.
+--
+--  Responsibilities:
+--    * Define Dump_Input, the supplemental-feed record the caller builds
+--      (registry + root id + identity strings + captured argument handles +
+--      self-exclusion list) so this package stays decoupled from
+--      Root_Command — no circular with in either direction (REQ-IRJSON-001).
+--    * Provide Make_Dump_Input and the Add_Dump_Arg / Add_Excluded_Command
+--      builders used by the "__dump-registry" handler to assemble a feed
+--      from Root_Command.Custom_Args in registration order (REQ-IRJSON-001,
+--      REQ-IRJSON-008).
+--    * Provide the primary Serialize_To_JSON emitter: a hand-rolled, fixed
+--      member-order JSON walk over the registry tree in registration order,
+--      emitting exactly the opencli/schema/info/command envelope and the
+--      command-node field mapping (REQ-IRJSON-002..007).
+--    * Provide registry-only and To_Json_String helpers for golden tests and
+--      callers that need JSON structural escaping + uniform \uXXXX code-point
+--      normalization in isolation (REQ-IRJSON-009, REQ-IRJSON-010).
+--
+--  Design Notes:
+--    * D1 (supplemental feed — handles, not snapshots): rich facets (aliases,
+--      hidden, deprecated, sensitive, required, defaults, completion hints,
+--      env bindings, groups, negation) live on the Abstract_Argument
+--      hierarchy, not in the registry's parser-level Option_Def.  The feed is
+--      (Command_Id, Argument_Access) pairs and the emitter extracts facets
+--      through the public Aclida.CLI.Arguments API — lossless by construction
+--      and never a dependency on Root_Command.  Captured-handle discipline
+--      only: no name- or index-based lookup (ADR-0015).
+--    * D2 (public API shape): Dump_Input is a bounded, default-capable record;
+--      String_Type-only public API (ADR-0006).  Excluded-entry names are
+--      pre-captured by the consumer, so the serializer performs no command
+--      name lookup at all.
+--    * D3 (merge discipline): registry Option_Def entries and feed entries are
+--      merged per command by normalized long/short name; unmatched entries of
+--      either side are still emitted — nothing is silently dropped.
+--    * D4 (env names): effective env names are derived by calling the pure
+--      function Aclida.CLI.Environment.Resolve_Effective_Name at emit time —
+--      no runtime state, no side effects, so the dependency is safe.
+--    * D7 (uniform \uXXXX): To_Json_String escapes ALL non-ASCII code points
+--      as \uXXXX (surrogate pairs above 0xFFFF, \uFFFD for invalid points) on
+--      every backend, so output is pure-ASCII UTF-8 and byte-identical across
+--      all four STRING_TYPE backends.  Total function, never raises
+--      (REQ-IRJSON-009; amendment of the uxstring raw-UTF-8 clause owned by
+--      DOC-PIVOT).
+--    * D8 (self-exclusion): the "__dump-registry" subcommand's captured Id is
+--      registered by the caller via Add_Excluded_Command (with pre-captured
+--      name); the serializer skip-those-ids and never name-matches
+--      (REQ-IRJSON-008).
+--    * Max_Registry_Args mirrors Root_Command.Max_Custom_Args (64).  It is
+--      local to this spec because Root_Command must not appear in the with
+--      clause of this package (circularity), and Aclida_Cli_Config is owned
+--      by the Alire build (do not edit).
+--    * SPARK verification level for this slice is NONE (REQ-IRJSON-001); the
+--      package is declared SPARK_Mode (Off), following the house pattern for
+--      emitter-style units (cf. Aclida.CLI.Environment).  Backend portability
+--      of the String_Type machinery still applies: opaque Character_Type via
+--      'Val/'Pos only, String_Types operators, qualified literals wherever
+--      String/String_Type overloads could ambiguous-resolve under uxstring.
+--
+--  External Effects: None (pure computation; no I/O, no environment access)
+--  Thread Safety:   Read-only over its inputs; safe as long as the captured
+--                   handles' argument objects are not mutated concurrently.
+--  SPARK Status:    Not Applicable (SPARK_Mode Off — verification level NONE
+--                   per REQ-IRJSON-001; no proof obligations).
+--
+--  Requirements Coverage:
+--    - REQ-IRJSON-001: serialization facility, primary Serialize_To_JSON,
+--      no new dependency, JSON only, handle-based supplemental feed
+--      @relation(REQ-IRJSON-001)
+--    - REQ-IRJSON-002: envelope — opencli / schema / info / command markers
+--      @relation(REQ-IRJSON-002)
+--    - REQ-IRJSON-003: command-node field mapping, recursion, registration
+--      order @relation(REQ-IRJSON-003)
+--    - REQ-IRJSON-004: exitCodes facet in declaration order
+--      @relation(REQ-IRJSON-004)
+--    - REQ-IRJSON-005: x-aclida-categories facet (all-or-none)
+--      @relation(REQ-IRJSON-005)
+--    - REQ-IRJSON-006: env binding facet, effective derived names
+--      @relation(REQ-IRJSON-006)
+--    - REQ-IRJSON-007: x-aclida-* namespace discipline and coverage-audit
+--      gaps @relation(REQ-IRJSON-007)
+--    - REQ-IRJSON-008: hidden __dump-registry subcommand — self-exclusion by
+--      captured Id, never emitted in the document
+--      @relation(REQ-IRJSON-008)
+--    - REQ-IRJSON-009: UTF-8 output and JSON structural escaping, uniform
+--      \uXXXX across backends @relation(REQ-IRJSON-009)
+--    - REQ-IRJSON-010: structural validity, deterministic registration-order
+--      output (golden-pinnable) @relation(REQ-IRJSON-010)
+
+pragma SPARK_Mode (Off);
+
+with String_Types; use String_Types;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Environment;
+--  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
+--  Aclida.CLI.Command, so the parent's declarations are directly visible
+--  (implicit parent withing).  The explicit with would be flagged as an
+--  unnecessary with of ancestor.
+
+package Aclida.CLI.Command.Serialization is
+
+   package Cmd renames Aclida.CLI.Command;
+
+   ---------------------------------------------------------------------------
+   --  Bounded-Capacity Constants
+   ---------------------------------------------------------------------------
+
+   --  Maximum number of supplemental feed entries.  Mirrors
+   --  Root_Command.Max_Custom_Args (64) — kept local because this package
+   --  must not with Aclida.CLI.Commands.Root_Command (dependency direction
+   --  is strictly downward; REQ-IRJSON-001).  If Max_Custom_Args changes,
+   --  update this constant in lockstep.  Referenced by the intro-table
+   --  comment of REQ-IRJSON-001 ("Max 64 entries").
+   Max_Registry_Args : constant := 64;
+
+   --  Maximum number of excluded (self- and other-skipped) command Ids.
+   --  Every dump needs at most one slot (__dump-registry's own captured Id,
+   --  REQ-IRJSON-008); headroom is kept for future built-in exclusions.
+   Max_Excluded_Commands : constant := 8;
+
+   ---------------------------------------------------------------------------
+   --  Version / Registration Markers
+   ---------------------------------------------------------------------------
+
+   --  Marker spelling detail: these are plain String constants (not
+   --  String_Type) because a String value cannot be spelled as a static
+   --  spec-level String_Type literal on every backend; the emitter echoes
+   --  them verbatim via To_String_Type and no API surface carries them
+   --  beyond byte-exact echo (REQ-IRJSON-002/010 golden pinning).
+   Opencli_Version_Marker : constant String := "0.1";
+
+   --  Aclida superset annex version marker.  Emitted as the top-level
+   --  "schema" member value; byte-pinnable by tests (REQ-IRJSON-002,
+   --  REQ-IRJSON-010).  Value: "aclida-1" (coined by the tech spec against
+   --  the annex; DOC-PIVOT owns the final value).
+   Schema_Version_Marker : constant String := "aclida-1";
+
+   --  Name of the hidden built-in dump subcommand.  Used by
+   --  Root_Command.Add_Builtin_Dump_Subcommand for registration only; the
+   --  serializer itself never matches by name (captured handles only,
+   --  ADR-0015) — the emitter compares captured Ids only; the name is
+   --  consumed exclusively by the handler's registration code.
+   --  Value: "__dump-registry" (REQ-IRJSON-008).
+   Dump_Command_Name : constant String := "__dump-registry";
+
+   ---------------------------------------------------------------------------
+   --  Supplemental Feed Types (D1: handles, not snapshots)
+   ---------------------------------------------------------------------------
+
+   --  One supplemental feed entry: the owning command's captured Id bound to
+   --  a non-null argument handle.  Storage uses Nullable_Argument_Access
+   --  (mirroring Root_Command's Custom_Arg_Entry fallback per ADR-0015,
+   --  because non-null access components have no implicit default); the
+   --  contract is that entries 1..Count always hold non-null handles —
+   --  Add_Dump_Arg accepts only the not-null Argument_Access subtype, so the
+   --  serializer never stores or sees null.
+   type Dump_Arg_Entry is record
+      Command_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Handle     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+   end record;
+
+   --  Bounded feed array; sized to the Root_Command.Custom_Args capacity
+   --  the handler can ever push, so Add_Dump_Arg cannot overflow in practice.
+   type Dump_Arg_Array is array (1 .. Max_Registry_Args) of Dump_Arg_Entry;
+
+   --  One excluded command: captured Id plus the pre-captured command name.
+   --  The name is captured by the caller so the serializer needs no command
+   --  name lookup while walking (ADR-0015, captured-handle discipline).
+   type Excluded_Entry is record
+      Id   : Cmd.Command_Id;
+      Name : String_Type := Empty_String;
+   end record;
+
+   --  Bounded exclusion table (D8: self-exclusion by Id).
+   type Excluded_Array is array (1 .. Max_Excluded_Commands) of Excluded_Entry;
+
+   ---------------------------------------------------------------------------
+   --  Dump_Input — everything the emitter needs, built by the caller
+   ---------------------------------------------------------------------------
+
+   --  Dump request record assembled by the "__dump-registry" handler
+   --  (REQ-IRJSON-001): the registry snapshot to walk, the root the envelope
+   --  "command" member is emitted from, identity strings taken from the at-
+   --  dump-time application metadata, the captured-handle feed, and the
+   --  exclusion table.  Construct via Make_Dump_Input + the Add_* builders.
+   type Dump_Input is record
+      --  Registry walked by the emitter (tree reached from Root_Id).
+      Registry : Cmd.Command_Registry;
+
+      --  Id of the root command; the "command" envelope member (position
+      --  encodes Is_Root, REQ-IRJSON-002).  A bad Id (no such command) is a
+      --  caller contract violation — an argument precondition, not a runtime
+      --  Result (REQ-IRJSON-001).
+      Root_Id : Cmd.Command_Id;
+
+      --  Application version string (REQ-IRJSON-002 "info.version" source).
+      --  Empty_String = omitted from the document; never fabricated.
+      App_Version : String_Type := Empty_String;
+
+      --  Application-level environment prefix at dump time
+      --  ("x-aclida-env-prefix" / effective env-name derivation, D4).
+      --  Empty_String = no prefix (derived env names are disabled).
+      Env_Prefix : String_Type := Empty_String;
+
+      --  Number of valid entries in Args (0 .. Max_Registry_Args), in
+      --  registration order (mirrors Custom_Args_Record.Count).
+      Count : Natural := 0;
+
+      --  Captured-handle feed entries 1..Count (registration order);
+      --  entries beyond Count are invalid and never read.
+      Args : Dump_Arg_Array;
+
+      --  Number of valid entries in Excluded_Commands (0 .. Max_Excluded_Commands).
+      Excluded_Count : Natural := 0;
+
+      --  Command Ids (with pre-captured names) the walker must skip;
+      --  entries 1..Excluded_Count are valid (D8: __dump-registry itself).
+      Excluded_Commands : Excluded_Array;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Feed Construction
+   ---------------------------------------------------------------------------
+
+   --  Build an empty feed over the given registry: no captured args, no
+   --  exclusions, defaults for identity strings.
+   --
+   --  The registry is copied by value (bounded record; a one-shot dump can
+   --  afford it) so the caller may keep mutating the live registry.
+   --
+   --  @param Registry   Registry snapshot to walk (includes Root_Id's tree).
+   --  @param Root_Id    Root command Id for the envelope "command" member.
+   --  @param App_Version Application version (Empty_String to omit).
+   --  @param Env_Prefix Env prefix (Empty_String for none).
+   --  @return Ready-to-extend Dump_Input (add via Add_Dump_Arg /
+   --          Add_Excluded_Command).
+   --
+   --  @relation(REQ-IRJSON-001)
+   function Make_Dump_Input
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; App_Version : String_Type;
+      Env_Prefix : String_Type) return Dump_Input;
+
+   --  Minimal feed constructor: registry-only dump with no identity strings
+   --  (App_Version and Env_Prefix default to Empty_String).
+   --
+   --  Convenience for tests and callers that want just the structural
+   --  document; the "__dump-registry" handler uses the full constructor.
+   --  Note: without exclusions added, no Id is skipped.
+   --
+   --  @param Registry  Registry snapshot to walk.
+   --  @param Root_Id   Root command Id for the envelope "command" member.
+   --  @return Ready-to-extend Dump_Input.
+   --
+   --  @relation(REQ-IRJSON-001)
+   function Make_Dump_Input (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return Dump_Input;
+
+   --  Add one captured-handle feed entry (registration order is the order of
+   --  the Add_Dump_Arg calls).  The handler iterates Root_Command.Custom_Args
+   --  1..Count, skipping null Arg slots, and pushes each entry in order
+   --  (REQ-IRJSON-001, D1).  Non-null is enforced by the parameter subtype —
+   --  the serializer never stores null behind Handle.
+   --
+   --  @param Input      Dump_Input to extend.
+   --  @param Command_Id Owning command (No_Command = root-scoped metadata).
+   --  @param Arg        Captured argument handle (never null).
+   --
+   --  **Preconditions:**
+   --    - Input.Count < Max_Registry_Args (feed capacity not exhausted).
+   --
+   --  @relation(REQ-IRJSON-001)
+   procedure Add_Dump_Arg
+     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Aclida.CLI.Arguments.Argument_Access)
+   with Pre => Input.Count < Max_Registry_Args;
+
+   --  Register a command the walker must skip entirely (REQ-IRJSON-008: the
+   --  emitted document MUST NOT contain "__dump-registry" itself).  The
+   --  caller captures the child command's Id and name from registration
+   --  handles; the serializer compares Ids only — no name matching,
+   --  no lookup (ADR-0015, D8).
+   --
+   --  @param Input Dump_Input to extend.
+   --  @param Id    Captured Id of the excluded command.
+   --  @param Name  Pre-captured name (documented bookkeeping; never used to
+   --               match, emitted nowhere).
+   --
+   --  **Preconditions:**
+   --    - Input.Excluded_Count < Max_Excluded_Commands.
+   --
+   --  @relation(REQ-IRJSON-008)
+   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type)
+   with Pre => Input.Excluded_Count < Max_Excluded_Commands;
+
+   ---------------------------------------------------------------------------
+   --  JSON Emission
+   ---------------------------------------------------------------------------
+
+   --  Serialize the registry + supplemental feed to the full JSON document.
+   --
+   --  Emits exactly the four top-level members
+   --  {opencli, schema, info, command} (REQ-IRJSON-002) and the fixed,
+   --  tech-spec member order for command and option nodes; recursion over
+   --  subcommands follows registration order (REQ-IRJSON-003).  Exit codes
+   --  are emitted in declaration order (REQ-IRJSON-004); categories under
+   --  x-aclida-* all-or-none (REQ-IRJSON-005); env bindings carry effective
+   --  derived names via Resolve_Effective_Name (REQ-IRJSON-006, D4); all
+   --  Aclida-only facets stay in the x-aclida-* namespace (REQ-IRJSON-007,
+   --  D8: "__dump-registry" excluded).  All strings pass through
+   --  To_Json_String (uniform \uXXXX, D7/REQ-IRJSON-009).  Output is
+   --  deterministic: no timestamps, addresses, hash ordering, or locale
+   --  content; same input yields byte-identical output (REQ-IRJSON-010).
+   --
+   --  Traversal guards: excluded Id (D8) -> visited (cycle defence) -> depth
+   --  cap; every reachable command appears exactly once.
+   --
+   --  **Preconditions:**
+   --    - Root_Id identifies a command currently in Registry (caller
+   --      contract; a bad Root_Id is a precondition violation, not a
+   --      runtime Result — REQ-IRJSON-001).
+   --
+   --  @param Input Fully Assembled dump request (see Make_Dump_Input,
+   --               Add_Dump_Arg, Add_Excluded_Command).
+   --  @return JSON document text (pure-ASCII UTF-8 on every backend,
+   --          two-space indented, trailing newline).
+   --
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-002) @relation(REQ-IRJSON-003)
+   --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
+   --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
+   --  @relation(REQ-IRJSON-010)
+   function Serialize_To_JSON (Input : Dump_Input) return String_Type
+   with Pre => Natural (Input.Root_Id) <= Cmd.Command_Count (Input.Registry);
+
+   --  Registry-only convenience overload.
+   --
+   --  Thin wrapper: Make_Dump_Input (Registry, Root_Id) followed by the
+   --  primary emitter.  No supplemental feed, no identity strings, no
+   --  exclusions — every registry facet (including "__dump-registry" if
+   --  present in the snapshot) is emitted from parser-level data only.
+   --  Intended for tests and structural checks; the "__dump-registry"
+   --  handler uses the full-Dump_Input form.
+   --
+   --  **Preconditions:**
+   --    - Root_Id identifies a command currently in Registry.
+   --
+   --  @param Registry  Registry snapshot to walk.
+   --  @param Root_Id   Root command Id for the envelope "command" member.
+   --  @return JSON document text.
+   --
+   --  @relation(REQ-IRJSON-001)
+   function Serialize_To_JSON (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return String_Type
+   with Pre => Natural (Root_Id) <= Cmd.Command_Count (Registry);
+
+   --  Escape one string for embedding in a JSON document (D7).
+   --
+   --  Per Character_Type code point (opaque Character_Type'Pos/'Val only,
+   --  no backend assumptions):
+   --    1. Structural escaping, always: '"' -> \", '\' -> \\.
+   --    2. Control characters: 0x08 -> \b, 0x0C -> \f, 0x0A -> \n,
+   --       0x0D -> \r, 0x09 -> \t.
+   --    3. Cp < 0x20 (remaining) -> \u00XX (lowercase hex digits).
+   --    4. Cp in 0x20..0x7E -> literal ASCII character.
+   --    5. Cp in 0x7F..0xFFFF -> \uXXXX (uniform policy: ALL non-ASCII is
+   --       escaped on every backend, so output is pure-ASCII UTF-8 and
+   --       byte-identical across all four STRING_TYPE backends; amendment
+   --       of the REQ-IRJSON-009 uxstring raw-UTF-8 clause, see tech spec
+   --       §4.3 and the D7 Design Note).
+   --    6. Cp in 0x10000..0x10FFFF -> surrogate pair of two \uXXXX escapes.
+   --    7. Cp > 0x10FFFF (possible on wide_wide_string) -> \uFFFD
+   --       (replacement character), mirroring anystrings' invalid-code-point
+   --       policy.
+   --
+   --  Total function: never raises, never truncates (REQ-IRJSON-009).
+   --
+   --  @param Value Arbitrary string content (descriptions, epilogues, names).
+   --  @return Escaped, normalized text safe to embed inside JSON quotes.
+   --
+   --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
+   function To_Json_String (Value : String_Type) return String_Type;
+
+end Aclida.CLI.Command.Serialization;

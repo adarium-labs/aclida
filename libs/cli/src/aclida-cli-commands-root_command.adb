@@ -45,6 +45,7 @@ with Aclida.CLI.Suggestions;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Command.Serialization;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -63,6 +64,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package AST renames Aclida.CLI.Parsing.AST;
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
+   package Ser renames Aclida.CLI.Command.Serialization;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -348,6 +350,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
 
+   --  Captured Id of the built-in hidden __dump-registry subcommand
+   --  (0 = not yet added).  Set by Add_Builtin_Dump_Subcommand; consulted
+   --  by Handle_Dump_Registry to exclude the dump command from its own
+   --  emitted document (REQ-IRJSON-008).
+   Dump_Subcommand_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
+
    --  Built-in shortcut management subcommand state.  Set by
    --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
    --  @relation(FUNC-SHELL-011-F)
@@ -401,9 +409,11 @@ package body Aclida.CLI.Commands.Root_Command is
            and then String_Types.Element (Arg, 2) = Short;
       end Matches_Short_Char;
    begin
-      --  If first argument is __complete, bypass early exit entirely
+      --  If first argument is __complete or __dump-registry, bypass early
+      --  exit entirely (hidden built-in dev surfaces, REQ-IRJSON-008)
       if Arguments'Length > 0
-        and then String_Types."=" (Arguments (Arguments'First), To_String_Type ("__complete"))
+        and then (String_Types."=" (Arguments (Arguments'First), To_String_Type ("__complete"))
+                  or else String_Types."=" (Arguments (Arguments'First), To_String_Type ("__dump-registry")))
       then
          return Continue;
       end if;
@@ -2564,6 +2574,12 @@ package body Aclida.CLI.Commands.Root_Command is
          Add_Builtin_Completion_Subcommand (Root_Cmd);
       end if;
 
+      --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
+      --  unconditionally (dev doc surface, not gated by Completion_Enabled;
+      --  hidden registration keeps it out of help/completions).
+      --  @relation(REQ-IRJSON-008)
+      Add_Builtin_Dump_Subcommand (Root_Cmd);
+
       --  Step 0.2: Add help flag definitions to all commands in the tree
       --  Uses the conflict-resolved short name from Setup_Builtin_Flags
       Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
@@ -3280,6 +3296,31 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Builtin_Completion_Subcommand;
 
+   ---------------------------------------------------------------------------
+   --  Built-in __dump-registry subcommand (COMMAND-IR-JSON-DUMP)
+   --  @relation(REQ-IRJSON-008)
+   ---------------------------------------------------------------------------
+
+   --  Register the hidden '__dump-registry' dev subcommand, mirroring the
+   --  '__complete' registration above (Make_Direct_Command + Set_Hidden +
+   --  Add_Subcommand + Attach_Handler).  The captured child Id is kept in
+   --  Dump_Subcommand_Id so Handle_Dump_Registry can exclude the dump
+   --  command from its own emitted document via Add_Excluded_Command.
+   --  @relation(REQ-IRJSON-008)
+   procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access) is
+      Dump_Cmd : Cmd.Command :=
+        Cmd.Make_Direct_Command
+          (To_String_Type (Ser.Dump_Command_Name),
+           To_String_Type ("Internal: dump the command registry as a JSON document"));
+      Child_Id : Cmd.Command_Id;
+   begin
+      Cmd.Set_Hidden (Dump_Cmd);
+      Cmd.Add_Subcommand
+        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Dump_Cmd, Child_Id => Child_Id);
+      Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Dump_Registry'Access);
+      Dump_Subcommand_Id := Child_Id;
+   end Add_Builtin_Dump_Subcommand;
+
    procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context) is
       use Aclida.CLI.Completion.Shells;
 
@@ -3418,6 +3459,56 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Never crash during TAB completion — output nothing on failure
          null;
    end Handle_Complete;
+
+   ---------------------------------------------------------------------------
+   --  Built-in __dump-registry handler (COMMAND-IR-JSON-DUMP)
+   --  @relation(REQ-IRJSON-008)
+   ---------------------------------------------------------------------------
+
+   --  Assemble the Dump_Input feed from the executing root and print the
+   --  serialized OpenCLI + Aclida superset JSON document to stdout, then
+   --  exit 0.  The dump command excludes itself from the emitted document
+   --  (D8: captured Id, never a name match).  Feed entries replicate
+   --  Root.Custom_Args in registration order; null slots (never read per
+   --  ADR-0015's fallback convention) are skipped.
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-008)
+   procedure Handle_Dump_Registry (Context : in out Ctx.Execution_Context) is
+      Input : Ser.Dump_Input;
+      Doc   : String_Type;
+   begin
+      if Current_Root = null then
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+
+      Input :=
+        Ser.Make_Dump_Input
+          (Registry    => Current_Root.Registry,
+           Root_Id     => Current_Root.Root_Id,
+           App_Version => Current_Root.Version,
+           Env_Prefix  => Current_Root.Env_Prefix);
+
+      --  Self-exclusion (REQ-IRJSON-008): the emitted document never
+      --  contains __dump-registry itself.
+      if Dump_Subcommand_Id /= Cmd.No_Command then
+         Ser.Add_Excluded_Command (Input, Dump_Subcommand_Id, To_String_Type (Ser.Dump_Command_Name));
+      end if;
+
+      --  Captured-handle supplemental feed in registration order (D1).
+      for I in 1 .. Current_Root.Custom_Args.Count loop
+         if Current_Root.Custom_Args.Args (I).Arg /= null then
+            Ser.Add_Dump_Arg
+              (Input,
+               Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
+               Arg        => Current_Root.Custom_Args.Args (I).Arg);
+         end if;
+      end loop;
+
+      Doc := Ser.Serialize_To_JSON (Input);
+      Term.Emit (Stdout_Sink, Term.Plain (Doc));
+      Ctx.Set_Exit_Code (Context, 0);
+   end Handle_Dump_Registry;
 
    ---------------------------------------------------------------------------
    --  Environment Variable Prefix — Stub bodies (FUNC-SHELL-002-B)

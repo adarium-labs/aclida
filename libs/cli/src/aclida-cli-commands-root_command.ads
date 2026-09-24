@@ -1526,4 +1526,24 @@ private
    --  Accepts partial command line words after -- and returns candidates.
    procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context);
 
+   --  Handler for the built-in '__dump-registry' hidden subcommand.
+   --  Assembles the Dump_Input feed from the current root (registry
+   --  snapshot, identity strings, captured Custom_Args handles in
+   --  registration order, self-exclusion) and prints the serialized
+   --  JSON document to stdout; exits 0.  @relation(REQ-IRJSON-008)
+   procedure Handle_Dump_Registry (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   --  Add built-in '__dump-registry' hidden subcommand to root.
+   --  Registers a hidden dev surface that emits the complete Command IR as
+   --  an OpenCLI + Aclida superset JSON document to standard output and
+   --  exits 0, mirroring the '__complete' built-in pattern (hidden
+   --  registration so existing hidden-exclusion paths keep it out of help
+   --  and shell-completion output; early-bypass dispatch; document printed
+   --  alone; exit code 0; the dump command excludes itself from the emitted
+   --  document via Add_Excluded_Command).  Invocation is unconditional in
+   --  Run (not gated by Completion_Enabled).  The dispatch handler is
+   --  body-internal, like Handle_Complete.
+   --  @relation(REQ-IRJSON-008)
+   procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access);
+
 end Aclida.CLI.Commands.Root_Command;

@@ -1,0 +1,1544 @@
+-------------------------------------------------------------------------------
+--  Aclida_Command_Serialization_Tests - Command IR JSON Dump (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(REQ-IRJSON-001) through @relation(REQ-IRJSON-010)
+--  See package spec for the coverage map.
+
+with Ada.Strings.Fixed;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+with String_Types;     use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Completion;
+with Aclida.CLI.Completion.Engine;
+with Aclida.CLI.Help;
+with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
+
+package body Aclida_Command_Serialization_Tests is
+
+   package Cmd renames Aclida.CLI.Command;
+   package Ser renames Aclida.CLI.Command.Serialization;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Args renames Aclida.CLI.Arguments;
+   package Comp renames Aclida.CLI.Completion;
+   package Engine renames Aclida.CLI.Completion.Engine;
+   package Help renames Aclida.CLI.Help;
+   package Builder renames Aclida.CLI.Help.Builder;
+   package Renderer renames Aclida.CLI.Help.Renderer;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package Str_Vec renames Aclida.Containers.String_Vectors;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   use type Root.Exit_Code;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   NL : constant Character := ASCII.LF;
+
+   --  "Value" wrapped in JSON double quotes (avoids quote-escape traps).
+   function Quoted (Value : String) return String is
+   begin
+      return '"' & Value & '"';
+   end Quoted;
+
+   --  All asserted document content in this suite is pure ASCII: the emitter
+   --  normalizes every non-ASCII code point to a lowercase \uXXXX escape
+   --  (decision D7, REQ-IRJSON-009), so Latin-1 comparison of the emitted
+   --  text is cross-backend stable and byte-pinnable.
+   function Doc_Contains (Source : String_Type; Pattern : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (To_Latin_1 (Source), Pattern) > 0;
+   end Doc_Contains;
+
+   --  1-based position of Pattern in the emitted text (0 when absent).
+   function Position_Of (Source : String_Type; Pattern : String) return Natural is
+   begin
+      return Ada.Strings.Fixed.Index (To_Latin_1 (Source), Pattern);
+   end Position_Of;
+
+   --  Number of non-overlapping occurrences of Pattern in the emitted text.
+   function Count_Occurrences (Source : String_Type; Pattern : String) return Natural is
+      Text   : constant String := To_Latin_1 (Source);
+      From   : Natural := Text'First;
+      Count  : Natural := 0;
+      Offset : Natural;
+   begin
+      if Pattern'Length = 0 then
+         return 0;
+      end if;
+      while From <= Text'Last loop
+         Offset := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Pattern);
+         exit when Offset = 0;
+         Count  := Count + 1;
+         From   := From + Offset + Pattern'Length - 1;
+      end loop;
+      return Count;
+   end Count_Occurrences;
+
+   --  Position (1-based) of the FIRST character of the value bound to the
+   --  Nth occurrence of the JSON key Key (colon-layout agnostic); 0 when the
+   --  key occurrence or its value is absent.
+   function Key_Value_At (Text : String; Key : String; Nth : Positive := 1) return Natural is
+      Full : constant String := Quoted (Key);
+      From : Natural := Text'First;
+      Pos  : Natural := 0;
+      J    : Natural;
+   begin
+      for K in 1 .. Nth loop
+         Pos := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Full);
+         exit when Pos = 0;
+         if K < Nth then
+            From := Pos + Full'Length;
+         end if;
+      end loop;
+      if Pos = 0 then
+         return 0;
+      end if;
+      J := Pos + Full'Length;
+      while J <= Text'Last and then Text (J) /= ':' loop
+         J := J + 1;
+      end loop;
+      if J > Text'Last then
+         return 0;
+      end if;
+      J := J + 1;  --  past the colon
+      while J <= Text'Last and then Text (J) = ' ' loop
+         J := J + 1;
+      end loop;
+      if J > Text'Last then
+         return 0;
+      end if;
+      return J;
+   end Key_Value_At;
+
+   --  Assert the first value bound to Key in Doc equals the Expected text.
+   procedure Assert_Key_Value
+     (Doc : String_Type; Key : String; Expected : String; Message : String) is
+      Text : constant String := To_Latin_1 (Doc);
+      V    : constant Natural := Key_Value_At (Text, Key);
+   begin
+      Assert (V > 0, Message & ": key """ & Key & """ must be present");
+      if V + Expected'Length - 1 > Text'Last then
+         Assert (False, Message & ": value of key """ & Key & """ is truncated in the document");
+      end if;
+      Assert
+        (Text (V .. V + Expected'Length - 1) = Expected,
+         Message & ": wrong value for key """ & Key & """");
+   end Assert_Key_Value;
+
+   --  Structural validity scanner (REQ-IRJSON-010): brace and bracket
+   --  balance outside strings, closed quotes, even string delimiters.
+   procedure Assert_Structurally_Balanced (Doc : String_Type; Message : String) is
+      Text      : constant String := To_Latin_1 (Doc);
+      Obj_Open  : Natural := 0;
+      Obj_Close : Natural := 0;
+      Arr_Open  : Natural := 0;
+      Arr_Close : Natural := 0;
+      Quotes    : Natural := 0;
+      In_String : Boolean := False;
+      Escaped   : Boolean := False;
+   begin
+      for I in Text'Range loop
+         if Escaped then
+            Escaped := False;
+         elsif In_String and then Text (I) = '\' then
+            Escaped := True;
+         elsif Text (I) = '"' then
+            In_String := not In_String;
+            Quotes    := Quotes + 1;
+         elsif not In_String then
+            case Text (I) is
+               when '{' => Obj_Open  := Obj_Open + 1;
+               when '}' => Obj_Close := Obj_Close + 1;
+               when '[' => Arr_Open  := Arr_Open + 1;
+               when ']' => Arr_Close := Arr_Close + 1;
+               when others => null;
+            end case;
+         end if;
+      end loop;
+      Assert (not In_String, Message & ": document must close every string");
+      Assert (Obj_Open = Obj_Close, Message & ": braces must balance");
+      Assert (Arr_Open = Arr_Close, Message & ": brackets must balance");
+      Assert (Quotes mod 2 = 0, Message & ": string delimiters must be even");
+   end Assert_Structurally_Balanced;
+
+   --  True when the value posted at Pos in Text equals Expected (position
+   --  as returned by Key_Value_At; bounds-guarded).
+   function Value_At_Is (Text : String; Pos : Natural; Expected : String) return Boolean is
+   begin
+      if Pos = 0 or else Pos + Expected'Length - 1 > Text'Last then
+         return False;
+      end if;
+      return Text (Pos .. Pos + Expected'Length - 1) = Expected;
+   end Value_At_Is;
+
+   --  True when the completion Result offers the plain Value.
+   function Comp_Has_Item (Result : Comp.Completion_Result; Value : String) return Boolean is
+   begin
+      for I in 1 .. Comp.Item_Count (Result) loop
+         if To_Latin_1 (Comp.Completion_Item_Vectors.Element (Result.Items, I).Value) = Value then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Comp_Has_Item;
+
+   --  Helper: build an argv vector from user tokens (no program-name slot).
+   function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
+      V : Str_Vec.Vector := Str_Vec.Empty_Vector;
+   begin
+      Str_Vec.Append (V, +T1);
+      if T2 /= "" then
+         Str_Vec.Append (V, +T2);
+      end if;
+      if T3 /= "" then
+         Str_Vec.Append (V, +T3);
+      end if;
+      return V;
+   end Make_Argv;
+
+   ---------------------------------------------------------------------------
+   --  Shared fixtures (Add_Command assigns increasing ids; the root Id of a
+   --  freshly built registry is always 1).
+   ---------------------------------------------------------------------------
+
+   --  Root-only registry: root "app" / "Test application".
+   function Make_Minimal_Reg return Cmd.Command_Registry is
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      return Reg;
+   end Make_Minimal_Reg;
+
+   --  The bare-bones dump: root "min" with an EMPTY description, so every
+   --  optional facet is unset (minimal-dump test).
+   function Make_Bare_Reg return Cmd.Command_Registry is
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"min", Empty_String);
+      Root_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      return Reg;
+   end Make_Bare_Reg;
+
+   --  Two-command registry: root "app" + one "serve" subcommand (the golden
+   --  fixture; REQ-IRJSON-010).
+   function Make_Two_Command_Reg return Cmd.Command_Registry is
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_Id  : Cmd.Command_Id;
+      Serve_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
+      return Reg;
+   end Make_Two_Command_Reg;
+
+   ---------------------------------------------------------------------------
+   --  Golden fixture (REQ-IRJSON-010).  Byte-exact document for the
+   --  two-command registry-only dump.  Pinned canonical layout:
+   --    * two-space indentation per nesting level,
+   --    * "key": value on one line (one space after the colon),
+   --    * comma-terminated members except the last of a block,
+   --    * member order from the tech-spec section 3.2 order table
+   --      (envelope: opencli, schema, info, command; command nodes:
+   --      name, description, parsingMode, ...),
+   --    * facets whose IR value is unset are omitted (REQ-IRJSON-003),
+   --    * exactly one trailing newline (Serialize_To_JSON contract).
+   --  Decision D7 makes the output pure ASCII on every backend, so this
+   --  single literal is shared by all four backend binaries.
+   Golden_Document : constant String :=
+     "{" & NL
+     & "  ""opencli"": ""0.1""," & NL
+     & "  ""schema"": ""aclida-1""," & NL
+     & "  ""info"": {" & NL
+     & "    ""title"": ""app""," & NL
+     & "    ""summary"": ""Test application""" & NL
+     & "  }," & NL
+     & "  ""command"": {" & NL
+     & "    ""name"": ""app""," & NL
+     & "    ""description"": ""Test application""," & NL
+     & "    ""parsingMode"": ""normal""," & NL
+     & "    ""subcommands"": [" & NL
+     & "      {" & NL
+     & "        ""name"": ""serve""," & NL
+     & "        ""description"": ""Serve command""," & NL
+     & "        ""parsingMode"": ""normal""" & NL
+     & "      }" & NL
+     & "    ]" & NL
+     & "  }" & NL
+     & "}" & NL;
+
+   ---------------------------------------------------------------------------
+   --  Suite 1: Document envelope  @relation(REQ-IRJSON-002)
+   ---------------------------------------------------------------------------
+
+   type Envelope_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Envelope_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Envelope_Test);
+
+   --  @relation(REQ-IRJSON-002)
+   procedure Test_Envelope_Markers_And_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-002)
+   procedure Test_Info_Identity_Block (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Envelope_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Document Envelope (REQ-IRJSON-002)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Envelope_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Envelope_Markers_And_Order'Access,
+          AUnit.Format
+            ("Envelope: opencli/schema/info/command in fixed order")));    --  @relation(REQ-IRJSON-002)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Info_Identity_Block'Access,
+          AUnit.Format ("Info block: title/summary/version; nothing fabricated")));  --  @relation(REQ-IRJSON-002)
+   end Register_Tests;
+
+   procedure Test_Envelope_Markers_And_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Doc    : constant String_Type := Ser.Serialize_To_JSON (Reg, Cmd.Command_Id (1));
+      P_Ocli : Natural;
+      P_Sch  : Natural;
+      P_Info : Natural;
+      P_Cmd  : Natural;
+   begin
+      --  Marker constants pin the exact version/name strings.
+      Assert (Ser.Opencli_Version_Marker = "0.1", "Opencli_Version_Marker must be ""0.1""");
+      Assert (Ser.Schema_Version_Marker = "aclida-1", "Schema_Version_Marker must be ""aclida-1""");
+      Assert (Ser.Dump_Command_Name = "__dump-registry", "Dump_Command_Name must be ""__dump-registry""");
+
+      --  Every dump carries the envelope, even for a minimal registry.
+      Assert (Doc_Contains (Doc, """opencli"""), "Envelope must carry the opencli member");
+      Assert (Doc_Contains (Doc, """schema"""), "Envelope must carry the schema member");
+      Assert (Doc_Contains (Doc, """info"""), "Envelope must carry the info member");
+      Assert (Doc_Contains (Doc, """command"""), "Envelope must carry the command member");
+
+      --  Values come from the package constants (marker equality).
+      Assert
+        (Doc_Contains (Doc, Quoted (Ser.Opencli_Version_Marker)),
+         "opencli value must be the Opencli_Version_Marker constant");
+      Assert
+        (Doc_Contains (Doc, Quoted (Ser.Schema_Version_Marker)),
+         "schema value must be the Schema_Version_Marker constant");
+
+      P_Ocli := Position_Of (Doc, """opencli""");
+      P_Sch  := Position_Of (Doc, """schema""");
+      P_Info := Position_Of (Doc, """info""");
+      P_Cmd  := Position_Of (Doc, """command""");
+      Assert
+        (P_Ocli > 0 and then P_Sch > 0 and then P_Info > 0 and then P_Cmd > 0,
+         "All four top-level member keys must be present");
+      Assert
+        (P_Ocli < P_Sch and then P_Sch < P_Info and then P_Info < P_Cmd,
+         "Top-level members must appear in fixed order: opencli < schema < info < command");
+   end Test_Envelope_Markers_And_Order;
+
+   procedure Test_Info_Identity_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Version_Doc : constant String_Type :=
+        Ser.Serialize_To_JSON
+          (Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"2.1.0", Env_Prefix => Empty_String));
+      Plain_Doc : constant String_Type := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+   begin
+      --  Identity data supplied at dump time lands in the info block.
+      Assert_Key_Value (Version_Doc, "title", Quoted ("app"), "Info title must be the root command name");
+      Assert_Key_Value
+        (Version_Doc, "summary", Quoted ("Test application"), "Info summary must be the root description");
+      Assert_Key_Value (Version_Doc, "version", Quoted ("2.1.0"), "Info version must be the supplied App_Version");
+
+      --  Nothing is fabricated: without App_Version there is no version
+      --  member; there is never a license member (not in the IR) and no
+      --  env-prefix member without a prefix.
+      Assert (not Doc_Contains (Plain_Doc, """version"""), "Empty App_Version must omit info.version");
+      Assert (not Doc_Contains (Plain_Doc, """license"""), "License must never be fabricated (not in the IR)");
+      Assert
+        (not Doc_Contains (Version_Doc, """x-aclida-env-prefix"""),
+         "Empty Env_Prefix must omit info.x-aclida-env-prefix");
+      Assert
+        (Count_Occurrences (Plain_Doc, """info""") = 1,
+         "The info member is carried exactly once by the envelope");
+   end Test_Info_Identity_Block;
+
+   ---------------------------------------------------------------------------
+   --  Suite 2: Command-node field mapping  @relation(REQ-IRJSON-003)
+   ---------------------------------------------------------------------------
+
+   type Command_Mapping_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Command_Mapping_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Command_Mapping_Test);
+
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Command_Field_Mapping (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Parsing_Modes_Four_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Subcommands_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Command_Mapping_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Command-Node Field Mapping (REQ-IRJSON-003)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Command_Mapping_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Command_Field_Mapping'Access,
+          AUnit.Format
+            ("Command nodes: name, longDescription, alias order, etc.")));
+      --  @relation(REQ-IRJSON-003)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Parsing_Modes_Four_Values'Access,
+          AUnit.Format
+            ("parsingMode maps Command_Mode 1:1 (normal/direct/hybrid/topic)")));    --  @relation(REQ-IRJSON-003)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Subcommands_Registration_Order'Access,
+          AUnit.Format
+            ("subcommands[] recurses in registration order (no re-sorting)")));    --  @relation(REQ-IRJSON-003)
+   end Register_Tests;
+
+   procedure Test_Command_Field_Mapping (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Zulu_C    : Cmd.Command := Cmd.Make_Command (+"zulu", +"First registered");
+      Legacy_C  : Cmd.Command := Cmd.Make_Command (+"legacy", +"Old spelling");
+      Secret_C  : Cmd.Command := Cmd.Make_Command (+"secret", +"Undocumented switch");
+      Level_C   : Cmd.Command := Cmd.Make_Command (+"addlevel", +"Nested grandchild");
+      Root_Id   : Cmd.Command_Id;
+      Zulu_Id   : Cmd.Command_Id;
+      Legacy_Id : Cmd.Command_Id;
+      Secret_Id : Cmd.Command_Id;
+      Level_Id  : Cmd.Command_Id;
+      Doc       : String_Type;
+   begin
+      Cmd.Set_Long_Description (Root_C, +"Root long description text");
+      --  Registration-order alias emission: add A then B; A must stay first.
+      Cmd.Add_Alias (Zulu_C, +"alpha-alias");
+      Cmd.Add_Alias (Zulu_C, +"beta-alias");
+      Cmd.Set_Deprecated (Legacy_C, +"Use modern instead");
+      Cmd.Set_Hidden (Secret_C);
+
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Zulu_C, Zulu_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Legacy_C, Legacy_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Secret_C, Secret_Id);
+      Cmd.Add_Subcommand (Reg, Zulu_Id, Level_C, Level_Id);
+
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert (Doc_Contains (Doc, """name"""), "Every command node must carry name");
+      Assert
+        (Position_Of (Doc, """Test application""") > 0,
+         "Root description must be carried");
+      Assert
+        (Doc_Contains (Doc, """longDescription""") and then Doc_Contains (Doc, "Root long description text"),
+         "longDescription must be emitted when set");
+
+      --  Registered alias order (quoted patterns are collision-free).
+      Assert (Position_Of (Doc, """alpha-alias""") > 0, "Alias A must be emitted");
+      Assert (Position_Of (Doc, """beta-alias""") > 0, "Alias B must be emitted");
+      Assert
+        (Position_Of (Doc, """alpha-alias""") < Position_Of (Doc, """beta-alias"""),
+         "Aliases must be emitted in registration order (A before B)");
+
+      Assert (Position_Of (Doc, """hidden""") > 0, "Hidden flag must be emitted when true");
+      Assert (Position_Of (Doc, """deprecated""") > 0, "Deprecated state must be emitted when true");
+      Assert
+        (Doc_Contains (Doc, """deprecationMessage""") and then Doc_Contains (Doc, "Use modern instead"),
+         "deprecationMessage must carry the declared message");
+
+      --  Unset facets are omitted: exactly the secret command is hidden.
+      Assert
+        (Count_Occurrences (Doc, """hidden""") = 1,
+         "Only the hidden command carries the hidden facet");
+
+      --  Nested 3-level tree: the grandchild appears after its parent.
+      Assert
+        (Position_Of (Doc, """addlevel""") > Position_Of (Doc, """zulu"""),
+         "Nested child must sit inside its parent's subtree");
+   end Test_Command_Field_Mapping;
+
+   procedure Test_Parsing_Modes_Four_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"modes", +"Mode fixture");
+      Normal_C : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Normal mode");
+      Direct_C : Cmd.Command := Cmd.Make_Direct_Command (+"direct-cmd", +"Direct mode");
+      Hybrid_C : Cmd.Command := Cmd.Make_Hybrid_Command (+"hybrid-cmd", +"Hybrid mode");
+      Topic_C  : Cmd.Command :=
+        Cmd.Make_Topic (Name => +"topic-cmd", Description => +"Help topic", Long_Description => +"Topic long text");
+      Root_Id  : Cmd.Command_Id;
+      S1       : Cmd.Command_Id;
+      S2       : Cmd.Command_Id;
+      S3       : Cmd.Command_Id;
+      S4       : Cmd.Command_Id;
+      Doc      : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Normal_C, S1);
+      Cmd.Add_Subcommand (Reg, Root_Id, Direct_C, S2);
+      Cmd.Add_Subcommand (Reg, Root_Id, Hybrid_C, S3);
+      Cmd.Add_Subcommand (Reg, Root_Id, Topic_C, S4);
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert (Doc_Contains (Doc, """normal"""), "Mode_Normal must map to parsingMode ""normal""");
+      Assert (Doc_Contains (Doc, """direct"""), "Mode_Direct must map to parsingMode ""direct""");
+      Assert (Doc_Contains (Doc, """hybrid"""), "Mode_Hybrid must map to parsingMode ""hybrid""");
+      Assert
+        (Doc_Contains (Doc, """topic"""),
+         "Mode_Topic must map to parsingMode ""topic"" (the superset 4th value)");
+   end Test_Parsing_Modes_Four_Values;
+
+   procedure Test_Subcommands_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"ordapp", +"Order fixture");
+      Zeta_C  : Cmd.Command := Cmd.Make_Command (+"zeta", +"Registered first");
+      Beta_C  : Cmd.Command := Cmd.Make_Command (+"beta-cmd", +"Registered second");
+      Root_Id : Cmd.Command_Id;
+      Zeta_Id : Cmd.Command_Id;
+      Beta_Id : Cmd.Command_Id;
+      Doc     : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Zeta_C, Zeta_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Beta_C, Beta_Id);
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert (Position_Of (Doc, """subcommands""") > 0, "subcommands[] member must be emitted");
+      Assert (Position_Of (Doc, """zeta""") > 0, "First-registered subcommand must be emitted");
+      Assert (Position_Of (Doc, """beta-cmd""") > 0, "Second-registered subcommand must be emitted");
+      Assert
+        (Position_Of (Doc, """zeta""") < Position_Of (Doc, """beta-cmd"""),
+         "subcommands[] must follow registration order (zeta before beta-cmd), not a name sort");
+   end Test_Subcommands_Registration_Order;
+
+   ---------------------------------------------------------------------------
+   --  Suite 3: exitCodes facet  @relation(REQ-IRJSON-004)
+   ---------------------------------------------------------------------------
+
+   type Exit_Codes_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Exit_Codes_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Exit_Codes_Test);
+
+   --  @relation(REQ-IRJSON-004)
+   procedure Test_Exit_Codes_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Exit_Codes_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("exitCodes Facet (REQ-IRJSON-004)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Exit_Codes_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Exit_Codes_Declaration_Order'Access,
+          AUnit.Format
+            ("exitCodes: declaration order, numeric code, omitted when none")));    --  @relation(REQ-IRJSON-004)
+   end Register_Tests;
+
+   procedure Test_Exit_Codes_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"exitapp", +"Exit code fixture");
+      Plain_C  : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Without declarations");
+      Root_Id  : Cmd.Command_Id;
+      Plain_Id : Cmd.Command_Id;
+      Doc      : String_Type;
+   begin
+      Cmd.Add_Exit_Code (Root_C, 0, +"Success");
+      Cmd.Add_Exit_Code (Root_C, 64, +"Usage error");
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
+
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert (Position_Of (Doc, """exitCodes""") > 0, "A command with declared codes must carry exitCodes[]");
+      Assert (Position_Of (Doc, """Success""") > 0, "Entry descriptions must be carried as plain strings");
+      Assert (Position_Of (Doc, """Usage error""") > 0, "Second declared description must be carried");
+      Assert
+        (Position_Of (Doc, """Success""") < Position_Of (Doc, """Usage error"""),
+         "Entries must follow declaration order (0/Success before 64/Usage error)");
+      --  The first declared code is emitted as the JSON number 0.
+      Assert_Key_Value (Doc, "code", "0", "The declared code must be emitted as a JSON number");
+
+      --  A command without declarations carries no exitCodes member at all.
+      Assert
+        (Count_Occurrences (Doc, """exitCodes""") = 1,
+         "A command with no declared codes must NOT carry exitCodes[]");
+   end Test_Exit_Codes_Declaration_Order;
+
+   ---------------------------------------------------------------------------
+   --  Suite 4: x-aclida-categories  @relation(REQ-IRJSON-005)
+   ---------------------------------------------------------------------------
+
+   --  Long-lived category storage (Category_Access must point at constants).
+   Network_Cat : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Network:"), Description => To_String_Type ("Connection grouping"));
+
+   type Categories_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Categories_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Categories_Test);
+
+   --  @relation(REQ-IRJSON-005)
+   procedure Test_Category_Emit_All_Or_None (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-005)
+   procedure Test_Option_Category_Emit (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Categories_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("x-aclida-categories Facet (REQ-IRJSON-005)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Categories_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Category_Emit_All_Or_None'Access,
+          AUnit.Format
+            ("Command categories under x-aclida-categories; uncategorized omitted")));    --  @relation(REQ-IRJSON-005)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Category_Emit'Access,
+          AUnit.Format
+            ("Feed option category under a per-option x-aclida-category key")));    --  @relation(REQ-IRJSON-005)
+   end Register_Tests;
+
+   procedure Test_Category_Emit_All_Or_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");
+      Network_C : Cmd.Command := Cmd.Make_Command (+"network", +"Network commands");
+      Plain_C  : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Uncategorised");
+      Root_Id  : Cmd.Command_Id;
+      Net_Id   : Cmd.Command_Id;
+      Plain_Id : Cmd.Command_Id;
+      Doc      : String_Type;
+   begin
+      Cmd.Set_Category (Network_C, Network_Cat'Access);
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Network_C, Net_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
+
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert
+        (Position_Of (Doc, """x-aclida-categories""") > 0,
+         "A categorized command must carry x-aclida-categories[]");
+      Assert (Position_Of (Doc, """Network:""") > 0, "The category name must be carried");
+      Assert (Position_Of (Doc, """Connection grouping""") > 0, "The category description must be carried");
+
+      --  All-or-none: exactly the one categorized command carries the facet.
+      Assert
+        (Count_Occurrences (Doc, """x-aclida-categories""") = 1,
+         "Uncategorized commands must not carry the x-aclida-categories key");
+   end Test_Category_Emit_All_Or_None;
+
+   procedure Test_Option_Category_Emit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"optcat", +"Option category fixture");
+      Net_C   : Cmd.Command := Cmd.Make_Command (+"network", +"Network commands");
+      Root_Id : Cmd.Command_Id;
+      Net_Id  : Cmd.Command_Id;
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"host", Description => +"Remote host", Category => Network_Cat'Access);
+      Input   : Ser.Dump_Input;
+      Doc     : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Net_C, Net_Id);
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Arg (Input, Net_Id, Opt);
+      Doc := Ser.Serialize_To_JSON (Input);
+
+      Assert
+        (Position_Of (Doc, """x-aclida-category""") > 0,
+         "A categorized option must carry its category reference");
+      Assert (Position_Of (Doc, """Network:""") > 0, "The option's category name must be carried");
+
+      --  The option-level key (with a trailing y) is distinct from the
+      --  command-level x-aclida-categories array key.
+      Assert
+        (Count_Occurrences (Doc, """x-aclida-category""") = 1,
+         "Exactly one option object carries the per-option category key");
+   end Test_Option_Category_Emit;
+
+   ---------------------------------------------------------------------------
+   --  Suite 5: env bindings  @relation(REQ-IRJSON-006)
+   ---------------------------------------------------------------------------
+
+   type Env_Bindings_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Env_Bindings_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Env_Bindings_Test);
+
+   --  @relation(REQ-IRJSON-006)
+   procedure Test_Explicit_And_Derived_Env_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-006)
+   procedure Test_No_Binding_Omits_Env_Keys (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Env_Bindings_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Environment Binding Facet (REQ-IRJSON-006)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Env_Bindings_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Explicit_And_Derived_Env_Names'Access,
+          AUnit.Format
+            ("Env bindings: explicit name, derived name, roll-up")));    --  @relation(REQ-IRJSON-006)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_No_Binding_Omits_Env_Keys'Access,
+          AUnit.Format
+            ("Options with no binding carry no env keys (effective names only)")));    --  @relation(REQ-IRJSON-006)
+   end Register_Tests;
+
+   procedure Test_Explicit_And_Derived_Env_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
+      Config_C  : Cmd.Command := Cmd.Make_Command (+"config", +"Configure the app");
+      Root_Id   : Cmd.Command_Id;
+      Config_Id : Cmd.Command_Id;
+      Port_Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name       => +"port",
+           Description     => +"Port to listen on",
+           Env_Name        => +"SVC_PORT",
+           Env_Is_Explicit => True,
+           Allow_Empty_Env => True);
+      Db_Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"database-url", Description => +"Database URL");
+      Input   : Ser.Dump_Input;
+      Doc     : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Config_C, Config_Id);
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +"SVC");
+      Ser.Add_Dump_Arg (Input, Config_Id, Port_Opt);
+      Ser.Add_Dump_Arg (Input, Config_Id, Db_Opt);
+      Doc := Ser.Serialize_To_JSON (Input);
+
+      --  Explicit binding: the declared name is carried unchanged.
+      Assert_Key_Value
+        (Doc, "x-aclida-env", Quoted ("SVC_PORT"), "Explicit env name must be emitted unchanged");
+
+      --  Derived binding (D4): the emitted name is the CONCRETE name the
+      --  process actually consults -- prefix + upper-cased long name with
+      --  '-' replaced by '_' (FUNC-SHELL-002-B rules).
+      Assert
+        (Position_Of (Doc, """SVC_DATABASE_URL""") > 0,
+         "Derived env name must be the effective concrete name (SVC_DATABASE_URL)");
+
+      --  The allow-empty toggle travels with the binding it belongs to.
+      Assert
+        (Position_Of (Doc, """x-aclida-env-allow-empty""") > 0,
+         "The allow-empty toggle must be emitted with the env binding");
+
+      --  Per-command roll-up of the env variable names consulted.
+      Assert
+        (Count_Occurrences (Doc, """x-aclida-envNames""") = 1,
+         "A command with env-bound options must carry exactly one x-aclida-envNames[]");
+   end Test_Explicit_And_Derived_Env_Names;
+
+   procedure Test_No_Binding_Omits_Env_Keys (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"quiet", +"No env bindings");
+      Root_Id   : Cmd.Command_Id;
+      Plain_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"plain-option", Description => +"No env binding here");
+      Input     : Ser.Dump_Input;
+      Doc       : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Plain_Opt);
+      Doc := Ser.Serialize_To_JSON (Input);
+
+      --  The unbound option still reaches the document (nothing dropped).
+      Assert
+        (Position_Of (Doc, """--plain-option""") > 0,
+         "An unbound feed option must still be emitted as an option object");
+      Assert
+        (not Doc_Contains (Doc, """x-aclida-env"""),
+         "Options with no binding must NOT carry an env key");
+      Assert
+        (not Doc_Contains (Doc, """x-aclida-envNames"""),
+         "A command with no env-bound options must not carry x-aclida-envNames[]");
+   end Test_No_Binding_Omits_Env_Keys;
+
+   ---------------------------------------------------------------------------
+   --  Suite 6: x-aclida namespace + coverage gaps  @relation(REQ-IRJSON-007)
+   --           and unmatched-entry emission (D3)  @relation(REQ-IRJSON-001)
+   ---------------------------------------------------------------------------
+
+   type Namespace_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Namespace_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Namespace_Test);
+
+   --  @relation(REQ-IRJSON-007)
+   procedure Test_Topic_Facet_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-007)
+   procedure Test_Unknown_Params_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Unmatched_Registry_Option_Still_Emits (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Namespace_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("x-aclida Namespace Facets (REQ-IRJSON-007, D3)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Namespace_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Topic_Facet_Namespace'Access,
+          AUnit.Format
+            ("Topics: parsingMode topic + x-aclida-topic true; no plain topic key")));    --  @relation(REQ-IRJSON-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Unknown_Params_Facet'Access,
+          AUnit.Format
+            ("x-aclida-unknown-params on explicit override only")));    --  @relation(REQ-IRJSON-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Unmatched_Registry_Option_Still_Emits'Access,
+          AUnit.Format
+            ("Registry Option_Def entries still emit (nothing dropped)")));    --  @relation(REQ-IRJSON-001)
+   end Register_Tests;
+
+   procedure Test_Topic_Facet_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"nsapp", +"Namespace fixture");
+      Guide_C  : Cmd.Command :=
+        Cmd.Make_Topic (Name => +"guide", Description => +"Guides", Long_Description => +"Guide long text");
+      Plain_C  : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Plain non-topic");
+      Root_Id  : Cmd.Command_Id;
+      Guide_Id : Cmd.Command_Id;
+      Plain_Id : Cmd.Command_Id;
+      Doc      : String_Type;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Guide_C, Guide_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      --  Only the topic command carries the x-aclida facet.
+      Assert
+        (Count_Occurrences (Doc, """x-aclida-topic""") = 1,
+         "Exactly the topic command carries x-aclida-topic");
+      Assert_Key_Value (Doc, "x-aclida-topic", "true", "x-aclida-topic must be the boolean true");
+
+      --  The documented superset delta: parsingMode "topic" emitted verbatim.
+      Assert
+        (Value_At_Is (To_Latin_1 (Doc), Key_Value_At (To_Latin_1 (Doc), "parsingMode", 2), Quoted ("topic")),
+         "The topic command's parsingMode is the 4th value");
+
+      --  No plain (non-x-aclida) key smuggles the topic concept: the only
+      --  lowercase "topic" occurrences are the parsingMode value and the
+      --  x-aclida-topic key itself.
+      Assert
+        (Count_Occurrences (Doc, "topic") = 2,
+         "No extra plain key may encode the topic concept (only parsingMode + x-aclida-topic)");
+   end Test_Topic_Facet_Namespace;
+
+   procedure Test_Unknown_Params_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"unkapp", +"Unknown-params fixture");
+      Flex_C   : Cmd.Command := Cmd.Make_Command (+"flex", +"Collector override");
+      Quiet_C  : Cmd.Command := Cmd.Make_Command (+"permissive0", +"Permissive override");
+      Plain_C  : Cmd.Command := Cmd.Make_Command (+"plain-cmd", +"Default mode");
+      Root_Id  : Cmd.Command_Id;
+      Flex_Id  : Cmd.Command_Id;
+      Quiet_Id : Cmd.Command_Id;
+      Plain_Id : Cmd.Command_Id;
+      Doc      : String_Type;
+   begin
+      Flex_C.Unknown_Mode := Par.Mode_Collector;
+      Flex_C.Unknown_Mode_Override := True;
+      Quiet_C.Unknown_Mode := Par.Mode_Permissive;
+      Quiet_C.Unknown_Mode_Override := True;
+
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Flex_C, Flex_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Quiet_C, Quiet_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Check_Override_Values :
+      declare
+         T1    : constant String := To_Latin_1 (Doc);
+         Count : constant Natural := Count_Occurrences (Doc, """x-aclida-unknown-params""");
+         V1    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 1);
+         V2    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 2);
+      begin
+         Assert
+           (Count = 2,
+            "Only commands with an explicit override carry x-aclida-unknown-params");
+         Assert
+           (Value_At_Is (T1, V1, Quoted ("collector")),
+            "First override must emit the collector mode image");
+         Assert
+           (Value_At_Is (T1, V2, Quoted ("permissive")),
+            "Second override must emit the permissive mode image");
+      end Check_Override_Values;
+   end Test_Unknown_Params_Facet;
+
+   procedure Test_Unmatched_Registry_Option_Still_Emits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"d3app", +"D3 fixture");
+      Sub_C   : Cmd.Command := Cmd.Make_Command (+"d3cmd", +"Registry options without feed");
+      Root_Id : Cmd.Command_Id;
+      Sub_Id  : Cmd.Command_Id;
+      Doc     : String_Type;
+   begin
+      Cmd.Add_Option (Sub_C, Par.Def_Long_Option (+"verbose", False, +"Verbose output"));
+      Cmd.Add_Option (Sub_C, Par.Def_Option ('f', +"file", True, +"Input files", Is_Variadic => True));
+
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
+      Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
+
+      Assert (Position_Of (Doc, """options""") > 0, "The command must carry its options[] array");
+      Assert
+        (Position_Of (Doc, """--verbose""") > 0,
+         "Long names are emitted dash-prefixed per the superset convention");
+      Assert
+        (Position_Of (Doc, """--file""") > 0,
+         "Unmatched registry Option_Def entries are still emitted (D3)");
+      Assert
+        (not Doc_Contains (Doc, """x-aclida-deprecated"""),
+         "An undeclared option carries no deprecation facet");
+   end Test_Unmatched_Registry_Option_Still_Emits;
+
+   ---------------------------------------------------------------------------
+   --  Suite 7: self-exclusion + feed count contracts
+   --           @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-001)
+   ---------------------------------------------------------------------------
+
+   type Exclusion_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Exclusion_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Exclusion_Test);
+
+   --  @relation(REQ-IRJSON-008)
+   procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Exclusion_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Self-Exclusion and Feed Counts (REQ-IRJSON-008/-001)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Exclusion_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Self_Exclusion_By_Id'Access,
+          AUnit.Format
+            ("Excluded captured Id skipped; registry-only form emits it")));    --  @relation(REQ-IRJSON-008)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Feed_Count_Contracts'Access,
+          AUnit.Format
+            ("Add_Dump_Arg / Add_Excluded_Command maintain the feed counts")));    --  @relation(REQ-IRJSON-001)
+   end Register_Tests;
+
+   procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"excapp", +"Exclusion fixture");
+      Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Dump_C   : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type (Ser.Dump_Command_Name), +"Internal registry dump");
+      Root_Id  : Cmd.Command_Id;
+      Serve_Id : Cmd.Command_Id;
+      Dump_Id  : Cmd.Command_Id;
+      Input    : Ser.Dump_Input;
+      Doc      : String_Type;
+      Doc2     : String_Type;
+   begin
+      Cmd.Set_Hidden (Dump_C);
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Dump_C, Dump_Id);
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Excluded_Command (Input, Dump_Id, To_String_Type (Ser.Dump_Command_Name));
+      Doc := Ser.Serialize_To_JSON (Input);
+
+      --  The walker skips the captured Id: no self-entry anywhere (D8).
+      Assert
+        (not Doc_Contains (Doc, Ser.Dump_Command_Name),
+         "The excluded command must not appear anywhere in the emitted document");
+      Assert (Doc_Contains (Doc, """serve"""), "Other commands are untouched by the exclusion");
+
+      --  Documented contrast: the registry-only convenience overload walks
+      --  the snapshot verbatim and has no exclusion table.
+      Doc2 := Ser.Serialize_To_JSON (Reg, Root_Id);
+      Assert
+        (Doc_Contains (Doc2, Ser.Dump_Command_Name),
+         "The registry-only overload emits the snapshot including the dump-like command");
+   end Test_Self_Exclusion_By_Id;
+
+   procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg        : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Sample_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+      Input : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
+   begin
+      Assert (Input.Count = 0, "A fresh feed has no argument entries");
+      Assert (Input.Excluded_Count = 0, "A fresh feed has no exclusions");
+
+      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Opt);
+      Assert (Input.Count = 1, "Add_Dump_Arg must increment the feed count");
+
+      Ser.Add_Excluded_Command (Input, Root_Id, +"app");
+      Ser.Add_Excluded_Command (Input, Root_Id, +"app");
+      Assert
+        (Input.Excluded_Count = 2,
+         "Add_Excluded_Command must increment the exclusion count per call");
+      Assert (Input.Count = 1, "Exclusions must not disturb the feed count");
+   end Test_Feed_Count_Contracts;
+
+   ---------------------------------------------------------------------------
+   --  Suite 8: JSON escaping / normalization  @relation(REQ-IRJSON-009)
+   ---------------------------------------------------------------------------
+
+   type Escaping_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Escaping_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Escaping_Test);
+
+   --  @relation(REQ-IRJSON-009)
+   procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-009)
+   procedure Test_Control_Char_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-009)
+   procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Escaping_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("To_Json_String Escaping and Normalization (REQ-IRJSON-009)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Escaping_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Identity_And_Structural_Escapes'Access,
+          AUnit.Format
+            ("Identity for printable ASCII; quote and backslash structural escapes")));    --  @relation(REQ-IRJSON-009)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Control_Char_Escapes'Access,
+          AUnit.Format
+            ("Control chars: \\n \\t \\r \\b \\f; other cp < 0x20 as \\uXXXX")));    --  @relation(REQ-IRJSON-009)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_Ascii_Normalization'Access,
+          AUnit.Format
+            ("Non-ASCII normalized to lowercase \\uXXXX (surrogate pairs too)")));    --  @relation(REQ-IRJSON-009)
+   end Register_Tests;
+
+   procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Plain   : constant String_Type := To_String_Type ("plain ascii 123 !?/");
+      Quoted  : constant String_Type := To_String_Type ("a" & '"' & "b");
+      Slashed : constant String_Type := To_String_Type ("a\b");
+   begin
+      Assert
+        (To_Latin_1 (Ser.To_Json_String (Plain)) = "plain ascii 123 !?/",
+         "Printable ASCII (incl. spaces) must pass through unchanged");
+
+      --  Structural escaping so text can be embedded inside JSON quotes.
+      Assert (To_Latin_1 (Ser.To_Json_String (Quoted)) = "a\""b", "Double quote must escape to backslash-quote");
+      Assert (To_Latin_1 (Ser.To_Json_String (Slashed)) = "a\\b", "Backslash must escape to two backslashes");
+   end Test_Identity_And_Structural_Escapes;
+
+   procedure Test_Control_Char_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      NL  : constant String_Type := To_String_Type ("a" & ASCII.LF & "b");
+      Tab : constant String_Type := To_String_Type ("a" & ASCII.HT & "b");
+      CR  : constant String_Type := To_String_Type ("a" & ASCII.CR & "b");
+      BS  : constant String_Type := To_String_Type ("a" & ASCII.BS & "b");
+      FF  : constant String_Type := To_String_Type ("a" & ASCII.FF & "b");
+      SOH : constant String_Type := To_String_Type ("a" & Character'Val (16#01#) & "b");
+   begin
+      Assert (To_Latin_1 (Ser.To_Json_String (NL)) = "a\nb", "Newline must escape to backslash-n");
+      Assert (To_Latin_1 (Ser.To_Json_String (Tab)) = "a\tb", "Tab must escape to backslash-t");
+      Assert (To_Latin_1 (Ser.To_Json_String (CR)) = "a\rb", "Carriage return must escape to backslash-r");
+      Assert (To_Latin_1 (Ser.To_Json_String (BS)) = "a\bb", "Backspace must escape to backslash-b");
+      Assert (To_Latin_1 (Ser.To_Json_String (FF)) = "a\fb", "Form feed must escape to backslash-f");
+      --  Remaining control code points escape as lowercase hex \u00XX.
+      Assert (To_Latin_1 (Ser.To_Json_String (SOH)) = "a" & "\u0001" & "b", "0x01 must escape to lowercase \\u0001");
+   end Test_Control_Char_Escapes;
+
+   procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      E_Acute : constant String_Type := String_Types.From_Character (Character_Type'Val (16#E9#));
+      Del     : constant String_Type := String_Types.From_Character (Character_Type'Val (16#7F#));
+   begin
+      --  Uniform policy (D7): every non-ASCII code point becomes a lowercase
+      --  \uXXXX escape on every backend; the output stays pure-ASCII UTF-8.
+      Assert
+        (To_Latin_1 (Ser.To_Json_String (E_Acute)) = "\u00e9",
+         "0xE9 must normalize to the lowercase \\uXXXX escape");
+      Assert
+        (To_Latin_1 (Ser.To_Json_String (Del)) = "\u007f",
+         "DEL (0x7F) must normalize to the lowercase \\uXXXX escape");
+
+      --  Astral code points use a surrogate pair -- but only where the
+      --  backend's Character_Type can represent them at all (standard and
+      --  wide_string backends stop at 0xFF / 0xFFFF); the out-of-range
+      --  value is only evaluated inside the guard, so the test is portable
+      --  across all four backends.
+      if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
+         declare
+            Astral_Cp : Natural := 16#1F600#;
+            Emoji     : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
+         begin
+            --  0x1F600 -> high surrogate 0xD83D, low surrogate 0xDE00.
+            Assert
+              (To_Latin_1 (Ser.To_Json_String (Emoji)) = "\ud83d\ude00",
+               "An astral code point must escape as a surrogate pair");
+         end;
+      end if;
+   end Test_Non_Ascii_Normalization;
+
+   ---------------------------------------------------------------------------
+   --  Suite 9: structural validity + golden + overload equivalence
+   --           @relation(REQ-IRJSON-010) @relation(REQ-IRJSON-001)
+   ---------------------------------------------------------------------------
+
+   type Validity_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Validity_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Validity_Test);
+
+   --  @relation(REQ-IRJSON-010)
+   procedure Test_Structural_Balance_Multiple_Docs (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-010)
+   procedure Test_Golden_Two_Command_Fixture (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-010)
+   procedure Test_Mutation_Changes_Only_Subtree (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Registry_Only_Equals_Feed_Form (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Validity_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Structural Validity, Golden Pinning (REQ-IRJSON-010/-001)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Validity_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Structural_Balance_Multiple_Docs'Access,
+          AUnit.Format ("Every emitted document is structurally balanced JSON")));  --  @relation(REQ-IRJSON-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Golden_Two_Command_Fixture'Access,
+          AUnit.Format
+            ("Golden: two-command registry dumps byte-identically (all backends)")));    --  @relation(REQ-IRJSON-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Mutation_Changes_Only_Subtree'Access,
+          AUnit.Format
+            ("Mutating the registry must not shift unrelated document bytes")));    --  @relation(REQ-IRJSON-010)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Registry_Only_Equals_Feed_Form'Access,
+          AUnit.Format
+            ("Registry-only overload equals the empty-feed Dump_Input form")));    --  @relation(REQ-IRJSON-001)
+   end Register_Tests;
+
+   procedure Test_Structural_Balance_Multiple_Docs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : constant Cmd.Command_Registry := Make_Two_Command_Reg;
+      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Sample_Flag : constant Args.Argument_Access :=
+        Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose", Description => +"Verbose output"));
+      Input   : Ser.Dump_Input;
+   begin
+      Assert_Structurally_Balanced (Ser.Serialize_To_JSON (Make_Minimal_Reg, Root_Id), "Minimal dump");
+      Assert_Structurally_Balanced (Ser.Serialize_To_JSON (Reg, Root_Id), "Two-command dump");
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Flag);
+      Assert_Structurally_Balanced (Ser.Serialize_To_JSON (Input), "Feed-supplemented dump");
+   end Test_Structural_Balance_Multiple_Docs;
+
+   procedure Test_Golden_Two_Command_Fixture (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String_Type := Ser.Serialize_To_JSON (Make_Two_Command_Reg, Cmd.Command_Id (1));
+   begin
+      Assert
+        (To_Latin_1 (Doc) = Golden_Document,
+         "The two-command document must be byte-identical to the pinned golden fixture");
+      Assert
+        (Golden_Document (Golden_Document'Last) = ASCII.LF,
+         "The pinned golden fixture ends with a single trailing newline");
+   end Test_Golden_Two_Command_Fixture;
+
+   procedure Test_Mutation_Changes_Only_Subtree (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Serve_C   : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_Id   : Cmd.Command_Id;
+      Serve_Id  : Cmd.Command_Id;
+      Before    : String_Type;
+      After     : String_Type;
+      P_Command : Natural;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Before := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+
+      --  Mutation: one new subcommand registered after the first dump.
+      Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
+      After := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+
+      --  Everything BEFORE the "command" member (opencli/schema/info) is
+      --  untouched: no global renumbering, no shifted envelope bytes.  The
+      --  shared envelope prefix is sliced with per-string bounds so the
+      --  check stays correct regardless of To_Latin_1's index base.
+      P_Command := Position_Of (Before, """command""");
+      Assert (P_Command > 0, "The pre-mutation document must carry the command member");
+      declare
+         Before_Text : constant String := To_Latin_1 (Before);
+         After_Text  : constant String := To_Latin_1 (After);
+         Shared      : constant Natural := P_Command - Before_Text'First;
+      begin
+         Assert
+           (Before_Text (Before_Text'First .. Before_Text'First + Shared - 1)
+            = After_Text (After_Text'First .. After_Text'First + Shared - 1),
+            "Mutating the registry must not shift envelope bytes (no renumbering)");
+      end;
+      Assert
+        (Doc_Contains (After, """serve"""),
+         "The mutated document must carry the newly registered subcommand");
+   end Test_Mutation_Changes_Only_Subtree;
+
+   procedure Test_Registry_Only_Equals_Feed_Form (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Direct : constant String_Type := Ser.Serialize_To_JSON (Reg, Cmd.Command_Id (1));
+      Feed   : constant String_Type :=
+        Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1)));
+   begin
+      Assert (Length (Direct) > 0, "The registry-only overload must return a document");
+      Assert
+        (To_Latin_1 (Direct) = To_Latin_1 (Feed),
+         "The registry-only overload must equal Make_Dump_Input + Serialize with a zero feed");
+   end Test_Registry_Only_Equals_Feed_Form;
+
+   ---------------------------------------------------------------------------
+   --  Suite 10: end-to-end __dump-registry  @relation(REQ-IRJSON-008)
+   ---------------------------------------------------------------------------
+
+   type End_To_End_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : End_To_End_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out End_To_End_Test);
+
+   --  @relation(REQ-IRJSON-008)
+   procedure Test_Run_Dump_Registry_Exits_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-008)
+   procedure Test_Dump_Builtin_Hidden_Out_Of_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-008)
+   procedure Test_Dump_Not_In_Completions (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-002)
+   procedure Test_Minimal_Dump_Omits_Empty_Facets (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : End_To_End_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("End-to-End __dump-registry (REQ-IRJSON-008)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out End_To_End_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Run_Dump_Registry_Exits_Success'Access,
+          AUnit.Format
+            ("Run with argv __dump-registry dispatches the builtin and exits 0")));    --  @relation(REQ-IRJSON-008)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Builtin_Hidden_Out_Of_Help'Access,
+          AUnit.Format
+            ("The builtin is registered HIDDEN and stays out of help sections")));    --  @relation(REQ-IRJSON-008)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Not_In_Completions'Access,
+          AUnit.Format
+            ("A hidden dump-like command never reaches completion candidates")));    --  @relation(REQ-IRJSON-008)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Minimal_Dump_Omits_Empty_Facets'Access,
+          AUnit.Format ("Minimal dump: envelope present, empty facets omitted")));  --  @relation(REQ-IRJSON-002)
+   end Register_Tests;
+
+   --  TDD note (Phase 6): the documented stdout contract ("<app>
+   --  __dump-registry" prints exactly the JSON document) is pinned by the
+   --  direct Serialize_To_JSON equality above; byte capture of Run's stdout
+   --  in-process is not portable and is not asserted here (same policy as
+   --  the REQ-TOPIC-004 dispatch tests).  Add_Builtin_Dump_Subcommand lives
+   --  in Root_Command's PRIVATE part (mirroring __complete): the public
+   --  entry point is Run itself, which performs the registration
+   --  unconditionally (tech-spec step 0.1.1), so the e2e suite drives
+   --  registration through Run.  RED until Phase 6 lands the body.
+   procedure Test_Run_Dump_Registry_Exits_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"e2eapp", Description => +"E2E dump app");
+      Code : Root.Exit_Code := Root.Exit_Success;
+   begin
+      Code := Root.Run (R, Make_Argv (Ser.Dump_Command_Name));
+      Assert (Code = Root.Exit_Success, "<app> __dump-registry must emit the document and exit 0");
+   end Test_Run_Dump_Registry_Exits_Success;
+
+   procedure Test_Dump_Builtin_Hidden_Out_Of_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"helpapp", Description => +"Help exclusion app");
+      Code   : Root.Exit_Code := Root.Exit_Success;
+      Path   : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Doc    : Help.Help_Document;
+      Text   : String_Type;
+      Regist : Cmd.Command_Registry;
+      Found  : Cmd.Command_Id_Extended;
+      Sub    : Cmd.Command;
+   begin
+      --  Run drives the builtin's registration (tech-spec step 0.1.1): the
+      --  dispatch itself doubles as the wiring trigger for this test.
+      Code := Root.Run (R, Make_Argv (Ser.Dump_Command_Name));
+      Assert (Code = Root.Exit_Success, "Run must dispatch the dump builtin with exit 0");
+
+      Found := Root.Find_Subcommand (R, To_String_Type (Ser.Dump_Command_Name));
+      if Found = Cmd.No_Command then
+         Assert
+           (False,
+            "Run must register a hidden builtin subcommand named ""__dump-registry""");
+      end if;
+
+      --  Registered hidden, mirroring the __complete pattern (REQ-IRJSON-008).
+      Regist := Root.Get_Registry (R);
+      Sub    := Cmd.Get_Command (Regist, Cmd.Command_Id (Found));
+      Assert (Cmd.Is_Hidden (Sub), "The builtin dump subcommand must be registered hidden");
+
+      --  The existing hidden-exclusion path keeps it out of help output
+      --  without modification.
+      Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
+      Doc :=
+        Builder.Build_Help_Document
+          (Root_Cmd   => R,
+           Command_Id => Root.Get_Command_Id (R),
+           Path       => Path,
+           Use_Path   => True,
+           Width      => 80);
+      Text := Renderer.Render (Doc);
+      Assert
+        (not Doc_Contains (Text, Ser.Dump_Command_Name),
+         "The hidden builtin must stay out of the rendered help sections");
+   end Test_Dump_Builtin_Hidden_Out_Of_Help;
+
+   procedure Test_Dump_Not_In_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Dump_C   : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type (Ser.Dump_Command_Name), +"Internal registry dump");
+      Root_Id  : Cmd.Command_Id;
+      Serve_Id : Cmd.Command_Id;
+      Dump_Id  : Cmd.Command_Id;
+      Words    : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"");
+      Result   : Comp.Completion_Result;
+   begin
+      Cmd.Set_Hidden (Dump_C);
+      Cmd.Add_Command (Registry, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Serve_C, Serve_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Dump_C, Dump_Id);
+
+      Result := Engine.Generate_Completions (Registry => Registry, Root_Id => Root_Id, Words => Words, Cursor => 2);
+
+      Assert (Comp_Has_Item (Result, "serve"), "Visible subcommands must still be offered");
+      Assert
+        (not Comp_Has_Item (Result, Ser.Dump_Command_Name),
+         "A hidden dump-like command must never reach the completion candidates");
+   end Test_Dump_Not_In_Completions;
+
+   procedure Test_Minimal_Dump_Omits_Empty_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  Root-only registry with an empty description: every optional facet
+      --  is unset, so the document is envelope + title + parsingMode.
+      Doc : constant String_Type := Ser.Serialize_To_JSON (Make_Bare_Reg, Cmd.Command_Id (1));
+   begin
+      Assert (Doc_Contains (Doc, """info"""), "The envelope is emitted even for the smallest dump");
+      Assert_Key_Value (Doc, "title", Quoted ("min"), "The info title is the root command name");
+      Assert_Key_Value (Doc, "parsingMode", Quoted ("normal"), "A minimal root still declares its parsing mode");
+
+      Assert (not Doc_Contains (Doc, """summary"""), "Empty description must omit info.summary");
+      Assert (not Doc_Contains (Doc, """aliases"""), "No aliases must omit the aliases member");
+      Assert (not Doc_Contains (Doc, """hidden"""), "Not hidden must omit the hidden member");
+      Assert (not Doc_Contains (Doc, """deprecated"""), "Not deprecated must omit the deprecated member");
+      Assert (not Doc_Contains (Doc, """subcommands"""), "No children must omit the subcommands member");
+      Assert
+        (not Doc_Contains (Doc, """exitCodes"""),
+         "No declared codes must omit exitCodes (REQ-IRJSON-004)");
+      Assert (not Doc_Contains (Doc, """x-aclida-topic"""), "Normal mode must omit x-aclida-topic");
+      Assert
+        (not Doc_Contains (Doc, """x-aclida-envNames"""),
+         "No env bindings must omit x-aclida-envNames");
+      Assert
+        (not Doc_Contains (Doc, """x-aclida-categories"""),
+         "No category must omit x-aclida-categories");
+   end Test_Minimal_Dump_Omits_Empty_Facets;
+
+   ---------------------------------------------------------------------------
+   --  Suite registration
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Envelope_Test);
+      Result.Add_Test (new Command_Mapping_Test);
+      Result.Add_Test (new Exit_Codes_Test);
+      Result.Add_Test (new Categories_Test);
+      Result.Add_Test (new Env_Bindings_Test);
+      Result.Add_Test (new Namespace_Test);
+      Result.Add_Test (new Exclusion_Test);
+      Result.Add_Test (new Escaping_Test);
+      Result.Add_Test (new Validity_Test);
+      Result.Add_Test (new End_To_End_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Command_Serialization_Tests;

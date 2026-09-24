@@ -43,6 +43,19 @@
 #                                       (prints its long description)
 #   ./bin/showcase_app help recipes   - same via built-in help routing
 #   ./bin/showcase_app help           - root help lists topics under "Topics:"
+#   ./bin/showcase_app __dump-registry - print the full Command IR as a
+#                                        lossless JSON document, exit 0
+#
+# Built-in dev surface (COMMAND-IR-JSON-DUMP):
+#   `showcase_app __dump-registry` prints the entire command registry as a
+#   single lossless JSON document in the OpenCLI + Aclida superset schema
+#   (schema marker "aclida-1"), exits 0.  The subcommand is wired
+#   automatically inside Root_Command.Run (mirroring `__complete`) -- no
+#   application code is involved.  The dump feeds external doc tooling
+#   (man-page / markdown generation via the doc-renderer workbench) and LLM
+#   consumers, and is hidden from help and shell completions by design (and
+#   never contains itself in the emitted tree).  Serializer package:
+#   Aclida.CLI.Command.Serialization.
 
 name = "showcase_app"
 version = "0.1.0-dev"

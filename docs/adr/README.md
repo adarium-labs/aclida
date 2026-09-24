@@ -51,3 +51,4 @@ Each ADR has a status:
 | [0020](0020-provider-pattern-conventions.md) | Provider Pattern Conventions | accepted |
 | [0021](0021-radix-literals-front-end.md) | Radix_Literals as Multi-Radix Front-End to Vaton | accepted |
 | [0022](0022-explicit-topic-declaration-vs-handler-inference.md) | Explicit Topic Declaration vs. Inference from a Missing Handler | accepted |
+| [0023](0023-pivot-first-command-ir-export.md) | Pivot-First Command IR Export: Single Lossless JSON Artifact, x-aclida-* Namespace | accepted |
