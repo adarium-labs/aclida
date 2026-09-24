@@ -184,8 +184,15 @@ package Aclida.CLI.Environment is
    --  @param Env_Is_Explicit True if Env_Name was set via Set_Env_Name.
    --  @return Effective env variable name, or Empty_String if none applies.
    --
+   --  Single source of truth for effective environment names: the runtime
+   --  option-bound binding phase, help rendering, and the Command IR JSON
+   --  dump all resolve every displayed or consulted name through this
+   --  function; no surface may keep private derivation logic.
+   --
    --  @relation(FUNC-SHELL-002-B)
    --  @relation(FUNC-SHELL-002-A)
+   --  @relation(REQ-ENVPREF-002)
+   --  @relation(REQ-ENVPREF-001)
    function Resolve_Effective_Name
      (Long_Name : String_Type; Prefix : String_Type; Env_Name : String_Type; Env_Is_Explicit : Boolean)
       return String_Type;

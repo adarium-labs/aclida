@@ -858,6 +858,12 @@ is
          begin
             return Value_Vectors.Length (O.Typed_Values) > 0 or else Value_Vectors.Length (O.Default_Values) > 0;
          end;
+      elsif Arg.all in String_Environment_Variable'Class then
+         declare
+            V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
+         begin
+            return Value_Vectors.Length (V.Typed_Values) > 0 or else Value_Vectors.Length (V.Default_Values) > 0;
+         end;
       else
          return False;
       end if;
@@ -883,6 +889,16 @@ is
                return Natural (Value_Vectors.Length (O.Typed_Values));
             else
                return Natural (Value_Vectors.Length (O.Default_Values));
+            end if;
+         end;
+      elsif Arg.all in String_Environment_Variable'Class then
+         declare
+            V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (V.Typed_Values) > 0 then
+               return Natural (Value_Vectors.Length (V.Typed_Values));
+            else
+               return Natural (Value_Vectors.Length (V.Default_Values));
             end if;
          end;
       else
@@ -912,6 +928,16 @@ is
                return Value_Vectors.First_Element (O.Default_Values);
             end if;
          end;
+      elsif Arg.all in String_Environment_Variable'Class then
+         declare
+            V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (V.Typed_Values) > 0 then
+               return Value_Vectors.First_Element (V.Typed_Values);
+            else
+               return Value_Vectors.First_Element (V.Default_Values);
+            end if;
+         end;
       else
          raise Constraint_Error with "Not a string argument";
       end if;
@@ -923,6 +949,16 @@ is
          return Get_Effective_Values_Arg (String_Argument'Class (Arg.all));
       elsif Arg.all in String_Option'Class then
          return Get_Effective_Values_Opt (String_Option'Class (Arg.all));
+      elsif Arg.all in String_Environment_Variable'Class then
+         declare
+            V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
+         begin
+            if Value_Vectors.Length (V.Typed_Values) > 0 then
+               return V.Typed_Values;
+            else
+               return V.Default_Values;
+            end if;
+         end;
       else
          return Value_Vectors.Empty_Vector;
       end if;

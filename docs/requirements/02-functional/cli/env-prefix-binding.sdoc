@@ -1,0 +1,199 @@
+[DOCUMENT]
+TITLE: Functional Requirements — Environment Prefix Runtime Binding
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Environment Prefix Runtime Binding (ENV-PREFIX-RUNTIME-BINDING)
+
+[TEXT]
+STATEMENT: >>>
+This document specifies requirements for making the root command's
+configured environment-variable prefix effective at RUNTIME — the
+"Environment Prefix Runtime Binding" feature (roadmap ID:
+ENV-PREFIX-RUNTIME-BINDING, tier T3, the "bugfix ring" of the
+documentation chain).
+
+Current defect addressed: ``Root.Env_Prefix`` (set via
+``Set_Env_Prefix``) is stored but never consulted when reading
+option-bound environment variables. There is NO run-pipeline step that
+reads option-bound environment variables when the value is absent from
+argv, even though FUNC-SHELL-002 specifies that behaviour.
+
+``Aclida.CLI.Environment.Resolve_Effective_Name``
+(``libs/cli/src/aclida-cli-environment.ads``) already implements the
+name-resolution rules and is already consulted by the Command IR JSON
+dump for the ``x-aclida-env`` facet (REQ-IRJSON-006; ``Feed_Env_Name``
+in ``aclida-cli-command-serialization.adb``). This feature makes the
+RUNTIME agree with what help and the dump promise.
+
+Relationship to already-Approved requirement sets — semantics are NOT
+redefined here:
+
+  * FUNC-SHELL-002-A..H (``02-functional/cli/shell.sdoc``) define the
+    option-bound environment-variable semantics: explicit mapping
+    (FUNC-SHELL-002-A), prefix-derivation rules (FUNC-SHELL-002-B),
+    value-source precedence (FUNC-SHELL-002-C), conversion/validation
+    pipeline with env-attributed errors (FUNC-SHELL-002-D), help
+    annotation (FUNC-SHELL-002-E), required-option satisfaction and
+    unset-vs-empty handling (FUNC-SHELL-002-F), sensitive-value
+    redaction (FUNC-SHELL-002-G), and multi-value decoding
+    (FUNC-SHELL-002-H).
+  * FUNC-ENV-* (``02-functional/cli/env.sdoc``) governs standalone
+    ``Environment_Variable`` entities, which keep their
+    explicit-name-only binding (``Bind_Env_Entities``) — outside this
+    feature's derivation rules.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ENVPREF-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Runtime Consultation of the Configured Environment Prefix (Option-Bound Environment Reading)
+STATEMENT: >>>
+The framework SHALL consult the root command's configured environment
+prefix (``Set_Env_Prefix``) at runtime when resolving option-bound
+environment variables:
+
+  * The run pipeline (``Aclida.CLI.Commands.Root_Command``) SHALL
+    include an environment-binding phase — the step between
+    command-line value sync and configuration-provider binding — that
+    processes every Option, Argument, and Flag entity still Unset after
+    command-line binding.
+
+  * For each such entity the framework SHALL resolve its effective
+    environment variable name via
+    ``Aclida.CLI.Environment.Resolve_Effective_Name``, passing the
+    entity's long name, the configured root prefix
+    (``Get_Env_Prefix``), the entity's explicit environment name, and
+    its explicit-mapping flag.
+
+  * When the resolved name is non-empty, the process environment SHALL
+    be consulted, and binding behaviour SHALL follow the Approved
+    FUNC-SHELL-002 semantics exactly:
+
+      - A present value binds the entity and stamps its value source
+        as the environment (FUNC-SHELL-002-A together with
+        FUNC-SHELL-002-C).
+      - An empty-string value binds only when the entity opts in via
+        ``Allow_Empty_Env``; otherwise the entity is treated as unset
+        (FUNC-SHELL-002-F).
+      - The value passes through the same type-conversion and
+        validation pipeline as a command-line value, error messages
+        attribute the environment variable as the value source, and
+        failures are reported via the Result pattern without
+        exceptions (FUNC-SHELL-002-D).
+      - Sensitive entities follow the redaction rules of
+        FUNC-SHELL-002-G; multi-value entities decode per
+        FUNC-SHELL-002-H.
+
+  * An explicit ``Set_Env_Name`` mapping always wins over prefix
+    derivation (FUNC-SHELL-002-B); derivation applies only when no
+    explicit name is set and both the configured prefix and the
+    entity's long name are non-empty.
+
+  * An empty prefix leaves derivation disabled: entities without an
+    explicit mapping remain unset after this phase and fall through to
+    the configuration-provider and default value slots per the
+    precedence chain (FUNC-SHELL-002-C).
+
+  * The configured prefix MUST affect runtime value resolution, not
+    merely help annotations or dump output.
+
+Entity-class exclusion: standalone ``Environment_Variable`` entities
+(FUNC-ENV-*) keep their existing explicit-name-only binding
+(``Bind_Env_Entities``); prefix derivation SHALL NOT apply to them,
+since their registration already stores an explicit variable name.
+<<<
+COMMENT: >>>
+Roadmap ID: ENV-PREFIX-RUNTIME-BINDING. The defect is that the prefix
+is annotation-only: ``Resolve_Effective_Name`` is dead code in the
+runtime path, while the Command IR dump already calls it for the
+``x-aclida-env`` facet (REQ-IRJSON-006), so the runtime must be brought
+into agreement with what the dump promises. This requirement does not
+redefine environment-binding semantics: FUNC-SHELL-002-A..H
+(``02-functional/cli/shell.sdoc``) are Approved and remain the
+normative source; this requirement obligates the runtime to actually
+execute them under prefix derivation. Verifiable via AUnit: prefix
+configured + variable present + option absent from argv → entity bound
+with value source stamped as environment; variable unset → entity
+falls through to provider/default slots; empty prefix → no derivation;
+explicit name wins over derivation; malformed value → env-attributed
+Result error.
+<<<
+
+[REQUIREMENT]
+UID: REQ-ENVPREF-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Single Source of Truth for Effective Environment Names
+STATEMENT: >>>
+Every surface that displays or relies on an option's or argument's
+effective environment variable name SHALL resolve that name through the
+same function, ``Aclida.CLI.Environment.Resolve_Effective_Name``:
+
+  * (a) the runtime environment-binding phase (REQ-ENVPREF-001);
+  * (b) help rendering — the inline ``[env: NAME]`` option annotation
+    (FUNC-SHELL-002-E) and the option pass of the Environment Variables
+    help section (FUNC-HELP-010);
+  * (c) the Command IR JSON dump's per-option env facet
+    (``x-aclida-env``; REQ-IRJSON-006).
+
+Private or parallel derivation logic SHALL be removed in favour of the
+shared function. The help builder currently re-implements the
+derivation inline (prefix concatenation followed by upper-casing and
+hyphen replacement) in two places —
+``libs/cli/src/aclida-cli-help-builder.adb``, approximately lines
+320-360 and lines 868-930; these MUST be replaced by calls to the
+shared function, so that a prefix or name-derivation change cannot
+desynchronise what the runtime reads from what help and the IR dump
+display.
+
+Regression guard: the IR dump's env facet output MUST NOT change for
+existing valid configurations — the dump is already correct by
+construction via ``Resolve_Effective_Name``.
+<<<
+COMMENT: >>>
+Roadmap ID: ENV-PREFIX-RUNTIME-BINDING. Rationale: help annotations,
+the help Environment Variables section, and the IR dump currently
+promise derived names while the runtime reads none; once the runtime
+joins (REQ-ENVPREF-001), any duplicate derivation logic becomes a
+desynchronisation hazard with user-visible inconsistencies (help naming
+a variable the runtime never consults, or vice versa). A single shared
+resolution function turns cross-surface agreement into a
+one-point-of-truth property. Verifiable via AUnit: help annotations and
+the Environment Variables section equal ``Resolve_Effective_Name``
+output for both explicit and derived mappings under a configured
+prefix; the IR dump's env facets are byte-stable before and after the
+refactor (golden fixture); runtime binding under a configured prefix
+agrees with the names annotated in help.
+<<<
+
+[[/SECTION]]

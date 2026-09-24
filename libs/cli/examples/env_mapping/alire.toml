@@ -1,22 +1,30 @@
-# Environment Variable Mapping Example - FUNC-SHELL-002
+# Environment Variable Mapping Example - FUNC-SHELL-002 / ENV-PREFIX-RUNTIME-BINDING
 #
-# Demonstrates the environment variable backing API (FUNC-SHELL-002):
-#   - Set_Env_Name:       Explicit env var name for an option (APP_TOKEN)
-#   - Set_Env_Prefix:     Auto-derive env names from MYAPP_ + long flag
+# Demonstrates the environment variable backing API (FUNC-SHELL-002) and its
+# runtime activation (REQ-ENVPREF-001/002):
+#   - Set_Env_Name:       Explicit env var name for an option (APP_TOKEN);
+#                         always wins over prefix derivation
+#   - Set_Env_Prefix:     Auto-derive env names from MYAPP_ + long flag;
+#                         consulted at RUNTIME for options absent from argv,
+#                         not merely in help annotations
 #   - Set_Sensitive:      Redact a value in errors/logs/help
 #   - Set_Allow_Empty_Env: Accept an empty env var as a valid value
 #   - Decode_Multi_Value: Split a colon-delimited env var into multiple values
+#   - Value_Source:       Precedence CLI > environment > provider > default
 #
 # Usage:
 #   cd libs/cli/examples/env_mapping
 #   alr build
 #
-#   # Run with env vars (bodies needed for runtime - Phase 6):
+#   # Run with env vars (bound at runtime, before the handler dispatches):
 #   export APP_TOKEN="secret123"
 #   export MYAPP_OUTPUT_DIR="/tmp/out"
 #   export MYAPP_LOG_LEVEL=""
 #   export MYAPP_SEARCH_PATH="/usr/bin:/usr/local/bin"
-#   ./bin/env_mapping --help
+#   ./bin/env_mapping
+#
+#   # CLI values override env (FUNC-SHELL-002-C precedence):
+#   ./bin/env_mapping --token=override --output-dir=/custom
 
 name = "env_mapping"
 version = "0.1.0-dev"

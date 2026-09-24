@@ -17,6 +17,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Environment;
 with Aclida.Defaults;
 with Aclida.Style;
 with Ada.Strings;
@@ -29,6 +30,7 @@ is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
+   package Env renames Aclida.CLI.Environment;
 
    use type Args.Category_Access;
    use type Cmd.Exit_Code;
@@ -317,45 +319,22 @@ is
             end;
          end if;
       end;
-      --  4. Env annotation — explicit or prefix-derived
+      --  4. Env annotation — explicit or prefix-derived, via the single
+      --     resolution point.  Single source of truth across runtime and
+      --     help.  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
       declare
-         Has_Explicit : constant Boolean := Args.Is_Env_Explicit (Arg);
-         Long_Name    : constant String_Type := Args.Get_Long_Name (Arg);
-         Has_Prefix   : constant Boolean := Length (Env_Prefix) > 0 and then Length (Long_Name) > 0;
+         Effective : constant String_Type :=
+           Env.Resolve_Effective_Name
+             (Long_Name       => Args.Get_Long_Name (Arg),
+              Prefix          => Env_Prefix,
+              Env_Name        => Args.Get_Env_Name (Arg),
+              Env_Is_Explicit => Args.Is_Env_Explicit (Arg));
       begin
-         if Has_Explicit or else Has_Prefix then
+         if Length (Effective) > 0 then
             declare
                Ann : Annotation (Annot_Env);
             begin
-               if Has_Explicit then
-                  Ann.Env_Name := Args.Get_Env_Name (Arg);
-               else
-                  --  Derive env name: PREFIX_LONG_NAME (uppercase,
-                  --  dashes→underscores). Pure String_Type pipeline.
-                  declare
-                     Combined   : constant String_Type :=
-                       Env_Prefix & To_String_Type ("_") & Long_Name;
-                     Upper      : constant String_Type := To_Upper (Combined);
-                     Dash       : constant Character_Type :=
-                       Character_Type'Val (Character'Pos ('-'));
-                     Underscore : constant Character_Type :=
-                       Character_Type'Val (Character'Pos ('_'));
-                     Result     : String_Type := Empty_String;
-                  begin
-                     for K in 1 .. Length (Upper) loop
-                        declare
-                           C : constant Character_Type := Element (Upper, K);
-                        begin
-                           if C = Dash then
-                              Result := Result & From_Character (Underscore);
-                           else
-                              Result := Result & From_Character (C);
-                           end if;
-                        end;
-                     end loop;
-                     Ann.Env_Name := Result;
-                  end;
-               end if;
+               Ann.Env_Name := Effective;
                Ann.Is_Sensitive := Args.Is_Sensitive (Arg);
                Ann.Allow_Empty := Args.Has_Allow_Empty_Env (Arg);
                Ann.Hide_Name := Hide_Env_Name;
@@ -875,50 +854,24 @@ is
                if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd) then
                   for I in 1 .. N_Custom loop
                      declare
-                        A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
-                        Has_Exp   : constant Boolean := Args.Is_Env_Explicit (A);
-                        Long_Name : constant String_Type := Args.Get_Long_Name (A);
-                        Has_Der   : constant Boolean := Length (Env_Prefix) > 0 and then Length (Long_Name) > 0;
+                        A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
+                        --  Single resolution point: the section lists exactly the
+                        --  names the runtime binder reads — explicit mappings
+                        --  as-is, derived only when prefix and long name exist.
+                        --  @relation(REQ-ENVPREF-002) @relation(REQ-ENVPREF-001)
+                        Effective : constant String_Type :=
+                          Env.Resolve_Effective_Name
+                            (Long_Name       => Args.Get_Long_Name (A),
+                             Prefix          => Env_Prefix,
+                             Env_Name        => Args.Get_Env_Name (A),
+                             Env_Is_Explicit => Args.Is_Env_Explicit (A));
                      begin
-                        if Has_Exp or else Has_Der then
+                        if Length (Effective) > 0 then
                            declare
-                              E        : Definition_Entry;
-                              Env_Name : String_Type;
+                              E : Definition_Entry;
                            begin
-                              if Has_Exp then
-                                 Env_Name := Args.Get_Env_Name (A);
-                              else
-                                 --  Derive env name in pure String_Type.
-                                 declare
-                                    Combined   : constant String_Type :=
-                                      Env_Prefix & To_String_Type ("_") & Long_Name;
-                                    Upper      : constant String_Type :=
-                                      To_Upper (Combined);
-                                    Dash       : constant Character_Type :=
-                                      Character_Type'Val (Character'Pos ('-'));
-                                    Underscore : constant Character_Type :=
-                                      Character_Type'Val (Character'Pos ('_'));
-                                    Result     : String_Type := Empty_String;
-                                 begin
-                                    for K in 1 .. Length (Upper) loop
-                                       declare
-                                          C : constant Character_Type :=
-                                            Element (Upper, K);
-                                       begin
-                                          if C = Dash then
-                                             Result :=
-                                               Result & From_Character (Underscore);
-                                          else
-                                             Result :=
-                                               Result & From_Character (C);
-                                          end if;
-                                       end;
-                                    end loop;
-                                    Env_Name := Result;
-                                 end;
-                              end if;
-                              E.Left_Column := Env_Name;
-                              E.Right_Column := To_String_Type ("--") & Long_Name;
+                              E.Left_Column := Effective;
+                              E.Right_Column := To_String_Type ("--") & Args.Get_Long_Name (A);
                               E.Is_Hidden := False;
                               E.Is_Deprecated := False;
                               Append_Group_Entry (Raw_Groups, To_String_Type ("Options"), Empty_String, 0, E);

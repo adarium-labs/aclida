@@ -57,6 +57,7 @@ with Aclida_Help_Topic_Tests;
 with Aclida_Unicode_Error_Tests;
 with Aclida_Unicode_Completion_Tests;
 with Aclida_Command_Serialization_Tests;
+with Aclida_Env_Prefix_Runtime_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -114,6 +115,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Exit_Code_Tests.Suite);
       Result.Add_Test (Aclida_Help_Topic_Tests.Suite);
       Result.Add_Test (Aclida_Command_Serialization_Tests.Suite);
+      Result.Add_Test (Aclida_Env_Prefix_Runtime_Tests.Suite);
       return Result;
    end All_Tests;
 

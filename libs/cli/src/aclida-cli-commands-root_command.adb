@@ -2489,6 +2489,118 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
    end Bind_Config_Providers;
 
+   -------------------------------------------------------------------------
+   --  Option-Bound Environment Variable Binding Driver
+   --    @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
+   -------------------------------------------------------------------------
+
+   --  Redaction-aware message suffix for a failed environment binding
+   --  (FUNC-SHELL-002-G).  The variable name may be revealed — help shows it
+   --  too (FUNC-SHELL-002-E) — but the raw value must not: the default
+   --  exception message embeds the offending value for constrained types
+   --  ("Invalid integer value: '<RAW>' ..."), so sensitive entities get the
+   --  fixed sanctioned phrasing instead.
+   --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-G)
+   function Env_Binding_Message_Suffix
+     (Entity : Args.Argument_Access; Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+   begin
+      if Args.Is_Sensitive (Entity) then
+         return To_String_Type (": value is set but failed validation");
+      else
+         return To_String_Type (": ") & To_String_Type (Ada.Exceptions.Exception_Message (Occurrence));
+      end if;
+   end Env_Binding_Message_Suffix;
+
+   --  Consult the process environment for every Option/Argument/Flag in the
+   --  custom-argument registry that is still Unset after the CLI binding
+   --  phase.  The effective variable name resolves through
+   --  Aclida.CLI.Environment.Resolve_Effective_Name — the single resolution
+   --  point shared with help rendering and the IR dump (REQ-ENVPREF-002).
+   --  Present (and Allow_Empty_Env-opted empty) variables bind in the
+   --  Environment precedence slot (FUNC-SHELL-002-C: CLI → Environment →
+   --  Configuration_Provider → Default); the later provider/default phases
+   --  are Unset-gated, so an entity bound here is skipped automatically.
+   --  Standalone Add_Environment_Variable entities keep their explicit-name-
+   --  only path (Bind_Env_Entities, FUNC-ENV-004) and are intentionally NOT
+   --  iterated here — prefix derivation SHALL NOT apply to them.
+   --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
+   procedure Bind_Option_Env_Bindings
+     (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result)
+   is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      use type Env.Env_Source;
+   begin
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset then
+               declare
+                  Effective : constant String_Type :=
+                    Env.Resolve_Effective_Name
+                      (Long_Name       => Args.Get_Long_Name (Entity),
+                       Prefix          => Get_Env_Prefix (Root_Cmd),
+                       Env_Name        => Args.Get_Env_Name (Entity),
+                       Env_Is_Explicit => Args.Is_Env_Explicit (Entity));
+               begin
+                  if Length (Effective) > 0 then
+                     declare
+                        Reading : constant Env.Env_Reading := Env.Read (Effective);
+                     begin
+                        --  FUNC-SHELL-002-F: Unset variables and empty values
+                        --  without Allow_Empty_Env are treated as not provided.
+                        if Reading.Source = Env.Present
+                          or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
+                        then
+                           if Args.Is_Variadic (Entity) then
+                              --  FUNC-SHELL-002-H: ':' is the multi-value
+                              --  delimiter; elements bind in appearance order.
+                              declare
+                                 Values : constant Args.String_Type_Vectors.Vector :=
+                                   Env.Decode_Multi_Value (Reading.Value, ':');
+                              begin
+                                 for K in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+                                    begin
+                                       Args.Add_Value_From_String
+                                         (Entity.all,
+                                          Args.String_Type_Vectors.Element
+                                            (Values, Args.String_Type_Vectors.Extended_Index (K)));
+                                    exception
+                                       when E : others =>
+                                          Val.Add_Error
+                                            (Validation_Errors,
+                                             To_String_Type ("Env ")
+                                             & Effective
+                                             & Env_Binding_Message_Suffix (Entity, E));
+                                    end;
+                                 end loop;
+                                 Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                              end;
+                           else
+                              --  Flags fall through the same path:
+                              --  Add_Value_From_String ignores the value for
+                              --  Flag entities — pure presence semantics.
+                              begin
+                                 Args.Add_Value_From_String (Entity.all, Reading.Value);
+                                 Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                              exception
+                                 when E : others =>
+                                    Val.Add_Error
+                                      (Validation_Errors,
+                                       To_String_Type ("Env ")
+                                       & Effective
+                                       & Env_Binding_Message_Suffix (Entity, E));
+                              end;
+                           end if;
+                        end if;
+                     end;
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+   end Bind_Option_Env_Bindings;
+
    ---------------------------------------------------------------------------
    --  Declared Default Application Driver (Gap A)
    --    @relation(FUNC-SHELL-002-C)
@@ -2911,16 +3023,22 @@ package body Aclida.CLI.Commands.Root_Command is
                         end loop;
                      end if;
 
-                     --  Step 7.4.5: Bind standalone environment variable entities @relation(FUNC-ENV-004)
+                     --  Step 7.4.5: Bind option-bound environment variables
+                     --  (every Option/Argument/Flag still Unset after the CLI
+                     --  phase; Environment precedence slot).
+                     --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
+                     Bind_Option_Env_Bindings (Root_Cmd, Validation_Errors);
+
+                     --  Step 7.4.6: Bind standalone environment variable entities @relation(FUNC-ENV-004)
                      Bind_Env_Entities (Root_Cmd, Validation_Errors);
 
-                     --  Step 7.4.6: Consult registered value providers for any
+                     --  Step 7.4.7: Consult registered value providers for any
                      --  argument still Unset after the CLI and environment
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
                      Bind_Config_Providers (Root_Cmd, Validation_Errors);
 
-                     --  Step 7.4.7: Apply declared defaults to anything still
+                     --  Step 7.4.8: Apply declared defaults to anything still
                      --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
                      Apply_Defaults (Root_Cmd, Validation_Errors);
 

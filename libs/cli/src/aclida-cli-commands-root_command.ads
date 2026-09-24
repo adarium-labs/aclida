@@ -815,9 +815,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  constraints.  Non-conforming prefixes are accepted but may produce
    --  unresolvable env variable names at runtime.
    --
+   --  Runtime behaviour: the configured prefix is consulted during the run
+   --  pipeline's option-bound environment binding phase (functions absent
+   --  from argv resolve their derived env names through this prefix).
+   --
    --  @param Root   The root command.
    --  @param Prefix The application prefix (e.g., "MYAPP"); empty to disable.
    --  @relation(FUNC-SHELL-002-B)
+   --  @relation(REQ-ENVPREF-001)
+   --  @relation(REQ-ENVPREF-002)
    procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
 
    --  Return the current application-level environment variable prefix.

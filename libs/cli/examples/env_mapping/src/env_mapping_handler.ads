@@ -5,6 +5,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
@@ -37,7 +38,7 @@ package Env_Mapping_Handler is
      Strings.Create_Option
        (Long_Name   => To_String_Type ("search-path"),
         Description => To_String_Type ("Colon-delimited search directories."),
-        Arity_In    => Args.Optional_Single_Arity);
+        Arity_In    => Aclida.CLI.Arity.Any_Count);
 
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context);
 

@@ -40,6 +40,9 @@ package body Env_Mapping_Handler is
    begin
       IO.Put_Line ("=== Environment Variable Mapping Demo ===");
       IO.New_Line;
+      IO.Put_Line ("Options absent from argv resolve their env variables at runtime");
+      IO.Put_Line ("(prefix-derived or explicit names; precedence CLI > environment > defaults).");
+      IO.New_Line;
 
       IO.Put_Line ("--token  (env: APP_TOKEN, sensitive):");
       IO.Put_Line ("  value = " & Token_Value);

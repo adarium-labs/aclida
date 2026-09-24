@@ -5,11 +5,14 @@
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates the Environment Variable Mapping API
---  (FUNC-SHELL-002). Four options are registered on the root command, and
---  the framework now auto-renders env metadata in help output. Per-option
---  env annotations and the optional Environment variables: section are both
---  generated automatically, so applications do not need to hand-write env
---  hints in descriptions or epilogue text.
+--  (FUNC-SHELL-002) together with its runtime activation (ENV-PREFIX-RUNTIME-BINDING,
+--  REQ-ENVPREF-001/002). Four options are registered on the root command.
+--  Env metadata is rendered automatically in help (per-option annotations and
+--  the optional Environment variables: section), and the SAME names are
+--  consulted at RUNTIME: the run pipeline reads each still-unset entity's
+--  effective env variable — resolved through Resolve_Effective_Name, the
+--  single point of truth shared by help and the Command IR dump — and binds
+--  the value with Value_Source stamped as Environment.
 --
 --    --token        Explicit env name "APP_TOKEN" via Set_Env_Name.
 --                   Also marked Sensitive via Set_Sensitive.
@@ -18,8 +21,9 @@
 --    --output-dir   Auto-derived env name "MYAPP_OUTPUT_DIR".
 --                   The root command has Set_Env_Prefix ("MYAPP"), so the
 --                   framework derives  UPPER(long_name) with '-' → '_' then
---                   prepends the prefix.
---                   @relation(FUNC-SHELL-002-B)
+--                   prepends the prefix — in help, in the IR dump, and when
+--                   reading the variable at runtime.
+--                   @relation(FUNC-SHELL-002-B) @relation(REQ-ENVPREF-001)
 --
 --    --log-level    Allow empty env var: Set_Allow_Empty_Env (True).
 --                   MYAPP_LOG_LEVEL="" is accepted as a valid (empty) value.
@@ -29,7 +33,10 @@
 --                   by the framework via Decode_Multi_Value (':').
 --                   @relation(FUNC-SHELL-002-H)
 --
---  Precedence (CLI > ENV > Default) is expressed by Value_Source.
+--  Precedence (CLI > environment > configuration provider > default) is
+--  expressed by Value_Source: an entity present on argv is never touched by
+--  the env phase, and an entity bound from the environment skips the provider
+--  and default slots.
 --  @relation(FUNC-SHELL-002-C)
 --
 --  Usage:
@@ -42,8 +49,18 @@
 --    ./bin/env_mapping --help
 --    ./bin/env_mapping --token=override  # CLI takes precedence over env
 --
---  NOTE: Runtime env-lookup requires Phase 6 bodies.  The example compiles
---  (Phase 5 goal) but produces stub output until bodies exist.
+--  Runtime semantics (REQ-ENVPREF-001):
+--    * An explicit Set_Env_Name mapping always wins over prefix derivation
+--      (FUNC-SHELL-002-B).
+--    * An empty prefix disables derivation: options without an explicit
+--      mapping fall through to the configuration-provider and default slots.
+--    * An empty-string variable binds only when Allow_Empty_Env is set;
+--      otherwise the entity is treated as unset (FUNC-SHELL-002-F).
+--    * A malformed env value (e.g. non-numeric text on a typed option) is
+--      reported as an env-attributed usage error via the Result pattern
+--      (aggregate, Exit_Usage_Error) — never an exception (FUNC-SHELL-002-D).
+--    * Sensitive options keep their values out of framework error messages;
+--      the variable NAME is shown, the value is not (FUNC-SHELL-002-G).
 --
 -------------------------------------------------------------------------------
 
@@ -64,9 +81,11 @@ procedure Env_Mapping is
    ---------------------------------------------------------------------------
    --  Create Root Command
    --
-   --  Set_Env_Prefix "MYAPP" enables automatic env name derivation for every
-   --  option that does NOT have an explicit Set_Env_Name call.
-   --  @relation(FUNC-SHELL-002-B)
+   --  Set_Env_Prefix "MYAPP" makes every option that does NOT have an
+   --  explicit Set_Env_Name call auto-bind to a derived env variable —
+   --  both in help/dump annotations and when the run pipeline reads the
+   --  variable at runtime.
+   --  @relation(FUNC-SHELL-002-B) @relation(REQ-ENVPREF-001)
    ---------------------------------------------------------------------------
 
    App : constant Root.Root_Command_Access :=
@@ -88,8 +107,9 @@ begin
    ---------------------------------------------------------------------------
    --  Configure application-level env prefix.
    --
-   --  After this call, every option without an explicit Set_Env_Name will
-   --  have its env name derived as:  MYAPP_<UPPER(long_name, '-' -> '_')>
+   --  After this call, every option without an explicit Set_Env_Name gets
+   --  its env name derived as  MYAPP_<UPPER(long_name, '-' -> '_')>  and that
+   --  name is consulted at runtime when the option is absent from argv.
    --  @relation(FUNC-SHELL-002-B)
    ---------------------------------------------------------------------------
 
