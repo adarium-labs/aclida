@@ -14,7 +14,7 @@
 --    surface retained so that Help.Formatters keeps compiling until Part 2.
 --
 --  Responsibilities:
---    * Define Section_Kind enum (13 canonical values â new pipeline IR)
+--    * Define Section_Kind enum (14 canonical values â new pipeline IR)
 --    * Define Annotation, Definition_Entry, Section_Content IR records
 --    * Define Section_Group, Help_Section, Help_Document IR records
 --    * Define Renderer_Func access type (shared by Root_Command and Renderer)
@@ -82,8 +82,8 @@ is
    package Cmd renames Aclida.CLI.Command;
 
    ---------------------------------------------------------------------------
-   --  Section Kind Enumeration (13 canonical values)
-   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
+   --  Section Kind Enumeration (14 canonical values)
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004) @relation(REQ-TOPIC-005)
    --
    --  These are the section types of the new pipeline IR.
    --  Section_Header and Section_Usage are mandatory.  All others are
@@ -98,6 +98,7 @@ is
       Section_Options,                --  table of own options/flags (with categories)
       Section_Inherited_Options,      --  table of inheritable options from ancestors
       Section_Subcommands,            --  table of subcommands grouped by category
+      Section_Topics,                 --  help-only topics (when any) @relation(REQ-TOPIC-005)
       Section_Environment_Variables,  --  env-name â option summary
       Section_Exit_Codes,             --  declared exit codes, ascending by code @relation(REQ-EXIT-006)
       Section_Examples,               --  optional examples block (when present)

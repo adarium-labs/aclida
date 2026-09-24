@@ -1,0 +1,448 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Help Topics
+
+[TEXT]
+STATEMENT: >>>
+This document specifies requirements for non-executable, help-only command
+entries ("topics") with free-form text rendering — the "Help Topics" feature
+(roadmap ID: HELP-TOPICS, tier T3).
+
+Architecture summary:
+
+ * A topic is a subcommand-like entry declared through the existing Root
+   subcommand registration API, carrying a name, a short description, and a
+   free-form long description. It participates in help listings like any
+   subcommand but has NO handler and is never executed.
+ * The mechanism is an explicit declaration: a new ``Mode_Topic`` literal in
+   the ``Command_Mode`` enumeration (``Aclida.CLI.Command``), set by a
+   ``Make_Topic`` factory mirroring ``Make_Command`` /
+   ``Make_Direct_Command`` / ``Make_Hybrid_Command``.
+ * When the execution engine (``Run``) resolves a command whose mode is
+   ``Mode_Topic``, it emits the topic's long description as raw text and
+   returns success. This bypass happens at the dispatch level and MUST NOT
+   re-enter the Help IR builder: a topic never gets a usage line or an
+   options table.
+ * The Help IR gains a new section kind, ``Section_Topics``, following the
+   exact pattern used for ``Section_Exit_Codes`` (REQ-EXIT-006/-007): the
+   builder populates it only when at least one topic exists, and the
+   terminal renderer lists topic names aligned with their short
+   descriptions under a ``Topics:`` heading, listed separately from
+   runnable subcommands.
+ * Runtime diagnostics distinguish an intentionally declared topic from a
+   forgotten handler: a resolved command with no attached handler and mode
+   ``/= Mode_Topic`` is an error. The mechanism is explicit declaration
+   (``Mode_Topic``), NOT inference from missing handlers (Decision 4 of the
+   roadmap rationale; future ADR-0022 records the decision).
+
+Scope OUT of this feature:
+
+ * man/mdoc/markdown rendering of topics (MAN-PAGE-GEN, MARKDOWN-DOC-GEN,
+   DOC-PIVOT).
+ * Localization of topic names or descriptions (I18N).
+ * New dependencies.
+ * Any execution semantics for topics: topics take no positional
+   arguments, options, or flags; resolving a topic name ends the dispatch.
+
+This feature deliberately follows the shape of EXIT-CODE-DECLARATION
+(REQ-EXIT-001..009): declare-on-command metadata, a dedicated Help IR
+section populated only on demand, and additive output (no existing help
+output changes unless the application opts in).
+<<<
+[[/SECTION]]
+
+[REQUIREMENT]
+UID: REQ-TOPIC-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Help Topics (Umbrella)
+STATEMENT: >>>
+The framework SHALL allow applications to declare non-executable, help-only
+entries ("topics") that are registered like subcommands, listed separately
+from runnable subcommands in help output, and whose free-form long
+description text is emitted when the topic is dispatched — without a usage
+line, an options table, or a handler.
+
+Specifically:
+
+ * A topic is declared explicitly via ``Mode_Topic`` (REQ-TOPIC-002) and a
+   ``Make_Topic`` factory (REQ-TOPIC-003); it is never inferred from a
+   missing handler.
+ * Dispatching a topic emits its long description and returns success
+   (REQ-TOPIC-004).
+ * Topics are surfaced in the Help IR through a dedicated
+   ``Section_Topics`` section (REQ-TOPIC-005, REQ-TOPIC-006), in built-in
+   help routing (REQ-TOPIC-007), and in shell completion (REQ-TOPIC-008).
+ * A resolved command with no handler and ``Mode /= Mode_Topic`` is a
+   runtime diagnostic error (REQ-TOPIC-009).
+
+Sub-requirements REQ-TOPIC-002 through REQ-TOPIC-009 specify the detailed
+behaviour. All Must sub-requirements MUST be satisfied for the feature to be
+considered complete.
+<<<
+COMMENT: >>>
+Roadmap ID: HELP-TOPICS (tier T3), following EXIT-CODE-DECLARATION (commit
+6be2487) as the structural pattern: declare-on-command metadata plus a
+dedicated Help IR section. The explicit-declaration decision (Decision 4 in
+the roadmap rationale: declaration, not inference from missing handlers)
+will be recorded as ADR-0022.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mode_Topic Literal in Command_Mode
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+The ``Command_Mode`` enumeration in ``Aclida.CLI.Command``
+(``aclida-cli-command.ads``) SHALL gain a new literal ``Mode_Topic``,
+alongside the existing ``Mode_Normal``, ``Mode_Direct``, and ``Mode_Hybrid``
+literals (FUNC-CMD-006, FUNC-CMD-007).
+
+Semantics:
+
+ * ``Mode_Topic`` SHALL mean: non-executable, help-only entry; no handler
+   may be attached, and dispatch emits the command's long description
+   (REQ-TOPIC-004).
+ * A predicate ``Is_Topic_Mode`` (or equivalent accessor) SHALL exist,
+   mirroring the existing ``Is_Direct_Mode`` / ``Is_Hybrid_Mode``
+   expression functions.
+ * Existing code paths that dispatch on ``Command_Mode`` MUST treat
+   ``Mode_Topic`` as a reachable value: no ``case`` over ``Command_Mode``
+   MAY be left covering only the three original literals in a way that
+   silently ignores a topic on a path where a topic yields wrong
+   behaviour.
+ * Adding the literal SHALL not change behaviour of any command that does
+   not opt in: every existing command keeps its current mode, and all
+   existing help, parse, and execution outputs remain byte-identical.
+<<<
+COMMENT: >>>
+Mirrors how Mode_Direct/Mode_Hybrid were introduced (FUNC-CMD-006/-007);
+the SPARK mode of the package is unchanged. Compile-time exhaustiveness of
+``case Command_Mode`` (no ``when others``) is the preferred guard so the
+compiler flags every dispatch site.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Make_Topic Factory (No Handler Slot)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+``Aclida.CLI.Command`` SHALL expose a topic factory mirroring the existing
+mode factories::
+
+  function Make_Topic (Name : String_Type;
+                                      Description     : String_Type := Empty_String;
+                                      Long_Description : String_Type := Empty_String) return Command
+
+with a postcondition ensuring ``Get_Mode (Make_Topic'Result) = Mode_Topic``,
+``Get_Name (Make_Topic'Result) = Name``, and
+``Get_Long_Description (Make_Topic'Result) = Long_Description``.
+
+Semantics:
+
+ * The parameter order mirrors the existing factory family
+   (``Make_Command``/``Make_Direct_Command``/``Make_Hybrid_Command`` all
+   take ``Name`` then ``Description``); ``Description`` is the short
+   listing text (REQ-TOPIC-006) and ``Long_Description`` the free-form
+   dispatch text (REQ-TOPIC-004). (Orchestrator decision 2026-09-24:
+   mirrors the family instead of adding ``Set_Description``.)
+ * ``Make_Topic`` SHALL take NO handler parameter and SHALL NOT provide a
+   handler slot; topics are incompatible with handler attachment. Any
+   attempt to attach a handler to a topic (via ``Set_Handler``,
+   ``Attach_Handler``, or the handler-taking subcommand registration
+   overloads) SHALL be rejected as a framework assertion or SHALL be
+   impossible by construction; the exact API shape is a tech-spec
+   decision, and the requirement mandates that no executable topic can
+   exist.
+ * Topics are registered through the existing Root subcommand registration
+   API (``Add_Subcommand`` / name-registration overloads) exactly like any
+   subcommand: no separate registration path, no separate namespace, and
+   normal alias, category, and hidden-state handling apply.
+ * The topic's short description (for listing) is supplied through the
+   existing registration API's description mechanism; the factory's
+   ``Long_Description`` parameter carries the free-form text emitted on
+   dispatch (REQ-TOPIC-004) and shown by ``app help <topic>``
+   (REQ-TOPIC-007).
+ * The public API uses ``String_Type`` (anystrings) exclusively.
+<<<
+COMMENT: >>>
+``Command`` stores no handler (handlers live in the execution engine,
+keyed by ``Command_Id`` — see ``Attach_Handler``); the "no handler slot"
+guarantee therefore means: the factory sets ``Mode_Topic``, and
+handler-taking registration applied to a topic is prevented (or rejected
+as a framework assertion, matching how other ``Root_Command`` builders
+behave on programming errors). Bounded-container and max-subcommand
+constraints are unchanged by this feature.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Dispatch Bypass — Run Emits Long Description Raw Text
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+When the execution engine (``Run`` on ``Aclida.CLI.Commands.Root_Command``)
+resolves a command whose ``Get_Mode`` is ``Mode_Topic``, ``Run`` SHALL
+bypass normal execution entirely: it SHALL emit the topic's
+``Long_Description`` as raw text to the standard output stream, SHALL
+return ``Exit_Success``, and SHALL NOT invoke any handler, any hook, or
+any middleware stage associated with subcommand execution.
+
+Constraints:
+
+ * The bypass SHALL happen at the dispatch level of ``Run`` itself. The
+   help rendering path MUST NOT be re-entered: a topic MUST NOT get a
+   usage line, MUST NOT get an options table, and MUST NOT produce a
+   ``Help_Document`` for itself. The emitted output is the long
+   description text and nothing else (no ``Topics:`` banner, no
+   ``Usage:`` line, no automatic trailing content beyond what the raw
+   text provides).
+ * Emission SHALL be deterministic and identical on all string backends
+   (standard, wide_string, wide_wide_string, uxstring): the text is
+   emitted as-is, honouring only the existing output-encoding machinery,
+   with no word-wrapping or reflow of the author-supplied free-form text.
+ * The Result/error pipeline MUST NOT engage for a successfully resolved
+   topic: a dispatched topic is by definition successful; its failure
+   modes are limited to resolution failure (unknown name), handled by the
+   existing parse/dispatch error machinery unchanged.
+<<<
+COMMENT: >>>
+"Raw text" is the WHAT: author-supplied long description, unmodified. The
+exact write mechanism (existing output helper vs. direct stream write) is
+a tech-spec decision. Testable: AUnit — a topic dispatch captures stdout
+and asserts byte-equality with the long description and exit code
+Exit_Success, and asserts no other content.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Help IR — Section_Topics and Opt-In Builder Population
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+The Help IR SHALL gain a new section kind ``Section_Topics`` in the
+``Section_Kind`` enumeration of ``Aclida.CLI.Help``, following the exact
+pattern used for ``Section_Exit_Codes`` (REQ-EXIT-006) in
+``aclida-cli-help.ads`` / ``aclida-cli-help-builder.adb``:
+
+ * Content kind: ``Content_Definition_List`` with one definition entry per
+   declared topic — name field carries the topic name, description field
+   carries the topic's short description.
+ * The help builder (``Help.Builder``) SHALL populate the section ONLY
+   when at least one topic is registered as a direct child of the command
+   being rendered; a command with no topics SHALL NOT gain the section,
+   so all existing help outputs remain byte-identical unless the
+   application opts in.
+ * Topic ordering in the section SHALL be deterministic: registration
+   order of the topics among their siblings, matching the ordering used
+   for the ``Section_Subcommands`` listing.
+ * The section SHALL participate in the existing per-section machinery:
+   default section ordering places it immediately after
+   ``Section_Subcommands`` (so topics appear adjacent to, but separate
+   from, runnable subcommands); ``Set_Section_Order``,
+   ``Hide_Section``/``Show_Section``, and ``Set_Section_Renderer`` SHALL
+   accept it like any other section.
+ * IR equality/copy operations used by tests and the builder SHALL treat
+   the new section uniformly.
+<<<
+COMMENT: >>>
+``Section_Topics`` becomes a 14th ``Section_Kind`` value. The "only when at
+least one topic exists" rule mirrors REQ-EXIT-005's opt-in rationale. Topics
+and runnable subcommands live in the SAME document but in their own section,
+satisfying "listed separately from runnable subcommands".
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Terminal Renderer — "Topics:" Section Format
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+The terminal help renderer SHALL emit the topics section with heading
+``Topics:`` followed by one line per topic in the deterministic order
+delivered by the builder::
+
+  Topics:
+    concepts  Background reading on the domain model
+    recipes   Step-by-step task walkthroughs
+
+ * Layout aligns topic names with their short descriptions in the same
+   definition-list style used by the ``Commands:`` section so the two
+   listings render consistently side by side (same column alignment and
+   indentation), honouring the configured terminal width through the
+   existing reflow/description-wrapping machinery.
+ * The renderer MUST NOT disambiguate topic entries from subcommand
+   entries with extra decoration (no ``[topic]`` markers in the terminal
+   listing); the separate section heading IS the disambiguation. (Shell
+   completion annotation differs — see REQ-TOPIC-008.)
+ * Hidden topics (``Hidden = True``) SHALL be excluded from the section,
+   matching subcommand behaviour.
+ * Output MUST be deterministic on all string backends: same ordering,
+   same wrapping.
+<<<
+COMMENT: >>>
+Golden-style AUnit tests SHALL pin the rendered bytes for the section
+(including the "no topics → no section" case, per REQ-TOPIC-005).
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-007
+STATUS: Approved
+PRIORITY: Should
+TITLE: Built-in Help Routing — app help <topic>
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+The built-in help subcommand SHALL route a topic name to the topic's long
+description: when a user invokes ``app help <topic>`` (or
+``app <parent> help <topic>``), the framework SHALL display the topic's
+``Long_Description`` text through the same dispatch bypass as direct topic
+invocation (REQ-TOPIC-004) — i.e., the help command resolves the topic name
+against its parent's subcommands and, on a ``Mode_Topic`` match, emits the
+long description raw text and returns success, without going through the
+usage renderer.
+
+ * Resolving a NON-topic name via ``app help <name>`` SHALL continue to
+   produce the existing help output (usage + sections) for that command —
+   unchanged behaviour.
+ * Resolving an unknown name via ``app help <name>`` SHALL produce the
+   existing unknown-command diagnostic unchanged.
+ * ``app help`` with no arguments SHALL list topics under the ``Topics:``
+   heading when the rendered command has any, per REQ-TOPIC-005 and
+   REQ-TOPIC-006.
+<<<
+COMMENT: >>>
+Design intent: one bypass path (dispatch level, REQ-TOPIC-004), two entry
+points (direct topic invocation and the built-in help command). Should
+priority reflects that direct dispatch is the Must core; the help-subcommand
+routing is a refinement.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-008
+STATUS: Approved
+PRIORITY: Should
+TITLE: Completion — Topics as Valid TAB Targets with "(topic)" Annotation
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+Topics SHALL be valid TAB completion targets: ``Completion.Engine``'s
+``Get_Subcommand_Completions`` SHALL include candidate subcommands whose
+mode is ``Mode_Topic`` in its returned completions, alongside normal
+runnable subcommands, and each completion entry for a topic SHALL annotate
+the descriptive text with the marker ``(topic)`` so shells and users can
+distinguish non-executable entries from runnable commands.
+
+ * Filtering (prefix matching, quote handling, ordering) SHALL be
+   identical to that applied to regular subcommands.
+ * Existing completion output MUST remain unchanged for applications that
+   register no topics.
+ * Machine-readable completion formats (where more than one exists) SHALL
+   carry the annotation in a format-appropriate way (e.g., in the
+   completion description text), as decided by the tech spec.
+<<<
+COMMENT: >>>
+Annotation form (text suffix in the description field) mirrors common CLI
+conventions; the exact placement in each completion backend is a tech-spec
+decision. Should priority: completion already iterates all subcommands —
+the core change is to not filter topics and to mark them.
+<<<
+
+[REQUIREMENT]
+UID: REQ-TOPIC-009
+STATUS: Approved
+PRIORITY: Must
+TITLE: Runtime Diagnostic — Missing Handler vs. Intentional Topic
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-TOPIC-001
+STATEMENT: >>>
+When ``Run`` dispatches to a resolved command that is an EXECUTION LEAF —
+i.e. the resolved command has ``Mode /= Mode_Topic``, NO handler attached
+(no handler registered via ``Set_Handler`` / ``Attach_Handler`` /
+handler-taking registration), AND no registered subcommands — ``Run``
+SHALL produce a Result-style error diagnostic that clearly distinguishes
+the "forgotten handler" case from the "intentional topic" case:
+
+ * The diagnostic SHALL identify the command (its resolved path) and
+   SHALL state that no handler is attached — wording that makes it clear
+   the command LOOKS executable (declared as a normal/direct/hybrid
+   command) but cannot run.
+ * The diagnostic SHALL be distinct from the unknown-command error.
+ * A topic (``Mode = Mode_Topic``) with no handler is NOT an error and
+   MUST NOT trigger this diagnostic; the ONLY mechanism that makes a
+   no-handler command valid is the explicit ``Mode_Topic`` declaration
+   (REQ-TOPIC-002). The framework SHALL NOT infer topic status from a
+   missing handler (Decision 4; future ADR-0022).
+ * The diagnostic path returns a failure exit code (existing conventional
+   internal/usage constants from ``Aclida.CLI.Defaults`` — the specific
+   code is a tech-spec decision) through the existing Result/error
+   machinery, without new exceptions.
+ * SCOPE NOTE (orchestrator decision 2026-09-24): a resolved command with
+   no handler that HAS subcommands (a bare group invocation such as
+   ``app remote``) is NOT in scope of this diagnostic; its existing
+   behaviour (show help for that command, exit success) remains
+   byte-identical. This preserves the group-command idiom and keeps all
+   existing outputs unchanged; the diagnostic fires only where dispatch
+   genuinely reaches an executable-looking leaf with nothing to run.
+<<<
+COMMENT: >>>
+This is the safety net that keeps REQ-TOPIC-003's "no handler slot"
+honest: developers who forget a handler get an actionable message instead
+of a silent no-op, while explicitly declared topics stay valid. Priority
+Must because silent no-op dispatch of a handler-less Normal command would
+mask an application bug. AUnit coverage: handler-less Normal command →
+diagnostic with distinct wording; same command via Make_Topic → success
+per REQ-TOPIC-004.
+<<<
+[[/SECTION]]

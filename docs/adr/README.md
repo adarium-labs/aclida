@@ -50,3 +50,4 @@ Each ADR has a status:
 | [0019](0019-terminal-output-abstraction.md) | Terminal Output Abstraction with Deferred-Style Buffer | implemented |
 | [0020](0020-provider-pattern-conventions.md) | Provider Pattern Conventions | accepted |
 | [0021](0021-radix-literals-front-end.md) | Radix_Literals as Multi-Radix Front-End to Vaton | accepted |
+| [0022](0022-explicit-topic-declaration-vs-handler-inference.md) | Explicit Topic Declaration vs. Inference from a Missing Handler | accepted |

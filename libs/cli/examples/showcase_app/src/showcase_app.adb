@@ -108,6 +108,41 @@ procedure Showcase_App is
    Stats_Id      : Cmd.Command_Id;
    Debug_Id      : Cmd.Command_Id;
 
+   --  Help-only topics (HELP-TOPICS / REQ-TOPIC-001) - declared via
+   --  Make_Topic (REQ-TOPIC-003), registered like any subcommand but with
+   --  no handler: dispatching one prints its free-form Long_Description
+   --  as raw text (REQ-TOPIC-004) and help lists them under "Topics:".
+   Concepts_Topic : Cmd.Command :=
+     Cmd.Make_Topic
+       (Name        => To_String_Type ("concepts"),
+        Description => To_String_Type ("Background reading on the domain model"),
+        Long_Description =>
+          To_String_Type
+            ("CONCEPTS - the showcase domain model" & ASCII.LF & ASCII.LF
+             & "showcase_app simulates a toy package registry.  Packages live in a" & ASCII.LF
+             & "central registry: installing a package downloads its artefacts to the" & ASCII.LF
+             & "local cache, removing a package deletes them again." & ASCII.LF & ASCII.LF
+             & "Build artefacts can carry typed labels: the tag command attaches a" & ASCII.LF
+             & "modular checksum, a fixed-point ratio and a format discriminant to an" & ASCII.LF
+             & "artefact name, exercising the constrained-type system." & ASCII.LF & ASCII.LF
+             & "See also: the recipes topic for step-by-step walkthroughs."));
+
+   Recipes_Topic : Cmd.Command :=
+     Cmd.Make_Topic
+       (Name        => To_String_Type ("recipes"),
+        Description => To_String_Type ("Step-by-step task walkthroughs"),
+        Long_Description =>
+          To_String_Type
+            ("RECIPES - step-by-step task walkthroughs" & ASCII.LF & ASCII.LF
+             & "Recipe: install from a private mirror" & ASCII.LF
+             & "  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line)." & ASCII.LF
+             & "  2. Run: showcase_app install ada --port 8443 --host repo.example.com" & ASCII.LF
+             & "  3. Verify: showcase_app config get database.url" & ASCII.LF & ASCII.LF
+             & "Recipe: audit what runs" & ASCII.LF
+             & "  1. Run any command with --verbose to see the audit trail." & ASCII.LF
+             & "  2. Inspect shortcuts with: showcase_app shortcut list" & ASCII.LF & ASCII.LF
+             & "See also: the concepts topic for the underlying domain model."));
+
    Exit_Status : Root.Exit_Code;
 
 begin
@@ -268,6 +303,20 @@ begin
 
    --  _debug (hidden command — accepted, never shown in help)
    Root.Add_Subcommand (App, Debug_Cmd, Debug_Id, H.Handle_Root'Access);
+
+   ---------------------------------------------------------------------------
+   --  7.25 Help topics (HELP-TOPICS / REQ-TOPIC-001..004)
+   --
+   --  Topics are registered through the normal Add_Subcommand API with NO
+   --  handler: the parameterless overload (REQ-TOPIC-003).  They appear
+   --  under a "Topics:" heading in help (Section_Topics, REQ-TOPIC-005/006),
+   --  and dispatching one (e.g. `showcase_app concepts` or
+   --  `showcase_app help recipes`) prints its Long_Description as raw text
+   --  and exits successfully (REQ-TOPIC-004, REQ-TOPIC-007).
+   ---------------------------------------------------------------------------
+
+   Root.Add_Subcommand (App, Concepts_Topic);
+   Root.Add_Subcommand (App, Recipes_Topic);
 
    ---------------------------------------------------------------------------
    --  7.5 Declared exit codes (EXIT-CODE-DECLARATION / REQ-EXIT-002, -004, -005)

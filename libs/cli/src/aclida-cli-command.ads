@@ -33,6 +33,8 @@
 --    - FUNC-CMD-008: Subcommand aliases @relation(FUNC-CMD-008)
 --    - FUNC-CMD-006: Direct mode (root command without subcommands) @relation(FUNC-CMD-006)
 --    - FUNC-CMD-007: Hybrid mode (root with arguments AND subcommands) @relation(FUNC-CMD-007)
+--    - REQ-TOPIC-002: Mode_Topic literal (declared help-only topics) @relation(REQ-TOPIC-002)
+--    - REQ-TOPIC-003: Make_Topic factory (no handler slot) @relation(REQ-TOPIC-003)
 --    - FUNC-PARSE-006: Ambiguity resolution (subcommand vs argument) @relation(FUNC-PARSE-006)
 --
 --  Example:
@@ -84,14 +86,21 @@ is
 
    ---------------------------------------------------------------------------
    --  Command Mode Types (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
+   --  @relation(REQ-TOPIC-002)
    ---------------------------------------------------------------------------
 
    --  Command execution mode determines how arguments are resolved.
+   --  Mode_Topic marks a declared help-only topic (REQ-TOPIC-002): the
+   --  entry is registered like a subcommand but never executes — no
+   --  handler may be attached (handler-taking registration asserts), and
+   --  dispatch emits the long description (REQ-TOPIC-004).  Topics are
+   --  declared explicitly, never inferred from a missing handler.
    type Command_Mode is
      (Mode_Normal, -- standard hierarchical mode
       Mode_Direct, -- all positional arguments are treated as command arguments
-      Mode_Hybrid); -- subcommands are checked first; if no match is found,
-   -- the argument is treated as a positional argument
+      Mode_Hybrid, -- subcommands are checked first; if no match is found,
+      -- the argument is treated as a positional argument
+      Mode_Topic); -- declared help-only topic @relation(REQ-TOPIC-002)
 
    ---------------------------------------------------------------------------
    --  Command Identifier Types
@@ -215,7 +224,7 @@ is
 
       --  Command state
       Is_Root : Boolean;  --  True if this is a root/application command
-      Mode    : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid)
+      Mode    : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid/Topic)
 
       --  Deprecation state
       Deprecated     : Boolean;  --  True if this command is deprecated
@@ -267,6 +276,26 @@ is
        Get_Name (Make_Hybrid_Command'Result) = Name
        and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
+   --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
+   --  Declared non-executable, help-only entry: registered like any
+   --  subcommand, but no handler may be attached (the handler-taking
+   --  registration entry points assert this) and dispatch emits the
+   --  long description verbatim (REQ-TOPIC-004).  Description is the
+   --  short listing text (REQ-TOPIC-006); Long_Description is the
+   --  free-form text emitted on dispatch (REQ-TOPIC-004).  Signature
+   --  mirrors the factory family (Make_Command onwards): Name first,
+   --  short Description second, Long_Description last.
+   function Make_Topic
+     (Name             : String_Type;
+      Description      : String_Type := Empty_String;
+      Long_Description : String_Type := Empty_String) return Command
+   with
+     Post =>
+       Get_Mode (Make_Topic'Result) = Mode_Topic
+       and then Get_Name (Make_Topic'Result) = Name
+       and then Get_Description (Make_Topic'Result) = Description
+       and then Get_Long_Description (Make_Topic'Result) = Long_Description;
+
    ---------------------------------------------------------------------------
    --  Command Property Accessors
    ---------------------------------------------------------------------------
@@ -306,6 +335,10 @@ is
    --  Check if command is in hybrid mode
    function Is_Hybrid_Mode (Cmd : Command) return Boolean
    is (Cmd.Mode = Mode_Hybrid);
+
+   --  Check if command is a declared help-only topic @relation(REQ-TOPIC-002)
+   function Is_Topic_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Topic);
 
    --  Check if command is deprecated
    function Is_Deprecated (Cmd : Command) return Boolean

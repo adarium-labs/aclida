@@ -37,6 +37,11 @@ package body Aclida.Defaults is
       return To_String_Type ("Commands:");
    end Title_Commands_Default;
 
+   function Title_Topics_Default return String_Type is
+   begin
+      return To_String_Type ("Topics:");
+   end Title_Topics_Default;
+
    function Title_Environment_Default return String_Type is
    begin
       return To_String_Type ("Environment variables:");
@@ -208,6 +213,7 @@ begin
       Title_Options               => Title_Options_Default'Access,
       Title_Arguments             => Title_Arguments_Default'Access,
       Title_Commands              => Title_Commands_Default'Access,
+      Title_Topics                => Title_Topics_Default'Access,
       Title_Environment           => Title_Environment_Default'Access,
       Title_Exit_Status           => Title_Exit_Status_Default'Access,
       Title_Examples              => Title_Examples_Default'Access,

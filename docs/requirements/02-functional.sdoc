@@ -81,6 +81,7 @@ following documents:
 * ``02-functional/cli/constrained-enumerations.sdoc`` — Constrained Enumerations generic package: value alias registration and resolution (FUNC-CE-001)
 * ``02-functional/cli/config.sdoc`` — Project-wide configuration and constants: centralised defaults replacing scattered magic numbers and strings
 * ``02-functional/cli/env.sdoc`` — Standalone typed environment variable access: direct typed reads without option/argument binding (TYPED-ENV-VARS, tier T3)
+* ``02-functional/cli/help-topics.sdoc`` — Help-only "topic" entries: Mode_Topic, Make_Topic factory, dispatch bypass, and the Section_Topics Help IR section (HELP-TOPICS, tier T3)
 
 The ``aclida_style`` functional requirements are split into the following
 documents:

@@ -79,6 +79,18 @@ is
       return Cmd;
    end Make_Hybrid_Command;
 
+   --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
+   function Make_Topic
+     (Name             : String_Type;
+      Description      : String_Type := Empty_String;
+      Long_Description : String_Type := Empty_String) return Command is
+      Cmd : Command := Make_Command (Name, Description);
+   begin
+      Cmd.Long_Description := Long_Description;
+      Cmd.Mode             := Mode_Topic;
+      return Cmd;
+   end Make_Topic;
+
    ---------------------------------------------------------------------------
    --  Command Property Accessors
    ---------------------------------------------------------------------------

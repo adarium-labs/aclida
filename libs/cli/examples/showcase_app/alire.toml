@@ -21,6 +21,9 @@
 #                            presence-mode Boolean Env (NO_COLOR-style)
 #   * Help: epilogue, long_description, env section in help,
 #           custom Category_Description sections (commands + options)
+#   * Help topics: Make_Topic declarations (HELP-TOPICS) listed under a
+#                  "Topics:" heading; dispatching one prints its free-form
+#                  long description as raw text (no handler, no usage line)
 #   * Completion value hints (File_Path, Hostname)
 #   * Hooks: global On_Pre_Handler, per-command On_Post_Handler
 #   * Prerequisites: directory exists, environment variable present
@@ -36,6 +39,10 @@
 #   ./bin/showcase_app tag svc-backend --ratio 0.75 --checksum 0xCAFEBABE
 #   ./bin/showcase_app stats /var/log /tmp
 #   SHOWCASE_HOST=repo.example.com ./bin/showcase_app install ada
+#   ./bin/showcase_app concepts       - dispatch the 'concepts' help topic
+#                                       (prints its long description)
+#   ./bin/showcase_app help recipes   - same via built-in help routing
+#   ./bin/showcase_app help           - root help lists topics under "Topics:"
 
 name = "showcase_app"
 version = "0.1.0-dev"

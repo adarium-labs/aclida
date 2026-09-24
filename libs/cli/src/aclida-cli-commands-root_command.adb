@@ -53,7 +53,9 @@ package body Aclida.CLI.Commands.Root_Command is
    package Hks renames Aclida.CLI.Hooks;
    package Args renames Aclida.CLI.Arguments;
 
-   use type Exec.Command_Handler;
+   --  Exec.Command_Handler visibility comes from the spec's
+   --  use_type_clause (needed by the Add_Subcommand / Set_Handler
+   --  preconditions @relation(REQ-TOPIC-003)).
    use type Args.Argument_Access;
    use type Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
    package Lex renames Aclida.CLI.Parsing.Lexer;
@@ -1150,6 +1152,18 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Built-in Handlers
    ---------------------------------------------------------------------------
 
+   --  Internal: emit a declared topic's long description raw to stdout.
+   --  The single dispatch-bypass surface, shared by Run (REQ-TOPIC-004)
+   --  and the built-in help routing (REQ-TOPIC-007).  "Raw" (REQ-TOPIC-004):
+   --  the author-supplied text, unmodified — no word-wrap, no Help IR
+   --  builder, no usage/options rendering; no trailing newline beyond what
+   --  the description itself provides.  @relation(REQ-TOPIC-004)
+   procedure Emit_Topic_Description (Root : Root_Command_Access; Topic_Id : Cmd.Command_Id) is
+      Topic_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Topic_Id);
+   begin
+      Term.Emit (Stdout_Sink, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
+   end Emit_Topic_Description;
+
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
       use type Cmd.Command_Id_Extended;
 
@@ -1211,6 +1225,16 @@ package body Aclida.CLI.Commands.Root_Command is
                      else
                         Current_Id := Sub_Id;
                         Cmd.Path_Vectors.Append (Path, Current_Id);
+
+                        --  REQ-TOPIC-007: a resolved topic name routes to the
+                        --  same raw-emission bypass as direct dispatch — the
+                        --  Help IR builder is never re-entered for a topic.
+                        --  Exit code untouched: the built-in help command is
+                        --  itself deemed successful (@relation(REQ-TOPIC-004)).
+                        if Cmd.Is_Topic_Mode (Cmd.Get_Command (Current_Root.Registry, Sub_Id)) then
+                           Emit_Topic_Description (Current_Root, Sub_Id);
+                           return;
+                        end if;
                      end if;
                   end if;
                end;
@@ -1900,11 +1924,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Process_Early_Exit
      (Root_Cmd      : Root_Command_Access;
-      Arg_Count     : Natural;
+      Raw_Argv      : Str_Vec.Vector;
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code) is
+      Arg_Count : constant Natural := Natural (Str_Vec.Length (Raw_Argv));
    begin
       Should_Return := False;
       Exit_Code_Out := Exit_Success;
@@ -1914,7 +1939,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
          begin
             for I in 1 .. Arg_Count loop
-               Cmd_Args (I) := OS_Args.Argument (I);
+               Cmd_Args (I) := Str_Vec.Element (Raw_Argv, I);
             end loop;
 
             case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
@@ -2492,11 +2517,13 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
    end Apply_Defaults;
 
-   function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
+   --  Run core shared by the two public Run overloads: dispatches Raw_Argv
+   --  (user tokens only, no program-name slot) through shortcut expansion,
+   --  early exits, lexing, parsing, resolution, and handler dispatch.
+   --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
+   function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       use type Cmd.Command_Id_Extended;
       use type Args.Flag_Access;
-
-      Arg_Count   : constant Natural := OS_Args.Argument_Count;
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;
@@ -2511,20 +2538,9 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
       Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
 
-      function Build_Raw_Argv return Str_Vec.Vector is
-         V : Str_Vec.Vector :=
-           Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
-      begin
-         for I in 1 .. Arg_Count loop
-            Str_Vec.Append (V, OS_Args.Argument (I));
-         end loop;
-         return V;
-      end Build_Raw_Argv;
-
-      Raw_Argv          : constant Str_Vec.Vector := Build_Raw_Argv;
-      Shortcut_Expanded : Boolean        := False;
-      Original_Shortcut : String_Type    := Empty_String;
-      Winning_Provider  : String_Type    := Empty_String;
+      Shortcut_Expanded : Boolean     := False;
+      Original_Shortcut : String_Type := Empty_String;
+      Winning_Provider  : String_Type := Empty_String;
       Args_Vector       : constant Str_Vec.Vector :=
         Bind_Shortcuts
           (Root_Cmd, Raw_Argv, Shortcut_Errors,
@@ -2587,7 +2603,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Should_Return : Boolean;
          Exit_Code_Out : Exit_Code;
       begin
-         Process_Early_Exit (Root_Cmd, Arg_Count, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
+         Process_Early_Exit (Root_Cmd, Raw_Argv, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
          if Should_Return then
             return Exit_Code_Out;
          end if;
@@ -2760,6 +2776,26 @@ package body Aclida.CLI.Commands.Root_Command is
                      end case;
                      return Exit_Usage_Error;
                   end if;
+
+                  --  Step 6.2: Declared-topic dispatch bypass.
+                  --  @relation(REQ-TOPIC-004)
+                  --  A resolved Mode_Topic leaf NEVER executes: its long
+                  --  description is emitted raw and Run returns success,
+                  --  before hooks, middleware, validation and help rendering
+                  --  ("resolving a topic name ends the dispatch" — REQ-TOPIC-
+                  --  001; leftover tokens are neither diagnosed nor
+                  --  dispatched).  On_Finalize is deliberately suppressed
+                  --  here (tech-spec O-1, ADR-0022 divergence).
+                  declare
+                     Topic_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
+                  begin
+                     if Topic_Id /= Root_Cmd.Root_Id
+                       and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
+                     then
+                        Emit_Topic_Description (Root_Cmd, Topic_Id);
+                        return Exit_Success;
+                     end if;
+                  end;
 
                   declare
                      Resolved_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
@@ -3049,11 +3085,43 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  Handle execution errors
                         case Exec_Result.Status is
                            when Exec.Exec_No_Handler =>
-                              --  No handler means show help for this command
-                              Term.Emit
-                                (Stdout_Sink,
-                                 Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
-                              return Exit_Success;
+                              --  A declared topic never reaches dispatch: the
+                              --  Step 6.2 bypass returns first (REQ-TOPIC-004).
+                              --  If a leak path ever lands here, honour the
+                              --  REQ-TOPIC-004 contract anyway.
+                              if Cmd.Is_Topic_Mode (Resolved_Cmd) then
+                                 Emit_Topic_Description (Root_Cmd, Resolved_Cmd_Id);
+                                 return Exit_Success;
+                              end if;
+
+                              --  REQ-TOPIC-009 scope (tech-spec §10 R-1): a
+                              --  BARE GROUP invocation — declared runnable,
+                              --  no handler, but WITH registered subcommands
+                              --  — keeps the historical idiom byte-identical:
+                              --  show this command's help and Exit_Success.
+                              if Cmd.Subcommand_Count (Resolved_Cmd) > 0 then
+                                 Term.Emit
+                                   (Stdout_Sink,
+                                    Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                                 return Exit_Success;
+                              end if;
+
+                              --  Forgotten-handler execution leaf (REQ-TOPIC-
+                              --  009): declared executable (Mode /= Mode_Topic),
+                              --  no subcommands, no handler — a programming
+                              --  error surfaced as an actionable usage
+                              --  diagnostic, distinctly worded from the
+                              --  "Error: Unknown command '...'" message.
+                              Term.Emit_Line
+                                (Stderr_Sink,
+                                 Term.Plain
+                                   (To_String_Type ("Error: no handler attached for command '")
+                                    & Get_Path_String (Root_Cmd, Resolution.Path)
+                                    & To_String_Type
+                                        ("'. The command is declared executable but has no handler attached;"
+                                         & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
+                                    & To_String_Type (" as a help-only topic (Make_Topic).")));
+                              return Exit_Usage_Error;
 
                            when others               =>
                               Term.Emit_Line
@@ -3074,6 +3142,35 @@ package body Aclida.CLI.Commands.Root_Command is
          Term.Emit_Line
            (Stderr_Sink, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
          return Exit_Internal;
+   end Run_With_Argv;
+
+   --  Process-command-line entry point (FUNC-CMD-011): builds the user-token
+   --  vector from Ada.Command_Line (via the backend-portable Command_Line
+   --  abstraction) and threads it through the shared Run_With_Argv core.
+   function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
+      Arg_Count : constant Natural := OS_Args.Argument_Count;
+      Raw_Argv  : Str_Vec.Vector :=
+        Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+   begin
+      for I in 1 .. Arg_Count loop
+         Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+      end loop;
+      return Run_With_Argv (Root_Cmd, Raw_Argv);
+   end Run;
+
+   --  Explicit-argv entry point (FUNC-CMD-011 / REQ-TOPIC-004 / REQ-TOPIC-009).
+   --
+   --  Behaviourally identical to the parameterless Run: the synthetic Argv
+   --  (user tokens only, no program-name slot) is threaded through the SAME
+   --  Run_With_Argv core — shortcut expansion, early exits, lexing,
+   --  parsing, resolution, the REQ-TOPIC-004 topic bypass and the
+   --  REQ-TOPIC-009 missing-handler diagnostic all operate on Argv instead
+   --  of the process command line.  This is the dispatch seam used by the
+   --  test battery (and future embedders) to drive the full pipeline
+   --  in-process.
+   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
+   begin
+      return Run_With_Argv (Root_Cmd, Argv);
    end Run;
 
    ---------------------------------------------------------------------------

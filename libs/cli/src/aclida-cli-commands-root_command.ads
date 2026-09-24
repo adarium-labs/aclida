@@ -46,6 +46,8 @@
 --    - FUNC-HOOK-003: Named hook points for lifecycle interception @relation(FUNC-HOOK-003)
 --    - FUNC-HOOK-006: Global lifecycle hooks (On_Initialize/On_Finalize) @relation(FUNC-HOOK-006)
 --    - FUNC-HOOK-007: Hook composition and deterministic ordering @relation(FUNC-HOOK-007)
+--    - REQ-TOPIC-003: Handler attachment prevention on topics
+--      (Add_Subcommand / Set_Handler preconditions) @relation(REQ-TOPIC-003)
 --
 --  Architecture:
 --    - ADR-0013: Root Command Entry Point Pattern
@@ -85,6 +87,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    use type Aclida.CLI.Hooks.Hook_Procedure;
    use type Aclida.CLI.Value_Providers.Value_Provider_Access;
+   use type Aclida.CLI.Execution.Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Forward Declarations and Access Types
@@ -633,16 +636,27 @@ package Aclida.CLI.Commands.Root_Command is
    --  Add a subcommand with an optional handler.
    --  This is the preferred way to add subcommands with handlers in one call.
    --
+   --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
+   --  handler: passing a non-null Handler for a topic is a programming
+   --  error, asserted by the precondition (REQ-TOPIC-003).  Passing null
+   --  stays legal (equivalent to the no-handler overload).
+   --
    --  @param Root The root command to add the subcommand to
    --  @param Cmd The subcommand to add (modified to set parent)
    --  @param Handler Optional handler procedure for this subcommand
    procedure Add_Subcommand
      (Root    : Root_Command_Access;
       Cmd     : in out Aclida.CLI.Command.Command;
-      Handler : Aclida.CLI.Execution.Command_Handler);
+      Handler : Aclida.CLI.Execution.Command_Handler)
+   with
+     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Add a subcommand and return its Command_Id for advanced use.
    --  Use this when you need to register hooks or middleware for the subcommand.
+   --
+   --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
+   --  handler: the precondition below asserts REQ-TOPIC-003.  Passing
+   --  null stays legal.
    --
    --  @param Root The root command to add the subcommand to
    --  @param Cmd The subcommand to add (modified to set parent)
@@ -652,7 +666,9 @@ package Aclida.CLI.Commands.Root_Command is
      (Root     : Root_Command_Access;
       Cmd      : in out Aclida.CLI.Command.Command;
       Child_Id : out Aclida.CLI.Command.Command_Id;
-      Handler  : Aclida.CLI.Execution.Command_Handler := null);
+      Handler  : Aclida.CLI.Execution.Command_Handler := null)
+   with
+     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    ---------------------------------------------------------------------------
    --  Nested Subcommand Management
@@ -663,6 +679,10 @@ package Aclida.CLI.Commands.Root_Command is
    --    app remote add    (add is a subcommand of remote)
    --    app stash push    (push is a subcommand of stash)
    --
+   --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
+   --  handler: the precondition below asserts REQ-TOPIC-003.  Passing
+   --  null stays legal.
+   --
    --  @param Root The root command (provides registry and engine access)
    --  @param Parent_Id The parent command to add the subcommand to
    --  @param Cmd The subcommand to add (modified to set parent)
@@ -671,7 +691,9 @@ package Aclida.CLI.Commands.Root_Command is
      (Root      : Root_Command_Access;
       Parent_Id : Aclida.CLI.Command.Command_Id;
       Cmd       : in out Aclida.CLI.Command.Command;
-      Handler   : Aclida.CLI.Execution.Command_Handler := null);
+      Handler   : Aclida.CLI.Execution.Command_Handler := null)
+   with
+     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Add a subcommand to a specific parent and return its Command_Id.
    --  Use this when building deep hierarchies where you need the child's ID
@@ -680,6 +702,10 @@ package Aclida.CLI.Commands.Root_Command is
    --  Example:
    --    Add_Subcommand (App, Remote_Cmd, Remote_Id);  -- remote under root
    --    Add_Subcommand (App, Remote_Id, Add_Cmd);     -- add under remote
+   --
+   --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
+   --  handler: the precondition below asserts REQ-TOPIC-003.  Passing
+   --  null stays legal.
    --
    --  @param Root The root command (provides registry and engine access)
    --  @param Parent_Id The parent command to add the subcommand to
@@ -691,7 +717,9 @@ package Aclida.CLI.Commands.Root_Command is
       Parent_Id : Aclida.CLI.Command.Command_Id;
       Cmd       : in out Aclida.CLI.Command.Command;
       Child_Id  : out Aclida.CLI.Command.Command_Id;
-      Handler   : Aclida.CLI.Execution.Command_Handler := null);
+      Handler   : Aclida.CLI.Execution.Command_Handler := null)
+   with
+     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
@@ -722,10 +750,18 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure);
 
    --  Attach a handler to a subcommand by ID
+   --
+   --  A declared topic (Mode_Topic, REQ-TOPIC-002) must never receive a
+   --  handler: the precondition below asserts REQ-TOPIC-003, covering the
+   --  post-registration mutation path so no executable topic can exist
+   --  through any public API.
    procedure Set_Handler
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Handler    : Aclida.CLI.Execution.Handler_Procedure);
+      Handler    : Aclida.CLI.Execution.Handler_Procedure)
+   with
+     Pre => not Aclida.CLI.Command.Is_Topic_Mode
+              (Aclida.CLI.Command.Get_Command (Get_Registry (Root), Command_Id));  --  @relation(REQ-TOPIC-003)
 
    ---------------------------------------------------------------------------
    --  Command Category Management
@@ -955,6 +991,23 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root_Cmd The root command for the application
    --  @return Exit code (0 for success, non-zero for errors)
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code;  --  @relation(FUNC-CMD-011)
+
+   --  Run the CLI application against an explicit argument vector.
+   --
+   --  Behaviourally identical to the parameterless Run, but the tokens to
+   --  dispatch are taken from Argv instead of the process command line
+   --  (Ada.Command_Line).  Argv carries ONLY user tokens: Argv (1) is the
+   --  first user token; there is no program-name slot.  This overload is
+   --  the dispatch seam used by tests (and future embedders) to drive the
+   --  full Run pipeline — early exits, parsing, resolution, dispatch,
+   --  REQ-TOPIC-004 topic bypass, REQ-TOPIC-009 diagnostic — with a
+   --  synthetic argv, independent of the process's real argv.
+   --
+   --  @param Root_Cmd The root command for the application
+   --  @param Argv User tokens to dispatch (no program-name slot)
+   --  @return Exit code (0 for success, non-zero for errors)
+   --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
+   function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
 
    ---------------------------------------------------------------------------
    --  Command Path Utilities

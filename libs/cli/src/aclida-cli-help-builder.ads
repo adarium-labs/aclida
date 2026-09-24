@@ -25,6 +25,9 @@
 --    * Emit Epilogue only for root command (when non-empty)
 --    * Emit Inherited_Options only when Has_Show_Inherited_Options = True
 --    * Emit Environment_Variables only when Get_Env_Section_In_Help = True
+--    * Emit Topics only when >= 1 non-hidden Mode_Topic child exists
+--      (registration order; omitted otherwise for byte-identical output)
+--      @relation(REQ-TOPIC-005)
 --
 --  Design Notes:
 --    This is the ONLY place that touches Argument_Access, Command_Registry,

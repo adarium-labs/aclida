@@ -776,7 +776,10 @@ is
                      Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
                   begin
-                     if not Cmd.Is_Hidden (Sc) then
+                     if not Cmd.Is_Hidden (Sc) and then not Cmd.Is_Topic_Mode (Sc) then
+                        --  Topics are excluded here: they are listed
+                        --  separately in their own Section_Topics
+                        --  (REQ-TOPIC-005, REQ-TOPIC-006).
                         declare
                            Cat_Ref     : constant Args.Category_Access := Cmd.Get_Category (Sc);
                            Category    : constant String_Type :=
@@ -1038,6 +1041,54 @@ is
                end;
             end;
 
+         when Section_Topics =>
+            --  Declared help-only entries  @relation(REQ-TOPIC-005)
+            --  Opt-in surface: populated ONLY when at least one non-hidden
+            --  Mode_Topic child exists; omitted otherwise (Invisible_Section),
+            --  keeping every existing help output byte-identical — the exact
+            --  exit-codes emptiness rule.  Entries follow registration order
+            --  (definition list: name -> short description), mirroring the
+            --  Subcommands listing order @relation(REQ-TOPIC-001).
+            declare
+               type Help_Section_PtrT is access Help_Section;
+               type Def_List_PtrT is access Definition_List;
+               Sub_N       : constant Natural := Cmd.Subcommand_Count (The_Cmd);
+               Entries_Ptr : constant Def_List_PtrT := new Definition_List (Max_Entries_Per_Section);
+            begin
+               for J in 1 .. Sub_N loop
+                  exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
+                  declare
+                     Sid : constant Cmd.Command_Id  := Cmd.Get_Subcommand_Id (The_Cmd, J);
+                     Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
+                     E   : Definition_Entry;
+                  begin
+                     if Cmd.Is_Topic_Mode (Sc) and then not Cmd.Is_Hidden (Sc) then
+                        E.Left_Column   := Cmd.Get_Name (Sc);
+                        E.Right_Column  := Cmd.Get_Description (Sc);
+                        E.Is_Hidden     := False;
+                        E.Is_Deprecated := False;
+                        Definition_Vectors.Append (Entries_Ptr.all, E);
+                     end if;
+                  end;
+               end loop;
+
+               if Natural (Definition_Vectors.Length (Entries_Ptr.all)) = 0 then
+                  return Invisible_Section;
+               end if;
+
+               declare
+                  Sec_Ptr : constant Help_Section_PtrT :=
+                    new Help_Section'
+                      (Kind        => Section_Topics,
+                       Title       => Aclida.Defaults.Config.Title_Topics.all,  --  @relation(REQ-TOPIC-006)
+                       Description => Empty_String,
+                       Visible     => True,
+                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
+               begin
+                  return Sec_Ptr.all;
+               end;
+            end;
+
          when others                        =>
             return Invisible_Section;
 
@@ -1055,6 +1106,7 @@ is
       Section_Positional_Arguments,
       Section_Options,
       Section_Subcommands,
+      Section_Topics,
       Section_Inherited_Options,
       Section_Environment_Variables,
       Section_Exit_Codes,

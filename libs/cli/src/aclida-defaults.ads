@@ -106,6 +106,7 @@ package Aclida.Defaults is
    function Title_Options_Default return String_Type;
    function Title_Arguments_Default return String_Type;
    function Title_Commands_Default return String_Type;
+   function Title_Topics_Default return String_Type;  --  @relation(REQ-TOPIC-006)
    function Title_Environment_Default return String_Type;
    function Title_Exit_Status_Default return String_Type;  --  @relation(REQ-EXIT-007)
    function Title_Examples_Default return String_Type;
@@ -187,6 +188,7 @@ package Aclida.Defaults is
       Title_Options              : String_Default_Func;
       Title_Arguments            : String_Default_Func;
       Title_Commands             : String_Default_Func;
+      Title_Topics               : String_Default_Func;  --  @relation(REQ-TOPIC-006)
       Title_Environment          : String_Default_Func;
       Title_Exit_Status          : String_Default_Func;
       Title_Examples             : String_Default_Func;

@@ -32,6 +32,8 @@
 --    - FUNC-SHELL-005: Runtime completion candidates @relation(FUNC-SHELL-005)
 --    - FUNC-SHELL-006: Custom completion providers @relation(FUNC-SHELL-006)
 --    - FUNC-SHELL-007: Value hints @relation(FUNC-SHELL-007)
+--    - REQ-TOPIC-008: Topics are valid completion targets, annotated
+--      with a "(topic)" description suffix @relation(REQ-TOPIC-008)
 --
 --  Architecture:
 --    - ADR-0014: Shell Completion Architecture
@@ -163,10 +165,16 @@ private
    --  Returns names and descriptions of all subcommands that match
    --  the given prefix. Hidden and deprecated commands are excluded.
    --
+   --  Topics (Mode_Topic children, REQ-TOPIC-008) are valid targets: they
+   --  are returned like regular subcommands, with the descriptive text
+   --  annotated by a " (topic)" suffix. Filtering, ordering, and quote
+   --  handling are identical for both.
+   --
    --  @param Registry The command registry
    --  @param Target_Command_Id The parent command to list subcommands for
    --  @param Prefix Filter prefix (e.g., "ser" to match "serve")
    --  @return Completion candidates for matching subcommands
+   --  @relation(REQ-TOPIC-008)
    function Get_Subcommand_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
