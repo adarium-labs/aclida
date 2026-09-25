@@ -1,0 +1,257 @@
+-------------------------------------------------------------------------------
+--  aclida_man - Renderer: per-command page assembly
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida_Man.Renderer
+--
+--  Purpose:
+--    The per-command page renderer of aclida-man: Model + Tool_Options ->
+--    page set (tech spec §1.1, §4.3).  Render_Tree walks the command tree
+--    depth-first in REGISTRATION order and emits ONE page per non-hidden
+--    command (FUNC-MAN-004); each page assembles its sections in the fixed
+--    documented order below, on top of the Roff macro layer.
+--
+--  Crate Note (there is no root package Aclida_Man):
+--    The library-level unit Aclida_Man IS the main procedure
+--    (src/aclida_man.adb; exec-crate precedent, tech spec §4.1), so no
+--    aclida_man.ads exists; every child package carries this crate note.
+--    The crate MUST NOT compile against any Aclida CLI.* unit (REQ-MAN-002);
+--    only libs/common's Aclida.Results is used.  Sibling modules: Errors,
+--    Options, Json_Reader, Model, Roff_Escape, Roff, Filename, Writer.
+--
+--  Responsibilities:
+--    * Page assembly order (FUNC-MAN-008 + §4.3 fixed layout, ¶ =
+--      conditional on facet presence):
+--
+--        .banner | .TH | .SH NAME | .SH SYNOPSIS | .SH DESCRIPTION
+--        | [.SH OPTIONS (+ .SS category groups)]¶                (visible
+--          own options, dump order; first-encounter category grouping)
+--        | [.SH OPTIONS INHERITED FROM PARENT COMMANDS]¶         (§4.3)
+--        | [.SH ARGUMENTS]¶ | [.SH SUBCOMMANDS]¶
+--        | [.SH ENVIRONMENT]¶ | [.SH EXAMPLES]¶
+--        | [.SH EXIT STATUS]¶ | [.SH AUTHORS]¶ (root page only)
+--        | [.SH SEE ALSO]¶  (last; man-pages(7) canonical order)
+--
+--      Sections whose facets are absent are omitted entirely — no empty
+--      heads.  The four mandatory sections always appear and never move
+--      (FUNC-MAN-008).
+--    * Section_Order fixed table + suppression set (FUNC-MAN-023 seam):
+--      suppression of an optional section is a Tool_Options decision; a
+--      future --section-order becomes a permutation OF this table, not a
+--      redesign.
+--    * Heading_Image: the single place English headings originate
+--      (FUNC-MAN-024 seam — a future locale parameter swaps this one
+--      lookup, picocli resource-bundle precedent).
+--    * NAME (FUNC-MAN-005): "<page name> \- <description>", root
+--      description falls back to info.title; the NAME line is never empty
+--      (makewhatis/whatis indexing).
+--    * SYNOPSIS (FUNC-MAN-006): page-name token; [\fICOMMAND\fR] when
+--      non-hidden subcommands exist; [\fIOPTIONS\fR] when any visible
+--      option exists and the mode is not direct; positional placeholders
+--      with bracket/ellipsis conventions (§4.3).
+--    * DESCRIPTION (FUNC-MAN-007): longDescription preferred, else
+--      description; deprecated commands append "[deprecated]" or
+--      "Deprecated: <message>".
+--    * OPTIONS (FUNC-MAN-008): .TP per visible own option, dump order;
+--      bold head long+short comma-joined, value holder adds \fIVALUE\fR
+--      (+/... when variadic); fixed annotation order [required; default:
+--      <x>; env: <NAME>; sensitive value; deprecated], then the
+--      "Deprecated: <msg>" paragraph; .SS "<name>" before each
+--      first-encounter category group (uncategorised group unheaded).
+--    * OPTIONS INHERITED FROM PARENT COMMANDS (FUNC-MAN-026): derived from
+--      the dump tree ONLY (Model.Chain_Of, nearest-ancestor-first
+--      collection, name-dedup nearest wins, page's own option names
+--      dropped) — NOT from any help renderer (REQ-MAN-002 schema-only
+--      rule); flat list, same .TP formatting, after local OPTIONS.
+--    * SUBCOMMANDS (FUNC-MAN-010, gate layout): per non-hidden child,
+--      registration order: .TP / .BR <child page name> (§) / description /
+--      "Aliases: a, b" text line.  A child is referenced HERE, never in
+--      SEE ALSO (no duplication gate rule); alias names stay plain text
+--      (no alias pages are generated — no dangling references).
+--    * ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007): entries for the EFFECTIVE
+--      option set (own first, then ancestor chain, encounter order) with
+--      names VERBATIM from x-aclida-env — never re-derived, re-cased, or
+--      re-prefixed — plus " Empty values allowed." when allow-empty holds;
+--      x-aclida-envNames entries not covered by any option append as
+--      verbatim bare-name entries; sensitive options document names like
+--      any other (value redaction is runtime, not documentation).
+--    * EXAMPLES (FUNC-MAN-017): each entry verbatim in a fixed-width block
+--      (.RS 4 / .nf / escaped lines / .fi / .RE).  Dormant until a producer
+--      emits the facet (tech spec §8, R4) — fully specified regardless.
+--    * EXIT STATUS (FUNC-MAN-018 + REQ-MAN-008): .TP + bold code +
+--      description, declaration order; omitted whole when exitCodes is
+--      absent (facts only, no invented defaults).
+--    * AUTHORS (FUNC-MAN-020 + REQ-IRJSON-011): root page ONLY, one
+--      .PP-separated entry per author string in registration order.
+--    * SEE ALSO (FUNC-MAN-019 + REQ-MAN-008 + gate layout): comma-
+--      separated .BR list, alphabetically sorted (byte-wise, stable
+--      tiebreak); contents = parent page ref + all non-hidden SIBLING
+--      refs (excluding self) + caller --see-also extras (deduped by
+--      name+section against the auto set); child refs never appear here.
+--    * Topic pages (REQ-MAN-006): parsingMode "topic" commands render
+--      through the SAME pipeline (first-class pages; deliberate cobra
+--      divergence) — facts-driven effects fall out with no special-casing.
+--    * Determinism (FUNC-MAN-015, §4.2): registration/dump order
+--      everywhere; the only sorting is SEE ALSO's explicit alphabetical
+--      step; no wall clock, locale, process identity, or unordered
+--      containers.  Two runs over the same dump + options are
+--      byte-identical.
+--    * Filename collision detection: two distinct commands deriving the
+--      same Page_Filename are a Failure (Kind K_Invalid_Dump; §7.2 exit 2).
+--
+--  Requirements Coverage:
+--    * FUNC-MAN-004, 005, 006, 007, 008, 010, 015, 016, 017, 018, 019,
+--      020, 026 — pages, sections, cross-references, determinism,
+--      condensation above.
+--    * FUNC-MAN-023 / FUNC-MAN-024 — Section_Order + Heading_Image seams.
+--    * REQ-MAN-004 — pure-ASCII output (Post of Render_Tree).
+--    * REQ-MAN-007 — verbatim env names (never re-derived).
+--    * REQ-MAN-008 — EXIT STATUS / SEE ALSO render document facts only;
+--      no invented entries.
+--
+--  External Effects: None (pure derivation; file I/O belongs to Writer).
+--  Thread Safety: Pure functions over immutable model data.
+--  SPARK Status: None — string-heavy tool; SPARK_Mode (Off) deliberately per
+--    tech spec §5 (roadmap spark_level: none).
+
+with Ada.Containers.Vectors;
+with Ada.Strings.Unbounded;
+with Aclida.Results;
+with Aclida_Man.Errors;
+with Aclida_Man.Model;
+with Aclida_Man.Options;
+with Aclida_Man.Roff_Escape;
+
+package Aclida_Man.Renderer
+  with SPARK_Mode => Off
+is
+
+   use Ada.Strings.Unbounded;
+   use Aclida_Man.Model;
+
+   ---------------------------------------------------------------------------
+   --  Pages
+   ---------------------------------------------------------------------------
+
+   --  One rendered man page: the on-disk filename (FUNC-MAN-011 convention,
+   --  e.g. "myapp-install.1") and the full roff source including the
+   --  trailing LF (§4.4).  Bodies are byte-pure ASCII (REQ-MAN-004).
+   type Page is record
+      Filename  : Unbounded_String;
+      Body_Text : Unbounded_String;
+   end record;
+
+   package Page_Vectors is new Ada.Containers.Vectors
+     (Index_Type => Positive, Element_Type => Page);
+
+   ---------------------------------------------------------------------------
+   --  Section catalogue (FUNC-MAN-023 / FUNC-MAN-024 seams)
+   ---------------------------------------------------------------------------
+
+   --  All section kinds a page can carry, in DECLARATION order = the fixed
+   --  assembly order of §4.3.  The first four are mandatory and never
+   --  move or disappear (FUNC-MAN-008/023).
+   type Heading_Kind is
+     (H_Name,
+      H_Synopsis,
+      H_Description,
+      H_Options,
+      H_Options_Inherited,
+      H_Arguments,
+      H_Subcommands,
+      H_Environment,
+      H_Examples,
+      H_Exit_Status,
+      H_Authors,
+      H_See_Also);
+
+   --  Positions 1..12 of the fixed §4.3 assembly order.  The table is the
+   --  documented FUNC-MAN-023 seam: a future --section-order option is a
+   --  list permutation validated against these positions, not a redesign.
+   type Order_Position is range 1 .. 12;
+
+   Section_Order : constant array (Heading_Kind) of Order_Position :=
+     [H_Name              => 1,
+      H_Synopsis          => 2,
+      H_Description       => 3,
+      H_Options           => 4,
+      H_Options_Inherited => 5,
+      H_Arguments         => 6,
+      H_Subcommands       => 7,
+      H_Environment       => 8,
+      H_Examples          => 9,
+      H_Exit_Status       => 10,
+      H_Authors           => 11,
+      H_See_Also          => 12];
+
+   --  True for the four mandatory sections (NAME, SYNOPSIS, DESCRIPTION,
+   --  OPTIONS): they cannot be suppressed or reordered (FUNC-MAN-023).
+   function Is_Mandatory (Kind : Heading_Kind) return Boolean is
+     (Kind in H_Name | H_Synopsis | H_Description | H_Options);
+
+   --  The English heading image of Kind ("NAME", "SYNOPSIS", "OPTIONS
+   --  INHERITED FROM PARENT COMMANDS", ...).  THE single origin of
+   --  headings (FUNC-MAN-024 seam): a future locale parameter replaces
+   --  exactly this lookup.
+   --
+   --  @relation(FUNC-MAN-024)
+   function Heading_Image (Kind : Heading_Kind) return String;
+
+   --  REQ-MAN-004 contract predicate over rendered pages: every filename
+   --  and every page body is pure ASCII (printable + LF + HT).
+   --
+   --  @relation(REQ-MAN-004)
+   function Is_Pure_ASCII (Pages : Page_Vectors.Vector) return Boolean is
+     (for all Page_It of Pages =>
+        Aclida_Man.Roff_Escape.Is_Pure_ASCII (To_String (Page_It.Filename))
+        and then
+          Aclida_Man.Roff_Escape.Is_Pure_ASCII (To_String (Page_It.Body_Text)));
+
+   ---------------------------------------------------------------------------
+   --  Tree rendering
+   ---------------------------------------------------------------------------
+
+   package Render_Results is new Aclida.Results
+     (Success_Type => Page_Vectors.Vector,
+      Error_Type   => Aclida_Man.Errors.Error_Record);
+
+   --  Renders one page per non-hidden command (root and every non-hidden
+   --  subcommand, FUNC-MAN-004), depth-first in REGISTRATION order,
+   --  sections assembled per the fixed §4.3 order and the Tool_Options
+   --  suppressions.  Failures:
+   --    * output-filename collision (two distinct commands, same derived
+   --      Page_Filename) -> Kind K_Invalid_Dump (§7.2 exit 2);
+   --    * model invariants the §4.6 contract depends on (e.g. a NAME line
+   --      that would come out empty) -> Kind K_Invalid_Dump.
+   --  Success carries the pages in depth-first registration order, ready
+   --  for Writer.Write_Pages; every page satisfies Is_Pure_ASCII (Post).
+   --
+   --  @relation(FUNC-MAN-004)
+   --  @relation(FUNC-MAN-005)
+   --  @relation(FUNC-MAN-006)
+   --  @relation(FUNC-MAN-007)
+   --  @relation(FUNC-MAN-008)
+   --  @relation(FUNC-MAN-010)
+   --  @relation(FUNC-MAN-015)
+   --  @relation(FUNC-MAN-016)
+   --  @relation(FUNC-MAN-017)
+   --  @relation(FUNC-MAN-018)
+   --  @relation(FUNC-MAN-025)
+   --  @relation(FUNC-MAN-019)
+   --  @relation(FUNC-MAN-020)
+   --  @relation(FUNC-MAN-026)
+   --  @relation(REQ-MAN-004)
+   --  @relation(REQ-MAN-007)
+   --  @relation(REQ-MAN-008)
+   function Render_Tree
+     (Document     : Aclida_Man.Model.Document;
+      Tool_Options : Aclida_Man.Options.Tool_Options) return Render_Results.Result
+   with
+     Pre  => Document.Root /= null,
+     Post => (if Render_Tree'Result.Is_Ok
+              then Is_Pure_ASCII (Render_Results.Get_Value (Render_Tree'Result)));
+
+end Aclida_Man.Renderer;

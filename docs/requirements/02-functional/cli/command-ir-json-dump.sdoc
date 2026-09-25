@@ -126,8 +126,15 @@ i18n TranslatableText objects             | DOCUMENTED GAP — REQ-IRJSON-007:
 Traceability (StrictDoc @relation ids)    | DOCUMENTED GAP — REQ-IRJSON-007:
                                           | source-code annotations, not
                                           | runtime IR data; not representable
+Authors (Root_Command Authors vector, help | COVERED — REQ-IRJSON-011
+Section_Header)                             | (info.x-aclida-authors,
+                                            | root-only, registration order)
 __dump-registry itself                    | COVERED — REQ-IRJSON-008 (MUST NOT
                                           | appear in the emitted document)
+Option value holders / env annotations /  | COVERED — REQ-IRJSON-012
+allowed values (2026-09-24 addendum)      |
+Standalone environment entities           | COVERED — REQ-IRJSON-013
+(info.x-aclida-environments, root-only)   |
 [[/SECTION]]
 
 [REQUIREMENT]
@@ -602,4 +609,153 @@ markdown generators (and golden-output workbenches) depend on. Without
 determinism, "lossless" is unverifiable and DOC-PIVOT automation is
 impossible. AUnit strategy: byte-equality golden fixtures per backend
 test binary, plus a mutation test asserting local diffs only.
+<<<
+
+[REQUIREMENT]
+UID: REQ-IRJSON-011
+STATUS: Approved
+PRIORITY: Must
+TITLE: x-aclida-authors Facet — Root Author Metadata in the info Object
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+STATEMENT: >>>
+When the root command carries author metadata (the ``Authors`` vector
+maintained by ``Root_Command`` via ``Set_Authors`` / ``Add_Author``),
+the serializer SHALL emit it in the root ``info`` object as
+
+    "x-aclida-authors": [ "<author>", ... ]
+
+  * Root-only: the facet appears once in ``info``; subcommand nodes do
+    not carry it (matching the superset annex, schema-delta
+    contribution 3, and the reference workbench renderers, which read
+    ``doc.info["x-aclida-authors"]`` for the AUTHORS section).
+  * Order: author strings SHALL appear in registration order
+    (``Get_Authors`` order), consistent with REQ-IRJSON-003's
+    registration-order discipline.
+  * Null/empty policy: with zero registered authors the facet SHALL be
+    omitted entirely (empty arrays are noise), mirroring the
+    conditional-omission style of the environment facets.
+  * Encoding: author strings are human-readable text and SHALL follow
+    the uniform lowercase-``\uXXXX`` escaping of REQ-IRJSON-009 (pure-ASCII
+    output, surrogate pairs for astral code points).
+  * Determinism: the facet participates in REQ-IRJSON-010's byte-stable
+    golden contract; adding authors to a registry changes only the
+    ``info`` block bytes.
+
+Producers using the facet: the ``aclida-man`` man-page renderer
+(FUNC-MAN-020 of ``docs/requirements/man-pages.sdoc`` — the AUTHORS
+section and .TH attribution) consumes it verbatim.
+<<<
+RATIONALE: >>>
+The Phase 1 gate of MAN-PAGE-GEN (2026-09-24, user decision) ruled that
+author support is required for man-page generation rather than tolerated
+as an absent facet: AUTHORS/.TH attribution is a standard man(7)
+section, Aclida's IR already carries the data (Root_Command authors
+vector, rendered by the help pipeline's Section_Header), and the superset
+schema already models it — the workbench renders
+``info["x-aclida-authors"]`` today.  Omitting it from the dump would
+have made the AUTHORS section permanently unrenderable from the
+single export artifact, weakening the losslessness claim and stripping
+author provenance from the pivot's external surface.
+<<<
+COMMENT: >>>
+Coverage-audit consequence (REQ-IRJSON-007): the intro audit table gains
+an Authors row (COVERED — REQ-IRJSON-011); before this requirement the
+facet was present in the superset annex but never emitted by Aclida —
+a true superset gap.
+Emitter impact is contained: ``Serialization`` reads the root's
+``Authors`` vector alongside the existing ``info`` fields; no registry
+API changes.  Golden dump fixtures and the showcase pinned document are
+regenerated as part of the implementation (expected byte drift confined
+to the ``info`` object).  Superset relationship: Aclida emits the annex
+facet key Verbatim; should upstream OpenCLI later define a native author
+field, DOC-PIVOT owns the rename (mechanical prefix drop per
+REQ-IRJSON-007 discipline).
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-012
+STATUS: Approved
+PRIORITY: Must
+TITLE: Per-Option Value Holders, Option/Positional Env Annotations, and Allowed Values (2026-09-24 MAN-PAGE-GEN Addendum)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+STATEMENT: >>>
+MAN-PAGE-GEN's side-by-side audit (help vs generated man) drove the emitter
+to full annotation parity.  Complementing the existing facet mapping:
+
+  * OPTION VALUE HOLDERS (bug fix + enrichment): the "arguments" array is
+    emitted for every option that CONSUMES values (arity maximum > 0) —
+    the previous Needs_Value (Minimum_Required > 0) test suppressed the
+    holder for every optional value-taking option.  The first holder's
+    "name" SHALL be the producer-derived display placeholder (long name
+    upper-cased with dashes folded to underscores — the help pipeline's
+    <NAME> spelling), replacing the constant "VALUE".
+  * ALLOWED VALUES: options AND standalone environment entities with a
+    registered value constraint emit it verbatim — "x-aclida-allowed"
+    (single-line description) or, when per-value help text is registered
+    (constrained enumerations), the structured "x-aclida-allowed-details"
+    array of {value, description}.
+  * POSITIONAL ENV ANNOTATIONS: positional objects emit "x-aclida-env"
+    (the effective, prefix-resolved variable name) when a binding exists,
+    matching the help pipeline's positional rows.
+  * DETERMINISM: all additions participate in the byte-stable golden
+    contract (REQ-IRJSON-010).
+<<<
+RATIONALE: >>>
+The man renderer could not render the help pipeline's Allowed ranges
+(information only present in registry constraint metadata) nor the same
+value-holder spellings (<TIMEOUT> vs the constant VALUE).  Exporting the
+facts once, at the single IR-to-document seam, keeps every external
+renderer faithful without registry access (REQ-MAN-002's schema-only rule).
+<<<
+COMMENT: >>>
+Consumer: FUNC-MAN-008/017 entries + REQ-MAN-009 (annotation parity).
+The prior golden fixtures remain pinned; the holder-line additions change
+only option objects that take values (byte drift reviewed at regeneration).
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: x-aclida-environments Facet — Standalone Root Environment Entities (2026-09-24 MAN-PAGE-GEN Addendum)
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+STATEMENT: >>>
+When the root command declares standalone environment entities
+(Root_Command.Add_Environment_Variable, FUNC-ENV-002/013 entities), the
+serializer SHALL emit them on the ROOT "command" node as
+
+    "x-aclida-environments": [
+      { "name": "<VAR>",
+        "description": <TranslatableText?>,
+        "x-aclida-default": "<image>"?,
+        "x-aclida-allowed": "<description>"? },
+      ... ]
+  * Root-only: the facet appears once; subcommand nodes do not carry it
+    (they document their own option-bound rows via x-aclida-env/envNames).
+  * Registration order (declaration order), omitted entirely when no
+    standalone entity is declared (omitted-when-empty discipline).
+  * Encoding per REQ-IRJSON-009; all values pre-resolved by the caller
+    (captured-feed discipline — Add_Environment_Entity entries with the
+    emitter never dereferencing the handle).
+  * Consumers: the aclida-man renderer documents these on every page's
+    ENVIRONMENT section (parity: the help pipeline documents them on
+    every command's help) per REQ-MAN-009.
+<<<
+RATIONALE: >>>
+Losslessness gap found by MAN-PAGE-GEN's fixture work: the help pipeline
+documents standalone environment entities (SHOWCASE_MIRROR_URL,
+SHOWCASE_NO_COLOR rows) while the dump carried NOTHING about them — a
+fourth surface (doc renderers) could silently differ from the runtime.
+<<<
+COMMENT: >>>
+Coverage audit row added (Authors-pattern); verified in the 2026-09-24
+showcase golden regeneration.
 <<<

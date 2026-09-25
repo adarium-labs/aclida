@@ -155,7 +155,7 @@ package Showcase_App_Args is
      T.Port_Numbers.Create_Option
        (Long_Name   => To_String_Type ("port"),
         Short_Name  => 'p',
-        Description => To_String_Type ("Server port (1 .. 65535)"),
+        Description => To_String_Type ("Server port"),
         Category    => Network_Cat,
         Default     => 8443);
 
@@ -164,7 +164,7 @@ package Showcase_App_Args is
      T.Timeout_Floats.Create_Option
        (Long_Name   => To_String_Type ("timeout"),
         Short_Name  => 't',
-        Description => To_String_Type ("Connect timeout in seconds (0.1 .. 3600.0)"),
+        Description => To_String_Type ("Connect timeout in seconds"),
         Category    => Network_Cat,
         Default     => 30.0);
 
@@ -277,7 +277,7 @@ package Showcase_App_Args is
      T.Ratio_Fixed_Points.Create_Option
        (Long_Name   => To_String_Type ("ratio"),
         Short_Name  => 'r',
-        Description => To_String_Type ("Completion ratio (0.0 .. 1.0)"),
+        Description => To_String_Type ("Completion ratio"),
         Category    => Output_Cat,
         Default     => T.Completion_Ratio (0.5));
 

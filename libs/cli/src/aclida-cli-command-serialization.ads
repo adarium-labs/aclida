@@ -133,6 +133,18 @@ package Aclida.CLI.Command.Serialization is
    --  REQ-IRJSON-008); headroom is kept for future built-in exclusions.
    Max_Excluded_Commands : constant := 8;
 
+   --  Maximum number of authors carried by the dump feed (REQ-IRJSON-011).
+   --  Bounded like the other feed tables so the emitter stays allocation
+   --  free; the __dump-registry handler feeds Root_Command's own (already
+   --  bounded) author list through Set_Authors in one call.
+   Max_Authors : constant := 64;
+
+   --  2026-09-24 amendment (REQ-IRJSON-013): bounded standalone-environment
+   --  feed table.  The dump emits one entry per declared standalone
+   --  standalone environment entity (root-scoped), so external renderers
+   --  can document them without reaching into the registry.
+   Max_Environment_Entities : constant := 64;
+
    ---------------------------------------------------------------------------
    --  Version / Registration Markers
    ---------------------------------------------------------------------------
@@ -189,6 +201,23 @@ package Aclida.CLI.Command.Serialization is
    --  Bounded exclusion table (D8: self-exclusion by Id).
    type Excluded_Array is array (1 .. Max_Excluded_Commands) of Excluded_Entry;
 
+   --  Bounded author feed table (REQ-IRJSON-011): one slot per registered
+   --  author, registration order preserved.
+   type Author_Array is array (1 .. Max_Authors) of String_Type;
+
+   --  2026-09-24 amendment (REQ-IRJSON-013): one standalone environment
+   --  entity (root-scoped), registration order preserved.  Every string
+   --  is pre-resolved by the caller (captured-feed discipline): the
+   --  emitter never dereferences the entity again.
+   type Environment_Entry is record
+      Name        : String_Type := Empty_String;
+      Description : String_Type := Empty_String;
+      Default     : String_Type := Empty_String;
+      Allowed     : String_Type := Empty_String;
+   end record;
+
+   type Environment_Array is array (Natural range <>) of Environment_Entry;
+
    ---------------------------------------------------------------------------
    --  Dump_Input — everything the emitter needs, built by the caller
    ---------------------------------------------------------------------------
@@ -231,6 +260,25 @@ package Aclida.CLI.Command.Serialization is
       --  Command Ids (with pre-captured names) the walker must skip;
       --  entries 1..Excluded_Count are valid (D8: __dump-registry itself).
       Excluded_Commands : Excluded_Array;
+
+      --  Number of valid entries in Authors (0 .. Max_Authors), in
+      --  registration order (mirrors the Args/Count pattern;
+      --  REQ-IRJSON-011).  Fed by Set_Authors (the handler's one-liner
+      --  is Ser.Set_Authors (Input, Root.Get_Authors (R))).
+      Authors_Count : Natural := 0;
+
+      --  Author strings 1..Authors_Count (registration order); entries
+      --  beyond Authors_Count are invalid and never read.  Emitted as the
+      --  root-only info member "x-aclida-authors", entirely omitted when
+      --  Authors_Count = 0 (omitted-when-empty, REQ-IRJSON-011).
+      Authors : Author_Array;
+
+      --  2026-09-24 amendment (REQ-IRJSON-013): standalone environment
+      --  entities (root-declared, globally documented), registration
+      --  order; emitted as the root-command "x-aclida-environments"
+      --  member, omitted entirely when Count = 0.
+      Environment_Count : Natural := 0;
+      Environments      : Environment_Array (1 .. Max_Environment_Entities);
    end record;
 
    ---------------------------------------------------------------------------
@@ -304,6 +352,42 @@ package Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-008)
    procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type)
    with Pre => Input.Excluded_Count < Max_Excluded_Commands;
+
+   --  Set the dump feed's author list (REQ-IRJSON-011): replaces any
+   --  previously fed authors with the given array (registration order is
+   --  the array's order).  The __dump-registry handler feeds it in one
+   --  call from Root_Command's own list:
+   --    Ser.Set_Authors (Input, Root.Get_Authors (R))
+   --  Emission: the root info object carries "x-aclida-authors" as a
+   --  string array when (and only when) the feed is non-empty — with
+   --  zero authors the member is omitted entirely, so authorless dumps
+   --  stay byte-identical to the pre-facet golden document.
+   --
+   --  @param Input   Dump_Input whose author feed is replaced.
+   --  @param Authors The ordered author strings (empty = zero authors).
+   --
+   --  **Preconditions:**
+   --    - Authors'Length <= Max_Authors.
+   --
+   --  @relation(REQ-IRJSON-011)
+   --  @relation(REQ-IRJSON-012) (holder/allowed annotation parity, 2026-09-24 addendum)
+   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.CLI.Arguments.String_Type_Array)
+   with Pre => Authors'Length <= Max_Authors;
+
+   --  Feed the standalone environment entities (2026-09-24 amendment,
+   --  REQ-IRJSON-013).  Replaces any previous feed (Set semantics, like
+   --  Set_Authors).  The caller resolves each entity's facets through the
+   --  public Arguments API BEFORE the call; the entries are emitted
+   --  verbatim on the root "command" node as "x-aclida-environments",
+   --  omitted entirely when the caller feeds none (omitted-when-empty).
+   --
+   --  **Preconditions:**
+   --    - Envs'Length <= Max_Environment_Entities.
+   --
+   --  @relation(REQ-IRJSON-013)
+   procedure Set_Environment_Entities
+     (Input : in out Dump_Input; Envs : Environment_Array)
+   with Pre => Envs'Length <= Max_Environment_Entities;
 
    ---------------------------------------------------------------------------
    --  JSON Emission
@@ -390,5 +474,7 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
    function To_Json_String (Value : String_Type) return String_Type;
+
+   function Debug_Level return Integer;
 
 end Aclida.CLI.Command.Serialization;

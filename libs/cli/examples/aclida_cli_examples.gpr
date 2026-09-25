@@ -20,6 +20,7 @@ aggregate project Aclida_Cli_Examples is
        "defaults_demo/defaults_demo.gpr",
        "help_styles_demo/help_styles_demo.gpr",
        "value-provider-dotenv/value_provider_dotenv.gpr",
-       "command-shortcuts/command_shortcuts.gpr");
+       "command-shortcuts/command_shortcuts.gpr",
+       "doc_producer_demo/doc_producer_demo.gpr");
 
 end Aclida_Cli_Examples;

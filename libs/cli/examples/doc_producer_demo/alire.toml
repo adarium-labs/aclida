@@ -1,0 +1,41 @@
+# Doc Producer Demo - Producer Vehicle for Doc Renderers (MAN-PAGE-GEN / REQ-MAN-006)
+#
+# Demonstrates: the doc-relevant facets of the Command IR JSON dump
+# (docs/requirements/02-functional/cli/command-ir-json-dump.sdoc).  This app is
+# the purpose-built producer whose `__dump-registry` output feeds the
+# `aclida-man` renderer's golden fixtures (REQ-MAN-006) and teaches app authors
+# how to prepare a doc-rich CLI:
+#
+#   info.x-aclida-authors   - Set_Authors (2 authors -> AUTHORS + .TH)
+#   info.version            - Set_Version
+#   description/longDescription - New_Root_Command + Set_Long_Description
+#   env bindings, all shapes    - Set_Env_Prefix ("DOCGEN") = prefix-derived,
+#                                 explicit Env_Name (DOCPROD_CONFIG), sensitive
+#   x-aclida-default        - options declared with Default
+#   deprecated + message    - deprecated flag with Deprecation_Message
+#   hidden                  - hidden flag and hidden command (excluded from man)
+#   x-aclida-categories     - command categories + per-option category
+#   exitCodes               - Add_Exit_Code on root, `serve` and `config get`
+#   parsingMode "topic"     - Make_Topic help topic
+#   inherited options       - `config` parent options inherited by get/set
+#   variadic arguments      - One_Plus positional + Any_Count option
+#   prerequisites           - Require_Directory / Require_Environment on `sync`
+#
+# Usage:
+#   alr build
+#   ./bin/doc_producer_demo --help                       # rendered help
+#   ./bin/doc_producer_demo __dump-registry              # Command IR JSON dump
+#   ./bin/doc_producer_demo __dump-registry | aclida-man --output-dir man/
+#   man man/doc_producer_demo.1                          # after installation
+
+name = "doc_producer_demo"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Producer reference app whose __dump-registry dump feeds aclida-man"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

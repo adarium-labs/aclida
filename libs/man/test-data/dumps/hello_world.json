@@ -1,0 +1,168 @@
+{
+  "opencli": "0.1",
+  "schema": "aclida-1",
+  "info": {
+    "title": "hello_world",
+    "summary": "Captured-handle pattern reference \u00e2\u0080\u0094 greet a name",
+    "version": "2.0.0",
+    "x-aclida-authors": [
+      "Aclida Contributors"
+    ]
+  },
+  "command": {
+    "name": "hello_world",
+    "description": "Captured-handle pattern reference \u00e2\u0080\u0094 greet a name",
+    "parsingMode": "direct",
+    "options": [
+      {
+        "name": "--name",
+        "description": "Name to greet (default: World)",
+        "arguments": [
+          {
+            "name": "NAME",
+            "required": true,
+            "arity": {
+              "minimum": 1,
+              "maximum": 1
+            }
+          }
+        ]
+      },
+      {
+        "name": "--greeting",
+        "aliases": [
+          "-g"
+        ],
+        "description": "Greeting word to use (default: Hello)",
+        "arguments": [
+          {
+            "name": "GREETING",
+            "required": true,
+            "arity": {
+              "minimum": 1,
+              "maximum": 1
+            }
+          }
+        ]
+      },
+      {
+        "name": "--excited",
+        "aliases": [
+          "-e"
+        ],
+        "description": "Add exclamation mark to the greeting",
+        "x-aclida-default": "false"
+      },
+      {
+        "name": "--help",
+        "aliases": [
+          "-h"
+        ],
+        "description": "Display this help message and exit"
+      }
+    ],
+    "arguments": [
+      {
+        "name": "name",
+        "description": "Name to greet (default: World)",
+        "arity": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    ],
+    "subcommands": [
+      {
+        "name": "help",
+        "description": "Display help for a command",
+        "longDescription": "Display help information for any command.\nUsage: <app> help [COMMAND...]\n\nExamples:\n  <app> help          Show root help\n  <app> help remote   Show help for 'remote' command\n  <app> help remote add   Show help for 'remote add' command",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "command",
+            "description": "Command path to show help for",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1024
+            }
+          }
+        ]
+      },
+      {
+        "name": "version",
+        "description": "Display version information",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ]
+      },
+      {
+        "name": "completion",
+        "description": "Generate shell completion scripts",
+        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.\nUsage: <app> completion [SHELL]\n\nExamples:\n  <app> completion              Show usage for all shells\n  <app> completion bash          Output Bash completion script\n  <app> completion zsh           Output Zsh completion script\n  eval \"$(<app> completion bash)\"  Enable completions",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "shell",
+            "description": "Shell to generate completions for",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        ]
+      },
+      {
+        "name": "__complete",
+        "description": "Internal: handle TAB completion",
+        "hidden": true,
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "words",
+            "description": "Command-line words to complete",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1024
+            },
+            "hidden": true
+          }
+        ]
+      }
+    ]
+  }
+}
+

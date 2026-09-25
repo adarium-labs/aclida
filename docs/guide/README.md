@@ -28,6 +28,7 @@ Check the how-to guides:
 - [Validate Input](how-to/validate-input.md)
 - [Generate Shell Completions](how-to/shell-completions.md)
 - [Customize Help Output](how-to/customize-help.md)
+- [Generate Man Pages](how-to/man-pages.md)
 
 ### Looking for API Details?
 

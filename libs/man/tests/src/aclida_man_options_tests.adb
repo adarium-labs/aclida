@@ -1,0 +1,755 @@
+-------------------------------------------------------------------------------
+--  Aclida_Man_Options_Tests - Unit Tests for Aclida_Man.Options
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  The tests exercise Parse through its test-friendly seam: Arguments is
+--  one token per element WITHOUT the program name (Options spec note).
+--  SOURCE_DATE_EPOCH is passed as Parse's policy parameter — no
+--  environment access happens in this unit (spec External Effects note).
+
+with Ada.Containers;
+with Ada.Strings.Unbounded;
+with AUnit.Test_Cases;
+with AUnit.Assertions; use AUnit.Assertions;
+with Aclida_Man.Errors;
+with Aclida_Man.Options;
+
+package body Aclida_Man_Options_Tests is
+
+   use AUnit.Test_Cases.Registration;
+   use Ada.Strings.Unbounded;
+   use Aclida_Man.Options;
+   use type Aclida_Man.Errors.Error_Kind;
+   use type Ada.Containers.Count_Type;
+
+   ---------------------------------------------------------------------------
+   --  Fixture helpers
+   ---------------------------------------------------------------------------
+
+   --  Builds an Argument_Array from up to 6 tokens ("" skips a slot).
+   function Args
+     (T1 : String := ""; T2 : String := ""; T3 : String := ""; T4 : String := "";
+      T5 : String := ""; T6 : String := ""; T7 : String := ""; T8 : String := "")
+     return Argument_Array
+   is
+      Tokens : constant array (1 .. 8) of Boolean :=
+        [T1 /= "", T2 /= "", T3 /= "", T4 /= "", T5 /= "", T6 /= "", T7 /= "", T8 /= ""];
+      Count : Natural := 0;
+   begin
+      for K in Tokens'Range loop
+         if Tokens (K) then
+            Count := Count + 1;
+         end if;
+      end loop;
+      declare
+         Result : Argument_Array (1 .. Count) := [others => Null_Unbounded_String];
+         Next   : Positive := 1;
+      begin
+         if T1 /= "" then
+            Result (Next) := To_Unbounded_String (T1);
+            Next := Next + 1;
+         end if;
+         if T2 /= "" then
+            Result (Next) := To_Unbounded_String (T2);
+            Next := Next + 1;
+         end if;
+         if T3 /= "" then
+            Result (Next) := To_Unbounded_String (T3);
+            Next := Next + 1;
+         end if;
+         if T4 /= "" then
+            Result (Next) := To_Unbounded_String (T4);
+            Next := Next + 1;
+         end if;
+         if T5 /= "" then
+            Result (Next) := To_Unbounded_String (T5);
+            Next := Next + 1;
+         end if;
+         if T6 /= "" then
+            Result (Next) := To_Unbounded_String (T6);
+            Next := Next + 1;
+         end if;
+         if T7 /= "" then
+            Result (Next) := To_Unbounded_String (T7);
+            Next := Next + 1;
+         end if;
+         if T8 /= "" then
+            Result (Next) := To_Unbounded_String (T8);
+         end if;
+         return Result;
+      end;
+   end Args;
+
+   --  Parses Arguments and asserts the documented non-help success state:
+   --  required output dir present, separator valid, date well-formed.
+   function Must_Parse
+     (Arguments : Argument_Array;
+      Epoch     : String := "") return Tool_Options
+   is
+      R : constant Options_Results.Result := Parse (Arguments, Epoch);
+      V : Tool_Options := Options_Results.Get_Value (R);
+   begin
+      Assert (Options_Results.Is_Success (R), "valid argv must parse; error was: "
+              & Aclida_Man.Errors.Message_Image (Options_Results.Get_Error (R)));
+      Assert (not V.Help_Requested, "no --help in this argv: the help branch must not trigger");
+      Assert (Length (V.Output_Directory) > 0, "a successful parse always has an output dir");
+      Assert
+        (Is_Well_Formed_Date (To_String (V.Resolved_Date)),
+         "Resolved_Date is a well-formed YYYY-MM-DD after every successful parse");
+      Assert
+        (Is_Well_Formed_Separator (To_String (V.Separator)),
+         "Separator satisfies the charset rule after every successful parse");
+      return V;
+   end Must_Parse;
+
+   --  Local substring helper (worded distinctly from anystrings-like
+   --  Contains helpers in other suites).
+   function Text_Contains_Full (Text : String; Pattern : String) return Boolean is
+      (Text'Length >= Pattern'Length
+       and then (for some I in Text'First .. Text'Last - Pattern'Length + 1 =>
+                    Text (I .. I + Pattern'Length - 1) = Pattern));
+
+   --  Parses Arguments and asserts a usage failure (Kind K_Usage).
+   procedure Assert_Usage (Arguments : Argument_Array; Context : String; Epoch : String := "")
+   is
+      R : constant Options_Results.Result := Parse (Arguments, Epoch);
+   begin
+      Assert (not Options_Results.Is_Success (R),
+              Context & ": expected a usage failure, got success");
+      Assert (Options_Results.Get_Error (R).Kind = Aclida_Man.Errors.K_Usage,
+              Context & ": options failures carry Kind K_Usage (exit-code mapping 1)");
+   end Assert_Usage;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: Defaults and basic surface
+   ---------------------------------------------------------------------------
+
+   type Defaults_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Defaults_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Defaults_Test_Case);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   --  @relation(FUNC-MAN-009)
+   --  @relation(FUNC-MAN-011)
+   procedure Test_Parse_Document_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Unknown_Flag_And_Positional_Are_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Help_Branch_Always_Wins (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Usage_Text_Lists_Surface (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Input_Path_And_Verbose (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Defaults_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Defaults and basic surface (section 4.7)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Defaults_Test_Case) is
+   begin
+      Register_Routine (T, Test_Missing_Output_Directory_Is_Usage'Access,
+                        "Missing --output-dir is a usage error");
+      Register_Routine (T, Test_Parse_Document_Defaults'Access,
+                        "Defaults: section 1, separator '-', stdin input, nothing suppressed");
+      Register_Routine (T, Test_Unknown_Flag_And_Positional_Are_Usage'Access,
+                        "Unknown flags and bare positionals are usage errors");
+      Register_Routine (T, Test_Help_Branch_Always_Wins'Access,
+                        "--help parses to the exit-0 usage path (even with other bad flags)");
+      Register_Routine (T, Test_Usage_Text_Lists_Surface'Access,
+                        "Usage_Text names the documented flags");
+      Register_Routine (T, Test_Input_Path_And_Verbose'Access,
+                        "--input switches source; --verbose requests warnings");
+   end Register_Tests;
+
+   procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--verbose", "--section", "3"),
+                    "an argv without --output-dir");
+      Assert_Usage (Args (""), "an EMPTY argv");
+   end Test_Missing_Output_Directory_Is_Usage;
+
+   procedure Test_Parse_Document_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "man/"));
+   begin
+      Assert (To_String (V.Output_Directory) = "man/", "output dir carried verbatim");
+      Assert (Length (V.Input_Path) = 0, "empty input path = standard input (pipe recipe)");
+      Assert (V.Section = 1, "section defaults to 1 (user commands)");
+      Assert (To_String (V.Separator) = "-", "separator defaults to hyphen");
+      Assert (Length (V.Title_Override) = 0 and then Length (V.Source_Override) = 0
+              and then Length (V.Manual_Override) = 0,
+              "no .TH overrides by default");
+      Assert (V.See_Also_Extras.Is_Empty, "no caller SEE ALSO extras by default");
+      Assert (V.Suppress_Section = Nothing_Suppressed, "nothing suppressed by default");
+      Assert (not V.Verbose and then not V.Help_Requested, "quiet, non-help run");
+   end Test_Parse_Document_Defaults;
+
+   procedure Test_Unknown_Flag_And_Positional_Are_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--future-flag"),
+                    "an unknown flag today must be REJECTED, not accepted");
+      Assert_Usage (Args ("positional"), "bare positionals are usage errors");
+      Assert_Usage (Args ("--output-dir"), "a flag missing its value fails");
+   end Test_Unknown_Flag_And_Positional_Are_Usage;
+
+   procedure Test_Help_Branch_Always_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R1 : constant Options_Results.Result := Parse (Args ("--help"));
+      R2 : constant Options_Results.Result := Parse (Args ("--bogus", "--help"));
+      R3 : constant Options_Results.Result := Parse (Args ("--help", "--bogus"));
+   begin
+      Assert (Options_Results.Is_Success (R1)
+              and then Options_Results.Get_Value (R1).Help_Requested,
+              "--help alone parses to the usage path");
+      Assert (Options_Results.Is_Success (R2)
+              and then Options_Results.Get_Value (R2).Help_Requested,
+              "help wins even when an unknown flag PRECEDES it");
+      Assert (Options_Results.Is_Success (R3)
+              and then Options_Results.Get_Value (R3).Help_Requested,
+              "help wins even when an unknown flag FOLLOWS it");
+   end Test_Help_Branch_Always_Wins;
+
+   procedure Test_Usage_Text_Lists_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      U : constant String := Usage_Text;
+   begin
+      Assert (U /= "", "the usage text is non-empty");
+      Assert (Text_Contains_Full (U, "--output-dir"), "usage documents --output-dir");
+      Assert (Text_Contains_Full (U, "--section"), "usage documents --section");
+      Assert (Text_Contains_Full (U, "--separator"), "usage documents --separator");
+      Assert (Text_Contains_Full (U, "--see-also"), "usage documents --see-also");
+      Assert (Text_Contains_Full (U, "--no-section"), "usage documents --no-section");
+      Assert (Text_Contains_Full (U, "--help"), "usage documents --help");
+   end Test_Usage_Text_Lists_Surface;
+
+   procedure Test_Input_Path_And_Verbose (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "man/", "--input", "dump.json", "--verbose"));
+   begin
+      Assert (To_String (V.Input_Path) = "dump.json", "--input sets the dump file path");
+      Assert (V.Verbose, "--verbose requests tolerated-content warnings");
+   end Test_Input_Path_And_Verbose;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: --section (FUNC-MAN-009)
+   ---------------------------------------------------------------------------
+
+   type Section_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Section_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Section_Test_Case);
+
+   --  @relation(FUNC-MAN-009)
+   procedure Test_Section_Accepts_1_To_9 (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-009)
+   procedure Test_Section_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Section_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("--section: typed 1..9 domain (FUNC-MAN-009)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Section_Test_Case) is
+   begin
+      Register_Routine (T, Test_Section_Accepts_1_To_9'Access,
+                        "Sections 2, 3, 8 and 9 parse");
+      Register_Routine (T, Test_Section_Rejects_Out_Of_Range'Access,
+                        "0, 10, negatives, non-integers and missing values rejected");
+   end Register_Tests;
+
+   procedure Test_Section_Accepts_1_To_9 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--section", "8"));
+   begin
+      Assert (V.Section = 8, "--section 8 accepted (daemons live in section 8)");
+      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "2")).Section = 2,
+              "--section 2 accepted");
+      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "3")).Section = 3,
+              "--section 3 accepted");
+      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "9")).Section = 9,
+              "--section 9 accepted (the domain's top)");
+   end Test_Section_Accepts_1_To_9;
+
+   procedure Test_Section_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--section", "0"),
+                    "section 0 is below the 1..9 domain");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "10"),
+                    "section 10 is above the 1..9 domain");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "-1"),
+                    "negative sections are rejected");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "3pm"),
+                    "platform-specific extended sections are intentionally out of scope");
+      Assert_Usage (Args ("--output-dir", "out", "--section"),
+                    "--section without a value is a usage error");
+   end Test_Section_Rejects_Out_Of_Range;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: --separator (FUNC-MAN-011 / FUNC-MAN-021)
+   ---------------------------------------------------------------------------
+
+   type Separator_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Separator_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Separator_Test_Case);
+
+   --  @relation(FUNC-MAN-021)
+   procedure Test_Separator_Accepts_Method_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-011)
+   procedure Test_Separator_Rejects_Reserved_Charset (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-021)
+   procedure Test_Separator_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Separator_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("--separator: charset validation (FUNC-MAN-011/021)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Separator_Test_Case) is
+   begin
+      Register_Routine (T, Test_Separator_Accepts_Method_Values'Access,
+                        "'_', '====' (4 chars), and two-char separators parse");
+      Register_Routine (T, Test_Separator_Rejects_Reserved_Charset'Access,
+                        "'/' '.' '\\' space, control chars, 5+ chars and empty rejected");
+      Register_Routine (T, Test_Separator_Predicate_Direct'Access,
+                        "Is_Well_Formed_Separator pins the charset at the seam");
+   end Register_Tests;
+
+   procedure Test_Separator_Accepts_Method_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--separator", "_"));
+   begin
+      Assert (To_String (V.Separator) = "_", "underscore separator accepted");
+      Assert (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "||")).Separator)
+                = "||",
+              "a two-character separator is legal");
+      Assert (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "~~~~")).Separator)
+                = "~~~~",
+              "the four-character maximum is legal");
+   end Test_Separator_Accepts_Method_Values;
+
+   procedure Test_Separator_Rejects_Reserved_Charset (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "/"),
+                    "path separators are reserved");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "."),
+                    "'.' collides with the section-suffix dot");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "\"),
+                    "backslash is reserved");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", " "),
+                    "space is reserved");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "-----"),
+                    "separators longer than four characters are rejected");
+   end Test_Separator_Rejects_Reserved_Charset;
+
+   procedure Test_Separator_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Is_Well_Formed_Separator ("-" & ""), "the default separator is well-formed");
+      Assert (Is_Well_Formed_Separator ("ab1"), "printable-alphanumeric separators are well-formed");
+      Assert (Is_Well_Formed_Separator ("~~~" & "~"), "four printable chars: still well-formed");
+      Assert (not Is_Well_Formed_Separator (""), "empty separators are rejected");
+      Assert (not Is_Well_Formed_Separator ([1 => Character'Val (16#01#)]),
+              "control characters are rejected");
+      Assert (not Is_Well_Formed_Separator ("a b"), "interior space is rejected");
+   end Test_Separator_Predicate_Direct;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: .TH fields + date (FUNC-MAN-012)
+   ---------------------------------------------------------------------------
+
+   type Th_Fields_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Th_Fields_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Th_Fields_Test_Case);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Th_Overrides_Carried (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Explicit_Date_Used (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Bad_Date_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Date_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Th_Fields_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format (".TH fields and date policy (FUNC-MAN-012)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Th_Fields_Test_Case) is
+   begin
+      Register_Routine (T, Test_Th_Overrides_Carried'Access,
+                        "--title/--source/--manual are carried as overrides");
+      Register_Routine (T, Test_Explicit_Date_Used'Access, "--date pins the .TH date");
+      Register_Routine (T, Test_Bad_Date_Is_Usage'Access,
+                        "malformed --date images are usage errors");
+      Register_Routine (T, Test_Date_Predicate_Direct'Access,
+                        "Is_Well_Formed_Date pins structural YYYY-MM-DD");
+   end Register_Tests;
+
+   procedure Test_Th_Overrides_Carried (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--title", "My App", "--source", "Release Build",
+                          "--manual", "My App Manual"));
+   begin
+      Assert (To_String (V.Title_Override) = "My App", "--title carried");
+      Assert (To_String (V.Source_Override) = "Release Build", "--source carried");
+      Assert (To_String (V.Manual_Override) = "My App Manual", "--manual carried");
+   end Test_Th_Overrides_Carried;
+
+   procedure Test_Explicit_Date_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
+   begin
+      Assert (To_String (V.Resolved_Date) = "2026-09-24", "--date is the resolved date");
+   end Test_Explicit_Date_Used;
+
+   procedure Test_Bad_Date_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-9-24"),
+                    "single-digit month violates the YYYY-MM-DD shape");
+      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-13-01"),
+                    "month 13 violates the structural month band");
+      Assert_Usage (Args ("--output-dir", "out", "--date", "24-09-2026"),
+                    "a non-ISO shape is rejected");
+      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-09-24x"),
+                    "trailing garbage is rejected");
+   end Test_Bad_Date_Is_Usage;
+
+   procedure Test_Date_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Is_Well_Formed_Date ("2026-09-24"), "a calendar-fine date is well-formed");
+      Assert (Is_Well_Formed_Date ("2024-02-30"),
+              "calendar-exactness is NOT required at the --date level (structural check only)");
+      Assert (Is_Well_Formed_Date ("2024-02-31"),
+              "structural day band 01..31 only (same structural rule)");
+      Assert (not Is_Well_Formed_Date ("2026-00-10"), "month 00 is out of band");
+      Assert (not Is_Well_Formed_Date ("2026-09-00"), "day 00 is out of band");
+      Assert (not Is_Well_Formed_Date ("2026-09"), "truncated shape rejected");
+      Assert (not Is_Well_Formed_Date ("202a-09-24"), "non-digit year rejected");
+   end Test_Date_Predicate_Direct;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: SOURCE_DATE_EPOCH (FUNC-MAN-012 date policy)
+   ---------------------------------------------------------------------------
+
+   type Epoch_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Epoch_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Epoch_Test_Case);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Epoch_Converted_To_Utc_Date (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Epoch_Invalid_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Explicit_Date_Beats_Epoch (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Epoch_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("SOURCE_DATE_EPOCH policy input (FUNC-MAN-012)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Epoch_Test_Case) is
+   begin
+      Register_Routine (T, Test_Epoch_Converted_To_Utc_Date'Access,
+                        "Seconds convert to the exact UTC date (reproducible builds)");
+      Register_Routine (T, Test_Epoch_Invalid_Is_Usage'Access,
+                        "A non-integer epoch is a usage error (no silent fallback)");
+      Register_Routine (T, Test_Explicit_Date_Beats_Epoch'Access,
+                        "--date outranks SOURCE_DATE_EPOCH");
+   end Register_Tests;
+
+   procedure Test_Epoch_Converted_To_Utc_Date (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out"), Epoch => "1727136000");
+   begin
+      Assert (To_String (V.Resolved_Date) = "2024-09-24",
+              "1727136000 seconds since the epoch = 2024-09-24 UTC (pinned conversion)");
+   end Test_Epoch_Converted_To_Utc_Date;
+
+   procedure Test_Epoch_Invalid_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out"), "a non-integer SOURCE_DATE_EPOCH",
+                    Epoch => "reproducible?");
+   end Test_Epoch_Invalid_Is_Usage;
+
+   procedure Test_Explicit_Date_Beats_Epoch (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"), Epoch => "1727136000");
+   begin
+      Assert (To_String (V.Resolved_Date) = "2026-09-24",
+              "the explicit --date outranks the epoch (documented precedence)");
+   end Test_Explicit_Date_Beats_Epoch;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: --see-also (FUNC-MAN-019)
+   ---------------------------------------------------------------------------
+
+   type See_Also_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : See_Also_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out See_Also_Test_Case);
+
+   --  @relation(FUNC-MAN-019)
+   procedure Test_See_Also_Repeats_Kept_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-019)
+   procedure Test_See_Also_Dedupe_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-019)
+   --  @relation(FUNC-MAN-009)
+   procedure Test_See_Also_Binds_To_Final_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-019)
+   procedure Test_See_Also_Rejects_Bad_Forms (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : See_Also_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("--see-also extras (FUNC-MAN-019)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out See_Also_Test_Case) is
+   begin
+      Register_Routine (T, Test_See_Also_Repeats_Kept_In_Order'Access,
+                        "Repeated --see-also entries kept in argument order");
+      Register_Routine (T, Test_See_Also_Dedupe_At_Parse_Time'Access,
+                        "Duplicates collapse by name+section (idempotent invocations)");
+      Register_Routine (T, Test_See_Also_Binds_To_Final_Section'Access,
+                        "A section-less extra binds to the FINAL --section of the run");
+      Register_Routine (T, Test_See_Also_Rejects_Bad_Forms'Access,
+                        "Empty names, empty/dangling/extra sections rejected");
+   end Register_Tests;
+
+   procedure Test_See_Also_Repeats_Kept_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--see-also", "git(1)", "--see-also", "ssh(8)"));
+   begin
+      Assert (V.See_Also_Extras.Length = 2, "two distinct extras survive");
+      Assert (To_String (V.See_Also_Extras.First_Element.Name) = "git"
+              and then V.See_Also_Extras.First_Element.Section = 1,
+              "the first extra is git(1)");
+      Assert (To_String (V.See_Also_Extras.Last_Element.Name) = "ssh"
+              and then V.See_Also_Extras.Last_Element.Section = 8,
+              "the second extra is ssh(8): argument order preserved");
+   end Test_See_Also_Repeats_Kept_In_Order;
+
+   procedure Test_See_Also_Dedupe_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--see-also", "git(1)", "--see-also", "git(1)"));
+      W : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--see-also", "git", "--see-also", "git(1)"));
+   begin
+      Assert (V.See_Also_Extras.Length = 1,
+              "identical name(sect) extras dedupe to one entry");
+      Assert (W.See_Also_Extras.Length = 1,
+              "a bare name binds to the default section, so git + git(1) collapse too");
+      Assert (W.See_Also_Extras.First_Element.Section = 1,
+              "the surviving entry keeps the explicit section");
+   end Test_See_Also_Dedupe_At_Parse_Time;
+
+   procedure Test_See_Also_Binds_To_Final_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--see-also", "man-pages", "--section", "7"));
+   begin
+      Assert (V.See_Also_Extras.First_Element.Section = 7,
+              "end-of-parse resolution: --section may FOLLOW --see-also");
+      Assert (V.Section = 7, "the run's section was set by the later flag");
+   end Test_See_Also_Binds_To_Final_Section;
+
+   procedure Test_See_Also_Rejects_Bad_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git()"),
+                    "an empty section in the parens is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "(1)"),
+                    "an empty name is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(1x)"),
+                    "a non-digit section is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(10)"),
+                    "a section outside 1..9 is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git("),
+                    "an unbalanced paren is malformed");
+   end Test_See_Also_Rejects_Bad_Forms;
+
+   ---------------------------------------------------------------------------
+   --  Test case group: --no-section (FUNC-MAN-023)
+   ---------------------------------------------------------------------------
+
+   type No_Section_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : No_Section_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out No_Section_Test_Case);
+
+   --  @relation(FUNC-MAN-023)
+   procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-023)
+   procedure Test_No_Section_Comma_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-023)
+   procedure Test_No_Section_Rejects_Mandatory (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-023)
+   procedure Test_No_Section_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : No_Section_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("--no-section suppressions (FUNC-MAN-023)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out No_Section_Test_Case) is
+   begin
+      Register_Routine (T, Test_No_Section_Suppresses_Optional'Access,
+                        "Every documented optional-section name is suppressible");
+      Register_Routine (T, Test_No_Section_Comma_Repeat'Access,
+                        "Comma-separated and repeated names both accumulate");
+      Register_Routine (T, Test_No_Section_Rejects_Mandatory'Access,
+                        "NAME/SYNOPSIS/DESCRIPTION/OPTIONS are NOT suppressible");
+      Register_Routine (T, Test_No_Section_Rejects_Unknown'Access,
+                        "Unknown section names are usage errors, not silent no-ops");
+   end Register_Tests;
+
+   procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT"));
+   begin
+      Assert (V.Suppress_Section (Sec_Environment), "ENVIRONMENT suppressed");
+      declare
+         Expected_Suppression : constant Section_Suppressions :=
+           [Sec_Environment => True, others => False];
+      begin
+         Assert (V.Suppress_Section = Expected_Suppression,
+                 "only the requested section is suppressed");
+      end;
+   end Test_No_Section_Suppresses_Optional;
+
+   procedure Test_No_Section_Comma_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT,EXAMPLES",
+                          "--no-section", "SEE_ALSO"));
+   begin
+      Assert (V.Suppress_Section (Sec_Environment) and then V.Suppress_Section (Sec_Examples)
+              and then V.Suppress_Section (Sec_See_Also),
+              "comma-separated AND repeated names accumulate into the suppression set");
+      Assert (not V.Suppress_Section (Sec_Authors), "unrequested sections stay present");
+   end Test_No_Section_Comma_Repeat;
+
+   procedure Test_No_Section_Rejects_Mandatory (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "NAME"),
+                    "NAME can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "SYNOPSIS"),
+                    "SYNOPSIS can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "DESCRIPTION"),
+                    "DESCRIPTION can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "OPTIONS"),
+                    "OPTIONS can never be suppressed");
+   end Test_No_Section_Rejects_Mandatory;
+
+   procedure Test_No_Section_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "NOT_A_SECTION"),
+                    "an unknown section name is a usage error");
+   end Test_No_Section_Rejects_Unknown;
+
+   ---------------------------------------------------------------------------
+   --  Suite Construction
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      Result.Add_Test (new Defaults_Test_Case);
+      Result.Add_Test (new Section_Test_Case);
+      Result.Add_Test (new Separator_Test_Case);
+      Result.Add_Test (new Th_Fields_Test_Case);
+      Result.Add_Test (new Epoch_Test_Case);
+      Result.Add_Test (new See_Also_Test_Case);
+      Result.Add_Test (new No_Section_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Man_Options_Tests;

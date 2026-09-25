@@ -1,0 +1,1113 @@
+{
+  "opencli": "0.1",
+  "schema": "aclida-1",
+  "info": {
+    "title": "showcase_app",
+    "summary": "Showcase of every Aclida CLI feature",
+    "version": "0.1.0",
+    "x-aclida-env-prefix": "SHOWCASE",
+    "x-aclida-authors": [
+      "Aclida Contributors",
+      "Aclida Showcase Team"
+    ]
+  },
+  "command": {
+    "name": "showcase_app",
+    "description": "Showcase of every Aclida CLI feature",
+    "longDescription": "showcase_app is a synthetic command-line tool whose only purpose is to\nexercise every public feature of the Aclida CLI framework in a single example.",
+    "parsingMode": "normal",
+    "options": [
+      {
+        "name": "--verbose",
+        "aliases": [
+          "-v"
+        ],
+        "description": "Enable verbose diagnostics",
+        "x-aclida-category": {
+          "name": "Output options:",
+          "description": "Settings that affect how results are rendered."
+        },
+        "x-aclida-env": "SHOWCASE_VERBOSE",
+        "x-aclida-default": "false"
+      },
+      {
+        "name": "--quiet",
+        "aliases": [
+          "-q"
+        ],
+        "description": "Suppress all non-error output",
+        "x-aclida-category": {
+          "name": "Output options:",
+          "description": "Settings that affect how results are rendered."
+        },
+        "x-aclida-env": "SHOWCASE_QUIET",
+        "x-aclida-default": "false"
+      },
+      {
+        "name": "--debug",
+        "aliases": [
+          "-d"
+        ],
+        "description": "Increase debug verbosity (repeat for more)",
+        "x-aclida-env": "SHOWCASE_DEBUG",
+        "x-aclida-default": "false",
+        "x-aclida-no-negation": true
+      },
+      {
+        "name": "-u",
+        "description": "Useless flag to show deprecation without description",
+        "x-aclida-category": {
+          "name": "Output options:",
+          "description": "Settings that affect how results are rendered."
+        },
+        "x-aclida-default": "false",
+        "x-aclida-deprecated": true
+      },
+      {
+        "name": "--use-cache",
+        "description": "Use the on-disk cache",
+        "x-aclida-env": "SHOWCASE_USE_CACHE",
+        "x-aclida-default": "true",
+        "x-aclida-deprecated": true,
+        "x-aclida-deprecation-message": "on by default since 0.4.0 drop the flag"
+      },
+      {
+        "name": "--internal",
+        "description": "Reserved for internal use",
+        "hidden": true,
+        "x-aclida-env": "SHOWCASE_INTERNAL",
+        "x-aclida-default": "false"
+      },
+      {
+        "name": "--config-file",
+        "aliases": [
+          "-c"
+        ],
+        "description": "Path to an alternate configuration file",
+        "arguments": [
+          {
+            "name": "CONFIG_FILE",
+            "required": true,
+            "arity": {
+              "minimum": 1,
+              "maximum": 1
+            }
+          }
+        ],
+        "x-aclida-category": {
+          "name": "Output options:",
+          "description": "Settings that affect how results are rendered."
+        },
+        "x-aclida-env": "SHOWCASE_CONFIG",
+        "x-aclida-type": "file_path"
+      },
+      {
+        "name": "--help",
+        "aliases": [
+          "-h"
+        ],
+        "description": "Display this help message and exit"
+      }
+    ],
+    "subcommands": [
+      {
+        "name": "install",
+        "description": "Install a package from the registry",
+        "parsingMode": "normal",
+        "options": [
+          {
+            "name": "--port",
+            "aliases": [
+              "-p"
+            ],
+            "description": "Server port",
+            "arguments": [
+              {
+                "name": "PORT",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Network options:",
+              "description": "Settings that affect remote connectivity."
+            },
+            "x-aclida-env": "SHOWCASE_PORT",
+            "x-aclida-default": "8443",
+            "x-aclida-allowed": "[1 .. 65535]"
+          },
+          {
+            "name": "--timeout",
+            "aliases": [
+              "-t"
+            ],
+            "description": "Connect timeout in seconds",
+            "arguments": [
+              {
+                "name": "TIMEOUT",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Network options:",
+              "description": "Settings that affect remote connectivity."
+            },
+            "x-aclida-env": "SHOWCASE_TIMEOUT",
+            "x-aclida-default": "3.00000E+01",
+            "x-aclida-allowed": "[1.00000E-01 .. 3.60000E+03]"
+          },
+          {
+            "name": "--host",
+            "aliases": [
+              "-H"
+            ],
+            "description": "Registry hostname",
+            "arguments": [
+              {
+                "name": "HOST",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Network options:",
+              "description": "Settings that affect remote connectivity."
+            },
+            "x-aclida-env": "SHOWCASE_HOST",
+            "x-aclida-type": "hostname",
+            "x-aclida-default": "registry.local"
+          },
+          {
+            "name": "--format",
+            "aliases": [
+              "-f"
+            ],
+            "description": "Result output format",
+            "arguments": [
+              {
+                "name": "FORMAT",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Output options:",
+              "description": "Settings that affect how results are rendered."
+            },
+            "x-aclida-env": "SHOWCASE_FORMAT",
+            "x-aclida-default": "text",
+            "x-aclida-allowed-details": [
+              {
+                "value": "text",
+                "description": "Human-readable plain text"
+              },
+              {
+                "value": "json",
+                "description": "Machine-readable JSON document"
+              },
+              {
+                "value": "yaml"
+              }
+            ]
+          },
+          {
+            "name": "--token",
+            "aliases": [
+              "-T"
+            ],
+            "description": "API authentication token",
+            "arguments": [
+              {
+                "name": "TOKEN",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Network options:",
+              "description": "Settings that affect remote connectivity."
+            },
+            "x-aclida-env": "SHOWCASE_TOKEN",
+            "x-aclida-sensitive": true
+          },
+          {
+            "name": "--tag",
+            "aliases": [
+              "-g"
+            ],
+            "description": "Additional tag (may be repeated)",
+            "arguments": [
+              {
+                "name": "TAG",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1024
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Output options:",
+              "description": "Settings that affect how results are rendered."
+            },
+            "x-aclida-env": "SHOWCASE_TAG"
+          },
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "package",
+            "required": true,
+            "description": "Package name to install",
+            "arity": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "x-aclida-env": "SHOWCASE_PACKAGE"
+          }
+        ],
+        "exitCodes": [
+          {
+            "code": 0,
+            "description": "Success"
+          },
+          {
+            "code": 64,
+            "description": "Usage error (EX_USAGE)"
+          },
+          {
+            "code": 69,
+            "description": "Registry unavailable (EX_UNAVAILABLE)"
+          }
+        ],
+        "x-aclida-categories": [
+          {
+            "name": "Lifecycle commands:",
+            "description": "Install, remove and configure packages."
+          },
+          {
+            "name": "Network options:",
+            "description": "Settings that affect remote connectivity."
+          },
+          {
+            "name": "Output options:",
+            "description": "Settings that affect how results are rendered."
+          }
+        ],
+        "x-aclida-envNames": [
+          "SHOWCASE_PORT",
+          "SHOWCASE_TIMEOUT",
+          "SHOWCASE_HOST",
+          "SHOWCASE_FORMAT",
+          "SHOWCASE_TOKEN",
+          "SHOWCASE_TAG"
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "remove",
+        "description": "Remove one or more installed packages",
+        "parsingMode": "normal",
+        "options": [
+          {
+            "name": "--force",
+            "aliases": [
+              "-F"
+            ],
+            "description": "Skip confirmation and ignore dependents",
+            "x-aclida-env": "SHOWCASE_FORCE",
+            "x-aclida-default": "false"
+          },
+          {
+            "name": "--dry-run",
+            "aliases": [
+              "-n"
+            ],
+            "description": "Print the plan without removing anything",
+            "x-aclida-env": "SHOWCASE_DRY_RUN",
+            "x-aclida-default": "false"
+          },
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "packages",
+            "required": true,
+            "description": "One or more packages to remove",
+            "arity": {
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "x-aclida-env": "SHOWCASE_PACKAGES"
+          }
+        ],
+        "exitCodes": [
+          {
+            "code": 0,
+            "description": "Success"
+          },
+          {
+            "code": 64,
+            "description": "Usage error (EX_USAGE)"
+          },
+          {
+            "code": 66,
+            "description": "Package not found (EX_NOINPUT)"
+          }
+        ],
+        "x-aclida-categories": [
+          {
+            "name": "Lifecycle commands:",
+            "description": "Install, remove and configure packages."
+          }
+        ],
+        "x-aclida-envNames": [
+          "SHOWCASE_FORCE",
+          "SHOWCASE_DRY_RUN"
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "config",
+        "description": "Inspect or modify configuration keys",
+        "parsingMode": "hybrid",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "subcommands": [
+          {
+            "name": "get",
+            "description": "Print a configuration value",
+            "parsingMode": "normal",
+            "options": [
+              {
+                "name": "--help",
+                "aliases": [
+                  "-h"
+                ],
+                "description": "Display this help message and exit"
+              }
+            ],
+            "arguments": [
+              {
+                "name": "key",
+                "required": true,
+                "description": "Configuration key",
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                },
+                "x-aclida-env": "SHOWCASE_KEY"
+              }
+            ],
+            "exitCodes": [
+              {
+                "code": 0,
+                "description": "Success"
+              },
+              {
+                "code": 64,
+                "description": "Usage error (EX_USAGE)"
+              },
+              {
+                "code": 67,
+                "description": "Key not found (EX_NOTFOUND)"
+              }
+            ],
+            "x-aclida-environments": [
+              {
+                "name": "SHOWCASE_MIRROR_URL",
+                "description": "Optional mirror used when the primary registry is unreachable",
+                "x-aclida-default": "https://mirror.example/aclida"
+              },
+              {
+                "name": "SHOWCASE_NO_COLOR",
+                "description": "If set (any value), disable coloured output",
+                "x-aclida-allowed": "non-empty => false, empty/unset => true"
+              }
+            ]
+          },
+          {
+            "name": "set",
+            "description": "Update a configuration value",
+            "parsingMode": "normal",
+            "options": [
+              {
+                "name": "--help",
+                "aliases": [
+                  "-h"
+                ],
+                "description": "Display this help message and exit"
+              }
+            ],
+            "arguments": [
+              {
+                "name": "key",
+                "required": true,
+                "description": "Configuration key",
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                },
+                "x-aclida-env": "SHOWCASE_KEY"
+              },
+              {
+                "name": "value",
+                "required": true,
+                "description": "Configuration value",
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                },
+                "x-aclida-env": "SHOWCASE_VALUE"
+              }
+            ],
+            "x-aclida-environments": [
+              {
+                "name": "SHOWCASE_MIRROR_URL",
+                "description": "Optional mirror used when the primary registry is unreachable",
+                "x-aclida-default": "https://mirror.example/aclida"
+              },
+              {
+                "name": "SHOWCASE_NO_COLOR",
+                "description": "If set (any value), disable coloured output",
+                "x-aclida-allowed": "non-empty => false, empty/unset => true"
+              }
+            ]
+          }
+        ],
+        "x-aclida-categories": [
+          {
+            "name": "Lifecycle commands:",
+            "description": "Install, remove and configure packages."
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "tag",
+        "description": "Apply a typed label to a build artefact",
+        "parsingMode": "normal",
+        "options": [
+          {
+            "name": "--checksum",
+            "aliases": [
+              "-C"
+            ],
+            "description": "CRC-32 of the tagged artefact",
+            "arguments": [
+              {
+                "name": "CHECKSUM",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Network options:",
+              "description": "Settings that affect remote connectivity."
+            },
+            "x-aclida-env": "SHOWCASE_CHECKSUM",
+            "x-aclida-allowed": "[0 .. 4294967295]"
+          },
+          {
+            "name": "--ratio",
+            "aliases": [
+              "-r"
+            ],
+            "description": "Completion ratio",
+            "arguments": [
+              {
+                "name": "RATIO",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-category": {
+              "name": "Output options:",
+              "description": "Settings that affect how results are rendered."
+            },
+            "x-aclida-env": "SHOWCASE_RATIO",
+            "x-aclida-default": "0.500",
+            "x-aclida-allowed": "[0.000 .. 0.992]"
+          },
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "tag-name",
+            "required": true,
+            "description": "Tag identifier \u00e2\u0080\u0094 lowercase ASCII, prefix 'svc-'",
+            "arity": {
+              "minimum": 1,
+              "maximum": 1
+            },
+            "x-aclida-env": "SHOWCASE_TAG_NAME"
+          },
+          {
+            "name": "format",
+            "description": "Rendering format for the printed tag",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "x-aclida-env": "SHOWCASE_FORMAT"
+          }
+        ],
+        "x-aclida-categories": [
+          {
+            "name": "Diagnostic commands:",
+            "description": "Introspect, tag and inspect packages."
+          },
+          {
+            "name": "Network options:",
+            "description": "Settings that affect remote connectivity."
+          },
+          {
+            "name": "Output options:",
+            "description": "Settings that affect how results are rendered."
+          }
+        ],
+        "x-aclida-envNames": [
+          "SHOWCASE_CHECKSUM",
+          "SHOWCASE_RATIO"
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "stats",
+        "description": "Show filesystem statistics for one or more paths",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "paths",
+            "required": true,
+            "description": "File-system paths to inspect (one or more)",
+            "arity": {
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "x-aclida-env": "SHOWCASE_PATHS"
+          }
+        ],
+        "x-aclida-categories": [
+          {
+            "name": "Diagnostic commands:",
+            "description": "Introspect, tag and inspect packages."
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ],
+        "x-aclida-prerequisites": [
+          {
+            "kind": "directory_exists",
+            "path": "/tmp",
+            "failureMessage": "/tmp must exist before computing stats"
+          },
+          {
+            "kind": "environment_variable_present",
+            "variable": "HOME",
+            "failureMessage": "HOME must be set in the environment"
+          }
+        ]
+      },
+      {
+        "name": "_debug",
+        "description": "Internal diagnostics",
+        "hidden": true,
+        "parsingMode": "normal",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "concepts",
+        "description": "Background reading on the domain model",
+        "longDescription": "CONCEPTS - the showcase domain model\n\nshowcase_app simulates a toy package registry.  Packages live in a\ncentral registry: installing a package downloads its artefacts to the\nlocal cache, removing a package deletes them again.\n\nBuild artefacts can carry typed labels: the tag command attaches a\nmodular checksum, a fixed-point ratio and a format discriminant to an\nartefact name, exercising the constrained-type system.\n\nSee also: the recipes topic for step-by-step walkthroughs.",
+        "parsingMode": "topic",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ],
+        "x-aclida-topic": true
+      },
+      {
+        "name": "recipes",
+        "description": "Step-by-step task walkthroughs",
+        "longDescription": "RECIPES - step-by-step task walkthroughs\n\nRecipe: install from a private mirror\n  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line).\n  2. Run: showcase_app install ada --port 8443 --host repo.example.com\n  3. Verify: showcase_app config get database.url\n\nRecipe: audit what runs\n  1. Run any command with --verbose to see the audit trail.\n  2. Inspect shortcuts with: showcase_app shortcut list\n\nSee also: the concepts topic for the underlying domain model.",
+        "parsingMode": "topic",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ],
+        "x-aclida-topic": true
+      },
+      {
+        "name": "shortcut",
+        "description": "Manage argv token expansion shortcuts",
+        "parsingMode": "normal",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "subcommands": [
+          {
+            "name": "add",
+            "description": "Register or replace a shortcut mapping",
+            "parsingMode": "direct",
+            "options": [
+              {
+                "name": "--help",
+                "aliases": [
+                  "-h"
+                ],
+                "description": "Display this help message and exit"
+              }
+            ],
+            "arguments": [
+              {
+                "name": "arguments",
+                "description": "Token followed by expansion tokens",
+                "arity": {
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "x-aclida-env": "SHOWCASE_ARGUMENTS"
+              }
+            ],
+            "x-aclida-environments": [
+              {
+                "name": "SHOWCASE_MIRROR_URL",
+                "description": "Optional mirror used when the primary registry is unreachable",
+                "x-aclida-default": "https://mirror.example/aclida"
+              },
+              {
+                "name": "SHOWCASE_NO_COLOR",
+                "description": "If set (any value), disable coloured output",
+                "x-aclida-allowed": "non-empty => false, empty/unset => true"
+              }
+            ]
+          },
+          {
+            "name": "remove",
+            "description": "Delete a shortcut mapping",
+            "parsingMode": "direct",
+            "options": [
+              {
+                "name": "--help",
+                "aliases": [
+                  "-h"
+                ],
+                "description": "Display this help message and exit"
+              }
+            ],
+            "arguments": [
+              {
+                "name": "token",
+                "description": "Token to unregister",
+                "arity": {
+                  "minimum": 0,
+                  "maximum": 1024
+                },
+                "x-aclida-env": "SHOWCASE_TOKEN"
+              }
+            ],
+            "x-aclida-environments": [
+              {
+                "name": "SHOWCASE_MIRROR_URL",
+                "description": "Optional mirror used when the primary registry is unreachable",
+                "x-aclida-default": "https://mirror.example/aclida"
+              },
+              {
+                "name": "SHOWCASE_NO_COLOR",
+                "description": "If set (any value), disable coloured output",
+                "x-aclida-allowed": "non-empty => false, empty/unset => true"
+              }
+            ]
+          },
+          {
+            "name": "list",
+            "description": "List all registered shortcut mappings",
+            "parsingMode": "direct",
+            "options": [
+              {
+                "name": "--help",
+                "aliases": [
+                  "-h"
+                ],
+                "description": "Display this help message and exit"
+              }
+            ],
+            "x-aclida-environments": [
+              {
+                "name": "SHOWCASE_MIRROR_URL",
+                "description": "Optional mirror used when the primary registry is unreachable",
+                "x-aclida-default": "https://mirror.example/aclida"
+              },
+              {
+                "name": "SHOWCASE_NO_COLOR",
+                "description": "If set (any value), disable coloured output",
+                "x-aclida-allowed": "non-empty => false, empty/unset => true"
+              }
+            ]
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "help",
+        "description": "Display help for a command",
+        "longDescription": "Display help information for any command.\nUsage: <app> help [COMMAND...]\n\nExamples:\n  <app> help          Show root help\n  <app> help remote   Show help for 'remote' command\n  <app> help remote add   Show help for 'remote add' command",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "command",
+            "description": "Command path to show help for",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1024
+            },
+            "x-aclida-env": "SHOWCASE_COMMAND"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "version",
+        "description": "Display version information",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "completion",
+        "description": "Generate shell completion scripts",
+        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.\nUsage: <app> completion [SHELL]\n\nExamples:\n  <app> completion              Show usage for all shells\n  <app> completion bash          Output Bash completion script\n  <app> completion zsh           Output Zsh completion script\n  eval \"$(<app> completion bash)\"  Enable completions",
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "shell",
+            "description": "Shell to generate completions for",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "x-aclida-env": "SHOWCASE_SHELL"
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      },
+      {
+        "name": "__complete",
+        "description": "Internal: handle TAB completion",
+        "hidden": true,
+        "parsingMode": "direct",
+        "options": [
+          {
+            "name": "--help",
+            "aliases": [
+              "-h"
+            ],
+            "description": "Display this help message and exit"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "words",
+            "description": "Command-line words to complete",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1024
+            },
+            "x-aclida-env": "SHOWCASE_WORDS",
+            "hidden": true
+          }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_MIRROR_URL",
+            "description": "Optional mirror used when the primary registry is unreachable",
+            "x-aclida-default": "https://mirror.example/aclida"
+          },
+          {
+            "name": "SHOWCASE_NO_COLOR",
+            "description": "If set (any value), disable coloured output",
+            "x-aclida-allowed": "non-empty => false, empty/unset => true"
+          }
+        ]
+      }
+    ],
+    "exitCodes": [
+      {
+        "code": 0,
+        "description": "Success"
+      },
+      {
+        "code": 64,
+        "description": "Usage error (EX_USAGE)"
+      }
+    ],
+    "x-aclida-categories": [
+      {
+        "name": "Output options:",
+        "description": "Settings that affect how results are rendered."
+      }
+    ],
+    "x-aclida-envNames": [
+      "SHOWCASE_VERBOSE",
+      "SHOWCASE_QUIET",
+      "SHOWCASE_DEBUG",
+      "SHOWCASE_USE_CACHE",
+      "SHOWCASE_INTERNAL",
+      "SHOWCASE_CONFIG"
+    ],
+    "x-aclida-environments": [
+      {
+        "name": "SHOWCASE_MIRROR_URL",
+        "description": "Optional mirror used when the primary registry is unreachable",
+        "x-aclida-default": "https://mirror.example/aclida"
+      },
+      {
+        "name": "SHOWCASE_NO_COLOR",
+        "description": "If set (any value), disable coloured output",
+        "x-aclida-allowed": "non-empty => false, empty/unset => true"
+      }
+    ]
+  }
+}
+

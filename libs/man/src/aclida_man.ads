@@ -1,0 +1,88 @@
+-------------------------------------------------------------------------------
+--  aclida_man - Crate root package (documentation only)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida_Man (crate root — no runtime API)
+--
+--  Purpose:
+--    Crate root of the aclida-man TOOL crate (MAN-PAGE-GEN): an external,
+--    schema-only renderer that consumes the Command IR JSON dump document
+--    (ADR-0023, envelope "opencli"="0.1" / "schema"="aclida-1", emitted by
+--    the hidden __dump-registry subcommand) via the pipe recipe
+--
+--        myapp __dump-registry | aclida-man --output-dir man/
+--
+--    and renders groff man(7) pages (ADR-0024 Option C) into the output
+--    directory — one page per non-hidden command (FUNC-MAN-004), pure-ASCII
+--    ROFF output (REQ-MAN-004), hand-rolled strict JSON reader (REQ-MAN-001),
+--    Result pattern end to end, no exceptions, no JSON library, zero
+--    Aclida CLI.* units (REQ-MAN-002).
+--
+--    This root package deliberately declares NOTHING (documentation-only,
+--    no body).  Per the tests of the 2026-09-24 specification phase, the
+--    root unit CANNOT be the main procedure when child packages exist
+--    (a GNAT library-level procedure admits no child units, and a package
+--    spec + procedure spec/body of one unit name collide — the tech spec
+--    §4.1 wording "Aclida_Man (main procedure; no spec)" was therefore
+--    restructured: the thin glue main lives in
+--
+--        aclida_man_main.adb  (unit Aclida_Man_Main, binary "aclida-man")
+--
+--    as a DIFFERENT unit; Phase 6 replaces its null stub with the real
+--    pipeline Options -> Json_Reader -> Model -> Renderer -> Writer and
+--    the exit-code contract 0 ok / 1 usage / 2 invalid dump / 3 I-O
+--    (tech spec §7.2).  The retired stub src/aclida_man.adb (which still
+--    claims unit Aclida_Man as a procedure) is excluded from compilation
+--    in the project file and awaits deletion.
+--
+--  Module Map (all children under this package, files dash-encoded in
+--  src/, flat — tech spec §4.1):
+--
+--    Aclida_Man.Errors       — shared Error_Record/K_ kinds, exit codes,
+--                              Result instantiation policy (REQ-MAN-001).
+--    Aclida_Man.Options      — tool CLI surface: flags, Tool_Options,
+--                              Parse, usage text (§4.7).
+--    Aclida_Man.Json_Reader  — strict schema-only dump reader -> Model
+--                              (REQ-MAN-001, §3.3/§3.5).
+--    Aclida_Man.Model        — dump document model + tree queries (§3.2).
+--    Aclida_Man.Roff_Escape  — escape-to-escape protection + per-line
+--                              escaping (§3.3/§3.4, FUNC-MAN-013).
+--    Aclida_Man.Roff         — man(7) macro writer layer + buffer (§4.1).
+--    Aclida_Man.Renderer     — per-command page assembly (§4.3/§4.6).
+--    Aclida_Man.Filename     — page name/filename derivation (§4.1,
+--                              FUNC-MAN-011/021).
+--    Aclida_Man.Writer       — the ONLY I/O module (§4.1).
+--
+--  Requirements Coverage:
+--    * REQ-MAN-003 — standalone Alire tool crate at libs/man, binary
+--      aclida-man, not part of meta/aclida (§2, §11).
+--      @relation(REQ-MAN-003)
+--    * REQ-MAN-005 — parse-validity gate over generated pages; the
+--      obligation's machinery lives in scripts/groff_gate.sh (probe
+--      groff -> mandoc -> capability-checked man; visible skip; strict
+--      CI mode) and is exercised from the gates test group.
+--      @relation(REQ-MAN-005)
+--    * REQ-MAN-006 — golden fixtures fed by real producer dumps; the
+--      byte-stable pinned trees live in tests/test-data/ and are
+--      regenerated only via scripts/regen_fixtures.sh (--force, reviewed).
+--      @relation(REQ-MAN-006)
+--    * FUNC-MAN-001 / FUNC-MAN-003 — dump-only input, pipe recipe, no
+--      runtime flag in shipped applications, external build/packaging-time
+--      generation.
+--    * REQ-MAN-002 — schema-only decoupling: no Aclida CLI.* unit is
+--      compilable from this crate (the project file never withs
+--      aclida_cli.gpr; §10.5 closure check).
+--
+--  External Effects: None (declarations only under the children above).
+--  Thread Safety: n/a (no runtime content here).
+--  SPARK Status: None — string-heavy tool crate; SPARK_Mode (Off)
+--    deliberately per tech spec §5 (roadmap spark_level: none).
+
+package Aclida_Man
+  with SPARK_Mode => Off
+is
+
+end Aclida_Man;

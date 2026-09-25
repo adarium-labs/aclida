@@ -1,0 +1,86 @@
+.\" Generated from the Command IR JSON dump by aclida-man; do not edit.
+.TH DOC_PRODUCER_DEMO 1 "2026-09-24" "doc_producer_demo 0.1.0" "doc_producer_demo"
+.SH NAME
+doc_producer_demo \- Documentation producer reference app (feeds aclida\-man)
+.SH SYNOPSIS
+doc_producer_demo [\fICOMMAND\fR] [\fIOPTIONS\fR]
+.SH DESCRIPTION
+doc_producer_demo is a documentation producer: its command registry
+exists to be exported, not executed.  Dump it with __dump\-registry
+and pipe the document into the external aclida\-man renderer to
+obtain one man(7) page per command.
+.SH OPTIONS
+.TP
+.B \fB\-l, \-\-log-level\fR \fI<LOG_LEVEL>\fR
+Log verbosity for producer operations (error | info | debug) (optional) [env: DOCGEN_LOG_LEVEL]
+.TP
+.B \fB\-c, \-\-config\fR \fI<CONFIG>\fR
+Path to an alternate configuration file (optional) [env: DOCPROD_CONFIG]
+.TP
+.B \fB\-t, \-\-token\fR \fI<TOKEN>\fR
+API authentication token (redacted in diagnostics) (optional) [env: DOCGEN_TOKEN, sensitive]
+.TP
+.B \fB\-\-[no-]use-legacy-cache\fR
+(DEPRECATED: the cache layout is always current since 1.1; drop the flag) Render using the pre\-1.1 cache layout (optional) [default: false] [env: DOCGEN_USE_LEGACY_CACHE]
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SS "Output options:"
+Settings that control how documentation is produced.
+.TP
+.B \fB\-P, \-\-profile\fR \fI<PROFILE>\fR
+Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFILE]
+.SH SUBCOMMANDS
+.TP
+.BR doc_producer_demo\-config (1)
+Read or update the producer configuration
+.TP
+.BR doc_producer_demo\-serve (1)
+Run the demo document server
+.TP
+.BR doc_producer_demo\-collect (1)
+Gather document sources for rendering
+.TP
+.BR doc_producer_demo\-sync (1)
+Synchronise document sources with the remote registry
+.TP
+.BR doc_producer_demo\-pipeline (1)
+How this app feeds the doc renderers
+.TP
+.BR doc_producer_demo\-help (1)
+Display help for a command
+.TP
+.BR doc_producer_demo\-version (1)
+Display version information
+.TP
+.BR doc_producer_demo\-completion (1)
+Generate shell completion scripts
+.SH ENVIRONMENT
+.TP
+\fBDOCGEN_LOG_LEVEL\fR
+Read as the fallback value for \fB\-\-log\-level\fR.
+.TP
+\fBDOCPROD_CONFIG\fR
+Read as the fallback value for \fB\-\-config\fR.
+.TP
+\fBDOCGEN_TOKEN\fR
+Read as the fallback value for \fB\-\-token\fR.
+.TP
+\fBDOCGEN_PROFILE\fR
+Read as the fallback value for \fB\-\-profile\fR.
+.TP
+\fBDOCGEN_USE_LEGACY_CACHE\fR
+Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
+.TP
+\fBDOCGEN_INTERNAL_CENSUS\fR
+.SH EXIT STATUS
+.TP
+.B 0
+Success
+.TP
+.B 64
+Usage error (EX_USAGE)
+.SH AUTHORS
+Demo Maintainers
+.PP
+Demo Contributors

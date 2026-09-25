@@ -1,0 +1,59 @@
+.\" Generated from the Command IR JSON dump by aclida-man; do not edit.
+.TH DOC_PRODUCER_DEMO-CONFIG-SET 1 "2026-09-24" "doc_producer_demo 0.1.0" "doc_producer_demo"
+.SH NAME
+doc_producer_demo\-config\-set \- Update a configuration value
+.SH SYNOPSIS
+doc_producer_demo\-config\-set [\fIOPTIONS\fR] \fIKEY\fR \fIVALUE\fR
+.SH DESCRIPTION
+Update a configuration value
+.SH OPTIONS
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.TP
+.B \fB\-s, \-\-store\fR \fI<STORE>\fR
+Configuration store used by get/set (optional) [default: ~/.config/docprod/config.toml] [env: DOCGEN_STORE]
+.TP
+.B \fB\-l, \-\-log-level\fR \fI<LOG_LEVEL>\fR
+Log verbosity for producer operations (error | info | debug) (optional) [env: DOCGEN_LOG_LEVEL]
+.TP
+.B \fB\-c, \-\-config\fR \fI<CONFIG>\fR
+Path to an alternate configuration file (optional) [env: DOCPROD_CONFIG]
+.TP
+.B \fB\-t, \-\-token\fR \fI<TOKEN>\fR
+API authentication token (redacted in diagnostics) (optional) [env: DOCGEN_TOKEN, sensitive]
+.TP
+.B \fB\-P, \-\-profile\fR \fI<PROFILE>\fR
+Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFILE]
+.TP
+.B \fB\-\-[no-]use-legacy-cache\fR
+(DEPRECATED: the cache layout is always current since 1.1; drop the flag) Render using the pre\-1.1 cache layout (optional) [default: false] [env: DOCGEN_USE_LEGACY_CACHE]
+.SH ARGUMENTS
+.TP
+\fIKEY\fR
+Configuration key to write (required)
+.TP
+\fIVALUE\fR
+Configuration value to store (required)
+.SH ENVIRONMENT
+.TP
+\fBDOCGEN_STORE\fR
+Read as the fallback value for \fB\-\-store\fR.
+.TP
+\fBDOCGEN_LOG_LEVEL\fR
+Read as the fallback value for \fB\-\-log\-level\fR.
+.TP
+\fBDOCPROD_CONFIG\fR
+Read as the fallback value for \fB\-\-config\fR.
+.TP
+\fBDOCGEN_TOKEN\fR
+Read as the fallback value for \fB\-\-token\fR.
+.TP
+\fBDOCGEN_PROFILE\fR
+Read as the fallback value for \fB\-\-profile\fR.
+.TP
+\fBDOCGEN_USE_LEGACY_CACHE\fR
+Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
+.SH SEE ALSO
+.BR doc_producer_demo\-config (1), doc_producer_demo\-config\-get (1)

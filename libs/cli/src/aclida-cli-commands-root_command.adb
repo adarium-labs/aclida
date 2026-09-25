@@ -1947,10 +1947,28 @@ package body Aclida.CLI.Commands.Root_Command is
       if Arg_Count > 0 then
          declare
             Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
+            Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
          begin
             for I in 1 .. Arg_Count loop
                Cmd_Args (I) := Str_Vec.Element (Raw_Argv, I);
             end loop;
+
+            --  Direct dispatch for the hidden __dump-registry dev surface
+            --  (REQ-IRJSON-008): a handler-only root (a root positional
+            --  absorbs the token during parsing; no user subcommands) never
+            --  reaches the hidden-child dispatch, so the document would
+            --  never be emitted.  Multi-command roots keep their normal
+            --  hidden-child dispatch path; this branch covers only the
+            --  shapes that cannot reach it.  Emission contract unchanged:
+            --  stdout, exit 0, self-excluded.
+            if Current_Root /= null
+              and then String_Types."=" (Cmd_Args (1), To_String_Type (Ser.Dump_Command_Name))
+            then
+               Handle_Dump_Registry (Dump_Context);
+               Should_Return := True;
+               Exit_Code_Out := Exit_Success;
+               return;
+            end if;
 
             case Should_Early_Exit (Cmd_Args, Help_Short, Version_Short) is
                when Show_Version =>
@@ -3623,6 +3641,39 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end loop;
 
+      --  Root-only authors facet feed (REQ-IRJSON-011): the handler's
+      --  one-liner from the executing root's own author list.
+      Ser.Set_Authors (Input, Get_Authors (Current_Root));
+
+      --  Standalone environment entities (2026-09-24, REQ-IRJSON-013):
+      --  root-declared env entities, registration order, every string
+      --  resolved here through the public Arguments API (captured-feed
+      --  discipline -- the emitter never dereferences the handle again).
+      declare
+         Entity_Count : constant Natural := Get_Env_Entity_Count (Current_Root);
+         Env_Feed     : Ser.Environment_Array (1 .. Ser.Max_Environment_Entities);
+      begin
+         if Entity_Count > 0 and then Entity_Count <= Ser.Max_Environment_Entities then
+            for I in 1 .. Entity_Count loop
+               declare
+                  E            : constant Args.Argument_Access :=
+                    Get_Env_Entity (Current_Root, I);
+                  Allowed_Text : constant String_Type :=
+                    Args.Get_Allowed_Values_Description (E.all);
+               begin
+                  Env_Feed (I) :=
+                    (Name        => Args.Get_Long_Name (E),
+                     Description => Args.Get_Description (E),
+                     Default     => Args.Get_Default_Value_As_String (E),
+                     Allowed     => Args.Get_Allowed_Values_Description (E.all));
+               end;
+            end loop;
+               Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
+               Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
+
+         end if;
+
+      end;
       Doc := Ser.Serialize_To_JSON (Input);
       Term.Emit (Stdout_Sink, Term.Plain (Doc));
       Ctx.Set_Exit_Code (Context, 0);

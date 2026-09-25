@@ -1,0 +1,25 @@
+name = "aclida_man_tests"
+description = "AUnit test suite for the aclida-man tool crate (MAN-PAGE-GEN)"
+version = "0.1.0-dev"
+
+authors = ["Aclida Contributors"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["cli", "man-pages", "tests"]
+
+project-files = ["aclida_man_tests.gpr"]
+
+# Single-backend note (mirrors the tool crate, REQ-MAN-004 / tech spec §11):
+# aclida-man consumes pure-ASCII dump bytes and emits pure-ASCII roff; it
+# never touches Aclida public APIs, so the four-backend STRING_TYPE battery
+# does not apply.  There is deliberately NO [environment] STRING_TYPE block
+# here -- the harness builds with the standard backend only, and the golden
+# set (test-data/goldens) is backend-independent by construction.
+
+[[depends-on]]
+aunit = "^26.0.0"
+aclida_man = "*"
+
+[[pins]]
+aclida_man = { path = ".." }
