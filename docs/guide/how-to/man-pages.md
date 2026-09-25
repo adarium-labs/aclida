@@ -1,7 +1,9 @@
 # How To: Generate Man Pages
 
 This guide shows how to produce and install Unix man pages (`man(7)`) for an
-Aclida application, using the external `aclida-man` renderer.
+Aclida application, using the external `aclida-doc` renderer with `--format man`
+(the default). The same tool also renders Markdown — see
+[Generate Markdown Documentation](markdown-docs.md).
 
 ## Problem
 
@@ -50,9 +52,11 @@ lossless, deterministic, and valid for any conformant consumer.
 ### 3. Render the pages
 
 ```sh
-myapp __dump-registry | aclida-man --output-dir man/
+myapp __dump-registry | aclida-doc --output-dir man/
+# --format man is the default; spelling it out is equivalent:
+myapp __dump-registry | aclida-doc --format man --output-dir man/
 # or from a saved dump:
-aclida-man --input dump.json --output-dir man/
+aclida-doc --input dump.json --output-dir man/
 ```
 
 One page is written per non-hidden command, named after the command path:
@@ -65,9 +69,11 @@ man/myapp-config-get.1
 
 `--output-dir` is required; `--section` (1..9, default 1), `--separator`,
 `--title`/`--source`/`--manual`/`--date`, `--see-also` and `--no-section`
-tune the run. See the [tool README](../../../libs/man/README.md) for the full
-option and exit-code table. An `aclida-man` process exit code of `1` means a
-usage error; `2` means the dump itself was rejected.
+tune the run. See the [tool README](../../../libs/docgen/README.md) for the full
+option and exit-code table. An `aclida-doc` process exit code of `1` means a
+usage error; `2` means the dump itself was rejected. The man-only flags
+(`--section`, `--title`/`--source`/`--manual`, `--see-also`, `--no-section`) are
+rejected under `--format markdown`.
 
 ### 4. Install
 
@@ -110,7 +116,7 @@ alr build
 ./bin/doc_producer_demo --help
 
 # 2. Render the pages
-./bin/doc_producer_demo __dump-registry | aclida-man --output-dir man/
+./bin/doc_producer_demo __dump-registry | aclida-doc --output-dir man/
 
 # 3. See the full command tree, including the 3-level nesting
 ls man/
@@ -135,9 +141,9 @@ The `.TH` date defaults to today (UTC), so two runs on different days differ in
 that one field. For byte-stable output (CI caches, VCS-committed pages):
 
 ```sh
-SOURCE_DATE_EPOCH=1767225600 myapp __dump-registry | aclida-man --output-dir man/
+SOURCE_DATE_EPOCH=1767225600 myapp __dump-registry | aclida-doc --output-dir man/
 # or pin the date explicitly:
-myapp __dump-registry | aclida-man --output-dir man/ --date 2026-12-31
+myapp __dump-registry | aclida-doc --output-dir man/ --date 2026-12-31
 ```
 
 An invalid `SOURCE_DATE_EPOCH` value is rejected (usage error) rather than
@@ -153,12 +159,12 @@ silently fallback — reproducibility is a promise, not an accident.
   the renderer already resolved (`DOCGEN_LOG_LEVEL`, not `log-level`);
   the tool never re-derives them. Check that you call `Set_Env_Prefix` before
   `Run`, and do not expect the tool to apply any case/prefix transform itself.
-* **`aclida-man` exits 2.** The dump was rejected as invalid (malformed JSON or
+* **`aclida-doc` exits 2.** The dump was rejected as invalid (malformed JSON or
   a schema violation); the diagnostic names the `$.path` inside the document.
   You are probably piping output from a mismatched Aclida version — regenerate
   the dump with the same build that ships the tool.
-* **`aclida-man` exits 1 under CI.** Check `--output-dir` is passed, section
- /date/separator values validate, and `SOURCE_DATE_EPOCH` (if set) is a plain
+* **`aclida-doc` exits 1 under CI.** Check `--output-dir` is passed, section
+  /date/separator values validate, and `SOURCE_DATE_EPOCH` (if set) is a plain
   integer.
 * **Hidden command has no page.** Intended (FUNC-MAN-004). Un-hide the command
   if it deserves documentation.
@@ -169,7 +175,8 @@ silently fallback — reproducibility is a promise, not an accident.
 
 ## See Also
 
-- [Tool README: aclida-man](../../../libs/man/README.md) — options, exit codes, tests
+- [Tool README: aclida-doc](../../../libs/docgen/README.md) — options, exit codes, tests
+- [How To: Generate Markdown Documentation](markdown-docs.md) — the same dump, GFM output
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
 - [Requirements: man pages](../../requirements/man-pages.sdoc) — FUNC-MAN-\* / REQ-MAN-\*
 - [Requirements: Command IR dump](../../requirements/02-functional/cli/command-ir-json-dump.sdoc) — REQ-IRJSON-\*

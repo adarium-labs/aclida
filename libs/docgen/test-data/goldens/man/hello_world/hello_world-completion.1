@@ -1,0 +1,35 @@
+.\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
+.TH HELLO_WORLD-COMPLETION 1 "2026-09-24" "hello_world 2.0.0" "hello_world"
+.SH NAME
+hello_world\-completion \- Generate shell completion scripts
+.SH SYNOPSIS
+hello_world\-completion [\fISHELL\fR]
+.SH DESCRIPTION
+Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.
+Usage: <app> completion [SHELL]
+.PP
+Examples:
+  <app> completion              Show usage for all shells
+  <app> completion bash          Output Bash completion script
+  <app> completion zsh           Output Zsh completion script
+  eval "$(<app> completion bash)"  Enable completions
+.SH OPTIONS
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.TP
+.B \fB\-\-name\fR \fI<NAME>\fR
+Name to greet (default: World) (optional)
+.TP
+.B \fB\-g, \-\-greeting\fR \fI<GREETING>\fR
+Greeting word to use (default: Hello) (optional)
+.TP
+.B \fB\-e, \-\-[no-]excited\fR
+Add exclamation mark to the greeting (optional) [default: false]
+.SH ARGUMENTS
+.TP
+\fISHELL\fR
+Shell to generate completions for
+.SH SEE ALSO
+.BR hello_world (1), hello_world\-help (1), hello_world\-version (1)

@@ -38,6 +38,9 @@ How-to guides are **task-oriented** recipes that guide you through steps to solv
 - **[Generate Man Pages](man-pages.md)**
   Export documentation as man pages
 
+- **[Generate Markdown Docs](markdown-docs.md)**
+  Export documentation as GFM/CommonMark for static sites
+
 ## Shell Integration
 
 - **[Generate Shell Completions](shell-completions.md)**

@@ -29,6 +29,7 @@ Check the how-to guides:
 - [Generate Shell Completions](how-to/shell-completions.md)
 - [Customize Help Output](how-to/customize-help.md)
 - [Generate Man Pages](how-to/man-pages.md)
+- [Generate Markdown Docs](how-to/markdown-docs.md)
 
 ### Looking for API Details?
 

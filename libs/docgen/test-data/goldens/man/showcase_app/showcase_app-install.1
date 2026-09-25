@@ -1,0 +1,109 @@
+.\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
+.TH SHOWCASE_APP-INSTALL 1 "2026-09-24" "showcase_app 0.1.0" "showcase_app"
+.SH NAME
+showcase_app\-install \- Install a package from the registry
+.SH SYNOPSIS
+showcase_app\-install [\fIOPTIONS\fR] \fIPACKAGE\fR
+.SH DESCRIPTION
+Install a package from the registry
+.SH OPTIONS
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SS "Network options:"
+Settings that affect remote connectivity.
+.TP
+.B \fB\-p, \-\-port\fR \fI<PORT>\fR
+Server port (optional) [default: 8443] Allowed: [1 .. 65535] [env: SHOWCASE_PORT]
+.TP
+.B \fB\-t, \-\-timeout\fR \fI<TIMEOUT>\fR
+Connect timeout in seconds (optional) [default: 3.00000E+01] Allowed: [1.00000E\-01 .. 3.60000E+03] [env: SHOWCASE_TIMEOUT]
+.TP
+.B \fB\-H, \-\-host\fR \fI<HOST>\fR
+Registry hostname (optional) [default: registry.local] [env: SHOWCASE_HOST]
+.SS "Output options:"
+Settings that affect how results are rendered.
+.TP
+.B \fB\-f, \-\-format\fR \fI<FORMAT>\fR
+Result output format (optional) [default: text] [env: SHOWCASE_FORMAT]
+.TP
+.B \fB\-T, \-\-token\fR \fI<TOKEN>\fR
+API authentication token (optional) [env: SHOWCASE_TOKEN, sensitive]
+.TP
+.B \fB\-g, \-\-tag\fR \fI<TAG>\fR...
+Additional tag (may be repeated) (optional, multiple values) [env: SHOWCASE_TAG]
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.TP
+.B \fB\-v, \-\-[no-]verbose\fR
+Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
+.TP
+.B \fB\-q, \-\-[no-]quiet\fR
+Suppress all non\-error output (optional) [default: false] [env: SHOWCASE_QUIET]
+.TP
+.B \fB\-d, \-\-debug\fR
+Increase debug verbosity (repeat for more) (optional) [default: false] [env: SHOWCASE_DEBUG]
+.TP
+.B \fB\-u\fR
+Useless flag to show deprecation without description (optional) [default: false] (deprecated)
+.TP
+.B \fB\-\-[no-]use-cache\fR
+(DEPRECATED: on by default since 0.4.0 drop the flag) Use the on\-disk cache (optional) [default: true] [env: SHOWCASE_USE_CACHE]
+.TP
+.B \fB\-c, \-\-config-file\fR \fI<CONFIG_FILE>\fR
+Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
+.SH ARGUMENTS
+.TP
+\fIPACKAGE\fR
+Package name to install (required)
+.SH ENVIRONMENT
+.TP
+\fBSHOWCASE_PORT\fR
+Read as the fallback value for \fB\-\-port\fR.
+.TP
+\fBSHOWCASE_TIMEOUT\fR
+Read as the fallback value for \fB\-\-timeout\fR.
+.TP
+\fBSHOWCASE_HOST\fR
+Read as the fallback value for \fB\-\-host\fR.
+.TP
+\fBSHOWCASE_FORMAT\fR
+Read as the fallback value for \fB\-\-format\fR.
+.TP
+\fBSHOWCASE_TOKEN\fR
+Read as the fallback value for \fB\-\-token\fR.
+.TP
+\fBSHOWCASE_TAG\fR
+Read as the fallback value for \fB\-\-tag\fR.
+.TP
+\fBSHOWCASE_VERBOSE\fR
+Read as the fallback value for \fB\-\-verbose\fR.
+.TP
+\fBSHOWCASE_QUIET\fR
+Read as the fallback value for \fB\-\-quiet\fR.
+.TP
+\fBSHOWCASE_DEBUG\fR
+Read as the fallback value for \fB\-\-debug\fR.
+.TP
+\fBSHOWCASE_USE_CACHE\fR
+Read as the fallback value for \fB\-\-use\-cache\fR.
+.TP
+\fBSHOWCASE_CONFIG\fR
+Read as the fallback value for \fB\-\-config\-file\fR.
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.SH EXIT STATUS
+.TP
+.B 0
+Success
+.TP
+.B 64
+Usage error (EX_USAGE)
+.TP
+.B 69
+Registry unavailable (EX_UNAVAILABLE)
+.SH SEE ALSO
+.BR showcase_app (1), showcase_app\-completion (1), showcase_app\-concepts (1), showcase_app\-config (1), showcase_app\-help (1), showcase_app\-recipes (1), showcase_app\-remove (1), showcase_app\-shortcut (1), showcase_app\-stats (1), showcase_app\-tag (1), showcase_app\-version (1)

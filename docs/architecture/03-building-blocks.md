@@ -8,6 +8,7 @@ aclida/
 │   ├── cli/              # MVP focus - Core CLI parsing
 │   │   ├── src/
 │   │   └── alire.toml
+│   ├── docgen/           # External schema-only doc tool (ADR-0024/ADR-0025)
 │   ├── prompts/          # Future - Interactive prompts
 │   ├── style/            # Future - Terminal styling (Lip Gloss-like feel)
 │   ├── reflow/           # Future - Text reflow
@@ -22,6 +23,25 @@ aclida/
 │   └── alire.toml
 └── docs/
 ```
+
+### External Documentation Tool Crate (`libs/docgen`)
+
+`libs/docgen` is an external, **schema-only** documentation tool crate — a
+sibling Alire crate outside `libs/cli` (ADR-0024, refined by ADR-0025). It
+consumes **only** the Command IR JSON dump emitted by a producer's hidden
+`__dump-registry` subcommand (ADR-0023) and never imports `Aclida.CLI.*` (only
+`libs/common`). One binary, `aclida-doc`, exposes a format selector
+(`--format man|markdown`, default `man`) and dispatches to sibling renderer
+modules over a shared schema core:
+
+| Layer | Units | Scope |
+|-------|-------|-------|
+| Shared schema core | `Json_Reader`, `Model`, `Unicode`, `Writer`, `Options`, `Errors`, `Renderer` dispatcher, `Filename` | format-neutral |
+| Man renderer | `Man_Renderer`, `Roff`, `Roff_Escape` | groff `man(7)` |
+| Markdown renderer | `Markdown_Renderer`, `Markdown`, `Markdown_Escape` | GFM / CommonMark |
+
+Adding a format is an additive renderer module plus a format value — no new
+crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 
 ## Level 2: Framework Overview
 

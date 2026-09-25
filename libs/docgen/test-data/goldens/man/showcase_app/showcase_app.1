@@ -1,0 +1,102 @@
+.\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
+.TH SHOWCASE_APP 1 "2026-09-24" "showcase_app 0.1.0" "showcase_app"
+.SH NAME
+showcase_app \- Showcase of every Aclida CLI feature
+.SH SYNOPSIS
+showcase_app [\fICOMMAND\fR] [\fIOPTIONS\fR]
+.SH DESCRIPTION
+showcase_app is a synthetic command\-line tool whose only purpose is to
+exercise every public feature of the Aclida CLI framework in a single example.
+.SH OPTIONS
+.TP
+.B \fB\-d, \-\-debug\fR
+Increase debug verbosity (repeat for more) (optional) [default: false] [env: SHOWCASE_DEBUG]
+.TP
+.B \fB\-\-[no-]use-cache\fR
+(DEPRECATED: on by default since 0.4.0 drop the flag) Use the on\-disk cache (optional) [default: true] [env: SHOWCASE_USE_CACHE]
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SS "Output options:"
+Settings that affect how results are rendered.
+.TP
+.B \fB\-v, \-\-[no-]verbose\fR
+Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
+.TP
+.B \fB\-q, \-\-[no-]quiet\fR
+Suppress all non\-error output (optional) [default: false] [env: SHOWCASE_QUIET]
+.TP
+.B \fB\-u\fR
+Useless flag to show deprecation without description (optional) [default: false] (deprecated)
+.TP
+.B \fB\-c, \-\-config-file\fR \fI<CONFIG_FILE>\fR
+Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
+.SH SUBCOMMANDS
+.TP
+.BR showcase_app\-install (1)
+Install a package from the registry
+.TP
+.BR showcase_app\-remove (1)
+Remove one or more installed packages
+.TP
+.BR showcase_app\-config (1)
+Inspect or modify configuration keys
+.TP
+.BR showcase_app\-tag (1)
+Apply a typed label to a build artefact
+.TP
+.BR showcase_app\-stats (1)
+Show filesystem statistics for one or more paths
+.TP
+.BR showcase_app\-concepts (1)
+Background reading on the domain model
+.TP
+.BR showcase_app\-recipes (1)
+Step\-by\-step task walkthroughs
+.TP
+.BR showcase_app\-shortcut (1)
+Manage argv token expansion shortcuts
+.TP
+.BR showcase_app\-help (1)
+Display help for a command
+.TP
+.BR showcase_app\-version (1)
+Display version information
+.TP
+.BR showcase_app\-completion (1)
+Generate shell completion scripts
+.SH ENVIRONMENT
+.TP
+\fBSHOWCASE_VERBOSE\fR
+Read as the fallback value for \fB\-\-verbose\fR.
+.TP
+\fBSHOWCASE_QUIET\fR
+Read as the fallback value for \fB\-\-quiet\fR.
+.TP
+\fBSHOWCASE_DEBUG\fR
+Read as the fallback value for \fB\-\-debug\fR.
+.TP
+\fBSHOWCASE_USE_CACHE\fR
+Read as the fallback value for \fB\-\-use\-cache\fR.
+.TP
+\fBSHOWCASE_CONFIG\fR
+Read as the fallback value for \fB\-\-config\-file\fR.
+.TP
+\fBSHOWCASE_INTERNAL\fR
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.SH EXIT STATUS
+.TP
+.B 0
+Success
+.TP
+.B 64
+Usage error (EX_USAGE)
+.SH AUTHORS
+Aclida Contributors
+.PP
+Aclida Showcase Team

@@ -1,0 +1,24 @@
+name = "aclida_docgen"
+description = "Schema-only man page renderer consuming the Command IR dump"
+version = "0.1.0-dev"
+
+authors = ["Aclida Contributors"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+maintainers-logins = ["heziode"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["cli", "man-pages", "roff", "documentation", "tools"]
+
+project-files = ["aclida_docgen.gpr"]
+
+# Single-backend note: this tool is a SCHEMA-ONLY consumer of the Command IR
+# JSON dump (REQ-IRJSON-009: pure-ASCII input) and emits pure-ASCII roff
+# (REQ-MAN-004). It never touches Aclida public APIs (REQ-MAN-002), so the
+# four-backend STRING_TYPE battery does not apply; plain String is used and
+# justified in the tech spec (docs/tech-specs/man-page-generation.md) and
+# README.
+
+[[depends-on]]
+aclida_common = "*"
+
+[[pins]]
+aclida_common = { path = "../common" }

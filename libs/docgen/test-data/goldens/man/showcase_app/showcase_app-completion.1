@@ -1,0 +1,66 @@
+.\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
+.TH SHOWCASE_APP-COMPLETION 1 "2026-09-24" "showcase_app 0.1.0" "showcase_app"
+.SH NAME
+showcase_app\-completion \- Generate shell completion scripts
+.SH SYNOPSIS
+showcase_app\-completion [\fISHELL\fR]
+.SH DESCRIPTION
+Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.
+Usage: <app> completion [SHELL]
+.PP
+Examples:
+  <app> completion              Show usage for all shells
+  <app> completion bash          Output Bash completion script
+  <app> completion zsh           Output Zsh completion script
+  eval "$(<app> completion bash)"  Enable completions
+.SH OPTIONS
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.TP
+.B \fB\-v, \-\-[no-]verbose\fR
+Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
+.TP
+.B \fB\-q, \-\-[no-]quiet\fR
+Suppress all non\-error output (optional) [default: false] [env: SHOWCASE_QUIET]
+.TP
+.B \fB\-d, \-\-debug\fR
+Increase debug verbosity (repeat for more) (optional) [default: false] [env: SHOWCASE_DEBUG]
+.TP
+.B \fB\-u\fR
+Useless flag to show deprecation without description (optional) [default: false] (deprecated)
+.TP
+.B \fB\-\-[no-]use-cache\fR
+(DEPRECATED: on by default since 0.4.0 drop the flag) Use the on\-disk cache (optional) [default: true] [env: SHOWCASE_USE_CACHE]
+.TP
+.B \fB\-c, \-\-config-file\fR \fI<CONFIG_FILE>\fR
+Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
+.SH ARGUMENTS
+.TP
+\fISHELL\fR
+Shell to generate completions for
+.SH ENVIRONMENT
+.TP
+\fBSHOWCASE_VERBOSE\fR
+Read as the fallback value for \fB\-\-verbose\fR.
+.TP
+\fBSHOWCASE_QUIET\fR
+Read as the fallback value for \fB\-\-quiet\fR.
+.TP
+\fBSHOWCASE_DEBUG\fR
+Read as the fallback value for \fB\-\-debug\fR.
+.TP
+\fBSHOWCASE_USE_CACHE\fR
+Read as the fallback value for \fB\-\-use\-cache\fR.
+.TP
+\fBSHOWCASE_CONFIG\fR
+Read as the fallback value for \fB\-\-config\-file\fR.
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.SH SEE ALSO
+.BR showcase_app (1), showcase_app\-concepts (1), showcase_app\-config (1), showcase_app\-help (1), showcase_app\-install (1), showcase_app\-recipes (1), showcase_app\-remove (1), showcase_app\-shortcut (1), showcase_app\-stats (1), showcase_app\-tag (1), showcase_app\-version (1)

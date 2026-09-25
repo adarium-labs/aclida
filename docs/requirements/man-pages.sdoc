@@ -82,9 +82,14 @@ Revision history:
     for child pages, ``SEE ALSO`` for parent/sibling/caller entries, no
     duplication; (4) FUNC-MAN-026's completion COMMENT amended to the
     dump-tree inheritance reading.
+  * 2026-09-25 — ADR-0025 generalisation reconciliation: FUNC-MAN-003
+    COMMENT and REQ-MAN-003 (binary-name clause + title) amended to the
+    single generic multi-format doc-tool decision; all other man
+    requirements unchanged.
 
 Requirement status: ALL 35 requirements (FUNC-MAN-001..027,
-REQ-MAN-001..008) are ``Approved`` as of the 2026-09-24 Phase 1 gate.
+REQ-MAN-001..008) are ``Approved`` as of the 2026-09-24 Phase 1 gate
+(ADR-0025 reconciliation recorded 2026-09-25).
 <<<
 
 [[SECTION]]
@@ -214,6 +219,14 @@ program with its own command-line surface (input source, output
 directory, section number per FUNC-MAN-009, etc.); surface details are
 deferred to the technical specification.  STATUS reset to ``Draft``;
 re-approval due at the human Phase 1 gate.
+
+Generalisation amendment (2026-09-25, ADR-0025): the external tool
+crate is generalised into a single format-neutral multi-format
+documentation tool with one binary and a format selector; the man
+renderer becomes the ``man`` format selected from that shared binary,
+alongside the Markdown renderer.  The distribution properties above
+(external, no runtime flag, no ``libs/cli`` entry point) are unchanged;
+only the tool identity is generalised from a man-only binary.
 <<<
 
 [REQUIREMENT]
@@ -704,7 +717,7 @@ REQ-MAN-001) remain available.
 UID: REQ-MAN-003
 STATUS: Approved
 PRIORITY: Must
-TITLE: Packaging as a Standalone Alire Tool Crate — binary aclida-man
+TITLE: Packaging as a Standalone Alire Tool Crate — binary name per ADR-0025
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-MAN-003
@@ -715,7 +728,10 @@ mono-repo:
   * The crate SHALL have its own ``alire.toml`` manifest and SHALL NOT
     be part of the ``meta/aclida`` virtual package nor of
     ``libs/cli``.
-  * The built binary SHALL be named ``aclida-man``.
+  * The built binary SHALL be named ``aclida-man``.  (2026-09-25,
+    ADR-0025: superseded — the crate is generalised into a format-neutral
+    multi-format tool with one binary and a format selector; the concrete
+    binary name is a technical-specification decision.)
   * The crate's location within the repository tree is a technical-
     specification decision (ADR-0024 treats placement as a packaging
     detail with zero code impact).
@@ -733,9 +749,15 @@ An own-crate boundary is what makes that extraction property true.
 COMMENT: >>>
 The crate declares its minimal dependencies (``libs/common``
 utilities; no ``libs/cli``).  The repository location (e.g., a sibling
-of ``libs/`` or a dedicated ``tools/`` path) is deferred; the binary
-name ``aclida-man`` is fixed here because it appears verbatim in the
-documented pipe recipe (FUNC-MAN-001, ADR-0024).
+of ``libs/`` or a dedicated ``tools/`` path) is deferred.
+
+Generalisation amendment (2026-09-25, ADR-0025): the fixed binary name
+``aclida-man`` is superseded by the multi-format tool decision — the
+crate now hosts multiple renderers behind one binary and a format
+selector, and the concrete binary name is a technical-specification
+decision.  The own-crate, not-``meta``, not-``libs/cli``, and
+examples-pattern clauses remain in force; only the binary-name clause
+changes.
 <<<
 
 [REQUIREMENT]

@@ -1,0 +1,124 @@
+-------------------------------------------------------------------------------
+--  aclida_docgen - Crate root package (documentation only)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida_Docgen (crate root — no runtime API)
+--
+--  Purpose:
+--    Crate root of the aclida-doc TOOL crate: the single generic,
+--    format-neutral external documentation tool (ADR-0025) that consumes the
+--    Command IR JSON dump document (ADR-0023, envelope "opencli"="0.1" /
+--    "schema"="aclida-1", emitted by the hidden __dump-registry subcommand)
+--    via the pipe recipe
+--
+--        myapp __dump-registry | aclida-doc --output-dir man/
+--        myapp __dump-registry | aclida-doc --format markdown --output-dir docs/
+--
+--    and renders groff man(7) pages (ADR-0024 Option C) or GitHub Flavored
+--    Markdown pages (MARKDOWN-DOC-GEN) into the output directory — one page
+--    per non-hidden command (FUNC-MAN-004 / FUNC-MKDN-004), pure-ASCII ROFF
+--    output for man (REQ-MAN-004), UTF-8 Markdown output for Markdown
+--    (FUNC-MKDN-017), hand-rolled strict JSON reader (REQ-MAN-001), Result
+--    pattern end to end, no exceptions, no JSON/Markdown library, zero
+--    Aclida CLI.* units (REQ-MAN-002 / REQ-MKDN-001).
+--
+--    This root package deliberately declares NOTHING (documentation-only,
+--    no body).  The thin glue main lives in
+--
+--        aclida_docgen_main.adb  (unit Aclida_Docgen_Main, binary "aclida-doc")
+--
+--    as a DIFFERENT unit; it drives the pipeline Options -> Json_Reader ->
+--    Model -> Renderer -> Writer and the exit-code contract 0 ok / 1 usage /
+--    2 invalid dump / 3 I-O (tech spec §7.2).
+--
+--  Module Map (all children under this package, files dash-encoded in
+--  src/, flat — tech spec §4.1):
+--
+--    Aclida_Docgen.Errors       — shared Error_Record/K_ kinds, exit codes,
+--                              Result instantiation policy (REQ-MAN-001).
+--    Aclida_Docgen.Options      — tool CLI surface: flags, Output_Format,
+--                              Tool_Options, Parse, usage text (§4.7).
+--    Aclida_Docgen.Model        — format-neutral dump model + tree queries
+--                              (§3.2).
+--    Aclida_Docgen.Unicode      — UTF-8 codec, scalar validation, roff
+--                              scalar image (§3.3).
+--    Aclida_Docgen.Json_Reader  — strict schema-only dump reader -> Model;
+--                              JSON escapes decoded to UTF-8 (REQ-MAN-001,
+--                              §3.3/§3.4).
+--    Aclida_Docgen.Writer       — the ONLY I/O module (§4.1).
+--    Aclida_Docgen.Filename     — shared page name/filename derivation
+--                              (§4.1, FUNC-MAN-011/021).
+--    Aclida_Docgen.Renderer     — format dispatcher; owns shared Page/
+--                              Page_Vectors/Render_Results (§4.1).
+--    Aclida_Docgen.Roff_Escape  — man render-side Protect_Output_Line +
+--                              line-start guard + Is_Pure_ASCII (§3.4).
+--    Aclida_Docgen.Roff         — man(7) macro writer layer + buffer (§4.1).
+--    Aclida_Docgen.Man_Renderer — per-command man page assembly; section
+--                              catalogue (§4.3/§4.6).
+--    Aclida_Docgen.Markdown_Escape — CommonMark inline/table/code-span
+--                              escaping (§3.6).
+--    Aclida_Docgen.Markdown     — deterministic Markdown output buffer
+--                              (§4.1).
+--    Aclida_Docgen.Markdown_Renderer — per-command GFM page assembly;
+--                              section catalogue; facet mapping (§4.1-§4.6).
+--
+--  Requirements Coverage:
+--    * REQ-MKDN-001 — single generic, format-neutral crate with one shared
+--      Json_Reader/Model/Writer/Options/Errors core and sibling renderer
+--      modules; no Aclida CLI.* unit is compilable from this crate.
+--      @relation(REQ-MKDN-001)
+--    * REQ-MKDN-002 — golden fixtures fed by real producer dumps; the
+--      byte-stable per-format trees live in test-data/goldens/{man,markdown}
+--      and are regenerated only via scripts/regen_fixtures.sh (--force,
+--      reviewed).
+--      @relation(REQ-MKDN-002)
+--    * REQ-MKDN-003 — generated-Markdown structural lint gate; the
+--      obligation's machinery lives in scripts/markdown_lint.sh (probe
+--      markdownlint-cli2 -> markdownlint -> mdl; visible skip; strict CI
+--      mode).
+--      @relation(REQ-MKDN-003)
+--    * REQ-MKDN-004 — the shared producer vehicle is the existing
+--      libs/cli/examples/doc_producer_demo example; no new producer is
+--      introduced.
+--      @relation(REQ-MKDN-004)
+--    * REQ-MKDN-005 — backend-independent single golden set: the tool uses
+--      plain String only, so no String_Type/Character_Type appears at any
+--      boundary (single-backend build, tech spec §11).
+--      @relation(REQ-MKDN-005)
+--    * REQ-MKDN-006 — one binary with a format selector (--format
+--      man|markdown, default man); adding a format is an additive renderer
+--      module plus a format value.
+--      @relation(REQ-MKDN-006)
+--    * REQ-MAN-003 — standalone Alire tool crate at libs/docgen, binary
+--      aclida-doc, not part of meta/aclida (§2, §11); the fixed binary-name
+--      clause is superseded by ADR-0025.
+--      @relation(REQ-MAN-003)
+--    * REQ-MAN-005 — parse-validity gate over generated man pages; the
+--      obligation's machinery lives in scripts/groff_gate.sh (probe
+--      groff -> mandoc -> capability-checked man; visible skip; strict
+--      CI mode) and is exercised from the gates test group.
+--      @relation(REQ-MAN-005)
+--    * REQ-MAN-006 — golden fixtures fed by real producer dumps; the
+--      byte-stable pinned trees live in test-data/ and are regenerated only
+--      via scripts/regen_fixtures.sh (--force, reviewed).
+--      @relation(REQ-MAN-006)
+--    * FUNC-MKDN-001 / FUNC-MKDN-003 and FUNC-MAN-001 / FUNC-MAN-003 —
+--      dump-only input, pipe recipe, no runtime flag in shipped
+--      applications, external build/packaging-time generation.
+--    * REQ-MAN-002 — schema-only decoupling: no Aclida CLI.* unit is
+--      compilable from this crate (the project file never withs
+--      aclida_cli.gpr; §10.5 closure check covers every renderer).
+--
+--  External Effects: None (declarations only under the children above).
+--  Thread Safety: n/a (no runtime content here).
+--  SPARK Status: None — string-heavy tool crate; SPARK_Mode (Off)
+--    deliberately per tech spec §5 (roadmap spark_level: none).
+
+package Aclida_Docgen
+  with SPARK_Mode => Off
+is
+
+end Aclida_Docgen;

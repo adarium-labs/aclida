@@ -1,0 +1,912 @@
+[DOCUMENT]
+TITLE: Markdown Documentation Generation
+UID: REQ-FUNC-MKDN
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[TEXT]
+STATEMENT: >>>
+This document specifies functional requirements for generation of Markdown
+reference documentation for Aclida CLI applications — GitHub Flavored
+Markdown (GFM) / CommonMark output suitable for static-site generators and
+project documentation sites.  Markdown documentation generation is a Tier 3
+roadmap feature (roadmap entry: ``MARKDOWN-DOC-GEN``) and the second consumer
+in the T3 doc band, after MAN-PAGE-GEN.
+
+Per ADR-0023 (``docs/adr/0023-pivot-first-command-ir-export.md``) and
+ADR-0024 (``docs/adr/0024-renderers-as-external-schema-only-tools.md``), the
+generator renders the **Command IR JSON dump document** — the single lossless
+OpenCLI + Aclida superset export (envelope ``"opencli": "0.1"`` / ``"schema":
+"aclida-1"``) emitted by the hidden ``__dump-registry`` subcommand — into
+GFM/CommonMark reference documentation.  It is built like MAN-PAGE-GEN: an
+**external, schema-only tool crate** that MUST NOT import ``Aclida.CLI.*``
+(only the ``libs/common`` utilities crate is permitted).
+
+Reconciling with the established MAN-PAGE-GEN tooling (commit 368d38c) and
+generalising it per ADR-0025, the external documentation renderer is a
+**single generic, format-neutral tool crate** (refactored from ``libs/man``)
+that consumes the dump through one shared strict ``Json_Reader``, ``Model``,
+``Writer``, and option/exit-code surface, and dispatches to **format
+renderers**: the existing man renderer plus a NEW Markdown renderer module
+(flat ``src/``, dash-encoded, e.g. ``...-markdown_renderer.ads``).  The pipe
+recipe is ``myapp __dump-registry | <tool> --format markdown``.  The crate's
+directory name, binary name, and the exact format-selector spelling are
+**technical-specification decisions** and are deliberately NOT fixed in these
+requirements; what is fixed is the architecture (one crate, one binary,
+additive renderer modules).  Aclida's own in-framework help rendering
+deliberately keeps using the in-memory Help IR (ADR-0023/0024); this tool
+serves external consumers and package builds.
+
+Revision history:
+
+  * 2026-09-25 — initial drafting (FUNC-MKDN-001..019, REQ-MKDN-001..005),
+    with the generator modelled, per ADR-0024, as an external schema-only
+    renderer sibling in the existing ``libs/man`` tool crate consuming the
+    ``__dump-registry`` Command IR JSON dump.  The pre-pivot intake
+    deliverables (``Format_Markdown`` / ``Format_Markdown_Tables`` in
+    ``Help.Formatters`` and the ``Root_Command.Set_Help_Format
+    (Format_Markdown)`` exposure path) are NULL AND VOID; see the
+    MARKDOWN-DOC-GEN section of
+    ``.sisyphus/plans/roadmap-intake-2026-07-12.md``.
+  * 2026-09-25 — reconciliation against MAN-PAGE-GEN (commit 368d38c):
+    same-crate sibling reuse, same real-producer golden-feed discipline
+    (reusing the existing three pinned dumps), and a markdownlint-style
+    parse/lint gate mirroring REQ-MAN-005; the architecture-neutral section
+    mapping from the intake survives as behavioural guidance realized by
+    the external tool.
+  * 2026-09-25 — Phase 1 gate (human direction, ADR-0025): the external
+    renderer is a **single generic multi-format tool crate** (refactored
+    from ``libs/man``) with one binary and a format selector; man and
+    Markdown are renderer modules over a shared schema core.  Added
+    REQ-MKDN-006 (format-selection surface); REQ-MKDN-001 re-scoped from
+    "same-crate sibling" to "single generic crate"; FUNC-MKDN-003 re-scoped
+    to the multi-format tool; REQ-MAN-003's fixed ``aclida-man`` binary name
+    is superseded.
+
+Requirement status: ALL 25 requirements (FUNC-MKDN-001..019,
+REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate.
+<<<
+
+[[SECTION]]
+TITLE: Must — Core Generation
+
+[REQUIREMENT]
+UID: FUNC-MKDN-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Generation from Command IR Dump
+STATEMENT: >>>
+The project SHALL provide Markdown documentation generation as an external
+tool whose input is derived exclusively from the **Command IR JSON dump
+document**: the single lossless OpenCLI + Aclida superset export (schema
+``aclida-1``) produced by the hidden ``__dump-registry`` subcommand
+(REQ-IRJSON-001..REQ-IRJSON-013; requirements document
+``02-functional/cli/command-ir-json-dump.sdoc``, doc UID ``REQ-FUNC``).
+
+The tool SHALL consume the dump document via the pipe recipe
+(``myapp __dump-registry | <tool> --output-format markdown``) or from an
+equivalent dump file, and SHALL NOT require access to the live
+``Aclida.CLI`` registry, the in-memory Help IR, or any registration API
+beyond the dump document.
+
+The generator SHALL NOT require any separate description API or parallel
+metadata store beyond what is already expressed in the dump document.
+<<<
+RATIONALE: >>>
+Deriving from the dump keeps the renderer usable by any superset-conformant
+producer and makes it an independent verifier of the dump's losslessness
+claim (ADR-0024 rule 5), exactly as for the man renderer (FUNC-MAN-001).
+The pre-pivot intake modelled Markdown export as an in-framework
+``Help.Formatters`` mode; that shape is superseded by ADR-0023/0024.
+<<<
+COMMENT: >>>
+Consumed facets: per-command ``hidden`` (FUNC-MKDN-004),
+``description``/``longDescription`` (FUNC-MKDN-005, FUNC-MKDN-007),
+options/arguments (FUNC-MKDN-008, FUNC-MKDN-009), ``exitCodes``
+(FUNC-MKDN-011), environment facets (FUNC-MKDN-012, REQ-MKDN-002),
+``examples``, subcommand tree (FUNC-MKDN-010, FUNC-MKDN-014), topics
+(FUNC-MKDN-013), and the root ``info`` identity block (FUNC-MKDN-005).
+The tool identity (``aclida-man`` subcommand vs sibling binary) is a
+tech-spec decision.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: GFM / CommonMark Output Format
+STATEMENT: >>>
+Generated documentation SHALL be encoded as Markdown conforming to the
+GitHub Flavored Markdown (GFM) dialect of CommonMark.
+
+The output SHALL be directly consumable by common static-site generators
+(e.g. MkDocs, Hugo, Docusaurus, mdBook, Jekyll) without requiring any
+additional transformation step.
+<<<
+RATIONALE: >>>
+GFM is the de facto dialect expected by static documentation pipelines and
+project sites; the reference workbench markdown renderer
+(``existing/spec-cli/workbench/src/render/markdown.ts``) and its pinned
+golden (``existing/spec-cli/workbench/goldens/markdown/showcase_app.md``)
+are the shape oracle.  See ``raw_clap`` / ``raw_cobra`` doc-generation
+surveys for the ecosystem precedent of Markdown reference docs.
+<<<
+COMMENT: >>>
+The exact GFM feature set (tables, fenced code, heading anchors) is a
+technical-specification decision; the output SHALL remain valid CommonMark
+where GFM extensions are not required.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-003
+STATUS: Approved
+PRIORITY: Must
+TITLE: Standalone External Multi-Format Tool — Pipe-Recipe Distribution
+STATEMENT: >>>
+Markdown documentation generation SHALL ship as one **format** of a single
+standalone external, format-neutral documentation tool that reads the Command
+IR JSON dump document (from standard input via the pipe recipe
+``myapp __dump-registry | <tool> --format markdown``, or from a dump file) and
+writes Markdown documentation to disk (one or more files, or a single
+stream).
+
+The following distribution properties SHALL hold:
+
+  * The tool SHALL expose one binary with a format selector; the man and
+    Markdown renderers SHALL be selected from that same binary (REQ-MKDN-001,
+    REQ-MKDN-006), not shipped as separate tools.
+  * Shipped applications SHALL NOT gain any runtime ``--markdown`` or
+    ``--help-markdown`` flag, and SHALL NOT contain Markdown-generation code
+    in their binaries.
+  * Generation SHALL be an external build/packaging-time step invoked on the
+    dump artifact, not at application run time; the application's only
+    runtime role in documentation generation is the ``__dump-registry`` dump
+    seam it already provides (REQ-IRJSON-008).
+  * No ``libs/cli`` unit SHALL expose a Markdown-generation entry point; the
+    in-framework help pipeline is unaffected by this feature.
+<<<
+RATIONALE: >>>
+ADR-0024 (Option C) fixes the distribution shape for all doc renderers
+(external, schema-only utilities consuming the published dump document,
+matching the unanimous ecosystem precedent); ADR-0025 refines that shape to
+one generic multi-format tool rather than one tool per format.  The pre-pivot
+intake's runtime exposure path (``Root_Command.Set_Help_Format
+(Format_Markdown)``) is NULL AND VOID per ADR-0023/0024.
+<<<
+COMMENT: >>>
+The tool is its own program with its own command-line surface (input source,
+output directory/target, format selector, etc.); the concrete crate/binary
+name and format-selector spelling are deferred to the technical
+specification (ADR-0025).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Page Set — Per-Command Coverage
+STATEMENT: >>>
+The generator SHALL document the root command and every non-hidden
+subcommand reachable in the dump tree, traversing the command hierarchy
+recursively.
+
+Hidden commands (those marked as not visible in the dump) SHALL be excluded
+from generation.
+
+Whether the output is one Markdown page per command or a single combined
+page covering the whole tree SHALL be a technical-specification decision;
+this requirement is satisfied by either organisation, provided the coverage
+rule above holds and no non-hidden command is omitted.
+<<<
+RATIONALE: >>>
+The reference workbench emits a single combined page for the worked example,
+while MAN-PAGE-GEN emits one page per command; the intake left the page
+organisation open.  Stating the coverage rule neutrally lets the tech spec
+choose either shape without weakening the guarantee that every non-hidden
+command is documented.
+<<<
+COMMENT: >>>
+"Non-hidden" is defined by whatever visibility flag the dump already exposes
+(the same flag used by the help renderer and the man renderer).  No new IR
+field is introduced by this requirement.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Document Header — Application Identity and Attribution
+STATEMENT: >>>
+Every generated document (or, in a multi-page output, the root/index page)
+SHALL begin with a top-level heading naming the application, taken from the
+dump's ``info`` identity block, followed by the application version when
+present in the dump and the author attribution when the root
+``info.x-aclida-authors`` facet is present (REQ-IRJSON-011).
+
+The heading and attribution text SHALL NOT be fabricated when the
+corresponding identity field is absent from the dump; absent fields SHALL be
+omitted rather than rendered as placeholders.
+<<<
+RATIONALE: >>>
+The pre-pivot intake's Header mapping ("``# app_name`` + version/authors
+paragraph") survives as behavioural guidance, now sourced from the dump's
+``info`` block (title/summary/version and the ``x-aclida-authors`` facet)
+instead of an in-framework help document.
+<<<
+COMMENT: >>>
+The heading level and the exact ordering of version/authors are
+technical-specification decisions (see the Scope Notes section).  In a
+multi-page output the per-command pages carry their own command headings.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: Usage
+STATEMENT: >>>
+Every generated command section SHALL include a Usage subsection rendering
+the command invocation line in a fenced code block.
+
+The usage line SHALL include the command name, a subcommand placeholder when
+non-hidden subcommands exist, an options placeholder when visible options
+exist and the parsing mode is not ``direct``, and positional argument
+placeholders.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's SYNOPSIS (FUNC-MAN-006) and the intake's Usage
+mapping ("``## Usage`` + fenced code block").  A fenced code block keeps the
+invocation copy-pasteable and avoids Markdown autolinking surprises.
+<<<
+COMMENT: >>>
+The exact synopsis grammar (e.g. ``[OPTIONS]`` placeholder vs full
+expansion) and the ellipsis convention for variadic arguments are
+technical-specification decisions; the ASCII-principled ellipsis (``...``
+rather than the help pipeline's U+2026) is listed in the Scope Notes.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-007
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: Description
+STATEMENT: >>>
+Every generated command section SHALL include a Description subsection
+populated from the command's ``longDescription`` field in the dump when
+present, falling back to the short ``description``.
+
+When neither a long nor a short description is present in the dump, the
+section SHALL be omitted entirely per FUNC-MKDN-019.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's DESCRIPTION (FUNC-MAN-007): prefer the extended
+text, fall back to the summary.  Sourcing from the dump keeps the renderer
+schema-only.
+<<<
+COMMENT: >>>
+Conversion of any lightweight markup present in description strings is a
+technical-specification decision.  Multi-paragraph descriptions are
+supported.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-008
+STATUS: Approved
+PRIORITY: Must
+TITLE: Mandatory Section: Options
+STATEMENT: >>>
+Every generated command section SHALL include an Options subsection
+documenting all non-hidden options from the dump, in registration (dump)
+order, grouped by category when category facets are present.
+
+Each entry SHALL carry the option's name(s) (short and/or long form), the
+value placeholder when the option consumes a value, and the description with
+the help pipeline's annotation tail (arity, default, allowed values,
+environment binding, deprecation).
+
+Whether options are rendered as a GFM table or as a definition list SHALL be
+a technical-specification decision; the two-mode distinction the pre-pivot
+intake expressed as ``Format_Markdown`` (definition list) and
+``Format_Markdown_Tables`` (table) is the technical specification's to
+resolve into a single option.
+<<<
+RATIONALE: >>>
+OPTIONS is the primary reference section in generated docs, matching the man
+renderer's OPTIONS (FUNC-MAN-008).  The intake's dual ``Format_Markdown`` /
+``Format_Markdown_Tables`` hint is preserved as a decision to be settled,
+not as two in-framework formatters.
+<<<
+COMMENT: >>>
+Rendering of inherited (parent) options is covered separately by
+FUNC-MKDN-015 to keep this requirement atomic.  Annotation parity with the
+help pipeline follows REQ-MAN-009's canonical tail order where applicable.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-016
+STATUS: Approved
+PRIORITY: Must
+TITLE: Markdown Escaping
+STATEMENT: >>>
+The generator SHALL escape or wrap content so that generated Markdown is
+structurally valid and cannot be broken by user-supplied text:
+
+  * A literal pipe character (``|``) inside a table cell SHALL be escaped as
+    ``\|``.
+  * Command names, option spellings, placeholders, and other literal tokens
+    SHALL be wrapped in inline-code backticks where appropriate.
+  * A literal ``<`` or ``>`` that could otherwise be interpreted as raw HTML
+    SHALL be escaped or wrapped so that it renders literally.
+
+The generator SHALL NOT silently truncate or discard text containing these
+characters.
+<<<
+RATIONALE: >>>
+Unescaped pipes break table structure, unescaped angle brackets become raw
+HTML, and bare tokens risk Markdown emphasis/autolinking defects.  This is
+the Markdown analogue of the man renderer's ROFF escaping (FUNC-MAN-013).
+<<<
+COMMENT: >>>
+Additional escaping rules MAY be added in the technical specification.  The
+requirement covers the minimum set that causes a conforming Markdown
+renderer to misformat or drop content.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-017
+STATUS: Approved
+PRIORITY: Must
+TITLE: Unicode / Non-ASCII Content
+STATEMENT: >>>
+All human-readable fields in the generated output (command names,
+descriptions, option help text, author strings, etc.) SHALL be rendered
+losslessly; the generator SHALL NOT silently truncate, replace, or omit
+non-ASCII characters.
+
+Because the input dump is pure-ASCII with non-ASCII content carried as
+``\uXXXX`` escapes (REQ-IRJSON-009), the generator SHALL decode those escape
+sequences so that the emitted Markdown carries the original characters,
+including surrogate pairs for astral code points.
+<<<
+RATIONALE: >>>
+Markdown is UTF-8 text and modern static-site generators handle it natively;
+restricting output to ASCII would break non-English descriptions and author
+names.  The decode step is required because the dump's cross-backend
+normalization escapes non-ASCII (ADR-0023, REQ-IRJSON-009).
+<<<
+COMMENT: >>>
+This is the Markdown analogue of FUNC-MAN-014, with the key difference that
+Markdown output is raw text rather than an escaped macro source, so the
+original characters are emitted directly (no ROFF-style representation).
+Backend-independence of the golden set is covered by REQ-MKDN-005.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-018
+STATUS: Approved
+PRIORITY: Must
+TITLE: Deterministic / Idempotent Output
+STATEMENT: >>>
+For a given dump document and a given set of generation options, the
+generator SHALL produce byte-identical output across multiple invocations,
+across separate process runs, and across all four ``STRING_TYPE`` backends
+of the producing application.
+
+The output SHALL NOT embed wall-clock timestamps, process IDs, memory
+addresses, locale-dependent content, or other run-dependent values.
+<<<
+RATIONALE: >>>
+Reproducible output is required for version-control diffs, CI artifact
+caching, and golden-pinnable fixtures (REQ-MKDN-002).  This mirrors
+FUNC-MAN-015 and REQ-IRJSON-010's determinism contract.
+<<<
+COMMENT: >>>
+Ordering SHALL follow registration/dump order everywhere except explicitly
+sorted cross-reference lists; the sort (if any) SHALL be byte-wise and
+stable.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-019
+STATUS: Approved
+PRIORITY: Must
+TITLE: Conditional Section Omission
+STATEMENT: >>>
+A section whose source facet is absent from the dump SHALL be omitted
+entirely; the generator SHALL NOT emit an empty heading, an empty table, or
+placeholder content for an absent facet.
+<<<
+RATIONALE: >>>
+Empty headings and empty tables are documentation noise and a common defect
+in generated reference docs.  The rule matches the man renderer's
+conditional-omission discipline (FUNC-MAN-016/018/020) and the dump's
+omitted-when-empty facet policy (REQ-IRJSON-006/011/013).
+<<<
+COMMENT: >>>
+This applies to every optional subsection (Arguments, Commands, EXIT STATUS,
+ENVIRONMENT, Topics, SEE ALSO, inherited options) and to the Description
+fallback (FUNC-MKDN-007).
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Should — Optional Sections
+
+[REQUIREMENT]
+UID: FUNC-MKDN-009
+STATUS: Approved
+PRIORITY: Should
+TITLE: Arguments Section
+STATEMENT: >>>
+When a command declares positional arguments in the dump, the generator
+SHOULD emit an Arguments subsection documenting each argument's name,
+description, type/kind, and annotations.
+<<<
+RATIONALE: >>>
+The reference workbench renders an Arguments table; documenting positional
+arguments separately (rather than only in the usage line) helps users
+understand requirements and accepted value kinds.
+<<<
+COMMENT: >>>
+The section is conditional on the presence of positional arguments
+(FUNC-MKDN-019).  Table-vs-list rendering follows the same technical-spec
+decision as Options (FUNC-MKDN-008).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-010
+STATUS: Approved
+PRIORITY: Should
+TITLE: Commands / Subcommands Section
+STATEMENT: >>>
+When a command has non-hidden subcommands, the generator SHOULD emit a
+Commands subsection listing each child command with its qualified invocation
+name and short description, in registration order, grouped by command
+category when category facets are present.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's SUBCOMMANDS section (FUNC-MAN-010) and the
+intake's Commands mapping ("``## Commands`` + table").  Cross-linking child
+commands is essential for navigation.
+<<<
+COMMENT: >>>
+Whether children are listed as a table or a list, and whether each child is
+additionally linked to its own page/section, are technical-specification
+decisions (Scope Notes).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-011
+STATUS: Approved
+PRIORITY: Should
+TITLE: EXIT STATUS Section
+STATEMENT: >>>
+When the dump carries an ``exitCodes`` facet for a command (REQ-IRJSON-004),
+the generator SHOULD emit an EXIT STATUS subsection as a table with columns
+for the exit code and its meaning, in declaration order.
+
+Absence of the ``exitCodes`` facet SHALL omit the section (FUNC-MKDN-019).
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's EXIT STATUS section (FUNC-MAN-018) and the
+intake's Exit codes mapping ("``## Exit Codes`` + table").  Exit-code
+documentation matters for scripting and automation consumers.
+<<<
+COMMENT: >>>
+Each listed code and meaning SHALL come from the dump facet; the generator
+SHALL NOT invent default exit codes.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-012
+STATUS: Approved
+PRIORITY: Should
+TITLE: ENVIRONMENT Section
+STATEMENT: >>>
+When the dump carries environment facets — per-option ``x-aclida-env``,
+per-command ``x-aclida-envNames`` roll-ups (REQ-IRJSON-006), and root
+``x-aclida-environments`` entities (REQ-IRJSON-013) — the generator SHOULD
+emit an ENVIRONMENT subsection as a table documenting each variable name and
+its effect.
+
+Environment-variable names SHALL be rendered exactly as carried by the dump;
+the generator MUST NOT re-derive, re-prefix, re-case, or otherwise transform
+effective names.  Absence of all environment facets SHALL omit the section.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's ENVIRONMENT fidelity rule (REQ-MAN-007): the dump
+carries effective, prefix-resolved names precisely so external readers need
+not re-implement resolution.  The intake's Environment Variables mapping
+("``## Environment Variables`` + table") survives as behavioural guidance.
+<<<
+COMMENT: >>>
+Sensitive bindings document names, not values (value redaction is a runtime
+concern).  Standalone root entities follow the help pipeline's
+every-page/per-command presentation, as in REQ-MAN-009.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-013
+STATUS: Approved
+PRIORITY: Should
+TITLE: Topics Section
+STATEMENT: >>>
+When the dump marks topic commands (``parsingMode: "topic"`` /
+``x-aclida-topic``), the generator SHOULD include them in the generated
+documentation with a Topics-style representation so that topic content is
+discoverable rather than silently dropped.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's first-class handling of topic pages and the
+intake's Topics mapping ("``## Additional Topics`` + list").  Topic commands
+are help topics, not runnable commands, so their rendering differs from
+ordinary command sections.
+<<<
+COMMENT: >>>
+The exact rendering of topic commands (separate section, list, or same
+pipeline as commands) is a technical-specification decision (Scope Notes).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-014
+STATUS: Approved
+PRIORITY: Should
+TITLE: SEE ALSO / Cross-References
+STATEMENT: >>>
+The generator SHOULD emit a SEE ALSO subsection (or equivalent cross-link
+block) linking a command's documentation to its parent, sibling, and child
+commands implied by the dump tree and the output's page/link convention.
+
+The generator SHALL NOT invent references not present in, or derivable
+from, the dump document.  Caller-supplied additional entries MAY be
+supported as an invocation parameter.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's SEE ALSO (FUNC-MAN-019, REQ-MAN-008) and the
+intake's See_Also mapping ("``## See Also`` + links").  Cross-references are
+essential for navigation between generated pages.
+<<<
+COMMENT: >>>
+Link syntax and index/cross-link conventions (relative anchors vs page
+paths) are technical-specification decisions (Scope Notes).  Auto-generated
+references derive from the dump tree only.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-015
+STATUS: Approved
+PRIORITY: Should
+TITLE: Inherited-Options Representation
+STATEMENT: >>>
+For a subcommand whose parent (or any transitive ancestor) declares options
+that propagate to descendants, the generator SHOULD document those inherited
+options distinctly from the subcommand's own options.
+
+The inherited set SHALL be derived from the dump document — the options
+declared on the subcommand's transitive ancestor chain, de-duplicated
+against the subcommand's own options — and SHALL NOT be obtained from any
+help-renderer traversal (schema-only rule).
+
+The representation (a dedicated subsection, a table annotation, or another
+form) SHALL be a technical-specification decision.
+<<<
+RATIONALE: >>>
+Mirrors the man renderer's inherited-options handling (FUNC-MAN-026):
+surfacing inherited options is essential for users who run a subcommand
+without recalling that the parent exposed global flags.  Deriving from the
+dump tree keeps the renderer schema-only (REQ-MAN-002 analogue).
+<<<
+COMMENT: >>>
+The exact criterion for "inherited" follows the dump-tree ancestor walk used
+by the man renderer; the golden tests (REQ-MKDN-002) pin the equivalence.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: External Tool Architecture (ADR-0023/0024 Reconciliation)
+
+[TEXT]
+STATEMENT: >>>
+The requirements in this section capture ADR-0024/ADR-0025-specific
+obligations of the Markdown renderer that are not covered by the
+FUNC-MKDN-0xx set: the single generic doc-tool crate and its shared schema
+core (one strict ``Json_Reader`` / ``Model`` / ``Writer``), the format
+selector and additive renderer modules, the decoupling from ``Aclida.CLI.*``,
+the real-producer golden-feed discipline reusing the already-pinned dumps,
+the generated-Markdown lint gate, the shared producer vehicle, and the
+backend-independent single golden set.  These requirements use the
+``REQ-MKDN-*`` prefix and are ``Approved`` as of the 2026-09-25 Phase 1
+gate.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-001
+STATUS: Approved
+PRIORITY: Must
+TITLE: Single Generic Doc-Tool Crate — Shared Schema Core, Multiple Renderers
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-003
+STATEMENT: >>>
+The external documentation tool SHALL be a single generic, format-neutral
+crate (refactored from the existing ``libs/man`` crate per ADR-0025),
+hosting the man renderer and the Markdown renderer as sibling renderer
+modules over one shared schema core:
+
+  * one strict, purpose-built ``Json_Reader`` (no second reader or model),
+  * one ``Model`` of the dump document,
+  * one ``Writer`` and one option/exit-code surface,
+  * one ``Errors`` type and Result-pattern error contract.
+
+Each format is a renderer module (flat ``src/``, dash-encoded, e.g.
+``...-markdown_renderer.ads``) selected at dispatch; adding a format SHALL be
+additive and SHALL NOT require a new crate, binary, or manifest.
+
+The crate and every renderer MUST NOT import, or compile against, any
+``Aclida.CLI.*`` unit; where shared utilities are convenient, only the common
+utilities crate (``libs/common``) SHALL be used.  No new external dependency
+SHALL be added.
+
+The crate's schema-only decoupling check (REQ-MAN-002,
+``scripts/check_no_coupling.sh``) SHALL cover every renderer's dependency
+closure, including the Markdown renderer's.
+<<<
+RATIONALE: >>>
+ADR-0025 (refining ADR-0024 rules 2/3): one schema reader/model and one
+option/exit-code surface for all formats avoids duplicate schema
+implementations that could drift, and makes each renderer an independent
+verifier of the same dump (ADR-0024 rule 5).  The single crate boundary also
+keeps extraction (ADR-0024 Option D / DOC-PIVOT) a move for all formats at
+once.
+<<<
+COMMENT: >>>
+The shared reader's strictness, Result-pattern error handling, and
+path-precise diagnostics (REQ-MAN-001) apply unchanged to Markdown input.
+The concrete crate directory and binary name are technical-specification
+decisions (ADR-0025); the current ``libs/man`` path and ``aclida-man`` binary
+are the pre-refactor names.  No dependency beyond the crate's existing
+closure (``libs/common`` only) is added.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-002
+STATUS: Approved
+PRIORITY: Must
+TITLE: Golden Fixtures Fed by Real Producer Dumps — Reuse the Pinned Dumps
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-001
+STATEMENT: >>>
+The Markdown renderer's test fixtures — the dump inputs — SHALL be fed by
+REAL producers, never hand-written JSON, and SHALL REUSE the three pinned
+dumps already present in the tool's test data directory:
+
+  * ``libs/man/test-data/dumps/showcase_app.json``,
+  * ``libs/man/test-data/dumps/doc_producer_demo.json``, and
+  * ``libs/man/test-data/dumps/hello_world.json``
+
+(established by REQ-MAN-006), with no parallel dump corpus introduced.
+
+The suite SHALL include byte-stable golden tests over the generated Markdown
+covering, at minimum: a root-only CLI, a multi-subcommand tree with
+inherited options, env-backed options, declared exit codes, and a dump
+containing topic commands.
+
+Regenerating goldens SHALL be an explicit, reviewed step (no automatic
+overwrite), so byte drift is always a decision rather than noise.
+<<<
+RATIONALE: >>>
+ADR-0024 rule 4: golden fixtures are the conformance contract, and
+hand-fabricated input drifts from what producers actually emit.  Reusing the
+man renderer's pinned dumps keeps a single source of producer truth for the
+whole tool crate and turns the Markdown renderer into a second independent
+schema-audit consumer (ADR-0024 rule 5).
+<<<
+COMMENT: >>>
+The reference shape oracle is the workbench Markdown renderer and its golden
+(``existing/spec-cli/``, read-only).  The regeneration script
+(``scripts/regen_fixtures.sh``) is extended to render both output formats
+from the same dumps; goldens are written only with an explicit reviewed
+flag.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-003
+STATUS: Approved
+PRIORITY: Should
+TITLE: Generated-Markdown Lint Gate (markdownlint Best-Effort)
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-002
+STATEMENT: >>>
+The tool's test suite (or an explicit test-runner mode) SHOULD provide a
+structural lint check of generated Markdown using ``markdownlint`` (or an
+equivalent structural Markdown linter) when a linter is available in the
+environment.
+
+When no linter is available, the check SHALL skip gracefully with a visible
+diagnostic — not a silent pass — so the absence of the tool is observable.
+Validation is best-effort in the developer tool; CI configurations where a
+linter is installed SHALL treat the check as strict under a CI environment
+variable, mirroring REQ-MAN-005's formatter-absence semantics.
+<<<
+RATIONALE: >>>
+FUNC-MKDN-002 promises GFM/CommonMark-consumable output; a structural lint
+gate closes the gap between "looks like Markdown" and "parses without
+structural errors", catching table/heading/list defects that byte-diff
+goldens alone cannot.  Tolerating linter absence keeps the suite runnable in
+minimal environments.
+<<<
+COMMENT: >>>
+Goldens (REQ-MKDN-002) pin exact output bytes; this gate pins structural
+validity of developer-visible changes.  Scope: structural validity only
+(exit status / error-level findings); stylistic preferences are out of
+scope and MAY be tolerated visibly, as REQ-MAN-005 tolerates mandoc
+STYLE-only findings.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-004
+STATUS: Approved
+PRIORITY: Must
+TITLE: Shared Producer Vehicle — doc_producer_demo
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-004
+STATEMENT: >>>
+The ``libs/cli/examples/doc_producer_demo/`` example SHALL serve as the
+purpose-built producer for the Markdown renderer, exercising the
+doc-relevant facets (multi-subcommand tree, ancestor options for
+inheritance, help topics, environment bindings in all shapes, declared exit
+codes, categories, deprecations, hidden command/options) — exactly as it
+does for the man renderer (REQ-MAN-006).
+
+Whether the shared producer is rendered as one Markdown page per command or
+as a single combined page SHALL be a technical-specification decision; this
+requirement constrains only the producer's role, not the page organisation.
+<<<
+RATIONALE: >>>
+MAN-PAGE-GEN created ``doc_producer_demo`` explicitly as "the shared vehicle
+for MARKDOWN-DOC-GEN" (REQ-MAN-006).  Reusing it avoids a second producer
+example and keeps the two renderers' goldens fed from one purpose-built,
+facet-rich dump.
+<<<
+COMMENT: >>>
+No new example application is introduced by MARKDOWN-DOC-GEN; the existing
+producer's ``__dump-registry`` output is the shared input.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-005
+STATUS: Approved
+PRIORITY: Must
+TITLE: Backend-Independent Single Golden Set
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-017
+STATEMENT: >>>
+Because both the input (a pure-ASCII dump per REQ-IRJSON-009) and the output
+(Markdown text) are backend-independent byte sequences, the Markdown
+renderer's golden fixtures SHALL be backend-independent by construction: a
+single golden set, with no per-backend variants.
+
+The renderer SHALL build single-backend, like the rest of the ``libs/man``
+tool crate (REQ-MAN-004 / tech-spec §11), and is deliberately exempt from
+``libs/cli``'s four-backend ``STRING_TYPE`` test battery.
+<<<
+RATIONALE: >>>
+ADR-0024 rule 4 reasons over backend-independent tool output; the dump's
+uniform lowercase-``\uXXXX`` normalization (ADR-0023) makes the input
+backend-independent, and Markdown text output is likewise backend-neutral.
+A single golden set keeps the conformance contract small and auditable.
+<<<
+COMMENT: >>>
+The renderer never touches Aclida public APIs (REQ-MKDN-001), so no
+``String_Type`` can leak in; plain ``String`` is used as in the rest of the
+crate.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-006
+STATUS: Approved
+PRIORITY: Must
+TITLE: Format-Selection Surface — One Binary, Additive Renderers
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-003
+STATEMENT: >>>
+The generic doc-tool crate SHALL expose a format-selection surface on its
+single binary (e.g. a ``--format man|markdown`` option or equivalent), so
+that man and Markdown output are produced by the same program with the same
+input, output-directory, date/reproducibility, and verbose options.
+
+Adding a new output format SHALL be additive: a new renderer module plus a
+new format value, with no new crate, binary, manifest, or divergent option
+parsing.  The concrete option spelling, the default format, and the
+crate/binary names SHALL be technical-specification decisions (ADR-0025).
+
+The format selector SHALL reject unknown format values as a usage error
+(exit code 1, per the tool's existing exit-code contract).
+<<<
+RATIONALE: >>>
+ADR-0025: the CLI surface (input, output directory, date policy, verbose,
+exit codes) is format-independent, so N binaries would multiply parsing and
+packaging for no semantic gain; a selector makes "add a format" an additive
+renderer module.  A visible usage error on an unknown format keeps the
+surface honest rather than silently defaulting.
+<<<
+COMMENT: >>>
+The man renderer remains the reference behaviour; the Markdown renderer is
+selected through the same surface.  Whether ``man`` is the default format or
+the selector is mandatory is a technical-specification decision.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: Scope Notes / Open Questions for the Technical Specification
+
+[TEXT]
+STATEMENT: >>>
+The following decisions are explicitly deferred to the technical
+specification (``docs/tech-specs/``) and are deliberately NOT fixed by these
+requirements:
+
+  * **Crate and binary naming** — the generic crate's directory and binary
+    name, and the exact format-selector spelling (ADR-0025 fixes the
+    architecture: one crate, one binary, additive renderer modules).
+  * **Page organisation** — one Markdown page per command versus a single
+    combined page covering the whole tree (FUNC-MKDN-004,
+    REQ-MKDN-004).
+  * **Heading hierarchy** — the h1/h2/h3 depth assigned to document,
+    command, and subsection headings.
+  * **Options rendering** — GFM table versus definition list (the pre-pivot
+    ``Format_Markdown`` / ``Format_Markdown_Tables`` distinction,
+    FUNC-MKDN-008).
+  * **Fenced-code SYNOPSIS** — the exact usage-line grammar inside the
+    fenced block (FUNC-MKDN-006).
+  * **OPTIONS INHERITED representation** — dedicated subsection, table
+    annotation, or another form (FUNC-MKDN-015).
+  * **``x-aclida-topic`` rendering** — how topic commands are presented
+    (FUNC-MKDN-013).
+  * **Index / cross-link conventions** — relative anchors versus page paths,
+    and any generated index page (FUNC-MKDN-014).
+  * **ASCII-principled ellipsis** — the output uses ``...`` rather than the
+    help pipeline's Unicode ellipsis U+2026 (FUNC-HELP-013), so the emitted
+    Markdown stays free of ambiguous non-ASCII punctuation.
+  * **Escaped pipes** — the exact escaping mechanism for table cells
+    (FUNC-MKDN-016), and whether any additional escaping rules are needed.
+<<<
+
+[[/SECTION]]

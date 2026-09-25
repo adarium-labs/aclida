@@ -1,16 +1,18 @@
 # doc_producer_demo — Producer Vehicle for Doc Renderers
 
 A documentation **producer** reference app (MAN-PAGE-GEN, **REQ-MAN-006** in
-`docs/requirements/man-pages.sdoc`): a normal Aclida application whose registry
-is doc-rich on purpose. Its hidden built-in `__dump-registry` subcommand
-(REQ-IRJSON-008) exports the **Command IR JSON dump** (`schema: "aclida-1"`,
-ADR-0023), and the external, schema-only **`aclida-man`** tool (ADR-0024,
-`libs/man/`) renders one man(7) page per non-hidden command from that document.
+`docs/requirements/man-pages.sdoc`; shared vehicle for MARKDOWN-DOC-GEN,
+**REQ-MKDN-004** in `docs/requirements/markdown-docs.sdoc`): a normal Aclida
+application whose registry is doc-rich on purpose. Its hidden built-in
+`__dump-registry` subcommand (REQ-IRJSON-008) exports the **Command IR JSON
+dump** (`schema: "aclida-1"`, ADR-0023), and the external, schema-only
+**`aclida-doc`** tool (ADR-0024/ADR-0025, `libs/docgen/`) renders one page per
+non-hidden command from that document — as man(7) with `--format man` (the
+default) or as GFM/CommonMark with `--format markdown`.
 
-This example is the shared vehicle for the doc-chain features: it feeds
-`aclida-man`'s golden fixtures today and the markdown renderer
-(MARKDOWN-DOC-GEN) later — and it teaches app authors how to prepare a CLI so
-the renderers have something to document.
+This example is the shared vehicle for the doc-chain features: it feeds both
+the man and the Markdown golden fixtures from one dump — and it teaches app
+authors how to prepare a CLI so the renderers have something to document.
 
 ## Use it
 
@@ -25,12 +27,17 @@ alr build
 ./bin/doc_producer_demo __dump-registry
 
 # The pipe recipe: dump -> man pages
-./bin/doc_producer_demo __dump-registry | aclida-man --output-dir man/
+./bin/doc_producer_demo __dump-registry | aclida-doc --output-dir man/
 ls man/                       # doc_producer_demo.1, doc_producer_demo-config.1, ...
+
+# The same dump -> Markdown pages
+./bin/doc_producer_demo __dump-registry | aclida-doc --format markdown --output-dir docs/
+ls docs/                      # doc_producer_demo.md, doc_producer_demo-config.md, ...
 ```
 
-No man-page generation code lives in this binary (FUNC-MAN-003): the app's
-only role in documentation is the `__dump-registry` seam it already provides.
+No documentation-generation code lives in this binary (FUNC-MAN-003,
+FUNC-MKDN-003): the app's only role in documentation is the `__dump-registry`
+seam it already provides.
 
 ## Facet checklist — registration lands which dump facet
 
@@ -56,6 +63,10 @@ only role in documentation is the `__dump-registry` seam it already provides.
 Built-in `--help` / `--version` flags come from the root command
 automatically (`New_Root_Command` adds both).
 
+The same dump drives the Markdown renderer; the facet→section mapping is in
+[Generate Markdown Documentation](../../../docs/guide/how-to/markdown-docs.md)
+(Markdown emits the decoded characters directly — no ROFF representation).
+
 ## Structure
 
 ```
@@ -78,7 +89,7 @@ doc_producer_demo                     # root: 6 options, EXIT STATUS 0/64
 ├── serve                             # long description, --bind, EXIT STATUS 0/69/74
 ├── collect <paths+> [--exclude ...]  # variadic positional + repeatable option
 ├── sync                              # prerequisites (directory + env var)
-├── _introspect                       # hidden command — excluded from man pages
+├── _introspect                       # hidden command — excluded from generated docs
 └── pipeline                          # help topic (parsingMode: "topic")
 ```
 
@@ -89,7 +100,8 @@ filename derivation in the renderer (`doc_producer_demo-config-get.1`).
 
 * The app uses **only implemented `libs/cli` APIs** — it builds and runs like
   any other example; nothing stubbed.
-* `aclida-man` is never imported here. The man renderer is an external tool
-  crate (`libs/man/`) consuming this app's dump document via the pipe recipe
-  (ADR-0024, REQ-MAN-002).
-* See `docs/guide/how-to/man-pages.md` for a task-oriented walkthrough.
+* `aclida-doc` is never imported here. The doc renderers are external tool
+  crate modules (`libs/docgen/`) consuming this app's dump document via the
+  pipe recipe (ADR-0024/ADR-0025, REQ-MAN-002, REQ-MKDN-001).
+* See `docs/guide/how-to/man-pages.md` and
+  `docs/guide/how-to/markdown-docs.md` for task-oriented walkthroughs.

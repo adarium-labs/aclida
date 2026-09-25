@@ -60,6 +60,15 @@ The framework SHALL support exporting help in multiple formats:
 * Man pages (ROFF)
 * Markdown
 <<<
+COMMENT: >>>
+Reconciliation note (2026-09-25): the "Man pages (ROFF)" and "Markdown"
+bullets are now realized by external, schema-only tools (``aclida-man`` and
+the Markdown renderer sibling) that consume the Command IR JSON dump per
+ADR-0023/0024, not by in-framework formatters.  The in-framework help
+pipeline keeps rendering the terminal text format from the in-memory Help
+IR; the two external formats are produced outside the application process.
+STATUS and STATEMENT are unchanged by this note.
+<<<
 
 [REQUIREMENT]
 UID: FUNC-HELP-003
