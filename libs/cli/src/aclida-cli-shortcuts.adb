@@ -8,7 +8,13 @@
 --  Cross-provider collision detection is performed by
 --  Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider, not here.
 
+with Aclida.CLI.I18n.Call_Sites;
+
 package body Aclida.CLI.Shortcuts is
+
+   --  I18N-LOCALIZATION (§4.6.AA, ctxt "error", D4 identity): provider
+   --  mutation diagnostics route through the seam (ADR-0027).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    --  Token_Vector
 
@@ -179,12 +185,12 @@ package body Aclida.CLI.Shortcuts is
    begin
       if Length (Token) = 0 then
          Result := Make_Failure
-           (Aclida.Errors.Make_Error (To_String_Type ("Add: empty Token rejected")));
+           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Token rejected"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
          Result := Make_Failure
-           (Aclida.Errors.Make_Error (To_String_Type ("Add: empty Expansion rejected")));
+           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Expansion rejected"), "error")));
          return;
       end if;
 
@@ -222,7 +228,7 @@ package body Aclida.CLI.Shortcuts is
          end if;
       end loop;
       Result := Make_Failure
-        (Aclida.Errors.Make_Error (To_String_Type ("Remove: Token not registered")));
+        (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Remove: Token not registered"), "error")));
    end Remove;
 
    procedure Clear (Self : in out Static_Shortcut_Provider) is
@@ -288,12 +294,12 @@ package body Aclida.CLI.Shortcuts is
    begin
       if Length (Token) = 0 then
          Result := Make_Failure
-           (Aclida.Errors.Make_Error (To_String_Type ("File.Add: empty Token rejected")));
+           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Add: empty Token rejected"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
          Result := Make_Failure
-           (Aclida.Errors.Make_Error (To_String_Type ("File.Add: empty Expansion rejected")));
+           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Add: empty Expansion rejected"), "error")));
          return;
       end if;
 
@@ -356,7 +362,7 @@ package body Aclida.CLI.Shortcuts is
          end if;
       end loop;
       Result := Make_Failure
-        (Aclida.Errors.Make_Error (To_String_Type ("File.Remove: Token not registered")));
+        (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Remove: Token not registered"), "error")));
    end Remove;
 
 end Aclida.CLI.Shortcuts;

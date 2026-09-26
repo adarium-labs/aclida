@@ -1,6 +1,28 @@
 pragma SPARK_Mode (Off);
 
+with Aclida.CLI.I18n.Call_Sites;
+
 package body Aclida.CLI.Types.Constrained.Booleans is
+
+   --  I18N-LOCALIZATION (§4.6.X, ctxt "error", D4): the boolean env-var
+   --  conversion-failure message is routed through the seam BEFORE the
+   --  raise (it surfaces via the run path's Constraint_Error handlers);
+   --  slot 2 carries the per-entity allowed-values description AS-IS.
+   --  Identity composes exactly today's bytes (FUNC-I18N-003).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   function Invalid_Enum_Message (Value : String_Type; Allowed : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
+           Ctxt    => "error",
+           Params  => [Value, Allowed],
+           Default => To_String_Type ("Invalid enumeration value: '")
+                      & Value
+                      & To_String_Type ("'. Valid values are: ")
+                      & Allowed);
+   end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
    --  Body-Local: Per-Entity Alias Flags  @relation(FUNC-ENV-007)
@@ -56,11 +78,7 @@ package body Aclida.CLI.Types.Constrained.Booleans is
             --  Replace the parent's canonical-only "Valid values are: ..." with
             --  one that reflects the per-entity alias groups actually in effect.
             raise Constraint_Error
-              with As_UTF_8
-                     (To_String_Type ("Invalid enumeration value: '")
-                      & Value
-                      & To_String_Type ("'. Valid values are: ")
-                      & Get_Allowed_Values_Description (Arg));
+              with As_UTF_8 (Invalid_Enum_Message (Value, Get_Allowed_Values_Description (Arg)));
       end;
    end Add_Value_From_String;
 

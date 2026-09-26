@@ -9,9 +9,12 @@
 --    @relation(FUNC-VAL-012)
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.I18n.Call_Sites;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Present_Condition Implementation
@@ -31,10 +34,16 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function To_String (Self : Present_Condition) return String_Type is
    begin
+      --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): surfaces in
+      --  typed-rule " [when …]" contexts.
       return
-        To_String_Type ("option --")
-        & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
-        & To_String_Type (" is present");
+        I18n_Calls.Tr_Template
+          (Msgid   => "option --{0} is present",
+           Ctxt    => "error",
+           Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
+           Default => To_String_Type ("option --")
+                      & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
+                      & To_String_Type (" is present"));
    end To_String;
 
    overriding
@@ -61,8 +70,15 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function To_String (Self : Absent_Condition) return String_Type is
    begin
+      --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity).
       return
-        To_String_Type ("option --") & Aclida.CLI.Arguments.Get_Long_Name (Self.Target) & To_String_Type (" is absent");
+        I18n_Calls.Tr_Template
+          (Msgid   => "option --{0} is absent",
+           Ctxt    => "error",
+           Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
+           Default => To_String_Type ("option --")
+                      & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
+                      & To_String_Type (" is absent"));
    end To_String;
 
    overriding
@@ -148,7 +164,14 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    overriding
    function To_String (Self : Not_Condition) return String_Type is
    begin
-      return To_String_Type ("not (") & Self.Inner.To_String & To_String_Type (")");
+      --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): the parens
+      --  are part of the template (structural condition syntax).
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "not ({0})",
+           Ctxt    => "error",
+           Params  => [1 => Self.Inner.To_String],
+           Default => To_String_Type ("not (") & Self.Inner.To_String & To_String_Type (")"));
    end To_String;
 
    overriding
@@ -176,7 +199,9 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Always_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("always");
+      --  I18N-LOCALIZATION (§4.6.S, ctxt "error"): surfaces in
+      --  " [when always]" contexts.
+      return I18n_Calls.Tr (To_String_Type ("always"), "error");
    end To_String;
 
    overriding
@@ -205,7 +230,8 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Never_Condition) return String_Type is
       pragma Unreferenced (Self);
    begin
-      return To_String_Type ("never");
+      --  I18N-LOCALIZATION (§4.6.S, ctxt "error").
+      return I18n_Calls.Tr (To_String_Type ("never"), "error");
    end To_String;
 
    overriding

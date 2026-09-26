@@ -13,6 +13,18 @@
 --                                default
 --    @relation(FUNC-I18N-004) -- parameters passed AS-IS, framework never
 --                                formats
+--
+--  Call-site sweep (I18N-LOCALIZATION follow-up): the second half of this
+--  body pins identity goldens (current en-US bytes, FUNC-I18N-001) and raw
+--  callback parameter order (FUNC-I18N-004) for the remaining user-facing
+--  message families.  Comment-skipped here (see the sweep section header):
+--  the root Run "shortcut add: no provider registered" diagnostic (stderr
+--  not byte-capturable in-process; Phase-7 live check), the "Constraint
+--  violation" fallback and the "Validation failed: {0}" wrapper (no public
+--  path), and the "unconditional failure" Typed_Rules sentinel (must stay
+--  untranslated).
+
+with Ada.Exceptions;
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -20,8 +32,28 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 with String_Types.Environment;
 
-with Aclida.CLI.I18n;
+with Aclida.Errors;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Completion.Install;
+with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Context;
+with Aclida.CLI.I18n;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Validation;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Validation.Typed_Rules;
 
 package body Aclida_I18n_Tests is
 
@@ -30,6 +62,24 @@ package body Aclida_I18n_Tests is
    package I18n renames Aclida.CLI.I18n;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Env renames String_Types.Environment;
+
+   --  Call-site sweep renames
+   package Args renames Aclida.CLI.Arguments;
+   package Ary renames Aclida.CLI.Arity;
+   package Cmd renames Aclida.CLI.Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Errs renames Aclida.Errors;
+   package Install renames Aclida.CLI.Completion.Install;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package Pri renames Aclida.CLI.Prerequisites;
+   package SC renames Aclida.CLI.Shortcuts;
+   package Shells renames Aclida.CLI.Completion.Shells;
+   package Val renames Aclida.CLI.Validation;
+   package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
+   package Eff renames Aclida.CLI.Validation.Concrete_Effects;
+   package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
+   package Rules renames Aclida.CLI.Validation.Typed_Rules;
 
    use type I18n.Translation_Kind;
    use type I18n.Translation_Func;
@@ -180,6 +230,180 @@ package body Aclida_I18n_Tests is
                         3 => To_String_Type (Param_3),
                         others => Empty_String],
        Param_Count  => 3));
+
+   ---------------------------------------------------------------------------
+   --  Call-Site Sweep Infrastructure
+   ---------------------------------------------------------------------------
+
+   --  Drop the leading blank of an 'Image result (N >= 0 always has a
+   --  non-empty image body).
+   function Trimmed_Image (N : Natural) return String is
+      Image : constant String := Natural'Image (N);
+   begin
+      return Image (2 .. Image'Last);
+   end Trimmed_Image;
+
+   --  Replace every occurrence of Pattern (non-empty) in Source by By.
+   --  Pure Standard.String text plumbing on ASCII test data: all sweep
+   --  templates and parameters are ASCII, so the Latin-1 round-trip is
+   --  lossless on every anystrings backend.
+   function Replace_All (Source : String; Pattern : String; By : String) return String is
+   begin
+      if Pattern'Length = 0 or else Source'Length < Pattern'Length then
+         return Source;
+      end if;
+      for I in Source'First .. Source'Last - Pattern'Length + 1 loop
+         if Source (I .. I + Pattern'Length - 1) = Pattern then
+            return Source (Source'First .. I - 1) & By
+              & Replace_All (Source (I + Pattern'Length .. Source'Last), Pattern, By);
+         end if;
+      end loop;
+      return Source;
+   end Replace_All;
+
+   --  Host-side positional substitution ({N} -> Params (N + 1)): exactly
+   --  what a real host i18n framework does with a translated template
+   --  (FUNC-I18N-004 puts substitution on the host, never the framework).
+   function Substitute_Tokens
+     (Template : String; Params : I18n.Message_Param_Array; Param_Count : Natural) return String is
+      --  Recursive accumulator: each substitution step returns a dynamically
+      --  sized String (Replace_All is not length-preserving), so no step may
+      --  assign into a variable constrained by a previous step's length.
+      function Do_Sub (Source : String; Index : Natural) return String is
+      begin
+         if Index > Param_Count then
+            return Source;
+         end if;
+         return
+           Do_Sub
+             (Replace_All (Source, "{" & Trimmed_Image (Index - 1) & "}", To_Latin_1 (Params (Index))),
+              Index + 1);
+      end Do_Sub;
+   begin
+      return Do_Sub (Template, 1);
+   end Substitute_Tokens;
+
+   --  Recording callback that ALSO substitutes the recorded params into the
+   --  msgid and returns the composed text.  Used by the sweep callback
+   --  tests: rendering stays byte-identical to the identity golden both
+   --  before routing (the callback is not consulted at all) and after
+   --  routing (the callback substitutes), so only the template/param
+   --  assertions fail until the implementation phase routes the call site.
+   function Substituting_Translate (Request : I18n.Translation_Request) return String_Type is
+      Composed : constant String :=
+        Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count);
+   begin
+      Callback_Call_Count := Callback_Call_Count + 1;
+      Last_Kind           := Request.Kind;
+      Last_Msgid          := Request.Msgid;
+      Last_Msgctxt        := Request.Msgctxt;
+      Last_Msgid_Plural   := Request.Msgid_Plural;
+      Last_N              := Request.N;
+      Last_Params         := Request.Params;
+      Last_Param_Count    := Request.Param_Count;
+      return To_String_Type (Composed);
+   end Substituting_Translate;
+
+   --  Extract the failure message of a Validation_Result ("" on success).
+   --  Guarded so a precondition never blows up when an earlier assert
+   --  already recorded the failure (AUnit continues past failed asserts).
+   function Validation_Result_Message (R : Val.Validation_Result) return String is
+   begin
+      if Val.Single_Results.Is_Failure (R) then
+         return To_Latin_1 (Errs.Get_Message (Val.Single_Results.Get_Error (R)));
+      else
+         return "";
+      end if;
+   end Validation_Result_Message;
+
+   --  Add Value to the typed argument and return the Constraint_Error
+   --  message the attempt raised ("" when the value was accepted).  The
+   --  local handler result is a fresh definite string, so no fixed-size
+   --  buffer is needed in the tests.
+   function Add_Value_Raised_Message (Arg : Args.Argument_Access; Value : String) return String is
+   begin
+      Args.Add_Value_From_String (Arg.all, To_String_Type (Value));
+      return "";
+   exception
+      when E : Constraint_Error =>
+         return Ada.Exceptions.Exception_Message (E);
+   end Add_Value_Raised_Message;
+
+   --  Validate the typed argument and return the Constraint_Error message
+   --  the validation raised ("" when the argument validates cleanly).
+   function Validate_Raised_Message (Arg : Args.Argument_Access) return String is
+   begin
+      Args.Validate (Arg);
+      return "";
+   exception
+      when E : Constraint_Error =>
+         return Ada.Exceptions.Exception_Message (E);
+   end Validate_Raised_Message;
+
+   ---------------------------------------------------------------------------
+   --  Call-Site Sweep Test Data (library-level, captured-handle discipline)
+   ---------------------------------------------------------------------------
+
+   --  Constrained scalar types for the type-message sweep
+   type I18n_Test_Level is range 1 .. 10;
+   package Level_Args is new Aclida.CLI.Types.Constrained.Integers (T => I18n_Test_Level);
+
+   type I18n_Test_Ratio is digits 6 range 0.0 .. 10.0;
+   package Ratio_Args is new Aclida.CLI.Types.Constrained.Floats (T => I18n_Test_Ratio);
+
+   package Format_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   type I18n_Test_Mode is (Start, Stop);
+   package Mode_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => I18n_Test_Mode);
+
+   --  Mock arguments for the typed-rule sweep: 'gamma' plays the present
+   --  option; 'alpha' and 'beta' are the missing ones.
+   Alpha_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access
+       (Args.New_Flag (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha")));
+
+   Beta_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access
+       (Args.New_Flag (Long_Name => To_String_Type ("beta"), Description => To_String_Type ("Beta")));
+
+   Gamma_Arg : constant Args.Argument_Access :=
+     Args.Argument_Access
+       (Args.New_Flag (Long_Name => To_String_Type ("gamma"), Description => To_String_Type ("Gamma")));
+
+   --  Presence mock: only 'gamma' is recognized as present.
+   function Rule_Is_Present (Argument_Ref : Args.Argument_Access) return Boolean is
+      Name : constant String := To_Latin_1 (Args.Get_Name (Argument_Ref));
+   begin
+      return Name = "gamma";
+   end Rule_Is_Present;
+
+   --  Value mock: no values needed by the presence-only sweep rules.
+   function Rule_Get_Value (Argument_Ref : Args.Argument_Access) return String_Type is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return Empty_String;
+   end Rule_Get_Value;
+
+   --  Always-failing predicate for the deterministic prerequisite identity
+   --  case (no filesystem, no environment access).
+   function Failing_Predicate (Context : Ctx.Execution_Context) return Boolean is
+      pragma Unreferenced (Context);
+   begin
+      return False;
+   end Failing_Predicate;
+
+   --  Execution context for Evaluate_All, mirroring the established
+   --  Aclida_CLI_Prerequisites_Tests helper pattern.
+   function Make_Prereq_Context (Command_Definition : Cmd.Command) return Ctx.Execution_Context is
+      Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Context : Ctx.Execution_Context;
+   begin
+      Cmd.Path_Vectors.Append (Path, 1);
+      Context := Ctx.Create_Context (1, Path);
+      Context.Command_Definition := Command_Definition;
+      Ctx.Set_Command_Name (Context, Cmd.Get_Name (Command_Definition));
+      return Context;
+   end Make_Prereq_Context;
 
    ---------------------------------------------------------------------------
    --  Environment Expectation Helper
@@ -771,6 +995,664 @@ package body Aclida_I18n_Tests is
    end Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Call-Site Sweep: Identity Goldens (FUNC-I18N-001)
+   --  and Callback Parameter Order (FUNC-I18N-004)
+   --
+   --  Identity goldens pin the EXACT current en-US bytes of every family:
+   --  they must pass NOW (before the sweep implementation routes the call
+   --  sites) and stay green after routing (FUNC-I18N-003 byte-identity).
+   --  Callback tests assert the published template + raw param order; their
+   --  template assertions FAIL BY DESIGN until the routing lands.
+   --
+   --  Comment-skipped families (no test here):
+   --    * Root Run "shortcut add: no provider registered" — Run's stderr
+   --      sink is not byte-capturable in-process (Aclida_Env_Prefix_Runtime_
+   --      Tests precedent) and the provider-less handler state is not
+   --      reachable through the public builder API; live-checked Phase 7.
+   --    * "Constraint violation" (typed-rule fallback) and "Validation
+   --      failed: {0}" (type-parse wrapper) — no public .ads path reaches
+   --      an empty inner description, so the composition cannot be pinned
+   --      without reading implementation bodies.
+   --    * "Constraint violated: {0}" — the public Typed_Rules.Evaluate
+   --      path composes "<effect> [when <condition>]" for a non-sentinel
+   --      effect (pinned below); the "Constraint violated: " wrapper only
+   --      arises through the excluded sentinel Fail effect.
+   --    * "unconditional failure" — INTERNAL sentinel compared by
+   --      Typed_Rules; it must NOT be translated (exclusion marker, not an
+   --      inventory row) and is deliberately untested.
+   --    * Describe_Arity "none" inventory row — the arity-kind mapping of
+   --      that row is ambiguous from the public surface; the remaining
+   --      branches' current bytes are pinned below and by Aclida_Arity_Tests.
+   --    * Prerequisite file/directory/env-equals/metadata-equals templates —
+   --      the two deterministic kinds below already pin the shape and the
+   --      callback parameter order; the others only vary the requirement
+   --      noun.
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-I18N-001)
+   --  Identity goldens for the arity-validation family.  Published
+   --  templates: "expected exactly {0} value(s), got {1}" (singular for
+   --  N = 1), "requires at least {0} value(s)" (no count for One_Plus),
+   --  "requires at least {0} values, got {1}", "accepts at most 1 value,
+   --  got {0}", "accepts at most {0} values, got {1}", "accepts no values,
+   --  got {0}".
+   procedure Test_Arity_Validation_Messages_Identity_Exact (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      R : Ary.Arity_Result;
+   begin
+      I18n.Deactivate;
+
+      R := Ary.Validate_Arity (Ary.Exactly (1), 2);
+      Assert (not R.Is_Valid, "Exactly (1) with 2 values shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "expected exactly 1 value, got 2",
+         String'("Arity identity golden for Exactly(1)/2 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.Exactly (3), 2);
+      Assert (not R.Is_Valid, "Exactly (3) with 2 values shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
+         String'("Arity identity golden for Exactly(3)/2 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.One_Plus, 0);
+      Assert (not R.Is_Valid, "One_Plus with 0 values shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "requires at least 1 value",
+         String'("Arity identity golden for One_Plus/0 mismatch (no count), got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.At_Least (3), 1);
+      Assert (not R.Is_Valid, "At_Least (3) with 1 value shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "requires at least 3 values, got 1",
+         String'("Arity identity golden for At_Least(3)/1 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.Optional, 2);
+      Assert (not R.Is_Valid, "Optional with 2 values shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "accepts at most 1 value, got 2",
+         String'("Arity identity golden for Optional/2 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.At_Most (3), 5);
+      Assert (not R.Is_Valid, "At_Most (3) with 5 values shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "accepts at most 3 values, got 5",
+         String'("Arity identity golden for At_Most(3)/5 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+
+      R := Ary.Validate_Arity (Ary.At_Most (0), 1);
+      Assert (not R.Is_Valid, "At_Most (0) with 1 value shall fail");
+      Assert
+        (To_Latin_1 (R.Error_Message) = "accepts no values, got 1",
+         String'("Arity identity golden for At_Most(0)/1 mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+   end Test_Arity_Validation_Messages_Identity_Exact;
+
+   --  @relation(FUNC-I18N-001)
+   --  Identity goldens for the parameterizable Describe_Arity branches.
+   procedure Test_Describe_Arity_Messages_Identity_Exact (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+   begin
+      I18n.Deactivate;
+      Assert
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1))) = "exactly 1",
+         String'("Describe_Arity identity golden for Exactly(1) mismatch, got '")
+           & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1))) & String'("'"));
+      Assert
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3))) = "exactly 3",
+         String'("Describe_Arity identity golden for Exactly(3) mismatch, got '")
+           & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3))) & String'("'"));
+      Assert
+        (To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2))) = "at least 2",
+         String'("Describe_Arity identity golden for At_Least(2) mismatch, got '")
+           & To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2))) & String'("'"));
+      Assert
+        (To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) = "at most 4",
+         String'("Describe_Arity identity golden for At_Most(4) mismatch, got '")
+           & To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) & String'("'"));
+      Assert
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count)) = "any number",
+         String'("Describe_Arity identity golden for Any_Count mismatch, got '")
+           & To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count)) & String'("'"));
+   end Test_Describe_Arity_Messages_Identity_Exact;
+
+   --  @relation(FUNC-I18N-004)
+   --  The arity mismatch msgid carries (Spec_N, Value_Count) in that fixed
+   --  order, AS-IS.  The rendered message stays byte-identical to the
+   --  identity golden both before and after routing (the host callback
+   --  substitutes); the template/param assertions fail until routing.
+   procedure Test_Arity_Validate_Callback_Params_In_Documented_Order (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      R : Ary.Arity_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      Reset_Recording;
+
+      R := Ary.Validate_Arity (Ary.Exactly (3), 2);
+
+      Assert
+        (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
+         String'("Rendered arity message with substituting host callback mismatch, got '")
+           & To_Latin_1 (R.Error_Message) & String'("'"));
+      Assert
+        (Callback_Call_Count = 1,
+         "Validate_Arity shall consult the translation seam exactly once (fails until the call site is routed)");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "expected exactly {0} values, got {1}",
+         String'("The arity msgid template shall travel untouched, got '")
+           & To_Latin_1 (Last_Msgid) & String'("'"));
+      Assert (Last_Param_Count = 2, "The arity mismatch template carries exactly two parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "3",
+         "Parameter 1 (Spec_N) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "2",
+         "Parameter 2 (Value_Count) shall arrive second, AS-IS and unformatted");
+
+      I18n.Deactivate;
+   end Test_Arity_Validate_Callback_Params_In_Documented_Order;
+
+   --  @relation(FUNC-I18N-001)
+   --  Parser missing-value identity.  Current composition renders the
+   --  option name WITHOUT dashes: "Option 'out' requires a value".
+   procedure Test_Parser_Missing_Value_Message_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+      Result     : Par.Parse_Result;
+   begin
+      I18n.Deactivate;
+      Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--out'");
+      Par.Option_Vectors.Append
+        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
+      Assert
+        (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
+         String'("Parser missing-value identity golden mismatch, got '")
+           & To_Latin_1 (Result.Error_Message) & String'("'"));
+   end Test_Parser_Missing_Value_Message_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Parser unknown-option identity.
+   procedure Test_Parser_Unknown_Option_Message_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bogus"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+      Result     : Par.Parse_Result;
+   begin
+      I18n.Deactivate;
+      Assert (Lex.Is_Success (Lex_Result), "The lexer shall succeed for '--bogus'");
+      Par.Option_Vectors.Append
+        (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
+      Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
+      Assert
+        (To_Latin_1 (Result.Error_Message) = "Unknown option: bogus",
+         String'("Parser unknown-option identity golden mismatch, got '")
+           & To_Latin_1 (Result.Error_Message) & String'("'"));
+   end Test_Parser_Unknown_Option_Message_Identity;
+
+   --  @relation(FUNC-I18N-004)
+   --  The parser missing-value msgid carries the bare option name (no
+   --  dashes, per the current composition) as its single parameter.
+   --  Template assertions fail until routing.
+   procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+      Result     : Par.Parse_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      Reset_Recording;
+
+      Par.Option_Vectors.Append
+        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+
+      Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
+      Assert
+        (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
+         String'("Rendered parser message with substituting host callback mismatch, got '")
+           & To_Latin_1 (Result.Error_Message) & String'("'"));
+      Assert
+        (Callback_Call_Count = 1,
+         "The parser shall consult the translation seam exactly once (fails until the call site is routed)");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "Option '{0}' requires a value",
+         String'("The parser missing-value msgid template shall travel untouched, got '")
+           & To_Latin_1 (Last_Msgid) & String'("'"));
+      Assert (Last_Param_Count = 1, "The parser missing-value template carries exactly one parameter");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "out",
+         "Parameter 1 (option name) shall arrive AS-IS and unformatted");
+
+      I18n.Deactivate;
+   end Test_Parser_Missing_Value_Callback_Params;
+
+   --  @relation(FUNC-I18N-001)
+   --  Prerequisite default-failure identity for the two deterministic
+   --  kinds (metadata key, custom predicate).  Published templates:
+   --  "'{0}' requires metadata key '{1}'" and "'{0}' failed prerequisite
+   --  '{1}'" with (command name, requirement) in that fixed order.
+   procedure Test_Prerequisite_Default_Messages_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      I18n.Deactivate;
+
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
+      Context.Command_Definition := Command_Definition;
+      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+      Assert (not Result.Satisfied, "A missing metadata key shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Result.Error_Message) = "command 'deploy' requires metadata key 'config_loaded'",
+         String'("Prerequisite metadata-key identity golden mismatch, got '")
+           & To_Latin_1 (Result.Error_Message) & String'("'"));
+
+      Command_Definition :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context := Make_Prereq_Context (Command_Definition);
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Predicate (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
+      Context.Command_Definition := Command_Definition;
+      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+      Assert (not Result.Satisfied, "A failing predicate shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Result.Error_Message) = "command 'deploy' failed prerequisite 'workspace_clean'",
+         String'("Prerequisite predicate identity golden mismatch, got '")
+           & To_Latin_1 (Result.Error_Message) & String'("'"));
+   end Test_Prerequisite_Default_Messages_Identity;
+
+   --  @relation(FUNC-I18N-004)
+   --  The prerequisite msgid carries (command name, requirement) in that
+   --  fixed order, per the published inventory template
+   --  "'{0}' requires metadata key '{1}'".  NOTE: the current Default
+   --  composition carries a "command " prefix OUTSIDE the template slots
+   --  ("command 'deploy' requires metadata key 'config_loaded'"); the host
+   --  callback's rendering is its own business (FUNC-I18N-004), so no
+   --  byte-equality is asserted for the rendered message here — the
+   --  identity Default is pinned by Test_Prerequisite_Default_Messages_
+   --  Identity instead.  Template assertions fail until routing.
+   procedure Test_Prerequisite_Callback_Params_In_Documented_Order (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      Reset_Recording;
+
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
+      Context.Command_Definition := Command_Definition;
+      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert
+        (not Result.Satisfied,
+         "The evaluation outcome shall not change while a translation callback is installed");
+      Assert
+        (Callback_Call_Count = 1,
+         String'("Prerequisite evaluation shall consult the translation seam exactly once")
+           & String'(" (fails until the call site is routed)"));
+      Assert
+        (To_Latin_1 (Last_Msgid) = "'{0}' requires metadata key '{1}'",
+         String'("The prerequisite msgid template shall travel untouched, got '")
+           & To_Latin_1 (Last_Msgid) & String'("'"));
+      Assert (Last_Param_Count = 2, "The prerequisite template carries exactly two parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "deploy",
+         "Parameter 1 (command name) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "config_loaded",
+         "Parameter 2 (requirement key) shall arrive second, AS-IS and unformatted");
+
+      I18n.Deactivate;
+   end Test_Prerequisite_Callback_Params_In_Documented_Order;
+
+   --  @relation(FUNC-I18N-001)
+   --  Identity goldens for the built-in value validators.  NOTE: the
+   --  Max_Length golden has exactly one space before the 5 — the current
+   --  composition feeds Positive'Image (" 5") straight into the message.
+   procedure Test_Validation_Value_Check_Messages_Identity_Exact (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+   begin
+      I18n.Deactivate;
+      Assert
+        (Validation_Result_Message (Val.Not_Empty (Empty_String)) = "Value cannot be empty",
+         String'("Validation identity golden for empty mismatch, got '")
+           & Validation_Result_Message (Val.Not_Empty (Empty_String)) & String'("'"));
+      Assert
+        (Validation_Result_Message (Val.Not_Blank (Empty_String)) = "Value cannot be blank",
+         String'("Validation identity golden for blank mismatch, got '")
+           & Validation_Result_Message (Val.Not_Blank (Empty_String)) & String'("'"));
+      Assert
+        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) =
+         "Value cannot be blank (all whitespace)",
+         String'("Validation identity golden for all-whitespace mismatch, got '")
+           & Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) & String'("'"));
+      Assert
+        (Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5)) =
+         "Value exceeds maximum length of 5",
+         String'("Validation identity golden for max-length mismatch, got '")
+           & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5)) & String'("'"));
+      Assert
+        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) =
+         "Value must be at least 3 characters",
+         String'("Validation identity golden for min-length mismatch, got '")
+           & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) & String'("'"));
+      Assert
+        (Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!"))) =
+         "Value must contain only alphanumeric characters",
+         String'("Validation identity golden for alphanumeric mismatch, got '")
+           & Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!"))) & String'("'"));
+   end Test_Validation_Value_Check_Messages_Identity_Exact;
+
+   --  @relation(FUNC-I18N-004)
+   --  The pattern-validator msgid carries the raw pattern as its single
+   --  parameter.  Template assertions fail until routing.
+   procedure Test_Validation_Pattern_Callback_Params (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Result : Val.Validation_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      Reset_Recording;
+
+      Result := Val.Matches_Pattern (To_String_Type ("HELLO"), To_String_Type ("^[a-z]+$"));
+
+      Assert
+        (Validation_Result_Message (Result) = "Value does not match pattern: ^[a-z]+$",
+         String'("Rendered pattern message with substituting host callback mismatch, got '")
+           & Validation_Result_Message (Result) & String'("'"));
+      Assert
+        (Callback_Call_Count = 1,
+         "The pattern validator shall consult the translation seam exactly once (fails until the call site is routed)");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "Value does not match pattern: {0}",
+         String'("The pattern msgid template shall travel untouched, got '")
+           & To_Latin_1 (Last_Msgid) & String'("'"));
+      Assert (Last_Param_Count = 1, "The pattern template carries exactly one parameter");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "^[a-z]+$",
+         "Parameter 1 (pattern) shall arrive AS-IS and unformatted");
+
+      I18n.Deactivate;
+   end Test_Validation_Pattern_Callback_Params;
+
+   --  @relation(FUNC-I18N-001)
+   --  Must_Have_One effect surfaces: the To_String description is the
+   --  lowercase "at least one of ... and ..." composition, while the
+   --  evaluation failure message capitalizes it; both join option names
+   --  (with dashes) by " and ".
+   procedure Test_Typed_Effect_At_Least_One_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Effect      : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
+      Description : constant String := To_Latin_1 (Eff_If.To_String (Effect.all));
+      Result      : constant Val.Validation_Result :=
+        Effect.Evaluate (Rule_Is_Present'Access, Rule_Get_Value'Access);
+   begin
+      I18n.Deactivate;
+      Assert
+        (Description = "at least one of --alpha and --beta must be present",
+         String'("Effect description identity golden mismatch, got '") & Description & String'("'"));
+      Assert
+        (Val.Single_Results.Is_Failure (Result),
+         "Must_Have_One with neither option present shall fail");
+      Assert
+        (Validation_Result_Message (Result) = "At least one of --alpha and --beta must be present",
+         String'("Effect evaluation identity golden mismatch, got '")
+           & Validation_Result_Message (Result) & String'("'"));
+   end Test_Typed_Effect_At_Least_One_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Typed-rule auto-message identity: with no custom message,
+   --  Typed_Rules.Evaluate composes "<effect description> [when
+   --  <condition description>]".
+   --  EXCLUSION: the Fail effect's "unconditional failure" description is
+   --  an internal sentinel compared by Typed_Rules — it must NOT be
+   --  translated and is deliberately not tested here.  The
+   --  "Constraint violated: {0}" wrapper is likewise unreachable from the
+   --  public Evaluate path with a non-sentinel effect (it would require
+   --  the excluded sentinel Fail effect) and is therefore not pinned.
+   procedure Test_Typed_Rule_Wrapper_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Effect : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
+      Rule_1 : constant Rules.Typed_Rule :=
+        Rules.Rule (Cond.Present (Gamma_Arg), Effect);
+      Result : constant Val.Validation_Result :=
+        Rules.Evaluate (Rule_1, Rule_Is_Present'Access, Rule_Get_Value'Access);
+   begin
+      I18n.Deactivate;
+      Assert
+        (Val.Single_Results.Is_Failure (Result),
+         "A rule whose condition holds and whose effect fails shall fail");
+      Assert
+        (Validation_Result_Message (Result) =
+         "At least one of --alpha and --beta must be present [when option --gamma is present]",
+         String'("Typed-rule auto-message identity golden mismatch, got '")
+           & Validation_Result_Message (Result) & String'("'"));
+   end Test_Typed_Rule_Wrapper_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Constrained-integer identity: parse failure of a range-constrained
+   --  integer surfaces (input, range description) in the exact current
+   --  composition.  Range description per the existing describe functions:
+   --  "1 .. 10".
+   procedure Test_Constrained_Integer_Invalid_Value_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Arg     : constant Level_Args.Argument_Access :=
+        Level_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Message : constant String := Add_Value_Raised_Message (Arg, "abc");
+   begin
+      I18n.Deactivate;
+      Assert
+        (Message'Length > 0,
+         "Parsing 'abc' into a 1 .. 10 integer shall raise Constraint_Error");
+      Assert
+        (Message = "Invalid integer value: 'abc'. Expected value in range 1 .. 10",
+         String'("Integer invalid-value identity golden mismatch, got '") & Message & String'("'"));
+   end Test_Constrained_Integer_Invalid_Value_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Enumeration close-miss identity: the did-you-mean hint carries
+   --  (input, suggestion).
+   procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Arg     : constant Mode_Args.Argument_Access :=
+        Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Message : constant String := Add_Value_Raised_Message (Arg, "stat");
+   begin
+      I18n.Deactivate;
+      Assert
+        (Message'Length > 0,
+         "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert
+        (Message = "Invalid value: 'stat'. Did you mean 'start'?",
+         String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
+   end Test_Constrained_Enum_Suggestion_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Enumeration far-miss identity: the valid-values listing carries
+   --  (input, canonical values).
+   procedure Test_Constrained_Enum_No_Suggestion_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Arg     : constant Mode_Args.Argument_Access :=
+        Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Message : constant String := Add_Value_Raised_Message (Arg, "zzz");
+   begin
+      I18n.Deactivate;
+      Assert
+        (Message'Length > 0,
+         "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert
+        (Message = "Invalid enumeration value: 'zzz'. Valid values are: start, stop",
+         String'("Enumeration valid-values identity golden mismatch, got '") & Message & String'("'"));
+   end Test_Constrained_Enum_No_Suggestion_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Constrained-string identity: a value outside the allowed set surfaces
+   --  (input, quoted allowed values) in the exact current composition — the
+   --  message carries a "Value " prefix and the allowed set is rendered
+   --  quoted (per Aclida_Types_Constrained_Strings_Tests).
+   procedure Test_Constrained_String_Not_In_Allowed_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Arg     : constant Format_Args.Argument_Access :=
+        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Allowed : Format_Args.Value_Vector := Format_Args.Value_Vectors.Empty_Vector;
+   begin
+      I18n.Deactivate;
+      Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("a"));
+      Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("b"));
+      Format_Args.Allow_Values (Arg, Allowed);
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("x"));
+      declare
+         Message : constant String := Validate_Raised_Message (Arg);
+      begin
+         Assert
+           (Message'Length > 0,
+            "A value outside the allowed set shall raise Constraint_Error on Validate");
+         Assert
+           (Message = "Value 'x' is not in allowed values: 'a', 'b'",
+            String'("String allowed-values identity golden mismatch, got '") & Message & String'("'"));
+      end;
+   end Test_Constrained_String_Not_In_Allowed_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Constrained-float identity: out-of-range parse surfaces (input, range
+   --  description) in the exact current composition.  The range description
+   --  uses the type's 'Image rendering (scientific notation for a
+   --  digits-6 float).
+   procedure Test_Constrained_Float_Out_Of_Range_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Arg     : constant Ratio_Args.Argument_Access :=
+        Ratio_Args.Create_Option (Long_Name => To_String_Type ("ratio"));
+      Message : constant String := Add_Value_Raised_Message (Arg, "99.0");
+   begin
+      I18n.Deactivate;
+      Assert
+        (Message'Length > 0,
+         "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
+      declare
+         --  NOTE: the current composition emits backslash-escaped quotes
+         --  around the input ("\'99.0\'") and renders the range with the
+         --  digits-6 'Image notation.  Identity = current bytes,
+         --  backslashes included.
+         Golden   : constant String :=
+           "Value out of range: \'99.0\'. Expected value in range 0.00000E+00 .. 1.00000E+01";
+         Diff_Pos : Natural := 0;
+      begin
+         if Message'Length = Golden'Length then
+            for I in Golden'Range loop
+               if Message (I) /= Golden (I) then
+                  Diff_Pos := I;
+                  exit;
+               end if;
+            end loop;
+         end if;
+         if Diff_Pos = 0 then
+            Assert
+              (Message = Golden,
+               String'("Float out-of-range identity golden mismatch: lengths")
+                 & Natural'Image (Message'Length) & String'(" vs") & Natural'Image (Golden'Length)
+                 & String'(", got '") & Message & String'("'"));
+         else
+            Assert
+              (Message = Golden,
+               String'("Float out-of-range identity golden mismatch at position")
+                 & Natural'Image (Diff_Pos) & String'(": got code")
+                 & Natural'Image (Character'Pos (Message (Diff_Pos))) & String'(" want code")
+                 & Natural'Image (Character'Pos (Golden (Diff_Pos))));
+         end if;
+      end;
+   end Test_Constrained_Float_Out_Of_Range_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Shortcut Add empty-token rejection identity (public Static provider).
+   procedure Test_Shortcut_Add_Empty_Token_Message_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
+      Exp    : SC.Token_Vector             := SC.Empty_Tokens;
+      Result : SC.Result_Type              := SC.Make_Success;
+   begin
+      I18n.Deactivate;
+      SC.Append (Exp, To_String_Type ("remote"));
+      SC.Add (P, Empty_String, Exp, Result);
+      Assert (SC.Is_Failure (Result), "Add with an empty Token shall fail");
+      if SC.Is_Failure (Result) then
+         Assert
+           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Add: empty Token rejected",
+            String'("Shortcut Add empty-token identity golden mismatch, got '")
+              & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) & String'("'"));
+      end if;
+   end Test_Shortcut_Add_Empty_Token_Message_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Shortcut Remove unregistered-token rejection identity.
+   procedure Test_Shortcut_Remove_Unregistered_Token_Message_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
+      Result : SC.Result_Type              := SC.Make_Success;
+   begin
+      I18n.Deactivate;
+      SC.Remove (P, To_String_Type ("never-registered"), Result);
+      Assert (SC.Is_Failure (Result), "Remove of an unregistered Token shall fail");
+      if SC.Is_Failure (Result) then
+         Assert
+           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Remove: Token not registered",
+            String'("Shortcut Remove unregistered identity golden mismatch, got '")
+              & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) & String'("'"));
+      end if;
+   end Test_Shortcut_Remove_Unregistered_Token_Message_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  PowerShell completion-install unsupported-message identity (public
+   --  Install.Unsupported_Message surface; the trailing slot carries the
+   --  full follow-up command example).
+   procedure Test_Completion_PowerShell_Unsupported_Message_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Message : constant String :=
+        To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, To_String_Type ("myapp")));
+   begin
+      I18n.Deactivate;
+      Assert
+        (Message =
+         "Auto-install is not supported for PowerShell. Append the script to your $PROFILE instead: "
+           & "myapp completion powershell >> $PROFILE",
+         String'("PowerShell unsupported-message identity golden mismatch, got '") & Message & String'("'"));
+   end Test_Completion_PowerShell_Unsupported_Message_Identity;
+
+   --  @relation(FUNC-I18N-001)
+   --  Shell-catalog Kind_Description identity (public getter, FUNC-SHELL-009
+   --  catalog single source of truth).
+   procedure Test_Completion_Shell_Descriptions_Identity (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+   begin
+      I18n.Deactivate;
+      Assert
+        (To_Latin_1 (Shells.Kind_Description (Shells.Bash)) = "Bash completion script",
+         String'("Kind_Description identity golden for Bash mismatch, got '")
+           & To_Latin_1 (Shells.Kind_Description (Shells.Bash)) & String'("'"));
+      Assert
+        (To_Latin_1 (Shells.Kind_Description (Shells.Zsh)) = "Zsh completion script",
+         String'("Kind_Description identity golden for Zsh mismatch, got '")
+           & To_Latin_1 (Shells.Kind_Description (Shells.Zsh)) & String'("'"));
+   end Test_Completion_Shell_Descriptions_Identity;
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
@@ -899,6 +1781,95 @@ package body Aclida_I18n_Tests is
         (Caller.Create
            ("Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet",
             Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet'Access));
+
+      --  Call-Site Sweep: identity goldens (FUNC-I18N-001)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Arity_Validation_Messages_Identity_Exact",
+            Test_Arity_Validation_Messages_Identity_Exact'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Describe_Arity_Messages_Identity_Exact",
+            Test_Describe_Arity_Messages_Identity_Exact'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Parser_Missing_Value_Message_Identity",
+            Test_Parser_Missing_Value_Message_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Parser_Unknown_Option_Message_Identity",
+            Test_Parser_Unknown_Option_Message_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Default_Messages_Identity",
+            Test_Prerequisite_Default_Messages_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Validation_Value_Check_Messages_Identity_Exact",
+            Test_Validation_Value_Check_Messages_Identity_Exact'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Typed_Effect_At_Least_One_Identity",
+            Test_Typed_Effect_At_Least_One_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Typed_Rule_Wrapper_Identity",
+            Test_Typed_Rule_Wrapper_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Constrained_Integer_Invalid_Value_Identity",
+            Test_Constrained_Integer_Invalid_Value_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Constrained_Enum_Suggestion_Identity",
+            Test_Constrained_Enum_Suggestion_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Constrained_Enum_No_Suggestion_Identity",
+            Test_Constrained_Enum_No_Suggestion_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Constrained_String_Not_In_Allowed_Identity",
+            Test_Constrained_String_Not_In_Allowed_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Constrained_Float_Out_Of_Range_Identity",
+            Test_Constrained_Float_Out_Of_Range_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Shortcut_Add_Empty_Token_Message_Identity",
+            Test_Shortcut_Add_Empty_Token_Message_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Shortcut_Remove_Unregistered_Token_Message_Identity",
+            Test_Shortcut_Remove_Unregistered_Token_Message_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Completion_PowerShell_Unsupported_Message_Identity",
+            Test_Completion_PowerShell_Unsupported_Message_Identity'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Completion_Shell_Descriptions_Identity",
+            Test_Completion_Shell_Descriptions_Identity'Access));
+
+      --  Call-Site Sweep: callback parameter order (FUNC-I18N-004,
+      --  fail-by-design until the call sites are routed)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Arity_Validate_Callback_Params_In_Documented_Order",
+            Test_Arity_Validate_Callback_Params_In_Documented_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Parser_Missing_Value_Callback_Params",
+            Test_Parser_Missing_Value_Callback_Params'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Callback_Params_In_Documented_Order",
+            Test_Prerequisite_Callback_Params_In_Documented_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Validation_Pattern_Callback_Params",
+            Test_Validation_Pattern_Callback_Params'Access));
 
       return S;
    end Suite;

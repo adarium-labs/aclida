@@ -15,6 +15,7 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
@@ -827,6 +828,24 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    --  Build the error message for an invalid input value. When a close match
    --  (Levenshtein distance <= Sug.Max_Distance) is found among canonical
+   --  I18N-LOCALIZATION (§4.6.Y, ctxt "error", D4): the enumeration
+   --  conversion-failure messages are routed through the seam (they
+   --  surface via the run path's Constraint_Error handlers); identity
+   --  composes exactly today's bytes (FUNC-I18N-003).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   --  The inner message is a validator-produced text; it travels AS-IS as
+   --  the parameter (documented mixed-language risk, tech-spec §8).
+   function Validation_Failed_Message (Inner : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Validation failed: {0}",
+           Ctxt    => "error",
+           Params  => [1 => Inner],
+           Default => To_String_Type ("Validation failed: ") & Inner);
+   end Validation_Failed_Message;
+
    --  representations or registered aliases, emit a "did you mean" hint;
    --  otherwise fall back to listing the allowed values.
    --  @relation(FUNC-VAL-004)
@@ -857,17 +876,25 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       begin
          if Sug.Has_Suggestions (Suggestions) then
             return
-              To_String_Type ("Invalid value: '")
-              & Input
-              & To_String_Type ("'. Did you mean '")
-              & Sug.Best_Suggestion (Suggestions).Name
-              & To_String_Type ("'?");
+              I18n_Calls.Tr_Template
+                (Msgid   => "Invalid value: '{0}'. Did you mean '{1}'?",
+                 Ctxt    => "error",
+                 Params  => [Input, Sug.Best_Suggestion (Suggestions).Name],
+                 Default => To_String_Type ("Invalid value: '")
+                            & Input
+                            & To_String_Type ("'. Did you mean '")
+                            & Sug.Best_Suggestion (Suggestions).Name
+                            & To_String_Type ("'?"));
          else
             return
-              To_String_Type ("Invalid enumeration value: '")
-              & Input
-              & To_String_Type ("'. Valid values are: ")
-              & Valid_Values_Description;
+              I18n_Calls.Tr_Template
+                (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
+                 Ctxt    => "error",
+                 Params  => [Input, Valid_Values_Description],
+                 Default => To_String_Type ("Invalid enumeration value: '")
+                            & Input
+                            & To_String_Type ("'. Valid values are: ")
+                            & Valid_Values_Description);
          end if;
       end;
    end Format_Invalid_Value_Error;
@@ -927,7 +954,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -1012,7 +1039,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -1311,7 +1338,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;

@@ -23,6 +23,7 @@
 with Aclida.CLI.Types.Constrained.Strings;
 with Ada.Containers;
 with Aclida.Errors;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -33,6 +34,13 @@ package body Aclida.CLI.Types.Constrained.Strings
 is
 
    use type Ada.Containers.Count_Type;
+
+   --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
+   --  violation and conversion messages below are routed through the seam
+   --  BEFORE the raise (the composed text surfaces via the run path's
+   --  Constraint_Error handlers); identity composes exactly today's bytes
+   --  (FUNC-I18N-003).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    LOWER_ALPHA_CHARACTERS   : constant String := "abcdefghijklmnopqrstuvwxyz";
    UPPER_ALPHA_CHARACTERS   : constant String := "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -298,27 +306,41 @@ is
    begin
       --  Require_Non_Empty
       if C.Require_Non_Empty and then Len = 0 then
-         raise Constraint_Error with "Value must not be empty";
+         --  (Pinned bytes: "Value must not be empty" — not "cannot".)
+         raise Constraint_Error with As_UTF_8 (I18n_Calls.Tr (To_String_Type ("Value must not be empty"), "error"));
       end if;
 
       --  Min length
       if C.Min_Length_Bound > 0 and then Len < C.Min_Length_Bound then
+         --  'Image parameters travel AS-IS (leading space); the msgid
+         --  omits the space before each slot so template + params compose
+         --  exactly today's bytes.
          raise Constraint_Error
            with As_UTF_8
-                  (To_String_Type ("Value length")
-                   & To_String_Type (Natural'Image (Len))
-                   & To_String_Type (" is below minimum")
-                   & To_String_Type (Natural'Image (C.Min_Length_Bound)));
+                  (I18n_Calls.Tr_Template
+                     (Msgid   => "Value length{0} is below minimum{1}",
+                      Ctxt    => "error",
+                      Params  => [To_String_Type (Natural'Image (Len)),
+                                  To_String_Type (Natural'Image (C.Min_Length_Bound))],
+                      Default => To_String_Type ("Value length")
+                                 & To_String_Type (Natural'Image (Len))
+                                 & To_String_Type (" is below minimum")
+                                 & To_String_Type (Natural'Image (C.Min_Length_Bound))));
       end if;
 
       --  Max length
       if C.Max_Length_Bound < Natural'Last and then Len > C.Max_Length_Bound then
          raise Constraint_Error
            with As_UTF_8
-                  (To_String_Type ("Value length")
-                   & To_String_Type (Natural'Image (Len))
-                   & To_String_Type (" exceeds maximum")
-                   & To_String_Type (Natural'Image (C.Max_Length_Bound)));
+                  (I18n_Calls.Tr_Template
+                     (Msgid   => "Value length{0} exceeds maximum{1}",
+                      Ctxt    => "error",
+                      Params  => [To_String_Type (Natural'Image (Len)),
+                                  To_String_Type (Natural'Image (C.Max_Length_Bound))],
+                      Default => To_String_Type ("Value length")
+                                 & To_String_Type (Natural'Image (Len))
+                                 & To_String_Type (" exceeds maximum")
+                                 & To_String_Type (Natural'Image (C.Max_Length_Bound))));
       end if;
 
       --  Allowed values
@@ -333,12 +355,18 @@ is
                end if;
             end loop;
             if not Found then
+               --  The quoted allowed-values list is framework-composed and
+               --  travels as one parameter (§4.6.G limitation).
                raise Constraint_Error
                  with As_UTF_8
-                        (To_String_Type ("Value '")
-                         & Value
-                         & To_String_Type ("' is not in allowed values: ")
-                         & Format_Value_List (C.Allowed_Values));
+                        (I18n_Calls.Tr_Template
+                           (Msgid   => "Value '{0}' is not in allowed values: {1}",
+                            Ctxt    => "error",
+                            Params  => [Value, Format_Value_List (C.Allowed_Values)],
+                            Default => To_String_Type ("Value '")
+                                       & Value
+                                       & To_String_Type ("' is not in allowed values: ")
+                                       & Format_Value_List (C.Allowed_Values)));
             end if;
          end;
       end if;
@@ -349,10 +377,14 @@ is
             if Value = Value_Vectors.Element (C.Forbidden_Values, I) then
                raise Constraint_Error
                  with As_UTF_8
-                        (To_String_Type ("Value '")
-                         & Value
-                         & To_String_Type ("' is in forbidden values: ")
-                         & Format_Value_List (C.Forbidden_Values));
+                        (I18n_Calls.Tr_Template
+                           (Msgid   => "Value '{0}' is in forbidden values: {1}",
+                            Ctxt    => "error",
+                            Params  => [Value, Format_Value_List (C.Forbidden_Values)],
+                            Default => To_String_Type ("Value '")
+                                       & Value
+                                       & To_String_Type ("' is in forbidden values: ")
+                                       & Format_Value_List (C.Forbidden_Values)));
             end if;
          end loop;
       end if;
@@ -376,10 +408,15 @@ is
                   if not Found then
                      raise Constraint_Error
                        with As_UTF_8
-                              (To_String_Type ("Character ")
-                               & Format_Character_Literal (CT)
-                               & To_String_Type (" is not in allowed characters: ")
-                               & Format_Character_List (C.Allowed_Characters));
+                              (I18n_Calls.Tr_Template
+                                 (Msgid   => "Character {0} is not in allowed characters: {1}",
+                                  Ctxt    => "error",
+                                  Params  => [Format_Character_Literal (CT),
+                                              Format_Character_List (C.Allowed_Characters)],
+                                  Default => To_String_Type ("Character ")
+                                             & Format_Character_Literal (CT)
+                                             & To_String_Type (" is not in allowed characters: ")
+                                             & Format_Character_List (C.Allowed_Characters)));
                   end if;
                end;
             end loop;
@@ -399,10 +436,15 @@ is
                      if Element (C.Forbidden_Characters, J) = CT then
                         raise Constraint_Error
                           with As_UTF_8
-                                 (To_String_Type ("Character ")
-                                  & Format_Character_Literal (CT)
-                                  & To_String_Type (" is in forbidden characters: ")
-                                  & Format_Character_List (C.Forbidden_Characters));
+                                 (I18n_Calls.Tr_Template
+                                    (Msgid   => "Character {0} is in forbidden characters: {1}",
+                                     Ctxt    => "error",
+                                     Params  => [Format_Character_Literal (CT),
+                                                 Format_Character_List (C.Forbidden_Characters)],
+                                     Default => To_String_Type ("Character ")
+                                                & Format_Character_Literal (CT)
+                                                & To_String_Type (" is in forbidden characters: ")
+                                                & Format_Character_List (C.Forbidden_Characters)));
                      end if;
                   end loop;
                end;
@@ -427,9 +469,13 @@ is
             if not OK then
                raise Constraint_Error
                  with As_UTF_8
-                        (To_String_Type ("Value must start with '")
-                         & C.Required_Prefix
-                         & To_String_Type ("'"));
+                        (I18n_Calls.Tr_Template
+                           (Msgid   => "Value must start with '{0}'",
+                            Ctxt    => "error",
+                            Params  => [1 => C.Required_Prefix],
+                            Default => To_String_Type ("Value must start with '")
+                                       & C.Required_Prefix
+                                       & To_String_Type ("'")));
             end if;
          end;
       end if;
@@ -451,9 +497,13 @@ is
             if not OK then
                raise Constraint_Error
                  with As_UTF_8
-                        (To_String_Type ("Value must end with '")
-                         & C.Required_Suffix
-                         & To_String_Type ("'"));
+                        (I18n_Calls.Tr_Template
+                           (Msgid   => "Value must end with '{0}'",
+                            Ctxt    => "error",
+                            Params  => [1 => C.Required_Suffix],
+                            Default => To_String_Type ("Value must end with '")
+                                       & C.Required_Suffix
+                                       & To_String_Type ("'")));
             end if;
          end;
       end if;
@@ -463,9 +513,13 @@ is
          if not Has_Substring (Value, C.Required_Substring) then
             raise Constraint_Error
               with As_UTF_8
-                     (To_String_Type ("Value must contain '")
-                      & C.Required_Substring
-                      & To_String_Type ("'"));
+                     (I18n_Calls.Tr_Template
+                        (Msgid   => "Value must contain '{0}'",
+                         Ctxt    => "error",
+                         Params  => [1 => C.Required_Substring],
+                         Default => To_String_Type ("Value must contain '")
+                                    & C.Required_Substring
+                                    & To_String_Type ("'")));
          end if;
       end if;
    end Check_String_Constraints;
@@ -939,6 +993,8 @@ is
             end if;
          end;
       else
+         --  EXCLUSION (I18N-LOCALIZATION): internal misuse guard
+         --  (wrong argument class — programming error, never user-visible).
          raise Constraint_Error with "Not a string argument";
       end if;
    end Get_Value;
@@ -1139,6 +1195,8 @@ is
       elsif Arg.all in String_Option'Class then
          return Value_Vectors.First_Element (String_Option'Class (Arg.all).Typed_Values);
       else
+         --  EXCLUSION (I18N-LOCALIZATION): internal misuse guard
+         --  (wrong argument class — programming error, never user-visible).
          raise Constraint_Error with "Not a string argument";
       end if;
    end Get_Typed_Value;
@@ -1186,7 +1244,13 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                    with As_UTF_8
+                           (I18n_Calls.Tr_Template
+                              (Msgid   => "Validation failed: {0}",
+                               Ctxt    => "error",
+                               Params  => [1 => Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))],
+                               Default => To_String_Type ("Validation failed: ")
+                                          & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                end if;
             end;
          end;
@@ -1269,7 +1333,13 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                    with As_UTF_8
+                           (I18n_Calls.Tr_Template
+                              (Msgid   => "Validation failed: {0}",
+                               Ctxt    => "error",
+                               Params  => [1 => Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))],
+                               Default => To_String_Type ("Validation failed: ")
+                                          & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                end if;
             end;
          end;
@@ -1447,10 +1517,22 @@ is
 
    function To_String (Self : String_One_Of_Condition) return String_Type is
    begin
+      --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4 identity): condition
+      --  descriptions surface in typed-rule " [when …]" messages.
       if Self.Negated then
-         return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" not in allowed set");
+         return
+           I18n_Calls.Tr_Template
+             (Msgid   => "{0} not in allowed set",
+              Ctxt    => "error",
+              Params  => [1 => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)],
+              Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" not in allowed set"));
       else
-         return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" in allowed set");
+         return
+           I18n_Calls.Tr_Template
+             (Msgid   => "{0} in allowed set",
+              Ctxt    => "error",
+              Params  => [1 => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)],
+              Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" in allowed set"));
       end if;
    end To_String;
 
@@ -1521,7 +1603,13 @@ is
 
    function To_String (Self : String_Length_Condition) return String_Type is
    begin
-      return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" length condition");
+      --  I18N-LOCALIZATION (§4.6.Z, D4 identity).
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "{0} length condition",
+           Ctxt    => "error",
+           Params  => [1 => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)],
+           Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" length condition"));
    end To_String;
 
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
@@ -1601,27 +1689,41 @@ is
 
    function To_String (Self : String_Pattern_Condition) return String_Type is
    begin
+      --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per pattern
+      --  kind; the pattern travels AS-IS as slot 1.
       case Self.Kind is
          when Starts_With_Kind =>
             return
-              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
-              & To_String_Type (" starts with '")
-              & Self.Pattern
-              & To_String_Type ("'");
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0} starts with '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Aclida.CLI.Arguments.Get_Name (Self.Option_Ref), Self.Pattern],
+                 Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+                            & To_String_Type (" starts with '")
+                            & Self.Pattern
+                            & To_String_Type ("'"));
 
          when Ends_With_Kind   =>
             return
-              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
-              & To_String_Type (" ends with '")
-              & Self.Pattern
-              & To_String_Type ("'");
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0} ends with '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Aclida.CLI.Arguments.Get_Name (Self.Option_Ref), Self.Pattern],
+                 Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+                            & To_String_Type (" ends with '")
+                            & Self.Pattern
+                            & To_String_Type ("'"));
 
          when Contains_Kind    =>
             return
-              Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
-              & To_String_Type (" contains '")
-              & Self.Pattern
-              & To_String_Type ("'");
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0} contains '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Aclida.CLI.Arguments.Get_Name (Self.Option_Ref), Self.Pattern],
+                 Default => Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+                            & To_String_Type (" contains '")
+                            & Self.Pattern
+                            & To_String_Type ("'"));
       end case;
    end To_String;
 
@@ -2210,7 +2312,13 @@ is
             begin
                if Validation_Results.Is_Failure (Result) then
                   raise Constraint_Error
-                    with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                    with As_UTF_8
+                           (I18n_Calls.Tr_Template
+                              (Msgid   => "Validation failed: {0}",
+                               Ctxt    => "error",
+                               Params  => [1 => Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))],
+                               Default => To_String_Type ("Validation failed: ")
+                                          & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
                end if;
             end;
          end;

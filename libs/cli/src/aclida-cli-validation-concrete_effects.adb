@@ -8,9 +8,12 @@
 --  Requirements Implementation:
 --    @relation(FUNC-VAL-013)
 
+with Aclida.CLI.I18n.Call_Sites;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Effects is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Helper: Create Argument List String
@@ -61,15 +64,23 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
       --  If any are missing, return failure
       if Missing_Count > 0 then
+         --  I18N-LOCALIZATION (§4.6.R, ctxt "error", D4): singular/plural
+         --  selection is count-driven (two-msgid precedent); the joined
+         --  option list travels as one parameter.  Pinned bytes:
+         --  "Required option --x is missing" / "Required options … are
+         --  missing".
          declare
-            Plural : constant String := (if Missing_Count > 1 then "s" else "");
-            Verb   : constant String := (if Missing_Count > 1 then "are" else "is");
+            Plural  : constant String := (if Missing_Count > 1 then "s" else "");
+            Verb    : constant String := (if Missing_Count > 1 then "are" else "is");
+            Msgid   : constant String :=
+              "Required option" & Plural & " {0} " & Verb & " missing";
+            Default : constant String_Type :=
+              To_String_Type ("Required option" & Plural & " ")
+              & Missing
+              & To_String_Type (" " & Verb & " missing");
          begin
-            return
-              Aclida.CLI.Validation.Validation_Failure
-                (To_String_Type ("Required option" & Plural & " ")
-                 & Missing
-                 & To_String_Type (" " & Verb & " missing"));
+            return Aclida.CLI.Validation.Validation_Failure
+                     (I18n_Calls.Tr_Template (Msgid, "error", [1 => Missing], Default));
          end;
       end if;
 
@@ -80,12 +91,31 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    function To_String (Self : Must_Have_Effect) return String_Type is
    begin
       if Self.Count = 0 then
-         return To_String_Type ("no requirements");
+         --  I18N-LOCALIZATION (§4.6.R, ctxt "error").
+         return I18n_Calls.Tr (To_String_Type ("no requirements"), "error");
       elsif Self.Count = 1 then
+         --  §4.6.R (D4 identity): the option name travels without its
+         --  dashes; the "option --" prefix stays inside the msgid.
          return
-           To_String_Type ("option --") & Args.Get_Long_Name (Self.Arguments (1)) & To_String_Type (" must be present");
+           I18n_Calls.Tr_Template
+             (Msgid   => "option --{0} must be present",
+              Ctxt    => "error",
+              Params  => [1 => Args.Get_Long_Name (Self.Arguments (1))],
+              Default => To_String_Type ("option --")
+                         & Args.Get_Long_Name (Self.Arguments (1))
+                         & To_String_Type (" must be present"));
       else
-         return To_String_Type ("options ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must be present");
+         --  §4.6.R (D4): the joined list is framework-composed (each name
+         --  passes through as-is) and travels as one parameter — same
+         --  limitation as the suggestion list (§4.6.G).
+         return
+           I18n_Calls.Tr_Template
+             (Msgid   => "options {0} must be present",
+              Ctxt    => "error",
+              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+              Default => To_String_Type ("options ")
+                         & Format_Argument_List (Self.Arguments, Self.Count)
+                         & To_String_Type (" must be present"));
       end if;
    end To_String;
 
@@ -119,18 +149,33 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end loop;
 
       --  None present - failure
+      --  I18N-LOCALIZATION (§4.6.R, D4): the capitalized evaluation variant
+      --  is its own msgid (the lowercase To_String description below is a
+      --  distinct one — both pinned by the i18n sweep goldens).
       return
         Aclida.CLI.Validation.Validation_Failure
-          (To_String_Type ("At least one of ")
-           & Format_Argument_List (Self.Arguments, Self.Count)
-           & To_String_Type (" must be present"));
+          (I18n_Calls.Tr_Template
+             (Msgid   => "At least one of {0} must be present",
+              Ctxt    => "error",
+              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+              Default => To_String_Type ("At least one of ")
+                         & Format_Argument_List (Self.Arguments, Self.Count)
+                         & To_String_Type (" must be present")));
    end Evaluate;
 
    overriding
    function To_String (Self : Must_Have_One_Effect) return String_Type is
    begin
+      --  I18N-LOCALIZATION (§4.6.R, D4): lowercase condition-description
+      --  msgid, distinct from the capitalized evaluation message.
       return
-        To_String_Type ("at least one of ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must be present");
+        I18n_Calls.Tr_Template
+          (Msgid   => "at least one of {0} must be present",
+           Ctxt    => "error",
+           Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+           Default => To_String_Type ("at least one of ")
+                      & Format_Argument_List (Self.Arguments, Self.Count)
+                      & To_String_Type (" must be present"));
    end To_String;
 
    overriding
@@ -170,15 +215,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
       --  If any are present, return failure
       if Present_Count > 0 then
+         --  I18N-LOCALIZATION (§4.6.R, ctxt "error", D4): count-driven
+         --  singular/plural msgids; joined list as one parameter.
          declare
-            Plural : constant String := (if Present_Count > 1 then "s" else "");
-            Verb   : constant String := (if Present_Count > 1 then "are" else "is");
+            Plural  : constant String := (if Present_Count > 1 then "s" else "");
+            Verb    : constant String := (if Present_Count > 1 then "are" else "is");
+            Msgid   : constant String :=
+              "Forbidden option" & Plural & " {0} " & Verb & " not allowed";
+            Default : constant String_Type :=
+              To_String_Type ("Forbidden option" & Plural & " ")
+              & Present_Args
+              & To_String_Type (" " & Verb & " not allowed");
          begin
-            return
-              Aclida.CLI.Validation.Validation_Failure
-                (To_String_Type ("Forbidden option" & Plural & " ")
-                 & Present_Args
-                 & To_String_Type (" " & Verb & " not allowed"));
+            return Aclida.CLI.Validation.Validation_Failure
+                     (I18n_Calls.Tr_Template (Msgid, "error", [1 => Present_Args], Default));
          end;
       end if;
 
@@ -189,13 +239,25 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    function To_String (Self : Must_Not_Have_Effect) return String_Type is
    begin
       if Self.Count = 1 then
+         --  §4.6.R (D4 identity): name without dashes; prefix in msgid.
          return
-           To_String_Type ("option --")
-           & Args.Get_Long_Name (Self.Arguments (1))
-           & To_String_Type (" must not be present");
+           I18n_Calls.Tr_Template
+             (Msgid   => "option --{0} must not be present",
+              Ctxt    => "error",
+              Params  => [1 => Args.Get_Long_Name (Self.Arguments (1))],
+              Default => To_String_Type ("option --")
+                         & Args.Get_Long_Name (Self.Arguments (1))
+                         & To_String_Type (" must not be present"));
       else
+         --  §4.6.R (D4): joined list as one parameter (§4.6.G limitation).
          return
-           To_String_Type ("options ") & Format_Argument_List (Self.Arguments, Self.Count) & To_String_Type (" must not be present");
+           I18n_Calls.Tr_Template
+             (Msgid   => "options {0} must not be present",
+              Ctxt    => "error",
+              Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+              Default => To_String_Type ("options ")
+                         & Format_Argument_List (Self.Arguments, Self.Count)
+                         & To_String_Type (" must not be present"));
       end if;
    end To_String;
 
@@ -224,7 +286,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       if Length (Self.Custom_Message) > 0 then
          return Aclida.CLI.Validation.Validation_Failure (Self.Custom_Message);
       else
-         return Aclida.CLI.Validation.Validation_Failure (To_String_Type ("Constraint violation"));
+         --  I18N-LOCALIZATION (§4.6.R, ctxt "error").  (The To_String
+         --  "unconditional failure" below is NOT routed: internal sentinel.)
+         return Aclida.CLI.Validation.Validation_Failure (I18n_Calls.Tr (To_String_Type ("Constraint violation"), "error"));
       end if;
    end Evaluate;
 
@@ -234,6 +298,11 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       if Length (Self.Custom_Message) > 0 then
          return Self.Custom_Message;
       else
+         --  EXCLUSION (I18N-LOCALIZATION): "unconditional failure" is an
+         --  INTERNAL sentinel compared byte-exactly by
+         --  Typed_Rules.Generate_Auto_Message to detect the Fail effect;
+         --  translating it would silently break that comparison.  It must
+         --  stay untranslated (documented exclusion, tech-spec §4.6).
          return To_String_Type ("unconditional failure");
       end if;
    end To_String;
@@ -380,13 +449,20 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          Left_Err  : constant Aclida.Errors.String_Error := Get_Error (Left_Result);
          Right_Err : constant Aclida.Errors.String_Error := Get_Error (Right_Result);
       begin
+         --  I18N-LOCALIZATION (§4.6.R, D4): one whole template carrying the
+         --  two already-translated branch messages (identity composition
+         --  below is byte-identical).
          return
            Aclida.CLI.Validation.Validation_Failure
-             (To_String_Type ("At least one of the following must be satisfied: (")
-              & Left_Err.Message
-              & To_String_Type (") or (")
-              & Right_Err.Message
-              & To_String_Type (")"));
+             (I18n_Calls.Tr_Template
+                (Msgid   => "At least one of the following must be satisfied: ({0}) or ({1})",
+                 Ctxt    => "error",
+                 Params  => [Left_Err.Message, Right_Err.Message],
+                 Default => To_String_Type ("At least one of the following must be satisfied: (")
+                            & Left_Err.Message
+                            & To_String_Type (") or (")
+                            & Right_Err.Message
+                            & To_String_Type (")")));
       end;
    end Evaluate;
 

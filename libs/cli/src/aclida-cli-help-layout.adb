@@ -19,6 +19,7 @@
 --  Aclida.Terminal.Display_Width so the v1 -> v2 width upgrade is
 --  transparent to T7's call-sites per ADR-0019 "Width / Wrapping Policy".
 
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
 with Aclida.Terminal;
@@ -27,6 +28,21 @@ with Termicap.Capabilities;
 package body Aclida.CLI.Help.Layout
   with SPARK_Mode => Off
 is
+
+   --  I18N-LOCALIZATION (§4.6.E coordination): only the detailed
+   --  allowed-values block is composed HERE on the live renderer path
+   --  (Render_Entries_With_Annotations keeps Annot_Allowed_Values_Detailed
+   --  annotations and delegates the list to Render_Definition_List) —
+   --  those bytes are routed below (ctxt "annotation" header, "app-text"
+   --  labels/descriptions, mirroring Help.Renderer).  All other envelope
+   --  compositions in this body ([default: …], [env: …], [sensitive…],
+   --  ", sensitive", ", empty value accepted", deprecation) are DEAD on
+   --  the live path: the renderer pre-translates envelope fragments
+   --  (§4.6.E) and drops inline annotations before delegating, so routing
+   --  them here would never be consulted (and must not be, to avoid a
+   --  double-translation hazard if a future caller passes raw
+   --  annotations).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Module-level constants
@@ -214,16 +230,23 @@ is
          return;
       end if;
 
+      --  §4.6.E: detailed-block header is a published literal (ctxt
+      --  "annotation"); identity returns it unchanged.
       Append_Annotation_Line
         (Buf,
          Ann_Indent,
          Aclida.Style.Render
-           (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps));
+           (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+            I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"),
+            Caps));
 
+      --  §4.6.J: labels/descriptions are application-owned text (ctxt
+      --  "app-text"); the gutter is measured over the (translated) labels,
+      --  mirroring Help.Renderer.Render_Detailed_Block.
       for I in 1 .. Count loop
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (Detail.Label);
+            Lbl_Len : constant Natural := Length (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -234,17 +257,19 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (Detail.Label);
+            Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
+            Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
+            Lbl_Len : constant Natural := Length (Label);
             Line    : String_Type :=
               Aclida.Style.Render
-                (Aclida.Defaults.Help_Styles.Placeholder, Detail.Label, Caps);
+                (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
          begin
-            if Length (Detail.Description) > 0 then
+            if Length (Desc) > 0 then
                Line :=
                  Line
                  & Spaces (Label_Col - Lbl_Len + 3)
                  & Aclida.Style.Render
-                     (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+                     (Aclida.Defaults.Help_Styles.Allowed_Annotation, Desc, Caps);
             end if;
             Append_Annotation_Line (Buf, Ann_Indent + 2, Line);
          end;

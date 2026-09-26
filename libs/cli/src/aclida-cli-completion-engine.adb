@@ -11,12 +11,14 @@
 --    @relation(FUNC-SHELL-006)
 --    @relation(FUNC-SHELL-007)
 
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
 
 package body Aclida.CLI.Completion.Engine is
 
    package Cmd renames Aclida.CLI.Command;
    package Args renames Aclida.CLI.Arguments;
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    use type Args.Argument_Access;
 
    use type Cmd.Command_Id_Extended;
@@ -387,10 +389,17 @@ package body Aclida.CLI.Completion.Engine is
       end loop;
 
       --  Built-in --help is always available
-      Append_If_New (To_String_Type ("--help"), To_String_Type ("Display help for this command"));
+      --  I18N-LOCALIZATION (§4.6.AC, ctxt "builtin-description", D4
+      --  identity): the completion-candidate descriptions are user-visible
+      --  prose and route through the seam.
+      Append_If_New
+        (To_String_Type ("--help"),
+         I18n_Calls.Tr (To_String_Type ("Display help for this command"), "builtin-description"));
 
       if Cmd.Get_Parent_Command (Registry, Target_Command_Id) = Cmd.No_Command then
-         Append_If_New (To_String_Type ("--version"), To_String_Type ("Display version information"));
+         Append_If_New
+           (To_String_Type ("--version"),
+            I18n_Calls.Tr (To_String_Type ("Display version information"), "builtin-description"));
       end if;
 
       return Result;

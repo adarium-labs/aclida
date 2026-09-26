@@ -5,11 +5,30 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.I18n.Call_Sites;
+
 package body Aclida.CLI.Execution
   with SPARK_Mode
 is
 
    package Pre renames Aclida.CLI.Prerequisites;
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   --  I18N-LOCALIZATION (§4.6.N): the no-handler diagnostic routes through
+   --  the translation seam (ADR-0027).  SPARK_Mode Off island per
+   --  ADR-0003.  NOTE (single-layer consultation): Root_Command's Run path
+   --  handles the Exec_No_Handler status with its own whole-line routed
+   --  template and never renders this Error_Msg, so translating at the
+   --  construction site cannot double-translate; standalone engine users
+   --  get the seam here (identity when no callback is active).
+   function No_Handler_Message return String_Type
+     with SPARK_Mode => Off
+   is
+   begin
+      return I18n_Calls.Tr (To_String_Type ("No handler registered for command"), "error");
+   end No_Handler_Message;
+
 
    function Create_Engine return Execution_Engine is
    begin
@@ -380,7 +399,7 @@ is
          Result :=
            (Status    => Exec_No_Handler,
             Exit_Code => 1,
-            Error_Msg => To_String_Type ("No handler registered for command"));
+            Error_Msg => No_Handler_Message);
          return;
       end if;
 

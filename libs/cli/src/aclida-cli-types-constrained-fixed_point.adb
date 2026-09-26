@@ -17,11 +17,44 @@ with Aclida.Errors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 
 package body Aclida.CLI.Types.Constrained.Fixed_Point is
+
+   --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
+   --  message is routed through the seam BEFORE the raise (the composed
+   --  text surfaces via the run path's Constraint_Error handlers).  Slot 1
+   --  carries the raw input, slot 2 the nested conversion-failure message
+   --  (which travels AS-IS).  Identity composes exactly today's bytes.
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   function Invalid_Fixed_Message (Value : String_Type; Conversion_Message : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Invalid fixed-point value: '{0}'. {1}",
+           Ctxt    => "error",
+           Params  => [Value, Conversion_Message],
+           Default => To_String_Type ("Invalid fixed-point value: '")
+                      & Value
+                      & To_String_Type ("'. ")
+                      & Conversion_Message);
+   end Invalid_Fixed_Message;
+
+   --  The inner message is a validator-produced text; it travels AS-IS as
+   --  the parameter (documented mixed-language risk, tech-spec §8).
+   function Validation_Failed_Message (Inner : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Validation failed: {0}",
+           Ctxt    => "error",
+           Params  => [1 => Inner],
+           Default => To_String_Type ("Validation failed: ") & Inner);
+   end Validation_Failed_Message;
 
    use type Ada.Containers.Count_Type;
 
@@ -536,9 +569,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          raise Constraint_Error
            with
-             "Invalid fixed-point value: '"
-             & As_UTF_8 (Value)
-             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
+             As_UTF_8
+               (Invalid_Fixed_Message (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
       end if;
 
       --  Store typed value
@@ -562,7 +594,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -617,9 +649,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          raise Constraint_Error
            with
-             "Invalid fixed-point value: '"
-             & As_UTF_8 (Value)
-             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
+             As_UTF_8
+               (Invalid_Fixed_Message (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
       end if;
 
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
@@ -642,7 +673,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -943,9 +974,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
          raise Constraint_Error
            with
-             "Invalid fixed-point value: '"
-             & As_UTF_8 (Value)
-             & As_UTF_8 (To_String_Type ("'. ") & Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result)));
+             As_UTF_8
+               (Invalid_Fixed_Message (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
    end Add_Value_From_String;
@@ -967,7 +997,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (To_String_Type ("Validation failed: ") & Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;

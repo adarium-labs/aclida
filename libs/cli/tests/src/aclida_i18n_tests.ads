@@ -38,6 +38,23 @@
 --  help goldens are Phase-6 integration concerns covered by the existing
 --  help golden tests; this suite asserts the unit-level seam contracts only.
 --
+--  Call-site sweep (I18N-LOCALIZATION follow-up): the second section of the
+--  suite pins the identity goldens (the exact current en-US bytes a call
+--  site must keep producing when no callback is active, FUNC-I18N-001) and
+--  the raw parameter order (FUNC-I18N-004) of the remaining user-facing
+--  message families routed through Tr / Tr_Template in the next phase:
+--  arity validation, parser errors, prerequisites, value validation, typed
+--  rules, constrained types, shortcuts, and completion install guidance.
+--
+--  Families deliberately NOT unit-tested here (comment-skipped in the
+--  body): the root Run "shortcut add: no provider registered" diagnostic
+--  (Run's stderr sink is not byte-capturable in-process; live-checked at
+--  Phase 7), the "Constraint violation" typed-rule fallback, the
+--  "Validation failed: {0}" wrapper and the "Constraint violated: {0}"
+--  typed-rule wrapper (no public path reaches them without the excluded
+--  "unconditional failure" internal sentinel, which must stay
+--  untranslated).
+--
 --  NOTE: the suite never mutates the process environment (no Set_Env /
 --  Clear_Env through String_Types.Environment, which cannot be sandboxed
 --  per-process).  Detection expectations are computed by a test-side
@@ -191,6 +208,99 @@ package Aclida_I18n_Tests is
    --  process-wide seam before the Run / Generate_Help pipeline entry
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet (T : in out I18n_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Call-Site Sweep: Identity Goldens (FUNC-I18N-001)
+   --  and Callback Parameter Order (FUNC-I18N-004)
+   ---------------------------------------------------------------------------
+
+   --  Test that the arity-validation error messages keep their exact
+   --  current en-US bytes for every arity kind (identity default of the
+   --  published templates) @relation(FUNC-I18N-001)
+   procedure Test_Arity_Validation_Messages_Identity_Exact (T : in out I18n_Test);
+
+   --  Test that Describe_Arity keeps its exact current en-US bytes for the
+   --  parameterizable branches of the inventory @relation(FUNC-I18N-001)
+   procedure Test_Describe_Arity_Messages_Identity_Exact (T : in out I18n_Test);
+
+   --  Test that the arity mismatch callback receives the published template
+   --  and the raw params (Spec_N, Value_Count) in the documented order
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Arity_Validate_Callback_Params_In_Documented_Order (T : in out I18n_Test);
+
+   --  Test that the parser missing-value message keeps its exact current
+   --  bytes, option name composed with dashes @relation(FUNC-I18N-001)
+   procedure Test_Parser_Missing_Value_Message_Identity (T : in out I18n_Test);
+
+   --  Test that the parser unknown-option message keeps its exact current
+   --  bytes @relation(FUNC-I18N-001)
+   procedure Test_Parser_Unknown_Option_Message_Identity (T : in out I18n_Test);
+
+   --  Test that the parser missing-value callback receives the published
+   --  template and the option-with-dashes parameter @relation(FUNC-I18N-004)
+   procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test);
+
+   --  Test that the deterministic prerequisite kinds keep their exact
+   --  current default-failure-message bytes @relation(FUNC-I18N-001)
+   procedure Test_Prerequisite_Default_Messages_Identity (T : in out I18n_Test);
+
+   --  Test that the prerequisite callback receives the published template
+   --  and (command name, requirement) in the documented order
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Prerequisite_Callback_Params_In_Documented_Order (T : in out I18n_Test);
+
+   --  Test that the built-in value validators keep their exact current
+   --  en-US failure-message bytes @relation(FUNC-I18N-001)
+   procedure Test_Validation_Value_Check_Messages_Identity_Exact (T : in out I18n_Test);
+
+   --  Test that the pattern-validator callback receives the published
+   --  template and the raw pattern parameter @relation(FUNC-I18N-004)
+   procedure Test_Validation_Pattern_Callback_Params (T : in out I18n_Test);
+
+   --  Test that the Must_Have_One effect description and its evaluation
+   --  failure keep their exact current bytes @relation(FUNC-I18N-001)
+   procedure Test_Typed_Effect_At_Least_One_Identity (T : in out I18n_Test);
+
+   --  Test that the typed-rule wrapper keeps its exact current
+   --  "Constraint violated: <effect>" composition @relation(FUNC-I18N-001)
+   procedure Test_Typed_Rule_Wrapper_Identity (T : in out I18n_Test);
+
+   --  Test that the constrained-integer invalid-value message keeps its
+   --  exact current bytes including the range description
+   --  @relation(FUNC-I18N-001)
+   procedure Test_Constrained_Integer_Invalid_Value_Identity (T : in out I18n_Test);
+
+   --  Test that the enumeration close-miss message keeps its exact current
+   --  did-you-mean bytes @relation(FUNC-I18N-001)
+   procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test);
+
+   --  Test that the enumeration far-miss message keeps its exact current
+   --  valid-values bytes @relation(FUNC-I18N-001)
+   procedure Test_Constrained_Enum_No_Suggestion_Identity (T : in out I18n_Test);
+
+   --  Test that the constrained-string allowed-values message keeps its
+   --  exact current bytes @relation(FUNC-I18N-001)
+   procedure Test_Constrained_String_Not_In_Allowed_Identity (T : in out I18n_Test);
+
+   --  Test that the constrained-float out-of-range message keeps its exact
+   --  current bytes including the range description @relation(FUNC-I18N-001)
+   procedure Test_Constrained_Float_Out_Of_Range_Identity (T : in out I18n_Test);
+
+   --  Test that the shortcut Add empty-token rejection keeps its exact
+   --  current bytes @relation(FUNC-I18N-001)
+   procedure Test_Shortcut_Add_Empty_Token_Message_Identity (T : in out I18n_Test);
+
+   --  Test that the shortcut Remove unregistered-token rejection keeps its
+   --  exact current bytes @relation(FUNC-I18N-001)
+   procedure Test_Shortcut_Remove_Unregistered_Token_Message_Identity (T : in out I18n_Test);
+
+   --  Test that the PowerShell completion-install unsupported message keeps
+   --  its exact current bytes @relation(FUNC-I18N-001)
+   procedure Test_Completion_PowerShell_Unsupported_Message_Identity (T : in out I18n_Test);
+
+   --  Test that the shell-catalog Kind_Description getter keeps its exact
+   --  current bytes @relation(FUNC-I18N-001)
+   procedure Test_Completion_Shell_Descriptions_Identity (T : in out I18n_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite

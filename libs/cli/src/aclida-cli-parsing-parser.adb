@@ -9,6 +9,7 @@
 --    @relation(FUNC-PARSE-021)
 --    @relation(FUNC-PARSE-022)
 
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Lexer;
 with String_Types; use String_Types;
 
@@ -19,6 +20,38 @@ is
    use type Tok.Token_Kind;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
+   --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
+   --  consultation is an indirect call through process-wide state.
+   function Missing_Value_Message (Option_Name : String_Type) return String_Type
+     with SPARK_Mode => Off
+   is
+   begin
+      --  The parameter is the BARE option name (no dashes), matching the
+      --  historical composition.
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Option '{0}' requires a value",
+           Ctxt    => "error",
+           Params  => [1 => Option_Name],
+           Default => To_String_Type ("Option '") & Option_Name & To_String_Type ("' requires a value"));
+   end Missing_Value_Message;
+
+   function Unknown_Option_Message (Token_Value : String_Type) return String_Type
+     with SPARK_Mode => Off
+   is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "Unknown option: {0}",
+           Ctxt    => "error",
+           Params  => [1 => Token_Value],
+           Default => To_String_Type ("Unknown option: ") & Token_Value);
+   end Unknown_Option_Message;
+
 
    ---------------------------------------------------------------------------
    --  Option Definition Implementation
@@ -411,8 +444,7 @@ is
                               else
                                  --  Missing required value
                                  Result.Status := Parse_Error;
-                                 Result.Error_Message :=
-                                   To_String_Type ("Option '") & Token_Value & To_String_Type ("' requires a value");
+                                 Result.Error_Message := Missing_Value_Message (Token_Value);
                                  Result.Error_Position := Natural (Context.Current_Index);
                                  return Result;
                               end if;
@@ -436,7 +468,7 @@ is
                      when Mode_Strict     =>
                         --  Error on unknown (default behavior)
                         Result.Status := Parse_Error;
-                        Result.Error_Message := To_String_Type ("Unknown option: ") & Token_Value;
+                        Result.Error_Message := Unknown_Option_Message (Token_Value);
                         Result.Error_Position := Natural (Context.Current_Index);
                         return Result;
 

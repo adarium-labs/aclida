@@ -9,10 +9,13 @@
 --    @relation(FUNC-VAL-014)
 --    @relation(FUNC-VAL-015)
 
+with Aclida.CLI.I18n.Call_Sites;
 with String_Types; use String_Types;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Helper: Generate Automatic Error Message
@@ -24,6 +27,9 @@ package body Aclida.CLI.Validation.Typed_Rules is
    is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
+      --  The "always" / "no effect" fallbacks below are internal literals
+      --  for null Condition/Effect refs — unreachable from Typed_Rules.
+      --  Evaluate (which early-returns on both) — left untranslated.
       Cond_Desc : constant String_Type :=
         (if Cond /= null then Cond.To_String else To_String_Type ("always"));
       Eff_Desc  : constant String_Type :=
@@ -38,12 +44,29 @@ package body Aclida.CLI.Validation.Typed_Rules is
       end if;
 
       --  Special case: if effect is Fail, describe the invalid condition.
+      --  EXCLUSION (I18N-LOCALIZATION): "unconditional failure" is an
+      --  INTERNAL sentinel compared here by exact bytes — it is compared,
+      --  never rendered, and must NOT be translated (otherwise this
+      --  sentinel match silently breaks).
       if Eff_Desc = To_String_Type ("unconditional failure") then
-         return To_String_Type ("Constraint violated: ") & Cond_Desc;
+         --  I18N-LOCALIZATION (§4.6.Q, ctxt "error", D4 identity).
+         return
+           I18n_Calls.Tr_Template
+             (Msgid   => "Constraint violated: {0}",
+              Ctxt    => "error",
+              Params  => [1 => Cond_Desc],
+              Default => To_String_Type ("Constraint violated: ") & Cond_Desc);
       end if;
 
       --  General case: describe what's required and when.
-      return Eff_Desc & To_String_Type (" when ") & Cond_Desc;
+      --  I18N-LOCALIZATION (§4.6.Q, D4): the "when" join is routed as one
+      --  template carrying the two already-translated descriptions.
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "{0} when {1}",
+           Ctxt    => "error",
+           Params  => [Eff_Desc, Cond_Desc],
+           Default => Eff_Desc & To_String_Type (" when ") & Cond_Desc);
    end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
@@ -171,12 +194,19 @@ package body Aclida.CLI.Validation.Typed_Rules is
                if Length (Effect_Error) > 0 then
                   --  Effect generated its own message - use it,
                   --  enhanced with condition context.
+                  --  I18N-LOCALIZATION (§4.6.Q, D4): the " [when …]"
+                  --  suffix is a routed template carrying the condition
+                  --  description (identity keeps today's bytes).
                   return
                     Validation_Failure
-                      (Effect_Error
-                       & To_String_Type (" [when ")
-                       & R.Condition.To_String
-                       & To_String_Type ("]"));
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "{0} [when {1}]",
+                          Ctxt    => "error",
+                          Params  => [Effect_Error, R.Condition.To_String],
+                          Default => Effect_Error
+                                     & To_String_Type (" [when ")
+                                     & R.Condition.To_String
+                                     & To_String_Type ("]")));
                else
                   --  Generate message from condition and effect
                   return

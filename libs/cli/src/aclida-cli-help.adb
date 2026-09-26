@@ -691,6 +691,12 @@ is
    ---------------------------------------------------------------------------
    --  Polymorphic Argument Formatting (stubs — used by Generate_Help_Internal
    --  which is deleted in Slice 5; retained for backward compatibility)
+   --
+   --  EXCLUSION (I18N-LOCALIZATION): the annotation composers below
+   --  (Get_Env_Modifier_Text, Env_Annotation, Format_Option_Or_Flag,
+   --  Format_Flag) are LEGACY — no live renderer path calls them (the
+   --  Help.Renderer composes and routes the §4.6.E envelopes itself), so
+   --  their literals are not routed; routing here would never be consulted.
    ---------------------------------------------------------------------------
 
    function Get_Env_Modifier_Text (Arg : Args.Argument_Access) return String_Type is

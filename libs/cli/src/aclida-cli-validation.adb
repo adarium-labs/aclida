@@ -10,7 +10,11 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-006)
 
+with Aclida.CLI.I18n.Call_Sites;
+
 package body Aclida.CLI.Validation is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Convenience Constructors
@@ -161,7 +165,8 @@ package body Aclida.CLI.Validation is
    function Not_Empty (Value : String_Type) return Validation_Result is
    begin
       if Length (Value) = 0 then
-         return Validation_Failure (To_String_Type ("Value cannot be empty"));
+         --  I18N-LOCALIZATION (§4.6.P, ctxt "error", D4 identity).
+         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value cannot be empty"), "error"));
       end if;
       return Validation_Success;
    end Not_Empty;
@@ -170,7 +175,7 @@ package body Aclida.CLI.Validation is
       Has_Non_Whitespace : Boolean := False;
    begin
       if Length (Value) = 0 then
-         return Validation_Failure (To_String_Type ("Value cannot be blank"));
+         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value cannot be blank"), "error"));
       end if;
 
       for I in 1 .. Length (Value) loop
@@ -193,7 +198,9 @@ package body Aclida.CLI.Validation is
       end loop;
 
       if not Has_Non_Whitespace then
-         return Validation_Failure (To_String_Type ("Value cannot be blank (all whitespace)"));
+         return
+           Validation_Failure
+             (I18n_Calls.Tr (To_String_Type ("Value cannot be blank (all whitespace)"), "error"));
       end if;
 
       return Validation_Success;
@@ -202,7 +209,17 @@ package body Aclida.CLI.Validation is
    function Max_Length (Value : String_Type; Max : Positive) return Validation_Result is
    begin
       if Length (Value) > Max then
-         return Validation_Failure (To_String_Type ("Value exceeds maximum length of" & Positive'Image (Max)));
+         --  I18N-LOCALIZATION (§4.6.P, D4 identity): the parameter travels
+         --  AS-IS as the raw Positive'Image bytes (leading space), so the
+         --  msgid omits the space before the slot — template + param
+         --  compose exactly today's bytes ("…of" & " 5").
+         return
+           Validation_Failure
+             (I18n_Calls.Tr_Template
+                (Msgid   => "Value exceeds maximum length of{0}",
+                 Ctxt    => "error",
+                 Params  => [1 => To_String_Type (Positive'Image (Max))],
+                 Default => To_String_Type ("Value exceeds maximum length of" & Positive'Image (Max))));
       end if;
       return Validation_Success;
    end Max_Length;
@@ -210,7 +227,14 @@ package body Aclida.CLI.Validation is
    function Min_Length (Value : String_Type; Min : Positive) return Validation_Result is
    begin
       if Length (Value) < Min then
-         return Validation_Failure (To_String_Type ("Value must be at least" & Positive'Image (Min) & " characters"));
+         --  Same AS-IS 'Image parameter rule as Max_Length above.
+         return
+           Validation_Failure
+             (I18n_Calls.Tr_Template
+                (Msgid   => "Value must be at least{0} characters",
+                 Ctxt    => "error",
+                 Params  => [1 => To_String_Type (Positive'Image (Min))],
+                 Default => To_String_Type ("Value must be at least" & Positive'Image (Min) & " characters")));
       end if;
       return Validation_Success;
    end Min_Length;
@@ -225,7 +249,9 @@ package body Aclida.CLI.Validation is
                     or else (C >= 'a' and then C <= 'z')
                     or else (C >= '0' and then C <= '9'))
             then
-               return Validation_Failure (To_String_Type ("Value must contain only alphanumeric characters"));
+               return
+                 Validation_Failure
+                   (I18n_Calls.Tr (To_String_Type ("Value must contain only alphanumeric characters"), "error"));
             end if;
          end;
       end loop;
@@ -239,7 +265,8 @@ package body Aclida.CLI.Validation is
             C : constant Character_Type := Element (Value, I);
          begin
             if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
-               return Validation_Failure (To_String_Type ("Value must contain only letters"));
+               return
+                 Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only letters"), "error"));
             end if;
          end;
       end loop;
@@ -253,7 +280,8 @@ package body Aclida.CLI.Validation is
             C : constant Character_Type := Element (Value, I);
          begin
             if not (C >= '0' and then C <= '9') then
-               return Validation_Failure (To_String_Type ("Value must contain only digits"));
+               return
+                 Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only digits"), "error"));
             end if;
          end;
       end loop;
@@ -323,7 +351,15 @@ package body Aclida.CLI.Validation is
       if Match (1, 1) then
          return Validation_Success;
       else
-         return Validation_Failure (To_String_Type ("Value does not match pattern: ") & Pattern);
+         --  I18N-LOCALIZATION (§4.6.P, D4): the raw pattern travels as the
+         --  single parameter (AS-IS, unformatted).
+         return
+           Validation_Failure
+             (I18n_Calls.Tr_Template
+                (Msgid   => "Value does not match pattern: {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => Pattern],
+                 Default => To_String_Type ("Value does not match pattern: ") & Pattern));
       end if;
    end Matches_Pattern;
 

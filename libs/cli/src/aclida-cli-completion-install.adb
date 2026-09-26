@@ -8,11 +8,16 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-016)
 
+with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Environment;
 
 package body Aclida.CLI.Completion.Install is
 
    package Shells renames Aclida.CLI.Completion.Shells;
+
+   --  I18N-LOCALIZATION (§4.6.AB, D4 identity): the install guidance and
+   --  diagnostics route through the seam (ADR-0027).
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    --  ASCII path separator, built portably from Character_Type so it survives
    --  the wide backends (path construction never relies on Standard.Character).
@@ -162,15 +167,17 @@ package body Aclida.CLI.Completion.Install is
 
    function Reload_Hint (Shell : Shells.Shell_Kind) return String_Type is
    begin
+      --  §4.6.AB (ctxt "info"): emitted verbatim to the terminal after a
+      --  successful install; identity keeps today's bytes.
       case Shell is
          when Shells.Bash =>
-            return To_String_Type ("Restart your shell or run: source ~/.bashrc");
+            return I18n_Calls.Tr (To_String_Type ("Restart your shell or run: source ~/.bashrc"), "info");
          when Shells.Zsh =>
-            return To_String_Type ("Add ~/.zfunc to your fpath and run: compinit");
+            return I18n_Calls.Tr (To_String_Type ("Add ~/.zfunc to your fpath and run: compinit"), "info");
          when Shells.Fish =>
             --  Fish auto-loads completions from ~/.config/fish/completions; a
             --  new shell (or `exec fish`) picks them up.
-            return To_String_Type ("Start a new shell (or run: exec fish)");
+            return I18n_Calls.Tr (To_String_Type ("Start a new shell (or run: exec fish)"), "info");
          when Shells.Powershell =>
             return Empty_String;
       end case;
@@ -180,10 +187,17 @@ package body Aclida.CLI.Completion.Install is
    begin
       case Shell is
          when Shells.Powershell =>
+            --  §4.6.AB (ctxt "error", D4): the whole guidance is one
+            --  template; slot 0 carries the composed example command.
             return
-              To_String_Type ("Auto-install is not supported for PowerShell. ")
-              & To_String_Type ("Append the script to your $PROFILE instead: ")
-              & App_Name & To_String_Type (" completion powershell >> $PROFILE");
+              I18n_Calls.Tr_Template
+                (Msgid   => "Auto-install is not supported for PowerShell. "
+                            & "Append the script to your $PROFILE instead: {0}",
+                 Ctxt    => "error",
+                 Params  => [1 => App_Name & To_String_Type (" completion powershell >> $PROFILE")],
+                 Default => To_String_Type ("Auto-install is not supported for PowerShell. ")
+                            & To_String_Type ("Append the script to your $PROFILE instead: ")
+                            & App_Name & To_String_Type (" completion powershell >> $PROFILE"));
          when others =>
             return Empty_String;
       end case;

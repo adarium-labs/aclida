@@ -120,6 +120,12 @@ package body Aclida.CLI.Completion.Shells is
 
    function Kind_Description (Kind : Shell_Kind) return String_Type is
    begin
+      --  EXCLUSION (I18N-LOCALIZATION): Kind_Description is NOT routed
+      --  here.  Its only consumer (Completion.Shells.Arguments catalog
+      --  sync -> Set_Value_Description) surfaces it as an allowed-value
+      --  description, which the help renderer already translates at
+      --  consumption with ctxt "app-text" (§4.6.J); routing here would
+      --  double-translate when a callback is active.
       case Kind is
          when Bash =>
             return To_String_Type ("Bash completion script");
@@ -390,6 +396,11 @@ package body Aclida.CLI.Completion.Shells is
    ---------------------------------------------------------------------------
 
    function Generate_Usage (App_Name : String_Type) return String_Type is
+      --  EXCLUSION (I18N-LOCALIZATION): Generate_Usage prose ("Generate
+      --  shell completion scripts.", "Supported shells:", usage lines) has
+      --  no framework consumer (nothing in src/ prints it — hosts call it
+      --  directly), so there is no framework seam-consultation point;
+      --  left untranslated.  NOT a shell-script artifact (those are code).
       --  String of Count spaces (local temporary; ASCII whitespace only).
       function Padding (Count : Natural) return String is
          Result : constant String (1 .. Integer'Max (Count, 1)) := (others => ' ');

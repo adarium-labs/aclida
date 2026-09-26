@@ -1390,17 +1390,22 @@ package body Aclida.CLI.Commands.Root_Command is
       Count  : constant Natural :=
         Natural (Args.String_Type_Vectors.Length (Values));
    begin
+      --  I18N-LOCALIZATION (§4.6.I sweep, ctxt "error"/"info", D4
+      --  identity): the built-in shortcut handler diagnostics route
+      --  through the seam; identity keeps today's bytes.
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain (To_String_Type ("shortcut add: no provider registered")));
+            Term.Plain
+              (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count < 2 then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain (To_String_Type ("Usage: shortcut add <token> <expansion...>")));
+            Term.Plain
+              (I18n_Calls.Tr (To_String_Type ("Usage: shortcut add <token> <expansion...>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1419,16 +1424,27 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
          Current_Shortcut_Provider.all.Add (Tok, Exp, R);
          if Shr.Is_Failure (R) then
+            --  The provider's (already seam-translated) message travels
+            --  AS-IS as the parameter (single consultation per layer).
             Term.Emit_Line
               (Stderr_Sink,
-               Term.Plain (To_String_Type ("shortcut add failed: ")
-                           & Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+               Term.Plain
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "shortcut add failed: {0}",
+                     Ctxt    => "error",
+                     Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
+                     Default => To_String_Type ("shortcut add failed: ")
+                                & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
               (Stdout_Sink,
-               Term.Plain (To_String_Type ("Shortcut '")
-                           & Tok & To_String_Type ("' registered.")));
+               Term.Plain
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "Shortcut '{0}' registered.",
+                     Ctxt    => "info",
+                     Params  => [1 => Tok],
+                     Default => To_String_Type ("Shortcut '") & Tok & To_String_Type ("' registered."))));
          end if;
       end;
    end Handle_Shortcut_Add;
@@ -1445,14 +1461,16 @@ package body Aclida.CLI.Commands.Root_Command is
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain (To_String_Type ("shortcut remove: no provider registered")));
+            Term.Plain
+              (I18n_Calls.Tr (To_String_Type ("shortcut remove: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count = 0 then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain (To_String_Type ("Usage: shortcut remove <token>")));
+            Term.Plain
+              (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1466,14 +1484,23 @@ package body Aclida.CLI.Commands.Root_Command is
          if Shr.Is_Failure (R) then
             Term.Emit_Line
               (Stderr_Sink,
-               Term.Plain (To_String_Type ("shortcut remove failed: ")
-                           & Aclida.Errors.Get_Message (Shr.Get_Error (R))));
+               Term.Plain
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "shortcut remove failed: {0}",
+                     Ctxt    => "error",
+                     Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
+                     Default => To_String_Type ("shortcut remove failed: ")
+                                & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
               (Stdout_Sink,
-               Term.Plain (To_String_Type ("Shortcut '")
-                           & Tok & To_String_Type ("' removed.")));
+               Term.Plain
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "Shortcut '{0}' removed.",
+                     Ctxt    => "info",
+                     Params  => [1 => Tok],
+                     Default => To_String_Type ("Shortcut '") & Tok & To_String_Type ("' removed."))));
          end if;
       end;
    end Handle_Shortcut_Remove;
@@ -1485,7 +1512,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Current_Root = null then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain (To_String_Type ("shortcut list: no root set")));
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
          return;
       end if;
 
@@ -1552,10 +1579,15 @@ package body Aclida.CLI.Commands.Root_Command is
                   Line := Line & Shr.Element (Exp, M);
                end loop;
                if Show_Suffix then
+                  --  §4.6.I sweep: the provider-name suffix is routed; the
+                  --  two-space column separator stays structural.
                   Line := Line
-                        & To_String_Type ("  (from ")
-                        & Rows (I).Row_Provider_Name
-                        & To_String_Type (")");
+                        & To_String_Type ("  ")
+                        & I18n_Calls.Tr_Template
+                            (Msgid   => "(from {0})",
+                             Ctxt    => "info",
+                             Params  => [1 => Rows (I).Row_Provider_Name],
+                             Default => To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"));
                end if;
                Term.Emit_Line (Stdout_Sink, Term.Plain (Line));
             end;
@@ -3542,6 +3574,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Child_Id       : Cmd.Command_Id;
    begin
       --  Set long description for the completion command
+      --  I18N-LOCALIZATION: this long description and the flag/argument
+      --  descriptions below are IR-carried app-owned text — they flow
+      --  through the help builder's app-text copy path (§4.6.J) and are
+      --  already translated at consumption; NOT routed here (would
+      --  double-translate).
       Cmd.Set_Long_Description
         (Completion_Cmd,
          To_String_Type
