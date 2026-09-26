@@ -17,6 +17,7 @@
 #   alr build
 #   ./bin/completion_demo completion bash                   # positional selector
 #   ./bin/completion_demo completion zsh                    # positional selector
+#   ./bin/completion_demo completion --install fish        # auto-install to XDG path
 #   ./bin/completion_demo generate --format json
 #   ./bin/completion_demo inspect --config-dir ~/.config/completion_demo
 #   ./bin/completion_demo project build --help   # repeatable --tag + inherited --project-dir

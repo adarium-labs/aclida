@@ -1495,6 +1495,9 @@ private
    --  Captured handle for the optional shell argument of the built-in completion subcommand.
    Completion_Shell_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 
+   --  Captured handle for the --install flag of the built-in completion subcommand.
+   Completion_Install_Flag : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+
    --  Captured variadic words for the built-in hidden __complete subcommand.
    Complete_Words_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 

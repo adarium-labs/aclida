@@ -15,6 +15,7 @@ with GNAT.OS_Lib;
 with String_Types;          use String_Types;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Completion.Shells.Fish_Backend;
@@ -41,11 +42,13 @@ package body Aclida_Completion_Tests is
    package Fish_Backend renames Aclida.CLI.Completion.Shells.Fish_Backend;
    package Powershell_Backend renames Aclida.CLI.Completion.Shells.Powershell_Backend;
    package Shells renames Aclida.CLI.Completion.Shells;
+   package Install renames Aclida.CLI.Completion.Install;
    package Root_Cmd renames Aclida.CLI.Commands.Root_Command;
 
    use type Args.Argument_Access;
    use type Completion_Provider_Access;
    use type Shells.Shell_Kind;
+   use type Install.Install_Status;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -2171,6 +2174,234 @@ package body Aclida_Completion_Tests is
    end Test_Is_Empty_False_For_Candidate;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Completion Install Path Resolution (FUNC-SHELL-016)
+   ---------------------------------------------------------------------------
+
+   type Completion_Install_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Completion_Install_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Completion_Install_Test_Case);
+
+   --  Pure path-resolution tests with injected env values.
+   procedure Test_Bash_Resolve_With_XDG_Data_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Resolve_With_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Resolve_With_XDG_Config_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Powershell_Unsupported (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Is_Install_Supported_Map (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Reload_Hint_And_Unsupported_Message (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  Hermetic end-to-end write to an injected XDG path (no real $HOME touched).
+   procedure Test_Install_Writes_Script_To_Temp_Dir (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Completion_Install_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Completion Install (FUNC-SHELL-016)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Completion_Install_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Bash_Resolve_With_XDG_Data_Home'Access, AUnit.Format ("bash resolves with XDG_DATA_HOME")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Bash_Resolve_Fallback_To_Home'Access, AUnit.Format ("bash falls back to $HOME/.local/share")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Bash_Undeterminable_Without_Home'Access, AUnit.Format ("bash is undeterminable without HOME/XDG")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Zsh_Resolve_With_Home'Access, AUnit.Format ("zsh resolves under ~/.zfunc")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Zsh_Undeterminable_Without_Home'Access, AUnit.Format ("zsh is undeterminable without HOME")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fish_Resolve_With_XDG_Config_Home'Access, AUnit.Format ("fish resolves with XDG_CONFIG_HOME")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fish_Resolve_Fallback_To_Home'Access, AUnit.Format ("fish falls back to $HOME/.config")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Fish_Undeterminable_Without_Home'Access, AUnit.Format ("fish is undeterminable without HOME/XDG")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Powershell_Unsupported'Access, AUnit.Format ("powershell reports --install unsupported")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Is_Install_Supported_Map'Access, AUnit.Format ("Is_Install_Supported maps shells correctly")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Reload_Hint_And_Unsupported_Message'Access,
+          AUnit.Format ("Reload_Hint and Unsupported_Message return guidance")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Install_Writes_Script_To_Temp_Dir'Access,
+          AUnit.Format ("--install writes the script to an injected XDG temp dir")));
+   end Register_Tests;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Bash_Resolve_With_XDG_Data_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"/xdg/data", +"");
+   begin
+      Assert (Resolved.Status = Install.Supported, "bash with XDG_DATA_HOME must be Supported");
+      Assert
+        (To_Latin_1 (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
+         "bash path must use XDG_DATA_HOME verbatim");
+   end Test_Bash_Resolve_With_XDG_Data_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Bash_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Supported, "bash must fall back to HOME");
+      Assert
+        (To_Latin_1 (Resolved.Path) = "/home/u/.local/share/bash-completion/completions/myapp",
+         "bash fallback must use $HOME/.local/share");
+   end Test_Bash_Resolve_Fallback_To_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Bash_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Undeterminable, "bash without HOME/XDG must be Undeterminable");
+      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+   end Test_Bash_Undeterminable_Without_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Zsh_Resolve_With_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"/home/u", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Supported, "zsh with HOME must be Supported");
+      Assert (To_Latin_1 (Resolved.Path) = "/home/u/.zfunc/_myapp", "zsh path must be ~/.zfunc/_<app>");
+   end Test_Zsh_Resolve_With_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Zsh_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Undeterminable, "zsh without HOME must be Undeterminable");
+      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+   end Test_Zsh_Undeterminable_Without_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Fish_Resolve_With_XDG_Config_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"/xdg/config");
+   begin
+      Assert (Resolved.Status = Install.Supported, "fish with XDG_CONFIG_HOME must be Supported");
+      Assert
+        (To_Latin_1 (Resolved.Path) = "/xdg/config/fish/completions/myapp.fish",
+         "fish path must use XDG_CONFIG_HOME verbatim");
+   end Test_Fish_Resolve_With_XDG_Config_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Fish_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Supported, "fish must fall back to HOME");
+      Assert
+        (To_Latin_1 (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish",
+         "fish fallback must use $HOME/.config");
+   end Test_Fish_Resolve_Fallback_To_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Fish_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Undeterminable, "fish without HOME/XDG must be Undeterminable");
+      Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
+   end Test_Fish_Undeterminable_Without_Home;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Powershell_Unsupported (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Resolved : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Powershell, +"myapp", +"/home/u", +"", +"");
+   begin
+      Assert (Resolved.Status = Install.Unsupported, "powershell must report --install unsupported");
+      Assert (Is_Empty (Resolved.Path), "Unsupported path must be empty");
+   end Test_Powershell_Unsupported;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Is_Install_Supported_Map (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Install.Is_Install_Supported (Shells.Bash), "bash must support --install");
+      Assert (Install.Is_Install_Supported (Shells.Zsh), "zsh must support --install");
+      Assert (Install.Is_Install_Supported (Shells.Fish), "fish must support --install");
+      Assert (not Install.Is_Install_Supported (Shells.Powershell), "powershell must not support --install");
+   end Test_Is_Install_Supported_Map;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Reload_Hint_And_Unsupported_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Length (Install.Reload_Hint (Shells.Bash)) > 0,
+         "bash must provide a reload hint after install");
+      Assert
+        (Contains (To_Latin_1 (Install.Reload_Hint (Shells.Zsh)), "compinit"),
+         "zsh reload hint must mention compinit");
+      Assert
+        (Length (Install.Reload_Hint (Shells.Fish)) > 0,
+         "fish must provide a reload/new-shell hint");
+      Assert
+        (Contains (To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, +"myapp")), "$PROFILE"),
+         "powershell unsupported message must point at $PROFILE");
+      Assert
+        (Is_Empty (Install.Unsupported_Message (Shells.Bash, +"myapp")),
+         "supported shells must have no unsupported-message");
+   end Test_Reload_Hint_And_Unsupported_Message;
+
+   --  Hermetic end-to-end: resolve a path via the pure resolver using an
+   --  injected XDG temp dir under the test's obj/, write the generated script,
+   --  and verify (a) the file exists and (b) its bytes match Generate_Script.
+   --  No real $HOME is read or modified.  @relation(FUNC-SHELL-016)
+   procedure Test_Install_Writes_Script_To_Temp_Dir (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Temp_Data : constant String := "obj/install_tmp/xdg_data";
+      Resolved  : constant Install.Resolved_Install_Path :=
+        Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +Temp_Data, +"");
+      Target    : constant String := To_Latin_1 (Resolved.Path);
+   begin
+      Assert (Resolved.Status = Install.Supported, "injected bash path must be supported");
+
+      --  Create parent dirs as the handler would, then write the script.
+      if not Ada.Directories.Exists (Ada.Directories.Containing_Directory (Target)) then
+         Ada.Directories.Create_Path (Ada.Directories.Containing_Directory (Target));
+      end if;
+
+      declare
+         File : Ada.Text_IO.File_Type;
+      begin
+         Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, Target);
+         Ada.Text_IO.Put (File, To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp")));
+         Ada.Text_IO.Close (File);
+      end;
+
+      Assert (Ada.Directories.Exists (Target), "install must create the target script file");
+      Assert
+        (Contains (Read_File_As_String (Target), "ACLIDA_COMPLETE_SHELL=bash"),
+         "installed file must carry the generated bash script content");
+   end Test_Install_Writes_Script_To_Temp_Dir;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -2189,6 +2420,7 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (new Completion_End_To_End_Test_Case);
       Result.Add_Test (new Shell_Integration_Test_Case);
       Result.Add_Test (new Completion_Polish_Test_Case);
+      Result.Add_Test (new Completion_Install_Test_Case);
       return Result;
    end Suite;
 

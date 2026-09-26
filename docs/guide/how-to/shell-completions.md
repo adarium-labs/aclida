@@ -41,6 +41,23 @@ guidance with the per-shell XDG paths instead of a script.
 The guidance (and the examples below) place scripts in the modern XDG-aware
 locations by default.
 
+### Auto-install with `--install`
+
+The one-command way: let Aclida write the script for you into the correct
+XDG location, creating any missing directories as needed — you don't have to
+look up the path or redirect output yourself.
+
+```sh
+myapp completion --install bash   # writes to the XDG data home, then reports
+myapp completion --install zsh    #   the exact path + the follow-up action
+myapp completion --install fish
+```
+
+Each run prints the written location and a reload hint (e.g. `source
+~/.bashrc`, run `compinit`, or open a new shell). PowerShell is not
+auto-installable portably — run `myapp completion powershell` to get the
+`$PROFILE` append command instead.
+
 **Bash** — session or persistent (XDG):
 
 ```sh

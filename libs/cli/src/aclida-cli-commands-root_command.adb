@@ -19,7 +19,9 @@
 
 with Ada.Assertions;
 with Ada.Containers;
+with Ada.Directories;
 with Ada.Exceptions;
+with Ada.Text_IO;
 with Aclida.Terminal;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
@@ -39,6 +41,7 @@ with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Suggestions;
 
@@ -77,6 +80,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Sug renames Aclida.CLI.Suggestions;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
+   package Inst renames Aclida.CLI.Completion.Install;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
@@ -3411,6 +3415,28 @@ package body Aclida.CLI.Commands.Root_Command is
            (Arg => Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
 
+      --  FUNC-SHELL-016: the --install mode auto-installs the generated script
+      --  into the per-shell XDG path instead of printing it to stdout.
+      declare
+         Install_Flag : constant Args.Flag_Access :=
+           Args.New_Flag
+             (Long_Name          => To_String_Type ("install"),
+              Description        => To_String_Type ("Auto-install the completion script to the per-shell XDG path"),
+              Default_Value      => False,
+              No_Negation        => True,
+              Hide_Default_Value => True,
+              Inheritable        => False);
+      begin
+         Completion_Install_Flag := Args.To_Argument_Access (Install_Flag);
+
+         if Root.Custom_Args.Count < Max_Custom_Args then
+            Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+            Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+              (Arg => Args.Argument_Access (Install_Flag), Command_Id => Cmd.Command_Id_Extended (Child_Id));
+            Sync_Option_To_Command (Root.Registry, Child_Id, Args.Argument_Access (Install_Flag));
+         end if;
+      end;
+
       --  Add the hidden __complete subcommand (called by shell scripts)
       Cmd.Set_Hidden (Complete_Cmd);
       Cmd.Add_Subcommand
@@ -3459,6 +3485,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context) is
       use Aclida.CLI.Completion.Shells;
+      use type Aclida.CLI.Completion.Install.Install_Status;
 
       Shell_Values : constant Args.String_Type_Vectors.Vector :=
         (if Completion_Shell_Arg /= null
@@ -3467,14 +3494,60 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count    : constant Natural := Natural (Args.String_Type_Vectors.Length (Shell_Values));
       App_Name     : constant String_Type :=
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
+      Install_Requested : constant Boolean :=
+        Completion_Install_Flag /= null and then Args.Is_Set (Completion_Install_Flag);
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
+
+      --  Write the generated script to an install target path (FUNC-SHELL-016):
+      --  create the parent directories as needed, write the script bytes, and
+      --  report the written location plus any follow-up action.
+      procedure Write_And_Report (Path : String_Type; Shell : Shell_Kind) is
+         use Ada.Directories;
+         Script : constant String := To_UTF_8 (Generate_Script (Shell, App_Name));
+      begin
+         --  Convert to Standard.String for Ada.Directories / Ada.Text_IO.
+         declare
+            Path_Str : constant String := To_UTF_8 (Path);
+         begin
+            --  Create every parent directory of the target file as needed.
+            if not Exists (Path_Str) then
+               Create_Path (Containing_Directory (Path_Str));
+            end if;
+         end;
+
+         declare
+            File : Ada.Text_IO.File_Type;
+         begin
+            Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, To_UTF_8 (Path));
+            Ada.Text_IO.Put (File, Script);
+            Ada.Text_IO.Close (File);
+         end;
+
+         Term.Emit (Stdout_Sink, Term.Plain (To_String_Type ("Installed ") & App_Name
+                     & To_String_Type (" completions for ") & Shell_Kind'Image (Shell)
+                     & To_String_Type (": ") & Path));
+         Term.Emit_Line (Stdout_Sink, Term.Plain (Inst.Reload_Hint (Shell)));
+      end Write_And_Report;
    begin
       if Current_Root = null then
          Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
+
+      if Install_Requested and then Arg_Count = 0 then
+         --  --install requires a shell selector (FUNC-SHELL-016).
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain
+              (To_String_Type ("Error: --install requires a shell argument (e.g. `")
+               & App_Name
+               & To_String_Type (" completion --install bash`)")));
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+
       if Arg_Count = 0 then
          --  No shell argument: show usage with XDG-path installation guidance.
          Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
@@ -3485,9 +3558,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1));
             Shell     : Shell_Kind;
          begin
-            if Parse_Shell_Name (Arg_Value, Shell) then
-               Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
-            else
+            if not Parse_Shell_Name (Arg_Value, Shell) then
                Term.Emit_Line
                  (Stderr_Sink,
                   Term.Plain
@@ -3495,7 +3566,39 @@ package body Aclida.CLI.Commands.Root_Command is
                      & Arg_Value
                      & To_String_Type ("'. Supported: bash, zsh, fish, powershell")));
                Ctx.Set_Exit_Code (Context, 1);
+               return;
             end if;
+
+            if not Install_Requested then
+               --  Default mode: emit the script to stdout.
+               Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
+               return;
+            end if;
+
+            --  FUNC-SHELL-016: --install auto-install mode.
+            if not Inst.Is_Install_Supported (Shell) then
+               Term.Emit_Line (Stderr_Sink, Term.Plain (Inst.Unsupported_Message (Shell, App_Name)));
+               Ctx.Set_Exit_Code (Context, 1);
+               return;
+            end if;
+
+            declare
+               Resolved : constant Inst.Resolved_Install_Path :=
+                 Inst.Resolve_Install_Path_From_Environment (Shell, App_Name);
+            begin
+               if Resolved.Status = Inst.Undeterminable or else Is_Empty (Resolved.Path) then
+                  Term.Emit_Line
+                    (Stderr_Sink,
+                     Term.Plain
+                       (To_String_Type ("Error: could not determine the install path for ")
+                        & Shell_Kind'Image (Shell)
+                        & To_String_Type (". Set $HOME or the relevant XDG environment variable and retry.")));
+                  Ctx.Set_Exit_Code (Context, 1);
+                  return;
+               end if;
+
+               Write_And_Report (Resolved.Path, Shell);
+            end;
          end;
       end if;
    end Handle_Completion;
