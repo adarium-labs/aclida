@@ -1865,6 +1865,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-013: fish value<TAB>description contract (description-less case)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-014: already-used non-repeatable options excluded unless Repeatable
@@ -1897,6 +1898,8 @@ package body Aclida_Completion_Tests is
         (T, (Test_Generate_Script_Deterministic'Access, AUnit.Format ("Generate_Script is byte-deterministic per backend")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Zsh_Script_Registers_Compdef'Access, AUnit.Format ("Zsh script registers compdef")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Bash_Script_Is_Self_Contained'Access, AUnit.Format ("Bash script is self-contained (no bash-completion helpers)")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Fish_No_Description_No_Trailing_Tab'Access,
@@ -2007,6 +2010,21 @@ package body Aclida_Completion_Tests is
         (Contains (Zsh_Script, "compdef _myapp myapp"),
          "Zsh Generate_Script must emit a compdef registration line");
    end Test_Zsh_Script_Registers_Compdef;
+
+   --  Regression: the Bash script must be self-contained (no dependency on the
+   --  external bash-completion helpers _init_completion / __ltrim_colon_completions)
+   --  and must close the completion function with a '}' (previously missing).
+   procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
+   begin
+      Assert
+        (not Contains (Bash_Script, "_init_completion"),
+         "Bash script must not depend on the external _init_completion helper");
+      Assert
+        (Contains (Bash_Script, "}"),
+         "Bash script must close the completion function with '}'");
+   end Test_Bash_Script_Is_Self_Contained;
 
    --  Fish: a candidate without a description is emitted as the bare value with
    --  NO trailing tab. The description-carrying case (value<TAB>description) is

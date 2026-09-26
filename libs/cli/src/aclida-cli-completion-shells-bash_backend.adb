@@ -28,7 +28,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Buf := Buf & To_String_Type ("_") & App_Name & To_String_Type ("_completions()") & LF_S;
       Buf := Buf & To_String_Type ("{") & LF_S;
       Buf := Buf & To_String_Type ("    local cur prev words cword") & LF_S;
-      Buf := Buf & To_String_Type ("    _init_completion -n ""=:"" || return") & LF_S;
+      Buf := Buf & To_String_Type ("    cur=${COMP_WORDS[COMP_CWORD]}") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    local out directive") & LF_S;
       Buf := Buf & To_String_Type ("    export ACLIDA_COMPLETE_SHELL=bash") & LF_S;
@@ -73,8 +73,6 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Buf := Buf & To_String_Type ("    if (( directive & 16 )); then") & LF_S;
       Buf := Buf & To_String_Type ("        compopt -o dirnames") & LF_S;
       Buf := Buf & To_String_Type ("    fi") & LF_S;
-      Buf := Buf & LF_S;
-      Buf := Buf & To_String_Type ("    __ltrim_colon_completions ""$cur""") & LF_S;
       Buf := Buf & To_String_Type ("}") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("complete -F _") & App_Name & To_String_Type ("_completions ") & App_Name & LF_S;
