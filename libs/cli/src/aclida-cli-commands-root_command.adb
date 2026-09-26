@@ -3623,19 +3623,32 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
 
-      --  Collect positional arguments into a word array
+      --  Collect positional arguments into a word array.  Words(1) is reserved
+      --  for the program (root command) name: Generate_Completions expects the
+      --  leading binary name at index 1 (FUNC-SHELL-015) and resolves nested
+      --  subcommands from index 2 onward.  The generated shell scripts strip the
+      --  binary name from the token stream they forward (each "Drops_Program_Name"
+      --  regression), so it is re-anchored here so the engine always receives the
+      --  same [program, token1, token2, ...] shape regardless of path (raw CLI or
+      --  generated script).
       declare
-         Words  : Args.String_Type_Array (1 .. Arg_Count);
+         Words  : Args.String_Type_Array (1 .. Arg_Count + 1);
          Cursor : Positive;
          Result : Aclida.CLI.Completion.Completion_Result;
          Shell  : Shell_Kind := Bash;
       begin
+         Words (1) :=
+           Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
          for I in 1 .. Arg_Count loop
-            Words (I) := Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
+            Words (I + 1) :=
+              Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
          end loop;
 
-         --  Read cursor position from environment, default to last word
-         Cursor := Arg_Count;
+         --  Read cursor position from environment, default to the last word.
+         --  ACLIDA_COMP_CWORD is the shell's 0-based index into the FULL word
+         --  array (binary name included); +1 yields a 1-based index into Words,
+         --  whose index 1 is the binary name, matching the full native array.
+         Cursor := Arg_Count + 1;
          declare
             Cword_Name : constant String_Type := To_String_Type ("ACLIDA_COMP_CWORD");
          begin
@@ -3650,9 +3663,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Cword_Val : constant Natural := Natural'Value (Cword_Str);
                   begin
-                     --  COMP_CWORD is 0-based (shell convention), convert to
-                     --  1-based Ada index.
-                     if Cword_Val + 1 in 1 .. Arg_Count then
+                     --  CWORD is 0-based (shell convention), convert to
+                     --  1-based Ada index into the full word array.
+                     if Cword_Val + 1 in 1 .. Arg_Count + 1 then
                         Cursor := Cword_Val + 1;
                      end if;
                   end;

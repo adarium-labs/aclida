@@ -30,7 +30,7 @@ package body Aclida.CLI.Completion.Shells.Fish_Backend is
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("function __") & App_Name & To_String_Type ("_complete") & LF_S;
       Buf := Buf & To_String_Type ("    set -lx ACLIDA_COMPLETE_SHELL fish") & LF_S;
-      Buf := Buf & To_String_Type ("    set -lx ACLIDA_COMP_CWORD (count (commandline -cop))") & LF_S;
+      Buf := Buf & To_String_Type ("    set -lx ACLIDA_COMP_CWORD (math (count (commandline -cop)) - 1)") & LF_S;
       Buf := Buf & To_String_Type ("    set -l words (commandline -cop)") & LF_S;
       Buf := Buf & To_String_Type ("    set -l out (") & App_Name;
       Buf := Buf & To_String_Type (" __complete -- $words[2..] 2>/dev/null)") & LF_S;

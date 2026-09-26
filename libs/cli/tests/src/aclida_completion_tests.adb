@@ -1880,6 +1880,13 @@ package body Aclida_Completion_Tests is
    procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-015: inherited options resolved along nested command chain
    procedure Test_Inherited_Option_Along_Nested_Chain (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-015: a subcommand directly after the program name must be
+   --  resolved so its own options are offered (nested/subcommand completion),
+   --  both when the subcommand is the first real token and when a global option
+   --  precedes it.
+   procedure Test_Nested_Subcommand_Option_Completes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Global_Option_Before_Subcommand_Resolves (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Nested_Subcommand_Own_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-016: XDG-path install guidance (single positional shell selector)
    procedure Test_Install_Instructions_Contain_XDG_Paths (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-017: Completion_Context constructible from unit tests
@@ -1940,6 +1947,18 @@ package body Aclida_Completion_Tests is
         (T,
          (Test_Inherited_Option_Along_Nested_Chain'Access,
           AUnit.Format ("Inherited options resolved along nested command chain")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Nested_Subcommand_Option_Completes'Access,
+          AUnit.Format ("Subcommand directly after program name yields its option (install --p)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Global_Option_Before_Subcommand_Resolves'Access,
+          AUnit.Format ("Global option before subcommand still resolves it (--debug install --p)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Nested_Subcommand_Own_Options'Access,
+          AUnit.Format ("Subcommand completion offers its own options (install --)")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Install_Instructions_Contain_XDG_Paths'Access,
@@ -2207,6 +2226,80 @@ package body Aclida_Completion_Tests is
       Assert (Has_Item (Result, "--local"), "cmd2's own option must be suggested");
       Assert (Has_Item (Result, "--global"), "cmd1's inherited option must be suggested along the nested chain");
    end Test_Inherited_Option_Along_Nested_Chain;
+
+   --  FUNC-SHELL-015: a subcommand placed immediately after the program name
+   --  (with no leading option) must still resolve so its own options are
+   --  offered: `app install --p` yields install's `--port`, not the root's.
+   --  @relation(FUNC-SHELL-015)
+   procedure Test_Nested_Subcommand_Option_Completes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Install_Id   : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"install", 3 => +"--p");
+      Result       : Completion_Result;
+   begin
+      Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
+
+      Assert (Has_Item (Result, "--port"), "install --p must yield install's --port option");
+      Assert (not Has_Item (Result, "--host"), "install --p must not yield unrelated options");
+   end Test_Nested_Subcommand_Option_Completes;
+
+   --  FUNC-SHELL-015: a global option before the subcommand must not prevent it
+   --  from resolving: `app --debug install --p` still yields install's `--port`.
+   --  @relation(FUNC-SHELL-015)
+   procedure Test_Global_Option_Before_Subcommand_Resolves (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Install_Id   : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p");
+      Result       : Completion_Result;
+   begin
+      Cmd.Add_Option (Root_Command, Par.Def_Flag ('d', +"debug", +"Debug output"));
+      Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
+
+      Assert (Has_Item (Result, "--port"), "--debug install --p must yield install's --port option");
+      Assert (not Has_Item (Result, "--debug"), "--debug install --p must not re-suggest the already-used --debug");
+   end Test_Global_Option_Before_Subcommand_Resolves;
+
+   --  FUNC-SHELL-015: completing a subcommand's option list (`app install --`)
+   --  offers the subcommand's own options (proving the subcommand, not the
+   --  root, was resolved) rather than falling back to root-global suggestions.
+   --  @relation(FUNC-SHELL-015)
+   procedure Test_Nested_Subcommand_Own_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Install_Id   : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"install", 3 => +"--");
+      Result       : Completion_Result;
+   begin
+      Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
+      Cmd.Add_Option (Install_Cmd, Par.Def_Option ('f', +"format", True, +"Output format"));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
+
+      --  install's own options present => the subcommand was resolved.
+      Assert (Has_Item (Result, "--port"), "install -- must offer install's --port");
+      Assert (Has_Item (Result, "--format"), "install -- must offer install's --format");
+   end Test_Nested_Subcommand_Own_Options;
 
    --  FUNC-SHELL-016: install guidance carries the XDG Base Directory paths, and
    --  the redundant output-format selector is not reintroduced.

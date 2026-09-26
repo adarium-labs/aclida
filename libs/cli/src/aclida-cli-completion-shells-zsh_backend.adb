@@ -63,7 +63,7 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       Buf := Buf & To_String_Type ("{") & LF_S;
       Buf := Buf & To_String_Type ("    local out directive completions") & LF_S;
       Buf := Buf & To_String_Type ("    export ACLIDA_COMPLETE_SHELL=zsh") & LF_S;
-      Buf := Buf & To_String_Type ("    export ACLIDA_COMP_CWORD=$CURRENT") & LF_S;
+      Buf := Buf & To_String_Type ("    export ACLIDA_COMP_CWORD=$((CURRENT-1))") & LF_S;
       Buf := Buf & To_String_Type ("    out=""$(") & App_Name;
       Buf := Buf
         & To_String_Type (" __complete -- ""${words[@]:1}"" 2>/dev/null)""") & LF_S;

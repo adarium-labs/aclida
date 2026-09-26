@@ -30,24 +30,39 @@ package body Aclida.CLI.Completion.Engine is
       return Cmd.Command_Id
    is
       Current_Id : Cmd.Command_Id := Root_Id;
+      Consumed_C : Natural := 0;
    begin
-      Consumed := 0;
-
       for I in Words'Range loop
          declare
-            Word     : constant String_Type := Words (I);
-            Found_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (Registry, Current_Id, Word);
+            Word        : constant String_Type := Words (I);
+            Word_Len    : constant Natural := Length (Word);
+            Found_Id    : constant Cmd.Command_Id_Extended :=
+              Cmd.Find_Subcommand (Registry, Current_Id, Word);
          begin
-            if Found_Id = Cmd.No_Command then
-               --  Word doesn't match any subcommand; stop here
+            --  A "--" terminator ends subcommand resolution: everything after
+            --  it is a positional argument, never a subcommand name.
+            if Word_Len >= 2 and then Element (Word, 1) = '-' and then Element (Word, 2) = '-' then
+               if Word_Len = 2 then
+                  return Current_Id;
+               end if;
+               --  Long option token (e.g. "--debug"); skip it so the deepest
+               --  subcommand is still recovered when global options precede it
+               --  (e.g. `--debug install --p` must resolve to `install`).
+               null;
+            --  Short option token (e.g. "-v"); skip it for the same reason.
+            elsif Word_Len > 0 and then Element (Word, 1) = '-' then
+               null;
+            elsif Found_Id = Cmd.No_Command then
+               --  Plain word that doesn't match any subcommand; stop here
                return Current_Id;
+            else
+               Current_Id := Found_Id;
+               Consumed_C := Consumed_C + 1;
             end if;
-
-            Current_Id := Found_Id;
-            Consumed := Consumed + 1;
          end;
       end loop;
 
+      Consumed := Consumed_C;
       return Current_Id;
    end Resolve_Partial_Command;
 
