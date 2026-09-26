@@ -1864,6 +1864,7 @@ package body Aclida_Completion_Tests is
    --  FUNC-SHELL-012: per-backend golden-output determinism
    procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-013: fish value<TAB>description contract (description-less case)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-014: already-used non-repeatable options excluded unless Repeatable
@@ -1894,6 +1895,8 @@ package body Aclida_Completion_Tests is
         (T, (Test_Format_Output_Deterministic'Access, AUnit.Format ("Format_Output is byte-deterministic per backend")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Generate_Script_Deterministic'Access, AUnit.Format ("Generate_Script is byte-deterministic per backend")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Zsh_Script_Registers_Compdef'Access, AUnit.Format ("Zsh script registers compdef")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Fish_No_Description_No_Trailing_Tab'Access,
@@ -1991,6 +1994,19 @@ package body Aclida_Completion_Tests is
         (Contains (To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp")), "ACLIDA_COMPLETE_SHELL=bash"),
          "Bash Generate_Script golden marker missing");
    end Test_Generate_Script_Deterministic;
+
+   --  FUNC-SHELL-012: the Zsh script must register the completion function with
+   --  compinit via an explicit `compdef _<app> <app>` line. Regression:
+   --  previously the script ended with a bare `_<app>` call (which runs the
+   --  function at load time) instead of registering it, so nothing completed.
+   procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
+   begin
+      Assert
+        (Contains (Zsh_Script, "compdef _myapp myapp"),
+         "Zsh Generate_Script must emit a compdef registration line");
+   end Test_Zsh_Script_Registers_Compdef;
 
    --  Fish: a candidate without a description is emitted as the bare value with
    --  NO trailing tab. The description-carrying case (value<TAB>description) is

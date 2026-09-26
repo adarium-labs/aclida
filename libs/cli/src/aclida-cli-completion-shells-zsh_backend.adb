@@ -107,7 +107,7 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       Buf := Buf & To_String_Type (" -a values") & LF_S;
       Buf := Buf & To_String_Type ("}") & LF_S;
       Buf := Buf & LF_S;
-      Buf := Buf & To_String_Type ("_") & App_Name & LF_S;
+      Buf := Buf & To_String_Type ("compdef _") & App_Name & To_String_Type (" ") & App_Name & LF_S;
 
       return Buf;
    end Generate_Script;
