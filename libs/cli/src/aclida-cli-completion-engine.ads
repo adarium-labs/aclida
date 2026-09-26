@@ -32,6 +32,9 @@
 --    - FUNC-SHELL-005: Runtime completion candidates @relation(FUNC-SHELL-005)
 --    - FUNC-SHELL-006: Custom completion providers @relation(FUNC-SHELL-006)
 --    - FUNC-SHELL-007: Value hints @relation(FUNC-SHELL-007)
+--    - FUNC-SHELL-014: Already-used options excluded unless Repeatable @relation(FUNC-SHELL-014)
+--    - FUNC-SHELL-015: Inherited-option resolution for nested chains @relation(FUNC-SHELL-015)
+--    - FUNC-SHELL-017: Completion_Context constructible from unit tests @relation(FUNC-SHELL-017)
 --    - REQ-TOPIC-008: Topics are valid completion targets, annotated
 --      with a "(topic)" description suffix @relation(REQ-TOPIC-008)
 --
@@ -94,8 +97,6 @@ package Aclida.CLI.Completion.Engine is
       Argument_Lookup : Argument_Lookup_Access := null) return Completion_Result
    with Pre => Cursor <= Words'Length;
 
-private
-
    ---------------------------------------------------------------------------
    --  Completion State
    ---------------------------------------------------------------------------
@@ -112,14 +113,30 @@ private
    --  Completion Context
    ---------------------------------------------------------------------------
 
-   --  Internal context representing the state of completion analysis.
-   --  Produced by Analyze_Context, consumed by candidate generators.
+   --  Value describing the completion analysis for the cursor position: the
+   --  completion state, the resolved command, the current option, and the
+   --  consumed positional count.
+   --
+   --  The record is public and fully constructible from unit tests,
+   --  independent of Analyze_Context, enabling each candidate generator to
+   --  be exercised in isolation (FUNC-SHELL-017).
+   --
+   --  @relation(FUNC-SHELL-017)
    type Completion_Context is record
-      State          : Completion_State;
-      Command_Id     : Aclida.CLI.Command.Command_Id;
-      Current_Option : Aclida.CLI.Arguments.Nullable_Argument_Access;  --  null if not mid-option
-      Position_Index : Natural;  --  positional arguments consumed so far
+      --  What the cursor position is expecting next.
+      State : Completion_State;
+
+      --  The deepest resolved command for this completion.
+      Command_Id : Aclida.CLI.Command.Command_Id;
+
+      --  The option whose value is being completed; null if not mid-option.
+      Current_Option : Aclida.CLI.Arguments.Nullable_Argument_Access;
+
+      --  Number of positional arguments consumed so far.
+      Position_Index : Natural;
    end record;
+
+private
 
    ---------------------------------------------------------------------------
    --  Command Resolution
@@ -159,6 +176,37 @@ private
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
       Prefix            : String_Type;
+      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
+
+   --  Get option/flag name completions for a command, excluding non-repeatable
+   --  options whose long names already appear in Already_Used.
+   --
+   --  This overload threads the already-used long option/flag names (without
+   --  the "--" prefix) collected by Analyze_Context across the resolved
+   --  command chain.  A candidate whose long name is present in Already_Used
+   --  is suppressed UNLESS the corresponding option is declared Repeatable
+   --  (see Is_Repeatable), which remains suggested regardless of prior
+   --  occurrences.  Inherited options from ancestor commands remain offered,
+   --  gated by Is_Inheritable (FUNC-SHELL-015).
+   --
+   --  Pure additive overload: identical to the 4-parameter form when
+   --  Already_Used is empty, preserving all existing callers.
+   --
+   --  @param Registry The command registry
+   --  @param Target_Command_Id The command to get options for
+   --  @param Prefix Filter prefix (e.g., "--ver" to match "--verbose")
+   --  @param Already_Used Long option/flag names already matched on the
+   --    command line (without "--"); these are excluded unless Repeatable
+   --  @param Argument_Lookup Optional callback to resolve option metadata
+   --  @return Completion candidates for matching options, minus already-used
+   --    non-repeatable options
+   --  @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-015)
+   function Get_Option_Completions
+     (Registry          : Aclida.CLI.Command.Command_Registry;
+      Target_Command_Id : Aclida.CLI.Command.Command_Id;
+      Prefix            : String_Type;
+      Already_Used      : Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
+        Aclida.CLI.Arguments.String_Type_Vectors.Empty_Vector;
       Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
 
    --  Get subcommand name completions for a command.

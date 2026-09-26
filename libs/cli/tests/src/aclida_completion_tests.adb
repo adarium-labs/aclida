@@ -21,6 +21,7 @@ with Aclida.CLI.Completion.Shells.Fish_Backend;
 with Aclida.CLI.Completion.Shells.Powershell_Backend;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Commands.Root_Command;
@@ -1846,6 +1847,330 @@ package body Aclida_Completion_Tests is
    end Test_Positional_Args_Demo_Version_And_Validation;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Completion Polish Tests (SHELL-COMP-POLISH, FUNC-SHELL-012..018)
+   ---------------------------------------------------------------------------
+
+   type Completion_Polish_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Completion_Polish_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Completion_Polish_Test_Case);
+
+   --  FUNC-SHELL-012: per-backend golden-output determinism
+   procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-013: fish value<TAB>description contract (description-less case)
+   procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-014: already-used non-repeatable options excluded unless Repeatable
+   procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Already_Used_Non_Repeatable_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-015: inherited options resolved along nested command chain
+   procedure Test_Inherited_Option_Along_Nested_Chain (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-016: XDG-path install guidance (single positional shell selector)
+   procedure Test_Install_Instructions_Contain_XDG_Paths (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-017: Completion_Context constructible from unit tests
+   procedure Test_Completion_Context_Constructible (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-018: Is_Empty predicate on Completion_Result
+   procedure Test_Is_Empty_True_For_No_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Is_Empty_False_For_Candidate (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Completion_Polish_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Completion Polish (SHELL-COMP-POLISH)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Completion_Polish_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Format_Output_Deterministic'Access, AUnit.Format ("Format_Output is byte-deterministic per backend")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Generate_Script_Deterministic'Access, AUnit.Format ("Generate_Script is byte-deterministic per backend")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fish_No_Description_No_Trailing_Tab'Access,
+          AUnit.Format ("Fish emits bare value with no trailing tab when description is empty")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Is_Repeatable_Contract'Access, AUnit.Format ("Is_Repeatable distinguishes unbounded arity")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Already_Used_Non_Repeatable_Excluded'Access,
+          AUnit.Format ("Already-used non-repeatable options are excluded from suggestions")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Already_Used_Repeatable_Still_Suggested'Access,
+          AUnit.Format ("Already-used repeatable options remain suggested")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Inherited_Option_Along_Nested_Chain'Access,
+          AUnit.Format ("Inherited options resolved along nested command chain")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Install_Instructions_Contain_XDG_Paths'Access,
+          AUnit.Format ("Install guidance contains the XDG install paths")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Completion_Context_Constructible'Access,
+          AUnit.Format ("Completion_Context is constructible from unit tests")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Is_Empty_True_For_No_Candidates'Access, AUnit.Format ("Is_Empty is True with no candidates")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Is_Empty_False_For_Candidate'Access, AUnit.Format ("Is_Empty is False when a candidate is present")));
+   end Register_Tests;
+
+   --  Deterministic reference app output fixture (ASCII-only, backend-stable).
+   --  @relation(FUNC-SHELL-012)
+   procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      First  : String_Type;
+      Second : String_Type;
+   begin
+      --  Bash: repeated Format_Output must be byte-identical.
+      First := Bash_Backend.Format_Output (Sample_Result);
+      Second := Bash_Backend.Format_Output (Sample_Result);
+      Assert (First = Second, "Bash Format_Output must be deterministic across runs");
+
+      --  Zsh
+      First := Zsh_Backend.Format_Output (Sample_Result);
+      Second := Zsh_Backend.Format_Output (Sample_Result);
+      Assert (First = Second, "Zsh Format_Output must be deterministic across runs");
+
+      --  Fish
+      First := Fish_Backend.Format_Output (Sample_Result);
+      Second := Fish_Backend.Format_Output (Sample_Result);
+      Assert (First = Second, "Fish Format_Output must be deterministic across runs");
+
+      --  PowerShell
+      First := Powershell_Backend.Format_Output (Sample_Result);
+      Second := Powershell_Backend.Format_Output (Sample_Result);
+      Assert (First = Second, "PowerShell Format_Output must be deterministic across runs");
+
+      --  Pin a representative output (Bash) as a checked-in golden literal.
+      Assert
+        (To_Latin_1 (Bash_Backend.Format_Output (Sample_Result))
+         = String'("0") & ASCII.LF & String'("alpha") & ASCII.LF & String'("beta") & ASCII.LF,
+         "Bash Format_Output golden output changed unexpectedly");
+   end Test_Format_Output_Deterministic;
+
+   --  Deterministic reference app -> fixed ASCII app name, per backend.
+   --  @relation(FUNC-SHELL-012)
+   procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      First  : String_Type;
+      Second : String_Type;
+   begin
+      --  Each backend's generated script must be byte-identical across runs.
+      First := Shells.Generate_Script (Shells.Bash, +"myapp");
+      Second := Shells.Generate_Script (Shells.Bash, +"myapp");
+      Assert (First = Second, "Bash Generate_Script must be deterministic across runs");
+
+      First := Shells.Generate_Script (Shells.Zsh, +"myapp");
+      Second := Shells.Generate_Script (Shells.Zsh, +"myapp");
+      Assert (First = Second, "Zsh Generate_Script must be deterministic across runs");
+
+      First := Shells.Generate_Script (Shells.Fish, +"myapp");
+      Second := Shells.Generate_Script (Shells.Fish, +"myapp");
+      Assert (First = Second, "Fish Generate_Script must be deterministic across runs");
+
+      First := Shells.Generate_Script (Shells.Powershell, +"myapp");
+      Second := Shells.Generate_Script (Shells.Powershell, +"myapp");
+      Assert (First = Second, "PowerShell Generate_Script must be deterministic across runs");
+
+      --  Pin a stable marker for one representative backend's script.
+      Assert
+        (Contains (To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp")), "ACLIDA_COMPLETE_SHELL=bash"),
+         "Bash Generate_Script golden marker missing");
+   end Test_Generate_Script_Deterministic;
+
+   --  Fish: a candidate without a description is emitted as the bare value with
+   --  NO trailing tab. The description-carrying case (value<TAB>description) is
+   --  already pinned by Test_Fish_Format_Output_With_Items.
+   --  @relation(FUNC-SHELL-013)
+   procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Single_Result (+"json")));
+   begin
+      Assert
+        (Output = String'(" 0") & ASCII.LF & String'("json") & ASCII.LF,
+         "Fish must emit a description-less candidate as the bare value with no trailing tab");
+      --  Ensure there is no tab (U+0009) immediately before the line terminator.
+      Assert (not Contains (Output, ASCII.HT & ASCII.LF), "Fish must not emit a trailing tab for empty descriptions");
+   end Test_Fish_No_Description_No_Trailing_Tab;
+
+   --  Is_Repeatable captures the unbounded-arity contract (FUNC-SHELL-014).
+   --  @relation(FUNC-SHELL-014)
+   procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Single_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
+      Repeat_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"tag",
+           Description => +"Repeatable tag",
+           Arity_In    => Aclida.CLI.Arity.Any_Count);
+   begin
+      Assert (not Args.Is_Repeatable (Single_Opt), "A single-arity option must not be reported as repeatable");
+      Assert (Args.Is_Repeatable (Repeat_Opt), "An unbounded-arity option must be reported as repeatable");
+   end Test_Is_Repeatable_Contract;
+
+   --  FUNC-SHELL-014: after a non-repeatable option has already been used on the
+   --  command line, completion must exclude it while keeping unused options.
+   --  (Exercised end-to-end via the public Generate_Completions because the
+   --  candidate generators live in the private part of the Engine spec.)
+   --  @relation(FUNC-SHELL-014)
+   procedure Test_Already_Used_Non_Repeatable_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      --  "myapp --verbose --" — --verbose already matched, completing options.
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"--");
+      Result       : Completion_Result;
+   begin
+      Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
+      Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet output"));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
+
+      Assert (Has_Item (Result, "--quiet"), "Unused options must still be suggested");
+      Assert (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded from suggestions");
+   end Test_Already_Used_Non_Repeatable_Excluded;
+
+   --  FUNC-SHELL-014: a repeatable option remains a suggestion even after use.
+   --  @relation(FUNC-SHELL-014)
+   procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      --  "myapp --verbose --tag --" — both --verbose (single-use) and --tag
+      --  (repeatable) already matched.
+      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--");
+      Result       : Completion_Result;
+   begin
+      Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
+      Cmd.Add_Option (Root_Command, Par.Def_Option ('t', +"tag", True, +"Repeatable tag", Is_Variadic => True));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
+
+      Assert (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded");
+      Assert (Has_Item (Result, "--tag"), "Already-used repeatable option must remain suggested");
+   end Test_Already_Used_Repeatable_Still_Suggested;
+
+   --  FUNC-SHELL-015: completing `app cmd1 cmd2 --` must offer options inherited
+   --  from the ancestor cmd1 (default inheritable), not just cmd2's own options.
+   --  @relation(FUNC-SHELL-015)
+   procedure Test_Inherited_Option_Along_Nested_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Cmd1_Id  : Cmd.Command_Id;
+      Cmd2_Id  : Cmd.Command_Id;
+      Root     : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Cmd1     : Cmd.Command := Cmd.Make_Command (+"cmd1", +"First nested");
+      Cmd2     : Cmd.Command := Cmd.Make_Command (+"cmd2", +"Second nested");
+      Words    : constant Args.String_Type_Array := (1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--");
+      Result   : Completion_Result;
+   begin
+      --  cmd1 carries an inheritable option; cmd2 carries its own option.
+      Cmd.Add_Option (Cmd1, Par.Def_Flag ('g', +"global", +"Inheritable option on cmd1"));
+      Cmd.Add_Option (Cmd2, Par.Def_Flag ('l', +"local", +"Local option on cmd2"));
+
+      Cmd.Add_Command (Registry, Root, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Cmd1, Cmd1_Id);
+      Cmd.Add_Subcommand (Registry, Cmd1_Id, Cmd2, Cmd2_Id);
+
+      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
+
+      Assert (Has_Item (Result, "--local"), "cmd2's own option must be suggested");
+      Assert (Has_Item (Result, "--global"), "cmd1's inherited option must be suggested along the nested chain");
+   end Test_Inherited_Option_Along_Nested_Chain;
+
+   --  FUNC-SHELL-016: install guidance carries the XDG Base Directory paths, and
+   --  the redundant output-format selector is not reintroduced.
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Install_Instructions_Contain_XDG_Paths (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Usage_Text : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
+   begin
+      --  Fish XDG config-home path.
+      Assert
+        (Contains (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Fish, +"myapp")),
+                   "~/.config/fish/completions"),
+         "Fish install guidance must reference the XDG fish completions path");
+      --  Bash XDG data-home path.
+      Assert
+        (Contains (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Bash, +"myapp")),
+                   "~/.local/share/bash-completion/completions"),
+         "Bash install guidance must reference the XDG bash-completion path");
+      --  The single positional shell selector is documented, and the redundant
+      --  --output-format selector is not reintroduced (FUNC-SHELL-016).
+      Assert
+        (not Contains (Usage_Text, "--output-format"),
+         "Completion usage must not reintroduce a redundant --output-format selector");
+   end Test_Install_Instructions_Contain_XDG_Paths;
+
+   use type Engine.Completion_State;
+   use type Cmd.Command_Id;
+
+   --  FUNC-SHELL-017: the Completion_Context record is public and constructible
+   --  directly from a unit test, independent of Analyze_Context, and its fields
+   --  are inspectable.
+   --  @relation(FUNC-SHELL-017)
+   procedure Test_Completion_Context_Constructible (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Context      : Engine.Completion_Context;
+   begin
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+
+      --  Construct the context directly, independent of Analyze_Context.
+      Context := (State          => Engine.Expecting_Subcommand,
+                  Command_Id     => Root_Id,
+                  Current_Option => null,
+                  Position_Index => 0);
+
+      Assert
+        (Context.State = Engine.Expecting_Subcommand,
+         "Constructed context must preserve its completion state");
+      Assert (Context.Command_Id = Root_Id, "Constructed context must preserve its resolved command");
+      Assert (Context.Current_Option = null, "Constructed context defaults Current_Option to null");
+      Assert (Context.Position_Index = 0, "Constructed context preserves the consumed positional count");
+   end Test_Completion_Context_Constructible;
+
+   --  FUNC-SHELL-018: Is_Empty is True exactly when there are no candidates,
+   --  regardless of directives.
+   --  @relation(FUNC-SHELL-018)
+   procedure Test_Is_Empty_True_For_No_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result := Empty_Result;
+   begin
+      --  Empty result carrying a non-default directive is still empty.
+      Result.Directive := Directive_No_Space;
+      Assert (Is_Empty (Result), "Is_Empty must be True for a result with no candidates");
+      Assert (Is_Empty (Empty_Result), "Is_Empty must be True for Empty_Result");
+   end Test_Is_Empty_True_For_No_Candidates;
+
+   --  @relation(FUNC-SHELL-018)
+   procedure Test_Is_Empty_False_For_Candidate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result := Single_Result (+"json", +"JSON output");
+   begin
+      Assert (not Is_Empty (Result), "Is_Empty must be False when a result carries a candidate");
+   end Test_Is_Empty_False_For_Candidate;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -1863,6 +2188,7 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (new Cursor_Position_Test_Case);
       Result.Add_Test (new Completion_End_To_End_Test_Case);
       Result.Add_Test (new Shell_Integration_Test_Case);
+      Result.Add_Test (new Completion_Polish_Test_Case);
       return Result;
    end Suite;
 

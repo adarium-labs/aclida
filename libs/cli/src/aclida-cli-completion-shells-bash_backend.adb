@@ -129,9 +129,19 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Buf := Buf & To_String_Type ("  echo 'source <(") & App_Name;
       Buf := Buf & To_String_Type (" completion bash)' >> ~/.bashrc") & LF_S;
       Buf := Buf & LF_S;
-      Buf := Buf & To_String_Type ("# Option 3: Save to system completions directory") & LF_S;
-      Buf := Buf & To_String_Type ("  ") & App_Name & To_String_Type (" completion bash > /etc/bash_completion.d/");
+      Buf := Buf & To_String_Type ("# Option 3: Save to the XDG bash-completion directory") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name;
+      Buf := Buf
+        & To_String_Type
+          (" completion bash > ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions/");
       Buf := Buf & App_Name & LF_S;
+      Buf := Buf & LF_S;
+      Buf := Buf
+        & To_String_Type ("# XDG path (default): ~/.local/share/bash-completion/completions")
+        & LF_S;
+      Buf := Buf
+        & To_String_Type ("#   mkdir -p ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions")
+        & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("# Note: bash-completion package is required.") & LF_S;
 

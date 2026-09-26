@@ -1,7 +1,25 @@
 # Shell Completion Demo
 #
-# Demonstrates value hints, custom completion providers, and the built-in
-# completion script generation support.
+# Demonstrates value hints, custom completion providers, the built-in
+# completion script generation support, and the SHELL-COMP-POLISH features:
+#
+#   FUNC-SHELL-016  built-in 'completion <shell>' script generation with the
+#                    single positional shell selector (completion bash);
+#                    XDG-path install guidance when no shell is selected.
+#   FUNC-SHELL-014  repeatable options (--tag, arity Zero_Or_More) stay in TAB
+#                    suggestions after use; non-repeatable options/flags are
+#                    dropped once already matched.
+#   FUNC-SHELL-015  nested chain 'completion_demo project build' offers options
+#                    inherited from the ancestor command 'project' (--project-dir)
+#                    alongside the deepest command's own options.
+#
+# Usage:
+#   alr build
+#   ./bin/completion_demo completion bash                   # positional selector
+#   ./bin/completion_demo completion zsh                    # positional selector
+#   ./bin/completion_demo generate --format json
+#   ./bin/completion_demo inspect --config-dir ~/.config/completion_demo
+#   ./bin/completion_demo project build --help   # repeatable --tag + inherited --project-dir
 
 name = "completion_demo"
 version = "0.1.0-dev"

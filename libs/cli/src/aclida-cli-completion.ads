@@ -149,6 +149,19 @@ package Aclida.CLI.Completion is
    function Item_Count (Result : Completion_Result) return Natural
    is (Natural (Completion_Item_Vectors.Length (Result.Items)));
 
+   --  Returns True when Result carries no candidate items, regardless of any
+   --  directives or other non-candidate fields present.
+   --
+   --  This is a pure query over existing state; it complements Item_Count and
+   --  Empty_Result. It is the intent-revealing emptiness check used by tests
+   --  and backend code to avoid inspecting candidate-count internals.
+   --
+   --  @param Result The completion result to inspect
+   --  @return True iff Result contains no candidate entries
+   --  @relation(FUNC-SHELL-018)
+   function Is_Empty (Result : Completion_Result) return Boolean
+   is (Item_Count (Result) = 0);
+
    ---------------------------------------------------------------------------
    --  Completion Provider
    ---------------------------------------------------------------------------

@@ -210,12 +210,16 @@ package body Aclida.CLI.Completion.Engine is
    --  Get_Option_Completions
    ---------------------------------------------------------------------------
 
+   --  @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-015)
    function Get_Option_Completions
      (Registry          : Cmd.Command_Registry;
       Target_Command_Id : Cmd.Command_Id;
       Prefix            : String_Type;
+      Already_Used      : Args.String_Type_Vectors.Vector := Args.String_Type_Vectors.Empty_Vector;
       Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
    is
+      package Par renames Aclida.CLI.Parsing.Parser;
+
       Result      : Completion_Result := Empty_Result;
       Current_Id  : Cmd.Command_Id_Extended := Target_Command_Id;
       Seen_Longs  : Args.String_Type_Vectors.Vector;
@@ -255,6 +259,31 @@ package body Aclida.CLI.Completion.Engine is
          return Arg /= null and then (Args.Is_Hidden (Arg) or else Args.Is_Deprecated (Arg));
       end Is_Filtered_Out;
 
+      --  Resolve rich argument metadata for a long option name when the lookup
+      --  callback is available; returns null otherwise.
+      function Resolve_Argument (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+      begin
+         if Argument_Lookup = null or else Length (Long_Name) = 0 then
+            return null;
+         end if;
+
+         return Argument_Lookup (Long_Name);
+      end Resolve_Argument;
+
+      --  A Repeatable option (unbounded-arity, or parser-level variadic when
+      --  rich metadata is unavailable) is suggested even after use; every
+      --  other already-used option is excluded from further suggestions.
+      --  @relation(FUNC-SHELL-014)
+      function Is_Repeatable_Def (Opt : Par.Option_Def; Long : String_Type) return Boolean is
+         Arg : constant Args.Nullable_Argument_Access := Resolve_Argument (Long);
+      begin
+         if Arg /= null then
+            return Args.Is_Repeatable (Arg);
+         end if;
+
+         return Opt.Is_Variadic;
+      end Is_Repeatable_Def;
+
       procedure Append_If_New (Value : String_Type; Description : String_Type) is
       begin
          if not Contains_Result_Value (Value)
@@ -264,26 +293,46 @@ package body Aclida.CLI.Completion.Engine is
          end if;
       end Append_If_New;
 
-      procedure Append_Command_Options (Command_Id : Cmd.Command_Id) is
-         package Par renames Aclida.CLI.Parsing.Parser;
+      --  Append the options owned by a single command in the resolved chain.
+      --  Is_Target selects the leaf command whose chain is being completed:
+      --  ancestor commands only contribute their Inheritable options
+      --  (FUNC-SHELL-015), while the leaf contributes all of its own options.
+      procedure Append_Command_Options (Command_Id : Cmd.Command_Id; Is_Target : Boolean) is
          Cmd_Rec : constant Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt          : constant Par.Option_Def :=
+               Opt           : constant Par.Option_Def :=
                  Par.Option_Vectors.Element (Cmd_Rec.Options, I);
-               Long         : constant String_Type := Opt.Long_Name;
-               Short_Char   : constant Character_Type := Opt.Short_Name;
-               Has_Short    : constant Boolean := Short_Char /= Par.No_Short_Option;
-               Desc         : constant String_Type := Opt.Description;
-               Long_Len     : constant Natural := Length (Long);
-               Short_String : constant String_Type :=
+               Long          : constant String_Type := Opt.Long_Name;
+               Long_Len      : constant Natural := Length (Long);
+               Short_Char    : constant Character_Type := Opt.Short_Name;
+               Has_Short     : constant Boolean := Short_Char /= Par.No_Short_Option;
+               Desc          : constant String_Type := Opt.Description;
+               Short_String  : constant String_Type :=
                  (if Has_Short then From_Character (Short_Char) else Empty_String);
-               Long_Seen    : constant Boolean :=
+               Long_Seen     : constant Boolean :=
                  Long_Len > 0 and then Contains_String (Seen_Longs, Long);
-               Short_Seen   : constant Boolean :=
+               Short_Seen    : constant Boolean :=
                  Has_Short and then Contains_String (Seen_Shorts, Short_String);
+               Was_Used      : constant Boolean :=
+                 Long_Len > 0 and then Contains_String (Already_Used, Long);
+               Not_Inherited : Boolean := False;
             begin
+               --  FUNC-SHELL-015: an ancestor option is not offered unless it
+               --  is declared Inheritable. When rich metadata is unavailable
+               --  the default (inheritable) is assumed, preserving the
+               --  historical chain-walking behaviour.
+               if not Is_Target and then Long_Len > 0 then
+                  declare
+                     Arg : constant Args.Nullable_Argument_Access := Resolve_Argument (Long);
+                  begin
+                     if Arg /= null and then not Args.Is_Inheritable (Arg) then
+                        Not_Inherited := True;
+                     end if;
+                  end;
+               end if;
+
                if Long_Seen or else Short_Seen then
                   null;
                elsif Long_Len > 0 and then Is_Filtered_Out (Long) then
@@ -291,6 +340,15 @@ package body Aclida.CLI.Completion.Engine is
                   if Has_Short then
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
+               elsif Was_Used and then not Is_Repeatable_Def (Opt, Long) then
+                  --  FUNC-SHELL-014: an already-used non-repeatable option is
+                  --  suppressed from further suggestions (still deduplicated).
+                  Args.String_Type_Vectors.Append (Seen_Longs, Long);
+                  if Has_Short then
+                     Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
+                  end if;
+               elsif Not_Inherited then
+                  null;
                else
                   if Long_Len > 0 then
                      Append_If_New (To_String_Type ("--") & Long, Desc);
@@ -307,7 +365,9 @@ package body Aclida.CLI.Completion.Engine is
       end Append_Command_Options;
    begin
       while Current_Id /= Cmd.No_Command loop
-         Append_Command_Options (Cmd.Command_Id (Current_Id));
+         Append_Command_Options
+           (Command_Id => Cmd.Command_Id (Current_Id),
+            Is_Target  => Cmd.Command_Id (Current_Id) = Target_Command_Id);
          Current_Id := Cmd.Get_Parent_Command (Registry, Cmd.Command_Id (Current_Id));
       end loop;
 
@@ -319,6 +379,22 @@ package body Aclida.CLI.Completion.Engine is
       end if;
 
       return Result;
+   end Get_Option_Completions;
+
+   --  @relation(FUNC-SHELL-014)
+   function Get_Option_Completions
+     (Registry          : Cmd.Command_Registry;
+      Target_Command_Id : Cmd.Command_Id;
+      Prefix            : String_Type;
+      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
+   is
+   begin
+      return Get_Option_Completions
+        (Registry          => Registry,
+         Target_Command_Id => Target_Command_Id,
+         Prefix            => Prefix,
+         Already_Used      => Args.String_Type_Vectors.Empty_Vector,
+         Argument_Lookup   => Argument_Lookup);
    end Get_Option_Completions;
 
    ---------------------------------------------------------------------------
@@ -406,6 +482,64 @@ package body Aclida.CLI.Completion.Engine is
       --  Skip first word (binary name) and resolve from remaining
       subtype Pre_Cursor_Range is Positive range Words'First + 1 .. Positive'Max (Words'First, Cursor - 1);
       Pre_Words : constant Args.String_Type_Array := Words (Pre_Cursor_Range);
+
+      Cursor_Starts_Dash : constant Boolean :=
+        Length (Cursor_Word) >= 1 and then Element (Cursor_Word, 1) = '-';
+
+      --  Collect the long option/flag names (without the "--" prefix) that
+      --  already appear on the command line before the cursor.  These are
+      --  threaded into Get_Option_Completions so that non-repeatable options
+      --  already matched are excluded from further suggestions
+      --  (FUNC-SHELL-014).  Only explicit long-form "--name[=value]" words are
+      --  gathered; the corresponding rich argument metadata (when available)
+      --  decides repeatability exactly.
+      function Collect_Already_Used return Args.String_Type_Vectors.Vector is
+         Used : Args.String_Type_Vectors.Vector;
+
+         function Already_Present (Item : String_Type) return Boolean is
+         begin
+            for K in 1 .. Natural (Args.String_Type_Vectors.Length (Used)) loop
+               if Args.String_Type_Vectors.Element (Used, K) = Item then
+                  return True;
+               end if;
+            end loop;
+
+            return False;
+         end Already_Present;
+      begin
+         for I in Pre_Cursor_Range loop
+            declare
+               Word     : constant String_Type := Words (I);
+               Word_Len : constant Natural := Length (Word);
+               Equal_Pos : Natural := 0;
+            begin
+               --  Only explicit long-form options "--name" or "--name=value".
+               if Word_Len >= 3
+                 and then Element (Word, 1) = '-'
+                 and then Element (Word, 2) = '-'
+               then
+                  for J in 3 .. Word_Len loop
+                     if Element (Word, J) = '=' then
+                        Equal_Pos := J;
+                        exit;
+                     end if;
+                  end loop;
+
+                  declare
+                     Name_Len : constant Natural :=
+                       (if Equal_Pos = 0 then Word_Len else Equal_Pos - 1);
+                     Name     : constant String_Type := Slice (Word, 3, Name_Len);
+                  begin
+                     if not Already_Present (Name) then
+                        Args.String_Type_Vectors.Append (Used, Name);
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
+
+         return Used;
+      end Collect_Already_Used;
    begin
       --  Step 1: Resolve the deepest matching command from pre-cursor words
       Resolved_Id := Resolve_Partial_Command (Registry, Root_Id, Pre_Words, Consumed);
@@ -414,47 +548,67 @@ package body Aclida.CLI.Completion.Engine is
       Context := Analyze_Context (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
 
       --  Step 3: Generate candidates based on context
-      case Context.State is
-         when Expecting_Subcommand   =>
-            --  Offer both subcommands and options
-            Result := Get_Subcommand_Completions (Registry, Context.Command_Id, Cursor_Word);
-            declare
-               Opt_Result : constant Completion_Result :=
-                 Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
-            begin
-               for I in 1 .. Item_Count (Opt_Result) loop
-                  Completion_Item_Vectors.Append (Result.Items, Completion_Item_Vectors.Element (Opt_Result.Items, I));
-               end loop;
-            end;
-
-         when Expecting_Option_Value =>
-            --  If we have a current option with a completion provider, use it
-            if Context.Current_Option /= null then
+      --  When the word being completed already begins with '-' the user is
+      --  typing an option/flag name, so always offer option-name completions
+      --  (with already-used non-repeatable exclusion, FUNC-SHELL-014)
+      --  regardless of the option-value state that a prior "--opt" would
+      --  otherwise imply.
+      if Cursor_Starts_Dash then
+         declare
+            Used : constant Args.String_Type_Vectors.Vector := Collect_Already_Used;
+         begin
+            Result := Get_Option_Completions
+              (Registry          => Registry,
+               Target_Command_Id => Context.Command_Id,
+               Prefix            => Cursor_Word,
+               Already_Used      => Used,
+               Argument_Lookup   => Argument_Lookup);
+         end;
+      else
+         case Context.State is
+            when Expecting_Subcommand   =>
+               --  Offer both subcommands and options
+               Result := Get_Subcommand_Completions (Registry, Context.Command_Id, Cursor_Word);
                declare
-                  Provider : constant Completion_Provider_Access :=
-                    Args.Get_Completion_Provider (Context.Current_Option);
-                  Hint     : constant Value_Hint_Kind := Args.Get_Value_Hint (Context.Current_Option);
+                  Opt_Result : constant Completion_Result :=
+                    Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
                begin
-                  if Provider /= null then
-                     Result := Provider (Cursor_Word);
-                  elsif Hint /= No_Hint then
-                     Result := Apply_Value_Hint (Hint);
-                  else
-                     Result := Empty_Result;
-                  end if;
+                  for I in 1 .. Item_Count (Opt_Result) loop
+                     Completion_Item_Vectors.Append
+                       (Result.Items,
+                        Completion_Item_Vectors.Element (Opt_Result.Items, I));
+                  end loop;
                end;
-            else
+
+            when Expecting_Option_Value =>
+               --  If we have a current option with a completion provider, use it
+               if Context.Current_Option /= null then
+                  declare
+                     Provider : constant Completion_Provider_Access :=
+                       Args.Get_Completion_Provider (Context.Current_Option);
+                     Hint     : constant Value_Hint_Kind := Args.Get_Value_Hint (Context.Current_Option);
+                  begin
+                     if Provider /= null then
+                        Result := Provider (Cursor_Word);
+                     elsif Hint /= No_Hint then
+                        Result := Apply_Value_Hint (Hint);
+                     else
+                        Result := Empty_Result;
+                     end if;
+                  end;
+               else
+                  Result := Empty_Result;
+               end if;
+
+            when Expecting_Positional   =>
+               --  Positional argument — try value hint or provider if available
                Result := Empty_Result;
-            end if;
 
-         when Expecting_Positional   =>
-            --  Positional argument — try value hint or provider if available
-            Result := Empty_Result;
-
-         when Expecting_Any          =>
-            --  Could be option or positional; offer options
-            Result := Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
-      end case;
+            when Expecting_Any          =>
+               --  Could be option or positional; offer options
+               Result := Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
+         end case;
+      end if;
 
       --  Step 4: Filter by prefix (already partially done in generators
       --  but this catches cross-context candidates)

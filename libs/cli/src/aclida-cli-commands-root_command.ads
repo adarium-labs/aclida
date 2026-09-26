@@ -40,7 +40,8 @@
 --    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
 --    - FUNC-HELP-011: Long description for commands @relation(FUNC-HELP-011)
 --    - FUNC-HELP-012: Category descriptions @relation(FUNC-HELP-012)
---    - FUNC-SHELL-002-B: Application-level environment variable prefix @relation(FUNC-SHELL-002-B)
+--    - FUNC-SHELL-016: XDG install guidance on the built-in completion subcommand
+--      @relation(FUNC-SHELL-016)
 --    - FUNC-HOOK-001: Parse-time hooks invoked in Run pipeline @relation(FUNC-HOOK-001)
 --    - FUNC-HOOK-002: Validation-time hooks invoked in Run pipeline @relation(FUNC-HOOK-002)
 --    - FUNC-HOOK-003: Named hook points for lifecycle interception @relation(FUNC-HOOK-003)
@@ -1522,9 +1523,9 @@ private
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access);
 
    --  Handler for the built-in 'completion' subcommand.
-   --  Takes optional positional argument: shell name (bash, zsh, fish, powershell).
-   --  Outputs the shell completion script to stdout.
-   --  Without argument: shows usage with installation instructions.
+   --  Takes an optional positional argument: shell name (bash, zsh, fish,
+   --  powershell).  If a shell is given, outputs its completion script to
+   --  stdout; if none, shows usage with XDG-path installation instructions.
    procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Handler for the built-in '__complete' hidden subcommand.

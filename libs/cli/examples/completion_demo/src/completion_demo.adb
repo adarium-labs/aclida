@@ -6,16 +6,27 @@
 -------------------------------------------------------------------------------
 --
 --  This example demonstrates shell completion from an application author's
---  perspective:
---    - Built-in "completion <shell>" script generation on the root command
+--  perspective, with an emphasis on the shell-completion polish features:
+--
+--    - FUNC-SHELL-016: built-in "completion <shell>" script generation with the
+--      single positional shell selector. XDG-path install guidance is emitted
+--      when no shell is selected.
+--    - FUNC-SHELL-014: a Repeatable option (--tag) stays in TAB suggestions
+--      after it has been used; a non-repeatable option/flag is dropped once
+--      already matched on the command line.
+--    - FUNC-SHELL-015: in the nested chain "project build", options inherited
+--      from the ancestor command "project" (--project-dir) are offered
+--      alongside the deepest command's own options.
 --    - Value_Hint metadata for shell-native path completion
 --    - Custom Completion_Provider callbacks for dynamic suggestions
---    - Subcommands with completion-aware options
 --
 --  Usage:
---    completion_demo completion bash
+--    completion_demo completion bash                 # positional shell selector
+--    completion_demo completion zsh                  # positional shell selector
+--    completion_demo completion                      # XDG install guidance
 --    completion_demo generate --output ./completion_demo.sh --format json
 --    completion_demo inspect --config-dir ~/.config/completion_demo
+--    completion_demo project build                   # nested chain (FUNC-SHELL-015)
 --
 -------------------------------------------------------------------------------
 
@@ -46,8 +57,18 @@ procedure Completion_Demo is
    Inspect_Cmd : Cmd.Command :=
      Cmd.Make_Command (To_String_Type ("inspect"), To_String_Type ("Show completion-aware directory options"));
 
+   --  FUNC-SHELL-015: "project" is an ancestor command holding an inheritable
+   --  option (--project-dir); "build" is its nested leaf.
+   Project_Cmd : Cmd.Command :=
+     Cmd.Make_Command (To_String_Type ("project"), To_String_Type ("Namespace for the nested completion chain"));
+   Build_Cmd   : Cmd.Command :=
+     Cmd.Make_Command (To_String_Type ("build"), To_String_Type ("Nested leaf inheriting --project-dir"));
+
    Generate_Id : Cmd.Command_Id;
    Inspect_Id  : Cmd.Command_Id;
+   Project_Id  : Cmd.Command_Id;
+   Build_Id    : Cmd.Command_Id;
+
    Exit_Status : Root.Exit_Code;
 
 begin
@@ -58,6 +79,16 @@ begin
 
    Root.Add_Subcommand (App, Generate_Cmd, Generate_Id, Handler.Handle_Generate'Access);
    Root.Add_Subcommand (App, Inspect_Cmd, Inspect_Id, Handler.Handle_Inspect'Access);
+
+   --  FUNC-SHELL-014/015: register the repeatable --tag option on the nested
+   --  leaf 'build', and the inheritable --project-dir option on the ancestor
+   --  'project'. Registering on the ancestor makes it appear in the nested
+   --  subcommand's completion candidates (FUNC-SHELL-015).
+   Root.Add_Subcommand (App, Project_Cmd, Project_Id, Handler.Handle_Project'Access);
+   Root.Add_Subcommand (App, Project_Id, Build_Cmd, Build_Id, Handler.Handle_Project_Build'Access);
+
+   Root.Add_Option (App, Project_Id, Handler.Project_Dir_Option);
+   Root.Add_Option (App, Build_Id, Handler.Tag_Option);
 
    --  Register captured handles on the appropriate subcommands.
    --  Completion metadata (Value_Hint, Completion_Provider) is already

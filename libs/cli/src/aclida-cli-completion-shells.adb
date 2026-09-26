@@ -128,6 +128,7 @@ package body Aclida.CLI.Completion.Shells is
       Buf := Buf & To_String_Type ("  fish        Fish completion script") & LF_S;
       Buf := Buf & To_String_Type ("  powershell  PowerShell completion script") & LF_S;
       Buf := Buf & LF_S;
+      Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("Examples:") & LF_S;
       Buf := Buf & To_String_Type ("  # Bash") & LF_S;
       Buf := Buf & To_String_Type ("  source <(") & App_Name

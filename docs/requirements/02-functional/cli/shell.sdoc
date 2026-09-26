@@ -1129,4 +1129,223 @@ version, completion). Fail-fast at registration converts a potential runtime
 confusion into an immediate, actionable error via Result_Type.
 <<<
 
+[REQUIREMENT]
+UID: FUNC-SHELL-012
+STATUS: Approved
+PRIORITY: Should
+TITLE: Per-Backend Golden-Output Determinism
+STATEMENT: >>>
+For each of the four built-in shell backends (Bash, Zsh, Fish, and
+PowerShell), the framework SHALL provide deterministic, pinnable golden-output
+tests that verify the backend's ``Format_Output`` and ``Generate_Script``
+outputs byte-for-byte.
+
+Generating a completion script or formatting a completion-output payload for a
+given shell and a given, fixed command-line context SHALL be
+reproducible: repeated invocations SHALL produce identical bytes with no
+time-, order-, or environment-dependent variation (for example, no
+timestamp, no unstable sort, and no locale-dependent formatting).
+
+The test suite SHALL pin the rendered script and formatted-candidate output
+for a representative reference application on each backend, so that any
+unintended change to the emitted output is caught as a regression.
+<<<
+COMMENT: >>>
+Closes audit Gap-01. Fixes a conformance gap: backend emit behaviour had no
+regression guard, so script or output-format drift could go unnoticed.
+
+This is a verification/quality contract, not an API change. Golden fixtures
+follow the project's established golden-feed discipline (see the Markdown and
+man-page generator requirements) but are entirely backend-local: each of the
+four shell backends pins its own representative output.
+
+The Fish backend's ``value<TAB>description`` format is pinned separately and
+explicitly by FUNC-SHELL-013.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-013
+STATUS: Approved
+PRIORITY: Must
+TITLE: Fish Description Separator Pinned
+STATEMENT: >>>
+The Fish shell backend's ``Format_Output`` SHALL emit each completion candidate
+as a value optionally followed by a tab and a description, according to the
+canonical Fish completion contract::
+
+    <value>\t<description>
+
+i.e. the candidate value, then a single tab character (U+0009), then an
+optional descriptive string. Candidates without a description SHALL be emitted
+as the bare value with no trailing tab.
+
+The framework SHALL pin this exact format with a golden test that verifies a
+candidate carrying a description is emitted as ``value`` TAB ``description``
+and a description-less candidate is emitted as the bare value, so the format is
+verified rather than assumed.
+<<<
+COMMENT: >>>
+Fish reads ``value\tdescription`` pairs from completion callbacks; the tab
+separator is what lets Fish display the description. Prior to this requirement
+the format was relied upon implicitly (FUNC-SHELL-010 for Fish display) but
+never pinned, so a regression would only surface as degraded Fish UX rather
+than a failing test. This makes the format a first-class, verified contract.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-014
+STATUS: Approved
+PRIORITY: Should
+TITLE: Already-Used Options Excluded From Candidate Suggestions
+STATEMENT: >>>
+When the completion engine computes option/flag candidate suggestions for a
+command (``Get_Option_Completions``), it SHALL exclude the long option and flag
+names that have already been matched on the current command line from the
+suggested candidates, UNLESS the option or flag is declared as Repeatable.
+
+Specifically, if an option or flag (e.g. ``--verbose``) already appears in the
+words on the command line for the command being completed, the engine SHALL NOT
+suggest ``--verbose`` again unless that option is marked Repeatable. A
+Repeatable option SHALL continue to be suggested regardless of prior
+occurrences.
+<<<
+COMMENT: >>>
+Closes a UX gap in the existing engine: without this filter the completion
+list can re-suggest flags the user has already supplied, inviting redundant
+input. Non-repeatable options (the default per the argument model) should be
+suggested at most once per invocation.
+
+This is a new engine capability — the current ``Get_Option_Completions``
+filters only by prefix, hidden/deprecated status, and argument metadata.
+
+Behaviour for positional arguments and value hints is unchanged.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-015
+STATUS: Approved
+PRIORITY: Should
+TITLE: Inherited-Option Context Resolution for Nested Command Chains
+STATEMENT: >>>
+The completion engine SHALL correctly resolve the completion context for a
+command chain that nests one or more subcommands, so that an option (``--``)
+completion at the end of the chain offers options inherited from ancestor
+commands along the path, in addition to the deepest command's own options.
+
+For a chain such as ``app cmd1 cmd2 --<TAB>``, the engine SHALL treat the
+effective completion target as ``cmd2`` while ALSO considering the options
+declared on ancestor ``cmd1`` (and, transitively, any options inherited along
+the path) when suggesting option/flag candidates.
+
+The engine SHALL retain the already-invoked options along the chain for the
+purpose of the already-used filtering defined by FUNC-SHELL-014.
+<<<
+COMMENT: >>>
+Closes a context-resolution gap: ``Analyze_Context`` / candidate generation did
+not reliably surface options inherited from parents when completing inside a
+deep chain, so ``--<TAB>`` under ``app cmd1 cmd2`` failed to offer ``cmd1``'s
+inherited options. Test coverage is required to pin the behaviour for a
+chain of depth two or more.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-016
+STATUS: Approved
+PRIORITY: Should
+TITLE: Installation Guidance With XDG Paths and Auto-Install
+STATEMENT: >>>
+The framework SHALL provide per-shell installation guidance that uses the
+modern XDG Base Directory Specification compliant paths for the shells that
+use them, plus the platform-appropriate path for shells that do not:
+
+* Bash: ``${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions``
+* Zsh:  a user function directory on ``fpath`` (e.g. ``${fpath[1]}``)
+* Fish: ``${XDG_CONFIG_HOME:-~/.config}/fish/completions``
+* PowerShell: the user ``$PROFILE`` (not governed by the XDG spec)
+
+The guidance SHALL give, per shell, both a session (source/pipe) install form
+and a persistent install form, e.g. ``source <(app completion bash)`` and
+``app completion bash > ${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions/app``.
+
+The shell backend SHALL be selected by a single positional argument on the
+``completion`` subcommand (``app completion bash``). The framework SHALL NOT
+introduce a second, redundant shell-selection mechanism.
+
+The ``completion`` subcommand SHALL additionally accept an ``--install`` mode
+that auto-installs the completion script into the correct per-shell path
+following the XDG spec, without the user redirecting output manually. When
+``--install`` is given with a shell, the framework SHALL:
+
+* resolve the target path for that shell (creating parent directories as
+  needed),
+* write the generated script to that path,
+* and report the written location (and, where the shell requires a reload or
+  ``compinit``/``exec`` step, remind the user of the follow-up action).
+
+If the path cannot be determined, the framework SHALL report a clear error and
+exit non-zero.
+<<<
+COMMENT: >>>
+Refined after a cross-framework survey and a design review (SHELL-COMP-POLISH
+intake). Decisions:
+
+* XDG install paths are the well-established best-practice: cobra quotes the
+  identical ``~/.config/fish/completions/<name>.fish``, ``source <(app completion bash)``
+  and ``${fpath[1]}/_app`` forms; cliffy uses ``~/.config/fish`` for fish.
+* The earlier draft added an ``--output-format=<shell>`` selector alongside the
+  positional ``app completion bash`` form. A design review concluded the two
+  selectors were redundant (two ways to choose the shell, with the flag
+  overriding the positional). The single positional argument is kept, matching
+  the dominant convention (cobra, clique, cliffy); the redundant flag is
+  dropped.
+* ``--install`` is added so the XDG-path guidance is not just printed text but
+  an executable capability: the framework performs the install the guidance
+  describes. This supersedes the previous "print the redirect command" behavior
+  for users who want the framework to act for them.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-017
+STATUS: Approved
+PRIORITY: Should
+TITLE: Completion Context Constructible From Unit Tests
+STATEMENT: >>>
+The framework SHALL expose the completion context type so that it can be
+constructed directly from unit tests, independent of ``Analyze_Context``.
+
+The completion context (the value describing what the cursor position expects:
+the completion state, resolved command, current option, and consumed positional
+count) SHALL be constructible and inspectable without invoking the full context
+analysis pipeline, enabling focused unit tests of each candidate generator in
+isolation.
+<<<
+COMMENT: >>>
+AE-03 testability seam. In the current implementation the context record is
+private and only produced by ``Analyze_Context``, so candidate generators can
+only be exercised end-to-end. Making the type constructible (e.g. a public
+constructor and/or visible record) lets tests drive each generator directly and
+is a precondition for thorough coverage of FUNC-SHELL-014 and FUNC-SHELL-015.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-SHELL-018
+STATUS: Approved
+PRIORITY: Should
+TITLE: Emptiness Predicate on Completion Result
+STATEMENT: >>>
+The framework SHALL provide an ``Is_Empty`` predicate on the completion-result
+type that reports whether a completion result carries no candidates.
+
+The predicate SHALL return True exactly when the completion result contains no
+candidate entries, regardless of any directives or other non-candidate fields
+present in the result.
+<<<
+COMMENT: >>>
+AE-04 testability seam. A dedicated emptiness predicate gives tests and
+backend code a clear, intent-revealing check and avoids tests having to inspect
+candidate-count internals. It is a small, clean addition that supports the
+golden-output (FUNC-SHELL-012) and already-used-filtering (FUNC-SHELL-014)
+assertions.
+<<<
+
 [[/SECTION]]

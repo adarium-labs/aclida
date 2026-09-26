@@ -201,6 +201,22 @@ package Aclida.CLI.Arguments is
    --  Returns the arity specification for this argument
    function Get_Arity (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Arity.Arity;
 
+   --  Returns True if the argument may appear more than once on the command
+   --  line, i.e. its arity is unbounded (Zero_Or_More or One_Or_More).  A
+   --  Repeatable option remains a valid completion candidate even after it has
+   --  already been matched; non-repeatable arguments are excluded once used.
+   --
+   --  This is a stricter test than Is_Variadic: Is_Variadic is also True for
+   --  finite-but-multi arities (e.g. At_Most (2) / Range (1, 3)); such options
+   --  are *variadic but not unboundedly Repeatable* and are treated as
+   --  non-repeatable for the already-used completion filter.
+   --
+   --  @param Argument_Instance The argument to check
+   --  @return True if the argument can legitimately recur on the command line
+   --  @relation(FUNC-SHELL-014)
+   function Is_Repeatable (Argument_Instance : access Abstract_Argument) return Boolean
+   is (Aclida.CLI.Arity.Maximum_Allowed (Get_Arity (Argument_Instance)) = Natural'Last);
+
    ---------------------------------------------------------------------------
    --  Property Setters (for derived type initialization)
    ---------------------------------------------------------------------------

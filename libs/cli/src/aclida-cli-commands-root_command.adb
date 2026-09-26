@@ -3467,26 +3467,25 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count    : constant Natural := Natural (Args.String_Type_Vectors.Length (Shell_Values));
       App_Name     : constant String_Type :=
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
+      --  FUNC-SHELL-016: the shell backend is selected by the single positional
+      --  argument; there is no redundant output-format selector.
    begin
       if Current_Root = null then
          Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
-
       if Arg_Count = 0 then
-         --  No shell argument: show usage for all shells
+         --  No shell argument: show usage with XDG-path installation guidance.
          Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
       else
-         --  Parse the shell name from the first positional argument
+         --  Parse the shell name from the first positional argument.
          declare
             Arg_Value : constant String_Type :=
               Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1));
             Shell     : Shell_Kind;
          begin
-            if Length (Arg_Value) = 0 then
-               Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
-            elsif Parse_Shell_Name (Arg_Value, Shell) then
+            if Parse_Shell_Name (Arg_Value, Shell) then
                Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
             else
                Term.Emit_Line

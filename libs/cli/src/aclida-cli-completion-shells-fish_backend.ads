@@ -18,6 +18,7 @@
 --  Requirements Coverage:
 --    - FUNC-SHELL-001: Shell completion scripts (Fish) @relation(FUNC-SHELL-001)
 --    - FUNC-SHELL-010: Description-aware completions @relation(FUNC-SHELL-010)
+--    - FUNC-SHELL-013: value\tdescription separator pinned @relation(FUNC-SHELL-013)
 --
 --  External Effects: None (pure string generation)
 --  Thread Safety: Thread-safe
@@ -37,10 +38,13 @@ package Aclida.CLI.Completion.Shells.Fish_Backend is
 
    --  Format completion result for Fish.
    --  Line 1: directive code. Lines 2+: value\tdescription per line.
-   --  TAB character separates value from description.
+   --  TAB character separates value from description.  A candidate without a
+   --  description is emitted as the bare value with no trailing TAB
+   --  (canonical Fish completion contract, FUNC-SHELL-013).
    --
    --  @param Result The completion candidates
    --  @return Formatted output string
+   --  @relation(FUNC-SHELL-013)
    function Format_Output (Result : Completion_Result) return String_Type;
 
    --  Generate Fish-specific installation instructions.
