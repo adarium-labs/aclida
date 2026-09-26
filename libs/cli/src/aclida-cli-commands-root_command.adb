@@ -3523,8 +3523,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ada.Text_IO.Put (File, Script);
             Ada.Text_IO.Close (File);
          end;
-
-         Term.Emit (Stdout_Sink, Term.Plain (To_String_Type ("Installed ") & App_Name
+         Term.Emit_Line (Stdout_Sink, Term.Plain (To_String_Type ("Installed ") & App_Name
                      & To_String_Type (" completions for ") & Shell_Kind'Image (Shell)
                      & To_String_Type (": ") & Path));
          Term.Emit_Line (Stdout_Sink, Term.Plain (Inst.Reload_Hint (Shell)));
