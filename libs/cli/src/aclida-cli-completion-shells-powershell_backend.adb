@@ -43,7 +43,7 @@ package body Aclida.CLI.Completion.Shells.Powershell_Backend is
       Buf := Buf & To_String_Type ("    $env:ACLIDA_COMP_CWORD = $textUpToCursor.");
       Buf := Buf & To_String_Type ("Split().Length") & LF_S;
       Buf := Buf & To_String_Type ("    $out = & ") & App_Name;
-      Buf := Buf & To_String_Type (" __complete -- $words 2>$null") & LF_S;
+      Buf := Buf & To_String_Type (" __complete -- $words[1..($words.Count - 1)] 2>$null") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    if (-not $out) { return }") & LF_S;
       Buf := Buf & LF_S;

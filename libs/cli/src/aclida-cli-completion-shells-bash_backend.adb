@@ -34,7 +34,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Buf := Buf & To_String_Type ("    export ACLIDA_COMPLETE_SHELL=bash") & LF_S;
       Buf := Buf & To_String_Type ("    export ACLIDA_COMP_CWORD=$COMP_CWORD") & LF_S;
       Buf := Buf & To_String_Type ("    out=""$(") & App_Name;
-      Buf := Buf & To_String_Type (" __complete -- ""${COMP_WORDS[@]}"" 2>/dev/null)""") & LF_S;
+      Buf := Buf & To_String_Type (" __complete -- ""${COMP_WORDS[@]:1}"" 2>/dev/null)""") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    # Bail out if the completion command failed") & LF_S;
       Buf := Buf & To_String_Type ("    [[ -z ""$out"" ]] && return") & LF_S;

@@ -1866,6 +1866,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-015: generated scripts pass the word list WITHOUT the leading
+   --  program name so nested/subcommand completion resolves.
+   procedure Test_Bash_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zsh_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fish_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-013: fish value<TAB>description contract (description-less case)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  FUNC-SHELL-014: already-used non-repeatable options excluded unless Repeatable
@@ -1900,6 +1906,22 @@ package body Aclida_Completion_Tests is
         (T, (Test_Zsh_Script_Registers_Compdef'Access, AUnit.Format ("Zsh script registers compdef")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Bash_Script_Is_Self_Contained'Access, AUnit.Format ("Bash script is self-contained (no bash-completion helpers)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Bash_Script_Drops_Program_Name'Access,
+          AUnit.Format ("Bash script drops the program name from the __complete words")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Zsh_Script_Drops_Program_Name'Access,
+          AUnit.Format ("Zsh script drops the program name from the __complete words")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Fish_Script_Drops_Program_Name'Access,
+          AUnit.Format ("Fish script drops the program name from the __complete words")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Powershell_Script_Drops_Program_Name'Access,
+          AUnit.Format ("PowerShell script drops the program name from the __complete words")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Fish_No_Description_No_Trailing_Tab'Access,
@@ -2025,6 +2047,60 @@ package body Aclida_Completion_Tests is
         (Contains (Bash_Script, "}"),
          "Bash script must close the completion function with '}'");
    end Test_Bash_Script_Is_Self_Contained;
+
+   --  FUNC-SHELL-015: the generated script must pass the command-line words to
+   --  __complete WITHOUT the leading program name, otherwise the engine cannot
+   --  resolve nested/subcommand completion (options of `install` never appear).
+   procedure Test_Bash_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
+   begin
+      Assert
+        (Contains (Bash_Script, "${COMP_WORDS[@]:1}"),
+         "Bash script must pass COMP_WORDS without the leading program name (slice from index 1)");
+      Assert
+        (not Contains (Bash_Script, "${COMP_WORDS[@]}"""),
+         "Bash script must not send the full COMP_WORDS including the program name");
+   end Test_Bash_Script_Drops_Program_Name;
+
+   procedure Test_Zsh_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
+   begin
+      Assert
+        (Contains (Zsh_Script, "${words[@]:1}"),
+         "Zsh script must pass words without the leading program name (slice from index 1)");
+      Assert
+        (not Contains (Zsh_Script, "${words[@]}"""),
+         "Zsh script must not send the full words including the program name");
+   end Test_Zsh_Script_Drops_Program_Name;
+
+   procedure Test_Fish_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Fish_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Fish, +"myapp"));
+   begin
+      Assert
+        (Contains (Fish_Script, "set -l words (commandline -cop)"),
+         "Fish script must capture the command line into a words list");
+      Assert
+        (Contains (Fish_Script, "$words[2..]"),
+         "Fish script must pass words from element 2, dropping the leading program name");
+      Assert
+        (not Contains (Fish_Script, " __complete -- (commandline -cop)"),
+         "Fish script must not pass the full commandline -cop output including the program name");
+   end Test_Fish_Script_Drops_Program_Name;
+
+   procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      PS_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Powershell, +"myapp"));
+   begin
+      Assert
+        (Contains (PS_Script, "$words[1..($words.Count - 1)]"),
+         "PowerShell script must pass words from index 1, dropping the leading program name");
+      Assert
+        (not Contains (PS_Script, " __complete -- $words "),
+         "PowerShell script must not pass the full $words including the program name");
+   end Test_Powershell_Script_Drops_Program_Name;
 
    --  Fish: a candidate without a description is emitted as the bare value with
    --  NO trailing tab. The description-carrying case (value<TAB>description) is
