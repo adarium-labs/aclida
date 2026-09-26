@@ -9,12 +9,15 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Directories;
 with Ada.Text_IO;
+with Ada.Exceptions;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with GNAT.OS_Lib;
 with String_Types;          use String_Types;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Arguments;
+with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
@@ -43,12 +46,15 @@ package body Aclida_Completion_Tests is
    package Powershell_Backend renames Aclida.CLI.Completion.Shells.Powershell_Backend;
    package Shells renames Aclida.CLI.Completion.Shells;
    package Install renames Aclida.CLI.Completion.Install;
+   package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
+   package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
    package Root_Cmd renames Aclida.CLI.Commands.Root_Command;
 
    use type Args.Argument_Access;
    use type Completion_Provider_Access;
    use type Shells.Shell_Kind;
    use type Install.Install_Status;
+   use type Shell_Detect.Detection_Status;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -87,6 +93,26 @@ package body Aclida_Completion_Tests is
 
       return False;
    end Has_Item;
+
+   --  One environment binding for the pure shell-detection core (both parts
+   --  of the binding are ASCII probe names/observations).
+   function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding is
+     (Shell_Detect.Env_Binding'
+        (Name  => To_String_Type (Var_Name),
+         Value => To_String_Type (Env_Value)));
+
+   --  Join a catalog name array into one plain String for assertions.
+   function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
+      Acc : String_Type := Empty_String;
+   begin
+      for I in List'Range loop
+         if I /= List'First then
+            Acc := Acc & To_String_Type (Separator);
+         end if;
+         Acc := Acc & List (I);
+      end loop;
+      return To_Latin_1 (Acc);
+   end Join_Text;
 
    function Static_Completion_Provider (Incomplete : String_Type) return Completion_Result;
 
@@ -2605,6 +2631,525 @@ package body Aclida_Completion_Tests is
    end Test_Install_Writes_Script_To_Temp_Dir;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Shell Catalog and Detection Tests
+   --             (SHELL-COMP-POLISH, FUNC-SHELL-009/001/016)
+   ---------------------------------------------------------------------------
+
+   type Shell_Detect_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Shell_Detect_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Detect_Test_Case);
+
+   --  FUNC-SHELL-016: version variables are probed in priority order.
+   procedure Test_Detect_Via_Zsh_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Via_Bash_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Via_Fish_Versions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-016: $SHELL basename fallback and PowerShell indicators.
+   procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_Via_PS_Edition (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-016: failure outcomes.
+   procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-001: minimum-version gate.
+   procedure Test_Unsupported_Versions_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Minimum_Boundaries_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Is_Version_Supported_Parsing (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  FUNC-SHELL-009: the shell catalog drives messages, usage and detection.
+   procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Supported_Shell_Listings (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parse_Shell_Name_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Shell_Detect_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Shell Catalog and Detection (SHELL-COMP-POLISH)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Detect_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Via_Zsh_Version'Access, AUnit.Format ("ZSH_VERSION detects zsh")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Via_Bash_Version'Access, AUnit.Format ("BASH_VERSION detects bash")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Via_Fish_Versions'Access, AUnit.Format ("FISH_VERSION and $version detect fish")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Priority_Order'Access, AUnit.Format ("Version variables win in priority order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Via_Shell_Var'Access, AUnit.Format ("SHELL basename maps to supported shells")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Via_PS_Edition'Access, AUnit.Format ("PSEDITION outranks a stale SHELL variable")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_ComSpec_Fallback'Access, AUnit.Format ("ComSpec acts as a Windows PowerShell hint")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_Unknown_Shell_Var'Access, AUnit.Format ("Unknown SHELL basename is reported as unrecognized")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Detect_No_Signal'Access, AUnit.Format ("Empty environment is reported as not detected")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Unsupported_Versions_Rejected'Access, AUnit.Format ("Versions below the minimum are rejected")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Minimum_Boundaries_Accepted'Access, AUnit.Format ("Minimum versions are accepted")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Is_Version_Supported_Parsing'Access, AUnit.Format ("Version gate parses decorated values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Minimum_Version_Summary'Access, AUnit.Format ("Supported_Version_Summary lists all minimums")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Shell_Catalog_Facts'Access, AUnit.Format ("Per-kind catalog facts (FUNC-SHELL-009)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Supported_Shell_Listings'Access,
+          AUnit.Format ("Aggregated listings derive from the catalog")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Parse_Shell_Name_Aliases'Access, AUnit.Format ("Parse_Shell_Name accepts catalog aliases")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Generate_Usage_Lists_Catalog'Access, AUnit.Format ("Generate_Usage renders the catalog")));
+   end Register_Tests;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Via_Zsh_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Detected, "ZSH_VERSION must detect zsh");
+      Assert (Detection.Kind = Shells.Zsh, "ZSH_VERSION must detect the Zsh kind");
+      Assert (Length (Detection.Version) > 0, "Detected zsh must carry its version");
+   end Test_Detect_Via_Zsh_Version;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Via_Bash_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Detected, "BASH_VERSION must detect bash");
+      Assert (Detection.Kind = Shells.Bash, "BASH_VERSION must detect the Bash kind");
+   end Test_Detect_Via_Bash_Version;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Via_Fish_Versions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Modern : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
+      Legacy : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("version", "3.6.4")));
+   begin
+      Assert (Modern.Status = Shell_Detect.Detected, "FISH_VERSION must detect fish");
+      Assert (Modern.Kind = Shells.Fish, "FISH_VERSION must detect the Fish kind");
+      Assert (Legacy.Status = Shell_Detect.Detected, "Legacy fish $version must detect fish");
+      Assert (Legacy.Kind = Shells.Fish, "Legacy fish $version must detect the Fish kind");
+   end Test_Detect_Via_Fish_Versions;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Zsh_Wins : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'
+             (1 => E ("ZSH_VERSION", "5.9"),
+              2 => E ("BASH_VERSION", "5.2")));
+      Bash_Over_Fish : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'
+             (1 => E ("BASH_VERSION", "5.2"),
+              2 => E ("FISH_VERSION", "3.7.1")));
+   begin
+      Assert (Zsh_Wins.Kind = Shells.Zsh, "ZSH_VERSION must be probed before BASH_VERSION");
+      Assert (Bash_Over_Fish.Kind = Shells.Bash, "BASH_VERSION must be probed before FISH_VERSION");
+   end Test_Detect_Priority_Order;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection is
+        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
+   begin
+      Assert (Detect_Via ("/usr/bin/bash").Kind = Shells.Bash, "SHELL ending in bash must detect Bash");
+      Assert (Detect_Via ("/bin/zsh").Kind = Shells.Zsh, "SHELL ending in zsh must detect Zsh");
+      Assert
+        (Detect_Via ("/usr/local/bin/fish").Kind = Shells.Fish,
+         "SHELL ending in fish must detect Fish");
+      Assert
+        (Detect_Via ("/usr/bin/pwsh").Kind = Shells.Powershell,
+         "SHELL ending in pwsh must detect Powershell");
+      Assert
+        (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe").Kind = Shells.Powershell,
+         "Windows powershell.exe path (backslashes, .exe) must detect Powershell");
+   end Test_Detect_Via_Shell_Var;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Via_PS_Edition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'
+             (1 => E ("PSEDITION", "Core"),
+              2 => E ("SHELL", "/bin/bash")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
+      Assert (Detection.Kind = Shells.Powershell, "PSEDITION must detect the Powershell kind");
+      Assert
+        (Detection.Kind /= Shells.Bash,
+         "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
+   end Test_Detect_Via_PS_Edition;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Detected, "ComSpec without SHELL must detect Powershell");
+      Assert (Detection.Kind = Shells.Powershell, "ComSpec hint must detect the Powershell kind");
+   end Test_Detect_ComSpec_Fallback;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Unrecognized_Shell, "Unknown SHELL basename must be unrecognized");
+      Assert
+        (To_Latin_1 (Detection.Shell_Name) = "tcsh",
+         "Unrecognized shell must report the offending basename");
+   end Test_Detect_Unknown_Shell_Var;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Detection : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env
+          (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
+   begin
+      Assert (Detection.Status = Shell_Detect.Not_Detected, "Empty environment must be reported as not detected");
+      Assert (To_Latin_1 (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
+   end Test_Detect_No_Signal;
+
+   --  @relation(FUNC-SHELL-001)
+   procedure Test_Unsupported_Versions_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Old_Bash : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "3.2.57")));
+      Old_Zsh  : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "4.9")));
+      Old_Fish : constant Shell_Detect.Shell_Detection :=
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "2.7.1")));
+   begin
+      Assert (Old_Bash.Status = Shell_Detect.Unsupported_Version, "bash 3.2.57 is below the 4.4 minimum");
+      Assert (Old_Bash.Kind = Shells.Bash, "Unsupported bash must still report the Bash kind");
+      Assert (Old_Zsh.Status = Shell_Detect.Unsupported_Version, "zsh 4.9 is below the 5.0 minimum");
+      Assert (Old_Fish.Status = Shell_Detect.Unsupported_Version, "fish 2.7.1 is below the 3.0 minimum");
+   end Test_Unsupported_Versions_Rejected;
+
+   --  @relation(FUNC-SHELL-001)
+   procedure Test_Minimum_Boundaries_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection is
+        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
+   begin
+      Assert
+        (Detect_Bash ("4.4").Status = Shell_Detect.Detected,
+         "bash 4.4 is the minimum and must be accepted");
+      Assert
+        (Detect_Bash ("4.3.30").Status = Shell_Detect.Unsupported_Version,
+         "bash 4.3.30 must stay below the 4.4 minimum");
+      Assert
+        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.0"))).Status
+         = Shell_Detect.Detected,
+         "zsh 5.0 is the minimum and must be accepted");
+      Assert
+        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.0"))).Status
+         = Shell_Detect.Detected,
+         "fish 3.0 is the minimum and must be accepted");
+      Assert
+        (Shells.Is_Version_Supported (Shells.Powershell, +"5.1"),
+         "powershell 5.1 is the minimum and must be accepted");
+      Assert
+        (not Shells.Is_Version_Supported (Shells.Powershell, +"5.0"),
+         "powershell 5.0 must stay below the 5.1 minimum");
+   end Test_Minimum_Boundaries_Accepted;
+
+   --  @relation(FUNC-SHELL-001)
+   procedure Test_Is_Version_Supported_Parsing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, +"5.2.15(1)-release"),
+         "Decorated bash release string must parse to 5.2 and pass");
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, +""),
+         "Empty version (no env proof) must be treated as supported");
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, +"unknown"),
+         "Unparseable version string must not block the user");
+      Assert
+        (not Shells.Is_Version_Supported (Shells.Bash, +"4"),
+         "Major-only version 4 (4.0) must remain below the 4.4 minimum");
+      Assert
+        (Shells.Is_Version_Supported (Shells.Bash, +"6"),
+         "Major-only version 6 must remain above the 4.4 minimum");
+   end Test_Is_Version_Supported_Parsing;
+
+   --  @relation(FUNC-SHELL-001)
+   procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Summary : constant String := To_Latin_1 (Shells.Supported_Version_Summary);
+   begin
+      Assert (Length (Shells.Minimum_Version (Shells.Bash)) > 0, "Minimum_Version must be non-empty");
+      Assert (Contains (Summary, "bash >= 4.4"), "Summary must list the bash minimum version");
+      Assert (Contains (Summary, "zsh >= 5.0"), "Summary must list the zsh minimum version");
+      Assert (Contains (Summary, "fish >= 3.0"), "Summary must list the fish minimum version");
+      Assert (Contains (Summary, "powershell >= 5.1"), "Summary must list the powershell minimum version");
+   end Test_Minimum_Version_Summary;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (To_Latin_1 (Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
+      Assert
+        (To_Latin_1 (Shells.Kind_Name (Shells.Powershell)) = "powershell",
+         "powershell must have a lowercase canonical name");
+      Assert
+        (To_Latin_1 (Shells.Kind_Display_Name (Shells.Powershell)) = "PowerShell",
+         "powershell display name is PowerShell");
+      for K in Shells.Shell_Kind loop
+         Assert (Length (Shells.Kind_Description (K)) > 0, "every shell must have a description");
+         Assert (Length (Shells.Minimum_Version (K)) > 0, "every shell must have a minimum version");
+      end loop;
+      Assert
+        (Shells.Kind_Aliases (Shells.Powershell)'Length = 1
+         and then To_Latin_1 (Shells.Kind_Aliases (Shells.Powershell) (1)) = "pwsh",
+         "powershell must declare the pwsh alias");
+      Assert (Shells.Kind_Aliases (Shells.Bash)'Length = 0, "bash must not declare aliases");
+      Assert
+        (Join_Text (Shells.Version_Env_Vars (Shells.Bash), ",") = "BASH_VERSION",
+         "bash must probe BASH_VERSION for its version");
+      Assert
+        (Join_Text (Shells.Version_Env_Vars (Shells.Zsh), ",") = "ZSH_VERSION",
+         "zsh must probe ZSH_VERSION for its version");
+      Assert
+        (Join_Text (Shells.Version_Env_Vars (Shells.Fish), ",") = "FISH_VERSION,version",
+         "fish must probe FISH_VERSION then the legacy variable");
+      Assert
+        (Shells.Version_Env_Vars (Shells.Powershell)'Length = 0,
+         "powershell must not publish version variables");
+      Assert
+        (Join_Text (Shells.Edition_Env_Vars (Shells.Powershell), ",") = "PSEDITION",
+         "powershell must probe PSEDITION as an edition marker");
+      Assert
+        (Join_Text (Shells.Hint_Env_Vars (Shells.Powershell), ",") = "COMSPEC",
+         "powershell must probe COMSPEC as a weak hint");
+      Assert
+        (Join_Text (Shells.Shell_Name_Suffixes (Shells.Powershell), ",") = "powershell,pwsh",
+         "powershell must list its $SHELL endings");
+      Assert
+        (Join_Text (Shells.Shell_Name_Suffixes (Shells.Bash), ",") = "bash",
+         "bash must list its $SHELL ending");
+   end Test_Shell_Catalog_Facts;
+
+   --  @relation(FUNC-SHELL-016)
+   procedure Test_Supported_Shell_Listings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (To_Latin_1 (Shells.Supported_Shell_Names) = "bash, zsh, fish, powershell",
+         "Supported_Shell_Names must list each catalog kind, comma separated");
+      Assert
+        (To_Latin_1 (Shells.Supported_Shell_Selectors) = "bash|zsh|fish|powershell",
+         "Supported_Shell_Selectors must list each catalog kind, bar separated");
+      Assert
+        (To_Latin_1 (Shells.Supported_Version_Summary)
+         = "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1",
+         "Supported_Version_Summary must combine names and minimum versions");
+   end Test_Supported_Shell_Listings;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Parse_Shell_Name_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Shell : Shells.Shell_Kind;
+      Found : Boolean;
+   begin
+      Found := Shells.Parse_Shell_Name (+"pwsh", Shell);
+      Assert (Found and then Shell = Shells.Powershell, "pwsh alias must parse to Powershell");
+
+      Found := Shells.Parse_Shell_Name (+"PWSH", Shell);
+      Assert (Found and then Shell = Shells.Powershell, "alias matching must be case-insensitive");
+
+      Found := Shells.Parse_Shell_Name (+"BASH", Shell);
+      Assert (Found and then Shell = Shells.Bash, "canonical matching must be case-insensitive");
+
+      Found := Shells.Parse_Shell_Name (+"", Shell);
+      Assert (not Found, "empty name must not parse to a shell");
+   end Test_Parse_Shell_Name_Aliases;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Usage : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
+   begin
+      Assert (Contains (Usage, "completion <shell>"), "Usage must present the <shell> placeholder");
+      Assert
+        (Contains (Usage, "bash        Bash completion script"),
+         "bash catalog line must be rendered with catalog-derived padding");
+      Assert
+        (Contains (Usage, "zsh         Zsh completion script"),
+         "zsh catalog line must be rendered with catalog-derived padding");
+      Assert
+        (Contains (Usage, "fish        Fish completion script"),
+         "fish catalog line must be rendered with catalog-derived padding");
+      Assert
+        (Contains (Usage, "powershell  PowerShell completion script"),
+         "powershell catalog line must be rendered with catalog-derived padding");
+      Assert
+        (Contains (Usage, "  # PowerShell"),
+         "example headers must come from Kind_Display_Name");
+      Assert
+        (Contains (Usage, "myapp completion powershell >> $PROFILE"),
+         "example lines must come from Kind_Usage_Example");
+      Assert
+        (Contains (Usage, "source <(myapp completion bash)"),
+         "bash example must embed the application name");
+   end Test_Generate_Usage_Lists_Catalog;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Shell Typed Argument Tests (FUNC-SHELL-009)
+   ---------------------------------------------------------------------------
+
+   type Shell_Enum_Argument_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Shell_Enum_Argument_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Enum_Argument_Test_Case);
+
+   procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Shell_Enum_Argument_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Shell Typed Argument (FUNC-SHELL-009)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Enum_Argument_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Typed_Shell_Argument_Parses'Access,
+          AUnit.Format ("Typed shell argument parses catalog values and aliases")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Typed_Shell_Argument_Rejects_Unknown'Access,
+          AUnit.Format ("Typed shell argument rejects unknown shells with the listing")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Typed_Shell_Catalog_Text'Access,
+          AUnit.Format ("Typed shell argument exposes catalog text")));
+   end Register_Tests;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
+        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+   begin
+      Shell_Args.Register_Catalog_Aliases (Arg);
+      Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A fresh shell argument must be unset");
+
+      Args.Add_Value_From_String (Arg.all, +"pwsh");
+      Assert (Shell_Args.Shell_Enums.Has_Value (Arg), "pwsh must set the typed shell argument");
+      Assert
+        (Shell_Args.Shell_Enums.Get_Value (Arg) = Shells.Powershell,
+         "pwsh alias must parse to the Powershell kind");
+   end Test_Typed_Shell_Argument_Parses;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
+        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+   begin
+      Shell_Args.Register_Catalog_Aliases (Arg);
+
+      --  A close miss (Levenshtein) gets the standard did-you-mean hint.
+      begin
+         Args.Add_Value_From_String (Arg.all, +"tcsh");
+         Assert (False, "Unknown shell value must raise Constraint_Error");
+      exception
+         when E : Constraint_Error =>
+            declare
+               Message : constant String := Ada.Exceptions.Exception_Message (E);
+            begin
+               Assert
+                 (Contains (Message, "Did you mean"),
+                  "Close miss must produce the standard did-you-mean hint");
+            end;
+      end;
+
+      --  A far miss gets the supported-shells listing, aliases included.
+      begin
+         Args.Add_Value_From_String (Arg.all, +"notashell123");
+         Assert (False, "Unknown shell value must raise Constraint_Error");
+      exception
+         when E : Constraint_Error =>
+            declare
+               Message : constant String := Ada.Exceptions.Exception_Message (E);
+            begin
+               Assert
+                 (Contains (Message, "Invalid enumeration value"),
+                  "Error must identify the invalid shell value");
+               Assert
+                 (Contains (Message, "Valid values are"),
+                  "Error must list the supported shells");
+               Assert
+                 (Contains (Message, "powershell/pwsh"),
+                  "Error must show catalog aliases next to canonical names");
+            end;
+      end;
+      Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A rejected value must not set a typed result");
+   end Test_Typed_Shell_Argument_Rejects_Unknown;
+
+   --  @relation(FUNC-SHELL-009)
+   procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
+        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+   begin
+      Assert
+        (To_Latin_1 (Shell_Args.Shell_Enums.Representation_Of (Shells.Bash)) = "bash",
+         "Canonical representation must mirror Kind_Name, not the enum image");
+      Assert
+        (To_Latin_1 (Shell_Args.Shell_Enums.Description_Of (Shells.Zsh)) = "Zsh completion script",
+         "Per-value help descriptions must come from Kind_Description");
+
+      Shell_Args.Register_Catalog_Aliases (Arg);
+
+      Assert
+        (Contains (To_Latin_1 (Shell_Args.Shell_Enums.Valid_Values_Description), "bash"),
+         "Valid-values listing must expose canonical names");
+      Assert
+        (Contains (To_Latin_1 (Shell_Args.Shell_Enums.Valid_Values_Description), "powershell/pwsh"),
+         "Valid-values listing must expose catalog aliases next to canonical names");
+   end Test_Typed_Shell_Catalog_Text;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -2624,6 +3169,8 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (new Shell_Integration_Test_Case);
       Result.Add_Test (new Completion_Polish_Test_Case);
       Result.Add_Test (new Completion_Install_Test_Case);
+      Result.Add_Test (new Shell_Detect_Test_Case);
+      Result.Add_Test (new Shell_Enum_Argument_Test_Case);
       return Result;
    end Suite;
 

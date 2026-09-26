@@ -1,0 +1,62 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Completion.Shells.Arguments - Typed Shell Argument Factory
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  @summary
+--  Enumeration-constrained CLI argument factory for the shell selector.
+--
+--  @description
+--  This child package instantiates the generic enumeration argument
+--  machinery (Aclida.CLI.Types.Constrained.Enumerations) over the shell
+--  catalog, so the `completion <shell>` positional (and any shell option an
+--  application wants to add) goes through the standard typed pipeline
+--  instead of hand-written string parsing:
+--
+--    - canonical representations mirror Kind_Name (bash, zsh, fish,
+--      powershell) — synced at elaboration from the catalog;
+--    - every value carries its catalog Kind_Description for the --help
+--      allowed-values listing (FUNC-CE-002);
+--    - catalog Kind_Aliases ("pwsh" for Powershell) parse via
+--      Register_Catalog_Aliases on any entity of this instantiation;
+--    - invalid values are rejected by the parser with the supported-shells
+--      listing ("Invalid enumeration value ... Valid values are ...",
+--      including a did-you-mean hint when close).
+--
+--  Registering a new shell in Aclida.CLI.Completion.Shells therefore flows
+--  into typed parsing, help listing and error messages with no extra work
+--  here (FUNC-SHELL-009).
+--
+--  Requirements Coverage:
+--    - FUNC-SHELL-004: Built-in completion subcommand @relation(FUNC-SHELL-004)
+--    - FUNC-SHELL-009: typed shell argument derives from the catalog
+--      @relation(FUNC-SHELL-009)
+--
+--  External Effects: Elaboration syncs the instantiation's representations
+--                    and per-value descriptions with the shell catalog.
+--  Thread Safety: Thread-safe after elaboration and after
+--                 Register_Catalog_Aliases.
+--  SPARK Status: Non-SPARK (generic enumeration machinery)
+
+with Aclida.CLI.Types.Constrained.Enumerations;
+
+package Aclida.CLI.Completion.Shells.Arguments is
+
+   --  Typed shell enumeration arguments: parsing, validation, aliases and
+   --  help listing for the Shell_Kind catalog.
+   --  @relation(FUNC-SHELL-009)
+   package Shell_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Shell_Kind);
+
+   --  Register the catalog aliases (FUNC-SHELL-009) on this instantiation
+   --  ("pwsh" -> Powershell).  Alias storage is per instantiation and
+   --  shared by every entity created from it, so one registration per
+   --  program is enough and re-registering is a no-op.  Call it once, right
+   --  after creating the first shell argument/option.
+   --  @param Entity A shell argument/option created from Shell_Enums
+   --     (kept for API documentation; alias storage is instance-wide)
+   --  @relation(FUNC-SHELL-009)
+   procedure Register_Catalog_Aliases (Entity : Shell_Enums.Argument_Access);
+
+end Aclida.CLI.Completion.Shells.Arguments;

@@ -41,6 +41,8 @@ with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Arguments;
+with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Suggestions;
@@ -81,6 +83,8 @@ package body Aclida.CLI.Commands.Root_Command is
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
    package Env renames Aclida.CLI.Environment;
    package Inst renames Aclida.CLI.Completion.Install;
+   package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
+   package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
@@ -3383,13 +3387,15 @@ package body Aclida.CLI.Commands.Root_Command is
         (Completion_Cmd,
          To_String_Type
            ("Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell."
+            & " When SHELL is omitted, the current shell is auto-detected from"
+            & " the environment."
             & ASCII.LF
             & "Usage: <app> completion [SHELL]"
             & ASCII.LF
             & ASCII.LF
             & "Examples:"
             & ASCII.LF
-            & "  <app> completion              Show usage for all shells"
+            & "  <app> completion              Emit the script for the current shell (auto-detected)"
             & ASCII.LF
             & "  <app> completion bash          Output Bash completion script"
             & ASCII.LF
@@ -3403,11 +3409,16 @@ package body Aclida.CLI.Commands.Root_Command is
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
       Completion_Subcommand_Id := Child_Id;
 
+      --  FUNC-SHELL-009: the shell selector is a typed enumeration argument
+      --  derived from the shell catalog — invalid shells are rejected by the
+      --  parser with the supported-values listing, the "pwsh" alias parses,
+      --  and --help lists the allowed values with their descriptions.
       Completion_Shell_Arg :=
-        String_Args.Create_Argument
+        Shell_Args.Shell_Enums.Create_Argument
           (Name        => To_String_Type ("shell"),
-           Description => To_String_Type ("Shell to generate completions for"),
+           Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
+      Shell_Args.Register_Catalog_Aliases (Completion_Shell_Arg);
 
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -3485,13 +3496,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context) is
       use Aclida.CLI.Completion.Shells;
+      use Shell_Detect;
       use type Aclida.CLI.Completion.Install.Install_Status;
 
-      Shell_Values : constant Args.String_Type_Vectors.Vector :=
-        (if Completion_Shell_Arg /= null
-         then Args.Get_Values (Completion_Shell_Arg)
-         else Args.String_Type_Vectors.Empty_Vector);
-      Arg_Count    : constant Natural := Natural (Args.String_Type_Vectors.Length (Shell_Values));
+      Shell_Set : constant Boolean :=
+        Completion_Shell_Arg /= null and then Args.Is_Set (Completion_Shell_Arg);
       App_Name     : constant String_Type :=
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
       Install_Requested : constant Boolean :=
@@ -3524,7 +3533,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ada.Text_IO.Close (File);
          end;
          Term.Emit_Line (Stdout_Sink, Term.Plain (To_String_Type ("Installed ") & App_Name
-                     & To_String_Type (" completions for ") & Shell_Kind'Image (Shell)
+                     & To_String_Type (" completions for ") & Kind_Name (Shell)
                      & To_String_Type (": ") & Path));
          Term.Emit_Line (Stdout_Sink, Term.Plain (Inst.Reload_Hint (Shell)));
       end Write_And_Report;
@@ -3535,7 +3544,7 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
 
-      if Install_Requested and then Arg_Count = 0 then
+      if Install_Requested and then not Shell_Set then
          --  --install requires a shell selector (FUNC-SHELL-016).
          Term.Emit_Line
            (Stderr_Sink,
@@ -3547,27 +3556,63 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
 
-      if Arg_Count = 0 then
-         --  No shell argument: show usage with XDG-path installation guidance.
-         Term.Emit_Line (Stdout_Sink, Term.Plain (Generate_Usage (App_Name)));
-      else
-         --  Parse the shell name from the first positional argument.
+      if not Shell_Set then
+         --  SHELL-COMP-POLISH (FUNC-SHELL-016 / FUNC-SHELL-001): no explicit
+         --  shell argument — detect the invoking shell from the environment
+         --  and emit its script exactly as if the shell had been named.
          declare
-            Arg_Value : constant String_Type :=
-              Args.String_Type_Vectors.Element (Shell_Values, Args.String_Type_Vectors.Extended_Index (1));
-            Shell     : Shell_Kind;
+            Detection : constant Shell_Detect.Shell_Detection := Shell_Detect.Detect_Shell;
          begin
-            if not Parse_Shell_Name (Arg_Value, Shell) then
+            if Detection.Status = Shell_Detect.Not_Detected then
                Term.Emit_Line
                  (Stderr_Sink,
                   Term.Plain
-                    (To_String_Type ("Error: Unknown shell '")
-                     & Arg_Value
-                     & To_String_Type ("'. Supported: bash, zsh, fish, powershell")));
+                    (To_String_Type ("Error: cannot determine the current shell. Invoke '")
+                     & App_Name
+                     & To_String_Type (" completion <")
+                     & Supported_Shell_Selectors
+                     & To_String_Type (">' explicitly.")));
+               Ctx.Set_Exit_Code (Context, 1);
+               return;
+            elsif Detection.Status = Shell_Detect.Unrecognized_Shell then
+               Term.Emit_Line
+                 (Stderr_Sink,
+                  Term.Plain
+                    (To_String_Type ("Error: current shell '")
+                     & Detection.Shell_Name
+                     & To_String_Type ("' is not supported. Supported shells and minimum versions: ")
+                     & Supported_Version_Summary
+                     & To_String_Type (".")));
+               Ctx.Set_Exit_Code (Context, 1);
+               return;
+            elsif Detection.Status = Shell_Detect.Unsupported_Version then
+               Term.Emit_Line
+                 (Stderr_Sink,
+                  Term.Plain
+                    (To_String_Type ("Error: detected ")
+                     & Kind_Name (Detection.Kind)
+                     & To_String_Type (" version ")
+                     & Detection.Version
+                     & To_String_Type (" is not supported. Required: ")
+                     & Kind_Name (Detection.Kind)
+                     & To_String_Type (" >= ")
+                     & Minimum_Version (Detection.Kind)
+                     & To_String_Type (".")));
                Ctx.Set_Exit_Code (Context, 1);
                return;
             end if;
 
+            --  Detection succeeded: emit the script for the detected shell.
+            Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Detection.Kind, App_Name)));
+            return;
+         end;
+      else
+         --  FUNC-SHELL-009: the shell selector is a typed enumeration argument;
+         --  invalid shells were already rejected by the parser with the
+         --  supported-values listing, so the typed value is authoritative here.
+         declare
+            Shell : constant Shell_Kind := Shell_Args.Shell_Enums.Get_Value (Completion_Shell_Arg);
+         begin
             if not Install_Requested then
                --  Default mode: emit the script to stdout.
                Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));

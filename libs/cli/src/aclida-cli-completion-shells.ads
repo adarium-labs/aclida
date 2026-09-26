@@ -14,17 +14,35 @@
 --  It defines:
 --
 --    - Shell_Kind: Enumeration of supported shells
+--    - The per-kind shell catalog: canonical name, display name, aliases,
+--      description, minimum version, usage example, and the environment
+--      probes consumed by Aclida.CLI.Completion.Shells.Detect.  Help text,
+--      error messages and aggregated listings all derive from this
+--      catalog, so they stay in sync with the enumeration automatically.
 --    - Generate_Script: Produce the shell completion script that the user
 --      sources into their shell. The script calls back into the binary
 --      via the hidden __complete subcommand.
 --    - Format_Output: Format completion candidates in the format expected
 --      by the shell-specific completion script.
 --    - Parse_Shell_Name: Convert a string to Shell_Kind (for the
---      "completion <shell>" subcommand).
+--      "completion <shell>" subcommand), covering canonical names and
+--      aliases.
 --
 --  Each shell backend (Bash, Zsh, Fish, PowerShell) is implemented in a
 --  child package. This parent package dispatches to the correct backend
 --  based on Shell_Kind.
+--
+--  Adding a new shell backend (FUNC-SHELL-009) requires exactly:
+--    1. One enum literal in Shell_Kind;
+--    2. One backend child package (generation + formatting + instructions);
+--    3. One case branch in every catalog function and dispatch case of the
+--       body — the compiler rejects each omitted one, so no fact can be
+--       forgotten;
+--    4. Optionally one row in the detection probe priority list of the
+--       Detect child (see Aclida.CLI.Completion.Shells.Detect header).
+--  Messages, usage text, version gates, typed parsing/help/error reporting
+--  (Aclida.CLI.Completion.Shells.Arguments) and environment probing then
+--  pick the new shell up automatically.
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-001: Shell completion scripts @relation(FUNC-SHELL-001)
@@ -53,13 +71,109 @@ package Aclida.CLI.Completion.Shells is
    --  @relation(FUNC-SHELL-001)
    type Shell_Kind is (Bash, Zsh, Fish, Powershell);
 
+   --  List of shell kinds (probe priority lists, iteration helpers).
+   type Shell_Kind_Array is array (Positive range <>) of Shell_Kind;
+
+   --  List of shell names / env-variable names.
+   type Shell_Name_Array is array (Positive range <>) of String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Shell Catalog (single source of truth, FUNC-SHELL-009)
+   --
+   --  Every per-kind fact lives in these functions; messages, usage text,
+   --  name parsing and environment detection all read from them.
+   ---------------------------------------------------------------------------
+
+   --  Canonical lower-case shell name ("bash", "powershell").  Used in
+   --  help text, error messages and shell selection.
+   --  @relation(FUNC-SHELL-009)
+   function Kind_Name (Kind : Shell_Kind) return String_Type;
+
+   --  Human-facing shell name ("Bash", "PowerShell") for example headers.
+   --  @relation(FUNC-SHELL-009)
+   function Kind_Display_Name (Kind : Shell_Kind) return String_Type;
+
+   --  Short description ("Bash completion script") used in the
+   --  "Supported shells:" listing and completion results.
+   --  @relation(FUNC-SHELL-009)
+   function Kind_Description (Kind : Shell_Kind) return String_Type;
+
+   --  Additional accepted names for Parse_Shell_Name, excluding the
+   --  canonical Kind_Name (empty array when the shell has no alias).
+   --  @relation(FUNC-SHELL-009)
+   function Kind_Aliases (Kind : Shell_Kind) return Shell_Name_Array;
+
+   --  One-line install/usage example rendered under "Examples:" in
+   --  Generate_Usage, for the given application name.
+   --  @relation(FUNC-SHELL-009)
+   function Kind_Usage_Example (Kind : Shell_Kind; App_Name : String_Type) return String_Type;
+
+   --  Minimum version of Kind whose completion generation is supported, as
+   --  "major.minor" (bash >= 4.4, zsh >= 5.0, fish >= 3.0,
+   --  powershell >= 5.1).  @relation(FUNC-SHELL-001)
+   function Minimum_Version (Kind : Shell_Kind) return String_Type;
+
+   --  True when Version meets Kind's minimum.  Only the leading
+   --  "major[.minor]" digit run is compared, so decorated values such as
+   --  "5.2.15(1)-release" are accepted.  An empty version (no version
+   --  available from the environment) is treated as supported: the
+   --  environment gives nothing to check.  @relation(FUNC-SHELL-001)
+   function Is_Version_Supported (Kind : Shell_Kind; Version : String_Type) return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Detection Probes (consumed by Aclida.CLI.Completion.Shells.Detect)
+   --
+   --  Ambient probe facts per shell; the Detective algorithm is generic and
+   --  needs no change when a new shell is registered.
+   ---------------------------------------------------------------------------
+
+   --  Environment variables whose non-empty value identifies Kind AND
+   --  carries its version, in probe order (first non-empty wins within a
+   --  shell).  Empty array when the shell publishes no version variable.
+   --  @relation(FUNC-SHELL-016)
+   function Version_Env_Vars (Kind : Shell_Kind) return Shell_Name_Array;
+
+   --  Environment variables whose presence alone identifies Kind (e.g. an
+   --  edition marker) but without version info.  These outrank the $SHELL
+   --  fallback.  @relation(FUNC-SHELL-016)
+   function Edition_Env_Vars (Kind : Shell_Kind) return Shell_Name_Array;
+
+   --  Environment variables serving as a last-resort weak identity for
+   --  Kind, consulted only when neither a version variable, an edition
+   --  variable nor $SHELL identified any shell.  @relation(FUNC-SHELL-016)
+   function Hint_Env_Vars (Kind : Shell_Kind) return Shell_Name_Array;
+
+   --  Basename endings of $SHELL (case-insensitive, ".exe" stripped) that
+   --  identify Kind, first match in enumeration order.
+   --  @relation(FUNC-SHELL-016)
+   function Shell_Name_Suffixes (Kind : Shell_Kind) return Shell_Name_Array;
+
+   ---------------------------------------------------------------------------
+   --  Aggregated Listings (iteration-derived; no literals)
+   ---------------------------------------------------------------------------
+
+   --  Canonical names, comma-separated ("bash, zsh, fish, powershell").
+   --  Used by the "Unknown shell" error message. @relation(FUNC-SHELL-016)
+   function Supported_Shell_Names return String_Type;
+
+   --  Canonical names, bar-separated ("bash|zsh|fish|powershell") for the
+   --  "Invoke '<app> completion <...>'" error message.
+   --  @relation(FUNC-SHELL-016)
+   function Supported_Shell_Selectors return String_Type;
+
+   --  One-line listing of supported shells and their minimum versions,
+   --  e.g. "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1".
+   --  @relation(FUNC-SHELL-001)
+   function Supported_Version_Summary return String_Type;
+
    ---------------------------------------------------------------------------
    --  Shell Name Parsing
    ---------------------------------------------------------------------------
 
-   --  Parse a shell name string into Shell_Kind.
-   --  Accepts case-insensitive names: "bash", "zsh", "fish", "powershell",
-   --  "pwsh" (alias for Powershell).
+   --  Parse a shell name string into Shell_Kind.  Accepts case-insensitive
+   --  canonical names ("bash", "zsh", "fish", "powershell") plus the
+   --  catalog aliases of each kind ("pwsh" for Powershell); the acceptance
+   --  set derives from the catalog, so new shells/aliases are automatic.
    --
    --  @param Name The shell name to parse
    --  @param Shell Output: the parsed Shell_Kind
@@ -117,11 +231,14 @@ package Aclida.CLI.Completion.Shells is
    --  @relation(FUNC-SHELL-016)
    function Generate_Install_Instructions (Shell : Shell_Kind; App_Name : String_Type) return String_Type;
 
-   --  Generate usage text listing all supported shells with install hints.
-   --  Shown when no shell argument is provided to the completion subcommand.
+   --  Generate the usage text for the completion subcommand.  The
+   --  "Supported shells:" table and the per-shell "Examples:" entries are
+   --  built by iterating the shell catalog (FUNC-SHELL-009), so newly
+   --  registered shells appear here automatically.
    --
    --  @param App_Name The application binary name
    --  @return Multi-line usage text
+   --  @relation(FUNC-SHELL-009) @relation(FUNC-SHELL-016)
    function Generate_Usage (App_Name : String_Type) return String_Type;
 
 end Aclida.CLI.Completion.Shells;
