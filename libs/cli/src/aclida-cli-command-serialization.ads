@@ -61,6 +61,14 @@
 --      registered by the caller via Add_Excluded_Command (with pre-captured
 --      name); the serializer skip-those-ids and never name-matches
 --      (REQ-IRJSON-008).
+--    * D9 (reserved facet, NOT emitted): the optional `x-aclida-msgctxt`
+--      facet key is reserved for future node-level msgctxt metadata
+--      (FUNC-I18N-005; ADR-0027) but is not emitted by this emitter this
+--      slice: msgctxt is supplied at Aclida.CLI.I18n.Translate call sites
+--      (no in-memory IR node carries it), the dump keeps emitting plain
+--      strings per ADR-0023, and node-level TranslatableText {msgid,
+--      default} remains a DOC-PIVOT decision (documented gap
+--      REQ-IRJSON-007).
 --    * Max_Registry_Args mirrors Root_Command.Max_Custom_Args (64).  It is
 --      local to this spec because Root_Command must not appear in the with
 --      clause of this package (circularity), and Aclida_Cli_Config is owned

@@ -1,0 +1,194 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.I18n - gettext-Friendly Translation Seam and Locale Metadata
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Body of the translation seam (ADR-0027).  The consultation contract is
+--  implemented in Translate: identity when no callback is active
+--  (byte-identical default, FUNC-I18N-003); an installed callback's
+--  result is returned verbatim — the framework never formats,
+--  interpolates, or selects plural forms (FUNC-I18N-004).
+--
+--  Locale metadata: Normalize_Locale is the pure, SPARK-provable primary
+--  language subtag rule; Detect_Locale reads the process environment
+--  exclusively through String_Types.Environment (the
+--  Completion.Shells.Detect bridge — NEVER Ada.Environment_Variables) in
+--  LC_ALL > LC_MESSAGES > LANG precedence, lazily cached after the first
+--  query (FUNC-I18N-002).
+--
+--  Requirements Implementation:
+--    @relation(FUNC-I18N-001)
+--    @relation(FUNC-I18N-002)
+--    @relation(FUNC-I18N-003)
+--    @relation(FUNC-I18N-004)
+
+with String_Types.Environment;
+
+package body Aclida.CLI.I18n is
+
+   --  Active-seam package state (process-wide; single-rooted architecture,
+   --  Current_Root precedent).  Not thread-safe by design.
+   Active_Translator : Translation_Func := null;
+   Active_Locale     : String_Type      := Empty_String;
+
+   --  Environment variable names, LC_ALL > LC_MESSAGES > LANG precedence
+   --  (FUNC-I18N-002).  Read only through String_Types.Environment.
+   LC_All_Var      : constant String_Type := To_String_Type ("LC_ALL");
+   LC_Messages_Var : constant String_Type := To_String_Type ("LC_MESSAGES");
+   Lang_Var        : constant String_Type := To_String_Type ("LANG");
+
+   --  gettext "untranslated" markers, compared against the backend-lowered
+   --  value (lowercase c/posix accepted via To_Lower, tech-spec i18n.md
+   --  §4.3).
+   C_Locale         : constant String_Type := To_String_Type ("c");
+   C_Dot_Prefix     : constant String_Type := To_String_Type ("c.");
+   Posix_Locale     : constant String_Type := To_String_Type ("posix");
+   Posix_Dot_Prefix : constant String_Type := To_String_Type ("posix.");
+
+   --  Lazy detection cache (FUNC-I18N-002, "lazy, side-effect free"): the
+   --  environment is read at most once per process — the environment is
+   --  process-stable during a run (the framework never mutates it) — and
+   --  the normalized resolution is cached after the first query.
+   Detection_Cached : Boolean    := False;
+   Detected_Cache   : String_Type := Empty_String;
+
+   --  Install the active translation seam.  Null Translator installs the
+   --  identity mapping — the Deactivate equivalent (callback and locale
+   --  both cleared).
+   --  @relation(FUNC-I18N-003)
+   procedure Activate (Translator : Translation_Func; Locale : String_Type) is
+   begin
+      if Translator = null then
+         Active_Translator := null;
+         Active_Locale     := Empty_String;
+      else
+         Active_Translator := Translator;
+         Active_Locale     := Locale;
+      end if;
+   end Activate;
+
+   --  Remove the active seam (identity restored).
+   --  @relation(FUNC-I18N-003)
+   procedure Deactivate is
+   begin
+      Active_Translator := null;
+      Active_Locale     := Empty_String;
+   end Deactivate;
+
+   --  Consult the seam: identity when no callback is active; otherwise the
+   --  callback's result, rendered verbatim by the caller (FUNC-I18N-004).
+   --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   function Translate (Request : Translation_Request) return String_Type is
+   begin
+      if Active_Translator = null then
+         return Request.Msgid;  --  identity, never Msgid_Plural
+      end if;
+
+      return Active_Translator (Request);
+   end Translate;
+
+   --  @relation(FUNC-I18N-003)
+   function Active_Translation_Installed return Boolean is
+   begin
+      return Active_Translator /= null;
+   end Active_Translation_Installed;
+
+   --  @relation(FUNC-I18N-002)
+   function Get_Active_Locale return String_Type is
+   begin
+      return Active_Locale;
+   end Get_Active_Locale;
+
+   --  Pure normalization: primary language subtag of a POSIX locale value
+   --  (FUNC-I18N-002, tech-spec i18n.md §4.3):
+   --    1. "C" / "POSIX" (case-insensitive) and their codeset-carrying
+   --       forms "C.<codeset>" / "POSIX.<codeset>" -> "" (gettext
+   --       "untranslated" semantics);
+   --    2. cut at the first codeset separator ('.'), modifier separator
+   --       ('@') or territory separator ('_') — truncation at the earliest
+   --       of the three is equivalent to the documented two-step
+   --       (codeset/modifier first, then territory): the surviving prefix
+   --       is the same primary language subtag either way;
+   --    3. "" -> "".
+   --  Case conversion is delegated to the backend To_Lower; character
+   --  comparisons are Character_Type work portable across the four
+   --  anystrings backends.
+   --  @relation(FUNC-I18N-002)
+   function Normalize_Locale (Raw : String_Type) return String_Type is
+   begin
+      if Length (Raw) = 0 then
+         return Empty_String;
+      end if;
+
+      declare
+         Lower : constant String_Type := To_Lower (Raw);
+      begin
+         if
+           Lower = C_Locale
+           or else Lower = Posix_Locale
+           or else Starts_With (Lower, C_Dot_Prefix)
+           or else Starts_With (Lower, Posix_Dot_Prefix)
+         then
+            return Empty_String;
+         end if;
+      end;
+
+      declare
+         Len : constant Natural := Length (Raw);
+      begin
+         for I in 1 .. Len loop
+            declare
+               C : constant Character_Type := Element (Raw, I);
+            begin
+               if C = '.' or else C = '@' or else C = '_' then
+                  if I = 1 then
+                     return Empty_String;
+                  end if;
+                  return Slice (Raw, 1, I - 1);
+               end if;
+            end;
+         end loop;
+      end;
+
+      return Raw;
+   end Normalize_Locale;
+
+   --  Environment detection, LC_ALL > LC_MESSAGES > LANG: the first
+   --  variable that is set AND non-empty wins; none -> "".  Read through
+   --  the project-standard anystrings bridge (Env_Exists + Get_Env — the
+   --  Completion.Shells.Detect precedent; NEVER Ada.Environment_Variables);
+   --  the environment is never mutated.  The normalized value is computed
+   --  once and cached (lazy detection, FUNC-I18N-002).
+   --  @relation(FUNC-I18N-002)
+   function Detect_Locale return String_Type is
+      --  Read one variable through the anystrings bridge; empty means
+      --  "unset or empty".
+      function Read (Name : String_Type) return String_Type is
+      begin
+         if String_Types.Environment.Env_Exists (Name) then
+            return String_Types.Environment.Get_Env (Name);
+         end if;
+         return Empty_String;
+      end Read;
+   begin
+      if Detection_Cached then
+         return Detected_Cache;
+      end if;
+
+      if Length (Read (LC_All_Var)) > 0 then
+         Detected_Cache := Normalize_Locale (Read (LC_All_Var));
+      elsif Length (Read (LC_Messages_Var)) > 0 then
+         Detected_Cache := Normalize_Locale (Read (LC_Messages_Var));
+      elsif Length (Read (Lang_Var)) > 0 then
+         Detected_Cache := Normalize_Locale (Read (Lang_Var));
+      else
+         Detected_Cache := Empty_String;
+      end if;
+
+      Detection_Cached := True;
+      return Detected_Cache;
+   end Detect_Locale;
+
+end Aclida.CLI.I18n;

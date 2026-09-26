@@ -24,6 +24,7 @@
 with Ada.Characters.Latin_1;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help.Layout;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
 with Termicap.Capabilities;
@@ -34,6 +35,7 @@ is
 
    package Root_RC renames Aclida.CLI.Commands.Root_Command;
    package Lay renames Aclida.CLI.Help.Layout;
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;
@@ -187,9 +189,30 @@ is
    begin
       case Ann.Kind is
          when Annot_Arity          =>
+            --  Already translated at build time (Help.Get_Arity_Description,
+            --  §4.6.D); the renderer needs no seam for it.
             return Ann.Text;
 
          when Annot_Default_Value  =>
+            --  §4.6.E (D4): with no callback the historical per-fragment
+            --  styling is kept byte-identical; with a callback the whole
+            --  envelope template (derived from the active Config fragments)
+            --  is translated and its result rendered verbatim in the
+            --  envelope style (FUNC-I18N-004).
+            if Aclida.CLI.I18n.Active_Translation_Installed then
+               return
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Default_Annotation,
+                    I18n_Calls.Tr_Template_ST
+                      (Msgid   => String_Types."&"
+                                    (String_Types."&"
+                                       (Aclida.Defaults.Config.Annotation_Default_Prefix.all, String'("{0}")),
+                                     Aclida.Defaults.Config.Annotation_Default_Suffix.all),
+                       Ctxt    => "annotation",
+                       Params  => [1 => Ann.Text],
+                       Default => Empty_String),
+                    Caps);
+            end if;
             declare
                Value_Style : constant Aclida.Style.Style_Type :=
                  (if Looks_Like_Number (Ann.Text)
@@ -204,6 +227,20 @@ is
             end;
 
          when Annot_Allowed_Values =>
+            --  §4.6.E (D4): envelope template from the active
+            --  Annotation_Allowed_Prefix Config fragment.
+            if Aclida.CLI.I18n.Active_Translation_Installed then
+               return
+                 Aclida.Style.Render
+                   (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+                    I18n_Calls.Tr_Template_ST
+                      (Msgid   => String_Types."&"
+                                        (Aclida.Defaults.Config.Annotation_Allowed_Prefix.all, String'("{0}")),
+                       Ctxt    => "annotation",
+                       Params  => [1 => Ann.Text],
+                       Default => Empty_String),
+                    Caps);
+            end if;
             return
               Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed: "), Caps)
               & Style_Allowed_Text (Ann.Text, Caps);
@@ -219,26 +256,46 @@ is
             if Ann.Hide_Name then
                --  Suppress the env name in the Environment_Variables section
                --  (already shown in the left column). Only emit attributes.
+               --  §4.6.E: attribute-only variants are published literals
+               --  (ctxt "annotation"); identity returns them unchanged.
                if Ann.Is_Sensitive and then Ann.Allow_Empty then
-                  return To_String_Type ("[sensitive, empty value accepted]");
+                  return I18n_Calls.Tr (To_String_Type ("[sensitive, empty value accepted]"), "annotation");
                elsif Ann.Is_Sensitive then
-                  return To_String_Type ("[sensitive]");
+                  return I18n_Calls.Tr (To_String_Type ("[sensitive]"), "annotation");
                elsif Ann.Allow_Empty then
-                  return To_String_Type ("[empty value accepted]");
+                  return I18n_Calls.Tr (To_String_Type ("[empty value accepted]"), "annotation");
                else
                   return Empty_String;
                end if;
             end if;
             declare
+               --  §4.6.E fragments: ", sensitive" / ", empty value accepted"
+               --  are translated individually and concatenated part-by-part
+               --  (the combined variant composes to the same bytes).
                Attrs : String_Type := Empty_String;
             begin
-               if Ann.Is_Sensitive and then Ann.Allow_Empty then
-                  Attrs := To_String_Type (", sensitive, empty value accepted");
-               elsif Ann.Is_Sensitive then
-                  Attrs := To_String_Type (", sensitive");
-               elsif Ann.Allow_Empty then
-                  Attrs := To_String_Type (", empty value accepted");
+               if Ann.Is_Sensitive then
+                  Attrs := I18n_Calls.Tr (To_String_Type (", sensitive"), "annotation");
                end if;
+               if Ann.Allow_Empty then
+                  Attrs := Attrs & I18n_Calls.Tr (To_String_Type (", empty value accepted"), "annotation");
+               end if;
+
+               if Aclida.CLI.I18n.Active_Translation_Installed then
+                  return
+                    Aclida.Style.Render
+                      (Aclida.Defaults.Help_Styles.Env_Annotation,
+                       I18n_Calls.Tr_Template_ST
+                         (Msgid   => String_Types."&"
+                                       (String_Types."&"
+                                          (Aclida.Defaults.Config.Annotation_Env_Prefix.all, String'("{0}{1}")),
+                                        Aclida.Defaults.Config.Annotation_Env_Suffix.all),
+                          Ctxt    => "annotation",
+                          Params  => [1 => Ann.Env_Name, 2 => Attrs],
+                          Default => Empty_String),
+                       Caps);
+               end if;
+
                return
                  Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, To_String_Type ("[env: "), Caps)
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Ann.Env_Name, Caps)
@@ -247,10 +304,25 @@ is
 
          when Annot_Deprecated     =>
             declare
-               Label : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
-               Inner : constant String_Type :=
+               --  §4.6.E: the label ("DEPRECATED" by default — msgid = the
+               --  active Config value, §4.4) and the "({0})" envelope are
+               --  published literals (ctxt "annotation").
+               Raw_Label : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
+               Label     : constant String_Type := I18n_Calls.Tr (Raw_Label, "annotation");
+               Inner     : constant String_Type :=
                  (if Length (Ann.Text) > 0 then Label & To_String_Type (": ") & Ann.Text else Label);
             begin
+               if Aclida.CLI.I18n.Active_Translation_Installed then
+                  return
+                    Aclida.Style.Render
+                      (Aclida.Defaults.Help_Styles.Deprecated_Annotation,
+                       I18n_Calls.Tr_Template
+                         (Msgid   => "({0})",
+                          Ctxt    => "annotation",
+                          Params  => [1 => Inner],
+                          Default => Empty_String),
+                       Caps);
+               end if;
                return
                  To_String_Type ("(")
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
@@ -258,7 +330,7 @@ is
             end;
 
          when Annot_Sensitive      =>
-            return To_String_Type ("[sensitive]");
+            return I18n_Calls.Tr (To_String_Type ("[sensitive]"), "annotation");
       end case;
    end Annotation_Text;
 
@@ -313,16 +385,23 @@ is
          return Empty_String;
       end if;
 
+      --  §4.6.E: the detailed-block header is a published literal (ctxt
+      --  "annotation"); identity returns it unchanged.
       Result :=
         Spaces (Indent)
         & Aclida.Style.Render
-            (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps)
+            (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+             I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"),
+             Caps)
         & LF_S;
 
+      --  §4.6.J: allowed-value detail labels/descriptions are
+      --  application-owned text (ctxt "app-text"); identity returns them
+      --  unchanged.  The gutter is measured over the (translated) labels.
       for I in 1 .. Count loop
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (Detail.Label);
+            Lbl_Len : constant Natural := Length (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -332,18 +411,20 @@ is
 
       for I in 1 .. Count loop
          declare
-            Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (Detail.Label);
+            Detail : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+            Label  : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
+            Desc   : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
+            Lbl_Len : constant Natural := Length (Label);
          begin
             Result :=
               Result
               & Spaces (Indent + 2)
-              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Detail.Label, Caps);
-            if Length (Detail.Description) > 0 then
+              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
+            if Length (Desc) > 0 then
                Result :=
                  Result
                  & Spaces (Label_Col - Lbl_Len + 3)
-                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, Desc, Caps);
             end if;
             Result := Result & LF_S;
          end;

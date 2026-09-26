@@ -30,6 +30,8 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Help;
 with String_Types.Command_Line;
@@ -88,6 +90,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
    --  text-output calls. Open is called once at elaboration so the
@@ -237,38 +240,59 @@ package body Aclida.CLI.Commands.Root_Command is
    end Collect_Option_Names;
 
    --  Format suggestion message for unknown command/option errors
-   --  Returns empty string if no suggestions, otherwise:
-   --    " Did you mean 'X'?" for single suggestion
-   --    " Did you mean one of: X, Y, Z?" for multiple suggestions
+   --  (§4.6.G, FUNC-I18N-003/FUNC-I18N-004).  Unified template set with
+   --  Aclida.CLI.Errors (one msgid set, not two): the msgids are
+   --   "Did you mean '{0}'?" and "Did you mean one of: {0}?" — the
+   --  leading space is caller-owned separation scaffolding, NOT part of
+   --  the msgid.  Returns empty string if no suggestions.
    function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String_Type is
       Count : constant Natural := Sug.Suggestion_Count (Suggestions);
    begin
       if Count = 0 then
          return Empty_String;
-      elsif Count = 1 then
-         return
-           To_String_Type (" Did you mean '")
-           & Suggestions (Suggestions'First).Name
-           & To_String_Type ("'?");
-      else
-         --  Multiple suggestions: "Did you mean one of: X, Y, Z?"
+      end if;
+
+      declare
+         First_Name : constant String_Type := Suggestions (Suggestions'First).Name;
+      begin
+         if Count = 1 then
+            return
+              To_String_Type (" ")
+              & I18n_Calls.Tr_Template
+                  (Msgid   => "Did you mean '{0}'?",
+                   Ctxt    => "suggestion",
+                   Params  => [1 => First_Name],
+                   Default => To_String_Type ("Did you mean '") & First_Name & To_String_Type ("'?"));
+         end if;
+
+         --  Multiple suggestions: the joined list is framework-composed
+         --  from the suggestion names (each name passes through as-is);
+         --  the host re-positions the list as a whole (§4.6.G limitation).
+         --  This site's historical identity composition joins the names
+         --  unquoted — kept byte-identical; the msgid set is shared with
+         --  Aclida.CLI.Errors.
          declare
-            Result : String_Type := To_String_Type (" Did you mean one of: ");
-            First  : Boolean := True;
+            Joined : String_Type := Empty_String;
+            First  : Boolean     := True;
          begin
             for I in Suggestions'Range loop
                if Suggestions (I).Distance <= Sug.Max_Distance then
                   if not First then
-                     Result := Result & To_String_Type (", ");
+                     Joined := Joined & To_String_Type (", ");
                   end if;
-                  Result := Result & Suggestions (I).Name;
-                  First := False;
+                  Joined := Joined & Suggestions (I).Name;
+                  First  := False;
                end if;
             end loop;
-            Result := Result & To_String_Type ("?");
-            return Result;
+            return
+              To_String_Type (" ")
+              & I18n_Calls.Tr_Template
+                  (Msgid   => "Did you mean one of: {0}?",
+                   Ctxt    => "suggestion",
+                   Params  => [1 => Joined],
+                   Default => To_String_Type ("Did you mean one of: ") & Joined & To_String_Type ("?"));
          end;
-      end if;
+      end;
    end Format_Suggestions;
 
    function Parsed_Value_Count (Arg : Args.Argument_Access) return Natural is
@@ -1009,6 +1033,61 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Authors;
 
    ---------------------------------------------------------------------------
+   --  Localization (FUNC-I18N-001..003)
+   --
+   --  Builder-pattern storage on the root command (the two private fields
+   --  Translator / Locale_Override) plus the effective-locale resolution.
+   --  The stored callback takes effect at the next Run / Generate_Help
+   --  pipeline entry, which activates the process-wide seam
+   --  (Aclida.CLI.I18n.Activate) — Set_* alone never touches the seam.
+   --  Routing of framework literals through Aclida.CLI.I18n.Translate
+   --  follows the published message inventory (tech-spec i18n.md §4.6).
+   ---------------------------------------------------------------------------
+
+   --  Storage wiring; activation happens at pipeline entry (Run /
+   --  Generate_Help).
+   --  @relation(FUNC-I18N-003)
+   procedure Set_Translation_Function
+     (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func)
+   is
+   begin
+      Root.Translator := Translator;
+   end Set_Translation_Function;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Clear_Translation_Function (Root : Root_Command_Access) is
+   begin
+      Root.Translator := null;
+   end Clear_Translation_Function;
+
+   --  @relation(FUNC-I18N-003)
+   function Get_Translation_Function (Root : Root_Command_Access) return Aclida.CLI.I18n.Translation_Func is
+   begin
+      return Root.Translator;
+   end Get_Translation_Function;
+
+   --  Explicit override; an empty Locale clears it, restoring environment
+   --  detection for the next Get_Locale.  @relation(FUNC-I18N-002)
+   procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type) is
+   begin
+      Root.Locale_Override := Locale;
+   end Set_Locale;
+
+   --  Effective locale: the explicit override when set, else the lazily
+   --  detected + cached environment locale (LC_ALL > LC_MESSAGES > LANG,
+   --  normalized — the lazy cache lives in Aclida.CLI.I18n.Detect_Locale,
+   --  "lazy, side-effect free" per FUNC-I18N-002).
+   --  @relation(FUNC-I18N-002)
+   function Get_Locale (Root : Root_Command_Access) return String_Type is
+   begin
+      if String_Types.Length (Root.Locale_Override) > 0 then
+         return Root.Locale_Override;
+      end if;
+
+      return Aclida.CLI.I18n.Detect_Locale;
+   end Get_Locale;
+
+   ---------------------------------------------------------------------------
    --  Extensible Metadata (Key-Value Store)
    ---------------------------------------------------------------------------
 
@@ -1192,7 +1271,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
       if Current_Root = null then
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1228,14 +1309,18 @@ package body Aclida.CLI.Commands.Root_Command is
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array :=
                              Sug.Suggest_Command (Arg_Value, Available);
+                           --  §4.6.I: parameterized run-path message (D4) —
+                           --  identity composition when no callback is active.
+                           Head : constant String_Type :=
+                             I18n_Calls.Tr_Template
+                               (Msgid   => "Error: Unknown command '{0}'.",
+                                Ctxt    => "error",
+                                Params  => [1 => Arg_Value],
+                                Default => To_String_Type ("Error: Unknown command '") & Arg_Value
+                                           & To_String_Type ("'."));
+                           Tail : constant String_Type := Format_Suggestions (Suggestions);
                         begin
-                           Term.Emit_Line
-                             (Stderr_Sink,
-                              Term.Plain
-                                (To_String_Type ("Error: Unknown command '")
-                                 & Arg_Value
-                                 & To_String_Type ("'.")
-                                 & Format_Suggestions (Suggestions)));
+                           Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Tail));
                         end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
@@ -1270,7 +1355,9 @@ package body Aclida.CLI.Commands.Root_Command is
       pragma Unreferenced (Context);
    begin
       if Current_Root = null then
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          return;
       end if;
 
@@ -1281,7 +1368,15 @@ package body Aclida.CLI.Commands.Root_Command is
          if String_Types.Length (Ver) > 0 then
             Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
          else
-            Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" (no version set)")));
+            --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
+            Term.Emit_Line
+              (Stdout_Sink,
+               Term.Plain
+                 (I18n_Calls.Tr_Template
+                    (Msgid   => "{0} (no version set)",
+                     Ctxt    => "info",
+                     Params  => [1 => App_Name],
+                     Default => App_Name & To_String_Type (" (no version set)"))));
          end if;
       end;
    end Handle_Version;
@@ -1588,6 +1683,11 @@ package body Aclida.CLI.Commands.Root_Command is
               Use_Path   => False,
               Width      => Width));
    begin
+      --  Pipeline-entry seam activation (FUNC-I18N-003): the root's
+      --  callback + effective locale become the process-wide active seam
+      --  (null Translator = identity, byte-identical default).
+      --  @relation(FUNC-I18N-003)
+      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
 
@@ -1606,6 +1706,9 @@ package body Aclida.CLI.Commands.Root_Command is
               Use_Path   => False,
               Width      => Width));
    begin
+      --  Pipeline-entry seam activation (FUNC-I18N-003).
+      --  @relation(FUNC-I18N-003)
+      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
 
@@ -1621,6 +1724,9 @@ package body Aclida.CLI.Commands.Root_Command is
           (Aclida.CLI.Help.Builder.Build_Help_Document
              (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width));
    begin
+      --  Pipeline-entry seam activation (FUNC-I18N-003).
+      --  @relation(FUNC-I18N-003)
+      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
       return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
    end Generate_Help;
 
@@ -1987,7 +2093,15 @@ package body Aclida.CLI.Commands.Root_Command is
                      if String_Types.Length (Ver) > 0 then
                         Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                      else
-                        Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" (no version set)")));
+                        --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
+                        Term.Emit_Line
+                          (Stdout_Sink,
+                           Term.Plain
+                             (I18n_Calls.Tr_Template
+                                (Msgid   => "{0} (no version set)",
+                                 Ctxt    => "info",
+                                 Params  => [1 => App_Name],
+                                 Default => App_Name & To_String_Type (" (no version set)"))));
                      end if;
                   end;
                   Should_Return := True;
@@ -2693,9 +2807,38 @@ package body Aclida.CLI.Commands.Root_Command is
         Bind_Shortcuts
           (Root_Cmd, Raw_Argv, Shortcut_Errors,
            Shortcut_Expanded, Original_Shortcut, Winning_Provider);
+
+      --  Shortcut-expansion trace suffix (§4.6.I, FUNC-I18N-004): the
+      --  leading space is separation scaffolding, not part of the msgid
+      --  "(expanded from shortcut '{0}' provided by {1})".  D4 identity
+      --  composition when no translation callback is active.
+      --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+      function Shortcut_Suffix return String_Type is
+      begin
+         if not Shortcut_Expanded then
+            return Empty_String;
+         end if;
+         return
+           To_String_Type (" ")
+           & I18n_Calls.Tr_Template
+               (Msgid   => "(expanded from shortcut '{0}' provided by {1})",
+                Ctxt    => "error",
+                Params  => [1 => Original_Shortcut, 2 => Winning_Provider],
+                Default => To_String_Type ("(expanded from shortcut '") & Original_Shortcut
+                           & To_String_Type ("' provided by ") & Winning_Provider & To_String_Type (")"));
+      end Shortcut_Suffix;
    begin
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
+
+      --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
+      --  the root's stored callback + effective locale become the
+      --  process-wide active seam, mirroring the Current_Root precedent.
+      --  A null Translator installs the identity mapping, so the default
+      --  Run behaviour stays byte-identical (FUNC-I18N-003).  Locale is
+      --  metadata only — never passed to the callback (FUNC-I18N-002).
+      --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
+      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
 
       --  Step 0: Setup built-in flags with conflict resolution
       --  This must happen BEFORE early-exit checks so we know which
@@ -2800,14 +2943,8 @@ package body Aclida.CLI.Commands.Root_Command is
                Term.Emit_Line
                  (Stderr_Sink,
                   Term.Plain
-                    (To_String_Type ("Error: ") & Lex_Result.Error_Message
-                     & (if Shortcut_Expanded
-                        then To_String_Type (" (expanded from shortcut '")
-                             & Original_Shortcut
-                             & To_String_Type ("' provided by ")
-                             & Winning_Provider
-                             & To_String_Type (")")
-                        else Empty_String)));
+                    (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Lex_Result.Error_Message
+                     & Shortcut_Suffix));
                return Exit_Usage_Error;
             end if;
 
@@ -2848,21 +2985,18 @@ package body Aclida.CLI.Commands.Root_Command is
                            declare
                               Suggestions : constant Sug.Suggestion_Array :=
                                 Sug.Suggest_Option (Unknown_Opt, Available);
+                              --  §4.6.I: parameterized run-path message (D4).
+                              Head : constant String_Type :=
+                                I18n_Calls.Tr_Template
+                                  (Msgid   => "Error: Unknown option '{0}'.",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Unknown_Opt],
+                                   Default => To_String_Type ("Error: Unknown option '") & Unknown_Opt
+                                              & To_String_Type ("'."));
                            begin
                               Term.Emit_Line
                                 (Stderr_Sink,
-                                 Term.Plain
-                                   (To_String_Type ("Error: Unknown option '")
-                                    & Unknown_Opt
-                                    & To_String_Type ("'.")
-                                    & Format_Suggestions (Suggestions)
-                                    & (if Shortcut_Expanded
-                                       then To_String_Type (" (expanded from shortcut '")
-                                            & Original_Shortcut
-                                            & To_String_Type ("' provided by ")
-                                            & Winning_Provider
-                                            & To_String_Type (")")
-                                       else Empty_String)));
+                                 Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
                            end;
                         end;
                      else
@@ -2870,14 +3004,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         Term.Emit_Line
                           (Stderr_Sink,
                            Term.Plain
-                             (To_String_Type ("Error: ") & Error_Msg
-                              & (if Shortcut_Expanded
-                                 then To_String_Type (" (expanded from shortcut '")
-                                      & Original_Shortcut
-                                      & To_String_Type ("' provided by ")
-                                      & Winning_Provider
-                                      & To_String_Type (")")
-                                 else Empty_String)));
+                             (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Error_Msg
+                              & Shortcut_Suffix));
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -2905,20 +3033,22 @@ package body Aclida.CLI.Commands.Root_Command is
                                 Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
                               Suggestions  : constant Sug.Suggestion_Array :=
                                 Sug.Suggest_Command (Unknown_Name, Available);
+                              Head : constant String_Type :=
+                                I18n_Calls.Tr_Template
+                                  (Msgid   => "Error: Unknown command '{0}'.",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Unknown_Name],
+                                   Default => To_String_Type ("Error: Unknown command '") & Unknown_Name
+                                              & To_String_Type ("'."));
                            begin
-                              Term.Emit_Line
-                                (Stderr_Sink,
-                                 Term.Plain
-                                   (To_String_Type ("Error: Unknown command '")
-                                    & Unknown_Name
-                                    & To_String_Type ("'.")
-                                    & Format_Suggestions (Suggestions)));
+                              Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
                            end;
 
                         when Cmd.Resolution_No_Root     =>
                            Term.Emit_Line
                              (Stderr_Sink,
-                              Term.Plain (To_String_Type ("Error: No root command configured")));
+                              Term.Plain
+                                (I18n_Calls.Tr (To_String_Type ("Error: No root command configured"), "error")));
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
@@ -3001,13 +3131,19 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  --  Always show unknown command error
                                  --  Include suggestions if available
-                                  Term.Emit_Line
-                                    (Stderr_Sink,
-                                     Term.Plain
-                                       (To_String_Type ("Error: Unknown command '")
-                                        & First_Arg
-                                        & To_String_Type ("'.")
-                                        & Format_Suggestions (Suggestions)));
+                                 --  §4.6.I: parameterized run-path message (D4).
+                                 declare
+                                    Head : constant String_Type :=
+                                      I18n_Calls.Tr_Template
+                                        (Msgid   => "Error: Unknown command '{0}'.",
+                                         Ctxt    => "error",
+                                         Params  => [1 => First_Arg],
+                                         Default => To_String_Type ("Error: Unknown command '") & First_Arg
+                                                    & To_String_Type ("'."));
+                                 begin
+                                    Term.Emit_Line
+                                      (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
+                                 end;
                                  return Exit_Usage_Error;
                               end;
                            end if;
@@ -3113,9 +3249,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Term.Emit_Line
                                    (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                               else
+                                 --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
                                    (Stdout_Sink,
-                                    Term.Plain (App_Name & To_String_Type (" (no version set)")));
+                                    Term.Plain
+                                      (I18n_Calls.Tr_Template
+                                         (Msgid   => "{0} (no version set)",
+                                          Ctxt    => "info",
+                                          Params  => [1 => App_Name],
+                                          Default => App_Name & To_String_Type (" (no version set)"))));
                               end if;
                            end;
                            return Exit_Success;
@@ -3272,22 +3414,39 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error surfaced as an actionable usage
                               --  diagnostic, distinctly worded from the
                               --  "Error: Unknown command '...'" message.
-                              Term.Emit_Line
-                                (Stderr_Sink,
-                                 Term.Plain
-                                   (To_String_Type ("Error: no handler attached for command '")
-                                    & Get_Path_String (Root_Cmd, Resolution.Path)
-                                    & To_String_Type
-                                        ("'. The command is declared executable but has no handler attached;"
-                                         & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
-                                    & To_String_Type (" as a help-only topic (Make_Topic).")));
+                              --  §4.6.I: routed as one whole-line template
+                              --  (the explanatory tail travels inside the
+                              --  msgid — fragment reordering is unsupported
+                              --  this slice); D4 identity composition.
+                              declare
+                                 Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
+                              begin
+                                 Term.Emit_Line
+                                   (Stderr_Sink,
+                                    Term.Plain
+                                      (I18n_Calls.Tr_Template
+                                         (Msgid   => "Error: no handler attached for command '{0}'."
+                                                     & " The command is declared executable but has no handler"
+                                                     & " attached; attach one (Add_Subcommand with Handler or"
+                                                     & " Set_Handler), or declare it as a help-only topic"
+                                                     & " (Make_Topic).",
+                                          Ctxt    => "error",
+                                          Params  => [1 => Path_Text],
+                                          Default => To_String_Type ("Error: no handler attached for command '")
+                                                     & Path_Text
+                                                     & To_String_Type
+                                                         ("'. The command is declared executable but has no handler attached;"
+                                                          & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
+                                                     & To_String_Type (" as a help-only topic (Make_Topic)."))));
+                              end;
                               return Exit_Usage_Error;
 
                            when others               =>
                               Term.Emit_Line
                                 (Stderr_Sink,
                                  Term.Plain
-                                   (To_String_Type ("Error: ") & Exec_Result.Error_Msg));
+                                   (I18n_Calls.Tr (To_String_Type ("Error: "), "error")
+                                    & Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
@@ -3539,7 +3698,9 @@ package body Aclida.CLI.Commands.Root_Command is
       end Write_And_Report;
    begin
       if Current_Root = null then
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -3658,7 +3819,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
       if Current_Root = null then
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -3772,7 +3935,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Doc   : String_Type;
    begin
       if Current_Root = null then
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Error: No root command set")));
+         Term.Emit_Line
+           (Stderr_Sink,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;

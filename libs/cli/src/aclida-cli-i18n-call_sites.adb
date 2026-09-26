@@ -1,0 +1,79 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.I18n.Call_Sites - Seam Consultation Helpers for Call Sites
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Implementation:
+--    @relation(FUNC-I18N-003)
+--    @relation(FUNC-I18N-004)
+
+package body Aclida.CLI.I18n.Call_Sites is
+
+   --  Route a non-parameterized framework-owned literal through the active
+   --  seam: identity (msgid unchanged) when no callback is installed — the
+   --  byte-identical default — otherwise the callback's result, rendered
+   --  verbatim by the caller.
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   function Tr (Msgid : String_Type; Ctxt : String) return String_Type is
+   begin
+      return
+        Aclida.CLI.I18n.Translate
+          (Aclida.CLI.I18n.Translation_Request'
+             (Kind         => Aclida.CLI.I18n.Message_Contextual,
+              Msgid        => Msgid,
+              Msgctxt      => To_String_Type (Ctxt),
+              Msgid_Plural => Empty_String,
+              N            => 0,
+              Params       => [others => Empty_String],
+              Param_Count  => 0));
+   end Tr;
+
+   --  Canonical-template consultation (decision D4): identity composition
+   --  when no callback is active (byte-identical, template never
+   --  surfaced); otherwise the (template, ordered params) request goes to
+   --  the callback and its result is rendered verbatim.
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   function Tr_Template
+     (Msgid   : String;
+      Ctxt    : String;
+      Params  : Param_Array;
+      Default : String_Type) return String_Type
+   is
+   begin
+      return Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default);
+   end Tr_Template;
+
+   --  String_Type-msgid variant: templates composed at run time from
+   --  String_Type fragments (e.g. active Aclida.Defaults.Config values).
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   function Tr_Template_ST
+     (Msgid   : String_Type;
+      Ctxt    : String;
+      Params  : Param_Array;
+      Default : String_Type) return String_Type
+   is
+   begin
+      if not Aclida.CLI.I18n.Active_Translation_Installed then
+         return Default;
+      end if;
+
+      declare
+         Request : Aclida.CLI.I18n.Translation_Request :=
+           (Kind         => Aclida.CLI.I18n.Message_Contextual,
+            Msgid        => Msgid,
+            Msgctxt      => To_String_Type (Ctxt),
+            Msgid_Plural => Empty_String,
+            N            => 0,
+            Params       => [others => Empty_String],
+            Param_Count  => Params'Length);
+      begin
+         for I in Params'Range loop
+            Request.Params (I - Params'First + 1) := Params (I);
+         end loop;
+         return Aclida.CLI.I18n.Translate (Request);
+      end;
+   end Tr_Template_ST;
+
+end Aclida.CLI.I18n.Call_Sites;

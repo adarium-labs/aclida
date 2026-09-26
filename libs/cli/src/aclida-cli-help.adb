@@ -28,12 +28,15 @@
 --  @relation(FUNC-HELP-009)
 
 with Ada.Characters.Latin_1;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Style;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help
   with SPARK_Mode
 is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    LF       : constant Character := Ada.Characters.Latin_1.LF;
    LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (LF));
@@ -580,71 +583,107 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HELP-005)
+   --  §4.6.D (FUNC-I18N-003/FUNC-I18N-004): arity annotations route through
+   --  the translation seam (ctxt "annotation").  Simple literals consult
+   --  the seam directly (identity returns them unchanged); the three
+   --  parameterized literals follow the D4 canonical-template rule —
+   --  identity keeps today's 'Image composition byte-for-byte (leading
+   --  space), while the callback receives trimmed decimal params
+   --  (documented asymmetry, tech-spec §4.6.D).
    function Get_Arity_Description (Arity : Ari.Arity) return String_Type is
       pragma SPARK_Mode (Off);
       Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
         Termicap.Capabilities.Get;
+
+      --  Decimal image without the leading space 'Image adds (the callback
+      --  path receives trimmed decimals, tech-spec §4.6.D).
+      function Decimal (N : Natural) return String_Type is
+         Img : constant String := Natural'Image (N);
+      begin
+         if Img'Length > 0 and then Img (Img'First) = ' ' then
+            return To_String_Type (Img (Img'First + 1 .. Img'Last));
+         end if;
+         return To_String_Type (Img);
+      end Decimal;
    begin
       case Arity.Kind is
          when Ari.Zero_Or_One  =>
-            return To_String_Type ("(optional)");
+            return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
 
          when Ari.Zero_Or_More =>
-            return To_String_Type ("(optional, multiple values)");
+            return I18n_Calls.Tr (To_String_Type ("(optional, multiple values)"), "annotation");
 
          when Ari.One_Or_More  =>
-            return To_String_Type ("(required, 1 or more values)");
+            return I18n_Calls.Tr (To_String_Type ("(required, 1 or more values)"), "annotation");
 
          when Ari.Exactly_N    =>
             if Arity.Exact_Count = 1 then
                return
                  Aclida.Style.Render
                    (Aclida.Defaults.Help_Styles.Required_Marker,
-                    To_String_Type ("(required)"), Caps);
+                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
+                    Caps);
             else
                return
-                 To_String_Type ("(required, exactly")
-                 & To_String_Type (Natural'Image (Arity.Exact_Count))
-                 & To_String_Type (" values)");
+                 I18n_Calls.Tr_Template
+                   (Msgid   => "(required, exactly {0} values)",
+                    Ctxt    => "annotation",
+                    Params  => [1 => Decimal (Arity.Exact_Count)],
+                    Default => To_String_Type ("(required, exactly")
+                               & To_String_Type (Natural'Image (Arity.Exact_Count))
+                               & To_String_Type (" values)"));
             end if;
 
          when Ari.At_Least_N   =>
             if Arity.Min_Count = 1 then
-               return To_String_Type ("(required, 1 or more values)");
+               return I18n_Calls.Tr (To_String_Type ("(required, 1 or more values)"), "annotation");
             else
                return
-                 To_String_Type ("(required, at least")
-                 & To_String_Type (Natural'Image (Arity.Min_Count))
-                 & To_String_Type (" values)");
+                 I18n_Calls.Tr_Template
+                   (Msgid   => "(required, at least {0} values)",
+                    Ctxt    => "annotation",
+                    Params  => [1 => Decimal (Arity.Min_Count)],
+                    Default => To_String_Type ("(required, at least")
+                               & To_String_Type (Natural'Image (Arity.Min_Count))
+                               & To_String_Type (" values)"));
             end if;
 
          when Ari.At_Most_N    =>
             if Arity.Max_Count = 0 then
                return Empty_String;
             elsif Arity.Max_Count = 1 then
-               return To_String_Type ("(optional)");
+               return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
             else
                return
-                 To_String_Type ("(optional, up to")
-                 & To_String_Type (Natural'Image (Arity.Max_Count))
-                 & To_String_Type (" values)");
+                 I18n_Calls.Tr_Template
+                   (Msgid   => "(optional, up to {0} values)",
+                    Ctxt    => "annotation",
+                    Params  => [1 => Decimal (Arity.Max_Count)],
+                    Default => To_String_Type ("(optional, up to")
+                               & To_String_Type (Natural'Image (Arity.Max_Count))
+                               & To_String_Type (" values)"));
             end if;
 
          when Ari.Range_N_M    =>
             if Arity.Range_Min = 0 and then Arity.Range_Max = 1 then
-               return To_String_Type ("(optional)");
+               return I18n_Calls.Tr (To_String_Type ("(optional)"), "annotation");
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
                  Aclida.Style.Render
                    (Aclida.Defaults.Help_Styles.Required_Marker,
-                    To_String_Type ("(required)"), Caps);
+                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
+                    Caps);
             else
                return
-                 To_String_Type ("(required,")
-                 & To_String_Type (Natural'Image (Arity.Range_Min))
-                 & To_String_Type (" to")
-                 & To_String_Type (Natural'Image (Arity.Range_Max))
-                 & To_String_Type (" values)");
+                 I18n_Calls.Tr_Template
+                   (Msgid   => "(required, {0} to {1} values)",
+                    Ctxt    => "annotation",
+                    Params  => [1 => Decimal (Arity.Range_Min), 2 => Decimal (Arity.Range_Max)],
+                    Default => To_String_Type ("(required,")
+                               & To_String_Type (Natural'Image (Arity.Range_Min))
+                               & To_String_Type (" to")
+                               & To_String_Type (Natural'Image (Arity.Range_Max))
+                               & To_String_Type (" values)"));
             end if;
       end case;
    end Get_Arity_Description;

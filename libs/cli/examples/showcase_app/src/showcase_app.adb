@@ -15,12 +15,14 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
+with Ada.Text_IO;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n; use Aclida.CLI.I18n;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Typed_Relationships;
@@ -29,6 +31,7 @@ with String_Types; use String_Types;
 
 with Showcase_App_Args;
 with Showcase_App_Handlers;
+with Showcase_App_I18n;
 with Showcase_App_Types;
 
 procedure Showcase_App is
@@ -40,6 +43,7 @@ procedure Showcase_App is
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
    package Prereqs renames Aclida.CLI.Prerequisites;
    package Hks renames Aclida.CLI.Hooks;
+   package I18n renames Aclida.CLI.I18n;
    package A renames Showcase_App_Args;
    package H renames Showcase_App_Handlers;
    package T renames Showcase_App_Types;
@@ -474,7 +478,108 @@ begin
    Root.Register_Builtin_Shortcut_Command (App, A.Shortcut_Provider_Ref);
 
    ---------------------------------------------------------------------------
-   --  11. Run — dispatches help / version / completion / handler
+   --  11. I18N demo (I18N-LOCALIZATION / FUNC-I18N-003, FUNC-I18N-004)
+   --
+   --  Optional translation-seam demonstration, kept fully self-contained:
+   --  a tiny French stub catalog (Showcase_App_I18n) is installed as the
+   --  root command's translation callback, the seam is consulted directly
+   --  through Aclida.CLI.I18n.Translate, and both the callback and the
+   --  locale override are cleared again before Run — so the example's
+   --  primary help/error output stays stock en-US.  Delete this section
+   --  (and the Showcase_App_I18n unit) for the pre-I18N behaviour, byte
+   --  for byte.
+   ---------------------------------------------------------------------------
+
+   --  Root-level install (FUNC-I18N-003, builder pattern, like every
+   --  Set_* above).  The callback is declared at library level — the
+   --  captured-handle discipline (ADR-0015) requires it to outlive the
+   --  root command.  Get_Translation_Function returns the stored handle
+   --  (null when cleared).
+   Root.Set_Translation_Function (App, Showcase_App_I18n.French_Translate'Access);
+   Root.Set_Locale (App, To_String_Type ("fr"));
+
+   Ada.Text_IO.Put_Line ("--- i18n demo: French stub seam (FUNC-I18N-003/004) ---");
+
+   --  Locale metadata (FUNC-I18N-002): the explicit override wins over
+   --  environment detection and is readable at any time — but it is
+   --  NEVER passed to the callback.  Normalize_Locale is the pure
+   --  primary-subtag helper ("C"/"POSIX" -> "").
+   Ada.Text_IO.Put_Line ("root locale override : " & To_Latin_1 (Root.Get_Locale (App)));
+   Ada.Text_IO.Put_Line
+     ("Normalize_Locale     : 'fr_FR.UTF-8' -> '" & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("fr_FR.UTF-8")))
+      & "', 'C' -> '" & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("C"))) & "'");
+
+   --  Self-contained seam consult: Root_Command activates the process-wide
+   --  seam at Run/Generate_Help entry (so a normal application never calls
+   --  Activate itself); a standalone demo activates it directly.  All
+   --  framework translation traffic flows through the single consultation
+   --  point I18n.Translate.
+   I18n.Activate (Showcase_App_I18n.French_Translate'Access, Root.Get_Locale (App));
+
+   --  (1) Simple message — application-owned msgid, plain gettext lookup.
+   Ada.Text_IO.Put_Line
+     ("simple               : "
+      & To_Latin_1
+          (I18n.Translate
+             (I18n.Translation_Request'
+                (Kind   => I18n.Message_Simple,
+                 Msgid  => To_String_Type ("Install a package from the registry"),
+                 others => <>))));
+
+   --  (2) Contextual message — msgctxt disambiguates framework-owned
+   --  labels (pgettext(msgctxt, msgid)).
+   Ada.Text_IO.Put_Line
+     ("contextual           : "
+      & To_Latin_1
+          (I18n.Translate
+             (I18n.Translation_Request'
+                (Kind    => Message_Contextual,
+                 Msgid   => To_String_Type ("Usage:"),
+                 Msgctxt => To_String_Type ("usage-prefix"),
+                 others  => <>))));
+
+   --  (3) Parameterized message — the parameters travel AS-IS in the
+   --  fixed documented per-msgid order (FUNC-I18N-004); expanding the
+   --  "{0}" slot is the host's job (done inside the callback).
+   Ada.Text_IO.Put_Line
+     ("parameterized        : "
+      & To_Latin_1
+          (I18n.Translate
+             (I18n.Translation_Request'
+                (Kind        => Message_Simple,
+                 Msgid       => To_String_Type ("Did you mean '{0}'?"),
+                 Params      => [1 => To_String_Type ("instal"), others => <>],
+                 Param_Count => 1,
+                 others      => <>))));
+
+   --  (4) Untranslated msgid — a gettext host returns the msgid verbatim;
+   --  the framework renders that result unchanged (identity fallback).
+   Ada.Text_IO.Put_Line
+     ("untranslated msgid   : "
+      & To_Latin_1
+          (I18n.Translate
+             (I18n.Translation_Request'
+                (Kind   => I18n.Message_Simple,
+                 Msgid  => To_String_Type ("Remove one or more installed packages"),
+                 others => <>))));
+
+   Ada.Text_IO.Put_Line
+     ("seam active/locale   : " & Boolean'Image (I18n.Active_Translation_Installed)
+      & " / '" & To_Latin_1 (I18n.Get_Active_Locale) & "'");
+
+   --  Teardown: restore the identity mapping (byte-identical default,
+   --  FUNC-I18N-003) and drop the locale override ("" = clear the
+   --  override and re-detect from LC_ALL > LC_MESSAGES > LANG,
+   --  FUNC-I18N-002) so Run below behaves exactly as before the demo.
+   I18n.Deactivate;
+   Root.Clear_Translation_Function (App);
+   Root.Set_Locale (App, Empty_String);
+   Ada.Text_IO.Put_Line
+     ("after clear/detect   : seam=" & Boolean'Image (I18n.Active_Translation_Installed)
+      & " locale='" & To_Latin_1 (Root.Get_Locale (App)) & "'");
+
+   ---------------------------------------------------------------------------
+   --  12. Run — dispatches help / version / completion / handler
    ---------------------------------------------------------------------------
 
    Exit_Status := Root.Run (App);

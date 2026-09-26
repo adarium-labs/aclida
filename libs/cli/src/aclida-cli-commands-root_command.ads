@@ -49,9 +49,16 @@
 --    - FUNC-HOOK-007: Hook composition and deterministic ordering @relation(FUNC-HOOK-007)
 --    - REQ-TOPIC-003: Handler attachment prevention on topics
 --      (Add_Subcommand / Set_Handler preconditions) @relation(REQ-TOPIC-003)
+--    - FUNC-I18N-001: gettext-friendly localization extension point on the
+--      root command @relation(FUNC-I18N-001)
+--    - FUNC-I18N-002: locale override + effective-locale query
+--      @relation(FUNC-I18N-002)
+--    - FUNC-I18N-003: translation callback storage (builder pattern)
+--      @relation(FUNC-I18N-003)
 --
 --  Architecture:
 --    - ADR-0013: Root Command Entry Point Pattern
+--    - ADR-0027: Framework-Agnostic Translation Seam (i18n)
 --
 --  Example:
 --    Root : Root_Command_Access := New_Root_Command
@@ -77,6 +84,7 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Value_Providers;
@@ -873,6 +881,83 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Show_Option_Env_In_Env_Section (Root : Root_Command_Access) return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Localization (FUNC-I18N-001..003) @relation(FUNC-I18N-001)
+   --
+   --  gettext-friendly translation seam (ADR-0027): when a callback is
+   --  installed, every framework-rendered translatable message — help text
+   --  and error messages alike — is produced by invoking the callback
+   --  (through Aclida.CLI.I18n.Translate) and rendering its result
+   --  verbatim.  With no callback the framework behaves exactly as before:
+   --  identity mapping, byte-identical output (FUNC-I18N-003).  The
+   --  callback never receives the locale — locale is metadata only
+   --  (FUNC-I18N-002).
+   ---------------------------------------------------------------------------
+
+   --  Install the translation callback used for every framework-rendered
+   --  translatable message (help text and error messages alike).  Passing
+   --  null is equivalent to Clear_Translation_Function (identity).
+   --
+   --  The callback is invoked with a Translation_Request carrying the
+   --  msgid (the canonical en-US source string, never an invented key —
+   --  FUNC-I18N-001), an optional msgctxt disambiguator, the plural tuple
+   --  (msgid, msgid_plural, n), and ordered parameters passed AS-IS in the
+   --  documented per-msgid order (FUNC-I18N-004).  The framework renders
+   --  the callback's result verbatim and never formats, interpolates, or
+   --  expands placeholder tokens itself.
+   --
+   --  Takes effect at the next Run / Generate_Help pipeline entry, which
+   --  activates the process-wide seam (Aclida.CLI.I18n.Activate).
+   --
+   --  **Accessibility:** the framework stores the access value; the
+   --  callback must outlive the root command and be declared at library
+   --  level (captured-handle discipline, ADR-0015).
+   --
+   --  @param Root       The root command
+   --  @param Translator The translation callback, or null to clear
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-001)
+   procedure Set_Translation_Function
+     (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func);
+
+   --  Clear the translation callback: the identity mapping is restored and
+   --  output becomes byte-identical to the pre-feature behaviour
+   --  (FUNC-I18N-003).
+   --
+   --  @param Root The root command
+   --  @relation(FUNC-I18N-003)
+   procedure Clear_Translation_Function (Root : Root_Command_Access);
+
+   --  Return the installed translation callback (null = identity default).
+   --
+   --  @param Root The root command
+   --  @return The callback, or null when none is installed
+   --  @relation(FUNC-I18N-003)
+   function Get_Translation_Function (Root : Root_Command_Access) return Aclida.CLI.I18n.Translation_Func;
+
+   --  Explicit locale override (metadata only — FUNC-I18N-002).
+   --
+   --  An explicit override takes precedence over environment detection
+   --  (LC_ALL > LC_MESSAGES > LANG, normalized to the primary language
+   --  subtag).  An empty Locale restores environment-based detection: the
+   --  override is cleared and the next Get_Locale re-detects lazily.  With
+   --  the identity mapping in effect the resolved locale has no effect on
+   --  framework behaviour beyond being readable, and it is never passed to
+   --  the translation callback (FUNC-I18N-002).
+   --
+   --  @param Root   The root command
+   --  @param Locale Locale to set (e.g. "fr"); empty to re-detect
+   --  @relation(FUNC-I18N-002)
+   procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type);
+
+   --  Effective locale: the explicit override when set, else the lazily
+   --  detected + cached environment locale (LC_ALL > LC_MESSAGES > LANG,
+   --  normalized; empty when none of the three variables is set).
+   --
+   --  @param Root The root command
+   --  @return The effective locale, or "" when none is resolvable
+   --  @relation(FUNC-I18N-002)
+   function Get_Locale (Root : Root_Command_Access) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Version Metadata
    ---------------------------------------------------------------------------
 
@@ -1452,6 +1537,17 @@ private
 
       --  Shortcut expansion gate — false until Enable_Shortcuts is called @relation(FUNC-SHELL-011-A)
       Shortcuts_Enabled : Boolean := False;
+
+      --  Localization seam (FUNC-I18N-001..003) @relation(FUNC-I18N-003)
+      --  Host-installed translation callback for framework-rendered
+      --  messages (help text and error messages alike); null = identity
+      --  (byte-identical default output, FUNC-I18N-003).
+      Translator : Aclida.CLI.I18n.Translation_Func := null;
+
+      --  Explicit locale override; empty = environment detection
+      --  (LC_ALL > LC_MESSAGES > LANG, normalized, lazily cached)
+      --  @relation(FUNC-I18N-002)
+      Locale_Override : String_Type := Empty_String;
    end record;
 
    ---------------------------------------------------------------------------

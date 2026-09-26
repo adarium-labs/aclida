@@ -33,27 +33,264 @@ ELEMENTS:
 [[SECTION]]
 TITLE: Internationalization
 
+[TEXT]
+STATEMENT: >>>
+This document specifies the message-localization feature (roadmap ID:
+I18N-LOCALIZATION, tier T3). FUNC-I18N-001 and FUNC-I18N-002 are refined in
+place; FUNC-I18N-003 through FUNC-I18N-005 add the orthogonal seam
+contracts (translation callback, parameter passing, extraction metadata).
+
+Master design constraint — gettext-friendly extension point, NO i18n
+framework:
+
+ * Aclida depends on NO i18n framework (no gettext linkage, no new Alire
+   dependencies). The feature is limited to an extension point a host
+   gettext-style workflow can plug into.
+ * A translatable message is identified by ``msgid`` — the canonical source
+   string in en-US by default, never an invented key — plus an optional
+   ``msgctxt`` disambiguator; plural-capable messages expose the tuple
+   (``msgid``, ``msgid_plural``, ``n``).
+ * The application installs its own translation callbacks; the default is
+   identity, so output is byte-identical to current behaviour and existing
+   help goldens stay green unmodified.
+ * Parameters (values, counters) are passed through AS-IS to the callback,
+   in a fixed order documented per msgid. The framework NEVER formats,
+   interpolates, picks plural forms, or expands tokens (``%1``, ``{0}``,
+   ``%s``, ...): that is the host i18n framework's job.
+ * Locale: auto-detect ``LC_ALL`` > ``LC_MESSAGES`` > ``LANG`` (normalized,
+   e.g. ``fr_FR.UTF-8`` -> ``fr``), overridable via ``Set_Locale``, readable
+   via ``Get_Locale``; the callback does not receive the locale.
+
+Scope IN this iteration:
+
+ * Help text: section titles (including the implicit titles chosen by the
+   renderer when ``Help_Section.Title`` is empty), section/entry
+   descriptions, and annotation text where translatable; this includes
+   declared exit-code descriptions rendered by ``Section_Exit_Codes``
+   (deferred there by REQ-EXIT-009).
+ * Error messages (``Aclida.CLI.Errors``), including did-you-mean
+   suggestion phrasing and env/help hints.
+
+Scope OUT / N/A:
+
+ * Interactive prompts do not exist yet: they are covered by the seam
+   design only (FUNC-I18N-003 keeps the door open) and are N/A for this
+   iteration.
+ * No ``.pot`` extraction inside ``libs/cli``: the gettext extractor
+   already exists OUTSIDE the framework (``existing/spec-cli/workbench``,
+   ``pot.ts``/``i18n.ts``, ~110 entries, consuming the ``__dump-registry``
+   dump). The framework provides extraction-friendly msgid/msgctxt metadata
+   (FUNC-I18N-005), NOT an extractor (ADR-0023/0024/0025).
+ * Localization of external doc-tool output (man/markdown renderers) stays
+   in the external schema-only tool (catalog consumption; localization
+   hooks reserved by FUNC-MAN-024), not in this seam.
+<<<
+
 [REQUIREMENT]
 UID: FUNC-I18N-001
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Could
-TITLE: Message Localization
+TITLE: Message Localization (gettext-Friendly Extension Point)
 STATEMENT: >>>
-The framework SHALL support localization of:
+The framework SHALL provide a localization extension point for user-visible
+messages that is gettext-friendly and adds NO i18n framework dependency
+(no gettext linkage, no new Alire dependencies). A translatable message
+SHALL be identified by a ``msgid`` — the canonical source string in en-US
+by default, never an invented key — with an optional ``msgctxt``
+disambiguator; plural-capable messages SHALL additionally expose
+``msgid_plural`` and the count ``n`` (FUNC-I18N-004).
 
-* Error messages
-* Help text
-* User prompts
+The extension point SHALL cover:
+
+ * Help text: section titles (including the implicit titles chosen by the
+   renderer), descriptions, and annotation text where translatable.
+ * Framework error messages (``Aclida.CLI.Errors``), including suggestion
+   phrasing and hints.
+ * Interactive prompts: N/A in this iteration (no prompt API exists); the
+   seam SHALL be designed so that prompts introduced later route through
+   the same mechanism rather than requiring a second seam.
+
+The framework SHALL NOT embed message translations, translation catalogs,
+locale formatting rules, or any translation engine: localization itself is
+the host application's responsibility (FUNC-I18N-003, FUNC-I18N-004).
+<<<
+COMMENT: >>>
+Roadmap: I18N-LOCALIZATION (requirement_uids: FUNC-I18N-001, FUNC-I18N-002;
+depends_on MAN-PAGE-GEN, MARKDOWN-DOC-GEN). Rationale for
+msgid-as-source-string: with the source string as msgid, an external
+extractor can enumerate the translatable-message inventory from the
+plain-string Command IR dump (ADR-0023 emits plain strings this slice)
+without a parallel key registry; ``msgctxt`` carries disambiguation where a
+bare string would be ambiguous (e.g. "default" as annotation label vs. as
+value text). Framework-owned strings (implicit section titles, annotation
+labels, error templates) and application-owned strings (command
+descriptions, epilogues, custom sections) pass through the same callback.
+Emission of TranslatableText ``{msgid, default}`` objects in the OpenCLI
+dump remains a DOC-PIVOT schema concern per ADR-0023 (documented gap
+REQ-IRJSON-007).
 <<<
 
 [REQUIREMENT]
 UID: FUNC-I18N-002
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Could
-TITLE: Locale Detection
+TITLE: Locale Detection, Override, and Query
 STATEMENT: >>>
-The framework SHALL automatically detect the system language
-or allow explicit configuration.
+The framework SHALL resolve the active locale from the process environment
+with precedence ``LC_ALL`` > ``LC_MESSAGES`` > ``LANG``, and SHALL normalize
+the detected value to its primary language subtag (e.g. ``fr_FR.UTF-8`` ->
+``fr``; ``C`` and ``POSIX`` -> the empty string). When none of the three
+variables is set, the resolved locale SHALL be the empty string.
+
+The application SHALL be able to override the resolved locale explicitly
+(``Set_Locale``) and to read the effective locale at any time
+(``Get_Locale``). An explicit ``Set_Locale`` SHALL take precedence over
+environment detection; setting an empty locale SHALL restore
+environment-based detection.
+
+The translation callback SHALL NOT receive the locale as a parameter: the
+locale is metadata for the host application (readable via ``Get_Locale``),
+not an input to the translation seam. The resolved locale SHALL have no
+effect on framework behaviour beyond being readable — in particular, with
+the identity mapping in effect (FUNC-I18N-003), rendering and error output
+SHALL NOT vary with the locale.
 <<<
+COMMENT: >>>
+Detection SHALL be lazy (resolved on first query, not at every message) and
+side-effect free (no environment mutation). The C/POSIX -> empty
+normalization follows gettext semantics ("untranslated" = identity) and is
+called out for reviewer confirmation. Territory subtags are dropped per the
+master directive (``fr_FR.UTF-8`` -> ``fr``); applications that need
+territory-specific catalogs (pt_BR vs pt_PT) read the raw environment
+themselves — the framework does not consult ``LANGUAGE``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-001
+
+[REQUIREMENT]
+UID: FUNC-I18N-003
+STATUS: Approved
+PRIORITY: Could
+TITLE: Translation Callback Seam (Identity by Default)
+STATEMENT: >>>
+The framework SHALL provide an application-installable translation callback
+on the root command, following the established builder pattern
+(``Set_*``). When a callback is installed, every framework-rendered
+translatable message — help text and error messages alike — SHALL be
+produced by invoking the callback (parameter contract in FUNC-I18N-004) and
+rendering its result verbatim.
+
+By default, with no callback installed, the framework SHALL behave exactly
+as before this feature: output SHALL be byte-identical to the current
+implementation — for static messages the identity mapping returns the
+``msgid`` source string, and parameterized messages keep their current
+en-US composition — and the existing help golden tests SHALL remain green
+without modification.
+
+Per-surface callbacks (help vs. errors) MAY be supported; a single
+root-level callback is sufficient for this iteration. The seam SHALL be
+shaped so a future interactive-prompt API can route through the same
+callback without a second mechanism.
+<<<
+COMMENT: >>>
+Implementation sketch from the original roadmap plan (still valid as
+direction): ``type Translation_Callback is access function (...) return
+String_Type`` and ``Set_Translation_Function (Root, Callback)``; renderers
+call ``Translate (Text)`` instead of emitting raw strings. Exact parameter
+shape (plural tuple vs. single string) is fixed by FUNC-I18N-004. SPARK
+note: access-to-function seams follow the ``Renderer_Func`` precedent
+(SPARK_Mode island at the call site, per the Help IR tech-spec §5
+pattern). Verification: install an uppercasing callback and assert every
+section title/description/annotation passes through it; install nothing and
+diff help goldens byte-for-byte.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-001
+
+[REQUIREMENT]
+UID: FUNC-I18N-004
+STATUS: Approved
+PRIORITY: Could
+TITLE: Parameter Passing — the Framework Never Formats
+STATEMENT: >>>
+When a translation callback is installed (FUNC-I18N-003), the framework
+SHALL pass message parameters (values, counters, names) to the callback
+AS-IS — unformatted, unlocalized — in a fixed order documented per
+``msgid``, and SHALL render the callback's return value verbatim.
+
+The framework SHALL NOT format, interpolate, or localize message text
+itself, and SHALL NOT expand placeholder tokens (``%s``, ``%1``-style,
+``{0}``-style, ...) in any rendered message: substitution and
+plural-form selection are the host i18n framework's responsibility. For
+plural-capable messages the callback SHALL receive the tuple
+(``msgid``, ``msgid_plural``, ``n``) with the count ``n`` as-is, and the
+framework SHALL NOT pre-select a plural form.
+
+The fixed per-msgid parameter order SHALL be part of the framework's
+published message inventory, so a host catalog can be authored without
+reading framework sources.
+<<<
+COMMENT: >>>
+This is the hard-boundary requirement: it keeps Aclida free of plural-rule
+tables, number/date formatting, and placeholder syntaxes — all
+locale-specific and all owned by gettext-style tooling. "Documented
+per-msgid parameter order" = the framework documentation lists each
+framework-owned msgid with its ordered parameters (e.g. the
+unknown-command msgid carries (input, suggestion) in that order; the
+arity-mismatch msgid carries (name, expected, got)). The placeholder
+convention inside a canonical template (if any) is likewise documented and
+honoured only by the host. Verification: callbacks that echo parameters
+positionally; assert raw, unformatted values arrive in the documented
+order, and that nothing in the returned string is post-processed.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-001
+
+[REQUIREMENT]
+UID: FUNC-I18N-005
+STATUS: Approved
+PRIORITY: Could
+TITLE: Extraction-Friendly Message Metadata in the Command IR
+STATEMENT: >>>
+Every translatable node in the Help IR / Command IR SHALL carry
+gettext-friendly localization metadata: a ``msgid`` (the canonical source
+string), an optional ``msgctxt`` disambiguator, and, for plural-capable
+messages, ``msgid_plural``.
+
+Because ``msgid`` is the source string itself, the translatable-message
+inventory SHALL be enumerable by an external tool from the
+``__dump-registry`` Command IR dump — the plain emitted strings ARE the
+msgids — without reading framework sources or re-deriving context;
+wherever a bare source string would be ambiguous, the node's ``msgctxt``
+SHALL be available to the dump so external tools can emit a disambiguated
+entry.
+
+The framework SHALL NOT provide a ``.pot``/``.po`` extractor, catalog
+loader, or any translation-file format support: extraction and translation
+remain external concerns.
+<<<
+COMMENT: >>>
+The original roadmap deliverable "produce a .pot extraction tool
+in-framework" is SUPERSEDED by the master constraint and
+ADR-0023/0024/0025: the extractor already exists outside the framework
+(existing/spec-cli/workbench ``pot.ts`` + ``i18n.ts``, ~110 entries,
+consuming the ``__dump-registry`` dump); the workbench convention maps
+``msgctxt`` to the identifier and ``msgid`` to the source string. Where the
+metadata lives in the in-memory IR (new fields on ``Definition_Entry`` /
+``Help_Section`` vs. a parallel table keyed by node) is a technical-spec
+decision; because msgid = source string, most nodes need no new field and
+``msgctxt`` is the only genuinely new datum. Dump emission of
+msgctxt/plural metadata MUST respect ADR-0023: the dump emits plain strings
+this slice (documented gap REQ-IRJSON-007) and the ``{msgid, default}``
+TranslatableText shape is a DOC-PIVOT schema decision; an ``x-aclida-*``
+context field is the interim carrier if msgctxt must surface before
+DOC-PIVOT.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-001
 
 [[/SECTION]]

@@ -26,6 +26,12 @@
 #                  long description as raw text (no handler, no usage line)
 #   * Completion value hints (File_Path, Hostname)
 #   * Hooks: global On_Pre_Handler, per-command On_Post_Handler
+#   * I18n: translation-seam demo (I18N-LOCALIZATION / FUNC-I18N-003/004) -
+#           a tiny French stub catalog (src/showcase_app_i18n.*) installed
+#           via Set_Translation_Function + Set_Locale, consulted through
+#           Aclida.CLI.I18n.Translate for the simple / contextual /
+#           parameterized message kinds, then cleared again before Run so
+#           the rendered help below stays stock en-US
 #   * Prerequisites: directory exists, environment variable present
 #   * Built-ins kept at framework defaults - Aclida.Defaults is NOT modified.
 #
