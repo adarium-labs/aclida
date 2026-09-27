@@ -1,0 +1,178 @@
+# Known Issues & Deferred Framework Work
+
+Issues found while working on something else, recorded so they can be
+investigated in a dedicated session. Each entry states what is known, how to
+reproduce it, and the suggested direction. The framework is pre-release:
+breaking changes are acceptable when they fix a design flaw.
+
+| ID     | Area               | Summary                                                        | Status |
+|--------|--------------------|----------------------------------------------------------------|--------|
+| KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | open   |
+| KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | open   |
+| KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | open   |
+
+---
+
+## KI-001 — GNAT internal compiler error under the `vss` backend
+
+**Found:** 2026-09-28, full backend run after the lexer UTF-8 fix.
+
+**Symptom.** Building `libs/cli` with `STRING_TYPE=vss` aborts with a GNAT bug
+box while compiling `libs/cli/src/aclida-cli-types-constrained-booleans.adb`:
+
+```
+during RTL pass: expand
++===========================GNAT BUG DETECTED==============================+
+| 16.1.0 (aarch64-apple-darwin24.6.0) GCC error:                           |
+| in const_vector_mask_from_tree, at expr.cc:14259                         |
+| No source file position information available                            |
+```
+
+Source closure listed by the bug box: `aclida-cli-types-constrained-booleans.ad[sb]`,
+`aclida-cli-types-constrained.ads`, `aclida-cli-types.ads`, `aclida-cli.ads`,
+`aclida.ads`, `aclida-errors.ads`, anystrings `strings/vss/string_types.ads`,
+`anystrings_invalid_policy.ads`.
+
+**Reproduce.**
+
+```bash
+cd libs/cli && bash tests/scripts/run-all-backends.sh vss
+```
+
+**What is known.**
+
+* The other four backends (`standard`, `wide_string`, `wide_wide_string`,
+  `uxstring`) build and pass (1517/1517).
+* None of the units in the bug-box closure were modified by the change that
+  surfaced it, so the ICE predates it (the per-unit compilation only depends
+  on that closure). The last known-good `vss` run is not recorded.
+* The `vss_text` dependency is already pinned to an AdaCore commit for GNAT 16
+  compatibility (see `../anystring/alire.toml`); the ICE may be linked to that
+  pin or to the aarch64 back end (`const_vector_mask_from_tree` is a
+  vectorisation path in RTL expansion).
+
+**Investigation plan.**
+
+1. Recompile the single unit with `-O0`, then `-O1`, `-fno-tree-vectorize`, to
+   find the triggering optimisation.
+2. Check whether it reproduces on x86_64 and with GNAT 15.
+3. Reduce the unit (`-gnatd.n` lists the sources involved) to a minimal
+   reproducer; report to GCC bugzilla with the bug box if it is a compiler bug.
+4. Workaround if needed: a per-file `Compiler'Switches` entry in
+   `aclida_cli.gpr` disabling the triggering optimisation for this unit.
+
+---
+
+## KI-002 — Operands after `--` are resolved as subcommands
+
+**Found:** 2026-09-28 while writing `Aclida_Utf8_Argv_Tests`.
+**Roadmap:** `DELIMITER-OPERAND-DISPATCH` (tier 3).
+
+**Symptom.** On a root in the default (command) mode, every token after the
+`--` delimiter is still considered for subcommand resolution:
+
+```text
+$ aclida-doc --output-dir out -- foo
+Error: Unknown command 'foo'.            # expected: 'foo' is an operand
+$ aclida-doc --output-dir out -- help
+<prints the help>                        # expected: 'help' is an operand
+```
+
+Since every root receives the built-in `help` / `version` / `completion`
+subcommands at `Run` time, any root with positional arguments is affected
+unless it is switched to direct mode (`Set_Direct_Mode`).
+
+**Root cause (analysis).** The parser does route post-delimiter tokens to
+positional arguments (`Aclida.CLI.Parsing.Parser`, "After delimiter,
+everything is positional"), but the parse tree only records *that* a
+delimiter was seen (`Parse_Tree.Has_Delimiter : Boolean` in
+`aclida-cli-parsing-ast.ads`), not *where*. Command resolution in
+`Root_Command.Run_With_Argv` (`Cmd.Resolve_Command`, around the second
+"Unknown command" diagnostic) walks the positional list from the start and
+cannot tell operands after `--` from command words before it.
+
+**Expected behaviour (POSIX Guideline 10, clap, picocli, cobra).** `--`
+terminates option *and* command processing: nothing after it is an option
+or a subcommand name.
+
+**Suggested fix.**
+
+1. Record the delimiter position in the parse tree (e.g. `Delimiter_Index :
+   Natural` = number of positional arguments seen before `--`; 0 when absent),
+   keeping the SPARK contracts of `Mark_Delimiter` in sync.
+2. Stop subcommand resolution (and the hybrid-mode "try as subcommand"
+   fallback) at that index; positional binding continues past it.
+3. Tests: `app -- help` binds `help` as an operand in command, hybrid and
+   direct modes; `app sub -- sub2` resolves `sub` only; a root with no
+   positional arguments reports an unexpected operand (not "Unknown command").
+   The workaround in `Aclida_Utf8_Argv_Tests.Test_Positional_After_Delimiter_Non_ASCII`
+   (`Set_Direct_Mode`) can then be removed.
+
+---
+
+## KI-003 — Option occurrence policy (repeated options, greedy values)
+
+**Found:** 2026-09-27 while dogfooding the framework in `aclida-doc`
+(ADR-0028).
+**Roadmap:** `OPTION-OCCURRENCE-POLICY` (tier 3).
+
+**Symptoms.**
+
+1. *Repeats are silently accepted.* An option declared with a single-value
+   arity (`Arity.Optional`, `Arity.Exactly (1)`) accepts any number of
+   occurrences: `--output-dir a --output-dir b` binds two values and the
+   caller has to pick one (`Get_Value` returns the first). Arity is only
+   validated for positional arguments: the Step 7.6 loop in
+   `Root_Command.Run_With_Argv` is filtered on `Args.Is_Argument`.
+2. *Repeatable implies greedy.* The only way to declare a repeatable option is
+   an arity whose maximum is > 1, which makes it *variadic*: the parser then
+   consumes every following bare token as an extra value
+   (`Aclida.CLI.Parsing.Parser`, "For variadic options, consume additional
+   consecutive Argument tokens"). `--no-section EXAMPLES AUTHORS` silently
+   swallows `AUTHORS`. There is no way to say "one value per occurrence, any
+   number of occurrences".
+3. `Arity` therefore conflates two independent axes: values *per occurrence*
+   and number of *occurrences*. `Is_Repeatable` (completion) and the
+   environment multi-value decoding (`Is_Variadic`) both derive from it.
+
+**Reference behaviour.**
+
+* clap 4: a single-valued option given twice is an error ("the argument
+  '--x' cannot be used multiple times"); `ArgAction::Append` = repeatable, one
+  value per occurrence; `num_args` = values per occurrence; `overrides_with`
+  opts into last-wins.
+* picocli: overwriting a single-valued option is an error unless
+  `overwrittenOptionsAllowed`; `arity` = values per occurrence, collection
+  fields accumulate occurrences.
+* cobra/pflag, click: last value wins.
+
+**Suggested framework design.**
+
+1. Split the two axes on options:
+   * `Arity` keeps meaning *values per occurrence* (default exactly 1 for a
+     valued option); only an arity with max > 1 is variadic/greedy.
+   * A new occurrence policy, e.g. `type Occurrence_Policy is (Single,
+     Repeatable, Last_Wins)`, settable per option (factory parameter
+     `Occurrences => ...`) with a root-level default.
+2. `Single` (default): a second occurrence is a usage error, reported through
+   the standard validation path and i18n catalogue (new msgid, e.g.
+   "Option '--{0}' cannot be used more than once").
+3. `Repeatable`: each occurrence appends exactly its own values (no greedy
+   capture beyond the per-occurrence arity); `Value_Count` = total values.
+4. `Last_Wins`: later occurrences replace earlier ones (POSIX alias override
+   idiom), for apps that want it.
+5. Enforce the per-occurrence arity for options too (extend Step 7.6 beyond
+   `Is_Argument`).
+6. Re-derive `Is_Repeatable` (completion already-used filter) and the env
+   multi-value decoding from the occurrence policy instead of the arity.
+7. Flags: keep `Occurrence_Count` (`-vvv`) but align the policy (a repeated
+   non-counting flag under `Single` is an error).
+8. Help/IR: expose the policy (e.g. `...` suffix for repeatable options) and
+   in the Command IR JSON dump, so the renderers can document it.
+
+**Impact on `aclida-doc` once done.** Declare `--see-also` / `--no-section`
+as `Repeatable` with one value each, leave the other options `Single`, and
+delete the docgen-side workarounds: the `Last_Image` "last one wins" helper
+and the `Arity.Optional` choice in `Aclida_Docgen.Command`, plus the matching
+tests in `aclida_docgen_options_tests.adb` (repeated option last-wins becomes
+a usage-error test).
