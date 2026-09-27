@@ -24,6 +24,7 @@ package body Aclida_Docgen_Options_Tests is
    use Aclida_Docgen.Options;
    use type Aclida_Docgen.Errors.Error_Kind;
    use type Ada.Containers.Count_Type;
+   use type Aclida_Docgen.Options.Output_Format;
 
    ---------------------------------------------------------------------------
    --  Fixture helpers
@@ -155,6 +156,22 @@ package body Aclida_Docgen_Options_Tests is
    --  @relation(FUNC-MAN-003)
    procedure Test_Input_Path_And_Verbose (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Framework_Early_Exit_Is_Not_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Repeated_Option_Last_Wins (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-019)
+   --  @relation(FUNC-MAN-023)
+   procedure Test_Repeatable_Options_Take_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-019)
+   procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-003)
+   procedure Test_Utf_8_Arguments_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Defaults_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -177,6 +194,16 @@ package body Aclida_Docgen_Options_Tests is
                         "Usage_Text names the documented flags");
       Register_Routine (T, Test_Input_Path_And_Verbose'Access,
                         "--input switches source; --verbose requests warnings");
+      Register_Routine (T, Test_Framework_Early_Exit_Is_Not_Help'Access,
+                        "A framework early exit (--version) is exit 0 without a second usage text");
+      Register_Routine (T, Test_Repeated_Option_Last_Wins'Access,
+                        "A repeated single-valued option: the last occurrence wins");
+      Register_Routine (T, Test_Repeatable_Options_Take_One_Value'Access,
+                        "--see-also / --no-section take one value per occurrence (not greedy)");
+      Register_Routine (T, Test_Long_Argv_Parses'Access,
+                        "An argv longer than the default vector capacity parses");
+      Register_Routine (T, Test_Utf_8_Arguments_Round_Trip'Access,
+                        "UTF-8 argv bytes round-trip verbatim; invalid UTF-8 is a usage error");
    end Register_Tests;
 
    procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -253,6 +280,77 @@ package body Aclida_Docgen_Options_Tests is
       Assert (To_String (V.Input_Path) = "dump.json", "--input sets the dump file path");
       Assert (V.Verbose, "--verbose requests tolerated-content warnings");
    end Test_Input_Path_And_Verbose;
+
+   procedure Test_Framework_Early_Exit_Is_Not_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R : constant Options_Results.Result := Parse (Args ("--version"));
+   begin
+      --  The framework has already printed the version: main must exit 0
+      --  WITHOUT printing Usage_Text on top of it.
+      Assert (Options_Results.Is_Success (R), "--version is an exit-0 path");
+      Assert (Options_Results.Get_Value (R).Early_Exit,
+              "--version is reported as a framework early exit");
+      Assert (not Options_Results.Get_Value (R).Help_Requested,
+              "a framework early exit never requests the usage text again");
+   end Test_Framework_Early_Exit_Is_Not_Help;
+
+   procedure Test_Repeated_Option_Last_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "first", "--output-dir", "last",
+                          "--section", "3", "--section", "5"));
+      W : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--separator", "_", "--separator", "+"));
+   begin
+      Assert (To_String (V.Output_Directory) = "last", "a repeated --output-dir: the last one wins");
+      Assert (V.Section = 5, "a repeated --section: the last one wins");
+      Assert (To_String (W.Separator) = "+", "a repeated --separator: the last one wins");
+   end Test_Repeated_Option_Last_Wins;
+
+   procedure Test_Repeatable_Options_Take_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "EXAMPLES", "AUTHORS"),
+                    "--no-section takes ONE value per occurrence (no greedy positional capture)");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "foo", "bar"),
+                    "--see-also takes ONE value per occurrence (no greedy positional capture)");
+   end Test_Repeatable_Options_Take_One_Value;
+
+   procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Extras : constant := 12;
+      Argv   : Argument_Array (1 .. 2 + 2 * Extras);
+   begin
+      --  More tokens than the bounded vector's default capacity (10).
+      Argv (1) := To_Unbounded_String ("--output-dir");
+      Argv (2) := To_Unbounded_String ("out");
+      for K in 1 .. Extras loop
+         Argv (1 + 2 * K) := To_Unbounded_String ("--see-also");
+         Argv (2 + 2 * K) := To_Unbounded_String ("page" & Character'Val (Character'Pos ('a') + K));
+      end loop;
+      declare
+         V : constant Tool_Options := Must_Parse (Argv);
+      begin
+         Assert (Natural (V.See_Also_Extras.Length) = Extras,
+                 "a 26-token argv parses and keeps every --see-also occurrence");
+      end;
+   end Test_Long_Argv_Parses;
+
+   procedure Test_Utf_8_Arguments_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  "é" as raw UTF-8 bytes, exactly as the OS hands argv over.
+      E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      V       : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "caf" & E_Acute, "--title", E_Acute & "t" & E_Acute));
+   begin
+      Assert (To_String (V.Output_Directory) = "caf" & E_Acute,
+              "non-ASCII --output-dir bytes are carried verbatim (no Latin-1 double encoding), got """
+                & To_String (V.Output_Directory) & """");
+      Assert (To_String (V.Title_Override) = E_Acute & "t" & E_Acute,
+              "non-ASCII --title bytes are carried verbatim");
+      Assert_Usage (Args ("--output-dir", "bad" & Character'Val (16#FF#)),
+                    "an argument that is not valid UTF-8 is a usage error");
+   end Test_Utf_8_Arguments_Round_Trip;
 
    ---------------------------------------------------------------------------
    --  Test case group: --section (FUNC-MAN-009)
@@ -820,10 +918,17 @@ package body Aclida_Docgen_Options_Tests is
    begin
       Assert_Usage (Args ("--output-dir", "out", "--format", "html"),
                     "an unknown format value is a usage error, never a silent default");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "MAN"),
-                    "format values are lowercase: MAN is unknown");
       Assert_Usage (Args ("--output-dir", "out", "--format"),
                     "--format without a value is a usage error");
+      --  Enum matching is case-insensitive in the framework (ADR-0028): a
+      --  differently-cased KNOWN value is accepted, not rejected.
+      declare
+         V : constant Tool_Options :=
+           Must_Parse (Args ("--output-dir", "out", "--format", "MAN"));
+      begin
+         Assert (V.Format = Format_Man,
+                 "enum matching is case-insensitive: MAN selects man");
+      end;
    end Test_Unknown_Format_Is_Usage;
 
    procedure Test_Man_Only_Flags_Rejected_Under_Markdown

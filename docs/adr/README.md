@@ -54,3 +54,6 @@ Each ADR has a status:
 | [0023](0023-pivot-first-command-ir-export.md) | Pivot-First Command IR Export: Single Lossless JSON Artifact, x-aclida-* Namespace | accepted |
 | [0024](0024-renderers-as-external-schema-only-tools.md) | Man-Page and Markdown Renderers as External Schema-Only Tools | accepted |
 | [0025](0025-multi-format-doc-tool-crate.md) | Multi-Format External Documentation Tool Crate (One Crate, Format Selector) | accepted |
+| [0026](0026-completion-polish-pivot-direction.md) | Completion Engine Polish with Deferred Pivot-Format Consumer | accepted |
+| [0027](0027-i18n-framework-agnostic-translation-seam.md) | Framework-Agnostic Translation Seam for User-Visible Messages | accepted |
+| [0028](0028-docgen-dogfooding-cli-dependency.md) | Docgen Dogfooding: `aclida-doc` Authored with the Aclida CLI Library | accepted |

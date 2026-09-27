@@ -1,87 +1,149 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  check_no_coupling.sh - Schema-only decoupling closure check
+#  check_no_coupling.sh - One-way dependency arrow check (dogfooding)
 #
 #  Part of the aclida_docgen tool crate (MAN-PAGE-GEN).
-#  Req coverage: REQ-MAN-002 (no Aclida.CLI.* imports; automatically
-#  verifiable dependency closure), in service of FUNC-MAN-003.
+#  Req coverage: REQ-MAN-002 / REQ-MKDN-001 (amended by ADR-0028), in service
+#  of FUNC-MAN-003.
 #
-#  Two enforcement layers (tech spec section 10.5):
-#    1. PROJECT level: neither libs/docgen/aclida_docgen.gpr nor
-#       libs/docgen/tests/aclida_docgen_tests.gpr contains a `with "aclida_cli`
-#       line (so Aclida.CLI.* units are not even compilable from here).
-#    2. ALI level: after a build, grep every ALI file under the tool's and
-#       the tests' obj/ directories for Aclida-CLI dependency records
-#       (GNAT writes one line per with-clause into the .ali file).  Any
-#       hit FAILS the run naming the offending unit.
+#  Since ADR-0028 the tool crate `libs/docgen` DEPENDS on `aclida_cli` and
+#  authors its own command-line surface with the framework (dogfooding).  The
+#  invariant is therefore the DIRECTION of the arrow, not its absence:
+#
+#      docgen -> cli     (allowed, required, declared in docgen's manifest)
+#      cli    -> docgen  (FORBIDDEN: would close a cycle)
+#
+#  Four enforcement layers:
+#    1. POSITIVE project level: the docgen .gpr MUST declare the aclida_cli
+#       import (the dogfooding edge).
+#    2. REVERSE project level: NO .gpr under libs/cli, libs/common or meta/
+#       contains a `with "aclida_docgen` line.
+#    3. REVERSE ALI level (opt-in, --built): after a CLI build, grep every ALI
+#       file under libs/cli/obj for aclida-docgen dependency records (GNAT
+#       writes one line per with-clause into the .ali file).  Any hit FAILS.
+#    4. SCHEMA-ONLY DATA PATH (opt-in, --built): in the docgen build tree, only
+#       the command-line surface units (Options, Command, Command_Handlers)
+#       may carry an Aclida.CLI with-record; a reader / model / renderer /
+#       writer unit that withs Aclida.CLI.* FAILS (REQ-MAN-002).
 #
 #  Usage:
-#      scripts/check_no_coupling.sh           # gpr check only (no build)
-#      scripts/check_no_coupling.sh --built   # also check obj/**/*.ali
-#                                             # (run AFTER alr build)
+#      scripts/check_no_coupling.sh           # gpr checks only (no build)
+#      scripts/check_no_coupling.sh --built   # also check libs/cli/obj and
+#                                             # libs/docgen/obj ALI files (run
+#                                             # AFTER alr build in both crates)
 #  Exit codes:
-#      0  no coupling detected
-#      1  coupling detected (or build artifacts requested but missing)
+#      0  the arrow is one-way and the data path is CLI-free
+#      1  a violation was detected (or build artifacts requested but missing)
 # =============================================================================
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRATE_DIR="$(cd "${HERE}/.." && pwd)"
+REPO_ROOT="$(cd "${CRATE_DIR}/../.." && pwd)"
 
-Check_Gpr () {
-  local Gpr="$1"
-  if grep -Eq 'with\s+"aclida_cli' "${Gpr}"; then
-    echo "COUPLING VIOLATION (project level): ${Gpr} withs aclida_cli.gpr" >&2
-    grep -n 'aclida_cli' "${Gpr}" >&2
+Docgen_With_Cli="with\s+\"aclida_cli"
+Forbidden_With_Docgen="with\s+\"aclida_docgen"
+Forbidden_Ali_Docgen='aclida[._-]docgen'
+
+# --- 1. Positive twin: docgen MUST depend on cli (dogfooding) ---------------
+Check_Docgen_Withs_Cli () {
+  local Gpr="${CRATE_DIR}/aclida_docgen.gpr"
+  if grep -Eq "${Docgen_With_Cli}" "${Gpr}"; then
+    echo "ok (project level): ${Gpr} withs aclida_cli (dogfooding, ADR-0028)"
+    return 0
+  fi
+  echo "MISSING COUPLING (project level): ${Gpr} does not with aclida_cli.gpr" >&2
+  return 1
+}
+
+# --- 2. Reverse edge at project level: cli/common/meta must never with docgen
+Check_No_Reverse_Gpr () {
+  local Hits=0 Gpr
+  while IFS= read -r Gpr; do
+    case "${Gpr}" in
+      */alire/cache/*) continue ;;
+    esac
+    if grep -Eq "${Forbidden_With_Docgen}" "${Gpr}"; then
+      echo "COUPLING VIOLATION (project level): ${Gpr} withs aclida_docgen.gpr" >&2
+      grep -n 'aclida_docgen' "${Gpr}" >&2
+      Hits=$((Hits + 1))
+    fi
+  done < <(find "${REPO_ROOT}/libs/cli" "${REPO_ROOT}/libs/common" \
+                 "${REPO_ROOT}/meta" -name '*.gpr' 2>/dev/null)
+  if [[ ${Hits} -gt 0 ]]; then
+    echo "check_no_coupling: the cli/common/meta closure withs aclida_docgen." >&2
     return 1
   fi
-  echo "ok (project level): ${Gpr} has no aclida_cli with-line"
+  echo "ok (project level): no cli/common/meta gpr withs aclida_docgen"
   return 0
 }
 
+# --- 3. Reverse edge at ALI level: no CLI object depends on docgen units ----
 Check_Ali_Tree () {
   local Obj_Dir="$1"
-  local Hits=0
-  #  GNAT ALI with-clause dependency records name units in dash form
-  #  (aclida-cli-argument...); the dotted form guards exotic toolings.
+  local Hits=0 Ali
   while IFS= read -r -d '' Ali; do
-    if grep -Eqi '(^|[[:space:]])aclida[._-]cli[._-]' "${Ali}"; then
+    if grep -Eqi "(^|[[:space:]])${Forbidden_Ali_Docgen}([._-]|$)" "${Ali}"; then
       echo "COUPLING VIOLATION (ALI level): ${Ali}" >&2
-      grep -Eni 'aclida[._-]cli[._-]' "${Ali}" | sed 's/^/    /' >&2
+      grep -Eni "${Forbidden_Ali_Docgen}" "${Ali}" | sed 's/^/    /' >&2
       Hits=$((Hits + 1))
     fi
   done < <(find "${Obj_Dir}" -name '*.ali' -print0 2>/dev/null)
   if [[ ${Hits} -gt 0 ]]; then
-    echo "check_no_coupling: ${Hits} ALI file(s) depend on Aclida CLI units." >&2
+    echo "check_no_coupling: ${Hits} CLI ALI file(s) depend on aclida_docgen units." >&2
     return 1
   fi
-  echo "ok (ALI level): no Aclida CLI dependency under ${Obj_Dir}"
+  echo "ok (ALI level): no aclida_docgen dependency under ${Obj_Dir}"
+  return 0
+}
+
+# --- 4. Schema-only data path: only the CLI surface units with Aclida.CLI ----
+Allowed_Cli_Clients='^aclida_docgen-(options|command|command_handlers)\.ali$'
+
+Check_Data_Path_Ali () {
+  local Obj_Dir="$1"
+  local Hits=0 Ali
+  while IFS= read -r -d '' Ali; do
+    if grep -Eq '^W aclida\.cli[.%]' "${Ali}" \
+       && ! [[ "$(basename "${Ali}")" =~ ${Allowed_Cli_Clients} ]]; then
+      echo "COUPLING VIOLATION (data path): ${Ali} withs Aclida.CLI.*" >&2
+      grep -E '^W aclida\.cli[.%]' "${Ali}" | sed 's/^/    /' >&2
+      Hits=$((Hits + 1))
+    fi
+  done < <(find "${Obj_Dir}" -name 'aclida_docgen*.ali' -print0 2>/dev/null)
+  if [[ ${Hits} -gt 0 ]]; then
+    echo "check_no_coupling: ${Hits} data-path unit(s) depend on Aclida.CLI (REQ-MAN-002)." >&2
+    return 1
+  fi
+  echo "ok (data path): only the CLI surface units with Aclida.CLI under ${Obj_Dir}"
   return 0
 }
 
 Status=0
 
 # --- 1. Project files -------------------------------------------------------
-Check_Gpr "${CRATE_DIR}/aclida_docgen.gpr"              || Status=1
-Check_Gpr "${CRATE_DIR}/tests/aclida_docgen_tests.gpr"  || Status=1
+Check_Docgen_Withs_Cli || Status=1
+Check_No_Reverse_Gpr   || Status=1
 
 # --- 2. Built artifacts (opt-in) --------------------------------------------
 if [[ "${1:-}" == "--built" ]]; then
-  if [[ -d "${CRATE_DIR}/obj" ]]; then
-    Check_Ali_Tree "${CRATE_DIR}/obj" || Status=1
+  #  CLI crate build tree (the side that must never see docgen).
+  if [[ -d "${REPO_ROOT}/libs/cli/obj" ]]; then
+    Check_Ali_Tree "${REPO_ROOT}/libs/cli/obj" || Status=1
   else
-    echo "check_no_coupling: ${CRATE_DIR}/obj missing - run alr build first." >&2
+    echo "check_no_coupling: libs/cli/obj missing - run alr build in libs/cli first." >&2
     Status=1
   fi
-  if [[ -d "${CRATE_DIR}/tests/obj" ]]; then
-    Check_Ali_Tree "${CRATE_DIR}/tests/obj" || Status=1
+  #  Tool crate build tree (the data path must stay CLI-free).
+  if [[ -d "${CRATE_DIR}/obj" ]]; then
+    Check_Data_Path_Ali "${CRATE_DIR}/obj" || Status=1
   else
-    echo "check_no_coupling: ${CRATE_DIR}/tests/obj missing - build tests first." >&2
+    echo "check_no_coupling: ${CRATE_DIR}/obj missing - run alr build in libs/docgen first." >&2
     Status=1
   fi
 fi
 
 if [[ ${Status} -eq 0 ]]; then
-  echo "check_no_coupling: PASS (aclida-doc is schema-only; REQ-MAN-002 holds)."
+  echo "check_no_coupling: PASS (one-way docgen -> cli arrow holds; ADR-0028)."
 fi
 exit ${Status}

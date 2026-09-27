@@ -11,11 +11,15 @@ tags = ["cli", "man-pages", "tests"]
 project-files = ["aclida_docgen_tests.gpr"]
 
 # Single-backend note (mirrors the tool crate, REQ-MAN-004 / tech spec §11):
-# aclida-doc consumes pure-ASCII dump bytes and emits pure-ASCII roff; it
-# never touches Aclida public APIs, so the four-backend STRING_TYPE battery
-# does not apply.  There is deliberately NO [environment] STRING_TYPE block
-# here -- the harness builds with the standard backend only, and the golden
-# set (test-data/goldens) is backend-independent by construction.
+# aclida-doc consumes pure-ASCII dump bytes and emits pure-ASCII roff; its
+# data path never touches Aclida public APIs, so the four-backend
+# STRING_TYPE battery does not apply to the renderers.  There is
+# deliberately NO [environment] STRING_TYPE block here -- the harness builds
+# with the standard backend only, and the golden set (test-data/goldens) is
+# backend-independent by construction.  Since ADR-0028 the command-line
+# surface does cross the Aclida API (argv is decoded with From_UTF_8); a
+# manual `STRING_TYPE=<backend> alr build` run exercises it when that code
+# changes.
 
 [[depends-on]]
 aunit = "^26.0.0"

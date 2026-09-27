@@ -5,23 +5,56 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
---  Strict argv validation per the tech spec section 4.7: unknown flags and
---  bare positionals are usage errors; --help always wins (even among other
---  invalid arguments); the resolved date is --date > SOURCE_DATE_EPOCH
---  (seconds since the epoch, UTC, an invalid value is a usage error) >
---  today (UTC).  No exceptions anywhere (Parse_Nonnegative_Integer and the
---  civil-calendar conversion avoid Integer'Value; the clock default uses
---  the UTC-shifted Ada.Calendar field extraction only).
+--  One parse run ON TOP OF THE ACLIDA CLI LIBRARY ITSELF (dogfooding,
+--  ADR-0028): the argv token walk, flag matching, typed option binding
+--  (enum --format, integer --section 1..9, boolean --verbose) and the
+--  --help / unknown-flag diagnostics are the framework's (driven through
+--  Aclida_Docgen.Command); interpretation failures print the framework's
+--  own diagnostic and surface here as a non-zero run exit.
+--
+--  This body keeps the semantic layer NOT expressible as typed options:
+--
+--    * --help always wins (pre-emptive scan, exit 0 even among invalid
+--      arguments);
+--    * an EMPTY argv is a usage error;
+--    * --output-dir is required when the run completed;
+--    * the man-only flags are rejected under --format markdown (explicit,
+--      order-independent);
+--    * separator = 1..4 printable-ASCII chars excluding '/' '.' '\' ' '
+--      and controls (charset beyond value-typed domains);
+--    * --date must be structurally YYYY-MM-DD;
+--    * the resolved date is --date > SOURCE_DATE_EPOCH (seconds, UTC,
+--      invalid = usage error even when overridden) > today (UTC);
+--    * --see-also parses NAME or NAME(S) and binds bare names to the FINAL
+--      --section of the run, deduplicated by name+section;
+--    * --no-section is repeatable and comma-separated; mandatory sections
+--      rejected at parse time.
+--
+--  Every failure is a Result Failure (Kind K_Usage); no exceptions
+--  anywhere (Parse_Nonnegative_Integer and the civil-calendar conversion
+--  avoid Integer'Value; the clock default uses the UTC-shifted
+--  Ada.Calendar field extraction only).
 
 with Ada.Calendar;
 with Ada.Calendar.Formatting;
+
+with String_Types;
+
+with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Commands.Root_Command;
+
+with Aclida_Docgen.Command;
 
 package body Aclida_Docgen.Options
   with SPARK_Mode => Off
 is
 
-
    use Aclida_Docgen.Errors;
+
+   --  Render "/=" and "=" (and the rest of the equality operators) directly
+   --  visible for the framework exit-code subtype.
+   use type Aclida.CLI.Commands.Root_Command.Exit_Code;
+   use type Aclida_Docgen.Defaults.Output_Format;
 
    --  ~66 years of epoch seconds; larger values exceed the reproducible
    --  date range and are rejected as usage errors (never silently cut).
@@ -199,15 +232,16 @@ is
    end Is_Well_Formed_Date;
 
    ---------------------------------------------------------------------------
-   --  argv field parsing helpers
+   --  Semantic parsing helpers
    ---------------------------------------------------------------------------
 
    function Usage_Failure (Msg : String) return Options_Results.Result is
-      (Options_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, Msg)));
+      (Options_Results.Failure (Make_Error (K_Usage, Msg)));
 
-   --  One SEE ALSO spec parsed from argv.  A bare NAME binds its section at
-   --  END-OF-PARSE (a later --section still applies, FUNC-MAN-019); an
-   --  explicit "(S)" is valid only for S in 1..9.
+   --  One SEE ALSO spec parsed from a bound --see-also occurrence.  A bare
+   --  NAME binds its section at END-OF-PARSE (a later --section still
+   --  applies, FUNC-MAN-019); an explicit "(S)" is valid only for S in
+   --  1..9.
    type Parsed_Reference is record
       Name     : Unbounded_String;
       Section  : Section_Number := Default_Section;
@@ -349,13 +383,15 @@ is
    --  @relation(FUNC-MAN-019)
    --  @relation(FUNC-MAN-021)
    --  @relation(FUNC-MAN-023)
+   --  @relation(FUNC-MKDN-003)
+   --  @relation(REQ-MKDN-006)
    function Parse
      (Arguments         : Argument_Array;
       Source_Date_Epoch : String := "") return Options_Results.Result
    is
-      Result            : Tool_Options   := Tool_Options'(others => <>);
-      Pending_Extras    : Parsed_Ref_Vectors.Vector;
-      Man_Only_Used     : Boolean        := False;
+      Result         : Tool_Options          := Tool_Options'(others => <>);
+      Pending_Extras : Parsed_Ref_Vectors.Vector;
+      Man_Only_Used  : Boolean               := False;
    begin
       --  1. --help always wins: pre-emptive scan for the usage path (exit
       --     0) regardless of any other invalid argument.
@@ -370,249 +406,172 @@ is
          end if;
       end loop;
 
-      --  2. Resolved date defaults: SOURCE_DATE_EPOCH (UTC) wins over
-      --     "today (UTC)"; an explicit --date (step 3) wins over both.
-      --     The epoch policy input is validated FIRST (determinism
-      --     contract, section 4.5: an invalid value is a usage error even
-      --     when --date would override it — a silent fallback would break
-      --     reproducibility).
+      --  2. Resolved date base: SOURCE_DATE_EPOCH (UTC) is validated
+      --     FIRST — even when an explicit --date would override it —
+      --     because a silent fallback would break reproducibility
+      --     (determinism contract, section 4.5).  The explicit --date
+      --     (below) wins over the epoch, which wins over "today (UTC)".
       declare
-         Epoch_Days : Natural := 0;
+         Epoch_Seconds : Natural          := 0;
+         Epoch_Days    : Natural;
+         Epoch_Set     : constant Boolean := Source_Date_Epoch'Length > 0;
+         Epoch_Image   : String (1 .. 10) := [others => '0'];
       begin
-         if Source_Date_Epoch'Length > 0 then
-            declare
-               Seconds : Natural := 0;
-            begin
-               if not Parse_Nonnegative_Integer (Source_Date_Epoch, Seconds)
-               then
-                  return Usage_Failure ("invalid SOURCE_DATE_EPOCH value");
-               end if;
-               if Seconds > Seconds_Cap then
-                  return Usage_Failure ("SOURCE_DATE_EPOCH out of range");
-               end if;
-               Epoch_Days := Seconds / 86_400;
-            end;
-            Result.Resolved_Date :=
-              To_Unbounded_String (Image_Of_Day_Number (Epoch_Days));
+         if Epoch_Set then
+            if not Parse_Nonnegative_Integer (Source_Date_Epoch, Epoch_Seconds) then
+               return Usage_Failure ("invalid SOURCE_DATE_EPOCH value");
+            end if;
+            if Epoch_Seconds > Seconds_Cap then
+               return Usage_Failure ("SOURCE_DATE_EPOCH out of range");
+            end if;
+            Epoch_Days          := Epoch_Seconds / 86_400;
+            Epoch_Image         := Image_Of_Day_Number (Epoch_Days);
+            Result.Resolved_Date := To_Unbounded_String (Epoch_Image);
          else
             Result.Resolved_Date := To_Unbounded_String (Today_Utc_Image);
          end if;
       end;
 
-      --  3. Token walk (flags consume their next token as the value,
-      --     whatever its spelling; unknown flags and bare positionals are
-      --     usage errors).
-      declare
-         Index : Natural := Arguments'First;
-      begin
-         while Arguments'Length > 0 and then Index <= Arguments'Last loop
-            declare
-               Token : constant String := To_String (Arguments (Index));
-            begin
-               if Token = "--output-dir" then
-                  if Index >= Arguments'Last then
-                     return
-                       Usage_Failure
-                         ("--output-dir requires a value");
-                  end if;
-                  Result.Output_Directory := Arguments (Index + 1);
-                  Index                   := Index + 2;
-
-               elsif Token = "--input" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--input requires a value");
-                  end if;
-                  Result.Input_Path := Arguments (Index + 1);
-                  Index             := Index + 2;
-
-               elsif Token = "--format" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--format requires a value");
-                  end if;
-                  declare
-                     Value_Img : constant String :=
-                       To_String (Arguments (Index + 1));
-                  begin
-                     if Value_Img = "man" then
-                        Result.Format := Format_Man;
-                     elsif Value_Img = "markdown" then
-                        Result.Format := Format_Markdown;
-                     else
-                        return
-                          Usage_Failure
-                            ("--format must be man or markdown: " & Value_Img);
-                     end if;
-                  end;
-                  Index := Index + 2;
-
-               elsif Token = "--section" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--section requires a value");
-                  end if;
-                  declare
-                     Value_Img : constant String :=
-                       To_String (Arguments (Index + 1));
-                     Section_Value : Natural := 0;
-                  begin
-                     if not Parse_Nonnegative_Integer
-                             (Value_Img, Section_Value)
-                       or else Section_Value < 1
-                       or else Section_Value > 9
-                     then
-                        return
-                          Usage_Failure
-                            ("--section must be an integer 1..9: "
-                             & Value_Img);
-                     end if;
-                     Result.Section := Section_Value;
-                  end;
-                  Man_Only_Used := True;
-                  Index := Index + 2;
-
-               elsif Token = "--separator" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--separator requires a value");
-                  end if;
-                  declare
-                     Value_Img : constant String :=
-                       To_String (Arguments (Index + 1));
-                  begin
-                     if not Is_Well_Formed_Separator (Value_Img) then
-                        return
-                          Usage_Failure
-                            ("--separator must be 1..4 printable"
-                             & " characters excluding / . \ SP and"
-                             & " controls: " & Value_Img);
-                     end if;
-                     Result.Separator := To_Unbounded_String (Value_Img);
-                  end;
-                  Index := Index + 2;
-
-               elsif Token = "--title" or else Token = "--source"
-                 or else Token = "--manual"
-               then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure (Token & " requires a value");
-                  end if;
-                  if Token = "--title" then
-                     Result.Title_Override := Arguments (Index + 1);
-                  elsif Token = "--source" then
-                     Result.Source_Override := Arguments (Index + 1);
-                  else
-                     Result.Manual_Override := Arguments (Index + 1);
-                  end if;
-                  Man_Only_Used := True;
-                  Index := Index + 2;
-
-               elsif Token = "--date" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--date requires a value");
-                  end if;
-                  declare
-                     Value_Img : constant String :=
-                       To_String (Arguments (Index + 1));
-                  begin
-                     if not Is_Well_Formed_Date (Value_Img) then
-                        return
-                          Usage_Failure
-                            ("--date must be YYYY-MM-DD: " & Value_Img);
-                     end if;
-                     Result.Resolved_Date := To_Unbounded_String (Value_Img);
-                  end;
-                  Index := Index + 2;
-
-               elsif Token = "--see-also" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--see-also requires a value");
-                  end if;
-                  declare
-                     New_Reference : Parsed_Reference;
-                  begin
-                     if not Parse_See_Also_Spec
-                             (To_String (Arguments (Index + 1)), New_Reference)
-                     then
-                        return
-                          Usage_Failure
-                            ("--see-also expects NAME or NAME(S), S in 1..9: "
-                             & To_String (Arguments (Index + 1)));
-                     end if;
-                     Pending_Extras.Append (New_Reference);
-                  end;
-                  Man_Only_Used := True;
-                  Index := Index + 2;
-
-               elsif Token = "--no-section" then
-                  if Index >= Arguments'Last then
-                     return Usage_Failure ("--no-section requires a value");
-                  end if;
-                  declare
-                     Value_Img : constant String :=
-                       To_String (Arguments (Index + 1));
-                     Fields : constant Comma_Field_Vectors.Vector :=
-                       Split_On_Comma (Value_Img);
-                  begin
-                     for Field_It of Fields loop
-                        declare
-                           Name_Img : constant String := To_String (Field_It);
-                           Slot     : Optional_Section;
-                        begin
-                           case Suppression_Slot (Name_Img, Slot) is
-                              when Slot_Known =>
-                                 Result.Suppress_Section (Slot) := True;
-                              when Slot_Mandatory_Rejected =>
-                                 return
-                                   Usage_Failure
-                                     ("--no-section cannot suppress the"
-                                      & " mandatory section " & Name_Img);
-                              when Slot_Unknown =>
-                                 return
-                                   Usage_Failure
-                                     ("--no-section: unknown section name "
-                                      & Name_Img);
-                           end case;
-                        end;
-                     end loop;
-                  end;
-                  Man_Only_Used := True;
-                  Index := Index + 2;
-
-               elsif Token = "--verbose" then
-                  Result.Verbose := True;
-                  Index          := Index + 1;
-
-               elsif Token'Length >= 2
-                 and then Token (Token'First .. Token'First + 1) = "--"
-               then
-                  return Usage_Failure ("unknown flag " & Token);
-
-               else
-                  return Usage_Failure ("unexpected positional " & Token);
-               end if;
-            end;
-         end loop;
-      end;
-
-      --  4. Required output directory.
-      if Length (Result.Output_Directory) = 0 then
+      --  3. An EMPTY argv is a usage error (the pipe recipe always has a
+      --     --output-dir; step 1 did not find "--help" either).
+      if Arguments'Length = 0 then
          return Usage_Failure ("missing required --output-dir");
       end if;
 
-      --  4b. Man-only flags are rejected under --format markdown (REQ-MKDN-006):
-      --      the rejection is explicit and order-independent (a later --format
-      --      still sees an earlier --section), never a silent no-op.
-      if Result.Format = Format_Markdown and then Man_Only_Used then
-         return
-           Usage_Failure
-             ("man-only flags (--section, --title, --source, --manual,"
-              & " --see-also, --no-section) are not valid with"
-              & " --format markdown");
+      --  4. Token walk on the framework machinery: marshal argv, allocate
+      --     a fresh command, dispatch.  Interpretation errors print their
+      --     own framework diagnostic; the tool exit contract is recreated
+      --     below (0 ok / 1 usage / 2 invalid dump / 3 I-O).
+      declare
+         --  Bounded vector: size it to argv (the default capacity is 10,
+         --  which a real invocation easily exceeds).
+         Marshal : Aclida.Containers.String_Vectors.Vector :=
+           Aclida.Containers.String_Vectors.Empty_Vector
+             (Aclida.Containers.String_Vectors.Capacity_Range (Arguments'Length));
+      begin
+         --  argv bytes are UTF-8: decode them (To_String_Type would read
+         --  them as Latin-1 on the wide backends and double-encode every
+         --  non-ASCII path or title on the way back out).
+         for Index in Arguments'Range loop
+            declare
+               Decoded : constant String_Types.UTF_8_Decode_Result :=
+                 String_Types.From_UTF_8 (To_String (Arguments (Index)));
+            begin
+               if not String_Types.Is_Ok (Decoded) then
+                  return Usage_Failure
+                    ("argument" & Positive'Image (Index - Arguments'First + 1)
+                     & " is not valid UTF-8");
+               end if;
+               Aclida.Containers.String_Vectors.Append
+                 (Marshal, String_Types.Get_Value (Decoded));
+            end;
+         end loop;
+         Command.New_Run;
+         Command.Run_Parse (Marshal);
+      end;
+
+      --  5. A framework usage error is a usage error (its diagnostic has
+      --      been printed; no message is re-emitted here).  Exit-code
+      --      mapping: the tool's (0/1/2/3) mapping belongs to main.
+      if Command.Exit_Status /= Command.Status_Success then
+         return Usage_Failure ("");
       end if;
 
-      --  5. Bare-name SEE ALSO extras bind to the FINAL --section of the
-      --     run; duplicates collapse by name+section (first occurrence,
-      --     argument order preserved, FUNC-MAN-019).
+      --  6. A framework early exit (-h, --version/-V, the help / version /
+      --     completion subcommands) has already written its output: report
+      --     it so main exits 0 WITHOUT printing anything more.
+      if not Command.Handler_Did_Run then
+         declare
+            Exit_Options : constant Tool_Options :=
+              Tool_Options'(Early_Exit => True, others => <>);
+         begin
+            return Options_Results.Ok (Exit_Options);
+         end;
+      end if;
+
+      --  7. Semantic mapping of the bound values.
+      Man_Only_Used := Command.Man_Only_Used;
+      if Command.Format_Value = Format_Markdown and then Man_Only_Used then
+         return Usage_Failure
+           ("man-only flags (--section, --title, --source, --manual,"
+            & " --see-also, --no-section) are not valid with"
+            & " --format markdown");
+      end if;
+
+      Result.Format  := Command.Format_Value;
+      Result.Section := Section_Number (Command.Section_Value);
+      Result.Verbose := Command.Verbose_Value;
+
+      if Command.Output_Dir_Bound then
+         Result.Output_Directory := To_Unbounded_String (Command.Output_Dir_Value);
+      else
+         return Usage_Failure ("missing required --output-dir");
+      end if;
+
+      if Command.Input_Path_Bound then
+         Result.Input_Path := To_Unbounded_String (Command.Input_Path_Value);
+      end if;
+
+      --  .TH overrides carried through as-is (FUNC-MAN-012); their
+      --  derivation defaults are the renderer's concern.
+      if Command.Title_Bound then
+         Result.Title_Override := To_Unbounded_String (Command.Title_Value);
+      end if;
+
+      if Command.Source_Bound then
+         Result.Source_Override := To_Unbounded_String (Command.Source_Value);
+      end if;
+
+      if Command.Manual_Bound then
+         Result.Manual_Override := To_Unbounded_String (Command.Manual_Value);
+      end if;
+
+      if Command.Separator_Bound then
+         declare
+            Image : constant String := Command.Separator_Value;
+         begin
+            if not Is_Well_Formed_Separator (Image) then
+               return Usage_Failure
+                 ("--separator must be 1..4 printable characters"
+                  & " excluding / . \ SP and controls: " & Image);
+            end if;
+            Result.Separator := To_Unbounded_String (Image);
+         end;
+      end if;
+
+      --  7b. Explicit --date validated and winning over the epoch base.
+      if Command.Date_Bound then
+         declare
+            Image : constant String := Command.Date_Value;
+         begin
+            if not Is_Well_Formed_Date (Image) then
+               return Usage_Failure ("--date must be YYYY-MM-DD: " & Image);
+            end if;
+            Result.Resolved_Date := To_Unbounded_String (Image);
+         end;
+      end if;
+
+      --  8. SEE ALSO extras: NAME(S) parse, final-section binding of bare
+      --     names, dedup by name+section (first occurrence, argument order
+      --     preserved, FUNC-MAN-019).
+      for I in 1 .. Command.See_Also_Count loop
+         declare
+            New_Reference : Parsed_Reference;
+         begin
+            if not Parse_See_Also_Spec (Command.See_Also_Value_At (I),
+                                        New_Reference)
+            then
+               return Usage_Failure
+                 ("--see-also expects NAME or NAME(S), S in 1..9: "
+                  & Command.See_Also_Value_At (I));
+            end if;
+            Pending_Extras.Append (New_Reference);
+         end;
+      end loop;
+
       declare
          Resolved : Page_Reference;
+         Found    : Boolean := False;
       begin
          for Pending_Ref of Pending_Extras loop
             Resolved         := (Name => Pending_Ref.Name, others => <>);
@@ -620,22 +579,47 @@ is
               (if Pending_Ref.Explicit
                then Pending_Ref.Section
                else Result.Section);
-            declare
-               Duplicate : Boolean := False;
-            begin
-               for Kept of Result.See_Also_Extras loop
-                  if Kept.Name = Resolved.Name
-                    and then Kept.Section = Resolved.Section
-                  then
-                     Duplicate := True;
-                  end if;
-               end loop;
-               if not Duplicate then
-                  Result.See_Also_Extras.Append (Resolved);
+            Found    := False;
+            for Kept of Result.See_Also_Extras loop
+               if Kept.Name = Resolved.Name
+                 and then Kept.Section = Resolved.Section
+               then
+                  Found := True;
                end if;
-            end;
+            end loop;
+            if not Found then
+               Result.See_Also_Extras.Append (Resolved);
+            end if;
          end loop;
       end;
+
+      --  9. Optional man section suppressions (comma-split already done by
+      --     the multi bound occurrences).
+      for I in 1 .. Command.No_Section_Count loop
+         declare
+            Fields : constant Comma_Field_Vectors.Vector :=
+              Split_On_Comma (Command.No_Section_Value_At (I));
+         begin
+            for Field_It of Fields loop
+               declare
+                  Name_Img : constant String := To_String (Field_It);
+                  Slot     : Optional_Section;
+               begin
+                  case Suppression_Slot (Name_Img, Slot) is
+                     when Slot_Known =>
+                        Result.Suppress_Section (Slot) := True;
+                     when Slot_Mandatory_Rejected =>
+                        return Usage_Failure
+                          ("--no-section cannot suppress the mandatory"
+                           & " section " & Name_Img);
+                     when Slot_Unknown =>
+                        return Usage_Failure
+                          ("--no-section: unknown section name " & Name_Img);
+                  end case;
+               end;
+            end loop;
+         end;
+      end loop;
 
       return Options_Results.Ok (Result);
    end Parse;
@@ -647,40 +631,10 @@ is
    --  @relation(FUNC-MAN-003)
    --  @relation(REQ-MKDN-006)
    function Usage_Text return String is
+      Framework : constant String_Types.String_Type :=
+        Aclida_Docgen.Command.Generate_Help;
    begin
-      return
-        "usage: aclida-doc [options]" & ASCII.LF
-        & ASCII.LF
-        & "  --format FORMAT      output format: man | markdown"
-        & " (default: man)" & ASCII.LF
-        & "  --output-dir DIR     (REQUIRED) directory for generated pages"
-        & " (created if missing)" & ASCII.LF
-        & "  --input FILE         read the dump from FILE instead of"
-        & " standard input" & ASCII.LF
-        & "  --separator S        filename/reference separator"
-        & " (default: ""-"")" & ASCII.LF
-        & "  --date YYYY-MM-DD    reproducibility date (man .TH date;"
-        & " accepted but unused by markdown)" & ASCII.LF
-        & "  --verbose            surface unknown-member /"
-        & " tolerated-content warnings" & ASCII.LF
-        & "  --help               usage text (exit 0)" & ASCII.LF
-        & ASCII.LF
-        & "  man-only (rejected under --format markdown):" & ASCII.LF
-        & "  --section N          man section 1..9 (default: 1)" & ASCII.LF
-        & "  --title T            override the .TH title on the root page"
-        & ASCII.LF
-        & "  --source S           override .TH source (default:"
-        & " ""<title> <version>"")" & ASCII.LF
-        & "  --manual M           override .TH manual (default:"
-        & " ""<title>"")" & ASCII.LF
-        & "  --see-also NAME(S)   caller-supplied SEE ALSO entry,"
-        & " repeatable (omitted section binds to --section)" & ASCII.LF
-        & "  --no-section NAME    suppress one optional section;"
-        & " repeatable / comma-separated:" & ASCII.LF
-        & "                       ENVIRONMENT, EXAMPLES, EXIT_STATUS,"
-        & " SEE_ALSO, AUTHORS, SUBCOMMANDS" & ASCII.LF
-        & "                       (mandatory sections rejected ->"
-        & " usage error)" & ASCII.LF;
+      return String_Types.To_UTF_8 (Framework);
    end Usage_Text;
 
 end Aclida_Docgen.Options;

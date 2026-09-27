@@ -16,15 +16,19 @@
 --    strictly here so downstream modules (Reader, Renderer, Writer) only ever
 --    see a validated configuration.
 --
---  Crate Note (schema-only tool crate):
+--  Crate Note (tool crate, dogfooding the CLI library):
 --    This is a child of the library package Aclida_Docgen (the
 --    documentation-only crate root, aclida_docgen.ads); the thin glue main
 --    procedure lives in aclida_docgen_main.adb (unit Aclida_Docgen_Main,
---    binary "aclida-doc").  The crate MUST NOT compile against any Aclida
---    CLI.* unit (REQ-MKDN-001 / REQ-MAN-002); only libs/common's
---    Aclida.Results is used.  Sibling modules: Errors, Model, Unicode,
---    Json_Reader, Writer, Filename, Renderer, Roff_Escape, Roff,
---    Man_Renderer, Markdown_Escape, Markdown, Markdown_Renderer.
+--    binary "aclida-doc").  Since ADR-0028 the crate compiles against the
+--    Aclida CLI library itself (dogfooding): the argv token walk, typed
+--    option binding and --help diagnostics are the framework's; the EDITOR
+--    rules still live here as post-dispatch Result rules.  The
+--    one-directional arrow (docgen -> cli, never cli -> docgen) is
+--    enforced by scripts/check_no_coupling.sh (tech spec §10.5).
+--    Sibling modules: Errors, Model, Unicode, Json_Reader, Writer,
+--    Filename, Renderer, Roff_Escape, Roff, Man_Renderer,
+--    Markdown_Escape, Markdown, Markdown_Renderer, Command.
 --
 --  Responsibilities:
 --    * Output_Format: the --format selector (Format_Man default,
@@ -81,7 +85,9 @@
 --    input from the caller (main reads the environment); resolving the
 --    "today (UTC)" date default inside Parse reads the wall clock only
 --    (Ada.Calendar), never files or streams (those belong to Writer).
---  Thread Safety: Parse/Usage_Text are pure; Tool_Options is a value type.
+--  Thread Safety: Not thread-safe — Parse/Usage_Text drive the single
+--    current-run state of Aclida_Docgen.Command; Tool_Options is a value
+--    type.
 --  SPARK Status: None — string-heavy tool; SPARK_Mode (Off) deliberately per
 --    tech spec §5 (roadmap spark_level: none).
 
@@ -89,6 +95,7 @@ with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Aclida.Results;
 with Aclida_Docgen.Errors;
+with Aclida_Docgen.Defaults;
 
 package Aclida_Docgen.Options
   with SPARK_Mode => Off
@@ -100,12 +107,23 @@ is
    --  Output format selector (REQ-MKDN-006)
    ---------------------------------------------------------------------------
 
-   --  The renderer format selected by --format (ADR-0025).  The default is
-   --  Format_Man: with no selector, aclida-doc is behaviourally the former
-   --  aclida-man, so the Markdown renderer is strictly opt-in.
-   type Output_Format is (Format_Man, Format_Markdown);
+   --  The renderer format selected by --format (ADR-0025), re-exported from
+   --  its cycle-free home Aclida_Docgen.Defaults (the dogfooding command
+   --  surface instantiates the framework enumeration factory over it).  The
+   --  enumeration literals Format_Man / Format_Markdown are re-exported as
+   --  constants because a subtype does not carry its base type's literals
+   --  into scope.  The default is Format_Man: with no selector, aclida-doc
+   --  is behaviourally the former aclida-man, so the Markdown renderer is
+   --  strictly opt-in.
+   subtype Output_Format is Aclida_Docgen.Defaults.Output_Format;
 
-   Default_Format : constant Output_Format := Format_Man;
+   Format_Man      : constant Output_Format :=
+     Aclida_Docgen.Defaults.Format_Man;
+   Format_Markdown : constant Output_Format :=
+     Aclida_Docgen.Defaults.Format_Markdown;
+
+   Default_Format : constant Output_Format :=
+     Aclida_Docgen.Defaults.Default_Format;
 
    --  The --format value spelling ("man" / "markdown"), used by the usage
    --  text and diagnostics.
@@ -118,16 +136,20 @@ is
    ---------------------------------------------------------------------------
 
    --  Man section, constrained to the standard Unix range 1..9 (ADR-0009
-   --  style type-level domain).  Platform-specific extended sections
-   --  ("3pm", "3tcl", ...) are intentionally out of scope.
-   subtype Section_Number is Integer range 1 .. 9;
+   --  style type-level domain), re-exported from Aclida_Docgen.Defaults.
+   --  Platform-specific extended sections ("3pm", "3tcl", ...) are
+   --  intentionally out of scope.
+   subtype Section_Number is Aclida_Docgen.Defaults.Section_Number;
 
-   Default_Section : constant Section_Number := 1;
+   Default_Section : constant Section_Number :=
+     Aclida_Docgen.Defaults.Default_Section;
 
-   --  Default filename/reference separator (FUNC-MAN-011).  Shared by both
-   --  formats: the shared Filename.Page_Name derives Markdown filenames with
-   --  it too (tech spec §4.7).
-   Default_Separator : constant String := "-";
+   --  Default filename/reference separator (FUNC-MAN-011), re-exported from
+   --  Aclida_Docgen.Defaults.  Shared by both formats: the shared
+   --  Filename.Page_Name derives Markdown filenames with it too (tech spec
+   --  §4.7).
+   Default_Separator : constant String :=
+     Aclida_Docgen.Defaults.Default_Separator;
 
    ---------------------------------------------------------------------------
    --  Optional-section suppression (FUNC-MAN-023)
@@ -233,6 +255,12 @@ is
       --  --help: Parse returns Success with True here (and no other field
       --  guaranteed); the caller prints Usage_Text and exits 0.
       Help_Requested : Boolean := False;
+
+      --  Framework early exit (-h, --version/-V, the help / version /
+      --  completion subcommands): the framework has ALREADY written its
+      --  output; Parse returns Success with True here (and no other field
+      --  guaranteed); the caller prints nothing and exits 0.
+      Early_Exit : Boolean := False;
    end record;
 
    --  argv image: one element per argument, without the program name (the
@@ -268,7 +296,11 @@ is
 
    --  Parses and validates the argument list per §4.7.  On --help the
    --  result is Success with Help_Requested = True (usage errors are NOT
-   --  checked further — help always wins, exit 0).  Every other unknown or
+   --  checked further — help always wins, exit 0).  When the framework
+   --  itself completes the run early (-h, --version, help / version /
+   --  completion subcommands) the result is Success with Early_Exit = True
+   --  (output already written, exit 0).  Any argument that is not valid
+   --  UTF-8 is a usage error.  Every other unknown or
    --  invalid element is a Failure whose Error_Record carries Kind
    --  K_Usage.  This includes an unknown --format value and any man-only
    --  flag under --format markdown (REQ-MKDN-006).
@@ -294,6 +326,7 @@ is
      Post =>
        (if Options_Results.Is_Success (Parse'Result)
           and then not Options_Results.Get_Value (Parse'Result).Help_Requested
+          and then not Options_Results.Get_Value (Parse'Result).Early_Exit
         then Ada.Strings.Unbounded.Length
                (Options_Results.Get_Value (Parse'Result).Output_Directory) > 0
              and then Is_Well_Formed_Separator

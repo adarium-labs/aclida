@@ -26,6 +26,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    package Renderer renames Aclida_Docgen.Renderer;
 
    use type Ada.Containers.Count_Type;
+   use type Aclida_Docgen.Options.Output_Format;
 
    Pinned_Date : constant String := "2026-09-24";
 

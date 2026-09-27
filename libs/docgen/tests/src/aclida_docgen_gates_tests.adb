@@ -4,6 +4,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Directories;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with GNAT.OS_Lib;
@@ -15,8 +16,7 @@ package body Aclida_Docgen_Gates_Tests is
 
    Crate_Name_Marker : constant String := "name = ""aclida_docgen""";
    Binary_Marker     : constant String := """aclida-doc""";
-   Forbidden_Cli     : constant String := "aclida_cli";
-   Forbidden_Ns      : constant String := "Aclida.CLI";
+   Cli_Project       : constant String := "aclida_cli";
 
    ---------------------------------------------------------------------------
    --  Helpers
@@ -65,10 +65,10 @@ package body Aclida_Docgen_Gates_Tests is
 
    --  @relation(REQ-MAN-002)
    --  @relation(REQ-MKDN-001)
-   procedure Test_Gpr_Declares_No_Cli (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Gpr_Withs_Cli (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(REQ-MAN-002)
    --  @relation(REQ-MKDN-001)
-   procedure Test_Gpr_Has_No_Cli_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Data_Path_Never_Withs_Cli (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(REQ-MAN-003)
    --  @relation(REQ-MKDN-001)
    procedure Test_Manifest_Dependency_Family (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -103,27 +103,27 @@ package body Aclida_Docgen_Gates_Tests is
    function Name (T : Coupling_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Project-level schema-only discipline (REQ-MAN-002)");
+      return AUnit.Format ("Coupling discipline: one-way edge, schema-only data path (REQ-MAN-002)");
    end Name;
 
    procedure Register_Tests (T : in out Coupling_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Gpr_Declares_No_Cli'Access,
-         "aclida_docgen.gpr withs only the tool + libs/common projects (no aclida_cli)");
+        (T, Test_Gpr_Withs_Cli'Access,
+         "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028)");
       Register_Routine
-        (T, Test_Gpr_Has_No_Cli_Namespace'Access,
-         "aclida_docgen.gpr carries no Aclida.CLI.* unit reference (textual)");
+        (T, Test_Data_Path_Never_Withs_Cli'Access,
+         "only the CLI surface units with Aclida.CLI.* (reader/model/renderers/writer stay CLI-free)");
       Register_Routine
         (T, Test_Manifest_Dependency_Family'Access,
-         "alire.toml depends only on aclida_common (own crate, not libs/cli)");
+         "alire.toml declares the aclida_cli dependency (own crate + libs/cli)");
    end Register_Tests;
 
-   procedure Test_Gpr_Declares_No_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Gpr_Withs_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Strip comment lines first: the gpr's own guidance comment names
-      --  scripts/check_no_coupling.sh and the forbidden pattern by content;
-      --  the obligation concerns IMPORTS (with clauses), not prose.
+      --  aclida_cli in prose; the obligation concerns IMPORTS (with
+      --  clauses), so only code lines may satisfy it.
       Gpr_Text : constant String := Read_Small_File ("../aclida_docgen.gpr");
       Code     : Unbounded_String;
       Line     : String (1 .. 512);
@@ -139,8 +139,8 @@ package body Aclida_Docgen_Gates_Tests is
          end loop;
          Pos := Pos + 1;  --  skip the LF
          --  Comment detection trims leading blanks: the gpr's comments are
-         --  usually indented ("   --  ...") and prose names the forbidden
-         --  pattern; only with-clause lines count for the obligation.
+         --  usually indented ("   --  ...") and prose names the project;
+         --  only with-clause lines count for the obligation.
          declare
             First_Non_Blank : Natural := 0;
          begin
@@ -163,18 +163,41 @@ package body Aclida_Docgen_Gates_Tests is
             end if;
          end;
       end loop;
-      Assert (not Contains (To_String (Code), Forbidden_Cli),
-              "aclida_docgen.gpr never withs an aclida_cli project (schema-only, REQ-MAN-002;"
-                & " the ALI-level closure twin is scripts/check_no_coupling.sh in CI)");
-   end Test_Gpr_Declares_No_Cli;
+      Assert (Contains (To_String (Code), Cli_Project),
+              "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028;"
+                & " the one-way arrow is enforced by scripts/check_no_coupling.sh in CI)");
+   end Test_Gpr_Withs_Cli;
 
-   procedure Test_Gpr_Has_No_Cli_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Data_Path_Never_Withs_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Gpr_Text : constant String := Read_Small_File ("../aclida_docgen.gpr");
+      use Ada.Directories;
+
+      --  The command-line surface units, the only ones allowed to with
+      --  Aclida.CLI.* (REQ-MAN-002 as amended by ADR-0028).
+      function Is_Cli_Surface (File : String) return Boolean is
+        (File = "aclida_docgen-options.ads" or else File = "aclida_docgen-options.adb"
+         or else File = "aclida_docgen-command.ads" or else File = "aclida_docgen-command.adb"
+         or else File = "aclida_docgen-command_handlers.ads"
+         or else File = "aclida_docgen-command_handlers.adb");
+
+      Search  : Search_Type;
+      Item    : Directory_Entry_Type;
+      Checked : Natural := 0;
    begin
-      Assert (not Contains (Gpr_Text, Forbidden_Ns),
-              "aclida_docgen.gpr never references an Aclida.CLI.* unit textually");
-   end Test_Gpr_Has_No_Cli_Namespace;
+      --  Source-level twin of scripts/check_no_coupling.sh layer 4 (ALI
+      --  level, CI): every other crate source stays schema-only.
+      Start_Search (Search, "../src", "*.ad?", [Ordinary_File => True, others => False]);
+      while More_Entries (Search) loop
+         Get_Next_Entry (Search, Item);
+         if not Is_Cli_Surface (Simple_Name (Item)) then
+            Checked := Checked + 1;
+            Assert (not Contains (Read_Small_File (Full_Name (Item)), "with Aclida.CLI"),
+                    Simple_Name (Item) & " is a data-path unit and must not with Aclida.CLI.*");
+         end if;
+      end loop;
+      End_Search (Search);
+      Assert (Checked > 0, "the data-path sources under ../src were found and scanned");
+   end Test_Data_Path_Never_Withs_Cli;
 
    procedure Test_Manifest_Dependency_Family (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -184,8 +207,10 @@ package body Aclida_Docgen_Gates_Tests is
               "the tool is its own alire crate named aclida_docgen (REQ-MAN-003)");
       Assert (Contains (Manifest, "aclida_common"),
               "the tool depends on aclida_common (libs/common Result/container seam)");
-      Assert (not Contains (Manifest, "aclida_cli"),
-              "the tool crate never declares an aclida_cli dependency");
+      --  Dogfooding dependency (ADR-0028): the one-way docgen -> cli edge
+      --  is a declared manifest dependency.
+      Assert (Contains (Manifest, "aclida_cli"),
+              "the tool crate declares the aclida_cli dependency (dogfooding, ADR-0028)");
    end Test_Manifest_Dependency_Family;
 
    function Name (T : Packaging_Test_Case) return AUnit.Message_String is

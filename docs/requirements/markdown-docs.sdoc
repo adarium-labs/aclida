@@ -673,14 +673,16 @@ Each format is a renderer module (flat ``src/``, dash-encoded, e.g.
 ``...-markdown_renderer.ads``) selected at dispatch; adding a format SHALL be
 additive and SHALL NOT require a new crate, binary, or manifest.
 
-The crate and every renderer MUST NOT import, or compile against, any
-``Aclida.CLI.*`` unit; where shared utilities are convenient, only the common
-utilities crate (``libs/common``) SHALL be used.  No new external dependency
-SHALL be added.
+Every renderer, the reader, the model and the writer MUST NOT import, or
+compile against, any ``Aclida.CLI.*`` unit; only the crate's command-line
+surface depends on the Aclida CLI library (REQ-MAN-002, ADR-0028).  Where
+shared utilities are convenient, only the common utilities crate
+(``libs/common``) SHALL be used.  No external dependency beyond
+``aclida_common`` and ``aclida_cli`` SHALL be added.
 
-The crate's schema-only decoupling check (REQ-MAN-002,
-``scripts/check_no_coupling.sh``) SHALL cover every renderer's dependency
-closure, including the Markdown renderer's.
+The crate's decoupling check (REQ-MAN-002, ``scripts/check_no_coupling.sh``)
+SHALL cover every renderer's dependency closure, including the Markdown
+renderer's.
 <<<
 RATIONALE: >>>
 ADR-0025 (refining ADR-0024 rules 2/3): one schema reader/model and one
@@ -695,8 +697,8 @@ The shared reader's strictness, Result-pattern error handling, and
 path-precise diagnostics (REQ-MAN-001) apply unchanged to Markdown input.
 The concrete crate directory and binary name are technical-specification
 decisions (ADR-0025); the current ``libs/man`` path and ``aclida-man`` binary
-are the pre-refactor names.  No dependency beyond the crate's existing
-closure (``libs/common`` only) is added.
+are the pre-refactor names.  Amended by ADR-0028: the crate's closure is
+``libs/common`` plus ``libs/cli`` (command-line surface only, one-way edge).
 <<<
 
 [REQUIREMENT]
@@ -834,7 +836,10 @@ A single golden set keeps the conformance contract small and auditable.
 COMMENT: >>>
 The renderer never touches Aclida public APIs (REQ-MKDN-001), so no
 ``String_Type`` can leak in; plain ``String`` is used as in the rest of the
-crate.
+crate.  Since ADR-0028 the crate's command-line surface does cross the
+Aclida API boundary: argv bytes are decoded with ``From_UTF_8`` into
+``String_Type`` and re-emitted with ``To_UTF_8``, so option values stay
+byte-exact on every backend; the renderer and its goldens are unaffected.
 <<<
 
 [REQUIREMENT]

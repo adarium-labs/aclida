@@ -680,37 +680,47 @@ inventory above.
 UID: REQ-MAN-002
 STATUS: Approved
 PRIORITY: Must
-TITLE: Schema-Only Decoupling — No Aclida.CLI.* Imports
+TITLE: Schema-Only Data Path, One-Way Dependency on the CLI Library
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-MAN-003
 STATEMENT: >>>
-The ``aclida-man`` tool MUST NOT import, or compile against, any
-``Aclida.CLI.*`` unit (arguments, serialization, registry, or help
-types); it is a consumer of the dump document's schema, not a client of
-the CLI library.  Where shared utilities are convenient, only the
-common utilities crate (``libs/common``) SHALL be used.
+The tool crate SHALL declare a manifest dependency on ``aclida_cli`` and
+SHALL author its own command-line surface (argv tokenization, option
+binding, ``--help``) with the Aclida CLI library (ADR-0028).  Only the
+tool's command-line surface units (``Options``, ``Command``,
+``Command_Handlers``) MAY import ``Aclida.CLI.*`` units.  The dump data
+path — reader, model, renderers and writer — MUST NOT import, or compile
+against, any ``Aclida.CLI.*`` unit: it remains a consumer of the dump
+document's schema, never a client of the live registry.
 
-The tool's dependency closure SHALL be verifiable automatically at
-compilation level (e.g., from the built project's ALI files, the
-builder's dependency report, or a CI check), and the check SHALL be
-part of the tool's test suite or the project CI.
+The dependency arrow SHALL be one-way: no unit or project of ``libs/cli``,
+``libs/common`` or ``meta/`` SHALL depend on the tool crate.
+
+Both properties SHALL be verifiable automatically at compilation level
+(e.g., from the built projects' ALI files, the builder's dependency
+report, or a CI check), and the check SHALL be part of the tool's test
+suite or the project CI.
 <<<
 RATIONALE: >>>
-ADR-0024 rule 2: welding the renderer to ``Aclida.CLI`` would couple it
-to the library's release cadence and internal API — the exact coupling
-the dump seam exists to avoid — and would make any later extraction
-(ADR-0024 Option D, deferred to DOC-PIVOT) a port instead of a move.
-The compilation-closure check turns FUNC-MAN-001's "no access to the
-live registry" property into an enforced guarantee rather than a
+ADR-0024 rule 2 protects the dump seam: welding the *data path* to
+``Aclida.CLI`` would couple rendering to the library's internal API and
+would make any later extraction (ADR-0024 Option D, deferred to
+DOC-PIVOT) a port instead of a move.  Parsing the tool's own argv is a
+different axis (ADR-0028): dogfooding the framework there removes a
+hand-rolled parser, and a one-way ``docgen -> cli`` edge keeps extraction
+a move.  The compilation-closure check turns FUNC-MAN-001's "no access to
+the live registry" property into an enforced guarantee rather than a
 declared intention.
 <<<
 COMMENT: >>>
-Verifiability note: a unit that ``with``s an ``Aclida.CLI.*`` unit
-forces a build dependency visible in ALI files; the check SHOULD fail
-the build or test run when such an edge appears.  Results/containers/
-string utilities from ``libs/common`` (e.g., the Result pattern used by
-REQ-MAN-001) remain available.
+Amended by ADR-0028 (formerly "No Aclida.CLI.* Imports").  Verifiability
+note: a unit that ``with``s an ``Aclida.CLI.*`` unit forces a build
+dependency visible in ALI files; ``scripts/check_no_coupling.sh`` fails
+when such an edge appears outside the command-line surface units, or when
+any ``libs/cli`` ALI depends on an ``aclida_docgen`` unit.
+Results/containers/string utilities from ``libs/common`` (e.g., the
+Result pattern used by REQ-MAN-001) remain available.
 <<<
 
 [REQUIREMENT]

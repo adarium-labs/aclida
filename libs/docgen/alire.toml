@@ -19,6 +19,8 @@ project-files = ["aclida_docgen.gpr"]
 
 [[depends-on]]
 aclida_common = "*"
+aclida_cli = "*"
 
 [[pins]]
 aclida_common = { path = "../common" }
+aclida_cli = { path = "../cli" }

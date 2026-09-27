@@ -53,12 +53,19 @@ procedure Aclida_Docgen_Main is
 
    ---------------------------------------------------------------------
    --  One stderr diagnostic: "aclida-doc: <message>[ at <path>]".
+   --  A Usage failure whose message is empty means the FRAMEWORK already
+   --  printed its own diagnostic (ADR-0028 dogfooding path); reprinting
+   --  would duplicate it, so an empty image is suppressed.
    ---------------------------------------------------------------------
    procedure Report_Error (E : Error_Record) is
+      Image : constant String := Diagnostic_Image (E);
    begin
+      if Image'Length = 0 then
+         return;
+      end if;
       Ada.Text_IO.Put_Line
         (Ada.Text_IO.Current_Error,
-         Tool_Label & ": " & Diagnostic_Image (E));
+         Tool_Label & ": " & Image);
    end Report_Error;
 
    procedure Report_Warning (Text : String) is
@@ -98,6 +105,14 @@ begin
          Tool_Options : constant Aclida_Docgen.Options.Tool_Options :=
            Aclida_Docgen.Options.Options_Results.Get_Value (Parsed);
       begin
+         --  Framework early exit (-h, --version, help / version /
+         --  completion subcommands): its output is already written.
+         if Tool_Options.Early_Exit then
+            Ada.Command_Line.Set_Exit_Status
+              (Ada.Command_Line.Exit_Status'(0));
+            return;
+         end if;
+
          if Tool_Options.Help_Requested then
             Ada.Text_IO.Put (Aclida_Docgen.Options.Usage_Text);
             Ada.Command_Line.Set_Exit_Status

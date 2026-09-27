@@ -1,4 +1,4 @@
-with "aclida_common.gpr";
+with "aclida_cli.gpr";
 
 project Aclida_Docgen is
 
@@ -25,10 +25,12 @@ project Aclida_Docgen is
       for Global_Configuration_Pragmas use "aclida_docgen.adc";
    end Builder;
 
-   --  Tool dependency closure: ONLY libs/common (REQ-MAN-002 schema-only
-   --  rule / REQ-MAN-001's Result pattern).  NEVER add a with of
-   --  aclida_cli.gpr here — scripts/check_no_coupling.sh (tech spec
-   --  §10.5) enforces the absence at project AND ALI level.
+   --  Tool dependency closure: libs/common (Result pattern, REQ-MAN-001)
+   --  plus libs/cli — since ADR-0028 the tool's own CLI surface is authored
+   --  with the Aclida CLI library itself (dogfooding).  The dependency
+   --  arrow stays one-directional: cli NEVER withs docgen; the reverse
+   --  edge is enforced by scripts/check_no_coupling.sh (tech spec §10.5),
+   --  rewritten to verify the manifest dependency and binary facts.
 
    package Compiler is
       for Default_Switches ("Ada") use
