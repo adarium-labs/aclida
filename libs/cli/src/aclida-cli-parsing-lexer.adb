@@ -564,14 +564,17 @@ is
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
-            Arg_Str : constant String := As_UTF_8 (Get_String (Args, I));
+            --  Keep the element as String_Type: a UTF-8 byte round-trip
+            --  through To_String_Type re-reads the bytes as Latin-1 on the
+            --  wide backends and double-encodes every non-ASCII argument.
+            Arg : constant String_Type := Get_String (Args, I);
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
-               Tok.Append (Result.Tokens, Tok.Make_Argument (To_String_Type (Arg_Str)));
-            elsif Arg_Str'Length > 0 then
+               Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
+            elsif Length (Arg) > 0 then
                Process_Argument
-                 (Arg           => To_String_Type (Arg_Str),
+                 (Arg           => Arg,
                   Context       => Context,
                   Result_Tokens => Result.Tokens,
                   Success       => Success,
@@ -613,13 +616,13 @@ is
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
-            Arg_Str : constant String := As_UTF_8 (Get_String (Args, I));
-            Arg     : constant String_Type := To_String_Type (Arg_Str);
+            --  No UTF-8 byte round-trip (see Tokenize_Args).
+            Arg : constant String_Type := Get_String (Args, I);
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
                Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
-            elsif Arg_Str'Length > 0 then
+            elsif Length (Arg) > 0 then
                if Is_Delimiter_String (Arg) then
                   Tok.Append (Result.Tokens, Tok.Make_Delimiter);
                   Context.State := State_After_Delimiter;

@@ -489,6 +489,36 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 3, Tok.Argument, "output.txt", "Third arg");
    end Test_Tokenize_Args;
 
+   procedure Test_Tokenize_Args_Non_ASCII (T : in out Lexer_Test) is
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      --  "café" as UTF-8 bytes, decoded once (portable across backends).
+      --  Assert_Token compares via As_UTF_8, so the expected image is the
+      --  same byte sequence: a Latin-1 re-read of the bytes (the former
+      --  bug) would yield "cafÃ©" on the wide backends.
+      Cafe_UTF_8 : constant String := String'("caf") & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Decoded    : constant UTF_8_Decode_Result := From_UTF_8 (Cafe_UTF_8);
+      Defs       : constant Lexer_Option_Def_Array := (1 => (Short_Name => 'o', Requires_Value => True));
+      Args       : Vector := Create (10);
+      Result     : Tokenize_Result;
+   begin
+      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
+      Append_String (Args, To_String_Type ("--name"));
+      Append_String (Args, Get_Value (Decoded));
+      Append_String (Args, To_String_Type ("--"));
+      Append_String (Args, Get_Value (Decoded));
+
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "Tokenize_Args should succeed");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, Cafe_UTF_8, "Option value keeps its code points");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, Cafe_UTF_8, "Positional after -- keeps its code points");
+
+      Result := Tokenize_Args_With_Options (Args, Defs);
+      Assert (Is_Success (Result), "Tokenize_Args_With_Options should succeed");
+      Assert_Token (Result.Tokens, 2, Tok.Argument, Cafe_UTF_8, "Option-aware: value keeps its code points");
+      Assert_Token (Result.Tokens, 4, Tok.Argument, Cafe_UTF_8, "Option-aware: positional keeps its code points");
+   end Test_Tokenize_Args_Non_ASCII;
+
    ---------------------------------------------------------------------------
    --  POSIX Option-Aware Tokenization Tests (Guideline 5)
    ---------------------------------------------------------------------------
@@ -902,6 +932,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
       --  Tokenize_Args tests
       Result.Add_Test (Caller.Create ("Test_Tokenize_Args", Test_Tokenize_Args'Access));
+      Result.Add_Test (Caller.Create ("Test_Tokenize_Args_Non_ASCII", Test_Tokenize_Args_Non_ASCII'Access));
 
       --  POSIX Option-Aware Tokenization tests (Guideline 5)
       Result.Add_Test (Caller.Create ("Test_Option_Aware_Numeric_Value", Test_Option_Aware_Numeric_Value'Access));

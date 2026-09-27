@@ -1,0 +1,174 @@
+-------------------------------------------------------------------------------
+--  Aclida_Utf8_Argv_Tests - Non-ASCII argv values through the Run pipeline
+--  (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
+
+package body Aclida_Utf8_Argv_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Str_Vec renames Aclida.Containers.String_Vectors;
+
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   --  "café" as raw UTF-8 bytes (U+00E9 = C3 A9), exactly as the OS hands
+   --  argv over; decoded once with From_UTF_8 (the portable entry point).
+   Cafe_UTF_8 : constant String := "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+
+   ---------------------------------------------------------------------------
+   --  Fixtures
+   ---------------------------------------------------------------------------
+
+   --  Library-level no-op handler (a stored access-to-subprogram must
+   --  denote a library-level procedure).
+   procedure Null_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end Null_Handler;
+
+   function Make_Root return Root.Root_Command_Access is
+   begin
+      return Root.New_Root_Command
+        (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Null_Handler'Access);
+   end Make_Root;
+
+   --  The decoded "café" (every backend carries U+00E9).
+   function Cafe return String_Type is
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Cafe_UTF_8);
+   begin
+      Assert (Is_Ok (Decoded), "fixture: ""café"" must decode on every backend");
+      return Get_Value (Decoded);
+   end Cafe;
+
+   function Argv_Of (T1, T2 : String_Type) return Str_Vec.Vector is
+      V : Str_Vec.Vector := Str_Vec.Empty_Vector;
+   begin
+      Str_Vec.Append (V, T1);
+      Str_Vec.Append (V, T2);
+      return V;
+   end Argv_Of;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Utf8_Argv_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Utf8_Argv_Test_Case);
+
+   --  @relation(FUNC-CMD-011)
+   procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CMD-011)
+   procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  @relation(FUNC-CMD-011)
+   procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Non-ASCII argv values through Run (all backends)");
+   end Name;
+
+   overriding procedure Register_Tests (T : in out Utf8_Argv_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Option_Value_Non_ASCII'Access,
+             AUnit.Format ("--name café binds the same code points (no double encoding)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Attached_Option_Value_Non_ASCII'Access,
+             AUnit.Format ("--name=café binds the same code points (attached value)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Positional_After_Delimiter_Non_ASCII'Access,
+             AUnit.Format ("-- café binds the same code points (positional after delimiter)")));
+   end Register_Tests;
+
+   procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Make_Root;
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Opt);
+      Code := Root.Run (App, Argv_Of (+"--name", Cafe));
+      pragma Unreferenced (Code);
+
+      Assert (String_Args.Has_Value (Opt), "--name must be bound");
+      Assert (String_Args.Get_Value (Opt) = Cafe,
+              "the bound value must be the decoded ""café"", got """
+              & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+   end Test_Option_Value_Non_ASCII;
+
+   procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Make_Root;
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Opt);
+      Str_Vec.Append (Argv, +"--name=" & Cafe);
+      Code := Root.Run (App, Argv);
+      pragma Unreferenced (Code);
+
+      Assert (String_Args.Has_Value (Opt), "--name=... must be bound");
+      Assert (String_Args.Get_Value (Opt) = Cafe,
+              "the attached value must be the decoded ""café"", got """
+              & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+   end Test_Attached_Option_Value_Non_ASCII;
+
+   procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Make_Root;
+      Pos  : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"word", Description => +"A word");
+      Code : Root.Exit_Code;
+   begin
+      --  Direct mode: the operand is never tried as a subcommand name (the
+      --  built-in help / version / completion subcommands exist).  Remove
+      --  once operands after "--" skip command resolution
+      --  (docs/known-issues.md, KI-002).
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Pos);
+      Code := Root.Run (App, Argv_Of (+"--", Cafe));
+      pragma Unreferenced (Code);
+
+      Assert (String_Args.Has_Value (Pos), "the positional after -- must be bound");
+      Assert (String_Args.Get_Value (Pos) = Cafe,
+              "the positional must be the decoded ""café"", got """
+              & As_UTF_8 (String_Args.Get_Value (Pos)) & """");
+   end Test_Positional_After_Delimiter_Non_ASCII;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Utf8_Argv_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Utf8_Argv_Tests;

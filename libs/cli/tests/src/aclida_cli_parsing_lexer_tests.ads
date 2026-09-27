@@ -172,6 +172,10 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    --  Test Tokenize_Args function with pre-split arguments
    procedure Test_Tokenize_Args (T : in out Lexer_Test);
 
+   --  Test Tokenize_Args / Tokenize_Args_With_Options keep non-ASCII
+   --  elements as the same code points (no UTF-8 byte round-trip)
+   procedure Test_Tokenize_Args_Non_ASCII (T : in out Lexer_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - POSIX Option-Aware Tokenization (Guideline 5)
    ---------------------------------------------------------------------------

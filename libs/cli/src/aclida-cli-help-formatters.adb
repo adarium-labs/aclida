@@ -159,7 +159,7 @@ is
             else
                Result := Result & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (Spaces (Col_W));
             end if;
-            Result := Result & Aclida.Terminal.Plain (To_String_Type (As_UTF_8 (O.Description)));
+            Result := Result & Aclida.Terminal.Plain (O.Description);
             Result := Result & Aclida.Terminal.Plain (LF_ST);
          end;
       end loop;

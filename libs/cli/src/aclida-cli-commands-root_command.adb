@@ -92,6 +92,21 @@ package body Aclida.CLI.Commands.Root_Command is
    package Term renames Aclida.Terminal;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   --  Exception messages raised by the typed argument factories are built
+   --  with As_UTF_8 (UTF-8 bytes) and may embed the offending user value:
+   --  decode them back rather than re-reading the bytes as Latin-1
+   --  (To_String_Type), which double-encodes non-ASCII text on the wide
+   --  backends.  A message that is not valid UTF-8 is lifted as-is.
+   function Message_Of (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+      Raw     : constant String := Ada.Exceptions.Exception_Message (Occurrence);
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      if String_Types.Is_Ok (Decoded) then
+         return String_Types.Get_Value (Decoded);
+      end if;
+      return To_String_Type (Raw);
+   end Message_Of;
+
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
    --  text-output calls. Open is called once at elaboration so the
    --  Termicap snapshot and NO_COLOR resolution happen once per
@@ -2213,7 +2228,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Validation_Errors,
                                  Arg_Name
                                  & To_String_Type (": ")
-                                 & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                 & Message_Of (E));
                         end;
                      end;
                   end loop;
@@ -2411,7 +2426,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 To_String_Type ("--")
                                 & Resolved_Long
                                 & To_String_Type (": ")
-                                & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                & Message_Of (E));
                       end;
                    end if;
 
@@ -2475,7 +2490,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            To_String_Type ("Env ")
                            & Env_Name
                            & To_String_Type (": ")
-                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                           & Message_Of (E));
                   end;
                end;
             else
@@ -2503,7 +2518,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                        To_String_Type ("Env ")
                                        & Env_Name
                                        & To_String_Type (": ")
-                                       & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                       & Message_Of (E));
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
@@ -2519,7 +2534,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  To_String_Type ("Env ")
                                  & Env_Name
                                  & To_String_Type (": ")
-                                 & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                 & Message_Of (E));
                         end;
                      end if;
                   end if;
@@ -2631,7 +2646,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                            & To_String_Type ("' value for '")
                                            & Long_Name
                                            & To_String_Type ("': ")
-                                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                           & Message_Of (E));
                                   end;
                               end loop;
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
@@ -2679,7 +2694,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Args.Is_Sensitive (Entity) then
          return To_String_Type (": value is set but failed validation");
       else
-         return To_String_Type (": ") & To_String_Type (Ada.Exceptions.Exception_Message (Occurrence));
+         return To_String_Type (": ") & Message_Of (Occurrence);
       end if;
    end Env_Binding_Message_Suffix;
 
@@ -2802,7 +2817,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            To_String_Type ("default for '")
                            & Args.Get_Long_Name (Entity)
                            & To_String_Type ("': ")
-                           & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                           & Message_Of (E));
                    end;
                end loop;
                Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
@@ -3329,7 +3344,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                      (if Args.Is_Argument (Reg_Arg) then Empty_String else To_String_Type ("--"))
                                      & Arg_Name
                                      & To_String_Type (": ")
-                                     & To_String_Type (Ada.Exceptions.Exception_Message (E)));
+                                     & Message_Of (E));
                             end;
                         end;
                      end loop;
