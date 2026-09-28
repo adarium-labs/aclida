@@ -38,6 +38,8 @@
 --  Requirements Coverage:
 --    - FUNC-PARSE-021: Space-separated option values (--port 3000) @relation(FUNC-PARSE-021)
 --    - FUNC-PARSE-022: Nested subcommand resolution @relation(FUNC-PARSE-022)
+--    - FUNC-PARSE-024: Per-occurrence arity; bounded variadic capture
+--      (Option_Def.Max_Values, continuation nodes) @relation(FUNC-PARSE-024)
 --
 --  Architecture:
 --    - ADR-0007: Lexer-Parser Architecture
@@ -163,59 +165,80 @@ is
    --  Parser Combinator Types (Applicative Pattern - ADR-0002)
    ---------------------------------------------------------------------------
 
-   --  Option definition for parser matching
+   --  Option definition for parser matching.
+   --
+   --  Max_Values bounds the values captured by ONE occurrence of a variadic
+   --  option (the option arity maximum, Positive'Last when unbounded): the
+   --  variadic loop stops after Max_Values values, and further Argument
+   --  tokens are left to later parsing (e.g. positionals).  Is_Variadic keeps
+   --  its meaning (arity maximum > 1).  Flags have Max_Values = 1.
+   --  @relation(FUNC-PARSE-024)
    type Option_Def is record
       Short_Name     : Character_Type;  --  Short option char (NUL if none)
       Long_Name      : String_Type;     --  Long option name (empty if none)
       Requires_Value : Boolean;         --  True if option needs a value
       Is_Variadic    : Boolean;         --  True if option accepts multiple values
       Description    : String_Type;     --  Help text
+      Max_Values     : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
    end record;
 
    --  No short option marker
    No_Short_Option : constant Character_Type := Character_Type'Val (0);
 
    --  Create an option definition with short and long names
+   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @relation(FUNC-PARSE-024)
    function Def_Option
      (Short          : Character_Type;
       Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def
    with
      Post =>
        Def_Option'Result.Short_Name = Short
        and then Def_Option'Result.Requires_Value = Requires_Value
-       and then Def_Option'Result.Is_Variadic = Is_Variadic;
+       and then Def_Option'Result.Is_Variadic = Is_Variadic
+       and then Def_Option'Result.Max_Values = Max_Values;
 
    --  Create an option definition with long name only
+   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @relation(FUNC-PARSE-024)
    function Def_Long_Option
      (Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def
    with
      Post =>
        Def_Long_Option'Result.Short_Name = No_Short_Option
        and then Def_Long_Option'Result.Requires_Value = Requires_Value
-       and then Def_Long_Option'Result.Is_Variadic = Is_Variadic;
+       and then Def_Long_Option'Result.Is_Variadic = Is_Variadic
+       and then Def_Long_Option'Result.Max_Values = Max_Values;
 
    --  Create an option definition with short name only
+   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @relation(FUNC-PARSE-024)
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def
    with
      Post =>
        Def_Short_Option'Result.Short_Name = Short
        and then Def_Short_Option'Result.Requires_Value = Requires_Value
-       and then Def_Short_Option'Result.Is_Variadic = Is_Variadic;
+       and then Def_Short_Option'Result.Is_Variadic = Is_Variadic
+       and then Def_Short_Option'Result.Max_Values = Max_Values;
 
-   --  Create a flag definition (boolean option, no value)
+   --  Create a flag definition (boolean option, no value, Max_Values = 1)
+   --  @relation(FUNC-PARSE-024)
    function Def_Flag
      (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def
-   with Post => not Def_Flag'Result.Requires_Value;
+   with Post => not Def_Flag'Result.Requires_Value and then Def_Flag'Result.Max_Values = 1;
 
    ---------------------------------------------------------------------------
    --  Option Vector Type
@@ -224,7 +247,8 @@ is
    --  Maximum number of option definitions
    Max_Options : constant := Aclida_Cli_Config.Max_Options;
 
-   --  Equality for option definitions
+   --  Equality for option definitions (all fields, including Max_Values)
+   --  @relation(FUNC-PARSE-024)
    function Options_Equal (Left, Right : Option_Def) return Boolean;
 
    --  Bounded vector of option definitions

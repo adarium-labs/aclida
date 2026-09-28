@@ -1,0 +1,187 @@
+-------------------------------------------------------------------------------
+--  Aclida_Occurrence_Test_Support - Shared fixtures for the
+--  OPTION-OCCURRENCE-POLICY suites
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida_Occurrence_Test_Support
+--
+--  Purpose: Test-only helpers shared by the end-to-end suites of the
+--           OPTION-OCCURRENCE-POLICY lot (ADR-0029): argv builder, root and
+--           sub-command fixtures, handler spies, and a translation-callback
+--           spy that records the (msgid, ctxt, params) of every diagnostic.
+--
+--  Responsibilities:
+--    * Build Root_Command fixtures with the translation spy installed.
+--    * Record which command handler ran and what the handler saw
+--      (unknown parameters, the level-aware context view of "x").
+--    * Record the diagnostics emitted by Run through the i18n seam: Run's
+--      stderr is not capturable in-process, but every user-facing message
+--      (usage errors, validation fragments) is routed through the seam
+--      (FUNC-I18N-003), so the spy observes the exact msgid, context and
+--      parameters of each one.  The literal "Validation failed:" header is
+--      not routed through the seam; the fragments printed under it are.
+--    * Environment-variable helpers (set / clear) for the env scenarios.
+--
+--  Requirements Coverage: support package (no requirement of its own).
+--
+--  External Effects: Mutates process environment variables (helpers) and
+--                    the process-wide translation seam (via the fixtures).
+--  Thread Safety: Not thread-safe (library-level spy state).
+--  SPARK Status: Not Applicable (test code).
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Execution;
+with Aclida.CLI.I18n;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
+
+package Aclida_Occurrence_Test_Support is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida.CLI.Command;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Str_Vec renames Aclida.Containers.String_Vectors;
+
+   --  Typed string option / argument factories used by every fixture.
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   ---------------------------------------------------------------------------
+   --  Msgids observed by the translation spy
+   ---------------------------------------------------------------------------
+
+   REPEAT_MSGID         : constant String := "Error: Option '{0}' cannot be used more than once.";
+   UNEXPECTED_MSGID     : constant String := "Error: Unexpected argument '{0}'.";
+   UNKNOWN_OPTION_MSGID : constant String := "Error: Unknown option '{0}'.";
+   REQUIRED_MSGID       : constant String := "required option is missing";
+   REWRITTEN_TEXT       : constant String := "REWRITTEN BY CATALOG";
+
+   ---------------------------------------------------------------------------
+   --  Spy state (reset by Reset_Spies)
+   ---------------------------------------------------------------------------
+
+   --  Handlers
+   Root_Ran  : Boolean := False;
+   Sub_Ran   : Boolean := False;
+   Sub2_Ran  : Boolean := False;
+   Other_Ran : Boolean := False;
+
+   --  Unknown parameters seen by the last handler that ran
+   Handler_Unknown_Count : Natural := Natural'Last;
+   Handler_Unknown_Name  : String_Type := Empty_String;
+   Handler_Unknown_Value : String_Type := Empty_String;
+
+   --  Level-aware context view of option "x" seen by the last handler
+   --  (FUNC-PARSE-005 / FUNC-PARSE-027 AC9)
+   View_X_Found       : Boolean := False;
+   View_X_Value       : String_Type := Empty_String;
+   Local_X_Found      : Boolean := False;
+   Local_X_Value      : String_Type := Empty_String;
+   Root_Level_X_Found : Boolean := False;
+   Root_Level_X_Value : String_Type := Empty_String;
+
+   --  "Error: Option '{0}' cannot be used more than once."
+   Repeat_Calls       : Natural := 0;
+   Repeat_Param       : String_Type := Empty_String;
+   Repeat_Ctxt        : String_Type := Empty_String;
+   Repeat_Param_Count : Natural := 0;
+
+   --  "Error: Unexpected argument '{0}'."
+   Unexpected_Calls : Natural := 0;
+   Unexpected_Param : String_Type := Empty_String;
+
+   --  "Error: Unknown option '{0}'."
+   Unknown_Option_Calls : Natural := 0;
+   Unknown_Option_Param : String_Type := Empty_String;
+   Unknown_Option_Ctxt  : String_Type := Empty_String;
+
+   --  "required option is missing"
+   Required_Calls       : Natural := 0;
+   Required_Ctxt        : String_Type := Empty_String;
+   Required_Param_Count : Natural := 0;
+
+   --  Arity-mismatch fragments ("expected exactly ...", "requires at
+   --  least ...", "accepts at most ...", "accepts no values ...")
+   Arity_Calls       : Natural := 0;
+   Arity_Msgid       : String_Type := Empty_String;
+   Arity_Param_Count : Natural := 0;
+   Arity_Param_1     : String_Type := Empty_String;
+   Arity_Param_2     : String_Type := Empty_String;
+
+   --  When True, the spy returns REWRITTEN_TEXT for the repeat msgid /
+   --  the required fragment msgid.
+   Rewrite_Repeat   : Boolean := False;
+   Rewrite_Required : Boolean := False;
+
+   --  Reset every spy variable above.
+   procedure Reset_Spies;
+
+   --  Translation-callback spy (records the requests listed above and
+   --  returns the msgid unchanged unless a rewrite is requested).
+   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Handler spies (library level: stored access-to-subprogram values must
+   --  denote library-level procedures)
+   ---------------------------------------------------------------------------
+
+   procedure Root_Handler (Context : in out Ctx.Execution_Context);
+   procedure Sub_Handler (Context : in out Ctx.Execution_Context);
+   procedure Sub2_Handler (Context : in out Ctx.Execution_Context);
+   procedure Other_Handler (Context : in out Ctx.Execution_Context);
+
+   --  True when no handler ran.
+   function No_Handler_Ran return Boolean;
+
+   ---------------------------------------------------------------------------
+   --  Fixtures
+   ---------------------------------------------------------------------------
+
+   --  A command-mode root named "app" with Root_Handler and the translation
+   --  spy installed.
+   function New_App return Root.Root_Command_Access;
+
+   --  Add a direct sub-command of the root and return its id.
+   function Add_Sub
+     (App : Root.Root_Command_Access; Name : String; Handler : Aclida.CLI.Execution.Command_Handler := null)
+      return Cmd.Command_Id;
+
+   --  Add a sub-command under Parent_Id and return its id.
+   function Add_Nested
+     (App       : Root.Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Name      : String;
+      Handler   : Aclida.CLI.Execution.Command_Handler := null) return Cmd.Command_Id;
+
+   --  Split a space-separated ASCII command line into user argv tokens.
+   function Argv (Line : String) return Str_Vec.Vector;
+
+   --  A single-value (default arity) positional argument.
+   function New_Pos (Name : String) return Args.Argument_Access;
+
+   --  An unbounded (Zero_Or_More) positional argument.
+   function New_Variadic_Pos (Name : String) return Args.Argument_Access;
+
+   --  The string values bound to a typed string handle, joined with ", "
+   --  ("" when none).
+   function Values_Image (Arg : Args.Argument_Access) return String;
+
+   ---------------------------------------------------------------------------
+   --  Environment helpers
+   ---------------------------------------------------------------------------
+
+   --  Application prefix used by the env scenarios: --pair -> APP_PAIR.
+   ENV_PREFIX : constant String := "APP";
+
+   procedure Set_Env (Name : String; Value : String);
+   procedure Clear_Env (Name : String);
+
+end Aclida_Occurrence_Test_Support;

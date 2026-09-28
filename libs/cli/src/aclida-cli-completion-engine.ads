@@ -47,6 +47,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Occurrences;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Completion.Engine is
@@ -88,13 +89,20 @@ package Aclida.CLI.Completion.Engine is
    --  @param Argument_Lookup Optional callback to resolve option names to
    --    rich Argument_Access metadata (providers, hints). If null, the engine
    --    cannot invoke custom completion providers or value hints.
+   --  @param Default_Policy The root command's default occurrence policy
+   --    (Root_Command.Get_Default_Occurrence_Policy); decides whether an
+   --    already-used option/flag without an explicit policy is still offered
+   --    (FUNC-SHELL-014).  Defaults to the framework default Single.
    --  @return Completion candidates with shell directives
+   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014)
    function Generate_Completions
      (Registry        : Aclida.CLI.Command.Command_Registry;
       Root_Id         : Aclida.CLI.Command.Command_Id;
       Words           : Aclida.CLI.Arguments.String_Type_Array;
       Cursor          : Positive;
-      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Result
+      Argument_Lookup : Argument_Lookup_Access := null;
+      Default_Policy  : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result
    with Pre => Cursor <= Words'Length;
 
    ---------------------------------------------------------------------------
@@ -171,12 +179,16 @@ private
    --  @param Argument_Lookup Optional callback to resolve option metadata for
    --    hidden/deprecated filtering. If null, options cannot be filtered using
    --    argument metadata.
+   --  @param Default_Policy The root command's default occurrence policy
    --  @return Completion candidates for matching options
+   --  @relation(FUNC-SHELL-014)
    function Get_Option_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Target_Command_Id : Aclida.CLI.Command.Command_Id;
       Prefix            : String_Type;
-      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result;
 
    --  Get option/flag name completions for a command, excluding non-repeatable
    --  options whose long names already appear in Already_Used.
@@ -184,12 +196,16 @@ private
    --  This overload threads the already-used long option/flag names (without
    --  the "--" prefix) collected by Analyze_Context across the resolved
    --  command chain.  A candidate whose long name is present in Already_Used
-   --  is suppressed UNLESS the corresponding option is declared Repeatable
-   --  (see Is_Repeatable), which remains suggested regardless of prior
-   --  occurrences.  Inherited options from ancestor commands remain offered,
-   --  gated by Is_Inheritable (FUNC-SHELL-015).
+   --  is suppressed UNLESS a further occurrence of the corresponding option
+   --  is legal (Arguments.Is_Repeatable: effective occurrence policy
+   --  Repeatable or Last_Wins, resolved against Default_Policy), which
+   --  remains suggested regardless of prior occurrences.  Without argument
+   --  metadata (Argument_Lookup = null) an option is repeatable iff
+   --  Default_Policy /= Single; repetition no longer derives from the arity.
+   --  Inherited options from ancestor commands remain offered, gated by
+   --  Is_Inheritable (FUNC-SHELL-015).
    --
-   --  Pure additive overload: identical to the 4-parameter form when
+   --  Pure additive overload: identical to the 5-parameter form when
    --  Already_Used is empty, preserving all existing callers.
    --
    --  @param Registry The command registry
@@ -198,6 +214,7 @@ private
    --  @param Already_Used Long option/flag names already matched on the
    --    command line (without "--"); these are excluded unless Repeatable
    --  @param Argument_Lookup Optional callback to resolve option metadata
+   --  @param Default_Policy The root command's default occurrence policy
    --  @return Completion candidates for matching options, minus already-used
    --    non-repeatable options
    --  @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-015)
@@ -207,7 +224,9 @@ private
       Prefix            : String_Type;
       Already_Used      : Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
         Aclida.CLI.Arguments.String_Type_Vectors.Empty_Vector;
-      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result;
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result;
 
    --  Get subcommand name completions for a command.
    --  Returns names and descriptions of all subcommands that match

@@ -78,8 +78,7 @@ package Hello_World_Handler is
      Strings.Create_Option
        (Long_Name   => To_String_Type ("greeting"),
         Short_Name  => 'g',
-        Description => To_String_Type ("Greeting word to use (default: Hello)"),
-        Arity_In    => Args.Optional_Single_Arity);
+        Description => To_String_Type ("Greeting word to use (default: Hello)"));
 
    --  Boolean flag: add an exclamation mark to the greeting (--excited / -e).
    --  @relation(FUNC-HCAA-001)

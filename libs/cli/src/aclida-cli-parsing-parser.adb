@@ -8,6 +8,8 @@
 --  Requirements Implementation:
 --    @relation(FUNC-PARSE-021)
 --    @relation(FUNC-PARSE-022)
+--    @relation(FUNC-PARSE-024)
+--    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Lexer;
@@ -57,49 +59,59 @@ is
    --  Option Definition Implementation
    ---------------------------------------------------------------------------
 
+   --  @relation(FUNC-PARSE-024)
    function Def_Option
      (Short          : Character_Type;
       Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def is
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def is
    begin
       return
         (Short_Name     => Short,
          Long_Name      => Long,
          Requires_Value => Requires_Value,
          Description    => Description,
-         Is_Variadic    => Is_Variadic);
+         Is_Variadic    => Is_Variadic,
+         Max_Values     => Max_Values);
    end Def_Option;
 
+   --  @relation(FUNC-PARSE-024)
    function Def_Long_Option
      (Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def is
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def is
    begin
       return
         (Short_Name     => No_Short_Option,
          Long_Name      => Long,
          Requires_Value => Requires_Value,
          Description    => Description,
-         Is_Variadic    => Is_Variadic);
+         Is_Variadic    => Is_Variadic,
+         Max_Values     => Max_Values);
    end Def_Long_Option;
 
+   --  @relation(FUNC-PARSE-024)
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
-      Is_Variadic    : Boolean := False) return Option_Def is
+      Is_Variadic    : Boolean := False;
+      Max_Values     : Positive := Positive'Last) return Option_Def is
    begin
       return
         (Short_Name     => Short,
          Long_Name      => Empty_String,
          Requires_Value => Requires_Value,
          Description    => Description,
-         Is_Variadic    => Is_Variadic);
+         Is_Variadic    => Is_Variadic,
+         Max_Values     => Max_Values);
    end Def_Short_Option;
 
+   --  @relation(FUNC-PARSE-024)
    function Def_Flag
      (Short : Character_Type; Long : String_Type; Description : String_Type := Empty_String) return Option_Def is
    begin
@@ -108,16 +120,19 @@ is
          Long_Name      => Long,
          Requires_Value => False,
          Is_Variadic    => False,
-         Description    => Description);
+         Description    => Description,
+         Max_Values     => 1);
    end Def_Flag;
 
+   --  @relation(FUNC-PARSE-024)
    function Options_Equal (Left, Right : Option_Def) return Boolean is
    begin
       return
         Left.Short_Name = Right.Short_Name
         and then Left.Long_Name = Right.Long_Name
         and then Left.Requires_Value = Right.Requires_Value
-        and then Left.Is_Variadic = Right.Is_Variadic;
+        and then Left.Is_Variadic = Right.Is_Variadic
+        and then Left.Max_Values = Right.Max_Values;
    end Options_Equal;
 
    ---------------------------------------------------------------------------
@@ -404,6 +419,9 @@ is
                   declare
                      Opt_Def : constant Option_Def := Get_Option_Def (Current_Token);
                      Is_Long : constant Boolean := Current_Token.Kind = Tok.Long_Option;
+                     --  Token index of the option token (Collector-mode
+                     --  out-of-scope reporting) @relation(FUNC-PARSE-027)
+                     Opt_Pos : constant Natural := Natural (Context.Current_Index);
                   begin
                      if Opt_Def.Requires_Value then
                         --  Option requires value - look for it
@@ -412,7 +430,11 @@ is
                            declare
                               Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
-                              AST.Add_Option (Result.Tree, AST.Make_Option (Token_Value, Value_Token.Value, Is_Long));
+                              --  An attached value carries exactly one value and
+                              --  no continuation (FUNC-PARSE-024)
+                              AST.Add_Option
+                                (Result.Tree,
+                                 AST.Make_Option (Token_Value, Value_Token.Value, Is_Long, Position => Opt_Pos));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         else
@@ -424,22 +446,42 @@ is
                            begin
                               if Next_Tok.Kind = Tok.Argument then
                                  --  Consume argument as option value
-                                 AST.Add_Option (Result.Tree, AST.Make_Option (Token_Value, Next_Tok.Value, Is_Long));
+                                 AST.Add_Option
+                                   (Result.Tree,
+                                    AST.Make_Option (Token_Value, Next_Tok.Value, Is_Long, Position => Opt_Pos));
                                  Context.Current_Index := Context.Current_Index + 1;
 
                                  --  For variadic options, consume additional
-                                 --  consecutive Argument tokens as values
+                                 --  consecutive Argument tokens as values of
+                                 --  the SAME occurrence, bounded by the
+                                 --  per-occurrence maximum (FUNC-PARSE-024).
+                                 --  Tokens beyond it are left to later
+                                 --  parsing (positionals).
                                  if Opt_Def.Is_Variadic then
-                                    while Context.Current_Index < Tok.Last_Index (Tokens) loop
-                                       declare
-                                          Lookahead : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
-                                       begin
-                                          exit when Lookahead.Kind /= Tok.Argument;
-                                          AST.Add_Option
-                                            (Result.Tree, AST.Make_Option (Token_Value, Lookahead.Value, Is_Long));
-                                          Context.Current_Index := Context.Current_Index + 1;
-                                       end;
-                                    end loop;
+                                    declare
+                                       Taken : Positive := 1;
+                                    begin
+                                       while Taken < Opt_Def.Max_Values
+                                         and then Context.Current_Index < Tok.Last_Index (Tokens)
+                                       loop
+                                          declare
+                                             Lookahead : constant Tok.Token :=
+                                               Peek_Next (Tokens, Context.Current_Index);
+                                          begin
+                                             exit when Lookahead.Kind /= Tok.Argument;
+                                             AST.Add_Option
+                                               (Result.Tree,
+                                                AST.Make_Option
+                                                  (Token_Value,
+                                                   Lookahead.Value,
+                                                   Is_Long,
+                                                   Is_Continuation => True,
+                                                   Position        => Opt_Pos));
+                                             Context.Current_Index := Context.Current_Index + 1;
+                                             Taken := Taken + 1;
+                                          end;
+                                       end loop;
+                                    end;
                                  end if;
                               else
                                  --  Missing required value
@@ -458,7 +500,9 @@ is
                            Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;
                            Flag_Name  : constant String_Type := (if Is_Long then Opt_Def.Long_Name else Token_Value);
                         begin
-                           AST.Add_Flag (Result.Tree, AST.Make_Flag (Flag_Name, Is_Long, Present => not Is_Negated));
+                           AST.Add_Flag
+                             (Result.Tree,
+                              AST.Make_Flag (Flag_Name, Is_Long, Present => not Is_Negated, Position => Opt_Pos));
                         end;
                      end if;
                   end;

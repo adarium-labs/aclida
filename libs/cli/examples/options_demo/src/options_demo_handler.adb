@@ -96,7 +96,7 @@ package body Options_Demo_Handler is
       IO.New_Line;
 
       IO.Put_Line ("Try: options_demo --port=3000 --format=pretty-json --profile=safe_mode");
-      IO.Put_Line ("Try: options_demo --include=*.txt --include=*.md (variadic option)");
+      IO.Put_Line ("Try: options_demo --include=*.txt --include=*.md (repeatable option)");
       IO.Put_Line ("Try: options_demo --format=xml-doc (explicit value mapping)");
       IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");

@@ -1261,14 +1261,18 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
    --  @relation(FUNC-HELP-008) @relation(FUNC-SHELL-002-E)
+   --  Updated for OPTION-OCCURRENCE-POLICY (ADR-0029): a non-required option
+   --  taking exactly one value per occurrence (the new factory default) carries
+   --  no arity annotation any more, so "(optional)" disappears from --port
+   --  (FUNC-HELP-005 AC4); the remaining annotations keep their order.
    procedure Test_All_Five_Annotations_In_Canonical_Order (T : in out Help_Pipeline_Test) is
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
       Expected_A : constant String :=
-        "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
+        "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
       Expected_B : constant String :=
-        "TCP port to listen on  (optional)  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
+        "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
       Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, String'("(DEPRECATED: use --verbose)"));
    begin
       Assert

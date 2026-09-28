@@ -48,6 +48,7 @@
 --    @relation(FUNC-HELP-002)
 --    @relation(FUNC-HELP-004)
 --    @relation(FUNC-HELP-005)
+--    @relation(FUNC-HELP-015)
 --    @relation(FUNC-HELP-006)
 --    @relation(FUNC-HELP-007)
 --    @relation(FUNC-HELP-008)
@@ -115,10 +116,11 @@ is
    --  annotations without re-parsing pre-formatted strings.
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-ENV-011)
+   --  @relation(FUNC-ENV-011) @relation(FUNC-HELP-015)
    type Annotation_Kind is
      (Annot_Default_Value,           --  [default: 8080]
       Annot_Arity,                   --  (required, 1 or more values)
+      Annot_Repeatable,              --  (repeatable)  -- FUNC-HELP-015
       Annot_Allowed_Values,          --  Allowed: foo|bar|baz
       Annot_Allowed_Values_Detailed, --  Allowed: (aligned per-value + descriptions)
       Annot_Env,                     --  [env: VAR, sensitive, empty value accepted]
@@ -127,7 +129,13 @@ is
 
    type Annotation (Kind : Annotation_Kind := Annot_Default_Value) is record
       case Kind is
-         when Annot_Default_Value | Annot_Arity | Annot_Allowed_Values | Annot_Deprecated | Annot_Sensitive =>
+         when Annot_Default_Value
+            | Annot_Arity
+            | Annot_Repeatable
+            | Annot_Allowed_Values
+            | Annot_Deprecated
+            | Annot_Sensitive
+         =>
             Text : String_Type;
 
          when Annot_Allowed_Values_Detailed =>
@@ -467,9 +475,31 @@ is
    --  Generate_Help_Internal block).
    ---------------------------------------------------------------------------
 
-   --  Returns human-readable arity description.
+   --  Returns human-readable arity description (positional arguments and
+   --  environment entities: the arity counts the total value count).
    --  @relation(FUNC-HELP-005)
    function Get_Arity_Description (Arity : Ari.Arity) return String_Type;
+
+   --  Returns the help arity annotation of an OPTION (FUNC-HELP-005).
+   --
+   --  For options the arity is the value count of one occurrence and the
+   --  presence requirement is the separate Required declaration, so the
+   --  annotation combines both:
+   --    * Required cases reuse the existing required wording (bare
+   --      "(required)" for exactly one value).
+   --    * A non-required option taking exactly one value yields Empty_String
+   --      (no annotation).
+   --    * Other non-required cases use the per-occurrence wordings
+   --      "(exactly {0} values)", "(1 or more values)", "(at least {0}
+   --      values)" and "({0} to {1} values)" (ctxt "annotation").
+   --  Minimum-0 arities are unreachable for options (factory precondition);
+   --  they fall back to Get_Arity_Description for totality.
+   --
+   --  @param Arity    The option's per-occurrence arity
+   --  @param Required The option's Required declaration (Args.Is_Required)
+   --  @return The annotation text, or Empty_String when none applies
+   --  @relation(FUNC-HELP-005)
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
 
    --  Format a polymorphic argument for help display.
    function Format_Argument

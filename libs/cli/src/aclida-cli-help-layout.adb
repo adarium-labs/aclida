@@ -294,6 +294,10 @@ is
          when Aclida.CLI.Help.Annot_Arity =>
             Append_Annotation_Line (Buf, Ann_Indent, Ann.Text);
 
+         when Aclida.CLI.Help.Annot_Repeatable =>
+            --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
+            Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Ann.Text, "annotation"));
+
          when Aclida.CLI.Help.Annot_Allowed_Values =>
             Render_Allowed_Values (Buf, Ann_Indent, Ann.Text);
 

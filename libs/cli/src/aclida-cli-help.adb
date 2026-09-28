@@ -688,6 +688,97 @@ is
       end case;
    end Get_Arity_Description;
 
+   --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026)
+   --  Option arity annotation: the arity is the value count of ONE
+   --  occurrence and presence is the separate Required declaration.
+   --  Required cases reuse the positional (required, ...) wordings of
+   --  Get_Arity_Description; non-required cases use the per-occurrence
+   --  msgids (ctxt "annotation", D4 canonical-template rule).
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type is
+      pragma SPARK_Mode (Off);
+
+      --  Decimal image without the leading space 'Image adds.
+      function Decimal (N : Natural) return String_Type is
+         Img : constant String := Natural'Image (N);
+      begin
+         if Img'Length > 0 and then Img (Img'First) = ' ' then
+            return To_String_Type (Img (Img'First + 1 .. Img'Last));
+         end if;
+         return To_String_Type (Img);
+      end Decimal;
+
+      function Exactly_Values (N : Natural) return String_Type
+      is (I18n_Calls.Tr_Template
+            (Msgid   => "(exactly {0} values)",
+             Ctxt    => "annotation",
+             Params  => [1 => Decimal (N)],
+             Default =>
+               To_String_Type ("(exactly") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")));
+
+      function One_Or_More_Values return String_Type
+      is (I18n_Calls.Tr (To_String_Type ("(1 or more values)"), "annotation"));
+
+      function At_Least_Values (N : Natural) return String_Type
+      is (I18n_Calls.Tr_Template
+            (Msgid   => "(at least {0} values)",
+             Ctxt    => "annotation",
+             Params  => [1 => Decimal (N)],
+             Default =>
+               To_String_Type ("(at least") & To_String_Type (Natural'Image (N)) & To_String_Type (" values)")));
+
+      function Range_Values (Low, High : Natural) return String_Type
+      is (I18n_Calls.Tr_Template
+            (Msgid   => "({0} to {1} values)",
+             Ctxt    => "annotation",
+             Params  => [1 => Decimal (Low), 2 => Decimal (High)],
+             Default =>
+               To_String_Type ("(")
+               & Decimal (Low)
+               & To_String_Type (" to")
+               & To_String_Type (Natural'Image (High))
+               & To_String_Type (" values)")));
+   begin
+      --  Minimum-0 arities are unreachable for options (factory
+      --  precondition): fall back to the positional wording for totality.
+      if Ari.Minimum_Required (Arity) = 0 then
+         return Get_Arity_Description (Arity);
+      end if;
+
+      if Required then
+         return Get_Arity_Description (Arity);
+      end if;
+
+      case Arity.Kind is
+         when Ari.Exactly_N                                  =>
+            if Arity.Exact_Count = 1 then
+               return Empty_String;
+            else
+               return Exactly_Values (Arity.Exact_Count);
+            end if;
+
+         when Ari.One_Or_More                                =>
+            return One_Or_More_Values;
+
+         when Ari.At_Least_N                                 =>
+            if Arity.Min_Count = 1 then
+               return One_Or_More_Values;
+            else
+               return At_Least_Values (Arity.Min_Count);
+            end if;
+
+         when Ari.Range_N_M                                  =>
+            if Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
+               return Empty_String;
+            else
+               return Range_Values (Arity.Range_Min, Arity.Range_Max);
+            end if;
+
+         when Ari.Zero_Or_One | Ari.Zero_Or_More | Ari.At_Most_N =>
+            --  Minimum 0: handled above
+            return Get_Arity_Description (Arity);
+      end case;
+   end Get_Option_Arity_Description;
+
    ---------------------------------------------------------------------------
    --  Polymorphic Argument Formatting (stubs — used by Generate_Help_Internal
    --  which is deleted in Slice 5; retained for backward compatibility)

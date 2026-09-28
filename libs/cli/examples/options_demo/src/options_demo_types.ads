@@ -14,7 +14,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -25,7 +24,6 @@ package Options_Demo_Types is
    pragma Elaborate_Body;
 
    package Args renames Aclida.CLI.Arguments;
-   package Ari renames Aclida.CLI.Arity;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
@@ -85,15 +83,15 @@ package Options_Demo_Types is
         Description => To_String_Type ("Output profile naming style"),
         Default     => Profile_Fast_Mode_Enum);
 
-   --  Variadic string option: accepts multiple file patterns.
-   --  Uses Ari.Any_Count (0..infinity) so the option is optional but,
-   --  when provided, can be specified multiple times.
-   --  Help left column will show: --include <INCLUDE...>
+   --  Repeatable string option: accepts multiple file patterns.
+   --  Each occurrence carries exactly one value (the default option arity)
+   --  and appends it; the option stays optional.
+   --  Help left column will show: --include <INCLUDE>
    Include_Option : Args.Argument_Access :=
      Strings.Create_Option
        (Long_Name   => To_String_Type ("include"),
         Short_Name  => 'i',
         Description => To_String_Type ("File patterns to include (can be repeated)"),
-        Arity_In    => Ari.Any_Count);
+        Occurrences => Args.Repeatable);
 
 end Options_Demo_Types;

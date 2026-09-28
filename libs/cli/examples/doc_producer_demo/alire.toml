@@ -18,7 +18,7 @@
 #   exitCodes               - Add_Exit_Code on root, `serve` and `config get`
 #   parsingMode "topic"     - Make_Topic help topic
 #   inherited options       - `config` parent options inherited by get/set
-#   variadic arguments      - One_Plus positional + Any_Count option
+#   variadic arguments      - One_Plus positional + Repeatable option
 #   prerequisites           - Require_Directory / Require_Environment on `sync`
 #
 # Usage:

@@ -80,6 +80,16 @@
 --    - FUNC-PARSE-004: Option handling (short/long forms, defaults) @relation(FUNC-PARSE-004)
 --    - FUNC-PARSE-010: Negatable flags (automatic --no- counterparts, occurrence counting) @relation(FUNC-PARSE-010)
 --    - FUNC-PARSE-016: Polymorphic argument type hierarchy @relation(FUNC-PARSE-016)
+--    - FUNC-PARSE-024: Option arity is per occurrence (Single_Value_Arity,
+--      the default arity of option factories) @relation(FUNC-PARSE-024)
+--    - FUNC-PARSE-025: Occurrence policy declared per option and flag
+--      (Occurrences field, Set_Occurrences, Effective_Occurrences, policy
+--      re-exports Occurrence_Declaration / Root_Default / Single /
+--      Repeatable / Last_Wins) @relation(FUNC-PARSE-025)
+--    - FUNC-PARSE-026: Required options (declaration flag, Set_Required,
+--      Is_Required for options) @relation(FUNC-PARSE-026)
+--    - FUNC-SHELL-014: Repeatable options/flags remain completion candidates
+--      (Is_Repeatable by occurrence policy) @relation(FUNC-SHELL-014)
 --    - FUNC-VAL-007: Default values for options and arguments @relation(FUNC-VAL-007)
 --    - FUNC-HELP-008: Deprecation markers (Is_Deprecated field) @relation(FUNC-HELP-008)
 --    - FUNC-HELP-009: Option categories (Category field) @relation(FUNC-HELP-009)
@@ -100,6 +110,7 @@
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Occurrences;
 with Aclida.CLI.Value_Source;
 with String_Types; use String_Types;
 
@@ -173,14 +184,50 @@ package Aclida.CLI.Arguments is
    --  Common Arity Constants
    ---------------------------------------------------------------------------
 
-   --  Required single value (exactly 1)
+   --  Required single value (exactly 1) - positional arguments
    Required_Single_Arity : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.Exactly (1);
+
+   --  One value per occurrence (exactly 1) - the default arity of every
+   --  option factory (Create_Option).  An option's arity counts the values of
+   --  ONE occurrence and never makes the option required (ADR-0029).
+   --
+   --  @relation(FUNC-PARSE-024)
+   Single_Value_Arity : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.Exactly (1);
 
    --  Optional single value (0..1)
    Optional_Single_Arity : constant Aclida.CLI.Arity.Arity := (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
    --  Flag arity (0..0) - flags take no values
    Flag_Arity_Constant : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.At_Most (0);
+
+   ---------------------------------------------------------------------------
+   --  Occurrence Policy Re-exports (FUNC-PARSE-025)
+   ---------------------------------------------------------------------------
+
+   --  The occurrence policy values of Aclida.CLI.Occurrences, re-exported so
+   --  that option and flag declarations only need this package:
+   --
+   --     Tag : constant Args.Argument_Access :=
+   --       String_Args.Create_Option (Long_Name => ..., Occurrences => Args.Repeatable);
+   --
+   --  The literals are re-exported as renaming functions (overloadable, like
+   --  the enumeration literals themselves).  They denote the same values as
+   --  the core literals of Aclida.CLI.Occurrences.
+   --
+   --  @relation(FUNC-PARSE-025)
+   subtype Occurrence_Declaration is Aclida.CLI.Occurrences.Occurrence_Declaration;
+
+   --  No explicit policy: the root command's default policy applies
+   function Root_Default return Occurrence_Declaration renames Aclida.CLI.Occurrences.Root_Default;
+
+   --  At most one occurrence; a repeat is a usage error
+   function Single return Occurrence_Declaration renames Aclida.CLI.Occurrences.Single;
+
+   --  Each occurrence accumulates (flags: count)
+   function Repeatable return Occurrence_Declaration renames Aclida.CLI.Occurrences.Repeatable;
+
+   --  A later occurrence replaces all earlier values
+   function Last_Wins return Occurrence_Declaration renames Aclida.CLI.Occurrences.Last_Wins;
 
    ---------------------------------------------------------------------------
    --  Common Primitives (Non-Abstract)
@@ -192,7 +239,16 @@ package Aclida.CLI.Arguments is
    --  Returns the argument description for help text
    function Get_Description (Argument_Instance : access Abstract_Argument) return String_Type;
 
-   --  Returns True if the argument requires at least one value
+   --  Returns True if the argument must be supplied.
+   --
+   --  Options: the Required declaration (FUNC-PARSE-026; set by the typed
+   --  Create_Option factories or Set_Required), independent of the arity.
+   --  Positional arguments and environment entities: the arity minimum is
+   --  greater than 0.  Flags: False.
+   --
+   --  @param Argument_Instance The argument to check
+   --  @return True if the argument is required
+   --  @relation(FUNC-PARSE-026)
    function Is_Required (Argument_Instance : access Abstract_Argument) return Boolean;
 
    --  Returns True if the argument accepts multiple values
@@ -201,21 +257,26 @@ package Aclida.CLI.Arguments is
    --  Returns the arity specification for this argument
    function Get_Arity (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Arity.Arity;
 
-   --  Returns True if the argument may appear more than once on the command
-   --  line, i.e. its arity is unbounded (Zero_Or_More or One_Or_More).  A
-   --  Repeatable option remains a valid completion candidate even after it has
-   --  already been matched; non-repeatable arguments are excluded once used.
+   --  Returns True if a further occurrence of the argument is legal on the
+   --  command line, i.e. the argument is an option or a flag and its
+   --  effective occurrence policy (declared policy resolved against
+   --  Root_Default) is Repeatable or Last_Wins.  A repeatable option remains a
+   --  valid completion candidate even after it has already been matched;
+   --  non-repeatable arguments are excluded once used.
    --
-   --  This is a stricter test than Is_Variadic: Is_Variadic is also True for
-   --  finite-but-multi arities (e.g. At_Most (2) / Range (1, 3)); such options
-   --  are *variadic but not unboundedly Repeatable* and are treated as
-   --  non-repeatable for the already-used completion filter.
+   --  Repetition no longer derives from the arity (ADR-0029): the arity is
+   --  the value count of ONE occurrence.  Positional arguments and
+   --  environment entities always return False.
+   --
+   --  The root parameter has no default so that every caller supplies the
+   --  root command's policy (Root_Command.Get_Default_Occurrence_Policy).
    --
    --  @param Argument_Instance The argument to check
+   --  @param Root_Default      The root command's default occurrence policy
    --  @return True if the argument can legitimately recur on the command line
-   --  @relation(FUNC-SHELL-014)
-   function Is_Repeatable (Argument_Instance : access Abstract_Argument) return Boolean
-   is (Aclida.CLI.Arity.Maximum_Allowed (Get_Arity (Argument_Instance)) = Natural'Last);
+   --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
+   function Is_Repeatable
+     (Argument_Instance : Argument_Access; Root_Default : Aclida.CLI.Occurrences.Occurrence_Policy) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Property Setters (for derived type initialization)
@@ -229,6 +290,52 @@ package Aclida.CLI.Arguments is
 
    --  Sets the arity specification
    procedure Set_Arity (Argument_Instance : in out Abstract_Argument'Class; Arity_In : Aclida.CLI.Arity.Arity);
+
+   ---------------------------------------------------------------------------
+   --  Occurrence Policy (FUNC-PARSE-025) @relation(FUNC-PARSE-025)
+   ---------------------------------------------------------------------------
+
+   --  Sets the declared occurrence policy of an option or flag.
+   --
+   --  Root_Default (the initial value) means "no explicit policy": the root
+   --  command's default occurrence policy applies at resolution time.  The
+   --  typed Create_Option factories and New_Flag call this setter from their
+   --  Occurrences parameter.  Positional arguments and environment entities
+   --  store the value but ignore it (they are never repeated occurrences).
+   --
+   --  @param Argument_Instance The option or flag to configure
+   --  @param Declared          The declared occurrence policy
+   --  @relation(FUNC-PARSE-025)
+   procedure Set_Occurrences
+     (Argument_Instance : in out Abstract_Argument'Class; Declared : Aclida.CLI.Occurrences.Occurrence_Declaration);
+
+   --  Returns the declared occurrence policy (Root_Default when none was
+   --  declared explicitly).
+   --
+   --  @param Argument_Instance The argument to query
+   --  @return The declared occurrence policy
+   --  @relation(FUNC-PARSE-025)
+   function Get_Declared_Occurrences
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Occurrences.Occurrence_Declaration;
+
+   --  Returns the effective occurrence policy of the argument.
+   --
+   --  Options and flags: Aclida.CLI.Occurrences.Effective (declared policy,
+   --  Root_Default).  Positional arguments and environment entities: Single
+   --  (they have no occurrence semantics).
+   --
+   --  **Postconditions:**
+   --    - An explicit (non-Root_Default) declaration on an option or flag is
+   --      returned unchanged; otherwise options and flags resolve to
+   --      Root_Default.
+   --
+   --  @param Argument_Instance The argument to query
+   --  @param Root_Default      The root command's default occurrence policy
+   --  @return The effective occurrence policy
+   --  @relation(FUNC-PARSE-025)
+   function Effective_Occurrences
+     (Argument_Instance : Argument_Access; Root_Default : Aclida.CLI.Occurrences.Occurrence_Policy)
+      return Aclida.CLI.Occurrences.Occurrence_Policy;
 
    ---------------------------------------------------------------------------
    --  Group Support
@@ -572,6 +679,20 @@ package Aclida.CLI.Arguments is
    --  Concrete type for named options (--long-name / -s).
    type Option is new Argument with private;
 
+   --  Declares whether the option must be supplied (FUNC-PARSE-026).
+   --
+   --  A required option is satisfied by a value from the command line, the
+   --  environment or a value provider; its declared default does NOT satisfy
+   --  it.  The requirement is independent of the per-occurrence arity (whose
+   --  minimum is always >= 1 for options).  Is_Required returns this
+   --  declaration for options.  The typed Create_Option factories call this
+   --  setter from their Required parameter.
+   --
+   --  @param Argument_Instance The option to configure
+   --  @param Required          True to make the option mandatory
+   --  @relation(FUNC-PARSE-026)
+   procedure Set_Required (Argument_Instance : in out Option'Class; Required : Boolean);
+
    ---------------------------------------------------------------------------
    --  Concrete Flag Type (Boolean Flags)
    ---------------------------------------------------------------------------
@@ -615,8 +736,15 @@ package Aclida.CLI.Arguments is
    --  @param Hide_Default_Value  If True, omit default from help text
    --  @param Hidden              If True, suppress from help output
    --  @param Inheritable         If True, visible in subcommand "Inherited Options"
+   --                             and in scope for occurrences typed below the
+   --                             declaring command (FUNC-PARSE-027)
+   --  @param Occurrences         Occurrence policy (Root_Default = the root
+   --                             command's default policy, Single unless
+   --                             changed).  Repeatable counts occurrences
+   --                             (-vvv = 3); Last_Wins lets the last spelling
+   --                             (--x / --no-x) decide.
    --  @return Capturable Flag_Access handle; retain for handler use
-   --  @relation(FUNC-HCAA-001)
+   --  @relation(FUNC-HCAA-001) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    function New_Flag
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
@@ -629,7 +757,9 @@ package Aclida.CLI.Arguments is
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False;
-      Inheritable         : Boolean := True) return Flag_Access
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default)
+      return Flag_Access
    with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
 
    ---------------------------------------------------------------------------
@@ -687,16 +817,32 @@ package Aclida.CLI.Arguments is
    --  Value Accessors for Flag
    ---------------------------------------------------------------------------
 
-   --  Returns the flag's boolean value.
+   --  Returns the flag's boolean value: the value of the last applied
+   --  spelling when the flag was set (True for --x / -x, False for --no-x),
+   --  the declared default otherwise.
+   --  @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-025)
    function Get_Flag (Flag_Instance : Flag_Access) return Boolean;
 
-   --  Returns the number of times the flag was specified.
+   --  Returns the number of effective positive occurrences of the flag
+   --  (-v -v -v = 3 under Repeatable).  A negated occurrence resets the count
+   --  to 0 under every occurrence policy (FUNC-PARSE-025).
+   --  @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-025)
    function Get_Flag_Count (Flag_Instance : Flag_Access) return Natural;
 
    --  Returns the flag's default value.
    function Get_Default_Value (Flag_Instance : Flag_Access) return Boolean;
 
    --  Sets the flag value directly (for negation support).
+   --
+   --  Marks the flag as set and records Value as the value of the last
+   --  applied spelling (Get_Flag then returns Value).  The occurrence count is
+   --  incremented only when Value is True.  Resetting the count on a negated
+   --  occurrence is the binding phase's job (Reset then Set_Flag_Value
+   --  (False)), so this primitive keeps its unit contract.
+   --
+   --  @param Flag_Instance The flag to update
+   --  @param Value         The value of the applied spelling
+   --  @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-025)
    procedure Set_Flag_Value (Flag_Instance : in out Flag; Value : Boolean);
 
    ---------------------------------------------------------------------------
@@ -816,6 +962,12 @@ private
       --  Initialised to Unset; updated by the parser's binding phase.
       Arg_Value_Source : Aclida.CLI.Value_Source.Value_Source :=
         Aclida.CLI.Value_Source.Unset;  --  @relation(FUNC-SHELL-002-C)
+
+      --  Declared occurrence policy (options and flags; ignored by
+      --  positionals and environment entities).  Root_Default = no explicit
+      --  policy: resolved lazily against the root default.
+      Occurrences : Aclida.CLI.Occurrences.Occurrence_Declaration :=
+        Aclida.CLI.Occurrences.Root_Default;  --  @relation(FUNC-PARSE-025)
    end record;
 
    ---------------------------------------------------------------------------
@@ -850,7 +1002,17 @@ private
 
       --  Whether this option can be inherited by subcommands in help
       Inheritable : Boolean := True;
+
+      --  Whether the option must be supplied (CLI, environment or provider;
+      --  a default does not satisfy it) @relation(FUNC-PARSE-026)
+      Required : Boolean := False;
    end record;
+
+   --  Options report their Required declaration rather than the arity
+   --  minimum (FUNC-PARSE-026).
+   --  @relation(FUNC-PARSE-026)
+   overriding
+   function Is_Required (Argument_Instance : access Option) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Flag Type - Private Part
@@ -862,6 +1024,11 @@ private
 
       --  Whether the flag was explicitly set
       Set : Boolean := False;
+
+      --  Value of the last applied spelling (True for --x / -x, False for
+      --  --no-x); meaningful only when Set.  Get_Flag returns it when Set.
+      --  @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-025)
+      Value : Boolean := False;
 
       --  Default value when flag is not provided
       Default_Value : Boolean := False;

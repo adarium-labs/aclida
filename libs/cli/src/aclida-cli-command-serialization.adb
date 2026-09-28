@@ -581,6 +581,22 @@ package body Aclida.CLI.Command.Serialization is
       --  One option/flag object from a captured handle: every rich facet
       --  is read through the public Arguments API (D1).  The caller
       --  opened the node; the caller also closes it.
+      --  "x-aclida-occurrences" member: "repeatable" / "last-wins", omitted
+      --  when the effective policy is Single.  @relation(REQ-IRJSON-014)
+      procedure Emit_Occurrences (O_Level : Natural; Policy : Aclida.CLI.Occurrences.Occurrence_Policy) is
+      begin
+         case Policy is
+            when Aclida.CLI.Occurrences.Single     =>
+               null;
+
+            when Aclida.CLI.Occurrences.Repeatable =>
+               Emit_Str (O_Level, "x-aclida-occurrences", To_String_Type ("repeatable"));
+
+            when Aclida.CLI.Occurrences.Last_Wins  =>
+               Emit_Str (O_Level, "x-aclida-occurrences", To_String_Type ("last-wins"));
+         end case;
+      end Emit_Occurrences;
+
       procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access) is
          Long        : constant String_Type          := Args.Get_Long_Name (Handle);
          Short       : constant Character_Type       := Args.Get_Short_Name (Handle);
@@ -672,6 +688,9 @@ package body Aclida.CLI.Command.Serialization is
          if Args.Is_Sensitive (Handle) then
             Emit_Bool (O_Level, "x-aclida-sensitive", True);
          end if;
+
+         --  Effective occurrence policy, omitted for Single (REQ-IRJSON-014)
+         Emit_Occurrences (O_Level, Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences));
 
          if Hint /= Comp.No_Hint then
             Emit_Str
@@ -770,6 +789,10 @@ package body Aclida.CLI.Command.Serialization is
                Min         => 1,
                Max         => Max);
          end if;
+
+         --  Registry-only definitions carry no explicit policy: the root
+         --  default applies (REQ-IRJSON-014)
+         Emit_Occurrences (O_Level, Walk_Input.Default_Occurrences);
       end Emit_Def_Option;
 
       --  One positional Argument object (feed, registration order).
@@ -1092,18 +1115,23 @@ package body Aclida.CLI.Command.Serialization is
    --  Feed Construction (REQ-IRJSON-001, REQ-IRJSON-008)
    ---------------------------------------------------------------------------
 
-   --  @relation(REQ-IRJSON-001)
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014)
    function Make_Dump_Input
-     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; App_Version : String_Type;
-      Env_Prefix : String_Type) return Dump_Input
+     (Registry            : Cmd.Command_Registry;
+      Root_Id             : Cmd.Command_Id;
+      App_Version         : String_Type;
+      Env_Prefix          : String_Type;
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Dump_Input
    is
    begin
       return
-        (Registry    => Registry,
-         Root_Id     => Root_Id,
-         App_Version => App_Version,
-         Env_Prefix  => Env_Prefix,
-         others      => <>);
+        (Registry            => Registry,
+         Root_Id             => Root_Id,
+         App_Version         => App_Version,
+         Env_Prefix          => Env_Prefix,
+         Default_Occurrences => Default_Occurrences,
+         others              => <>);
    end Make_Dump_Input;
 
    --  @relation(REQ-IRJSON-001)

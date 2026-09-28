@@ -20,7 +20,7 @@
 --    Internal_Census_Flag  hidden (never documented by the man pages)
 --    Config_Store_Opt      parent-option inheritance for config get/set
 --    Collect_Paths_Arg     variadic positional (One_Plus)
---    Collect_Exclude_Opt   variadic option (Any_Count, repeatable)
+--    Collect_Exclude_Opt   repeatable option (Occurrences => Repeatable)
 --
 --  All root-level handles keep Inheritable => True (the default) so every
 --  subcommand page rendered by aclida-man shows the "OPTIONS INHERITED FROM
@@ -175,7 +175,7 @@ package Doc_Producer_Demo_Args is
        (Long_Name   => To_String_Type ("exclude"),
         Short_Name  => 'x',
         Description => To_String_Type ("Glob to exclude (may be repeated, e.g. --exclude *.tmp)"),
-        Arity_In    => Arity.Any_Count);
+        Occurrences => Args.Repeatable);
 
    ---------------------------------------------------------------------------
    --  6. `sync` — command with prerequisites

@@ -10,6 +10,10 @@
 --    @relation(FUNC-PARSE-004)
 --    @relation(FUNC-PARSE-010)
 --    @relation(FUNC-PARSE-016)
+--    @relation(FUNC-PARSE-024)
+--    @relation(FUNC-PARSE-025)
+--    @relation(FUNC-PARSE-026)
+--    @relation(FUNC-SHELL-014)
 --    @relation(FUNC-VAL-007)
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-009)
@@ -47,6 +51,17 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.Argument_Arity;
    end Get_Arity;
 
+   --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
+   function Is_Repeatable
+     (Argument_Instance : Argument_Access; Root_Default : Aclida.CLI.Occurrences.Occurrence_Policy) return Boolean
+   is
+      use type Aclida.CLI.Occurrences.Occurrence_Declaration;
+   begin
+      return
+        (Is_Option (Argument_Instance) or else Is_Flag (Argument_Instance))
+        and then Effective_Occurrences (Argument_Instance, Root_Default) /= Aclida.CLI.Occurrences.Single;
+   end Is_Repeatable;
+
    ---------------------------------------------------------------------------
    --  Property Setters (for derived type initialization)
    ---------------------------------------------------------------------------
@@ -65,6 +80,36 @@ package body Aclida.CLI.Arguments is
    begin
       Argument_Instance.Argument_Arity := Arity_In;
    end Set_Arity;
+
+   ---------------------------------------------------------------------------
+   --  Occurrence Policy (FUNC-PARSE-025)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-PARSE-025)
+   procedure Set_Occurrences
+     (Argument_Instance : in out Abstract_Argument'Class; Declared : Aclida.CLI.Occurrences.Occurrence_Declaration) is
+   begin
+      Argument_Instance.Occurrences := Declared;
+   end Set_Occurrences;
+
+   --  @relation(FUNC-PARSE-025)
+   function Get_Declared_Occurrences
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Occurrences.Occurrence_Declaration is
+   begin
+      return Argument_Instance.Occurrences;
+   end Get_Declared_Occurrences;
+
+   --  @relation(FUNC-PARSE-025)
+   function Effective_Occurrences
+     (Argument_Instance : Argument_Access; Root_Default : Aclida.CLI.Occurrences.Occurrence_Policy)
+      return Aclida.CLI.Occurrences.Occurrence_Policy is
+   begin
+      if Is_Option (Argument_Instance) or else Is_Flag (Argument_Instance) then
+         return Aclida.CLI.Occurrences.Effective (Argument_Instance.Occurrences, Root_Default);
+      else
+         return Aclida.CLI.Occurrences.Single;
+      end if;
+   end Effective_Occurrences;
 
    ---------------------------------------------------------------------------
    --  Group Support
@@ -232,6 +277,23 @@ package body Aclida.CLI.Arguments is
       String_Type_Vectors.Clear (Argument_Instance.Values);
    end Reset;
 
+   ---------------------------------------------------------------------------
+   --  Option Type Implementation
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-PARSE-026)
+   procedure Set_Required (Argument_Instance : in out Option'Class; Required : Boolean) is
+   begin
+      Argument_Instance.Required := Required;
+   end Set_Required;
+
+   --  @relation(FUNC-PARSE-026)
+   overriding
+   function Is_Required (Argument_Instance : access Option) return Boolean is
+   begin
+      return Argument_Instance.Required;
+   end Is_Required;
+
    overriding
    procedure Validate (Argument_Instance : access Argument) is
       pragma Unreferenced (Argument_Instance);
@@ -257,7 +319,9 @@ package body Aclida.CLI.Arguments is
       No_Negation         : Boolean := False;
       Hide_Default_Value  : Boolean := False;
       Hidden              : Boolean := False;
-      Inheritable         : Boolean := True) return Flag_Access
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default)
+      return Flag_Access
    is
       Result : constant Flag_Access := new Flag;
    begin
@@ -274,6 +338,7 @@ package body Aclida.CLI.Arguments is
       Result.Default_Value := Default_Value;
       Result.No_Negation := No_Negation;
       Result.Hide_Default_Value := Hide_Default_Value;
+      Result.Occurrences := Occurrences;
       return Result;
    end New_Flag;
 
@@ -290,6 +355,7 @@ package body Aclida.CLI.Arguments is
       --  For flags, adding a value means the flag was specified.
       --  The Value parameter is ignored (flags don't take values).
       Flag_Instance.Set := True;
+      Flag_Instance.Value := True;
       Flag_Instance.Occurrence_Count := Flag_Instance.Occurrence_Count + 1;
    end Add_Value_From_String;
 
@@ -297,6 +363,7 @@ package body Aclida.CLI.Arguments is
    procedure Reset (Flag_Instance : in out Flag) is
    begin
       Flag_Instance.Set := False;
+      Flag_Instance.Value := False;
       Flag_Instance.Occurrence_Count := 0;
    end Reset;
 
@@ -318,9 +385,11 @@ package body Aclida.CLI.Arguments is
       end if;
    end Get_Default_Value_As_String;
 
+   --  @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-025)
    procedure Set_Flag_Value (Flag_Instance : in out Flag; Value : Boolean) is
    begin
       Flag_Instance.Set := True;
+      Flag_Instance.Value := Value;
       if Value then
          Flag_Instance.Occurrence_Count := Flag_Instance.Occurrence_Count + 1;
       end if;
@@ -367,8 +436,9 @@ package body Aclida.CLI.Arguments is
    function Get_Flag (Flag_Instance : Flag_Access) return Boolean is
    begin
       if Flag_Instance.Set then
-         --  Flag was explicitly set, return true (unless negated via parser)
-         return True;
+         --  Flag was explicitly set: value of the last applied spelling
+         --  (True for --x / -x, False for --no-x)
+         return Flag_Instance.Value;
       else
          --  Return default value
          return Flag_Instance.Default_Value;

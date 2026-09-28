@@ -5,7 +5,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
@@ -34,11 +33,13 @@ package Env_Mapping_Handler is
      Strings.Create_Option
        (Long_Name => To_String_Type ("log-level"), Description => To_String_Type ("Log verbosity level."));
 
+   --  Repeatable: one directory per --search-path occurrence; a
+   --  colon-delimited environment value decodes to one value per entry.
    Search_Path_Option : constant Args.Argument_Access :=
      Strings.Create_Option
        (Long_Name   => To_String_Type ("search-path"),
         Description => To_String_Type ("Colon-delimited search directories."),
-        Arity_In    => Aclida.CLI.Arity.Any_Count);
+        Occurrences => Args.Repeatable);
 
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context);
 

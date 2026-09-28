@@ -98,20 +98,57 @@ is
 
    --  Represents a parsed option with an associated value.
    --  For short options, Name is single character; for long options, full name.
+   --
+   --  Occurrence boundaries (FUNC-PARSE-024, FUNC-PARSE-025): one occurrence
+   --  of an option is a Node_Option with Is_Continuation = False followed by
+   --  its continuation nodes (Is_Continuation = True), one per further value
+   --  captured by the bounded variadic loop.  The binding phase derives repeat
+   --  detection, Last_Wins replacement and per-occurrence value counts from
+   --  these boundaries.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
    type Parsed_Option is record
-      Name      : String_Type;  --  Option name (without dashes)
-      Value     : String_Type;  --  Option value
-      Is_Long   : Boolean;      --  True if long option (--name)
-      Has_Value : Boolean;      --  True if value was provided
+      Name            : String_Type;  --  Option name (without dashes)
+      Value           : String_Type;  --  Option value
+      Is_Long         : Boolean;      --  True if long option (--name)
+      Has_Value       : Boolean;      --  True if value was provided
+      --  False for the first value of an occurrence, True for values 2..n of
+      --  the same occurrence @relation(FUNC-PARSE-024)
+      Is_Continuation : Boolean;
+      --  Token index of the option token (0 when not recorded); used for
+      --  Collector-mode out-of-scope reporting @relation(FUNC-PARSE-027)
+      Position        : Natural;
    end record;
 
-   --  Create a parsed option from name and value
-   function Make_Option (Name : String_Type; Value : String_Type; Is_Long : Boolean := True) return Parsed_Option
-   with Post => Make_Option'Result.Has_Value = (Length (Value) > 0);
+   --  Create a parsed option from name and value.
+   --
+   --  @param Name            Option name (without dashes)
+   --  @param Value           Option value (empty = no value)
+   --  @param Is_Long         True for a long option (--name)
+   --  @param Is_Continuation True for values 2..n of one occurrence
+   --  @param Position        Token index of the option token (0 = not recorded)
+   --  @return The parsed option record
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
+   function Make_Option
+     (Name            : String_Type;
+      Value           : String_Type;
+      Is_Long         : Boolean := True;
+      Is_Continuation : Boolean := False;
+      Position        : Natural := 0) return Parsed_Option
+   with
+     Post =>
+       Make_Option'Result.Has_Value = (Length (Value) > 0)
+       and then Make_Option'Result.Is_Continuation = Is_Continuation
+       and then Make_Option'Result.Position = Position;
 
-   --  Create a parsed option without value
+   --  Create a parsed option without value (the start of an occurrence,
+   --  position not recorded).
+   --  @relation(FUNC-PARSE-024)
    function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option
-   with Post => not Make_Option_No_Value'Result.Has_Value;
+   with
+     Post =>
+       not Make_Option_No_Value'Result.Has_Value
+       and then not Make_Option_No_Value'Result.Is_Continuation
+       and then Make_Option_No_Value'Result.Position = 0;
 
    --  Get option name
    function Get_Name (Opt : Parsed_Option) return String_Type
@@ -126,15 +163,29 @@ is
    ---------------------------------------------------------------------------
 
    --  Represents a boolean flag (option that is present or absent).
+   --  A Node_Flag is always exactly one occurrence (FUNC-PARSE-025); a negated
+   --  long flag (--no-name) has Present = False.
    type Parsed_Flag is record
-      Name    : String_Type;  --  Flag name (without dashes)
-      Is_Long : Boolean;      --  True if long flag (--name)
-      Present : Boolean;      --  True if flag was present
+      Name     : String_Type;  --  Flag name (without dashes)
+      Is_Long  : Boolean;      --  True if long flag (--name)
+      Present  : Boolean;      --  True if flag was present
+      --  Token index of the flag token (0 when not recorded); used for
+      --  Collector-mode out-of-scope reporting @relation(FUNC-PARSE-027)
+      Position : Natural;
    end record;
 
-   --  Create a parsed flag
-   function Make_Flag (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True) return Parsed_Flag
-   with Post => Make_Flag'Result.Present = Present;
+   --  Create a parsed flag.
+   --
+   --  @param Name     Flag name (without dashes)
+   --  @param Is_Long  True for a long flag (--name)
+   --  @param Present  False for a negated long flag (--no-name)
+   --  @param Position Token index of the flag token (0 = not recorded)
+   --  @return The parsed flag record
+   --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
+   function Make_Flag
+     (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True; Position : Natural := 0)
+      return Parsed_Flag
+   with Post => Make_Flag'Result.Present = Present and then Make_Flag'Result.Position = Position;
 
    --  Get flag name
    function Get_Name (Flag : Parsed_Flag) return String_Type
@@ -186,7 +237,10 @@ is
       end case;
    end record;
 
-   --  Equality for AST nodes
+   --  Equality for AST nodes: compares every field of the active variant,
+   --  including Parsed_Option.Is_Continuation / Position and
+   --  Parsed_Flag.Position.
+   --  @relation(FUNC-PARSE-024)
    function Nodes_Equal (Left, Right : AST_Node) return Boolean;
 
    --  Create an option node

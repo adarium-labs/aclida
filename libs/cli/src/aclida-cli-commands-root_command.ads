@@ -35,6 +35,14 @@
 --      (merged with FUNC-CMD-016) @relation(FUNC-CMD-003)
 --      @relation(FUNC-CMD-016)
 --    - FUNC-HELP-001: Generate_Help thin wrappers (Builder + Renderer) @relation(FUNC-HELP-001)
+--    - FUNC-PARSE-024: Per-occurrence option arity checked in Run (Step 7.6)
+--      @relation(FUNC-PARSE-024)
+--    - FUNC-PARSE-025: Default occurrence policy setter/getter; repeat
+--      detection (Step 7.5.2) @relation(FUNC-PARSE-025)
+--    - FUNC-PARSE-026: Required options checked on the resolved path
+--      (Step 7.6) @relation(FUNC-PARSE-026)
+--    - FUNC-PARSE-027: Option binding by command level (Step 6.1)
+--      @relation(FUNC-PARSE-027)
 --    - FUNC-HELP-004: Section-level customization API @relation(FUNC-HELP-004)
 --    - FUNC-HELP-009: Category display-priority accessors @relation(FUNC-HELP-009)
 --    - FUNC-HELP-010: Epilogue text at bottom of help @relation(FUNC-HELP-010)
@@ -85,6 +93,7 @@ with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
+with Aclida.CLI.Occurrences;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Value_Providers;
@@ -554,6 +563,32 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @return The configured conflict strategy
    function Get_Conflict_Strategy (Root : Root_Command_Access) return Aclida.CLI.Command.Options.Conflict_Strategy;
+
+   ---------------------------------------------------------------------------
+   --  Default Occurrence Policy (FUNC-PARSE-025) @relation(FUNC-PARSE-025)
+   ---------------------------------------------------------------------------
+
+   --  Set the application-wide default occurrence policy.
+   --
+   --  The default applies to every option and flag declared without an
+   --  explicit policy (Occurrences => Root_Default).  It is resolved lazily
+   --  (Aclida.CLI.Occurrences.Effective) by parsing, help, completion and the
+   --  IR dump, so the setter may be called before or after the options are
+   --  registered.  Default: Single (a repeated option is a usage error).
+   --
+   --  @param Root   The root command
+   --  @param Policy The default occurrence policy (Single, Repeatable or Last_Wins)
+   --  @relation(FUNC-PARSE-025)
+   procedure Set_Default_Occurrence_Policy
+     (Root : Root_Command_Access; Policy : Aclida.CLI.Occurrences.Occurrence_Policy);
+
+   --  Get the application-wide default occurrence policy (Single unless
+   --  changed with Set_Default_Occurrence_Policy).
+   --
+   --  @param Root The root command
+   --  @return The configured default occurrence policy
+   --  @relation(FUNC-PARSE-025)
+   function Get_Default_Occurrence_Policy (Root : Root_Command_Access) return Aclida.CLI.Occurrences.Occurrence_Policy;
 
    ---------------------------------------------------------------------------
    --  Inherited Options Display
@@ -1515,6 +1550,10 @@ private
 
       --  Conflict resolution strategy (default: Local_Priority) @relation(FUNC-PARSE-005)
       Conflict : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
+
+      --  Default occurrence policy for options/flags declared without an
+      --  explicit policy (default: Single) @relation(FUNC-PARSE-025)
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
 
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;

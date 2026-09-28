@@ -189,9 +189,15 @@ is
    begin
       case Ann.Kind is
          when Annot_Arity          =>
-            --  Already translated at build time (Help.Get_Arity_Description,
-            --  §4.6.D); the renderer needs no seam for it.
+            --  Already translated at build time (Help.Get_Arity_Description /
+            --  Get_Option_Arity_Description, §4.6.D); the renderer needs no
+            --  seam for it.
             return Ann.Text;
+
+         when Annot_Repeatable     =>
+            --  msgid "(repeatable)", ctxt "annotation" (FUNC-HELP-015),
+            --  translated at render time.  @relation(FUNC-HELP-015)
+            return I18n_Calls.Tr (Ann.Text, "annotation");
 
          when Annot_Default_Value  =>
             --  §4.6.E (D4): with no callback the historical per-fragment
@@ -516,8 +522,32 @@ is
    end Parse_Left_Column;
 
    function Annotation_For_Field (Def_Entry : Definition_Entry; Field : Root_RC.Option_Field) return String_Type is
+      use type Root_RC.Option_Field;
       Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Def_Entry.Annotations));
    begin
+      --  The arity field also carries the (repeatable) annotation that
+      --  follows the arity one, so the public Option_Field enumeration is
+      --  unchanged (FUNC-HELP-015).  @relation(FUNC-HELP-015)
+      if Field = Root_RC.Field_Arity then
+         declare
+            Result : String_Type := Empty_String;
+         begin
+            for I in 1 .. Ann_Count loop
+               declare
+                  Ann : constant Annotation := Annotation_Vectors.Element (Def_Entry.Annotations, I);
+               begin
+                  if Ann.Kind = Annot_Arity or else Ann.Kind = Annot_Repeatable then
+                     if Length (Result) > 0 then
+                        Result := Result & To_String_Type (" ");
+                     end if;
+                     Result := Result & Annotation_Text (Ann);
+                  end if;
+               end;
+            end loop;
+            return Result;
+         end;
+      end if;
+
       for I in 1 .. Ann_Count loop
          declare
             Ann : constant Annotation := Annotation_Vectors.Element (Def_Entry.Annotations, I);

@@ -75,6 +75,7 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments; use Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Occurrences;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
@@ -324,13 +325,15 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Long_Name           Long option name (e.g., "output"); may be empty
    --  @param Short_Name          Short character (e.g., 'o'); NUL if none
    --  @param Description         Help description
-   --  @param Arity_In            Cardinality constraint (default: 0..1)
+   --  @param Arity_In            Values per occurrence (default: exactly 1; minimum >= 1)
    --  @param Is_Deprecated       True to emit a deprecation notice
    --  @param Deprecation_Message Optional guidance for deprecated options
    --  @param Group_ID            Mutual-exclusion group identifier
    --  @param Category            Help grouping category header
    --  @param Hidden              True to suppress from help output
    --  @param Inheritable         True if visible in subcommand "Inherited Options"
+   --  @param Occurrences         Occurrence policy (Root_Default = root command default)
+   --  @param Required            True if the option must be supplied (default does not count)
    --  @param Value_Hint          Shell-completion hint kind
    --  @param Completion_Provider Custom completion callback (null = none)
    --  @param Env_Name            Environment variable name (empty = none)
@@ -338,24 +341,37 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  @param Sensitive           True to redact value in errors / logs
    --  @param Allow_Empty_Env     True to accept empty env var as a value
    --  @return Capturable Argument_Access handle
+   --
+   --  Option semantics (ADR-0029): Arity_In is the value count of ONE
+   --  occurrence (default exactly 1; a minimum of 0 is rejected by the
+   --  precondition).  Occurrences declares how often the option may appear
+   --  (Root_Default = the root command's default policy, Single unless
+   --  changed).  Required makes the option mandatory: a value from the command
+   --  line, the environment or a provider satisfies it, a default does not.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
       Env_Name            : String_Type := Empty_String;
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1;
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with single default value                 @relation(FUNC-CS-004)
@@ -366,17 +382,29 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
    --
    --  @param Default Single default String_Type value
+   --
+   --  Option semantics (ADR-0029): Arity_In is the value count of ONE
+   --  occurrence (default exactly 1; a minimum of 0 is rejected by the
+   --  precondition).  Occurrences declares how often the option may appear
+   --  (Root_Default = the root command's default policy, Single unless
+   --  changed).  Required makes the option mandatory: a value from the command
+   --  line, the environment or a provider satisfies it, a default does not.
+   --  A default combined with Required => True is rejected by the
+   --  precondition (a required option's default could never apply).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
       Env_Name            : String_Type := Empty_String;
@@ -384,7 +412,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Default             : String_Type) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1
+       and then not Required;
 
    ---------------------------------------------------------------------------
    --  Constructor: Option with default value collection             @relation(FUNC-CS-004)
@@ -395,17 +427,29 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
    --
    --  @param Defaults Vector of default String_Type values
+   --
+   --  Option semantics (ADR-0029): Arity_In is the value count of ONE
+   --  occurrence (default exactly 1; a minimum of 0 is rejected by the
+   --  precondition).  Occurrences declares how often the option may appear
+   --  (Root_Default = the root command's default policy, Single unless
+   --  changed).  Required makes the option mandatory: a value from the command
+   --  line, the environment or a provider satisfies it, a default does not.
+   --  A default combined with Required => True is rejected by the
+   --  precondition (a required option's default could never apply).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Optional_Single_Arity;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
       Category            : Aclida.CLI.Arguments.Category_Access := null;
       Hidden              : Boolean := False;
       Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
       Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
       Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
       Env_Name            : String_Type := Empty_String;
@@ -413,7 +457,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
       Defaults            : Value_Vector) return Argument_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1
+       and then not Required;
 
    ---------------------------------------------------------------------------
    --  Typed Value Accessors                                          @relation(FUNC-CS-004)

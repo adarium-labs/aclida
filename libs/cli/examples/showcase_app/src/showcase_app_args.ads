@@ -118,14 +118,17 @@ package Showcase_App_Args is
         Hidden      => True,
         Inheritable => True);
 
-   --  Counted flag (--debug -d -d -d ⇒ Get_Flag_Count = 3 via New_Flag occurrence counting).
+   --  Counted flag (-d -d -d or -ddd ⇒ Get_Flag_Count = 3).  Repetition is an
+   --  explicit occurrence policy (ADR-0029): without Occurrences => Repeatable
+   --  a second -d is a usage error under the framework default (Single).
    Debug_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("debug"),
         Short_Name  => 'd',
         Description => To_String_Type ("Increase debug verbosity (repeat for more)"),
         Inheritable => True,
-        No_Negation => True);
+        No_Negation => True,
+        Occurrences => Args.Repeatable);
 
    --  Global string option carrying both env binding and completion hint.
    Config_File_Opt : constant Args.Argument_Access :=
@@ -182,12 +185,16 @@ package Showcase_App_Args is
         Default         => To_String_Type ("registry.local"));
 
    --  Enumeration option — Output_Format default text — appears as text|json|yaml.
+   --  Last_Wins supports the shell-alias override idiom: with
+   --  `alias sci='showcase_app install --format json'`, `sci ada --format yaml`
+   --  renders YAML instead of failing on the repeated option.
    Install_Format_Opt : constant Args.Argument_Access :=
      T.Output_Format_Enums.Create_Option
        (Long_Name   => To_String_Type ("format"),
         Short_Name  => 'f',
         Description => To_String_Type ("Result output format"),
         Category    => Output_Cat,
+        Occurrences => Args.Last_Wins,
         Default     => T.Text);
 
    --  Sensitive string option — value is redacted in error messages and logs.
@@ -199,14 +206,15 @@ package Showcase_App_Args is
         Category    => Network_Cat,
         Sensitive   => True);
 
-   --  Variadic option — pass --tag more than once OR --tag a,b,c with delimiter.
+   --  Repeatable option — one value per occurrence (default arity Exactly (1));
+   --  each occurrence appends: `--tag stable -g lts` yields [stable, lts].
    Install_Extra_Tags_Opt : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Option
        (Long_Name   => To_String_Type ("tag"),
         Short_Name  => 'g',
         Description => To_String_Type ("Additional tag (may be repeated)"),
-        Arity_In    => Arity.Any_Count,
-        Category    => Output_Cat);
+        Category    => Output_Cat,
+        Occurrences => Args.Repeatable);
 
    ---------------------------------------------------------------------------
    --  4. `remove [package ...]` — variadic positional + mutually-exclusive flags
@@ -264,13 +272,16 @@ package Showcase_App_Args is
         Description => To_String_Type ("Tag identifier — lowercase ASCII, prefix 'svc-'"),
         Arity_In    => Args.Required_Single_Arity);
 
-   --  Modular checksum — accepts 0 .. 2**32 - 1.
+   --  Modular checksum — accepts 0 .. 2**32 - 1.  Required option: omitting
+   --  --checksum is a usage error.  A value from the command line, the
+   --  environment or a value provider satisfies it; a declared default would not.
    Tag_Checksum_Opt : constant Args.Argument_Access :=
      T.Checksum_Modulars.Create_Option
        (Long_Name   => To_String_Type ("checksum"),
         Short_Name  => 'C',
         Description => To_String_Type ("CRC-32 of the tagged artefact"),
-        Category    => Network_Cat);
+        Category    => Network_Cat,
+        Required    => True);
 
    --  Fixed-point ratio — 0.0 .. 1.0 with 1/128 precision.
    Tag_Ratio_Opt : constant Args.Argument_Access :=

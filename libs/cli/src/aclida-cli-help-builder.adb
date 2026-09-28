@@ -14,11 +14,13 @@
 --    @relation(FUNC-HELP-008)
 --    @relation(FUNC-HELP-013)
 --    @relation(FUNC-HELP-014)
+--    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Occurrences;
 with Aclida.Defaults;
 with Aclida.Style;
 with Ada.Strings;
@@ -34,8 +36,11 @@ is
    package Env renames Aclida.CLI.Environment;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   package Occ renames Aclida.CLI.Occurrences;
+
    use type Args.Category_Access;
    use type Cmd.Exit_Code;
+   use type Occ.Occurrence_Declaration;
 
    --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 (three bytes: 0xE2 0x80 0xA6).
    --  Used to mark variadic positional placeholders without embedding a
@@ -177,8 +182,13 @@ is
    end Build_Positional_Placeholder;
 
    --  Build left-column text: [-X, ]--name[ <META>]
-   --  @relation(FUNC-HELP-001)
-   function Build_Left_Column (Arg : Args.Argument_Access) return String_Type is
+   --  The <META…> ellipsis marks an option taking several values per
+   --  occurrence or an option whose effective policy is Repeatable
+   --  (FUNC-HELP-015); flags never carry a placeholder.
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-015)
+   function Build_Left_Column
+     (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String_Type
+   is
       Long_Name  : constant String_Type := Args.Get_Name (Arg);
       Short_CT   : constant Character_Type := Args.Get_Short_Name (Arg);
       Short_Null : constant Character_Type := Character_Type'Val (0);
@@ -218,7 +228,9 @@ is
       --  Keep the variadic ellipsis as a String_Type to preserve the U+2026
       --  code point across non-Latin-1 backends (e.g. VSS).
       Suffix_ST : constant String_Type :=
-        (if not Is_Flg and then Args.Is_Variadic (Arg)
+        (if not Is_Flg
+           and then (Args.Is_Variadic (Arg)
+                     or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
          then Variadic_Ellipsis else Empty_String);
 
       Short_ST : constant String_Type :=
@@ -253,21 +265,29 @@ is
    end Build_Left_Column;
 
    --  Build and populate the annotation list for one option/flag entry.
-   --  Order: Arity, Default, Allowed, Env, Deprecated (§4.2.1 canonical order).
+   --  Order: Arity, Repeatable, Default, Allowed, Env, Deprecated (§4.2.1
+   --  canonical order).
    --  When Hide_Env_Name is True, the Annot_Env annotation is marked so that
    --  renderers omit the env-name part (used by the Environment_Variables
    --  section where the name already appears in the left column).
+   --  Options use the per-occurrence arity wording combined with their
+   --  Required declaration (Get_Option_Arity_Description); positionals and
+   --  environment entities keep Get_Arity_Description.
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
-   --  @relation(FUNC-HELP-008)
+   --  @relation(FUNC-HELP-008) @relation(FUNC-HELP-015)
    procedure Build_Annotations
-     (Arg           : Args.Argument_Access;
-      E             : in out Definition_Entry;
-      Env_Prefix    : String_Type := Empty_String;
-      Hide_Env_Name : Boolean := False) is
+     (Arg            : Args.Argument_Access;
+      E              : in out Definition_Entry;
+      Env_Prefix     : String_Type := Empty_String;
+      Hide_Env_Name  : Boolean := False;
+      Default_Policy : Occ.Occurrence_Policy := Occ.Single) is
    begin
       --  1. Arity annotation
       declare
-         Arity_S : constant String_Type := Get_Arity_Description (Args.Get_Arity (Arg));
+         Arity_S : constant String_Type :=
+           (if Args.Is_Option (Arg)
+            then Get_Option_Arity_Description (Args.Get_Arity (Arg), Args.Is_Required (Arg))
+            else Get_Arity_Description (Args.Get_Arity (Arg)));
          Ann     : Annotation (Annot_Arity);
       begin
          if Length (Arity_S) > 0 then
@@ -277,6 +297,23 @@ is
             end if;
          end if;
       end;
+      --  1b. Repeatable annotation (options and flags whose effective
+      --      occurrence policy is Repeatable).  The text is the msgid
+      --      "(repeatable)"; it is translated at render time (ctxt
+      --      "annotation"), like the default-value envelope.
+      --      @relation(FUNC-HELP-015)
+      if (Args.Is_Option (Arg) or else Args.Is_Flag (Arg))
+        and then Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable
+      then
+         declare
+            Ann : Annotation (Annot_Repeatable);
+         begin
+            Ann.Text := To_String_Type ("(repeatable)");
+            if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
+               Annotation_Vectors.Append (E.Annotations, Ann);
+            end if;
+         end;
+      end if;
       --  2. Default value annotation (options and visible flag defaults)
       if not Args.Is_Flag (Arg) or else not Args.Has_Default_Value_Hidden (Arg) then
          declare
@@ -418,13 +455,17 @@ is
                      else 0);
                   E           : Definition_Entry;
                begin
-                  E.Left_Column := Build_Left_Column (A);
+                  E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   --  §4.6.J: option descriptions translate like any
                   --  Right_Column (identifier-like left columns do not).
                   E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
-                  Build_Annotations (A, E, Root.Get_Env_Prefix (Root_Cmd));
+                  Build_Annotations
+                    (A,
+                     E,
+                     Root.Get_Env_Prefix (Root_Cmd),
+                     Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   Append_Group_Entry (Groups, Category, Description, Priority, E);
                end;
             end if;
@@ -495,7 +536,11 @@ is
                   E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
                   E.Is_Hidden := False;
                   E.Is_Deprecated := Args.Is_Deprecated (A);
-                  Build_Annotations (A, E, Root.Get_Env_Prefix (Root_Cmd));
+                  Build_Annotations
+                    (A,
+                     E,
+                     Root.Get_Env_Prefix (Root_Cmd),
+                     Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
 
                   if Natural (Definition_Vectors.Length (Entries_Ptr.all)) < Max_Entries_Per_Section then
                      Definition_Vectors.Append (Entries_Ptr.all, E);

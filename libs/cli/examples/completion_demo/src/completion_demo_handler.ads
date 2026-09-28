@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
@@ -44,14 +43,14 @@ package Completion_Demo_Handler is
 
    --  FUNC-SHELL-014: a Repeatable option remains a TAB suggestion even after
    --  it has been matched; non-repeatable options are excluded once used.
-   --  Tag_Option uses an unbounded arity so Is_Repeatable is True in the
-   --  completion engine.
+   --  Tag_Option declares the Repeatable occurrence policy (ADR-0029) so
+   --  Is_Repeatable is True in the completion engine.
    Tag_Option : constant Args.Argument_Access :=
      Strings.Create_Option
        (Long_Name   => To_String_Type ("tag"),
         Short_Name  => 't',
         Description => To_String_Type ("Repeatable tag (suggested again even after use)"),
-        Arity_In    => Aclida.CLI.Arity.Any_Count);
+        Occurrences => Args.Repeatable);
 
    --  FUNC-SHELL-015: this option is registered on the 'project' (ancestor)
    --  command and, being Inheritable (the default), is offered when completing

@@ -99,6 +99,11 @@ package body Showcase_App_Handlers is
       Echo ("install: token supplied  = " & (if Token_Value /= "" then "yes (redacted)" else "no"));
       Echo ("install: debug verbosity = " & Natural'Image (Args.Get_Flag_Count (A.Debug_Flag)));
 
+      --  Repeatable --tag: one value per occurrence, in command-line order.
+      for I in 1 .. T.Strings_Pkg.Value_Count (A.Install_Extra_Tags_Opt) loop
+         Echo ("install: tag             = " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Install_Extra_Tags_Opt, I)));
+      end loop;
+
       if Is_Verbose then
          IO.Put_Line ("install: verbose mode enabled");
       end if;
@@ -154,10 +159,9 @@ package body Showcase_App_Handlers is
 
       Tag_Name : constant String := Str_Or (A.Tag_Name_Arg, "<missing>");
 
-      Checksum : constant T.Checksum_32 :=
-        (if T.Checksum_Modulars.Has_Value (A.Tag_Checksum_Opt)
-         then T.Checksum_Modulars.Get_Value (A.Tag_Checksum_Opt)
-         else 0);
+      --  --checksum is declared Required: Run rejects the command line before
+      --  the handler runs when it is missing, so no fallback is needed.
+      Checksum : constant T.Checksum_32 := T.Checksum_Modulars.Get_Value (A.Tag_Checksum_Opt);
 
       Ratio : constant T.Completion_Ratio :=
         (if T.Ratio_Fixed_Points.Has_Value (A.Tag_Ratio_Opt)

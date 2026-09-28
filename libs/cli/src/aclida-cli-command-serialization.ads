@@ -109,12 +109,16 @@
 --      \uXXXX across backends @relation(REQ-IRJSON-009)
 --    - REQ-IRJSON-010: structural validity, deterministic registration-order
 --      output (golden-pinnable) @relation(REQ-IRJSON-010)
+--    - REQ-IRJSON-014: "x-aclida-occurrences" member on option/flag objects
+--      and declaration-based "required" (Dump_Input.Default_Occurrences)
+--      @relation(REQ-IRJSON-014)
 
 pragma SPARK_Mode (Off);
 
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
+with Aclida.CLI.Occurrences;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
 --  (implicit parent withing).  The explicit with would be flagged as an
@@ -287,6 +291,13 @@ package Aclida.CLI.Command.Serialization is
       --  member, omitted entirely when Count = 0.
       Environment_Count : Natural := 0;
       Environments      : Environment_Array (1 .. Max_Environment_Entities);
+
+      --  Root command default occurrence policy at dump time
+      --  (REQ-IRJSON-014): resolves the effective policy of options/flags
+      --  declared without an explicit one; "x-aclida-occurrences" is emitted
+      --  only when the effective policy is not Single.
+      --  @relation(REQ-IRJSON-014)
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
    end record;
 
    ---------------------------------------------------------------------------
@@ -303,13 +314,19 @@ package Aclida.CLI.Command.Serialization is
    --  @param Root_Id    Root command Id for the envelope "command" member.
    --  @param App_Version Application version (Empty_String to omit).
    --  @param Env_Prefix Env prefix (Empty_String for none).
+   --  @param Default_Occurrences Root default occurrence policy
+   --         (Root_Command.Get_Default_Occurrence_Policy; default Single).
    --  @return Ready-to-extend Dump_Input (add via Add_Dump_Arg /
    --          Add_Excluded_Command).
    --
-   --  @relation(REQ-IRJSON-001)
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014)
    function Make_Dump_Input
-     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; App_Version : String_Type;
-      Env_Prefix : String_Type) return Dump_Input;
+     (Registry            : Cmd.Command_Registry;
+      Root_Id             : Cmd.Command_Id;
+      App_Version         : String_Type;
+      Env_Prefix          : String_Type;
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Dump_Input;
 
    --  Minimal feed constructor: registry-only dump with no identity strings
    --  (App_Version and Env_Prefix default to Empty_String).

@@ -302,9 +302,10 @@ is
 
    function Matches_Any (Opt : Extended_Option; Name : String_Type) return Boolean is
    begin
-      --  Check single-character as short option
+      --  Check single-character as short option, or as a one-character long
+      --  name ("--x", FUNC-PARSE-027 AC9)
       if Length (Name) = 1 then
-         return Matches_Short (Opt, Element (Name, 1));
+         return Matches_Short (Opt, Element (Name, 1)) or else Matches_Long (Opt, Name);
       end if;
 
       --  Check long option or negated form

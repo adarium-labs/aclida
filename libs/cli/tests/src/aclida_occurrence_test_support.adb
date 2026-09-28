@@ -1,0 +1,272 @@
+-------------------------------------------------------------------------------
+--  Aclida_Occurrence_Test_Support - Shared fixtures for the
+--  OPTION-OCCURRENCE-POLICY suites (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with Ada.Environment_Variables;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.Command.Options;
+with Aclida.CLI.Parsing.AST;
+
+package body Aclida_Occurrence_Test_Support is
+
+   package Arity renames Aclida.CLI.Arity;
+   package Opts renames Aclida.CLI.Command.Options;
+   package AST renames Aclida.CLI.Parsing.AST;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Spies
+   ---------------------------------------------------------------------------
+
+   procedure Reset_Spies is
+   begin
+      Root_Ran := False;
+      Sub_Ran := False;
+      Sub2_Ran := False;
+      Other_Ran := False;
+      Handler_Unknown_Count := Natural'Last;
+      Handler_Unknown_Name := Empty_String;
+      Handler_Unknown_Value := Empty_String;
+      View_X_Found := False;
+      View_X_Value := Empty_String;
+      Local_X_Found := False;
+      Local_X_Value := Empty_String;
+      Root_Level_X_Found := False;
+      Root_Level_X_Value := Empty_String;
+      Repeat_Calls := 0;
+      Repeat_Param := Empty_String;
+      Repeat_Ctxt := Empty_String;
+      Repeat_Param_Count := 0;
+      Unexpected_Calls := 0;
+      Unexpected_Param := Empty_String;
+      Unknown_Option_Calls := 0;
+      Unknown_Option_Param := Empty_String;
+      Unknown_Option_Ctxt := Empty_String;
+      Required_Calls := 0;
+      Required_Ctxt := Empty_String;
+      Required_Param_Count := 0;
+      Arity_Calls := 0;
+      Arity_Msgid := Empty_String;
+      Arity_Param_Count := 0;
+      Arity_Param_1 := Empty_String;
+      Arity_Param_2 := Empty_String;
+      Rewrite_Repeat := False;
+      Rewrite_Required := False;
+   end Reset_Spies;
+
+   --  True when Msgid starts with Prefix (Latin-1 view; every msgid observed
+   --  here is ASCII).
+   function Starts (Msgid : String_Type; Prefix : String) return Boolean is
+      Text : constant String := To_Latin_1 (Msgid);
+   begin
+      return Text'Length >= Prefix'Length and then Text (Text'First .. Text'First + Prefix'Length - 1) = Prefix;
+   end Starts;
+
+   function Spy_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      if Request.Msgid = To_String_Type (REPEAT_MSGID) then
+         Repeat_Calls := Repeat_Calls + 1;
+         Repeat_Ctxt := Request.Msgctxt;
+         Repeat_Param_Count := Request.Param_Count;
+         if Request.Param_Count >= 1 then
+            Repeat_Param := Request.Params (1);
+         end if;
+         if Rewrite_Repeat then
+            return To_String_Type (REWRITTEN_TEXT);
+         end if;
+      elsif Request.Msgid = To_String_Type (UNEXPECTED_MSGID) then
+         Unexpected_Calls := Unexpected_Calls + 1;
+         if Request.Param_Count >= 1 then
+            Unexpected_Param := Request.Params (1);
+         end if;
+      elsif Request.Msgid = To_String_Type (UNKNOWN_OPTION_MSGID) then
+         Unknown_Option_Calls := Unknown_Option_Calls + 1;
+         Unknown_Option_Ctxt := Request.Msgctxt;
+         if Request.Param_Count >= 1 then
+            Unknown_Option_Param := Request.Params (1);
+         end if;
+      elsif Request.Msgid = To_String_Type (REQUIRED_MSGID) then
+         Required_Calls := Required_Calls + 1;
+         Required_Ctxt := Request.Msgctxt;
+         Required_Param_Count := Request.Param_Count;
+         if Rewrite_Required then
+            return To_String_Type (REWRITTEN_TEXT);
+         end if;
+      elsif Starts (Request.Msgid, "expected exactly")
+        or else Starts (Request.Msgid, "requires at least")
+        or else Starts (Request.Msgid, "accepts at most")
+        or else Starts (Request.Msgid, "accepts no values")
+      then
+         Arity_Calls := Arity_Calls + 1;
+         Arity_Msgid := Request.Msgid;
+         Arity_Param_Count := Request.Param_Count;
+         if Request.Param_Count >= 1 then
+            Arity_Param_1 := Request.Params (1);
+         end if;
+         if Request.Param_Count >= 2 then
+            Arity_Param_2 := Request.Params (2);
+         end if;
+      end if;
+      return Request.Msgid;
+   end Spy_Translate;
+
+   ---------------------------------------------------------------------------
+   --  Handlers
+   ---------------------------------------------------------------------------
+
+   --  Record what every handler observes (unknown parameters, view of "x").
+   procedure Observe (Context : Ctx.Execution_Context) is
+      X    : constant String_Type := +"x";
+      View : constant Ctx.Option_Result := Ctx.Get_Option (Context, X, Opts.Local_Priority);
+      Loc  : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, X);
+      Top  : constant Ctx.Option_Result := Ctx.Get_Root_Option (Context, X);
+   begin
+      Handler_Unknown_Count := Ctx.Unknown_Parameter_Count (Context);
+      if Handler_Unknown_Count >= 1 then
+         declare
+            First : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, 1);
+         begin
+            Handler_Unknown_Name := First.Name;
+            Handler_Unknown_Value := First.Value;
+         end;
+      end if;
+      View_X_Found := Ctx.Has_Value (View);
+      if View_X_Found then
+         View_X_Value := Ctx.Get_Value (View);
+      end if;
+      Local_X_Found := Ctx.Has_Value (Loc);
+      if Local_X_Found then
+         Local_X_Value := Ctx.Get_Value (Loc);
+      end if;
+      Root_Level_X_Found := Ctx.Has_Value (Top);
+      if Root_Level_X_Found then
+         Root_Level_X_Value := Ctx.Get_Value (Top);
+      end if;
+   end Observe;
+
+   procedure Root_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Root_Ran := True;
+      Observe (Context);
+   end Root_Handler;
+
+   procedure Sub_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Sub_Ran := True;
+      Observe (Context);
+   end Sub_Handler;
+
+   procedure Sub2_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Sub2_Ran := True;
+      Observe (Context);
+   end Sub2_Handler;
+
+   procedure Other_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Other_Ran := True;
+      Observe (Context);
+   end Other_Handler;
+
+   function No_Handler_Ran return Boolean
+   is (not Root_Ran and then not Sub_Ran and then not Sub2_Ran and then not Other_Ran);
+
+   ---------------------------------------------------------------------------
+   --  Fixtures
+   ---------------------------------------------------------------------------
+
+   function New_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => +"Occurrence fixture", Handler => Root_Handler'Access);
+   begin
+      Root.Set_Translation_Function (App, Spy_Translate'Access);
+      return App;
+   end New_App;
+
+   function Add_Sub
+     (App : Root.Root_Command_Access; Name : String; Handler : Aclida.CLI.Execution.Command_Handler := null)
+      return Cmd.Command_Id
+   is
+      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"sub-command");
+      Id  : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (App, Sub, Id, Handler);
+      return Id;
+   end Add_Sub;
+
+   function Add_Nested
+     (App       : Root.Root_Command_Access;
+      Parent_Id : Cmd.Command_Id;
+      Name      : String;
+      Handler   : Aclida.CLI.Execution.Command_Handler := null) return Cmd.Command_Id
+   is
+      Sub : Cmd.Command := Cmd.Make_Command (+Name, +"nested sub-command");
+      Id  : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (App, Parent_Id, Sub, Id, Handler);
+      return Id;
+   end Add_Nested;
+
+   function Argv (Line : String) return Str_Vec.Vector is
+      V     : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      First : Positive := Line'First;
+   begin
+      for I in Line'Range loop
+         if Line (I) = ' ' then
+            if I > First then
+               Str_Vec.Append (V, +Line (First .. I - 1));
+            end if;
+            First := I + 1;
+         end if;
+      end loop;
+      if First <= Line'Last then
+         Str_Vec.Append (V, +Line (First .. Line'Last));
+      end if;
+      return V;
+   end Argv;
+
+   function New_Pos (Name : String) return Args.Argument_Access
+   is (String_Args.Create_Argument (Name => +Name, Description => +"positional"));
+
+   function New_Variadic_Pos (Name : String) return Args.Argument_Access
+   is (String_Args.Create_Argument (Name => +Name, Description => +"variadic", Arity_In => Arity.Any_Count));
+
+   function Values_Image (Arg : Args.Argument_Access) return String is
+      Count : constant Natural := String_Args.Value_Count (Arg);
+   begin
+      if Count = 0 then
+         return "";
+      end if;
+      declare
+         Result : String_Type := String_Args.Get_Value_At (Arg, 1);
+      begin
+         for I in 2 .. Count loop
+            Result := Result & String'(", ") & String_Args.Get_Value_At (Arg, I);
+         end loop;
+         return To_Latin_1 (Result);
+      end;
+   end Values_Image;
+
+   ---------------------------------------------------------------------------
+   --  Environment helpers
+   ---------------------------------------------------------------------------
+
+   procedure Set_Env (Name : String; Value : String) is
+   begin
+      Ada.Environment_Variables.Set (Name, Value);
+   end Set_Env;
+
+   procedure Clear_Env (Name : String) is
+   begin
+      if Ada.Environment_Variables.Exists (Name) then
+         Ada.Environment_Variables.Clear (Name);
+      end if;
+   end Clear_Env;
+
+end Aclida_Occurrence_Test_Support;

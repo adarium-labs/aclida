@@ -233,7 +233,9 @@ package body Aclida.CLI.Completion.Engine is
       Target_Command_Id : Cmd.Command_Id;
       Prefix            : String_Type;
       Already_Used      : Args.String_Type_Vectors.Vector := Args.String_Type_Vectors.Empty_Vector;
-      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result
    is
       package Par renames Aclida.CLI.Parsing.Parser;
 
@@ -287,18 +289,22 @@ package body Aclida.CLI.Completion.Engine is
          return Argument_Lookup (Long_Name);
       end Resolve_Argument;
 
-      --  A Repeatable option (unbounded-arity, or parser-level variadic when
-      --  rich metadata is unavailable) is suggested even after use; every
-      --  other already-used option is excluded from further suggestions.
-      --  @relation(FUNC-SHELL-014)
-      function Is_Repeatable_Def (Opt : Par.Option_Def; Long : String_Type) return Boolean is
+      --  An option whose further occurrence is legal (effective occurrence
+      --  policy Repeatable or Last_Wins, resolved against Default_Policy) is
+      --  suggested even after use; every other already-used option is
+      --  excluded from further suggestions.  Without rich metadata the root
+      --  default decides: repetition no longer derives from the arity
+      --  (ADR-0029).
+      --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
+      function Is_Repeatable_Def (Long : String_Type) return Boolean is
+         use type Aclida.CLI.Occurrences.Occurrence_Declaration;
          Arg : constant Args.Nullable_Argument_Access := Resolve_Argument (Long);
       begin
          if Arg /= null then
-            return Args.Is_Repeatable (Arg);
+            return Args.Is_Repeatable (Args.Argument_Access (Arg), Default_Policy);
          end if;
 
-         return Opt.Is_Variadic;
+         return Default_Policy /= Aclida.CLI.Occurrences.Single;
       end Is_Repeatable_Def;
 
       procedure Append_If_New (Value : String_Type; Description : String_Type) is
@@ -357,7 +363,7 @@ package body Aclida.CLI.Completion.Engine is
                   if Has_Short then
                      Args.String_Type_Vectors.Append (Seen_Shorts, Short_String);
                   end if;
-               elsif Was_Used and then not Is_Repeatable_Def (Opt, Long) then
+               elsif Was_Used and then not Is_Repeatable_Def (Long) then
                   --  FUNC-SHELL-014: an already-used non-repeatable option is
                   --  suppressed from further suggestions (still deduplicated).
                   Args.String_Type_Vectors.Append (Seen_Longs, Long);
@@ -410,7 +416,9 @@ package body Aclida.CLI.Completion.Engine is
      (Registry          : Cmd.Command_Registry;
       Target_Command_Id : Cmd.Command_Id;
       Prefix            : String_Type;
-      Argument_Lookup   : Argument_Lookup_Access := null) return Completion_Result
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result
    is
    begin
       return Get_Option_Completions
@@ -418,7 +426,8 @@ package body Aclida.CLI.Completion.Engine is
          Target_Command_Id => Target_Command_Id,
          Prefix            => Prefix,
          Already_Used      => Args.String_Type_Vectors.Empty_Vector,
-         Argument_Lookup   => Argument_Lookup);
+         Argument_Lookup   => Argument_Lookup,
+         Default_Policy    => Default_Policy);
    end Get_Option_Completions;
 
    ---------------------------------------------------------------------------
@@ -494,7 +503,9 @@ package body Aclida.CLI.Completion.Engine is
       Root_Id         : Cmd.Command_Id;
       Words           : Args.String_Type_Array;
       Cursor          : Positive;
-      Argument_Lookup : Argument_Lookup_Access := null) return Completion_Result
+      Argument_Lookup : Argument_Lookup_Access := null;
+      Default_Policy  : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
+      return Completion_Result
    is
       Consumed    : Natural;
       Resolved_Id : Cmd.Command_Id;
@@ -586,7 +597,8 @@ package body Aclida.CLI.Completion.Engine is
                Target_Command_Id => Context.Command_Id,
                Prefix            => Cursor_Word,
                Already_Used      => Used,
-               Argument_Lookup   => Argument_Lookup);
+               Argument_Lookup   => Argument_Lookup,
+               Default_Policy    => Default_Policy);
          end;
       else
          case Context.State is
@@ -595,7 +607,8 @@ package body Aclida.CLI.Completion.Engine is
                Result := Get_Subcommand_Completions (Registry, Context.Command_Id, Cursor_Word);
                declare
                   Opt_Result : constant Completion_Result :=
-                    Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
+                    Get_Option_Completions
+                      (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup, Default_Policy => Default_Policy);
                begin
                   for I in 1 .. Item_Count (Opt_Result) loop
                      Completion_Item_Vectors.Append
@@ -630,7 +643,9 @@ package body Aclida.CLI.Completion.Engine is
 
             when Expecting_Any          =>
                --  Could be option or positional; offer options
-               Result := Get_Option_Completions (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup);
+               Result :=
+                 Get_Option_Completions
+                   (Registry, Context.Command_Id, Cursor_Word, Argument_Lookup, Default_Policy => Default_Policy);
          end case;
       end if;
 

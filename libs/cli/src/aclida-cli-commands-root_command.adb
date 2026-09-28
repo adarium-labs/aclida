@@ -16,6 +16,10 @@
 --    @relation(FUNC-HELP-010)
 --    @relation(FUNC-HELP-011)
 --    @relation(FUNC-HELP-012)
+--    @relation(FUNC-PARSE-024)
+--    @relation(FUNC-PARSE-025)
+--    @relation(FUNC-PARSE-026)
+--    @relation(FUNC-PARSE-027)
 
 with Ada.Assertions;
 with Ada.Containers;
@@ -28,6 +32,7 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
@@ -69,6 +74,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
    package Ser renames Aclida.CLI.Command.Serialization;
@@ -77,6 +83,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
+   use type Tok.Token_Kind;
    use type Aclida.CLI.Help.Section_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
@@ -856,6 +863,24 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Conflict;
    end Get_Conflict_Strategy;
+
+   ---------------------------------------------------------------------------
+   --  Default Occurrence Policy (FUNC-PARSE-025)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-PARSE-025)
+   procedure Set_Default_Occurrence_Policy
+     (Root : Root_Command_Access; Policy : Aclida.CLI.Occurrences.Occurrence_Policy) is
+   begin
+      Root.Default_Occurrences := Policy;
+   end Set_Default_Occurrence_Policy;
+
+   --  @relation(FUNC-PARSE-025)
+   function Get_Default_Occurrence_Policy (Root : Root_Command_Access) return Aclida.CLI.Occurrences.Occurrence_Policy
+   is
+   begin
+      return Root.Default_Occurrences;
+   end Get_Default_Occurrence_Policy;
 
    ---------------------------------------------------------------------------
    --  Inherited Options Display
@@ -2055,16 +2080,74 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Option Definition Builder (Extracted from Run)
    ---------------------------------------------------------------------------
 
+   --  Per-occurrence value maximum of a registered option (the arity
+   --  maximum, Positive'Last when unbounded; at least 1).
+   --  @relation(FUNC-PARSE-024)
+   function Option_Max_Values (Arg : Args.Argument_Access) return Positive is
+      Max : constant Natural := Ari.Maximum_Allowed (Args.Get_Arity (Arg));
+   begin
+      return Positive'Max (1, Max);
+   end Option_Max_Values;
+
+   --  Build the lexer and parser option tables from the registered options
+   --  and flags of the whole command tree (flat parse).  Because one table
+   --  serves every command level, declarations sharing a spelling (same long
+   --  name, or same short char) must share the token shape: flag vs
+   --  value-taking option, and the same per-occurrence value maximum.  The
+   --  first conflicting spelling is reported through Conflict ("--long" or
+   --  "-c"; Empty_String when the tree is consistent).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
    procedure Build_Option_Definitions
      (Root_Cmd        : Root_Command_Access;
       Help_Short      : Character_Type;
       Version_Short   : Character_Type;
       Lexer_Defs      : in out Lex.Lexer_Option_Def_Array;
       Lexer_Def_Count : in out Natural;
-      Parser_Defs     : in out Par.Option_Vector)
+      Parser_Defs     : in out Par.Option_Vector;
+      Conflict        : out String_Type)
    is
       use type Cmd.Command_Id_Extended;
+      NUL : constant Character_Type := Character_Type'Val (0);
    begin
+      Conflict := Empty_String;
+
+      --  Spelling-shape check (FUNC-PARSE-027 AC8)
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         exit when Length (Conflict) > 0;
+         declare
+            A : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if not Args.Is_Argument (A) then
+               for K in 1 .. J - 1 loop
+                  declare
+                     B          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (K).Arg;
+                     Same_Long  : Boolean;
+                     Same_Short : Boolean;
+                  begin
+                     if not Args.Is_Argument (B) then
+                        Same_Long :=
+                          Length (Args.Get_Name (A)) > 0
+                          and then String_Types."=" (Args.Get_Name (A), Args.Get_Name (B));
+                        Same_Short :=
+                          Args.Get_Short_Name (A) /= NUL and then Args.Get_Short_Name (A) = Args.Get_Short_Name (B);
+                        if (Same_Long or else Same_Short)
+                          and then (Args.Is_Flag (A) /= Args.Is_Flag (B)
+                                    or else (not Args.Is_Flag (A)
+                                             and then Option_Max_Values (A) /= Option_Max_Values (B)))
+                        then
+                           Conflict :=
+                             (if Same_Long
+                              then String_Types."&" (String'("--"), Args.Get_Name (A))
+                              else String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (A))));
+                           exit;
+                        end if;
+                     end if;
+                  end;
+               end loop;
+            end if;
+         end;
+      end loop;
+
       --  Add built-in help flag to parser/lexer definitions
       if Help_Short /= Character_Type'Val (0) then
          Lexer_Def_Count := Lexer_Def_Count + 1;
@@ -2098,12 +2181,17 @@ package body Aclida.CLI.Commands.Root_Command is
                if Args.Is_Flag (Reg_Arg) then
                   Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
                else
-                  declare
-                     Is_Variadic : constant Boolean := Args.Is_Variadic (Reg_Arg);
-                  begin
-                     Par.Option_Vectors.Append
-                       (Parser_Defs, Par.Def_Option (Short_Name, Long_Name, True, Empty_String, Is_Variadic));
-                  end;
+                  --  Bounded variadic capture: one occurrence takes at most
+                  --  the arity maximum (FUNC-PARSE-024)
+                  Par.Option_Vectors.Append
+                    (Parser_Defs,
+                     Par.Def_Option
+                       (Short_Name,
+                        Long_Name,
+                        True,
+                        Empty_String,
+                        Is_Variadic => Args.Is_Variadic (Reg_Arg),
+                        Max_Values  => Option_Max_Values (Reg_Arg)));
                end if;
             end if;
          end;
@@ -2188,20 +2276,247 @@ package body Aclida.CLI.Commands.Root_Command is
    end Process_Early_Exit;
 
    ---------------------------------------------------------------------------
+   --  Occurrence Binding Helpers (OPTION-OCCURRENCE-POLICY, ADR-0029)
+   ---------------------------------------------------------------------------
+
+   --  Node_Target values besides a Custom_Args index: not an option/flag
+   --  node (0), a built-in help/version flag, an out-of-scope occurrence.
+   --  @relation(FUNC-PARSE-027)
+   NO_TARGET           : constant Natural := 0;
+   BUILTIN_TARGET      : constant Natural := Natural'Last;
+   OUT_OF_SCOPE_TARGET : constant Natural := Natural'Last - 1;
+
+   --  Declaration bound to each parse-tree node (Step 6.1)
+   type Node_Target_Array is array (1 .. AST.Max_Nodes) of Natural;
+
+   --  One option occurrence: the bound declaration and its value count
+   type Occurrence_Entry is record
+      Arg_Index   : Positive := 1;
+      Value_Count : Natural := 0;
+   end record;
+
+   type Occurrence_Entry_Array is array (1 .. AST.Max_Nodes) of Occurrence_Entry;
+
+   --  Option occurrences in command-line order (Step 7.4 -> Step 7.6)
+   --  @relation(FUNC-PARSE-024)
+   type Occurrence_Log_Type is record
+      Entries : Occurrence_Entry_Array;
+      Last    : Natural := 0;
+   end record;
+
+   --  Diagnostic label of an option or flag: "--long", or "-c" when the
+   --  option has no long name.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026)
+   function Option_Label (Arg : Args.Argument_Access) return String_Type is
+      Long : constant String_Type := Args.Get_Name (Arg);
+   begin
+      if Length (Long) > 0 then
+         return String_Types."&" (String'("--"), Long);
+      else
+         return String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (Arg)));
+      end if;
+   end Option_Label;
+
+   --  Spelling of an option/flag node as typed ("--name", "-n", "--no-x"),
+   --  rebuilt from the node (FUNC-PARSE-025 {0}).
+   --  @relation(FUNC-PARSE-025)
+   function Node_Spelling (Node : AST.AST_Node) return String_Type is
+   begin
+      if Node.Kind = AST.Node_Option then
+         return
+           String_Types."&"
+             (String'(if Node.Option_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Option_Data));
+      elsif Node.Flag_Data.Is_Long and then not Node.Flag_Data.Present then
+         return String_Types."&" (String'("--no-"), AST.Get_Name (Node.Flag_Data));
+      else
+         return
+           String_Types."&" (String'(if Node.Flag_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Flag_Data));
+      end if;
+   end Node_Spelling;
+
+   --  Bare token text of an option/flag node, the parser's unknown-option
+   --  form: the name, "no-" & name for a negated long flag, the short char.
+   --  @relation(FUNC-PARSE-027)
+   function Node_Bare_Name (Node : AST.AST_Node) return String_Type is
+   begin
+      if Node.Kind = AST.Node_Option then
+         return AST.Get_Name (Node.Option_Data);
+      elsif Node.Flag_Data.Is_Long and then not Node.Flag_Data.Present then
+         return String_Types."&" (String'("no-"), AST.Get_Name (Node.Flag_Data));
+      else
+         return AST.Get_Name (Node.Flag_Data);
+      end if;
+   end Node_Bare_Name;
+
+   --  Step 6.1: bind every option/flag node of the parse tree to the
+   --  nearest visible declaration, walking up from the command level where
+   --  the node appears (FUNC-PARSE-027).
+   --
+   --  The level of a node is Path (1 + min (Positionals_Seen, Path_Length -
+   --  1)): the command words are the first Path_Length - 1 positional
+   --  tokens.  At each command of the walk the first registered option (or
+   --  flag, matching the node kind) with the node's spelling is taken when
+   --  it is declared on the level itself or is Inheritable.  Built-in
+   --  help/version flags are in scope everywhere.  Continuation nodes follow
+   --  their occurrence start.  First_Out_Of_Scope is the index of the first
+   --  occurrence start with no visible declaration (0 = none).
+   --  @relation(FUNC-PARSE-027)
+   procedure Bind_Node_Levels
+     (Root_Cmd           : Root_Command_Access;
+      Tree               : AST.Parse_Tree;
+      Path               : Cmd.Command_Path;
+      Help_Short         : Character_Type;
+      Version_Short      : Character_Type;
+      Node_Target        : out Node_Target_Array;
+      First_Out_Of_Scope : out Natural)
+   is
+      use type Cmd.Command_Id_Extended;
+      NUL              : constant Character_Type := Character_Type'Val (0);
+      Path_Len         : constant Natural := Cmd.Path_Length (Path);
+      Positionals_Seen : Natural := 0;
+      Start_Target     : Natural := NO_TARGET;
+
+      function Is_Builtin (Flag : AST.Parsed_Flag) return Boolean is
+         Name : constant String_Type := AST.Get_Name (Flag);
+      begin
+         if Flag.Is_Long then
+            return
+              String_Types."=" (Name, To_String_Type ("help"))
+              or else String_Types."=" (Name, To_String_Type ("version"));
+         else
+            return
+              Length (Name) = 1
+              and then ((Help_Short /= NUL and then Element (Name, 1) = Help_Short)
+                        or else (Version_Short /= NUL and then Element (Name, 1) = Version_Short));
+         end if;
+      end Is_Builtin;
+
+      function Bind_Target
+        (Level_Index : Positive; Name : String_Type; Is_Long : Boolean; Want_Flag : Boolean; Negated : Boolean)
+         return Natural is
+      begin
+         for Level in reverse 1 .. Level_Index loop
+            declare
+               Level_Id : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd.Path_Element (Path, Level));
+            begin
+               for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                  declare
+                     Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                     Matches : Boolean;
+                  begin
+                     if Root_Cmd.Custom_Args.Args (J).Command_Id = Level_Id
+                       and then not Args.Is_Argument (Reg_Arg)
+                       and then Args.Is_Flag (Reg_Arg) = Want_Flag
+                       and then (Level = Level_Index or else Args.Is_Inheritable (Reg_Arg))
+                     then
+                        if not Is_Long then
+                           Matches :=
+                             Length (Name) = 1
+                             and then Args.Get_Short_Name (Reg_Arg) /= NUL
+                             and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1);
+                        elsif Negated then
+                           Matches :=
+                             String_Types."=" (Args.Get_Name (Reg_Arg), Name)
+                             and then not Args.Has_Negation_Suppressed (Reg_Arg);
+                        else
+                           Matches := Length (Name) > 0 and then String_Types."=" (Args.Get_Name (Reg_Arg), Name);
+                        end if;
+
+                        if Matches then
+                           return J;
+                        end if;
+                     end if;
+                  end;
+               end loop;
+            end;
+         end loop;
+         return NO_TARGET;
+      end Bind_Target;
+   begin
+      Node_Target := [others => NO_TARGET];
+      First_Out_Of_Scope := 0;
+
+      if AST.Is_Empty (Tree.Nodes) or else Path_Len = 0 then
+         return;
+      end if;
+
+      for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+         declare
+            Node  : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+            Level : constant Positive := 1 + Natural'Min (Positionals_Seen, Path_Len - 1);
+         begin
+            case Node.Kind is
+               when AST.Node_Argument =>
+                  Positionals_Seen := Positionals_Seen + 1;
+
+               when AST.Node_Option   =>
+                  if Node.Option_Data.Is_Continuation then
+                     Node_Target (I) := Start_Target;
+                  else
+                     Start_Target :=
+                       Bind_Target
+                         (Level,
+                          AST.Get_Name (Node.Option_Data),
+                          Node.Option_Data.Is_Long,
+                          Want_Flag => False,
+                          Negated   => False);
+                     if Start_Target = NO_TARGET then
+                        Start_Target := OUT_OF_SCOPE_TARGET;
+                        if First_Out_Of_Scope = 0 then
+                           First_Out_Of_Scope := I;
+                        end if;
+                     end if;
+                     Node_Target (I) := Start_Target;
+                  end if;
+
+               when AST.Node_Flag     =>
+                  if Is_Builtin (Node.Flag_Data) then
+                     Start_Target := BUILTIN_TARGET;
+                  else
+                     Start_Target :=
+                       Bind_Target
+                         (Level,
+                          AST.Get_Name (Node.Flag_Data),
+                          Node.Flag_Data.Is_Long,
+                          Want_Flag => True,
+                          Negated   => not Node.Flag_Data.Present);
+                     if Start_Target = NO_TARGET then
+                        Start_Target := OUT_OF_SCOPE_TARGET;
+                        if First_Out_Of_Scope = 0 then
+                           First_Out_Of_Scope := I;
+                        end if;
+                     end if;
+                  end if;
+                  Node_Target (I) := Start_Target;
+
+               when others            =>
+                  null;
+            end case;
+         end;
+      end loop;
+   end Bind_Node_Levels;
+
+   ---------------------------------------------------------------------------
    --  AST to Handles Synchronizer (Extracted from Run)
    ---------------------------------------------------------------------------
 
    procedure Sync_AST_To_Handles
-     (Root_Cmd            : Root_Command_Access;
-      Resolved_Cmd_Id     : Cmd.Command_Id;
-      Parse_Tree          : AST.Parse_Tree;
-      Remaining_Args      : Natural;
-      Context             : in out Ctx.Execution_Context;
-      Validation_Errors   : in out Val.Aggregate_Result;
-      First_Surplus_Index : out Natural)
+     (Root_Cmd              : Root_Command_Access;
+      Resolved_Cmd_Id       : Cmd.Command_Id;
+      Parse_Tree            : AST.Parse_Tree;
+      Remaining_Args        : Natural;
+      Context               : in out Ctx.Execution_Context;
+      Validation_Errors     : in out Val.Aggregate_Result;
+      First_Surplus_Index   : out Natural;
+      Node_Target           : Node_Target_Array;
+      Occurrence_Log        : out Occurrence_Log_Type;
+      First_Repeat_Spelling : out String_Type)
    is
       use type Cmd.Command_Id_Extended;
    begin
+      Occurrence_Log.Last := 0;
+      First_Repeat_Spelling := Empty_String;
+
       --  Step 7.3: Bind positional tokens onto registered
       --  positional arguments in declaration order.  Tokens left over once
       --  every positional is at its maximum are surplus: the first one is
@@ -2266,213 +2581,167 @@ package body Aclida.CLI.Commands.Root_Command is
            (if Next_Positional_Index in 1 .. Parse_Tree.Argument_Count then Next_Positional_Index else 0);
       end;
 
-      --  Step 7.4: Populate flags and options from parse tree
-      --  Iterate through AST nodes and add any flags/options to context
-      for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
-         declare
-            Node : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
+      --  Step 7.4: Populate flags and options from the parse tree, binding
+      --  each occurrence to the declaration chosen by Step 6.1 (Node_Target,
+      --  FUNC-PARSE-027) and applying the effective occurrence policy
+      --  (FUNC-PARSE-025).  Occurrence bookkeeping lives in locals only
+      --  (never on a handle), so nothing needs a reset between runs.
+      --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
+      declare
+         Occ_Count          : array (1 .. Max_Custom_Args) of Natural := [others => 0];
+         Skip_Continuations : Boolean := False;
+         Open_Entry         : Natural := 0;
+
+         --  Context mirror of one bound (or built-in) node
+         procedure Mirror (Short : Character_Type; Long : String_Type; Value : String_Type; Is_Flag_Node : Boolean;
+                           Origin_Id : Cmd.Command_Id_Extended)
+         is
+            Ext_Opt : Opt.Extended_Option :=
+              (if Is_Flag_Node
+               then Opt.Make_Flag (Short => Short, Long => Long, Description => Empty_String)
+               else Opt.Make_Option (Short => Short, Long => Long, Description => Empty_String));
          begin
-            if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
-               declare
-                   AST_Flag_Name  : constant String_Type := AST.Get_Name (Node.Flag_Data);
-                   Is_Long_Flag   : constant Boolean := Node.Flag_Data.Is_Long;
-                   Resolved_Long  : String_Type := AST_Flag_Name;
-                   Resolved_Short : Character_Type := Character_Type'Val (0);
-                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                   Matched_Flag   : Args.Nullable_Argument_Access := null;
-                begin
-                   --  For short flags, look up the registered
-                   --  custom flag to find the corresponding
-                   --  long name and origin command
-                   Matched_Flag := null;
-                   if not Is_Long_Flag and then String_Types.Length (AST_Flag_Name) = 1 then
-                      declare
-                         Short_Char : constant Character_Type := String_Types.Element (AST_Flag_Name, 1);
-                      begin
-                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                            declare
-                               Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                            begin
-                               if Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
-                                  Resolved_Long := Args.Get_Name (Reg_Arg);
-                                  Resolved_Short := Short_Char;
-                                  Matched_Flag := Reg_Arg;
-                                  Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                  exit;
-                               end if;
-                            end;
-                         end loop;
-                      end;
-                   else
-                      --  For long flags, find short name and origin
-                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                         declare
-                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                         begin
-                            if Args.Is_Flag (Reg_Arg)
-                              and then String_Types."=" (Args.Get_Name (Reg_Arg), AST_Flag_Name)
-                            then
-                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                               Matched_Flag := Reg_Arg;
-                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                               exit;
-                            end if;
-                         end;
-                      end loop;
-                   end if;
-
-                   --  Write-back: update the registered Flag object so
-                   --  the captured Flag_Access handle sees Is_Set = True.
-                   --  @relation(FUNC-HCAA-003)
-                   --  @relation(FUNC-HCAA-004)
-                   if Matched_Flag /= null then
-                      Args.Add_Value_From_String (Matched_Flag.all, Empty_String);
-                      --  Gap B: this flag was set on the command line.
-                      --  @relation(FUNC-SHELL-002-C)
-                      Args.Set_Value_Source (Matched_Flag.all, Aclida.CLI.Value_Source.CLI);
-                   end if;
-
-                   --  Create Extended_Option with resolved names and origin
-                   declare
-                      Ext_Opt : Opt.Extended_Option :=
-                        Opt.Make_Flag
-                          (Short       => Resolved_Short,
-                           Long        => Resolved_Long,
-                           Description => Empty_String);
-                   begin
-                      Opt.Set_Present (Ext_Opt);
-                      Ext_Opt.Origin_Command_Id := Origin_Id;
-                      Ctx.Add_Option (Context, Ext_Opt);
-                   end;
-                end;
-            elsif Node.Kind = AST.Node_Flag and then not Node.Flag_Data.Present then
-               --  Negated flag (--no-X): explicitly set the registered flag to False
-               declare
-                   AST_Flag_Name  : constant String_Type := AST.Get_Name (Node.Flag_Data);
-                   Resolved_Long  : String_Type := AST_Flag_Name;
-                   Resolved_Short : Character_Type := Character_Type'Val (0);
-                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                   Matched_Flag   : Args.Nullable_Argument_Access := null;
-                begin
-                   for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                      declare
-                         Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                      begin
-                         if Args.Is_Flag (Reg_Arg)
-                           and then String_Types."=" (Args.Get_Name (Reg_Arg), AST_Flag_Name)
-                           and then not Args.Has_Negation_Suppressed (Reg_Arg)
-                         then
-                            Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                            Matched_Flag := Reg_Arg;
-                            Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                            exit;
-                         end if;
-                      end;
-                   end loop;
-
-                   if Matched_Flag /= null then
-                      declare
-                         Flag_Ref : Args.Flag renames Args.Flag (Matched_Flag.all);
-                         Ext_Opt  : Opt.Extended_Option :=
-                           Opt.Make_Flag
-                             (Short       => Resolved_Short,
-                              Long        => Resolved_Long,
-                              Description => Empty_String);
-                      begin
-                         Args.Set_Flag_Value (Flag_Ref, False);
-                         --  Gap B: negated flag (--no-X) was set on the CLI.
-                         --  @relation(FUNC-SHELL-002-C)
-                         Args.Set_Value_Source (Matched_Flag.all, Aclida.CLI.Value_Source.CLI);
-                         Opt.Set_Present (Ext_Opt);
-                         Ext_Opt.Origin_Command_Id := Origin_Id;
-                         Ctx.Add_Option (Context, Ext_Opt);
-                      end;
-                   end if;
-                end;
-            elsif Node.Kind = AST.Node_Option then
-               --  Handle options with values
-                declare
-                   Opt_Name       : constant String_Type := AST.Get_Name (Node.Option_Data);
-                   Opt_Value      : constant String_Type := AST.Get_Value (Node.Option_Data);
-                   Is_Long_Opt    : constant Boolean := Node.Option_Data.Is_Long;
-                   Resolved_Long  : String_Type := Opt_Name;
-                   Resolved_Short : Character_Type := Character_Type'Val (0);
-                   Matched_Arg    : Args.Nullable_Argument_Access := null;
-                   Origin_Id      : Cmd.Command_Id_Extended := Cmd.No_Command;
-                begin
-                   --  Resolve short option names to long names and origin
-                   if not Is_Long_Opt and then String_Types.Length (Opt_Name) = 1 then
-                      declare
-                         Short_Char : constant Character_Type := String_Types.Element (Opt_Name, 1);
-                      begin
-                         for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                            declare
-                               Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                            begin
-                               if not Args.Is_Flag (Reg_Arg) and then Args.Get_Short_Name (Reg_Arg) = Short_Char then
-                                  Resolved_Long := Args.Get_Name (Reg_Arg);
-                                  Resolved_Short := Short_Char;
-                                  Matched_Arg := Reg_Arg;
-                                  Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                                  exit;
-                               end if;
-                            end;
-                         end loop;
-                      end;
-                   else
-                      --  For long options, find short name and origin
-                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                         declare
-                            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                         begin
-                            if not Args.Is_Flag (Reg_Arg)
-                              and then String_Types."=" (Args.Get_Name (Reg_Arg), Opt_Name)
-                            then
-                               Resolved_Short := Args.Get_Short_Name (Reg_Arg);
-                               Matched_Arg := Reg_Arg;
-                               Origin_Id := Root_Cmd.Custom_Args.Args (J).Command_Id;
-                               exit;
-                            end if;
-                         end;
-                      end loop;
-                   end if;
-
-                   --  Invoke type conversion on the registered
-                   --  typed argument (if found) and store reference
-                   if Matched_Arg /= null then
-                      begin
-                         Args.Add_Value_From_String (Matched_Arg.all, Opt_Value);
-                         --  Gap B: this option's value came from the command line.
-                         --  @relation(FUNC-SHELL-002-C)
-                         Args.Set_Value_Source (Matched_Arg.all, Aclida.CLI.Value_Source.CLI);
-                      exception
-                          when E : Constraint_Error =>
-                             --  Collect type conversion error
-                             Val.Add_Error
-                               (Validation_Errors,
-                                To_String_Type ("--")
-                                & Resolved_Long
-                                & To_String_Type (": ")
-                                & Message_Of (E));
-                      end;
-                   end if;
-
-                   declare
-                      Ext_Opt : Opt.Extended_Option :=
-                        Opt.Make_Option
-                          (Short       => Resolved_Short,
-                           Long        => Resolved_Long,
-                           Description => Empty_String);
-                   begin
-                      Opt.Set_Present (Ext_Opt);
-                      Opt.Add_Value (Ext_Opt, Opt_Value);
-                      Ext_Opt.Origin_Command_Id := Origin_Id;
-                      Ctx.Add_Option (Context, Ext_Opt);
-                   end;
-                end;
+            Opt.Set_Present (Ext_Opt);
+            if not Is_Flag_Node then
+               Opt.Add_Value (Ext_Opt, Value);
             end if;
-         end;
-      end loop;
+            Ext_Opt.Origin_Command_Id := Origin_Id;
+            Ctx.Add_Option (Context, Ext_Opt);
+         end Mirror;
+
+         --  Bind one option value node onto the handle of Custom_Args (J)
+         procedure Bind_Option_Value (J : Positive; Value : String_Type) is
+            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if Open_Entry > 0 then
+               Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
+            end if;
+            begin
+               Args.Add_Value_From_String (Reg_Arg.all, Value);
+               --  Gap B: this option's value came from the command line.
+               --  @relation(FUNC-SHELL-002-C)
+               Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+            exception
+               when E : Constraint_Error =>
+                  --  Collect type conversion error
+                  Val.Add_Error (Validation_Errors, Option_Label (Reg_Arg) & To_String_Type (": ") & Message_Of (E));
+            end;
+            Mirror
+              (Args.Get_Short_Name (Reg_Arg),
+               Args.Get_Name (Reg_Arg),
+               Value,
+               Is_Flag_Node => False,
+               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id);
+         end Bind_Option_Value;
+
+         --  Apply one flag occurrence onto the handle of Custom_Args (J).
+         --  A negated occurrence resets the count and records False under
+         --  every policy; a positive one counts (FUNC-PARSE-010/025).
+         --  @relation(FUNC-HCAA-003) @relation(FUNC-HCAA-004)
+         procedure Bind_Flag (J : Positive; Present : Boolean) is
+            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            if Present then
+               Args.Add_Value_From_String (Reg_Arg.all, Empty_String);
+            else
+               Args.Reset (Reg_Arg.all);
+               Args.Set_Flag_Value (Args.Flag (Reg_Arg.all), False);
+            end if;
+            --  Gap B: this flag (or its --no- form) was set on the command
+            --  line.  @relation(FUNC-SHELL-002-C)
+            Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+            Mirror
+              (Args.Get_Short_Name (Reg_Arg),
+               Args.Get_Name (Reg_Arg),
+               Empty_String,
+               Is_Flag_Node => True,
+               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id);
+         end Bind_Flag;
+      begin
+         for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
+            declare
+               Node   : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
+               Target : constant Natural := Node_Target (I);
+            begin
+               if Node.Kind = AST.Node_Option and then Node.Option_Data.Is_Continuation then
+                  --  Values 2..n of the current occurrence
+                  if not Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_Args.Count then
+                     Bind_Option_Value (Target, AST.Get_Value (Node.Option_Data));
+                  end if;
+
+               elsif Node.Kind = AST.Node_Option or else Node.Kind = AST.Node_Flag then
+                  --  Start of an occurrence
+                  Skip_Continuations := False;
+                  Open_Entry := 0;
+
+                  if Target = BUILTIN_TARGET then
+                     --  Built-in help/version flags: no handle, context
+                     --  mirror only (Step 7.5 reads them from the AST).
+                     if Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present then
+                        Mirror
+                          (Character_Type'Val (0),
+                           AST.Get_Name (Node.Flag_Data),
+                           Empty_String,
+                           Is_Flag_Node => True,
+                           Origin_Id    => Cmd.No_Command);
+                     end if;
+
+                  elsif Target in 1 .. Root_Cmd.Custom_Args.Count then
+                     declare
+                        Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (Target).Arg;
+                        Policy  : constant Aclida.CLI.Occurrences.Occurrence_Policy :=
+                          Args.Effective_Occurrences (Reg_Arg, Root_Cmd.Default_Occurrences);
+                        Bind_It : Boolean := True;
+                     begin
+                        Occ_Count (Target) := Occ_Count (Target) + 1;
+
+                        if Occ_Count (Target) > 1 then
+                           case Policy is
+                              when Aclida.CLI.Occurrences.Single     =>
+                                 --  Repeat of a Single option/flag: reported
+                                 --  at Step 7.5.2 with the spelling of the
+                                 --  first repeat (FUNC-PARSE-025).
+                                 if Length (First_Repeat_Spelling) = 0 then
+                                    First_Repeat_Spelling := Node_Spelling (Node);
+                                 end if;
+                                 Bind_It := False;
+
+                              when Aclida.CLI.Occurrences.Last_Wins  =>
+                                 --  A later occurrence replaces every earlier
+                                 --  value (dispatching reset clears typed
+                                 --  vectors and flag state).
+                                 Args.Reset (Reg_Arg.all);
+
+                              when Aclida.CLI.Occurrences.Repeatable =>
+                                 null;
+                           end case;
+                        end if;
+
+                        if not Bind_It then
+                           Skip_Continuations := True;
+                        elsif Node.Kind = AST.Node_Flag then
+                           Bind_Flag (Target, Node.Flag_Data.Present);
+                        else
+                           --  Open the occurrence log entry (per-occurrence
+                           --  arity, Step 7.6)
+                           if Occurrence_Log.Last < Occurrence_Log.Entries'Last then
+                              Occurrence_Log.Last := Occurrence_Log.Last + 1;
+                              Occurrence_Log.Entries (Occurrence_Log.Last) := (Arg_Index => Target, Value_Count => 0);
+                              Open_Entry := Occurrence_Log.Last;
+                           end if;
+                           Bind_Option_Value (Target, AST.Get_Value (Node.Option_Data));
+                        end if;
+                     end;
+
+                  else
+                     --  Out of scope (Permissive / Collector): ignored here,
+                     --  collected at Step 7.4.1 in Collector mode.
+                     Skip_Continuations := True;
+                  end if;
+               end if;
+            end;
+         end loop;
+      end;
    end Sync_AST_To_Handles;
 
    ---------------------------------------------------------------------------
@@ -2617,6 +2886,39 @@ package body Aclida.CLI.Commands.Root_Command is
    end Build_Declared_Path;
 
    ---------------------------------------------------------------------------
+   --  Source Arity (environment / value provider)
+   ---------------------------------------------------------------------------
+
+   --  An environment or provider value list is ONE occurrence of a Single or
+   --  Last_Wins option: its length is checked against the per-occurrence
+   --  arity.  For a Repeatable option each value is one occurrence of one
+   --  value (already converted one by one), so no list-level check runs.
+   --  Positionals and flags are not concerned.  The fragment carries counts
+   --  only (redaction-safe).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
+   procedure Validate_Source_Arity
+     (Root_Cmd          : Root_Command_Access;
+      Entity            : Args.Argument_Access;
+      Count             : Natural;
+      Label             : String_Type;
+      Validation_Errors : in out Val.Aggregate_Result)
+   is
+      use type Aclida.CLI.Occurrences.Occurrence_Declaration;
+   begin
+      if Args.Is_Option (Entity)
+        and then Args.Effective_Occurrences (Entity, Root_Cmd.Default_Occurrences) /= Aclida.CLI.Occurrences.Repeatable
+      then
+         declare
+            Result : constant Ari.Arity_Result := Ari.Validate_Arity (Args.Get_Arity (Entity), Count);
+         begin
+            if not Result.Is_Valid then
+               Val.Add_Error (Validation_Errors, Label & Result.Error_Message);
+            end if;
+         end;
+      end if;
+   end Validate_Source_Arity;
+
+   ---------------------------------------------------------------------------
    --  Pluggable Value Provider Binding Driver
    --    @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
    --    @relation(FUNC-SHELL-003-E) @relation(FUNC-SHELL-003-F)
@@ -2677,6 +2979,19 @@ package body Aclida.CLI.Commands.Root_Command is
                                   end;
                               end loop;
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
+                              --  Source arity: the provider list is ONE
+                              --  occurrence of a Single / Last_Wins option
+                              --  (FUNC-PARSE-024 AC10/11).
+                              Validate_Source_Arity
+                                (Root_Cmd,
+                                 Entity,
+                                 VP.Length (Vals),
+                                 To_String_Type ("provider '")
+                                 & VP.Name (Handle.Ptr.all)
+                                 & To_String_Type ("' value for '")
+                                 & Long_Name
+                                 & To_String_Type ("': "),
+                                 Validation_Errors);
                            end;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
@@ -2743,6 +3058,12 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env.Env_Source;
+      use type Aclida.CLI.Occurrences.Occurrence_Declaration;
+
+      procedure Check_Source_Arity (Entity : Args.Argument_Access; Count : Natural; Label : String_Type) is
+      begin
+         Validate_Source_Arity (Root_Cmd, Entity, Count, Label, Validation_Errors);
+      end Check_Source_Arity;
    begin
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
@@ -2766,7 +3087,15 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Reading.Source = Env.Present
                           or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
                         then
-                           if Args.Is_Variadic (Entity) then
+                           --  FUNC-SHELL-002-H: ':' decoding applies to
+                           --  multi-value entities (arity maximum > 1) and
+                           --  to Repeatable options (one value per
+                           --  occurrence); flags keep pure presence.
+                           if Args.Is_Variadic (Entity)
+                             or else (Args.Is_Option (Entity)
+                                      and then Args.Effective_Occurrences (Entity, Root_Cmd.Default_Occurrences)
+                                               = Aclida.CLI.Occurrences.Repeatable)
+                           then
                               --  FUNC-SHELL-002-H: ':' is the multi-value
                               --  delimiter; elements bind in appearance order.
                               declare
@@ -2789,6 +3118,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                     end;
                                  end loop;
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                                 Check_Source_Arity
+                                   (Entity,
+                                    Natural (Args.String_Type_Vectors.Length (Values)),
+                                    To_String_Type ("Env ") & Effective & To_String_Type (": "));
                               end;
                            else
                               --  Flags fall through the same path:
@@ -2797,6 +3130,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  Args.Add_Value_From_String (Entity.all, Reading.Value);
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                                 Check_Source_Arity
+                                   (Entity, 1, To_String_Type ("Env ") & Effective & To_String_Type (": "));
                               exception
                                  when E : others =>
                                     Val.Add_Error
@@ -2901,6 +3236,25 @@ package body Aclida.CLI.Commands.Root_Command is
                 Default => To_String_Type ("(expanded from shortcut '") & Original_Shortcut
                            & To_String_Type ("' provided by ") & Winning_Provider & To_String_Type (")"));
       end Shortcut_Suffix;
+
+      --  Unknown-option diagnostic (msgid "Error: Unknown option '{0}'.",
+      --  ctxt "error") with suggestions and the shortcut trace, shared by a
+      --  spelling declared nowhere (Step 6) and an out-of-scope occurrence
+      --  (Step 6.1).  Unknown_Opt is the bare token text.
+      --  @relation(FUNC-PARSE-007) @relation(FUNC-PARSE-027)
+      procedure Emit_Unknown_Option (Unknown_Opt : String_Type) is
+         Available   : constant Sug.String_Array := Collect_Option_Names (Root_Cmd);
+         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Option (Unknown_Opt, Available);
+         --  §4.6.I: parameterized run-path message (D4).
+         Head        : constant String_Type :=
+           I18n_Calls.Tr_Template
+             (Msgid   => "Error: Unknown option '{0}'.",
+              Ctxt    => "error",
+              Params  => [1 => Unknown_Opt],
+              Default => To_String_Type ("Error: Unknown option '") & Unknown_Opt & To_String_Type ("'."));
+      begin
+         Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
+      end Emit_Unknown_Option;
    begin
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
@@ -3005,8 +3359,25 @@ package body Aclida.CLI.Commands.Root_Command is
 
          --  Parser option definitions for semantic analysis
          Parser_Defs : Par.Option_Vector (Par.Max_Options);
+
+         --  First spelling declared with inconsistent token shapes
+         --  (FUNC-PARSE-027 AC8); Empty_String when consistent
+         Shape_Conflict : String_Type;
       begin
-         Build_Option_Definitions (Root_Cmd, Help_Short, Version_Short, Lexer_Defs, Lexer_Def_Count, Parser_Defs);
+         Build_Option_Definitions
+           (Root_Cmd, Help_Short, Version_Short, Lexer_Defs, Lexer_Def_Count, Parser_Defs, Shape_Conflict);
+
+         --  Spelling-shape conflict (FUNC-PARSE-027 AC8): a developer-facing
+         --  configuration error, reported before tokenizing (not a msgid).
+         if Length (Shape_Conflict) > 0 then
+            Term.Emit_Line
+              (Stderr_Sink,
+               Term.Plain
+                 (To_String_Type ("Internal error: conflicting declarations of option '")
+                  & Shape_Conflict
+                  & To_String_Type ("'")));
+            return Exit_Internal;
+         end if;
 
          --  Step 5: Tokenize with option-aware lexer (POSIX Guideline 5)
          declare
@@ -3030,49 +3401,57 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Par.Is_Success (Parse_Result) then
                   declare
-                     Error_Msg          : constant String_Type := Parse_Result.Error_Message;
-                     Unknown_Opt_Prefix : constant String_Type := To_String_Type ("Unknown option: ");
-                     Prefix_Len         : constant Natural := Length (Unknown_Opt_Prefix);
-                     Msg_Len            : constant Natural := Length (Error_Msg);
-                     Is_Unknown_Opt     : Boolean := Msg_Len > Prefix_Len;
-                  begin
-                     --  Check if this is an unknown option error
-                     if Is_Unknown_Opt then
-                        for I in 1 .. Prefix_Len loop
-                           if Element (Error_Msg, I) /= Element (Unknown_Opt_Prefix, I) then
-                              Is_Unknown_Opt := False;
-                              exit;
-                           end if;
-                        end loop;
-                     end if;
+                     Error_Msg : constant String_Type := Parse_Result.Error_Message;
 
-                     if Is_Unknown_Opt then
-                        --  Extract the unknown option name (slice after the prefix)
+                     --  The failing token (Error_Position is its index in
+                     --  the token vector).  An option token that matches no
+                     --  parser definition is an unknown option; its bare
+                     --  text is taken from the token itself, never from the
+                     --  (possibly translated) parser message.
+                     --  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
+                     function Unknown_Option_Token (Name : out String_Type) return Boolean is
+                        Last : constant Natural := Natural (Tok.Last_Index (Lex_Result.Tokens));
+                        Pos  : constant Natural := Parse_Result.Error_Position;
+                     begin
+                        Name := Empty_String;
+                        if Pos < 1 or else Pos > Last then
+                           return False;
+                        end if;
                         declare
-                           Unknown_Opt : String_Type := Empty_String;
-                           Available   : constant Sug.String_Array := Collect_Option_Names (Root_Cmd);
+                           Token : constant Tok.Token := Tok.Element (Lex_Result.Tokens, Tok.Token_Index (Pos));
+                           Value : constant String_Type := Token.Value;
                         begin
-                           for I in Prefix_Len + 1 .. Msg_Len loop
-                              Unknown_Opt := Unknown_Opt & From_Character (Element (Error_Msg, I));
+                           if Token.Kind /= Tok.Short_Option and then Token.Kind /= Tok.Long_Option then
+                              return False;
+                           end if;
+                           for D in 1 .. Par.Option_Length (Parser_Defs) loop
+                              declare
+                                 Def : constant Par.Option_Def := Par.Option_Vectors.Element (Parser_Defs, D);
+                              begin
+                                 if Token.Kind = Tok.Short_Option then
+                                    if Length (Value) = 1 and then Element (Value, 1) = Def.Short_Name then
+                                       return False;
+                                    end if;
+                                 elsif Length (Def.Long_Name) > 0
+                                   and then (String_Types."=" (Value, Def.Long_Name)
+                                             or else (not Def.Requires_Value
+                                                      and then String_Types."="
+                                                                 (Value,
+                                                                  String_Types."&" (String'("no-"), Def.Long_Name))))
+                                 then
+                                    return False;
+                                 end if;
+                              end;
                            end loop;
-
-                           declare
-                              Suggestions : constant Sug.Suggestion_Array :=
-                                Sug.Suggest_Option (Unknown_Opt, Available);
-                              --  §4.6.I: parameterized run-path message (D4).
-                              Head : constant String_Type :=
-                                I18n_Calls.Tr_Template
-                                  (Msgid   => "Error: Unknown option '{0}'.",
-                                   Ctxt    => "error",
-                                   Params  => [1 => Unknown_Opt],
-                                   Default => To_String_Type ("Error: Unknown option '") & Unknown_Opt
-                                              & To_String_Type ("'."));
-                           begin
-                              Term.Emit_Line
-                                (Stderr_Sink,
-                                 Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
-                           end;
+                           Name := Value;
+                           return True;
                         end;
+                     end Unknown_Option_Token;
+
+                     Unknown_Opt : String_Type;
+                  begin
+                     if Unknown_Option_Token (Unknown_Opt) then
+                        Emit_Unknown_Option (Unknown_Opt);
                      else
                         --  Other parse errors - show as-is
                         Term.Emit_Line
@@ -3090,6 +3469,10 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolution : Cmd.Resolution_Result :=
                     Cmd.Resolve_Command
                       (Registry => Root_Cmd.Registry, Tree => Parse_Result.Tree, Implicit_Root => True);
+
+                  --  Step 6.1 results (FUNC-PARSE-027)
+                  Node_Target        : Node_Target_Array;
+                  First_Out_Of_Scope : Natural;
                begin
                   if not Cmd.Is_Resolved (Resolution) then
                      --  Handle resolution errors
@@ -3132,6 +3515,29 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Cmd.Resolution_Success     =>
                            null;  --  Won't reach here
                      end case;
+                     return Exit_Usage_Error;
+                  end if;
+
+                  --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
+                  --  command path is known: bind every option/flag node to
+                  --  the nearest visible declaration.  An occurrence with no
+                  --  visible declaration follows Unknown_Parameter_Mode,
+                  --  exactly like a spelling declared nowhere: Strict
+                  --  reports the first one (in command-line order) as an
+                  --  unknown option; Permissive ignores it; Collector
+                  --  collects it at Step 7.4.1.
+                  --  @relation(FUNC-PARSE-027)
+                  Bind_Node_Levels
+                    (Root_Cmd,
+                     Parse_Result.Tree,
+                     Resolution.Path,
+                     Help_Short,
+                     Version_Short,
+                     Node_Target,
+                     First_Out_Of_Scope);
+
+                  if First_Out_Of_Scope > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
+                     Emit_Unknown_Option (Node_Bare_Name (AST.Element (Parse_Result.Tree.Nodes, First_Out_Of_Scope)));
                      return Exit_Usage_Error;
                   end if;
 
@@ -3260,6 +3666,24 @@ package body Aclida.CLI.Commands.Root_Command is
                      Validation_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
                      First_Surplus_Index : Natural := 0;
+                     --  Option occurrences and the first Single repeat
+                     --  (FUNC-PARSE-024 / FUNC-PARSE-025)
+                     Occurrence_Log        : Occurrence_Log_Type;
+                     First_Repeat_Spelling : String_Type;
+
+                     use type Aclida.CLI.Value_Source.Value_Source;
+
+                     --  True when the command is on the resolved path
+                     --  (Required scope, FUNC-PARSE-026)
+                     function Is_On_Path (Id : Cmd.Command_Id_Extended) return Boolean is
+                     begin
+                        for K in 1 .. Cmd.Path_Length (Resolution.Path) loop
+                           if Id = Cmd.Command_Id_Extended (Cmd.Path_Element (Resolution.Path, K)) then
+                              return True;
+                           end if;
+                        end loop;
+                        return False;
+                     end Is_On_Path;
                   begin
                      --  Set command name in context
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
@@ -3276,13 +3700,44 @@ package body Aclida.CLI.Commands.Root_Command is
                         Resolution.Remaining_Args,
                         Context,
                         Validation_Errors,
-                        First_Surplus_Index);
+                        First_Surplus_Index,
+                        Node_Target,
+                        Occurrence_Log,
+                        First_Repeat_Spelling);
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
                         for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
+
+                        --  Out-of-scope occurrences (Step 6.1): one entry per
+                        --  value node (or flag node), after the parser-
+                        --  collected ones, within the mode's bound.
+                        --  @relation(FUNC-PARSE-027)
+                        if First_Out_Of_Scope > 0 then
+                           for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
+                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
+                              if Node_Target (I) = OUT_OF_SCOPE_TARGET then
+                                 declare
+                                    Node      : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);
+                                    Collected : AST.Unknown_Parameter;
+                                 begin
+                                    Collected.Name := Node_Bare_Name (Node);
+                                    if Node.Kind = AST.Node_Option then
+                                       Collected.Is_Long := Node.Option_Data.Is_Long;
+                                       Collected.Value := AST.Get_Value (Node.Option_Data);
+                                       Collected.Position := Node.Option_Data.Position;
+                                    else
+                                       Collected.Is_Long := Node.Flag_Data.Is_Long;
+                                       Collected.Value := Empty_String;
+                                       Collected.Position := Node.Flag_Data.Position;
+                                    end if;
+                                    Ctx.Add_Unknown_Parameter (Context, Collected);
+                                 end;
+                              end if;
+                           end loop;
+                        end if;
                      end if;
 
                      --  Step 7.4.5: Bind option-bound environment variables
@@ -3386,12 +3841,33 @@ package body Aclida.CLI.Commands.Root_Command is
                         return Exit_Usage_Error;
                      end if;
 
+                     --  Step 7.5.2: Repeated Single option/flag
+                     --  (FUNC-PARSE-025).  After the help/version dispatch
+                     --  (help wins) and the surplus check, before
+                     --  validation, hooks and the handler; regardless of
+                     --  Unknown_Parameter_Mode.  {0} is the spelling of the
+                     --  first repeated occurrence as typed.
+                     --  @relation(FUNC-PARSE-025)
+                     if Length (First_Repeat_Spelling) > 0 then
+                        Term.Emit_Line
+                          (Stderr_Sink,
+                           Term.Plain
+                             (I18n_Calls.Tr_Template
+                                (Msgid   => "Error: Option '{0}' cannot be used more than once.",
+                                 Ctxt    => "error",
+                                 Params  => [1 => First_Repeat_Spelling],
+                                 Default => To_String_Type ("Error: Option '") & First_Repeat_Spelling
+                                            & To_String_Type ("' cannot be used more than once."))));
+                        return Exit_Usage_Error;
+                     end if;
+
                      --  Step 7.6: Validate all registered typed arguments
                      --  Also runs custom validators registered via Add_Validator
                      for J in 1 .. Root_Cmd.Custom_Args.Count loop
                         declare
-                           Reg_Arg  : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                           Arg_Name : constant String_Type := Args.Get_Name (Reg_Arg);
+                           Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                           Arg_Name     : constant String_Type := Args.Get_Name (Reg_Arg);
+                           Given_On_CLI : Boolean := False;
                         begin
                            if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
                              and then Args.Is_Argument (Reg_Arg)
@@ -3408,6 +3884,47 @@ package body Aclida.CLI.Commands.Root_Command is
                               end;
                            end if;
 
+                           --  (b) Option arity, checked for EVERY occurrence
+                           --  in command-line order (including occurrences
+                           --  overridden by Last_Wins).  @relation(FUNC-PARSE-024)
+                           for K in 1 .. Occurrence_Log.Last loop
+                              if Occurrence_Log.Entries (K).Arg_Index = J then
+                                 Given_On_CLI := True;
+                                 declare
+                                    Arity_Result : constant Ari.Arity_Result :=
+                                      Ari.Validate_Arity
+                                        (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
+                                 begin
+                                    if not Arity_Result.Is_Valid then
+                                       Val.Add_Error
+                                         (Validation_Errors,
+                                          Option_Label (Reg_Arg) & To_String_Type (": ") & Arity_Result.Error_Message);
+                                    end if;
+                                 end;
+                              end if;
+                           end loop;
+
+                           --  (c) Required options declared on any command
+                           --  of the resolved path: a CLI, environment or
+                           --  provider value satisfies them, a default does
+                           --  not.  @relation(FUNC-PARSE-026)
+                           --  An occurrence on the command line satisfies it
+                           --  even when its value failed conversion (that
+                           --  error is already reported).
+                           if Args.Is_Option (Reg_Arg)
+                             and then not Given_On_CLI
+                             and then Args.Is_Required (Reg_Arg)
+                             and then Is_On_Path (Root_Cmd.Custom_Args.Args (J).Command_Id)
+                             and then (Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Unset
+                                       or else Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Default)
+                           then
+                              Val.Add_Error
+                                (Validation_Errors,
+                                 Option_Label (Reg_Arg)
+                                 & To_String_Type (": ")
+                                 & I18n_Calls.Tr (To_String_Type ("required option is missing"), "error"));
+                           end if;
+
                            --  Call Validate and catch any validation errors
                            begin
                               Args.Validate (Reg_Arg);
@@ -3416,8 +3933,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                   --  Collect validation error with an argument-kind-aware label.
                                   Val.Add_Error
                                     (Validation_Errors,
-                                     (if Args.Is_Argument (Reg_Arg) then Empty_String else To_String_Type ("--"))
-                                     & Arg_Name
+                                     (if Args.Is_Argument (Reg_Arg) then Arg_Name else Option_Label (Reg_Arg))
                                      & To_String_Type (": ")
                                      & Message_Of (E));
                             end;
@@ -4018,7 +4534,8 @@ package body Aclida.CLI.Commands.Root_Command is
               Root_Id         => Current_Root.Root_Id,
               Words           => Words,
               Cursor          => Cursor,
-              Argument_Lookup => Lookup_Argument_By_Long_Name'Access);
+              Argument_Lookup => Lookup_Argument_By_Long_Name'Access,
+              Default_Policy  => Current_Root.Default_Occurrences);
 
          --  Detect shell from environment variable, default to Bash
          declare
@@ -4071,10 +4588,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
       Input :=
         Ser.Make_Dump_Input
-          (Registry    => Current_Root.Registry,
-           Root_Id     => Current_Root.Root_Id,
-           App_Version => Current_Root.Version,
-           Env_Prefix  => Current_Root.Env_Prefix);
+          (Registry            => Current_Root.Registry,
+           Root_Id             => Current_Root.Root_Id,
+           App_Version         => Current_Root.Version,
+           Env_Prefix          => Current_Root.Env_Prefix,
+           Default_Occurrences => Current_Root.Default_Occurrences);
 
       --  Self-exclusion (REQ-IRJSON-008): the emitted document never
       --  contains __dump-registry itself.

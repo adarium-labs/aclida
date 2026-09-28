@@ -8,7 +8,11 @@
 #                     standalone Environment_Variable, presence-mode Env var
 #   * All 7 constrained type families: Strings, Integers, Floats, Fixed_Point,
 #                                       Modular, Enumerations, Booleans
-#   * Arity: Required_Single, Optional_Single, Exactly(N), Zero_Or_More
+#   * Arity: Required_Single, Optional_Single, Exactly(N), One_Or_More
+#            (positionals; options default to exactly one value per occurrence)
+#   * Occurrence policy (ADR-0029): Repeatable --tag (appends) and -d
+#     (counts), Last_Wins --format (shell-alias override), Required
+#     --checksum on `tag`; the framework default Single rejects repeats
 #   * Metadata: short/long names, default values, deprecation, hidden,
 #               categories (options AND commands), inheritability
 #   * Validation: built-in string constraints, custom instance validator,
@@ -39,6 +43,14 @@
 #   alr build
 #   ./bin/showcase_app --help
 #   ./bin/showcase_app install ada --port 8443 --host repo.local --format json
+#   ./bin/showcase_app install ada --tag stable -g lts -ddd
+#                                     - Repeatable: tags [stable, lts], debug 3
+#   ./bin/showcase_app install ada --format json --format yaml
+#                                     - Last_Wins: format YAML (alias override)
+#   ./bin/showcase_app install ada --port 1 --port 2
+#                                     - Single (default): usage error
+#   ./bin/showcase_app tag svc-backend
+#                                     - Required: missing --checksum, usage error
 #   ./bin/showcase_app remove pkg1 pkg2 pkg3 --force
 #   ./bin/showcase_app config get database.url
 #   ./bin/showcase_app config set database.url postgres://...

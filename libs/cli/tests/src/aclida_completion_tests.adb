@@ -25,7 +25,7 @@ with Aclida.CLI.Completion.Shells.Fish_Backend;
 with Aclida.CLI.Completion.Shells.Powershell_Backend;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
+with Aclida.CLI.Occurrences;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Commands.Root_Command;
@@ -1960,7 +1960,7 @@ package body Aclida_Completion_Tests is
          (Test_Fish_No_Description_No_Trailing_Tab'Access,
           AUnit.Format ("Fish emits bare value with no trailing tab when description is empty")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Is_Repeatable_Contract'Access, AUnit.Format ("Is_Repeatable distinguishes unbounded arity")));
+        (T, (Test_Is_Repeatable_Contract'Access, AUnit.Format ("Is_Repeatable follows the occurrence policy")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Already_Used_Non_Repeatable_Excluded'Access,
@@ -2162,8 +2162,12 @@ package body Aclida_Completion_Tests is
       Assert (not Contains (Output, ASCII.HT & ASCII.LF), "Fish must not emit a trailing tab for empty descriptions");
    end Test_Fish_No_Description_No_Trailing_Tab;
 
-   --  Is_Repeatable captures the unbounded-arity contract (FUNC-SHELL-014).
-   --  @relation(FUNC-SHELL-014)
+   --  Is_Repeatable captures the "a further occurrence is legal" contract
+   --  (FUNC-SHELL-014), derived from the occurrence policy (FUNC-PARSE-025).
+   --  Updated for OPTION-OCCURRENCE-POLICY (ADR-0029): repetition is declared
+   --  with Occurrences => Repeatable instead of an unbounded (min-0) arity,
+   --  and Is_Repeatable takes the root default policy.
+   --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access :=
@@ -2172,10 +2176,14 @@ package body Aclida_Completion_Tests is
         String_Args.Create_Option
           (Long_Name   => +"tag",
            Description => +"Repeatable tag",
-           Arity_In    => Aclida.CLI.Arity.Any_Count);
+           Occurrences => Aclida.CLI.Occurrences.Repeatable);
    begin
-      Assert (not Args.Is_Repeatable (Single_Opt), "A single-arity option must not be reported as repeatable");
-      Assert (Args.Is_Repeatable (Repeat_Opt), "An unbounded-arity option must be reported as repeatable");
+      Assert
+        (not Args.Is_Repeatable (Single_Opt, Aclida.CLI.Occurrences.Single),
+         "A single-occurrence option must not be reported as repeatable");
+      Assert
+        (Args.Is_Repeatable (Repeat_Opt, Aclida.CLI.Occurrences.Single),
+         "A Repeatable option must be reported as repeatable");
    end Test_Is_Repeatable_Contract;
 
    --  FUNC-SHELL-014: after a non-repeatable option has already been used on the
@@ -2202,7 +2210,24 @@ package body Aclida_Completion_Tests is
       Assert (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded from suggestions");
    end Test_Already_Used_Non_Repeatable_Excluded;
 
+   --  Library-level lookup for Test_Already_Used_Repeatable_Still_Suggested:
+   --  resolves --tag to a Repeatable option handle (metadata path of the
+   --  already-used filter) and every other name to null.
+   --  (Set by the test before the completion call.)
+   Repeatable_Tag_Handle : Args.Nullable_Argument_Access := null;
+
+   function Repeatable_Tag_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   begin
+      if To_Latin_1 (Long_Name) = "tag" then
+         return Repeatable_Tag_Handle;
+      end if;
+      return null;
+   end Repeatable_Tag_Lookup;
+
    --  FUNC-SHELL-014: a repeatable option remains a suggestion even after use.
+   --  Updated for OPTION-OCCURRENCE-POLICY (ADR-0029): "repeatable" no longer
+   --  derives from Is_Variadic; the --tag handle is declared Repeatable and
+   --  resolved through the argument lookup.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -2215,10 +2240,20 @@ package body Aclida_Completion_Tests is
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
-      Cmd.Add_Option (Root_Command, Par.Def_Option ('t', +"tag", True, +"Repeatable tag", Is_Variadic => True));
+      Cmd.Add_Option (Root_Command, Par.Def_Option ('t', +"tag", True, +"Repeatable tag", Max_Values => 1));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
-      Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
+      Repeatable_Tag_Handle :=
+        Args.Nullable_Argument_Access
+          (String_Args.Create_Option
+             (Long_Name   => +"tag",
+              Short_Name  => 't',
+              Description => +"Repeatable tag",
+              Occurrences => Aclida.CLI.Occurrences.Repeatable));
+
+      Result :=
+        Engine.Generate_Completions
+          (Registry, Root_Id, Words, 4, Repeatable_Tag_Lookup'Access, Aclida.CLI.Occurrences.Single);
 
       Assert (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded");
       Assert (Has_Item (Result, "--tag"), "Already-used repeatable option must remain suggested");

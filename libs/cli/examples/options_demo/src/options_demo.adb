@@ -17,7 +17,7 @@
 --    options_demo --format=pretty-json -> Set format using trimmed enum name
 --    options_demo --format=xml-doc -> Use explicit per-value representation
 --    options_demo --profile=safe_mode -> Use underscore separator configuration
---    options_demo --include="*.txt" --include="*.md" -> Variadic string option
+--    options_demo --include="*.txt" --include="*.md" -> Repeatable string option
 --    options_demo --port=9000 --format=xml-doc --profile=safe_mode -> Multiple options
 --    options_demo --help -> Shows configured values in help
 --    options_demo --port=99999 -> Error: value out of range
@@ -26,9 +26,10 @@
 --    - Constrained.Integers generic for type-safe integer options
 --    - Constrained.Enumerations generic with prefix/suffix trimming,
 --      separator selection, and explicit per-value strings
---    - Constrained.Strings generic for variadic string options
+--    - Constrained.Strings generic for repeatable string options
 --    - Create_Option with Default parameter
---    - Create_Option with Arity => Ari.Any_Count (variadic, 0..infinity)
+--    - Create_Option with Occurrences => Repeatable (one value per
+--      occurrence, each occurrence appends)
 --    - Get_Value / Get_Values / Value_Count for type-safe value access in handlers
 --    - Automatic range/enum validation
 --

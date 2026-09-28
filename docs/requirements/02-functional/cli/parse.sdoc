@@ -953,6 +953,10 @@ to not required. Flags SHALL NOT offer this parameter.
 
 * Whether an option is required SHALL be determined by this declaration
   only, never by its arity (FUNC-PARSE-024).
+* Declaring an option ``Required`` together with a declared default value
+  (the ``Default`` or ``Defaults`` factory overloads) SHALL be rejected at
+  declaration by the factory precondition: a required option's default
+  could never apply.
 * A required option is satisfied when it receives a value from the command
   line, from its environment variable (FUNC-SHELL-002) or from a
   configuration value provider (FUNC-SHELL-003). The option's declared
@@ -984,9 +988,11 @@ to not required. Flags SHALL NOT offer this parameter.
   that option's object (REQ-IRJSON-003) and SHALL omit the member for
   every option that is not required.
 
-Acceptance criteria (``--output``/``-o`` is declared ``Required``, has arity
-exactly 1, is bound to environment variable ``APP_OUTPUT``, and has a
-declared default value unless stated):
+Acceptance criteria (``--output``/``-o`` is required, has arity exactly 1,
+is bound to environment variable ``APP_OUTPUT``, and has a declared default
+value unless stated; since the factory rejects ``Required`` with a default
+(AC12), such an option is made required with ``Set_Required`` after the
+factory call):
 
 1. ``app --output x``: the handler runs with ``x``.
 2. ``APP_OUTPUT=y app``: the handler runs with ``y``.
@@ -1014,6 +1020,10 @@ declared default value unless stated):
     ``app --output x sub`` and ``app sub --output x`` both run the ``sub``
     handler. A ``Required`` option declared on a sibling command ``other``
     is not checked when ``app sub`` runs.
+12. A ``Create_Option`` call of any typed option factory with
+    ``Required => True`` and a ``Default`` (or ``Defaults``) value is
+    rejected at declaration: its precondition fails (``Assertion_Error``
+    when assertions are enabled).
 <<<
 COMMENT: >>>
 Maintainer decision (2026-09-28, OPTION-OCCURRENCE-POLICY lot, ADR-0029
