@@ -91,9 +91,14 @@ Revision history:
     "same-crate sibling" to "single generic crate"; FUNC-MKDN-003 re-scoped
     to the multi-format tool; REQ-MAN-003's fixed ``aclida-man`` binary name
     is superseded.
+  * 2026-09-28 — OPTION-OCCURRENCE-POLICY (ADR-0029): FUNC-MKDN-008
+    amended (repeatable options/flags: "..." placeholder suffix +
+    "repeatable" description part) and reset to ``Draft``.
 
 Requirement status: ALL 25 requirements (FUNC-MKDN-001..019,
-REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate.
+REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate,
+except FUNC-MKDN-008 (``Draft`` since its 2026-09-28 occurrence-policy
+amendment).
 <<<
 
 [[SECTION]]
@@ -320,7 +325,7 @@ supported.
 
 [REQUIREMENT]
 UID: FUNC-MKDN-008
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Must
 TITLE: Mandatory Section: Options
 STATEMENT: >>>
@@ -332,6 +337,30 @@ Each entry SHALL carry the option's name(s) (short and/or long form), the
 value placeholder when the option consumes a value, and the description with
 the help pipeline's annotation tail (arity, default, allowed values,
 environment binding, deprecation).
+
+Occurrence policy (dump facet ``x-aclida-occurrences``, REQ-IRJSON-014;
+ADR-0029): an option whose facet is ``"repeatable"`` SHALL render its value
+placeholder with the ASCII ``...`` suffix (the suffix a variadic holder
+already gets; one suffix even when the holder is also variadic) and its
+description annotation SHALL carry the part "repeatable" (placed right
+after the "required" part, before "default").  A repeatable FLAG (no value
+holder) SHALL carry the "repeatable" part only.  ``"last-wins"`` and an
+absent facet (Single) SHALL render no indicator; a variadic holder
+(arity maximum > 1) keeps its current "..." rendering.  An unknown facet
+value is tolerated as Single with a --verbose warning.
+
+Acceptance criteria (occurrence policy):
+
+  * AC-1: an optional repeatable option ``--tag`` with holder TAG renders
+    the code-span cell ``--tag TAG...`` and the description part
+    "(repeatable)".
+  * AC-2: a required repeatable option renders "(required; repeatable)".
+  * AC-3: a repeatable flag renders no placeholder and the part
+    "(repeatable)".
+  * AC-4: a ``"last-wins"`` or Single option renders exactly as before
+    (no "..." for a single-valued holder, no "repeatable" part).
+  * AC-5: a variadic, non-repeatable option keeps its single "..." suffix
+    and no "repeatable" part.
 
 Whether options are rendered as a GFM table or as a definition list SHALL be
 a technical-specification decision; the two-mode distinction the pre-pivot
@@ -349,6 +378,12 @@ COMMENT: >>>
 Rendering of inherited (parent) options is covered separately by
 FUNC-MKDN-015 to keep this requirement atomic.  Annotation parity with the
 help pipeline follows REQ-MAN-009's canonical tail order where applicable.
+
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029): occurrence
+policy paragraph (repeatable "..." suffix + "repeatable" description part,
+flags included; last-wins/Single without indicator) and acceptance
+criteria AC-1..AC-5 added, mirroring the CLI help (FUNC-HELP-005/015) and
+the man renderer (REQ-MAN-009).  Status reset to Draft pending review.
 <<<
 
 [REQUIREMENT]

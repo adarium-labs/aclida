@@ -206,7 +206,9 @@ is
          end loop;
          if O.Has_Value then
             Spellings := Spellings & " " & Option_Value_Placeholder (O);
-            if O.Value_Max > 1 then
+            --  One ASCII "..." for a variadic holder OR a repeatable
+            --  option (2026-09-28 amendment, ADR-0029).
+            if O.Value_Max > 1 or else O.Occurrences = Policy_Repeatable then
                Spellings := Spellings & "...";
             end if;
          end if;
@@ -226,6 +228,9 @@ is
       begin
          if O.Required then
             Add_Part ("required");
+         end if;
+         if O.Occurrences = Policy_Repeatable then
+            Add_Part ("repeatable");
          end if;
          if Length (O.Default_Value) > 0 then
             Add_Part ("default: " & To_String (O.Default_Value));

@@ -285,7 +285,10 @@ is
             Head :=
               Head & " \fI<" & To_String (Option_Value_Placeholder (O))
               & ">\fR";
-            if O.Value_Max > 1 then
+            --  One ASCII "..." for a variadic holder OR a repeatable
+            --  option (2026-09-28 amendment, ADR-0029: the help's single
+            --  "<X...>" form).
+            if O.Value_Max > 1 or else O.Occurrences = Policy_Repeatable then
                Head := Head & "...";
             end if;
          end if;
@@ -294,15 +297,31 @@ is
          declare
             Annotations : Ada.Strings.Unbounded.Unbounded_String;
          begin
-            if O.Value_Max > 1 then
-               if O.Required then
-                  Annotations := Annotations & "(multiple values)";
-               else
-                  Annotations := Annotations & "(optional, multiple values)";
+            --  Arity token "(optional[, multiple values][, repeatable])";
+            --  a required option drops "optional" (REQ-MAN-009).
+            declare
+               Arity_Tokens : Ada.Strings.Unbounded.Unbounded_String;
+               procedure Add_Arity_Token (Token : String) is
+               begin
+                  if Length (Arity_Tokens) > 0 then
+                     Arity_Tokens := Arity_Tokens & ", ";
+                  end if;
+                  Arity_Tokens := Arity_Tokens & Token;
+               end Add_Arity_Token;
+            begin
+               if not O.Required then
+                  Add_Arity_Token ("optional");
                end if;
-            elsif not O.Required then
-               Annotations := Annotations & "(optional)";
-            end if;
+               if O.Value_Max > 1 then
+                  Add_Arity_Token ("multiple values");
+               end if;
+               if O.Occurrences = Policy_Repeatable then
+                  Add_Arity_Token ("repeatable");
+               end if;
+               if Length (Arity_Tokens) > 0 then
+                  Annotations := "(" & Arity_Tokens & ")";
+               end if;
+            end;
             if Length (O.Default_Value) > 0 then
                Annotations := Annotations & " [default: "
                  & To_String (O.Default_Value) & "]";

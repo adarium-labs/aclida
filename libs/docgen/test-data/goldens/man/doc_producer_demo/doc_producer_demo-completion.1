@@ -5,15 +5,18 @@ doc_producer_demo\-completion \- Generate shell completion scripts
 .SH SYNOPSIS
 doc_producer_demo\-completion [\fISHELL\fR]
 .SH DESCRIPTION
-Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.
+Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto\-detected from the environment.
 Usage: <app> completion [SHELL]
 .PP
 Examples:
-  <app> completion              Show usage for all shells
+  <app> completion              Emit the script for the current shell (auto\-detected)
   <app> completion bash          Output Bash completion script
   <app> completion zsh           Output Zsh completion script
   eval "$(<app> completion bash)"  Enable completions
 .SH OPTIONS
+.TP
+.B \fB\-\-install\fR
+Auto\-install the completion script to the per\-shell XDG path (optional) [default: false] [env: DOCGEN_INSTALL]
 .TP
 .B \fB\-h, \-\-[no-]help\fR
 Display this help message and exit (optional)
@@ -36,8 +39,11 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for
+Shell to generate completions for (auto\-detected when omitted)
 .SH ENVIRONMENT
+.TP
+\fBDOCGEN_INSTALL\fR
+Read as the fallback value for \fB\-\-install\fR.
 .TP
 \fBDOCGEN_LOG_LEVEL\fR
 Read as the fallback value for \fB\-\-log\-level\fR.

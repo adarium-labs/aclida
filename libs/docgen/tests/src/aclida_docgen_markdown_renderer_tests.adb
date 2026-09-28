@@ -554,6 +554,18 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(FUNC-MKDN-016)
    procedure Test_Escaped_Pipe_In_Cell (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Repeatable_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Repeatable_Required_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Repeatable_Flag_Row (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Last_Wins_And_Variadic_Occurrence_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Options_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -576,6 +588,14 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
                         "Hidden options never reach the table");
       Register_Routine (T, Test_Escaped_Pipe_In_Cell'Access,
                         "A pipe in a description is escaped as \\|");
+      Register_Routine (T, Test_Repeatable_Option_Row'Access,
+                        "A repeatable option renders PLACEHOLDER... and the repeatable part");
+      Register_Routine (T, Test_Repeatable_Required_Option_Row'Access,
+                        "A required repeatable option renders (required; repeatable)");
+      Register_Routine (T, Test_Repeatable_Flag_Row'Access,
+                        "A repeatable flag renders the repeatable part only");
+      Register_Routine (T, Test_Last_Wins_And_Variadic_Occurrence_Rows'Access,
+                        "Last-wins/Single carry no indicator; variadic keeps its ... suffix");
    end Register_Tests;
 
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -685,6 +705,95 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
                  "a pipe in a table cell is escaped so the table structure survives");
       end;
    end Test_Escaped_Pipe_In_Cell;
+
+   --  Value option carrying the holder placeholder TAG.
+   function Value_Opt
+     (Long_Name   : String;
+      Short_Alias : String;
+      Description : String;
+      Maximum     : Natural := 1) return Model.Option_Node
+   is
+      O : Model.Option_Node := Opt (Long_Name, Short_Alias, Description);
+   begin
+      O.Has_Value := True;
+      O.Value_Max := Maximum;
+      O.Placeholder := To_Unbounded_String ("TAG");
+      return O;
+   end Value_Opt;
+
+   procedure Test_Repeatable_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      O : Model.Option_Node := Value_Opt ("--tag", "-g", "Additional tag");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, O);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert (Has_Table_Row (Page, "`--tag, -g TAG...`", "Additional tag (repeatable)"),
+                 "a repeatable option renders TAG... plus the repeatable part (AC-1)");
+      end;
+   end Test_Repeatable_Option_Row;
+
+   procedure Test_Repeatable_Required_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      O : Model.Option_Node := Value_Opt ("--tag", "", "Additional tag");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      O.Required := True;
+      O.Default_Value := To_Unbounded_String ("none");
+      Add_Opt (Root, O);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert (Has_Table_Row (Page, "`--tag TAG...`",
+                                "Additional tag (required; repeatable; default: none)"),
+                 "repeatable follows required and precedes default (AC-2)");
+      end;
+   end Test_Repeatable_Required_Option_Row;
+
+   procedure Test_Repeatable_Flag_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      O : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, O);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert (Has_Table_Row (Page, "`--debug, -d`", "Increase debug verbosity (repeatable)"),
+                 "a repeatable flag carries the part only, no placeholder or ... (AC-3)");
+      end;
+   end Test_Repeatable_Flag_Row;
+
+   procedure Test_Last_Wins_And_Variadic_Occurrence_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Last_Wins : Model.Option_Node := Value_Opt ("--mode", "", "Pick a mode");
+      Both : Model.Option_Node := Value_Opt ("--pairs", "", "Many pairs", Maximum => 2);
+   begin
+      Last_Wins.Occurrences := Model.Policy_Last_Wins;
+      Both.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, Last_Wins);
+      Add_Opt (Root, Opt ("--plain", "", "Plain flag"));
+      Add_Opt (Root, Value_Opt ("--files", "", "Many files", Maximum => 3));
+      Add_Opt (Root, Both);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert (Has_Table_Row (Page, "`--mode TAG`", "Pick a mode"),
+                 "a last-wins option renders no indicator (AC-4)");
+         Assert (Has_Table_Row (Page, "`--plain`", "Plain flag"),
+                 "a Single flag renders no indicator (AC-4)");
+         Assert (Has_Table_Row (Page, "`--files TAG...`", "Many files"),
+                 "a variadic, non-repeatable option keeps one ... and no part (AC-5)");
+         Assert (Has_Table_Row (Page, "`--pairs TAG...`", "Many pairs (repeatable)"),
+                 "variadic AND repeatable: one ... suffix plus the repeatable part");
+      end;
+   end Test_Last_Wins_And_Variadic_Occurrence_Rows;
 
    ---------------------------------------------------------------------------
    --  Test case group: Inherited options (FUNC-MKDN-015)

@@ -106,6 +106,13 @@ is
    --  (§3.2); escaping belongs to the renderers.
    ---------------------------------------------------------------------------
 
+   --  Occurrence policy of an option or flag (dump facet
+   --  x-aclida-occurrences, REQ-IRJSON-014 / ADR-0029): absent = Single,
+   --  "last-wins" = Last_Wins, "repeatable" = Repeatable.  Only Repeatable
+   --  is documented by the renderers (REQ-MAN-009 / FUNC-MKDN-008
+   --  2026-09-28 amendment: "..." suffix + repeatable note).
+   type Occurrence_Policy is (Policy_Single, Policy_Last_Wins, Policy_Repeatable);
+
    --  One option of a command; fields mirror the consumed dump facets.
    --  Presence follows the document: a facet the producer omitted leaves
    --  the empty/False default (facets are omitted-when-empty per
@@ -125,6 +132,10 @@ is
       Has_Value      : Boolean     := False;
       Value_Max      : Natural     := 0;
       Placeholder    : Unbounded_String;
+      --  x-aclida-occurrences (2026-09-28, ADR-0029): the holder arity
+      --  above is PER OCCURRENCE; a repeatable option repeats the whole
+      --  option.  An unknown facet value degrades to Policy_Single.
+      Occurrences    : Occurrence_Policy := Policy_Single;
       --  x-aclida-note: x-aclida-no-negation facet (a flag rendered
       --  WITHOUT the --[no-] negation alias).
       No_Negation    : Boolean     := False;

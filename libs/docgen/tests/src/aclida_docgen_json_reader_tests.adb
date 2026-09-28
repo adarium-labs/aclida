@@ -414,6 +414,18 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-MAN-001)
    procedure Test_Duplicate_Key_Last_Wins_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-009)
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Occurrences_Facet_Parsed (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-001)
+   --  @relation(REQ-MAN-009)
+   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-009)
+   procedure Test_Occurrences_Wrong_Type_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Tolerance_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -430,6 +442,12 @@ package body Aclida_Docgen_Json_Reader_Tests is
                         "Unknown non-x member tolerated with an Unknown_Member_Warnings entry");
       Register_Routine (T, Test_Duplicate_Key_Last_Wins_With_Warning'Access,
                         "Duplicate keys: last value wins + warning entry");
+      Register_Routine (T, Test_Occurrences_Facet_Parsed'Access,
+                        "x-aclida-occurrences repeatable/last-wins/absent map to the policy field");
+      Register_Routine (T, Test_Unknown_Occurrences_Value_Tolerated_With_Warning'Access,
+                        "Unknown x-aclida-occurrences value: read as Single + warning entry");
+      Register_Routine (T, Test_Occurrences_Wrong_Type_Is_Invalid_Dump'Access,
+                        "Non-string x-aclida-occurrences is an invalid dump");
    end Register_Tests;
 
    procedure Test_Unknown_X_Member_Silently_Tolerated (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -499,6 +517,80 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) >= 1,
               "duplicate-key discipline stays observable via a warnings entry");
    end Test_Duplicate_Key_Last_Wins_With_Warning;
+
+   --  One-command document whose options array holds Options_Text
+   --  (occurrence-policy corpus, ADR-0029 / REQ-IRJSON-014).
+   function Occurrences_Document (Options_Text : String) return String is
+     ("{" & NL
+      & "  ""opencli"": ""0.1""," & NL
+      & "  ""schema"": ""aclida-1""," & NL
+      & "  ""info"": { ""title"": ""x"" }," & NL
+      & "  ""command"": { ""name"": ""x"", ""options"": [" & Options_Text & "] }" & NL
+      & "}" & NL);
+
+   procedure Test_Occurrences_Facet_Parsed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use type Aclida_Docgen.Model.Occurrence_Policy;
+      Doc : constant String :=
+        Occurrences_Document
+          ("{ ""name"": ""--tag"", ""x-aclida-occurrences"": ""repeatable"" },"
+           & " { ""name"": ""--mode"", ""x-aclida-occurrences"": ""last-wins"" },"
+           & " { ""name"": ""--plain"" }");
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+              "a document carrying x-aclida-occurrences facets reads successfully");
+      declare
+         D    : constant Aclida_Docgen.Model.Document :=
+           Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Opts : Aclida_Docgen.Model.Option_Vectors.Vector renames D.Root.all.Options;
+      begin
+         Assert (Aclida_Docgen.Model.Option_Vectors.Length (Opts) = 3, "three options parsed");
+         Assert (Opts.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Repeatable,
+                 "'repeatable' maps to Policy_Repeatable");
+         Assert (Opts.Element (2).Occurrences = Aclida_Docgen.Model.Policy_Last_Wins,
+                 "'last-wins' maps to Policy_Last_Wins");
+         Assert (Opts.Element (3).Occurrences = Aclida_Docgen.Model.Policy_Single,
+                 "an absent facet leaves the Policy_Single default (emit-when-non-default)");
+         Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+                 "known facet values produce no warning");
+      end;
+   end Test_Occurrences_Facet_Parsed;
+
+   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      use type Aclida_Docgen.Model.Occurrence_Policy;
+      Doc : constant String :=
+        Occurrences_Document ("{ ""name"": ""--tag"", ""x-aclida-occurrences"": ""at-most-twice"" }");
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+              "an unknown occurrence-policy value is tolerated content, never fatal");
+      declare
+         D : constant Aclida_Docgen.Model.Document :=
+           Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      begin
+         Assert (D.Root.all.Options.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Single,
+                 "an unknown value degrades to Policy_Single (no indicator rendered)");
+         Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 1,
+                 "the unknown value is observable: exactly one warning recorded");
+         Assert (Text_Contains
+                   (To_String (Aclida_Docgen.Model.String_Vectors.Element (D.Unknown_Member_Warnings, 1)),
+                    "x-aclida-occurrences"),
+                 "the warning names the facet path for --verbose");
+      end;
+   end Test_Unknown_Occurrences_Value_Tolerated_With_Warning;
+
+   procedure Test_Occurrences_Wrong_Type_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Invalid_Dump
+        (Occurrences_Document ("{ ""name"": ""--tag"", ""x-aclida-occurrences"": true }"),
+         "x-aclida-occurrences",
+         "a non-string occurrence-policy facet");
+   end Test_Occurrences_Wrong_Type_Is_Invalid_Dump;
 
    ---------------------------------------------------------------------------
    --  Test case group: Escape-identity corpus through Read (tech spec §3.3)

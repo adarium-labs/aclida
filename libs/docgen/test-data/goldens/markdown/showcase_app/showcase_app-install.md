@@ -33,7 +33,7 @@ Settings that affect how results are rendered.
 | Option | Description |
 | --- | --- |
 | `--format, -f FORMAT` | Result output format (default: text; env: SHOWCASE_FORMAT) |
-| `--tag, -g TAG...` | Additional tag (may be repeated) (env: SHOWCASE_TAG) |
+| `--tag, -g TAG...` | Additional tag (may be repeated) (repeatable; env: SHOWCASE_TAG) |
 
 ## Options inherited from parent commands
 
@@ -41,7 +41,7 @@ Settings that affect how results are rendered.
 | --- | --- |
 | `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE_VERBOSE) |
 | `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE_QUIET) |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (default: false; env: SHOWCASE_DEBUG) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; default: false; env: SHOWCASE_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
 | `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE_CONFIG) |

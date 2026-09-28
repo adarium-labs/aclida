@@ -9,11 +9,11 @@ showcase_app completion [SHELL]
 
 ## Description
 
-Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.
+Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.
 Usage: \<app\> completion \[SHELL\]
 
 Examples:
-  \<app\> completion              Show usage for all shells
+  \<app\> completion              Emit the script for the current shell (auto-detected)
   \<app\> completion bash          Output Bash completion script
   \<app\> completion zsh           Output Zsh completion script
   eval "$(\<app\> completion bash)"  Enable completions
@@ -22,6 +22,7 @@ Examples:
 
 | Option | Description |
 | --- | --- |
+| `--install` | Auto-install the completion script to the per-shell XDG path (default: false; env: SHOWCASE_INSTALL) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
@@ -30,7 +31,7 @@ Examples:
 | --- | --- |
 | `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE_VERBOSE) |
 | `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE_QUIET) |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (default: false; env: SHOWCASE_DEBUG) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; default: false; env: SHOWCASE_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
 | `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE_CONFIG) |
@@ -39,7 +40,7 @@ Examples:
 
 | Argument | Description |
 | --- | --- |
-| `shell` | Shell to generate completions for |
+| `shell` | Shell to generate completions for (auto-detected when omitted) |
 
 ## Environment
 
@@ -47,6 +48,7 @@ Examples:
 | --- | --- |
 | `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
 | `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_INSTALL` | Read as the fallback value for `--install`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |

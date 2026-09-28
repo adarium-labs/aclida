@@ -31,7 +31,7 @@ Result output format (optional) [default: text] [env: SHOWCASE_FORMAT]
 API authentication token (optional) [env: SHOWCASE_TOKEN, sensitive]
 .TP
 .B \fB\-g, \-\-tag\fR \fI<TAG>\fR...
-Additional tag (may be repeated) (optional, multiple values) [env: SHOWCASE_TAG]
+Additional tag (may be repeated) (optional, repeatable) [env: SHOWCASE_TAG]
 .SH OPTIONS INHERITED FROM PARENT COMMANDS
 .TP
 .B \fB\-v, \-\-[no-]verbose\fR
@@ -41,7 +41,7 @@ Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
 Suppress all non\-error output (optional) [default: false] [env: SHOWCASE_QUIET]
 .TP
 .B \fB\-d, \-\-debug\fR
-Increase debug verbosity (repeat for more) (optional) [default: false] [env: SHOWCASE_DEBUG]
+Increase debug verbosity (repeat for more) (optional, repeatable) [default: false] [env: SHOWCASE_DEBUG]
 .TP
 .B \fB\-u\fR
 Useless flag to show deprecation without description (optional) [default: false] (deprecated)

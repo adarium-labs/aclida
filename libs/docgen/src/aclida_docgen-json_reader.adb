@@ -1182,6 +1182,28 @@ is
                         Option.Allowed_Text := Allowed_Value;
                      end if;
                   end;
+               elsif Key_Text = "x-aclida-occurrences" then
+                  --  2026-09-28 (ADR-0029, REQ-IRJSON-014): emitted only
+                  --  when not Single.  An unknown value is tolerated
+                  --  content (tech spec section 3.5): read as Single and
+                  --  surfaced as a --verbose warning.
+                  declare
+                     Policy_Value : Unbounded_String;
+                  begin
+                     Parse_String_Value (Policy_Value);
+                     if not Fail then
+                        if To_String (Policy_Value) = "repeatable" then
+                           Option.Occurrences := Model.Policy_Repeatable;
+                        elsif To_String (Policy_Value) = "last-wins" then
+                           Option.Occurrences := Model.Policy_Last_Wins;
+                        else
+                           Option.Occurrences := Model.Policy_Single;
+                           Add_Warning
+                             ("unknown value """ & To_String (Policy_Value)
+                              & """ at " & Path_Bytes (1 .. Path_Length));
+                        end if;
+                     end if;
+                  end;
                elsif Key_Text = "x-aclida-no-negation" then
                   declare
                      Flag_Value : Boolean;

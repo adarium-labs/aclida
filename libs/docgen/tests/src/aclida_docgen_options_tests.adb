@@ -160,7 +160,7 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_Framework_Early_Exit_Is_Not_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MAN-003)
-   procedure Test_Repeated_Option_Last_Wins (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Repeated_Single_Option_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MAN-019)
    --  @relation(FUNC-MAN-023)
@@ -196,8 +196,8 @@ package body Aclida_Docgen_Options_Tests is
                         "--input switches source; --verbose requests warnings");
       Register_Routine (T, Test_Framework_Early_Exit_Is_Not_Help'Access,
                         "A framework early exit (--version) is exit 0 without a second usage text");
-      Register_Routine (T, Test_Repeated_Option_Last_Wins'Access,
-                        "A repeated single-valued option: the last occurrence wins");
+      Register_Routine (T, Test_Repeated_Single_Option_Is_Usage'Access,
+                        "A repeated single-valued option is a usage error (ADR-0029)");
       Register_Routine (T, Test_Repeatable_Options_Take_One_Value'Access,
                         "--see-also / --no-section take one value per occurrence (not greedy)");
       Register_Routine (T, Test_Long_Argv_Parses'Access,
@@ -294,18 +294,23 @@ package body Aclida_Docgen_Options_Tests is
               "a framework early exit never requests the usage text again");
    end Test_Framework_Early_Exit_Is_Not_Help;
 
-   procedure Test_Repeated_Option_Last_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Repeated_Single_Option_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "first", "--output-dir", "last",
-                          "--section", "3", "--section", "5"));
-      W : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--separator", "_", "--separator", "+"));
    begin
-      Assert (To_String (V.Output_Directory) = "last", "a repeated --output-dir: the last one wins");
-      Assert (V.Section = 5, "a repeated --section: the last one wins");
-      Assert (To_String (W.Separator) = "+", "a repeated --separator: the last one wins");
-   end Test_Repeated_Option_Last_Wins;
+      --  Every option but --see-also / --no-section keeps the framework's
+      --  default Single occurrence policy (ADR-0029): a second occurrence is
+      --  a usage error, never a silent "last one wins".
+      Assert_Usage (Args ("--output-dir", "first", "--output-dir", "last"),
+                    "a repeated --output-dir is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "3", "--section", "5"),
+                    "a repeated --section is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "_", "--separator", "+"),
+                    "a repeated --separator is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--format", "man", "--format", "markdown"),
+                    "a repeated --format is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--verbose", "--verbose"),
+                    "a repeated --verbose is a usage error");
+   end Test_Repeated_Single_Option_Is_Usage;
 
    procedure Test_Repeatable_Options_Take_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

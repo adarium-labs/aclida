@@ -86,10 +86,16 @@ Revision history:
     COMMENT and REQ-MAN-003 (binary-name clause + title) amended to the
     single generic multi-format doc-tool decision; all other man
     requirements unchanged.
+  * 2026-09-28 — OPTION-OCCURRENCE-POLICY (ADR-0029): REQ-MAN-009
+    amended (repeatable options/flags documented like the CLI help:
+    "..." placeholder suffix + ", repeatable" Arity token) and reset to
+    ``Draft``.
 
 Requirement status: ALL 35 requirements (FUNC-MAN-001..027,
 REQ-MAN-001..008) are ``Approved`` as of the 2026-09-24 Phase 1 gate
-(ADR-0025 reconciliation recorded 2026-09-25).
+(ADR-0025 reconciliation recorded 2026-09-25); REQ-MAN-009 (a later
+addendum) is ``Draft`` again since its 2026-09-28 occurrence-policy
+amendment.
 <<<
 
 [[SECTION]]
@@ -996,7 +1002,7 @@ requirements.
 
 [REQUIREMENT]
 UID: REQ-MAN-009
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Must
 TITLE: Entry Annotation Parity With The Help Pipeline (2026-09-24 Addendum)
 RELATIONS:
@@ -1014,8 +1020,39 @@ the same order:
   * Annotation tail: ONE line whose tokens follow the help pipeline's
     canonical order (help-builder section 4.2.1: Arity, Default, Allowed,
     Env, Deprecated) with the help's own bracket spellings —
-    "(optional[, multiple values])", "[default: X]", "Allowed: <desc>",
-    "[env: E, sensitive]"/"[sensitive value]", "(deprecated)".
+    "(optional[, multiple values][, repeatable])", "[default: X]",
+    "Allowed: <desc>", "[env: E, sensitive]"/"[sensitive value]",
+    "(deprecated)".
+  * Occurrence policy (dump facet ``x-aclida-occurrences``,
+    REQ-IRJSON-014; ADR-0029): an option whose facet is ``"repeatable"``
+    renders its value placeholder with the ASCII ``...`` suffix (the same
+    suffix a variadic value holder already gets; one suffix even when the
+    holder is also variadic) and the Arity token gains ", repeatable":
+    "(optional, repeatable)", or "(repeatable)" when the option is
+    required.  A repeatable FLAG (no value holder) gets the note only
+    ("(optional, repeatable)" with no placeholder).  ``"last-wins"`` and
+    an absent facet (Single) render NO indicator.  A variadic holder
+    (arity maximum > 1) keeps its "...", "(optional, multiple values)" /
+    "(multiple values)" rendering; variadic AND repeatable renders
+    "(optional, multiple values, repeatable)" /
+    "(multiple values, repeatable)".  An unknown facet value is tolerated
+    as Single with a --verbose warning (REQ-MAN-001 tolerated content).
+
+Acceptance criteria (occurrence policy):
+
+  * AC-1: an optional repeatable option ``--tag`` with holder TAG renders
+    the head "\fB\-\-tag\fR \fI<TAG>\fR..." and its tail starts with
+    "(optional, repeatable)".
+  * AC-2: a required repeatable option renders "(repeatable)" and no
+    "optional" token.
+  * AC-3: a repeatable flag renders no placeholder and the tail
+    "(optional, repeatable)".
+  * AC-4: a ``"last-wins"`` or Single option renders exactly as before
+    (no "..." for a single-valued holder, no "repeatable" token).
+  * AC-5: a variadic, non-repeatable option keeps
+    "(optional, multiple values)" and its single "..." suffix.
+  * AC-6: an unknown ``x-aclida-occurrences`` value is read as Single
+    and recorded as a tolerated-content warning.
   * An option deprecation message renders inline as "(DEPRECATED: msg)"
     ahead of the first description line (no separate paragraph).
   * Positional entries carry "(required)" and "[env: E]" tails.
@@ -1039,6 +1076,13 @@ Amendment owns the audit-driven renderer changes of 2026-09-24: head order +
 placeholder brackets + canonical tail + positional tails + grouping fix +
 standalone environment rows.  Detailed field mapping lives in the tech spec
 (facet matrix) and the REQ-MAN-007 environment fidelity requirement.
+
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029): occurrence
+policy bullet (repeatable "..." suffix + ", repeatable" Arity token, flags
+included; last-wins/Single without indicator) and acceptance criteria
+AC-1..AC-6 added, mirroring the CLI help (FUNC-HELP-005/015: one
+``<X...>`` placeholder form for variadic or repeatable options plus a
+"(repeatable)" annotation).  Status reset to Draft pending review.
 <<<
 
 [[/SECTION]]

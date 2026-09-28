@@ -703,6 +703,19 @@ package body Aclida_Docgen_Renderer_Tests is
    --  @relation(FUNC-MAN-008)
    procedure Test_Hidden_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-009)
+   procedure Test_Repeatable_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-009)
+   procedure Test_Repeatable_Required_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-009)
+   procedure Test_Repeatable_Flag_Entry (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-009)
+   procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Options_Render_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -725,6 +738,14 @@ package body Aclida_Docgen_Renderer_Tests is
                         "First-encounter .SS groups; the default group stays unheaded");
       Register_Routine (T, Test_Hidden_Options_Filtered'Access,
                         "Hidden options are excluded from OPTIONS");
+      Register_Routine (T, Test_Repeatable_Option_Entry'Access,
+                        "A repeatable option renders <X>... and (optional, repeatable)");
+      Register_Routine (T, Test_Repeatable_Required_Option_Entry'Access,
+                        "A required repeatable option renders (repeatable) without optional");
+      Register_Routine (T, Test_Repeatable_Flag_Entry'Access,
+                        "A repeatable flag renders the note only (no placeholder)");
+      Register_Routine (T, Test_Last_Wins_And_Variadic_Occurrence_Rendering'Access,
+                        "Last-wins/Single carry no indicator; variadic keeps multiple values");
    end Register_Tests;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -848,6 +869,110 @@ package body Aclida_Docgen_Renderer_Tests is
       Assert (not Has (Body_Of (Render_Ok (D), 1), "--secret"),
               "hidden options never reach OPTIONS");
    end Test_Hidden_Options_Filtered;
+
+   --  Single-valued option carrying the holder placeholder TAG.
+   function Value_Opt
+     (Long_Name   : String;
+      Short_Alias : String;
+      Description : String;
+      Maximum     : Natural := 1) return Model.Option_Node
+   is
+      O : Model.Option_Node := Opt (Long_Name, Short_Alias, Description);
+   begin
+      O.Has_Value := True;
+      O.Value_Max := Maximum;
+      O.Placeholder := To_Unbounded_String ("TAG");
+      return O;
+   end Value_Opt;
+
+   procedure Test_Repeatable_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D : constant Model.Document := Doc_Of (Root, Title => "app");
+      O : Model.Option_Node := Value_Opt ("--tag", "-g", "Additional tag");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, O);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert (Has (Page_Text, "\fB\-g, \-\-tag\fR \fI<TAG>\fR..." & NL),
+                 "a repeatable option's placeholder carries the ASCII ... suffix (AC-1)");
+         Assert (Has (Page_Text, "Additional tag (optional, repeatable)" & NL),
+                 "the Arity token gains ', repeatable' (AC-1)");
+      end;
+   end Test_Repeatable_Option_Entry;
+
+   procedure Test_Repeatable_Required_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D : constant Model.Document := Doc_Of (Root, Title => "app");
+      O : Model.Option_Node := Value_Opt ("--tag", "", "Additional tag");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      O.Required := True;
+      Add_Opt (Root, O);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert (Has (Page_Text, "\fB\-\-tag\fR \fI<TAG>\fR..." & NL),
+                 "a required repeatable option keeps the ... suffix");
+         Assert (Has (Page_Text, "Additional tag (repeatable)" & NL),
+                 "a required repeatable option renders (repeatable) (AC-2)");
+         Assert (not Has (Page_Text, "optional"),
+                 "a required option never carries the optional token (AC-2)");
+      end;
+   end Test_Repeatable_Required_Option_Entry;
+
+   procedure Test_Repeatable_Flag_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D : constant Model.Document := Doc_Of (Root, Title => "app");
+      O : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
+   begin
+      O.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, O);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert (Has (Page_Text, "\fB\-d, \-\-[no-]debug\fR" & NL),
+                 "a repeatable flag renders no placeholder and no ... suffix (AC-3)");
+         Assert (Has (Page_Text, "Increase debug verbosity (optional, repeatable)" & NL),
+                 "a repeatable flag carries the repeatable note (AC-3)");
+      end;
+   end Test_Repeatable_Flag_Entry;
+
+   procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D : constant Model.Document := Doc_Of (Root, Title => "app");
+      Last_Wins : Model.Option_Node := Value_Opt ("--mode", "", "Pick a mode");
+      Variadic : Model.Option_Node := Value_Opt ("--files", "", "Many files", Maximum => 3);
+      Both : Model.Option_Node := Value_Opt ("--pairs", "", "Many pairs", Maximum => 2);
+   begin
+      Last_Wins.Occurrences := Model.Policy_Last_Wins;
+      Both.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, Last_Wins);
+      Add_Opt (Root, Opt ("--plain", "", "Plain flag"));
+      Add_Opt (Root, Variadic);
+      Add_Opt (Root, Both);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert (Has (Page_Text, "\fB\-\-mode\fR \fI<TAG>\fR" & NL & "Pick a mode (optional)" & NL),
+                 "a last-wins option renders no indicator (AC-4)");
+         Assert (Has (Page_Text, "Plain flag (optional)" & NL),
+                 "a Single flag renders no indicator (AC-4)");
+         Assert (Has (Page_Text, "\fB\-\-files\fR \fI<TAG>\fR..." & NL
+                        & "Many files (optional, multiple values)" & NL),
+                 "a variadic, non-repeatable option keeps its rendering (AC-5)");
+         Assert (Has (Page_Text, "\fB\-\-pairs\fR \fI<TAG>\fR..." & NL
+                        & "Many pairs (optional, multiple values, repeatable)" & NL),
+                 "variadic AND repeatable: one ... suffix, both notes");
+      end;
+   end Test_Last_Wins_And_Variadic_Occurrence_Rendering;
 
    ---------------------------------------------------------------------------
    --  Test case group: Inherited options (FUNC-MAN-026)

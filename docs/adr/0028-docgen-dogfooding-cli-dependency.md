@@ -3,6 +3,11 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-09-27
+* Note (2026-09-28): point 5 "Accepted surface deltas" amended for the
+  option occurrence policy of
+  [ADR-0029](0029-option-occurrence-policy.md) (repeats of single options
+  are usage errors; `--see-also` / `--no-section` repeatable). The decision
+  itself is unchanged.
 
 ## Context and Problem Statement
 
@@ -99,8 +104,13 @@ parser.
    `aclida-doc: ` prefix used for dump and I/O errors); `--format` values
    match case-insensitively; the framework adds `-h`, `-V`/`--version`,
    `--no-verbose` and the `help` / `version` / `completion` subcommands.
-   Repeated single-valued options keep the former last-one-wins rule;
-   `--see-also` / `--no-section` take exactly one value per occurrence.
+   Every option except `--see-also` / `--no-section` is `Single`
+   (ADR-0029 occurrence policy): a repeat is a framework usage error
+   (`Error: Option '--x' cannot be used more than once.`, exit 1).
+   `--see-also` / `--no-section` are `Repeatable` and take exactly one
+   value per occurrence. *(Amended 2026-09-28 by ADR-0029 — this point
+   formerly kept the hand-rolled parser's last-one-wins rule for repeated
+   single-valued options.)*
 6. **Enforcement inverts.** `scripts/check_no_coupling.sh` now verifies
    the *reverse* edge — that the `aclida_cli`/`meta` closure never
    depends on `aclida_docgen` — instead of forbidding `docgen -> cli`,
@@ -144,6 +154,8 @@ parser.
   placement and the schema-only rule amended by this decision.
 * [ADR-0025](0025-multi-format-doc-tool-crate.md) — the multi-format tool
   crate whose `Options`/exit-code surface is preserved here.
+* [ADR-0029](0029-option-occurrence-policy.md) — option occurrence
+  policy that amends point 5 (2026-09-28).
 * [ADR-0023](0023-pivot-first-command-ir-export.md) — the dump artifact
   whose schema-only consumption is *not* affected by this decision.
 * picocli (`existing/frameworks/`) — `picocli-codegen` depends on

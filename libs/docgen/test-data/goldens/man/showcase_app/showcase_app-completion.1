@@ -5,15 +5,18 @@ showcase_app\-completion \- Generate shell completion scripts
 .SH SYNOPSIS
 showcase_app\-completion [\fISHELL\fR]
 .SH DESCRIPTION
-Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.
+Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto\-detected from the environment.
 Usage: <app> completion [SHELL]
 .PP
 Examples:
-  <app> completion              Show usage for all shells
+  <app> completion              Emit the script for the current shell (auto\-detected)
   <app> completion bash          Output Bash completion script
   <app> completion zsh           Output Zsh completion script
   eval "$(<app> completion bash)"  Enable completions
 .SH OPTIONS
+.TP
+.B \fB\-\-install\fR
+Auto\-install the completion script to the per\-shell XDG path (optional) [default: false] [env: SHOWCASE_INSTALL]
 .TP
 .B \fB\-h, \-\-[no-]help\fR
 Display this help message and exit (optional)
@@ -26,7 +29,7 @@ Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
 Suppress all non\-error output (optional) [default: false] [env: SHOWCASE_QUIET]
 .TP
 .B \fB\-d, \-\-debug\fR
-Increase debug verbosity (repeat for more) (optional) [default: false] [env: SHOWCASE_DEBUG]
+Increase debug verbosity (repeat for more) (optional, repeatable) [default: false] [env: SHOWCASE_DEBUG]
 .TP
 .B \fB\-u\fR
 Useless flag to show deprecation without description (optional) [default: false] (deprecated)
@@ -39,8 +42,11 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for
+Shell to generate completions for (auto\-detected when omitted)
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_INSTALL\fR
+Read as the fallback value for \fB\-\-install\fR.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.

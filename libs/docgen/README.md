@@ -86,7 +86,7 @@ usage: aclida-doc [options]
   --section N          man section 1..9 (default: 1)                            FUNC-MAN-009
   --title T / --source S / --manual M   .TH field overrides                     FUNC-MAN-012
   --see-also NAME(S)   caller-supplied SEE ALSO entry, repeatable               FUNC-MAN-019
-  --no-section NAME    suppress one optional man section                        FUNC-MAN-023
+  --no-section NAME    suppress one optional man section, repeatable            FUNC-MAN-023
 ```
 
 `--format`, `--output-dir`, `--input`, `--separator`, `--date`, `--verbose`,
@@ -101,6 +101,20 @@ control characters; `--date` must match `YYYY-MM-DD`; `--see-also` parses a
 non-empty name plus an optional `(S)`; unknown flags or positional arguments
 are usage errors. An invalid `SOURCE_DATE_EPOCH` value is likewise a usage
 error — a silent fallback would break reproducibility.
+
+Repeated options (ADR-0029 occurrence policy): every option except
+`--see-also` and `--no-section` may be given **at most once** — a repeat is a
+framework usage error (`Error: Option '--format' cannot be used more than
+once.`, exit 1). `--see-also` and `--no-section` are repeatable and take
+exactly one value per occurrence (`--see-also 'git(1)' --see-also 'tar(1)'`).
+
+Documenting repeatable options: a dump option carrying
+`"x-aclida-occurrences": "repeatable"` renders like the CLI help — the value
+placeholder gets the ASCII `...` suffix and the entry a "repeatable" note
+(man: `(optional, repeatable)` / `(repeatable)` when required; Markdown: the
+`repeatable` annotation part); a repeatable flag gets the note only.
+`"last-wins"` and single options render no indicator (REQ-MAN-009,
+FUNC-MKDN-008).
 
 ## Exit codes
 
@@ -247,7 +261,7 @@ exercise every public feature of the Aclida CLI framework in a single example.
 
 | Option | Description |
 | --- | --- |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (default: false; env: SHOWCASE_DEBUG) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; default: false; env: SHOWCASE_DEBUG) |
 | `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--help, -h` | Display this help message and exit |
 

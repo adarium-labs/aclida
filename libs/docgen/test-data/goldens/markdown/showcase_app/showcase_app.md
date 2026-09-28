@@ -22,7 +22,7 @@ exercise every public feature of the Aclida CLI framework in a single example.
 
 | Option | Description |
 | --- | --- |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (default: false; env: SHOWCASE_DEBUG) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; default: false; env: SHOWCASE_DEBUG) |
 | `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--help, -h` | Display this help message and exit |
 

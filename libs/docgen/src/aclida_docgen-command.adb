@@ -14,7 +14,6 @@
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 
 with Aclida_Docgen.Command_Handlers;
 
@@ -23,7 +22,6 @@ package body Aclida_Docgen.Command
 is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Ari renames Aclida.CLI.Arity;
    package Handlers renames Aclida_Docgen.Command_Handlers;
 
    use type Root.Root_Command_Access;
@@ -87,16 +85,14 @@ is
           (Long_Name   => String_Types.To_String_Type (String'("output-dir")),
            Description =>
              String_Types.To_String_Type
-               (String'("(REQUIRED) directory for generated pages (created if missing)")),
-           Arity_In    => Ari.Exactly (1));
+               (String'("(REQUIRED) directory for generated pages (created if missing)")));
 
       Current.Input_Path :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("input")),
            Description =>
              String_Types.To_String_Type
-               (String'("read the dump from FILE instead of standard input")),
-           Arity_In    => Ari.Optional);
+               (String'("read the dump from FILE instead of standard input")));
 
       Current.Format :=
         Format_Enum_Args.Create_Option
@@ -111,8 +107,7 @@ is
           (Long_Name   => String_Types.To_String_Type (String'("section")),
            Description =>
              String_Types.To_String_Type
-               (String'("man section N, 1..9 (default: 1)")),
-           Arity_In    => Ari.Optional);
+               (String'("man section N, 1..9 (default: 1)")));
 
       Current.Separator :=
         Strings.Create_Option
@@ -123,8 +118,7 @@ is
                         & " (shared by both formats)")),
            Default     =>
              String_Types.To_String_Type
-               (String'(Aclida_Docgen.Defaults.Default_Separator)),
-           Arity_In    => Ari.Optional);
+               (String'(Aclida_Docgen.Defaults.Default_Separator)));
 
       Current.Date :=
         Strings.Create_Option
@@ -132,50 +126,47 @@ is
            Description =>
              String_Types.To_String_Type
                (String'("reproducibility date YYYY-MM-DD (man .TH date;"
-                        & " accepted but unused by markdown)")),
-           Arity_In    => Ari.Optional);
+                        & " accepted but unused by markdown)")));
 
       Current.Title :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("title")),
            Description =>
              String_Types.To_String_Type
-               (String'("override the .TH title on the root page")),
-           Arity_In    => Ari.Optional);
+               (String'("override the .TH title on the root page")));
 
       Current.Source :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("source")),
            Description =>
              String_Types.To_String_Type
-               (String'("override .TH source (default: ""<title> <version>"")")),
-           Arity_In    => Ari.Optional);
+               (String'("override .TH source (default: ""<title> <version>"")")));
 
       Current.Manual :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("manual")),
            Description =>
              String_Types.To_String_Type
-               (String'("override .TH manual (default: ""<title>"")")),
-           Arity_In    => Ari.Optional);
+               (String'("override .TH manual (default: ""<title>"")")));
 
+      --  The only repeatable options: one value per occurrence, never a
+      --  greedy capture of the following bare tokens (ADR-0029).
       Current.See_Also :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("see-also")),
            Description =>
              String_Types.To_String_Type
-               (String'("caller-supplied SEE ALSO entry NAME(S); repeatable"
+               (String'("caller-supplied SEE ALSO entry NAME(S)"
                         & " (omitted section binds to --section)")),
-           Arity_In    => Ari.Optional);
+           Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.No_Section :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("no-section")),
            Description =>
              String_Types.To_String_Type
-               (String'("suppress one optional man section,"
-                        & " repeatable / comma-separated")),
-           Arity_In    => Ari.Optional);
+               (String'("suppress one optional man section (comma-separated list allowed)")),
+           Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag
@@ -219,15 +210,12 @@ is
      (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return Boolean
    is (Aclida.CLI.Arguments.Is_Set (Handle));
 
-   --  UTF-8 image of the LAST bound occurrence of a single-valued string
-   --  option: a repeated option follows the POSIX "last one wins"
-   --  convention (the framework keeps every occurrence in argument order).
-   --  Workaround until the framework governs option occurrences
-   --  (docs/known-issues.md, KI-003).
-   function Last_Image
+   --  UTF-8 image of a single-valued string option.  The framework's default
+   --  Single occurrence policy (ADR-0029) rejects a repeat as a usage error,
+   --  so the bound value is the only one.
+   function Image
      (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return String
-   is (String_Types.To_UTF_8
-         (Strings.Get_Value_At (Handle, Strings.Value_Count (Handle))));
+   is (String_Types.To_UTF_8 (Strings.Get_Value (Handle)));
 
    function Has_Run return Boolean is
       (Run_Dispatched);
@@ -238,8 +226,7 @@ is
    function Section_Value return Section_Domain is
    begin
       if Was_Set (Current.Section) then
-         return Section_Int_Args.Get_Value_At
-           (Current.Section, Section_Int_Args.Value_Count (Current.Section));
+         return Section_Int_Args.Get_Value (Current.Section);
       end if;
       return Section_Domain (Aclida_Docgen.Defaults.Default_Section);
    end Section_Value;
@@ -255,13 +242,13 @@ is
       (Was_Set (Current.Output_Dir));
 
    function Output_Dir_Value return String is
-      (Last_Image (Current.Output_Dir));
+      (Image (Current.Output_Dir));
 
    function Input_Path_Bound return Boolean is
       (Was_Set (Current.Input_Path));
 
    function Input_Path_Value return String is
-      (Last_Image (Current.Input_Path));
+      (Image (Current.Input_Path));
 
    function Format_Bound return Boolean is
       (Was_Set (Current.Format));
@@ -269,8 +256,7 @@ is
    function Format_Value return Aclida_Docgen.Defaults.Output_Format is
    begin
       if Was_Set (Current.Format) then
-         return Format_Enum_Args.Get_Value_At
-           (Current.Format, Format_Enum_Args.Value_Count (Current.Format));
+         return Format_Enum_Args.Get_Value (Current.Format);
       end if;
       return Aclida_Docgen.Defaults.Default_Format;
    end Format_Value;
@@ -279,31 +265,31 @@ is
       (Was_Set (Current.Separator));
 
    function Separator_Value return String is
-      (Last_Image (Current.Separator));
+      (Image (Current.Separator));
 
    function Date_Bound return Boolean is
       (Was_Set (Current.Date));
 
    function Date_Value return String is
-      (Last_Image (Current.Date));
+      (Image (Current.Date));
 
    function Title_Bound return Boolean is
       (Was_Set (Current.Title));
 
    function Title_Value return String is
-      (Last_Image (Current.Title));
+      (Image (Current.Title));
 
    function Source_Bound return Boolean is
       (Was_Set (Current.Source));
 
    function Source_Value return String is
-      (Last_Image (Current.Source));
+      (Image (Current.Source));
 
    function Manual_Bound return Boolean is
       (Was_Set (Current.Manual));
 
    function Manual_Value return String is
-      (Last_Image (Current.Manual));
+      (Image (Current.Manual));
 
    --------------------------------------------------------------------------
    --  Multi-occurrence string options

@@ -313,11 +313,12 @@
                 "required": true,
                 "arity": {
                   "minimum": 1,
-                  "maximum": 1024
+                  "maximum": 1
                 }
               }
             ],
-            "x-aclida-env": "DOCGEN_EXCLUDE"
+            "x-aclida-env": "DOCGEN_EXCLUDE",
+            "x-aclida-occurrences": "repeatable"
           },
           {
             "name": "--help",
@@ -467,9 +468,16 @@
       {
         "name": "completion",
         "description": "Generate shell completion scripts",
-        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell.\nUsage: <app> completion [SHELL]\n\nExamples:\n  <app> completion              Show usage for all shells\n  <app> completion bash          Output Bash completion script\n  <app> completion zsh           Output Zsh completion script\n  eval \"$(<app> completion bash)\"  Enable completions",
+        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.\nUsage: <app> completion [SHELL]\n\nExamples:\n  <app> completion              Emit the script for the current shell (auto-detected)\n  <app> completion bash          Output Bash completion script\n  <app> completion zsh           Output Zsh completion script\n  eval \"$(<app> completion bash)\"  Enable completions",
         "parsingMode": "direct",
         "options": [
+          {
+            "name": "--install",
+            "description": "Auto-install the completion script to the per-shell XDG path",
+            "x-aclida-env": "DOCGEN_INSTALL",
+            "x-aclida-default": "false",
+            "x-aclida-no-negation": true
+          },
           {
             "name": "--help",
             "aliases": [
@@ -481,13 +489,16 @@
         "arguments": [
           {
             "name": "shell",
-            "description": "Shell to generate completions for",
+            "description": "Shell to generate completions for (auto-detected when omitted)",
             "arity": {
               "minimum": 0,
               "maximum": 1
             },
             "x-aclida-env": "DOCGEN_SHELL"
           }
+        ],
+        "x-aclida-envNames": [
+          "DOCGEN_INSTALL"
         ]
       },
       {
