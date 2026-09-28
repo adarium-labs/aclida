@@ -1323,6 +1323,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  Scan an explicit argument array for --help/--version early-exit
    --  conditions. Returns Continue if no early exit is needed, or if the
    --  first argument is "__complete" (completion mode bypasses early exit).
+   --  Scanning stops at the first "--" delimiter: help/version flags that
+   --  follow it are operands, not early-exit requests.
+   --  @relation(FUNC-PARSE-006)
    --
    --  This is extracted from Run for unit testability â Ada.Command_Line
    --  cannot be mocked in AUnit tests.

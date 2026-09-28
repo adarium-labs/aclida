@@ -482,6 +482,8 @@ is
       Arg_Index   : Positive := 1;
       Found_Id    : Command_Id_Extended;
       Current_Cmd : Command;
+      --  Only tokens before "--" may be command words @relation(FUNC-PARSE-006)
+      Limit       : constant Natural := AST.Command_Word_Limit (Tree);
    begin
       --  Check for root command
       if Registry.Root_Id = No_Command then
@@ -491,8 +493,9 @@ is
       --  Add root to path
       Path_Vectors.Append (Path, Command_Id (Registry.Root_Id));
 
-      --  No arguments means just the root command
-      if Tree.Argument_Count = 0 then
+      --  No candidate command words means just the root command; binding
+      --  starts at token 1 (possibly the first operand after "--")
+      if Limit = 0 then
          return Resolution_Success_Result (Path, 1);
       end if;
 
@@ -517,7 +520,7 @@ is
       end if;
 
       --  Resolve each argument as a subcommand (Normal and Hybrid modes)
-      while Arg_Index <= Tree.Argument_Count and then Path_Vectors.Length (Path) < Max_Path_Depth loop
+      while Arg_Index <= Limit and then Path_Vectors.Length (Path) < Max_Path_Depth loop
          declare
             Arg_Name : constant String_Type := AST.Get_Argument (Tree, Arg_Index);
          begin

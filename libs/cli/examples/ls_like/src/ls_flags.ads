@@ -34,11 +34,14 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
 
 package Ls_Flags is
 
    package Args renames Aclida.CLI.Arguments;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    --  Captured handle for the -a / --all flag.
    --  @relation(FUNC-HCAA-001)
@@ -55,5 +58,14 @@ package Ls_Flags is
        (Long_Name   => To_String_Type ("one-per-line"),
         Short_Name  => '1',
         Description => To_String_Type ("Force output to be one entry per line"));
+
+   --  Captured handle for the variadic <directories> positional (zero or
+   --  more; none means the current directory).
+   --  @relation(FUNC-HCAA-001)
+   Directories_Arg : constant Args.Argument_Access :=
+     Strings.Create_Argument
+       (Name        => To_String_Type ("directories"),
+        Description => To_String_Type ("Directories to list (default: the current directory)"),
+        Arity_In    => Aclida.CLI.Arity.Any_Count);
 
 end Ls_Flags;

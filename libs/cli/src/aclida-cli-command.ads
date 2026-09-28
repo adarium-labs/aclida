@@ -644,6 +644,13 @@ is
    ---------------------------------------------------------------------------
 
    --  Resolve command path from parsed arguments.
+   --
+   --  Only the leading positional tokens up to AST.Command_Word_Limit (Tree)
+   --  are candidate command words: tokens that came after the "--" delimiter
+   --  are operands and are never matched against sub-command names. The
+   --  result's Remaining_Args is the index of the first unconsumed positional
+   --  token, which may be the first operand after "--".
+   --  @relation(FUNC-PARSE-006)
    function Resolve_Command
      (Registry : Command_Registry; Tree : AST.Parse_Tree; Implicit_Root : Boolean := True) return Resolution_Result
    with Pre => Has_Root (Registry);

@@ -258,6 +258,9 @@ is
       Option_Count     : Natural;                  --  Number of options
       Flag_Count       : Natural;                  --  Number of flags
       Has_Delimiter    : Boolean;                  --  True if -- was present
+      --  Argument_Count when the FIRST -- was seen; meaningful only when
+      --  Has_Delimiter (0 otherwise). @relation(FUNC-PARSE-006)
+      Delimiter_Index  : Natural;
       Has_Variadic_Sep : Boolean;                  --  True if ++ was present
       Has_Stdio        : Boolean;                  --  True if - was present
       --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
@@ -270,7 +273,9 @@ is
      Post =>
        Empty_Tree'Result.Argument_Count = 0
        and then Empty_Tree'Result.Option_Count = 0
-       and then Empty_Tree'Result.Flag_Count = 0;
+       and then Empty_Tree'Result.Flag_Count = 0
+       and then not Empty_Tree'Result.Has_Delimiter
+       and then Empty_Tree'Result.Delimiter_Index = 0;
 
    --  Add an option to the parse tree
    procedure Add_Option (Tree : in out Parse_Tree; Opt : Parsed_Option)
@@ -288,9 +293,27 @@ is
    procedure Mark_Stdio (Tree : in out Parse_Tree)
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Stdio;
 
-   --  Mark delimiter presence
+   --  Mark delimiter presence. Only the first call records a position: a later
+   --  call (not produced by the lexer, but kept total) changes nothing.
+   --  @relation(FUNC-PARSE-006)
    procedure Mark_Delimiter (Tree : in out Parse_Tree)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Delimiter;
+   with
+     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
+     Post =>
+       Tree.Has_Delimiter
+       and then Tree.Argument_Count = Tree.Argument_Count'Old
+       and then (if Tree.Has_Delimiter'Old
+                 then Tree.Delimiter_Index = Tree.Delimiter_Index'Old
+                 else Tree.Delimiter_Index = Tree.Argument_Count);
+
+   --  Number of leading positional tokens that may be command words
+   --  (sub-command names). Tokens at indices > Command_Word_Limit came after
+   --  "--" and are operands only.
+   --  @relation(FUNC-PARSE-006)
+   --  @relation(FUNC-PARSE-023)
+   function Command_Word_Limit (Tree : Parse_Tree) return Natural
+   is (if Tree.Has_Delimiter then Natural'Min (Tree.Delimiter_Index, Tree.Argument_Count) else Tree.Argument_Count)
+   with Post => Command_Word_Limit'Result <= Tree.Argument_Count;
 
    --  Mark variadic separator presence
    procedure Mark_Variadic_Sep (Tree : in out Parse_Tree)

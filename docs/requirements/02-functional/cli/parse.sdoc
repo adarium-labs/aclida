@@ -225,13 +225,72 @@ This behavior SHALL be configurable via API to allow:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-006
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Must
 TITLE: Ambiguity Resolution
 STATEMENT: >>>
 The framework SHALL prioritize sub-commands over positional arguments by default.
-The standard ``--`` delimiter SHALL be supported to force interpretation of
-subsequent tokens as arguments.
+
+The standard ``--`` delimiter SHALL terminate both option processing AND
+command processing (POSIX Utility Syntax Guideline 10):
+
+* Only the first ``--`` token on the command line is the delimiter. Every
+  token after it, including further ``--`` tokens and tokens that start with
+  ``-``, SHALL be treated as an operand (a positional value), never as an
+  option or flag.
+* No token after ``--`` SHALL ever be resolved as a sub-command name. This
+  applies in command mode, in hybrid mode (FUNC-CMD-007) and in direct mode
+  (FUNC-CMD-006); it covers the hybrid-mode "try the token as a sub-command"
+  fallback and the built-in ``help``, ``version`` and ``completion``
+  sub-commands.
+* Tokens before ``--`` SHALL keep the existing resolution rules (sub-command
+  resolution per FUNC-PARSE-022, then positional binding per FUNC-PARSE-002).
+* Operands after ``--`` SHALL be bound to the positional arguments of the
+  command resolved from the tokens before ``--``, continuing after any
+  positional values already bound before ``--``. Operands that no positional
+  argument can accept are handled by FUNC-PARSE-023.
+
+Acceptance criteria (``$`` lines are invocations; ``help``/``sub``/``sub2``/
+``version`` are sub-command names where stated):
+
+1. ``app -- help`` on a command-mode root declaring one positional argument
+   binds ``help`` to that argument and runs the root handler; help is NOT
+   printed.
+2. ``app -- foo`` on a command-mode root with sub-commands and NO positional
+   argument fails with ``Unexpected argument 'foo'.`` (FUNC-PARSE-023) and
+   the usage-error exit code; it SHALL NOT report ``Unknown command 'foo'.``
+3. ``app sub -- sub2`` where ``sub`` and ``sub2`` are both sub-commands and
+   ``sub`` declares one positional argument resolves ``sub`` only and binds
+   ``sub2`` as the value of ``sub``'s positional argument.
+4. ``app -- sub`` on a hybrid-mode root declaring one positional argument
+   and a sub-command ``sub`` binds ``sub`` to the root's positional argument
+   and runs the root handler, not ``sub``'s handler.
+5. ``app -- version`` on a direct-mode root declaring one positional argument
+   binds ``version`` to that argument; the version text is NOT printed.
+6. ``app -- --help`` on a root declaring one positional argument binds
+   ``--help`` to that argument; help is NOT printed.
+7. ``app -- a -- b`` on a root declaring a variadic positional argument binds
+   ``a``, ``--`` and ``b`` (three values, in order).
+8. Behaviour without ``--`` is unchanged: ``app help`` still prints the help
+   and ``app sub x`` still resolves ``sub``.
+<<<
+COMMENT: >>>
+Known issue KI-002 / roadmap DELIMITER-OPERAND-DISPATCH: the previous
+implementation routed post-``--`` tokens to positional arguments during
+parsing but still walked them during command resolution, so ``app -- help``
+printed the help and ``app -- foo`` reported ``Unknown command 'foo'.``.
+STATUS reset from Implemented to Draft because the amended statement
+describes behaviour not implemented yet.
+
+Precedent: clap (``--`` ends subcommand parsing; later values go to
+positionals / ``last`` args), picocli (``--`` end-of-options, remaining
+tokens are positional parameters), cobra (args after ``--`` are never
+treated as subcommands).
+
+Implementation hint (non-normative): record the delimiter position in the
+parse tree (e.g. number of positional tokens seen before ``--``) instead of
+the current ``Has_Delimiter`` boolean, and stop sub-command resolution at
+that index.
 <<<
 
 [REQUIREMENT]
@@ -247,6 +306,124 @@ generating explicit errors. This SHALL be configurable to allow:
 * Permissive mode (ignore unknown)
 * Collector mode (store unknown for later processing)
 <<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-023
+STATUS: Draft
+PRIORITY: Must
+TITLE: Unexpected Positional Arguments
+STATEMENT: >>>
+When the unknown-parameter mode in effect is Strict (the default, see
+FUNC-PARSE-007), the framework SHALL report a usage error for any positional
+token that no declared positional argument of the resolved command can
+accept (a "surplus" positional token), whether the token appears before or
+after the ``--`` delimiter, in command, hybrid and direct modes.
+
+* The diagnostic SHALL name the first surplus token in command-line order,
+  with the message ``Error: Unexpected argument '{0}'.`` where ``{0}`` is the
+  token verbatim (as decoded code points).
+* The message SHALL be routed through the translation seam (FUNC-I18N-003)
+  as a new framework-owned msgid ``Error: Unexpected argument '{0}'.`` with
+  the single parameter (token), following the existing msgid conventions
+  (FUNC-I18N-004).
+* The process SHALL terminate with the usage-error exit code
+  (``Exit_Usage_Error``) and SHALL NOT invoke any command handler.
+* Exception (mode-dependent): BEFORE ``--``, when the resolved command (at
+  any depth, root or nested) declares at least one sub-command and the first
+  positional token after the command path is not a sub-command name (and does
+  not start with ``-``), the framework SHALL report the existing
+  ``Error: Unknown command '{0}'.`` diagnostic with suggestions instead of
+  ``Unexpected argument``, as follows:
+
+  * command (normal) mode: ALWAYS, even when the resolved command declares
+    positional arguments. The positional arguments of a command-mode command
+    that has sub-commands are reachable only after ``--``;
+  * hybrid mode (FUNC-CMD-007): ONLY when the resolved command declares no
+    positional argument. Otherwise the token and the following ones are bound
+    to its positional arguments (sub-command first, then positional
+    fallback), and any surplus is reported as ``Unexpected argument``;
+  * direct mode (FUNC-CMD-006): never. Every token is a positional value.
+
+  This exception SHALL NOT apply to tokens after ``--``: an operand after
+  ``--`` is never reported as ``Unknown command``.
+* The check is part of validation: the built-in help and version flags
+  (``-h``/``--help``, ``--version``/``-V``) occurring before ``--`` SHALL
+  take precedence and complete successfully without this error.
+* A variadic positional argument (FUNC-PARSE-003) accepts values up to its
+  maximum count; only tokens beyond every positional argument's capacity are
+  surplus.
+
+When the unknown-parameter mode is Permissive or Collector, surplus
+positional tokens SHALL be silently ignored: no error, no handler-visible
+binding, and they SHALL NOT be added to the collected unknown parameters.
+
+Acceptance criteria (Strict mode unless stated):
+
+1. ``app -- foo`` on a root with sub-commands and no positional argument:
+   ``Error: Unexpected argument 'foo'.``, usage-error exit code, no handler
+   runs.
+2. ``app sub extra`` where ``sub`` is a leaf sub-command with no positional
+   argument: ``Error: Unexpected argument 'extra'.``, usage-error exit code
+   (breaking change: previously accepted silently).
+3. ``app a b`` on a direct-mode root declaring exactly one positional
+   argument: ``Error: Unexpected argument 'b'.``
+4. ``app sub a -- b c`` where ``sub`` declares one positional argument:
+   ``Error: Unexpected argument 'b'.`` (first surplus token only).
+5. ``app foo`` on a command-mode root with sub-commands and no positional
+   argument keeps reporting ``Unknown command 'foo'.`` with suggestions (the
+   exception), not ``Unexpected argument``.
+6. ``app sub extra --help`` prints ``sub``'s help and exits successfully
+   (help flag wins).
+7. ``app files a b c d`` where ``files`` declares a variadic positional with
+   no maximum: all four values bound, no error.
+8. Items 1-4 in Permissive and in Collector mode: no error, the handler runs,
+   the surplus tokens are not bound and are absent from the collected
+   unknown parameters.
+9. The new msgid is emitted through the translation callback: an installed
+   callback that rewrites it changes the printed diagnostic.
+10. ``app foo`` on a command-mode root declaring one positional argument and
+    sub-commands (``foo`` is not one of them): ``Unknown command 'foo'.`` with
+    suggestions, usage-error exit code, no handler runs. (``app -- foo`` binds
+    ``foo`` to the positional argument, FUNC-PARSE-006.)
+11. ``app foo`` on a hybrid-mode root declaring one positional argument and
+    sub-commands (``foo`` is not one of them): ``foo`` is bound to the
+    positional argument and the root handler runs.
+12. ``app grp foo`` where ``grp`` is a command-mode sub-command with
+    sub-commands of its own (``foo`` is not one of them): ``Unknown command
+    'foo'.`` with suggestions drawn from ``grp``'s sub-commands (the
+    exception applies at any depth).
+<<<
+COMMENT: >>>
+Precedent: clap ``error: unexpected argument 'x' found``; picocli
+``Unmatched argument at index N: 'x'``. POSIX leaves surplus operands to the
+utility; modern frameworks reject them by default.
+
+Open for review: the Permissive/Collector behaviour (silently ignore, do not
+collect) is an orchestrator default; collecting surplus positionals in
+Collector mode is a possible alternative.
+
+Pre-release framework: making surplus positionals an error is an accepted
+breaking change.
+
+Decision (user, 2026-09-28): the "Unknown command" exception is
+mode-dependent. Command mode keeps today's diagnostic even when positionals
+are declared. Hybrid mode falls back to positional binding. Direct mode never
+reports it. Extending the exception from the root to nested commands with
+sub-commands is deliberate. Such a command previously dropped the token
+silently (e.g. ``app shortcut foo`` showed the group help). FUNC-PARSE-023
+makes that token an error anyway, and ``Unknown command`` with suggestions
+is the more useful diagnostic for it.
+
+Ordering relative to other validation errors (e.g. a missing required
+argument or option) is not specified by this requirement.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-002
+- TYPE: Parent
+  VALUE: FUNC-PARSE-006
+- TYPE: Parent
+  VALUE: FUNC-PARSE-007
 
 [REQUIREMENT]
 UID: FUNC-PARSE-008

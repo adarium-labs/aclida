@@ -79,7 +79,7 @@ package body Aclida_Utf8_Argv_Tests is
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CMD-011)
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
-   --  @relation(FUNC-CMD-011)
+   --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-006)
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String is
@@ -144,11 +144,6 @@ package body Aclida_Utf8_Argv_Tests is
         String_Args.Create_Argument (Name => +"word", Description => +"A word");
       Code : Root.Exit_Code;
    begin
-      --  Direct mode: the operand is never tried as a subcommand name (the
-      --  built-in help / version / completion subcommands exist).  Remove
-      --  once operands after "--" skip command resolution
-      --  (docs/known-issues.md, KI-002).
-      Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Pos);
       Code := Root.Run (App, Argv_Of (+"--", Cafe));
       pragma Unreferenced (Code);

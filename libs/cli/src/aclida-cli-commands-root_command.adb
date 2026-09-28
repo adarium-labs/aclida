@@ -339,6 +339,22 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Minimum_Remaining_Positionals;
 
+   --  True when at least one registered positional argument belongs to
+   --  Command_Id (used by the hybrid-mode "Unknown command" fallback).
+   --  @relation(FUNC-PARSE-023)
+   function Has_Positional_Arguments (Root_Cmd : Root_Command_Access; Command_Id : Cmd.Command_Id) return Boolean is
+   begin
+      for I in 1 .. Root_Cmd.Custom_Args.Count loop
+         if Root_Cmd.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Command_Id)
+           and then Args.Is_Argument (Root_Cmd.Custom_Args.Args (I).Arg)
+         then
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Has_Positional_Arguments;
+
    function Create_Help_Flag return Args.Flag_Access is
    begin
       return
@@ -465,8 +481,11 @@ package body Aclida.CLI.Commands.Root_Command is
          return Continue;
       end if;
 
-      --  Check for --version (scans all args, like Run does)
+      --  Check for --version (scans args up to the first "--" delimiter:
+      --  anything after it is an operand) @relation(FUNC-PARSE-006)
       for I in Arguments'Range loop
+         exit when String_Types."=" (Arguments (I), To_String_Type ("--"));
+
          if String_Types."=" (Arguments (I), To_String_Type ("--version"))
            or else Matches_Short_Char (Arguments (I), Version_Short)
          then
@@ -474,11 +493,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end loop;
 
-      --  Check for --help (stops at first non-option, like Run does)
+      --  Check for --help (stops at first non-option or at "--", like Run does)
       for I in Arguments'Range loop
          declare
             Arg : constant String_Type := Arguments (I);
          begin
+            exit when String_Types."=" (Arg, To_String_Type ("--"));
+
             if String_Types."=" (Arg, To_String_Type ("--help"))
               or else Matches_Short_Char (Arg, Help_Short)
             then
@@ -2171,17 +2192,21 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Sync_AST_To_Handles
-     (Root_Cmd          : Root_Command_Access;
-      Resolved_Cmd_Id   : Cmd.Command_Id;
-      Parse_Tree        : AST.Parse_Tree;
-      Remaining_Args    : Natural;
-      Context           : in out Ctx.Execution_Context;
-      Validation_Errors : in out Val.Aggregate_Result)
+     (Root_Cmd            : Root_Command_Access;
+      Resolved_Cmd_Id     : Cmd.Command_Id;
+      Parse_Tree          : AST.Parse_Tree;
+      Remaining_Args      : Natural;
+      Context             : in out Ctx.Execution_Context;
+      Validation_Errors   : in out Val.Aggregate_Result;
+      First_Surplus_Index : out Natural)
    is
       use type Cmd.Command_Id_Extended;
    begin
       --  Step 7.3: Bind positional tokens onto registered
-      --  positional arguments in declaration order.
+      --  positional arguments in declaration order.  Tokens left over once
+      --  every positional is at its maximum are surplus: the first one is
+      --  reported through First_Surplus_Index (0 = all bound).
+      --  @relation(FUNC-PARSE-023)
       declare
          Next_Positional_Index : Natural := Remaining_Args;
       begin
@@ -2237,6 +2262,8 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end loop;
 
+         First_Surplus_Index :=
+           (if Next_Positional_Index in 1 .. Parse_Tree.Argument_Count then Next_Positional_Index else 0);
       end;
 
       --  Step 7.4: Populate flags and options from parse tree
@@ -3131,10 +3158,14 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Resolved_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                   begin
+                     --  Only a "version" token before "--" is a command word
+                     --  (a post-delimiter "version" is an operand).
+                     --  @relation(FUNC-PARSE-006)
                      if Resolved_Id = Root_Cmd.Root_Id
                        and then Cmd.Is_Direct_Mode (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))
                        and then Resolution.Remaining_Args > 0
                        and then Resolution.Remaining_Args = Parse_Result.Tree.Argument_Count
+                       and then Resolution.Remaining_Args <= AST.Command_Word_Limit (Parse_Result.Tree)
                        and then String_Types."="
                                   (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args),
                                    To_String_Type ("version"))
@@ -3145,22 +3176,41 @@ package body Aclida.CLI.Commands.Root_Command is
                      end if;
                   end;
 
-                  --  Step 6.5: Check for potential unknown command at root
-                  --  If resolution succeeded to root but there are remaining args
-                  --  that look like command names (not options), suggest corrections.
-                  --  Skip this check in Direct Mode (FUNC-CMD-006) @relation(FUNC-CMD-006) where all args
-                  --  are treated as positional arguments, not subcommands.
+                  --  Step 6.5: Check for a potential unknown command.
+                  --  When the resolved command (at any depth) has sub-commands
+                  --  and the first unconsumed token comes before "--" and does
+                  --  not look like an option, report "Unknown command" with
+                  --  suggestions instead of binding it -- depending on mode
+                  --  (FUNC-PARSE-023 exception):
+                  --    * Normal: always (its positionals are reachable after "--");
+                  --    * Hybrid: only if it declares no positional (FUNC-CMD-007);
+                  --    * Direct: never, all args are positional (FUNC-CMD-006);
+                  --    * Topic:  unreachable, Step 6.2 returned already.
+                  --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-006)
+                  --  @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
                   declare
                      Resolved_Id        : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                      Resolved_Cmd_Check : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Id);
                      Has_Subcommands    : constant Boolean := Cmd.Subcommand_Count (Resolved_Cmd_Check) > 0;
-                     Is_Direct          : constant Boolean := Cmd.Is_Direct_Mode (Resolved_Cmd_Check);
+                     Mode_Allows_Check  : Boolean;
                   begin
-                     if Resolved_Id = Root_Cmd.Root_Id
-                       and then Has_Subcommands
-                       and then not Is_Direct
-                       and then Resolution.Remaining_Args > 0
-                       and then Resolution.Remaining_Args <= Parse_Result.Tree.Argument_Count
+                     case Cmd.Get_Mode (Resolved_Cmd_Check) is
+                        when Cmd.Mode_Normal =>
+                           Mode_Allows_Check := True;
+
+                        when Cmd.Mode_Hybrid =>
+                           Mode_Allows_Check := not Has_Positional_Arguments (Root_Cmd, Resolved_Id);
+
+                        when Cmd.Mode_Direct =>
+                           Mode_Allows_Check := False;
+
+                        when Cmd.Mode_Topic =>
+                           Mode_Allows_Check := False;
+                     end case;
+
+                     if Has_Subcommands
+                       and then Mode_Allows_Check
+                       and then Resolution.Remaining_Args in 1 .. AST.Command_Word_Limit (Parse_Result.Tree)
                      then
                         declare
                            First_Arg : constant String_Type :=
@@ -3208,6 +3258,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      Exec_Result       : Exec.Execution_Result;
                      --  Aggregate for collecting parse/validation errors
                      Validation_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
+                     --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
+                     First_Surplus_Index : Natural := 0;
                   begin
                      --  Set command name in context
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
@@ -3223,7 +3275,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         Parse_Result.Tree,
                         Resolution.Remaining_Args,
                         Context,
-                        Validation_Errors);
+                        Validation_Errors,
+                        First_Surplus_Index);
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
@@ -3310,6 +3363,28 @@ package body Aclida.CLI.Commands.Root_Command is
                            return Exit_Success;
                         end if;
                      end;
+
+                     --  Step 7.5.1: Surplus positional check (Strict mode only).
+                     --  Placed after the help/version dispatch so --help wins,
+                     --  and before validation, hooks and the handler.
+                     --  @relation(FUNC-PARSE-023)
+                     if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
+                        declare
+                           Token : constant String_Type := AST.Get_Argument (Parse_Result.Tree, First_Surplus_Index);
+                        begin
+                           --  §4.6.I: parameterized run-path message (D4).
+                           Term.Emit_Line
+                             (Stderr_Sink,
+                              Term.Plain
+                                (I18n_Calls.Tr_Template
+                                   (Msgid   => "Error: Unexpected argument '{0}'.",
+                                    Ctxt    => "error",
+                                    Params  => [1 => Token],
+                                    Default => To_String_Type ("Error: Unexpected argument '") & Token
+                                               & To_String_Type ("'."))));
+                        end;
+                        return Exit_Usage_Error;
+                     end if;
 
                      --  Step 7.6: Validate all registered typed arguments
                      --  Also runs custom validators registered via Add_Validator

@@ -87,6 +87,7 @@ is
          Option_Count     => 0,
          Flag_Count       => 0,
          Has_Delimiter    => False,
+         Delimiter_Index  => 0,
          Has_Variadic_Sep => False,
          Has_Stdio        => False,
          Unknown_Params   => Unknown_Parameter_Vectors.Empty_Vector (MAX_UNKNOWN_PARAMETERS));
@@ -123,6 +124,7 @@ is
       if not Tree.Has_Delimiter then
          Append (Tree.Nodes, Make_Delimiter_Node);
          Tree.Has_Delimiter := True;
+         Tree.Delimiter_Index := Tree.Argument_Count;
       end if;
    end Mark_Delimiter;
 
