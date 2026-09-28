@@ -225,7 +225,7 @@ This behavior SHALL be configurable via API to allow:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-006
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Ambiguity Resolution
 STATEMENT: >>>
@@ -279,8 +279,8 @@ Known issue KI-002 / roadmap DELIMITER-OPERAND-DISPATCH: the previous
 implementation routed post-``--`` tokens to positional arguments during
 parsing but still walked them during command resolution, so ``app -- help``
 printed the help and ``app -- foo`` reported ``Unknown command 'foo'.``.
-STATUS reset from Implemented to Draft because the amended statement
-describes behaviour not implemented yet.
+The amended statement was implemented and approved on 2026-09-28
+(commit e4fd71e).
 
 Precedent: clap (``--`` ends subcommand parsing; later values go to
 positionals / ``last`` args), picocli (``--`` end-of-options, remaining
@@ -309,7 +309,7 @@ generating explicit errors. This SHALL be configurable to allow:
 
 [REQUIREMENT]
 UID: FUNC-PARSE-023
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Unexpected Positional Arguments
 STATEMENT: >>>
@@ -398,9 +398,9 @@ Precedent: clap ``error: unexpected argument 'x' found``; picocli
 ``Unmatched argument at index N: 'x'``. POSIX leaves surplus operands to the
 utility; modern frameworks reject them by default.
 
-Open for review: the Permissive/Collector behaviour (silently ignore, do not
-collect) is an orchestrator default; collecting surplus positionals in
-Collector mode is a possible alternative.
+Permissive/Collector behaviour (silently ignore, do not collect) approved by
+the user on 2026-09-28; collecting surplus positionals in Collector mode
+remains a possible future extension.
 
 Pre-release framework: making surplus positionals an error is an accepted
 breaking change.
