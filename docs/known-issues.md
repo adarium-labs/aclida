@@ -8,8 +8,9 @@ breaking changes are acceptable when they fix a design flaw.
 | ID     | Area               | Summary                                                        | Status |
 |--------|--------------------|----------------------------------------------------------------|--------|
 | KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | open   |
-| KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | open   |
+| KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | open   |
+| KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | open   |
 
 ---
 
@@ -108,6 +109,16 @@ or a subcommand name.
    The workaround in `Aclida_Utf8_Argv_Tests.Test_Positional_After_Delimiter_Non_ASCII`
    (`Set_Direct_Mode`) can then be removed.
 
+**Resolution (2026-09-28, `e4fd71e`).** Fixed as suggested: `Parse_Tree`
+records `Delimiter_Index` and `Command_Word_Limit` bounds `Resolve_Command`,
+the Step 6.5 "Unknown command" check, the direct-mode `version` shortcut and
+`Should_Early_Exit`. Requirements: FUNC-PARSE-006 (amended) and the new
+FUNC-PARSE-023. The latter adds the "Unexpected argument '{0}'." usage error for
+any unbound positional (Strict mode; Permissive/Collector ignore), and keeps
+"Unknown command" before `--` on commands with subcommands in command mode
+(hybrid mode only when no positional is declared). Tests:
+`Aclida_Delimiter_Dispatch_Tests` (38); the `Set_Direct_Mode` workaround is gone.
+
 ---
 
 ## KI-003 — Option occurrence policy (repeated options, greedy values)
@@ -176,3 +187,36 @@ delete the docgen-side workarounds: the `Last_Image` "last one wins" helper
 and the `Arity.Optional` choice in `Aclida_Docgen.Command`, plus the matching
 tests in `aclida_docgen_options_tests.adb` (repeated option last-wins becomes
 a usage-error test).
+
+---
+
+## KI-004 — Terminal output is not UTF-8 encoded on wide backends
+
+**Found:** 2026-09-28 while validating KI-002 with `aclida-doc` built under
+`STRING_TYPE=wide_wide_string`.
+
+**Symptom.** A non-ASCII token echoed in a diagnostic is written as a raw
+Latin-1 byte instead of UTF-8 on the wide backends; the `standard` backend is
+correct (it stores UTF-8 bytes and writes them through):
+
+```text
+$ aclida-doc -- é            # wide_wide_string build
+Error: Unexpected argument '\351'.     # od -c: single byte 0xE9, expected c3 a9
+$ aclida-doc --bogus-é
+Error: Unknown option 'bogus-\351'.
+```
+
+The value itself is right (argv is decoded to code points since `b27f263`, and
+the in-process tests that read messages through the translation spy pass on
+every backend); only the final write is mis-encoded.
+
+**Root cause (analysis).** `Aclida.Terminal.Put_To_Sink` / `New_Line`
+(`libs/aclida_terminal/src/aclida-terminal.adb`) write through the anystrings
+`STIO` layer, which on wide backends uses `Wide_[Wide_]Text_IO` with the default
+encoding (Latin-1 / brackets) rather than UTF-8 (`WCEM=8`).
+
+**Suggested fix.** Encode at the terminal boundary: either open/select the
+standard files with the UTF-8 form (`"WCEM=8"`), or convert each run with
+`As_UTF_8` and write bytes through `Ada.Text_IO`. Add a regression test that
+captures real stderr bytes on a wide backend (subprocess or a Capture sink
+compared in encoded form).
