@@ -57,3 +57,4 @@ Each ADR has a status:
 | [0026](0026-completion-polish-pivot-direction.md) | Completion Engine Polish with Deferred Pivot-Format Consumer | accepted |
 | [0027](0027-i18n-framework-agnostic-translation-seam.md) | Framework-Agnostic Translation Seam for User-Visible Messages | accepted |
 | [0028](0028-docgen-dogfooding-cli-dependency.md) | Docgen Dogfooding: `aclida-doc` Authored with the Aclida CLI Library | accepted |
+| [0029](0029-option-occurrence-policy.md) | Option Occurrence Policy: Arity per Occurrence, Single by Default | accepted |
