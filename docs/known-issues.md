@@ -10,7 +10,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | fixed, workaround (`ecdf435`) |
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | open   |
-| KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | open   |
+| KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 
 ---
 
@@ -248,3 +248,20 @@ standard files with the UTF-8 form (`"WCEM=8"`), or convert each run with
 `As_UTF_8` and write bytes through `Ada.Text_IO`. Add a regression test that
 captures real stderr bytes on a wide backend (subprocess or a Capture sink
 compared in encoded form).
+
+**Resolution (2026-09-28, anystring `d9781e6`).** Fixed in anystrings, not in
+Aclida. The encoding of `Ada.Wide[_Wide]_Text_IO` files is fixed by the main
+program's `-gnatW` switch (or binder `-W`), brackets by default. Aclida's own
+test suite gets `-gnatW8` from the Alire config, but almost every other main
+in the repo (docgen, examples, `libs/common` tests) redefines
+`Default_Switches` without it, and so would any application. The wide
+`String_Types.Text_IO` bridges now use plain `Ada.Text_IO` files and
+encode / decode UTF-8 themselves, like `vss`. The same test also showed the
+`uxstring` bridge writing Latin-1 whenever the value fits, and the `vss` /
+`uxstring` `Get_Line` raising on invalid UTF-8. All five backends now write
+UTF-8 and read UTF-8 with a Latin-1 fallback. Regression suite:
+anystrings `Text_IO_Test`; its test binary is bound with `-Wb` so that
+`-gnatW8` cannot hide a regression. Verified: `aclida-doc -- é→` under
+`wide_wide_string` prints `c3 a9 e2 86 92`. Breaking (anystrings):
+`String_Types.Text_IO.File_Type` is `Ada.Text_IO.File_Type` on the wide
+backends; nothing in Aclida depended on the old type.
