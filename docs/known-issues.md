@@ -9,7 +9,7 @@ breaking changes are acceptable when they fix a design flaw.
 |--------|--------------------|----------------------------------------------------------------|--------|
 | KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | fixed, workaround (`ecdf435`) |
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
-| KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | open   |
+| KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 
 ---
@@ -215,6 +215,52 @@ delete the docgen-side workarounds: the `Last_Image` "last one wins" helper
 and the `Arity.Optional` choice in `Aclida_Docgen.Command`, plus the matching
 tests in `aclida_docgen_options_tests.adb` (repeated option last-wins becomes
 a usage-error test).
+
+**Resolution (2026-09-28, `b135fea` cli, `3b92dff` docgen) — fixed, design
+in ADR-0029.**
+
+* *Arity per occurrence.* An option's `Arity` counts the values of one
+  occurrence; option factories default to `Single_Value_Arity` (exactly 1)
+  and reject a minimum of 0 (Pre). Only a maximum > 1 is variadic, and the
+  parser now stops the capture at that maximum (it was unbounded). Step 7.6
+  validates the per-occurrence arity of options too (FUNC-PARSE-024).
+* *Occurrence policy.* `Aclida.CLI.Occurrences`: `Single` (default, changed
+  by `Root_Command.Set_Default_Occurrence_Policy`), `Repeatable`,
+  `Last_Wins`, per option and per flag (`Occurrences =>`, re-exported by
+  `Aclida.CLI.Arguments`). A repeat under `Single` stops the run at the new
+  Step 7.5.2 with `Error: Option '{0}' cannot be used more than once.`
+  (i18n ctxt `error`, `Exit_Usage_Error`). `Last_Wins` replaces every value
+  of the earlier occurrences. Occurrence boundaries are recorded in the
+  parse tree (`Is_Continuation`), and counting uses per-run locals
+  (FUNC-PARSE-025).
+* *Flags.* `-vvv` counts only for a `Repeatable` flag; `--no-x` is an
+  occurrence of the same flag and now reads as unset (it read as set);
+  `Get_Flag_Count` counts the effective positive occurrences.
+* *Environment.* Not an occurrence: any command-line occurrence replaces it.
+  The `:` multi-value decoding follows the policy (`Repeatable` or max > 1).
+* *Required options* (discovered while splitting the axes: `(required)`
+  came from the arity minimum and was never enforced). New `Required`
+  parameter, checked over the whole command path; satisfied by the command
+  line, env or a configuration provider, not by the default; `Required`
+  with a `Default` is rejected at declaration (FUNC-PARSE-026).
+* *Level binding* (discovered too: every occurrence bound to the first
+  registered handle, so a subcommand's own `--x` never received its value).
+  An occurrence binds to the nearest declaration from the level where it is
+  typed; an option not declared on that path, or an ancestor's option with
+  `Inheritable => False`, is an unknown option under FUNC-PARSE-007
+  (FUNC-PARSE-027).
+* *Derived surfaces.* Completion re-suggests `Repeatable`/`Last_Wins`
+  options; help shows `<X…>` for variadic or repeatable options, a
+  `(repeatable)` note, and a combined arity annotation (no more
+  `(optional)` on single-value options, FUNC-HELP-005/015); the Command IR
+  dump carries `x-aclida-occurrences` (REQ-IRJSON-014), which the docgen man
+  and Markdown renderers now document (REQ-MAN-009, FUNC-MKDN-008).
+* *`aclida-doc`.* `--see-also` / `--no-section` are `Repeatable`; the other
+  options are `Single`. `Last_Image` and the `Arity.Optional` declarations
+  are gone, and the last-wins test is now a usage-error test; ADR-0028
+  point 5 is amended.
+* *Tests.* CLI 1650/1650 on the five backends (four new suites); docgen
+  235/235, with the wide-backend output byte-identical to the goldens.
 
 ---
 
