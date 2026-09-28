@@ -451,11 +451,29 @@ per-occurrence arity maximum is greater than 1 (FUNC-PARSE-024). A
 positional argument accepts multiple values when its arity maximum is
 greater than 1. An option whose policy is ``Single`` or ``Last_Wins`` and
 whose arity maximum is 1 SHALL take the environment value as one single
-value, without delimiter decoding. For a ``Repeatable`` option whose arity
-maximum is 1, each decoded value SHALL be validated as the value of one
-occurrence (the environment value behaves like one occurrence per decoded
-value for arity purposes, while still not counting as a command-line
-occurrence).
+value, without delimiter decoding.
+
+Per-occurrence arity (FUNC-PARSE-024) of the decoded values:
+
+* option whose effective policy is ``Single`` or ``Last_Wins``: the
+  decoded list SHALL be validated as ONE occurrence against the option's
+  arity (minimum and maximum);
+* option whose effective policy is ``Repeatable``: each decoded value SHALL
+  be treated as one occurrence carrying that single value. Each value is
+  converted and validated on its own, and no arity check is applied to the
+  list as a whole. The environment value still never counts as a
+  command-line occurrence.
+
+A violation is a validation error (``Validation failed:``, usage-error exit
+code), labelled like the other environment binding errors
+(``Env <NAME>: …``). Acceptance criteria for options:
+
+1. ``APP_PAIR=a`` on a ``Single`` option of arity exactly 2: validation
+   error; ``APP_PAIR=a:b``: the handler sees ``a, b``.
+2. ``APP_TAG=a:b:c`` on a ``Repeatable`` option of arity exactly 1: the
+   handler sees ``a, b, c``, no arity error.
+3. ``APP_NAME=a:b`` on a ``Single`` option of arity exactly 1: one value
+   ``a:b`` (no decoding).
 
 Decoding SHALL use the same delimiter-separated value mechanism defined by
 FUNC-PARSE-015. The resulting logical values SHALL preserve source order
@@ -482,8 +500,10 @@ Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): the
 maximum > 1) alone; it now also applies to ``Repeatable`` options (ADR-0029
 section 3, "Environment"). An environment value is never an occurrence and
 any command-line occurrence replaces it entirely (FUNC-PARSE-025).
-The per-decoded-value arity rule for ``Repeatable`` options of arity 1 was
-accepted by the maintainer on 2026-09-28. Relevant code: ``Bind_Option_Env_Bindings``
+Maintainer decision (2026-09-28, tech-spec review): ``Single``/``Last_Wins``
+validate the decoded list as one occurrence; ``Repeatable`` treats each
+decoded value as one occurrence, with no global arity check. This
+generalises the earlier arity-1 rule. Relevant code: ``Bind_Option_Env_Bindings``
 (libs/cli/src/aclida-cli-commands-root_command.adb, Step 7.4.5).
 <<<
 

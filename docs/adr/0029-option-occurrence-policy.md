@@ -187,18 +187,37 @@ type Occurrence_Policy is (Single, Repeatable, Last_Wins);
   repeat on one level. `Conflict_Strategy` (FUNC-PARSE-005, ADR-0004) is
   unchanged: it arbitrates between *distinct* options sharing a name at
   several levels, not between occurrences of one option.
+* **Binding by command level.** Each occurrence belongs to the command
+  level where it appears (before the first subcommand word: the root;
+  after `sub`: `sub`, …) and binds to the nearest declaration walking from
+  that level up to the root. Two *distinct* same-named declarations at two
+  levels are two handles with one occurrence each: no repeat error. (Until
+  now every occurrence bound to the first registered handle, so a
+  subcommand's own `--x` never received its value.) An occurrence with no
+  declaration on that path — declared only on a deeper command, or declared
+  on an ancestor with `Inheritable => False` — is an unknown option under
+  FUNC-PARSE-007 (Strict: the existing unknown-option error; Permissive /
+  Collector unchanged), so `Inheritable` now also governs parsing, not only
+  help and completion.
+* **Required options** of every command on the resolved path (root → leaf)
+  are checked, as in clap and picocli.
 * **Environment.** An environment variable is **not an occurrence**. Any
   command-line occurrence replaces the environment value entirely (the
   current `Value_Source = Unset` gate of the option-bound env binding, as in
   clap and picocli). The `:` multi-value decoding (FUNC-SHELL-002-H) applies
-  when the policy is `Repeatable` or the arity maximum is > 1.
+  when the policy is `Repeatable` or the arity maximum is > 1. Under
+  `Single`/`Last_Wins` the decoded list (env or configuration provider) is
+  checked as one occurrence; under `Repeatable` each element is one
+  occurrence.
 * **Flags.** Same default and root setting as options. A counting flag
   (`-vvv`, `Get_Flag_Count`) is declared `Occurrences => Repeatable`;
   `-vvv` is three occurrences. `--x` and `--no-x` are occurrences of the
   same flag: under `Single`, `--x --no-x` is a usage error; the POSIX
   alias-override idiom (`alias ls='ls --color'; ls --no-color`) is what
-  `Last_Wins` is for (the last spelling decides the value, and
-  `Get_Flag_Count` is 1: only `Repeatable` really counts).
+  `Last_Wins` is for (the last spelling decides the value).
+  `Get_Flag_Count` counts the *effective positive* occurrences: under
+  `Repeatable`, `--no-x` resets it to 0 (`-vv --no-verbose -v` → 1); under
+  `Last_Wins` it is 1 or 0 depending on the last spelling.
 * **Positional arguments** take no occurrence policy (out of scope).
 
 ### 4. Derived behaviour

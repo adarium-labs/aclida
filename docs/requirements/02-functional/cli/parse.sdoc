@@ -186,6 +186,14 @@ Example: ``app --verbose subcommand`` or ``app subcommand --verbose``
 
 Built-in ``--help`` and ``--version`` flags are global by default.
 <<<
+COMMENT: >>>
+Pointer (2026-09-28, OPTION-OCCURRENCE-POLICY lot): propagation is
+governed by the ``Inheritable`` property of the option or flag (default
+True). An ancestor declaration is visible below its command only when it is
+inheritable, and "before the subcommand" means at the declaring command's
+own level. An occurrence at a level where the option is not visible is an
+out-of-scope occurrence (FUNC-PARSE-027, FUNC-PARSE-007).
+<<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-014
@@ -260,6 +268,17 @@ This behavior SHALL be configurable via API to allow:
 * Global priority
 * Merge strategy
 * Strict error mode
+<<<
+COMMENT: >>>
+Clarification (2026-09-28, OPTION-OCCURRENCE-POLICY lot): this strategy
+does NOT decide which declaration an option occurrence binds to. Binding is
+lexical, by command level (FUNC-PARSE-027): each occurrence binds to the
+nearest declaring command, walking from its level up to the root.
+Occurrence counting and the occurrence policy (FUNC-PARSE-025) apply per
+bound declaration. The conflict strategy only arbitrates the
+execution-context view (``Get_Option`` by name) when several levels supplied
+an option of the same name. Each context entry's origin command is the
+declaring command of the bound declaration.
 <<<
 
 [REQUIREMENT]
@@ -344,6 +363,14 @@ generating explicit errors. This SHALL be configurable to allow:
 * Strict mode (error on unknown - default)
 * Permissive mode (ignore unknown)
 * Collector mode (store unknown for later processing)
+<<<
+COMMENT: >>>
+Pointer (2026-09-28, OPTION-OCCURRENCE-POLICY lot): an option or flag that
+is declared somewhere in the command tree but is not visible at the level
+where it appears is an "out-of-scope" occurrence (FUNC-PARSE-027). It is
+handled by these same three modes, with the same Strict diagnostic
+(``Error: Unknown option '{0}'.``). The only difference is that the
+option's attached values are consumed with it.
 <<<
 
 [REQUIREMENT]
@@ -621,11 +648,34 @@ governed separately by the occurrence policy (FUNC-PARSE-025).
   (FUNC-PARSE-020), at end of input, or when the arity maximum is reached.
   An option whose arity maximum is 1 SHALL consume exactly one value per
   occurrence and SHALL NOT consume further bare tokens.
+* **Attached form.** An occurrence whose value is attached to the option
+  spelling (``--files=a``, ``-fa``) SHALL carry exactly that one value and
+  SHALL NOT consume any following bare token, whatever its arity maximum
+  (no greedy continuation). Its per-occurrence arity is validated like any
+  other occurrence.
 * The per-occurrence arity SHALL be validated for every occurrence of every
   option before the command handler runs. A violation SHALL be reported
   like a positional-argument arity violation: an error line under the
   ``Validation failed:`` header carrying the existing arity-mismatch
   fragments, and the usage-error exit code (``Exit_Usage_Error``).
+* **Environment and configuration-provider values.** Values obtained from
+  an environment variable (after the multi-value decoding of
+  FUNC-SHELL-002-H) or from a configuration value provider (FUNC-SHELL-003)
+  are not command-line occurrences (FUNC-PARSE-025), but they SHALL be
+  checked against the per-occurrence arity as follows:
+
+  * option whose effective occurrence policy is ``Single`` or
+    ``Last_Wins``: the whole list of values from that source SHALL be
+    validated as ONE occurrence (arity minimum and maximum);
+  * option whose effective policy is ``Repeatable``: each value from that
+    source SHALL be treated as one occurrence carrying that single value;
+    each value is converted and validated on its own and no arity check is
+    applied to the list as a whole.
+
+  A violation SHALL be reported as a validation error under the
+  ``Validation failed:`` header, labelled like the other binding errors of
+  that source, with the existing arity-mismatch fragments and the
+  usage-error exit code.
 * Positional arguments are unchanged: their arity continues to count their
   total number of values (FUNC-PARSE-002, FUNC-PARSE-003).
 
@@ -650,6 +700,21 @@ Acceptance criteria:
    FUNC-PARSE-023 when no positional argument accepts it).
 8. The arity of a positional argument keeps counting its total values
    (existing FUNC-PARSE-003 / FUNC-PARSE-023 behaviour unchanged).
+9. ``--files=a b c`` on an option with arity 1 or more: ``--files``
+   receives ``a`` only; ``b`` and ``c`` are handed to positional binding.
+   ``--pair=a b`` on an option with arity exactly 2 is a usage error (arity
+   violation, the occurrence carries one value) and no handler runs.
+10. ``APP_PAIR=a`` bound to a ``Single`` option ``--pair`` of arity exactly
+    2 (multi-value decoding applies, maximum > 1), with ``--pair`` absent
+    from the command line: a validation error with the existing
+    arity-mismatch fragment, usage-error exit code, no handler runs.
+    ``APP_PAIR=a:b``: the handler sees ``a, b``. The same holds for a
+    configuration value provider supplying one value (error) or two values
+    (accepted).
+11. ``APP_TAG=a:b:c`` bound to a ``Repeatable`` option ``--tag`` of arity
+    exactly 1: the handler sees ``a, b, c`` without arity error (each value
+    is one occurrence). A provider supplying ``a, b, c`` for the same option
+    gives the same result.
 <<<
 COMMENT: >>>
 Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 section 1.
@@ -678,6 +743,13 @@ delimiter needs an arity maximum > 1. Today no option can declare a
 delimiter: the split helpers of ``Aclida.CLI.Arity`` (``Delimiter_Spec``)
 are not wired into the command-line runtime. The rule applies when an option
 can declare one; no runtime delimiter declaration is added by this lot.
+
+Maintainer decisions (2026-09-28, tech-spec review): the attached form
+(``--files=a``) carries exactly one value and never continues greedily
+(current lexer/parser behaviour, now normative). Environment and
+configuration-provider values: ``Single``/``Last_Wins`` validate the whole
+list as one occurrence; ``Repeatable`` treats each value as one occurrence
+(no global arity check). See also FUNC-SHELL-002-H.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -731,11 +803,15 @@ values ``Single``, ``Repeatable`` and ``Last_Wins``.
 
 Occurrence counting rules:
 
+* **Per declaration.** Occurrences SHALL be counted per declared option or
+  flag, after each occurrence has been bound to its declaration by command
+  level (FUNC-PARSE-027).
 * **Inherited options.** An inherited option (FUNC-PARSE-013) given at a
-  parent level and again after a sub-command (``app --x a sub --x b``)
-  SHALL count as two occurrences of the same option. This rule does not
-  change the conflict strategy of FUNC-PARSE-005, which arbitrates between
-  DISTINCT options sharing a name at several levels.
+  parent level and again after a sub-command (``app --x a sub --x b``),
+  where ``sub`` does not redeclare it, SHALL count as two occurrences of the
+  same option. When ``sub`` declares its own, distinct ``--x``, the two
+  occurrences bind to two different declarations (FUNC-PARSE-027) and each
+  has one occurrence: no ``Single`` error.
 * **Environment.** A value obtained from an environment variable
   (FUNC-SHELL-002) SHALL NOT count as an occurrence. Any command-line
   occurrence SHALL replace the environment-supplied value(s) entirely.
@@ -744,9 +820,18 @@ Occurrence counting rules:
   ``--<flag>`` and ``--no-<flag>`` (FUNC-PARSE-010) SHALL be occurrences
   of the same flag: under ``Single``, ``--x --no-x`` is a usage error;
   under ``Last_Wins``, the last spelling decides the flag's value.
-  ``Repeatable`` is the only policy under which occurrences are counted: the
-  occurrence count (``Get_Flag_Count``) of a ``Last_Wins`` flag given
-  several times SHALL be 1 (only the last occurrence counts).
+* **Flag occurrence count.** The occurrence count of a flag
+  (``Get_Flag_Count``) SHALL be the number of its EFFECTIVE positive
+  occurrences:
+
+  * ``Repeatable``: each ``--<flag>``/``-<short>`` occurrence increments the
+    count; a ``--no-<flag>`` occurrence resets the count to 0 and sets the
+    value to False; later positive occurrences count again
+    (``-vv --no-verbose -v`` gives 1, value True);
+  * ``Last_Wins``: 1 if the last spelling is positive, 0 if it is
+    ``--no-<flag>``;
+  * ``Single``: 1 for a lone positive spelling, 0 for a lone
+    ``--no-<flag>``.
 * The occurrence policy applies to options and flags only; positional
   arguments are out of scope (their arity counts their total values).
 * Every spelling of an option (long name, short name, aliases, FUNC-PARSE-009)
@@ -796,6 +881,16 @@ Acceptance criteria (``--name``/``-n`` spell one option with arity exactly
 15. ``app extra --name a --name b`` in Strict mode where ``app`` declares no
     positional argument and no sub-command: ``Error: Unexpected argument
     'extra'.`` is reported (surplus check first).
+16. ``app -vv --no-verbose -v`` on a negatable ``Repeatable`` flag
+    ``-v``/``--verbose``: occurrence count 1, flag set. ``app -vv
+    --no-verbose``: count 0, flag not set.
+17. On a ``Last_Wins`` flag: ``app --color --no-color`` gives count 0, value
+    False; ``app --no-color --color`` gives count 1, value True.
+18. On a ``Single`` flag: ``app --color`` gives count 1, value True;
+    ``app --no-color`` gives count 0, value False.
+19. ``app --name a sub --name b`` where ``app`` and ``sub`` each declare a
+    distinct ``Single`` option ``--name``: no error; the ``app`` handle
+    holds ``a`` and the ``sub`` handle holds ``b`` (FUNC-PARSE-027).
 <<<
 COMMENT: >>>
 Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 sections 2-3
@@ -821,9 +916,12 @@ re-derived from the policy (FUNC-SHELL-014). The option spelling as typed
 ``{0}``. The built-in ``-h``/``--help`` and ``--version`` are dispatched at
 Step 7.5, before the occurrence check, so repeating them is harmless.
 
-Maintainer decisions (2026-09-28): ``Get_Flag_Count`` of a ``Last_Wins``
-flag is 1 (value from the last spelling); positional arguments take no
-occurrence policy.
+Maintainer decisions (2026-09-28): positional arguments take no occurrence
+policy. ``Get_Flag_Count`` counts EFFECTIVE positive occurrences: a
+negated spelling resets it to 0 under every policy; ``Last_Wins`` gives 1
+or 0 depending on the last spelling. This corrects an earlier draft that
+fixed the ``Last_Wins`` count at 1 whatever the last spelling. Counting is
+per declaration, after binding by command level (FUNC-PARSE-027).
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -840,6 +938,8 @@ RELATIONS:
   VALUE: FUNC-I18N-003
 - TYPE: Parent
   VALUE: FUNC-I18N-004
+- TYPE: Parent
+  VALUE: FUNC-PARSE-027
 
 [REQUIREMENT]
 UID: FUNC-PARSE-026
@@ -857,6 +957,11 @@ to not required. Flags SHALL NOT offer this parameter.
   line, from its environment variable (FUNC-SHELL-002) or from a
   configuration value provider (FUNC-SHELL-003). The option's declared
   default value SHALL NOT satisfy it.
+* **Scope.** The required options of EVERY command on the resolved command
+  path (from the root to the executed leaf command) SHALL be enforced: a
+  ``Required`` option declared on ``app`` is checked when ``app sub`` runs,
+  whether or not it is inheritable. Required options of commands outside
+  the resolved path are not checked.
 * A required option that is not satisfied SHALL be reported as a
   validation error, in the same channel and with the same pattern as the
   per-occurrence arity check and the positional-argument arity errors:
@@ -903,12 +1008,22 @@ declared default value unless stated):
    object and no ``required`` member on non-required options.
 10. An installed translation callback that rewrites the new msgid changes
     the printed fragment.
+11. ``--output`` declared ``Required`` on ``app``, which has a sub-command
+    ``sub``: ``app sub`` with no value from any source reports
+    ``--output: required option is missing`` and neither handler runs;
+    ``app --output x sub`` and ``app sub --output x`` both run the ``sub``
+    handler. A ``Required`` option declared on a sibling command ``other``
+    is not checked when ``app sub`` runs.
 <<<
 COMMENT: >>>
 Maintainer decision (2026-09-28, OPTION-OCCURRENCE-POLICY lot, ADR-0029
 follow-up): required options come into scope because FUNC-PARSE-024 stops
 deriving "required" from the arity. Precedent: clap ``Arg::required`` (an
 env value counts as explicit, ``default_value`` does not satisfy it).
+
+Maintainer decision (2026-09-28, tech-spec review): required options of
+every command on the resolved path are enforced (clap and picocli validate
+parent requirements when a sub-command runs).
 
 Wording pattern source: Step 7.6 of ``Root_Command.Run_With_Argv``
 (libs/cli/src/aclida-cli-commands-root_command.adb) collects positional
@@ -942,5 +1057,166 @@ RELATIONS:
   VALUE: FUNC-I18N-003
 - TYPE: Parent
   VALUE: FUNC-I18N-004
+
+[REQUIREMENT]
+UID: FUNC-PARSE-027
+STATUS: Draft
+PRIORITY: Must
+TITLE: Option Binding by Command Level
+STATEMENT: >>>
+The framework SHALL bind every option and flag occurrence on the command
+line to exactly one declaration, chosen by the command level at which the
+occurrence appears (lexical scoping).
+
+* **Level of an occurrence.** The resolved command path (FUNC-PARSE-022)
+  splits the command line into levels. Occurrences before the first
+  sub-command word belong to the root command. Occurrences after the word of
+  sub-command ``S`` and before the word of the next resolved sub-command
+  belong to ``S``. Occurrences after the last resolved sub-command word
+  belong to the executed leaf command. Tokens after ``--`` are never options
+  (FUNC-PARSE-006).
+* **Declaration lookup.** An occurrence SHALL bind to the declaration of the
+  same spelling (long name or short name, FUNC-PARSE-009) found on the
+  nearest command when walking from its level up to the root: a declaration
+  on the occurrence's own level wins over one on its parent, and so on.
+  A declaration on the occurrence's own level is always visible. A
+  declaration on an ancestor is visible only if it is inheritable
+  (``Inheritable``, default True): an option declared on an ancestor and
+  not redeclared on a lower level binds to the ancestor's declaration
+  (inherited option, FUNC-PARSE-013). A non-inheritable ancestor
+  declaration is skipped, and the walk continues upward.
+* **Out-of-scope occurrences.** An occurrence for which no visible
+  declaration exists on its level or on any ancestor SHALL be treated
+  exactly like an unknown option under the unknown-parameter mode
+  (FUNC-PARSE-007). This covers:
+
+  * an option typed before the word of the sub-command that declares it
+    (``app --subopt v sub``);
+  * an option of a command outside the resolved path;
+  * a non-inheritable option used below its declaring command.
+
+  Behaviour by mode:
+
+  * **Strict:** the same diagnostic as a genuinely unknown option, on the
+    same channel (standard error), with the same message and msgid
+    (``Error: Unknown option '{0}'.``, context ``error``, followed by the
+    usual suggestions), the same parameter form, and the usage-error exit
+    code. No hook, validation callback or handler runs.
+  * **Permissive:** the occurrence is ignored (not bound, not counted).
+  * **Collector:** the occurrence is collected with the other unknown
+    parameters.
+
+  The values that the command line attaches to such an occurrence are
+  consumed with it. The token shape of a declared spelling is known for the
+  whole tree (see Consistent spellings), so its values are not turned into
+  positional arguments, unlike those of a spelling that is declared nowhere.
+* **Precedence.** The out-of-scope check SHALL have the same precedence as
+  the genuine unknown-option error: the pre-parse built-in help and version
+  handling (FUNC-HELP-*, early exit) still takes precedence where it does
+  today. The out-of-scope error SHALL be reported before the in-run
+  help/version dispatch, before topic dispatch and unknown-command
+  detection (FUNC-PARSE-023 exception), and before the surplus-positional
+  (FUNC-PARSE-023) and repeated-occurrence (FUNC-PARSE-025) checks. It is
+  reported after command resolution, so an unknown sub-command word is
+  reported first.
+* **Built-ins.** The framework's built-in flags (``--help``/``-h`` and
+  ``--version``/``-V``, in their conflict-resolved spellings) SHALL be in
+  scope at every level. Options that the framework declares on its built-in
+  sub-commands (e.g. ``completion --install``) follow the general rule at
+  their own level.
+* The ``Inheritable`` property governs help (FUNC-HELP-*), completion
+  (FUNC-SHELL-015) and, per this requirement, visibility below the
+  declaring command.
+* Occurrence counting and the occurrence policy (FUNC-PARSE-025) SHALL apply
+  per bound declaration.
+* **Consistent spellings.** Declarations that share a spelling at different
+  levels SHALL have the same token shape: all flags, or all value-taking
+  options with the same per-occurrence arity maximum (FUNC-PARSE-024).
+  Otherwise, the command tree is invalid: the run SHALL fail before parsing
+  with a developer-facing configuration error. It is not a usage error, and
+  no handler runs.
+* The conflict strategy of FUNC-PARSE-005 is unchanged. It governs how the
+  execution-context view resolves a name when several levels supplied an
+  option of that name. Each context entry SHALL record, as its origin
+  command, the command that declares the declaration it was bound to.
+
+Acceptance criteria:
+
+1. ``app --x a sub --x b`` where ``app`` and ``sub`` each declare a
+   distinct ``Single`` option ``--x``: no error; the ``app`` handle holds
+   ``a``, the ``sub`` handle holds ``b``.
+2. ``app --x a sub --x b`` where only ``app`` declares ``--x``: both
+   occurrences bind to the ``app`` handle (two occurrences, FUNC-PARSE-025
+   AC6).
+3. ``app sub --x b`` where both declare ``--x``: the ``sub`` handle holds
+   ``b``, the ``app`` handle is not set. ``app --x a sub``: the ``app``
+   handle holds ``a``, the ``sub`` handle is not set.
+4. ``app sub sub2 --x c`` where ``app`` and ``sub`` declare ``--x`` and
+   ``sub2`` does not: ``c`` binds to the ``sub`` handle.
+5. Same as 1 with short spellings ``-x``: same binding.
+6. ``app sub --x b`` where ``--x`` is declared on ``app`` with
+   ``Inheritable => False`` and not on ``sub``, in Strict mode:
+   ``Error: Unknown option 'x'.`` (the same text, suggestions and exit code
+   a spelling declared nowhere produces), and no handler runs.
+   ``app --x a sub`` binds ``a`` to the ``app`` handle (own level).
+7. ``app -- --x`` : ``--x`` is an operand, never bound to an option.
+8. A command tree where ``app`` declares a flag ``--x`` and ``sub``
+   declares a value-taking option ``--x`` fails the run with a configuration
+   error before parsing; no handler runs.
+9. With the ``Local_Priority`` conflict strategy, the context view of
+   ``--x`` in case 1 resolves to the ``sub`` entry, whose origin command is
+   ``sub``.
+10. ``app --subopt v sub`` where ``--subopt`` is declared only on ``sub``:
+    in Strict mode, ``Error: Unknown option 'subopt'.``, usage-error exit
+    code, no handler runs. ``app sub --subopt v`` binds ``v``.
+11. Same command line as 10 in Permissive mode: the ``sub`` handler runs,
+    ``--subopt`` is not set, and ``v`` is not bound to any positional
+    argument. In Collector mode: the ``sub`` handler runs, and the collected
+    unknown parameters contain ``subopt`` with value ``v``.
+12. ``app sub --x b`` where ``--x`` is declared only on a sibling command
+    ``other``: the same as 10 (Strict error, Permissive ignore, Collector
+    collect).
+13. ``app --subopt v sub --help`` in Strict mode: the out-of-scope error is
+    reported, as for a genuinely unknown ``--bogus`` in the same position.
+    ``app --help --subopt v sub``: the help is printed (pre-parse help
+    handling, unchanged).
+14. ``app sub -h``, ``app sub sub2 --help`` and ``app sub --version``
+    behave as today at every level (built-ins are always in scope).
+    ``app completion --install`` is accepted.
+<<<
+COMMENT: >>>
+Maintainer decision (2026-09-28, OPTION-OCCURRENCE-POLICY lot, tech-spec
+review): fix in this lot the binding of distinct same-named options at two
+levels. Previously, Step 7.4 of ``Root_Command.Run_With_Argv`` bound every
+occurrence to the first registered declaration of that name, whatever the
+level, so with the ``Single`` default policy two distinct ``--x`` would have
+been reported as a repeat.
+
+Parsing is flat (one option table for the whole tree), so the level is
+derived after command resolution from the order of the parse-tree nodes
+and the resolved sub-command words. The consistent-spelling rule exists
+because the token shape must be known before the command is resolved.
+
+Maintainer decision (2026-09-28, second review): scoping is strict.
+Out-of-scope occurrences (declared only below their level, on another
+branch, or non-inheritable on an ancestor) follow the unknown-parameter
+mode, reusing the existing unknown-option msgid verbatim. ``Inheritable``
+gains this parse-time meaning. Previously, every declared option was
+accepted at every level and bound to its first registered declaration.
+
+In Strict mode, the ``{0}`` of the reused diagnostic has today's form: the
+option token without its leading dashes (``subopt``, ``no-x`` or a short
+character). Criterion 13: today, pre-parse help handling only scans the
+tokens before the first non-option token, and a genuinely unknown option
+aborts parsing before the in-run help dispatch. The out-of-scope error
+therefore keeps exactly that precedence.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-005
+- TYPE: Parent
+  VALUE: FUNC-PARSE-022
+- TYPE: Parent
+  VALUE: FUNC-PARSE-013
 
 [[/SECTION]]
