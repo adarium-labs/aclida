@@ -38,15 +38,14 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
          then Ada.Environment_Variables.Value ("ACLIDA_DOCGEN_TEST_DATA_DIR")
          else "../test-data");
    begin
-      if Raw'Length > 1 and then Raw (Raw'Last) = '/'
-      then
+      if Raw'Length > 1 and then Raw (Raw'Last) = '/' then
          return Raw (Raw'First .. Raw'Last - 1);
       end if;
       return Raw;
    end Test_Data_Dir;
 
    function Read_File_Text (Path : String) return String is
-      F : Ada.Text_IO.File_Type;
+      F      : Ada.Text_IO.File_Type;
       Buffer : Unbounded_String;
    begin
       Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Path);
@@ -76,20 +75,19 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
    --  and byte-compares every page against the goldens/markdown tree.
    --  @relation(FUNC-MKDN-001)
    --  @relation(REQ-MKDN-002)
-   procedure Golden_Producer (T : in out AUnit.Test_Cases.Test_Case'Class; Producer : String)
-   is
+   procedure Golden_Producer (T : in out AUnit.Test_Cases.Test_Case'Class; Producer : String) is
       pragma Unreferenced (T);
-      Dump_Path : constant String :=
-        Test_Data_Dir & "/dumps/" & Producer & ".json";
-      Goldens_Dir : constant String :=
-        Test_Data_Dir & "/goldens/markdown/" & Producer;
+      Dump_Path   : constant String := Test_Data_Dir & "/dumps/" & Producer & ".json";
+      Goldens_Dir : constant String := Test_Data_Dir & "/goldens/markdown/" & Producer;
    begin
-      Assert (Ada.Directories.Exists (Dump_Path),
-              "fixture dump missing: " & Dump_Path
-              & " - run scripts/regen_fixtures.sh (Phase 6) to generate it");
-      Assert (Ada.Directories.Exists (Goldens_Dir),
-              "Markdown golden directory missing: " & Goldens_Dir
-              & " - run scripts/regen_fixtures.sh (Phase 6) to generate it");
+      Assert
+        (Ada.Directories.Exists (Dump_Path),
+         "fixture dump missing: " & Dump_Path & " - run scripts/regen_fixtures.sh (Phase 6) to generate it");
+      Assert
+        (Ada.Directories.Exists (Goldens_Dir),
+         "Markdown golden directory missing: "
+         & Goldens_Dir
+         & " - run scripts/regen_fixtures.sh (Phase 6) to generate it");
 
       declare
          R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
@@ -102,12 +100,11 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
             if Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R) then
                return "the pinned producer dump must parse";
             else
-               return "the pinned producer dump must parse; error was: "
-                 & Aclida_Docgen.Errors.Message_Image
-                     (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R))
+               return
+                 "the pinned producer dump must parse; error was: "
+                 & Aclida_Docgen.Errors.Message_Image (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R))
                  & " at "
-                 & Aclida_Docgen.Errors.Path_Image
-                     (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R));
+                 & Aclida_Docgen.Errors.Path_Image (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R));
             end if;
          end Parse_Diagnostic;
       begin
@@ -116,17 +113,16 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
          declare
             Render : constant Aclida_Docgen.Renderer.Render_Results.Result :=
               Aclida_Docgen.Renderer.Render_Tree
-                (Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R),
-                 Golden_Options);
+                (Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R), Golden_Options);
 
             function Render_Diagnostic return String is
             begin
                if Aclida_Docgen.Renderer.Render_Results.Is_Success (Render) then
                   return "the pinned producer dump must render as Markdown";
                else
-                  return "the pinned producer dump must render as Markdown; error was: "
-                    & Aclida_Docgen.Errors.Message_Image
-                        (Aclida_Docgen.Renderer.Render_Results.Get_Error (Render));
+                  return
+                    "the pinned producer dump must render as Markdown; error was: "
+                    & Aclida_Docgen.Errors.Message_Image (Aclida_Docgen.Renderer.Render_Results.Get_Error (Render));
                end if;
             end Render_Diagnostic;
          begin
@@ -137,13 +133,12 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
                  Aclida_Docgen.Renderer.Render_Results.Get_Value (Render);
 
                function Golden_Page_Count return Natural is
-                  Count : Natural := 0;
-                  Search : Ada.Directories.Search_Type;
+                  Count   : Natural := 0;
+                  Search  : Ada.Directories.Search_Type;
                   Entry_C : Ada.Directories.Directory_Entry_Type;
                begin
                   Ada.Directories.Start_Search
-                    (Search, Goldens_Dir, "*.md",
-                     Filter => [Ada.Directories.Ordinary_File => True, others => False]);
+                    (Search, Goldens_Dir, "*.md", Filter => [Ada.Directories.Ordinary_File => True, others => False]);
                   while Ada.Directories.More_Entries (Search) loop
                      Ada.Directories.Get_Next_Entry (Search, Entry_C);
                      Count := Count + 1;
@@ -152,28 +147,33 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
                   return Count;
                end Golden_Page_Count;
             begin
-               Assert (Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages))
-                         = Golden_Page_Count,
-                       "the rendered Markdown page set must match the golden directory 1:1 ("
-                       & "rendered"
-                       & Natural'Image (Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)))
-                       & " golden" & Natural'Image (Golden_Page_Count) & ")");
+               Assert
+                 (Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)) = Golden_Page_Count,
+                  "the rendered Markdown page set must match the golden directory 1:1 ("
+                  & "rendered"
+                  & Natural'Image (Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)))
+                  & " golden"
+                  & Natural'Image (Golden_Page_Count)
+                  & ")");
 
                for I in 1 .. Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)) loop
                   declare
-                     Page : constant Aclida_Docgen.Renderer.Page :=
+                     Page        : constant Aclida_Docgen.Renderer.Page :=
                        Aclida_Docgen.Renderer.Page_Vectors.Element (Pages, I);
-                     Name : constant String := To_String (Page.Filename);
+                     Name        : constant String := To_String (Page.Filename);
                      Golden_Path : constant String := Goldens_Dir & "/" & Name;
-                     Actual : constant String := To_String (Page.Body_Text);
+                     Actual      : constant String := To_String (Page.Body_Text);
                   begin
-                     Assert (Ada.Directories.Exists (Golden_Path),
-                             "Markdown golden page missing: " & Golden_Path);
-                     Assert (Actual = Read_File_Text (Golden_Path),
-                             "MARKDOWN GOLDEN MISMATCH for " & Producer & "/" & Name
-                             & " (byte drift is always a decision: update goldens ONLY via"
-                             & " scripts/regen_fixtures.sh --force with a reviewed commit,"
-                             & " REQ-MKDN-002)");
+                     Assert (Ada.Directories.Exists (Golden_Path), "Markdown golden page missing: " & Golden_Path);
+                     Assert
+                       (Actual = Read_File_Text (Golden_Path),
+                        "MARKDOWN GOLDEN MISMATCH for "
+                        & Producer
+                        & "/"
+                        & Name
+                        & " (byte drift is always a decision: update goldens ONLY via"
+                        & " scripts/regen_fixtures.sh --force with a reviewed commit,"
+                        & " REQ-MKDN-002)");
                   end;
                end loop;
             end;
@@ -211,19 +211,17 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
    function Name (T : Golden_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format
-        ("Markdown golden tree (EXPECTED-RED until regen_fixtures.sh, REQ-MKDN-002)");
+      return AUnit.Format ("Markdown golden tree (EXPECTED-RED until regen_fixtures.sh, REQ-MKDN-002)");
    end Name;
 
    overriding
    procedure Register_Tests (T : in out Golden_Test_Case) is
    begin
-      Register_Routine (T, Test_Golden_Showcase_App'Access,
-                        "showcase_app dump -> byte-identical Markdown golden pages");
-      Register_Routine (T, Test_Golden_Doc_Producer_Demo'Access,
-                        "doc_producer_demo dump -> byte-identical Markdown golden pages");
-      Register_Routine (T, Test_Golden_Hello_World'Access,
-                        "hello_world dump -> byte-identical Markdown golden pages");
+      Register_Routine
+        (T, Test_Golden_Showcase_App'Access, "showcase_app dump -> byte-identical Markdown golden pages");
+      Register_Routine
+        (T, Test_Golden_Doc_Producer_Demo'Access, "doc_producer_demo dump -> byte-identical Markdown golden pages");
+      Register_Routine (T, Test_Golden_Hello_World'Access, "hello_world dump -> byte-identical Markdown golden pages");
    end Register_Tests;
 
    procedure Test_Golden_Showcase_App (T : in out AUnit.Test_Cases.Test_Case'Class) is

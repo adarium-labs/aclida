@@ -174,8 +174,9 @@ is
    --  code identity only (an expression function, mirroring Strings_Equal)
    package Exit_Code_Vectors is new
      SPARK.Containers.Formal.Vectors
-       (Index_Type => Positive, Element_Type => Exit_Code_Entry,
-        "="        => Exit_Code_Entries_Equal);
+       (Index_Type   => Positive,
+        Element_Type => Exit_Code_Entry,
+        "="          => Exit_Code_Entries_Equal);
 
    subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
 
@@ -263,18 +264,12 @@ is
    --  Create a direct mode command (FUNC-CMD-006) @relation(FUNC-CMD-006)
    --  No subcommand resolution, all positional args go to handler.
    function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
-   with
-     Post =>
-       Get_Name (Make_Direct_Command'Result) = Name
-       and then Is_Direct_Mode (Make_Direct_Command'Result);
+   with Post => Get_Name (Make_Direct_Command'Result) = Name and then Is_Direct_Mode (Make_Direct_Command'Result);
 
    --  Create a hybrid mode command (FUNC-CMD-007) @relation(FUNC-CMD-007)
    --  Supports both subcommands and positional arguments.
    function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command
-   with
-     Post =>
-       Get_Name (Make_Hybrid_Command'Result) = Name
-       and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
+   with Post => Get_Name (Make_Hybrid_Command'Result) = Name and then Is_Hybrid_Mode (Make_Hybrid_Command'Result);
 
    --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
    --  Declared non-executable, help-only entry: registered like any
@@ -286,9 +281,8 @@ is
    --  mirrors the factory family (Make_Command onwards): Name first,
    --  short Description second, Long_Description last.
    function Make_Topic
-     (Name             : String_Type;
-      Description      : String_Type := Empty_String;
-      Long_Description : String_Type := Empty_String) return Command
+     (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
+      return Command
    with
      Post =>
        Get_Mode (Make_Topic'Result) = Mode_Topic
@@ -406,8 +400,7 @@ is
    --  @relation(REQ-EXIT-002)
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
    with
-     Pre  => Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes
-             or else Has_Exit_Code (Cmd, Code),
+     Pre  => Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code),
      Post => Has_Exit_Code (Cmd, Code);
 
    --  True if Code is declared on this command.  @relation(REQ-EXIT-002)

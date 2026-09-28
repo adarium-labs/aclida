@@ -374,14 +374,12 @@ package Aclida.CLI.Commands.Root_Command is
    --  Applications must call this explicitly — no auto-registration.
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
-     (Self     : in out Root_Command;
-      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
+     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
 
    --  Access-based overload of Register_Builtin_Shortcut_Command.
    --  @relation(FUNC-SHELL-011-F)
    procedure Register_Builtin_Shortcut_Command
-     (Root     : Root_Command_Access;
-      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+     (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
    with Pre => Root /= null;
 
    --  Expand Argv (1) through the registered shortcut providers.
@@ -692,8 +690,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root    : Root_Command_Access;
       Cmd     : in out Aclida.CLI.Command.Command;
       Handler : Aclida.CLI.Execution.Command_Handler)
-   with
-     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Add a subcommand and return its Command_Id for advanced use.
    --  Use this when you need to register hooks or middleware for the subcommand.
@@ -711,8 +708,7 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd      : in out Aclida.CLI.Command.Command;
       Child_Id : out Aclida.CLI.Command.Command_Id;
       Handler  : Aclida.CLI.Execution.Command_Handler := null)
-   with
-     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    ---------------------------------------------------------------------------
    --  Nested Subcommand Management
@@ -736,8 +732,7 @@ package Aclida.CLI.Commands.Root_Command is
       Parent_Id : Aclida.CLI.Command.Command_Id;
       Cmd       : in out Aclida.CLI.Command.Command;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
-   with
-     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Add a subcommand to a specific parent and return its Command_Id.
    --  Use this when building deep hierarchies where you need the child's ID
@@ -762,8 +757,7 @@ package Aclida.CLI.Commands.Root_Command is
       Cmd       : in out Aclida.CLI.Command.Command;
       Child_Id  : out Aclida.CLI.Command.Command_Id;
       Handler   : Aclida.CLI.Execution.Command_Handler := null)
-   with
-     Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
+   with Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd);  --  @relation(REQ-TOPIC-003)
 
    --  Find a subcommand of root by name (returns No_Command if not found)
    function Find_Subcommand
@@ -804,8 +798,9 @@ package Aclida.CLI.Commands.Root_Command is
       Command_Id : Aclida.CLI.Command.Command_Id;
       Handler    : Aclida.CLI.Execution.Handler_Procedure)
    with
-     Pre => not Aclida.CLI.Command.Is_Topic_Mode
-              (Aclida.CLI.Command.Get_Command (Get_Registry (Root), Command_Id));  --  @relation(REQ-TOPIC-003)
+     Pre =>
+       not Aclida.CLI.Command.Is_Topic_Mode
+             (Aclida.CLI.Command.Get_Command (Get_Registry (Root), Command_Id));  --  @relation(REQ-TOPIC-003)
 
    ---------------------------------------------------------------------------
    --  Command Category Management
@@ -950,8 +945,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root       The root command
    --  @param Translator The translation callback, or null to clear
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-001)
-   procedure Set_Translation_Function
-     (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func);
+   procedure Set_Translation_Function (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func);
 
    --  Clear the translation callback: the identity mapping is restored and
    --  output becomes byte-identical to the pre-feature behaviour
@@ -1066,7 +1060,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
-   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);  --  @relation(REQ-EXIT-002)
+   procedure Add_Exit_Code
+     (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);  --  @relation(REQ-EXIT-002)
 
    --  Declare an exit code with a description on a SUBCOMMAND (identified by
    --  its registry Command_Id, e.g. the Id returned by Add_Subcommand).
@@ -1081,7 +1076,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  Install a conventional exit-code bundle on the ROOT command
    --  (Style_Plain: conventional 0/1/2/3; Style_Sysexits: BSD sysexits
    --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
-   procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+   procedure Set_Exit_Code_Style
+     (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
 
    --  Install a conventional exit-code bundle on a SUBCOMMAND.
    --  @relation(REQ-EXIT-004)
@@ -1092,14 +1088,12 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Get the declared exit codes of the ROOT command, ascending by Code.
    --  @relation(REQ-EXIT-002)
-   function Get_Exit_Codes
-     (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Entry_Array;
+   function Get_Exit_Codes (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Entry_Array;
 
    --  Get the declared exit codes of a SUBCOMMAND, ascending by Code.
    --  @relation(REQ-EXIT-002)
    function Get_Exit_Codes
-     (Root : Root_Command_Access;
-      Id   : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Entry_Array;
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Entry_Array;
    ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
@@ -1497,8 +1491,7 @@ private
    end record;
 
    package Shortcut_Provider_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type => Positive, Element_Type => Shortcut_Provider_Handle);
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shortcut_Provider_Handle);
 
    ---------------------------------------------------------------------------
    --  Root Command Type - Private Part

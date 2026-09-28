@@ -52,8 +52,7 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  --verbose / -v flag with the given policy (negatable).
    function New_Verbose (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Flag_Access
-   is (Args.New_Flag
-         (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Policy));
+   is (Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Policy));
 
    --  --color flag with the given policy (negatable: --no-color).
    function New_Color (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Flag_Access
@@ -94,24 +93,31 @@ package body Aclida_Occurrence_Policy_Tests is
 
    type Occurrence_Policy_Test is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Occurrence_Policy_Test) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Occurrence_Policy_Test);
-   overriding procedure Set_Up (T : in out Occurrence_Policy_Test);
-   overriding procedure Tear_Down (T : in out Occurrence_Policy_Test);
+   overriding
+   function Name (T : Occurrence_Policy_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Occurrence_Policy_Test);
+   overriding
+   procedure Set_Up (T : in out Occurrence_Policy_Test);
+   overriding
+   procedure Tear_Down (T : in out Occurrence_Policy_Test);
 
-   overriding function Name (T : Occurrence_Policy_Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Occurrence_Policy_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029)");
    end Name;
 
-   overriding procedure Set_Up (T : in out Occurrence_Policy_Test) is
+   overriding
+   procedure Set_Up (T : in out Occurrence_Policy_Test) is
       pragma Unreferenced (T);
    begin
       Reset_Spies;
    end Set_Up;
 
-   overriding procedure Tear_Down (T : in out Occurrence_Policy_Test) is
+   overriding
+   procedure Tear_Down (T : in out Occurrence_Policy_Test) is
       pragma Unreferenced (T);
    begin
       Aclida.CLI.I18n.Deactivate;
@@ -200,8 +206,7 @@ package body Aclida_Occurrence_Policy_Tests is
         (Args.Get_Declared_Occurrences (Explicit) = Occ.Last_Wins,
          "the Occurrences factory parameter must be recorded");
       Args.Set_Occurrences (Plain.all, Occ.Repeatable);
-      Assert
-        (Args.Get_Declared_Occurrences (Plain) = Occ.Repeatable, "Set_Occurrences must update the declaration");
+      Assert (Args.Get_Declared_Occurrences (Plain) = Occ.Repeatable, "Set_Occurrences must update the declaration");
    end Test_Declared_Occurrences_Default_And_Setter;
 
    --  @relation(FUNC-PARSE-025)
@@ -216,8 +221,7 @@ package body Aclida_Occurrence_Policy_Tests is
         (Args.Get_Declared_Occurrences (Plain_Arg) = Occ.Root_Default,
          "a flag declared without a policy must record Root_Default");
       Assert
-        (Args.Get_Declared_Occurrences (Count_Arg) = Occ.Repeatable,
-         "New_Flag must record its Occurrences parameter");
+        (Args.Get_Declared_Occurrences (Count_Arg) = Occ.Repeatable, "New_Flag must record its Occurrences parameter");
    end Test_New_Flag_Occurrences_Parameter;
 
    --  @relation(FUNC-PARSE-025)
@@ -494,10 +498,7 @@ package body Aclida_Occurrence_Policy_Tests is
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"pair",
-           Description => +"A pair",
-           Arity_In    => Ari.Exactly (2),
-           Occurrences => Occ.Last_Wins);
+          (Long_Name => +"pair", Description => +"A pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
    begin
       Root.Add_Option (App, Pair);
       Assert_Success (Root.Run (App, Argv ("--pair a b --pair c d")), "AC8");
@@ -590,10 +591,7 @@ package body Aclida_Occurrence_Policy_Tests is
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"files",
-           Description => +"Files",
-           Arity_In    => Ari.One_Plus,
-           Occurrences => Occ.Repeatable);
+          (Long_Name => +"files", Description => +"Files", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable);
    begin
       Root.Add_Option (App, Files);
       Assert_Success (Root.Run (App, Argv ("--files a b --files c")), "AC12");
@@ -804,10 +802,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Lookup_Name_Handle :=
         Args.Nullable_Argument_Access
           (String_Args.Create_Option
-             (Long_Name   => +"name",
-              Short_Name  => 'n',
-              Description => +"A name",
-              Occurrences => Declared));
+             (Long_Name => +"name", Short_Name => 'n', Description => +"A name", Occurrences => Declared));
       if With_Lookup then
          return Engine.Generate_Completions (Registry, Root_Id, Words, 4, Policy_Lookup'Access, Default_Policy);
       else
@@ -870,80 +865,133 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   overriding procedure Register_Tests (T : in out Occurrence_Policy_Test) is
+   overriding
+   procedure Register_Tests (T : in out Occurrence_Policy_Test) is
       use AUnit.Test_Cases;
    begin
       --  Unit
-      Add_Routine (T, (Test_Effective_Root_Default_Resolves_To_Root'Access,
-                       AUnit.Format ("Effective: Root_Default resolves to the root policy")));
-      Add_Routine (T, (Test_Effective_Explicit_Declaration_Wins'Access,
-                       AUnit.Format ("Effective: an explicit declaration wins")));
-      Add_Routine (T, (Test_Arguments_Reexports_Equal_Core_Literals'Access,
-                       AUnit.Format ("Arguments re-exports equal the Occurrences literals")));
-      Add_Routine (T, (Test_Root_Default_Policy_Single_And_Settable'Access,
-                       AUnit.Format ("Root default policy: Single, settable")));
-      Add_Routine (T, (Test_Declared_Occurrences_Default_And_Setter'Access,
-                       AUnit.Format ("Option declaration: Root_Default by default, factory + setter")));
-      Add_Routine (T, (Test_New_Flag_Occurrences_Parameter'Access,
-                       AUnit.Format ("New_Flag records its Occurrences parameter")));
-      Add_Routine (T, (Test_Effective_Occurrences_Options_And_Flags'Access,
-                       AUnit.Format ("Effective_Occurrences: options and flags")));
-      Add_Routine (T, (Test_Effective_Occurrences_Positional_Is_Single'Access,
-                       AUnit.Format ("Effective_Occurrences: positionals are Single")));
-      Add_Routine (T, (Test_Is_Repeatable_Follows_Policy'Access,
-                       AUnit.Format ("Is_Repeatable follows the effective policy")));
+      Add_Routine
+        (T,
+         (Test_Effective_Root_Default_Resolves_To_Root'Access,
+          AUnit.Format ("Effective: Root_Default resolves to the root policy")));
+      Add_Routine
+        (T,
+         (Test_Effective_Explicit_Declaration_Wins'Access, AUnit.Format ("Effective: an explicit declaration wins")));
+      Add_Routine
+        (T,
+         (Test_Arguments_Reexports_Equal_Core_Literals'Access,
+          AUnit.Format ("Arguments re-exports equal the Occurrences literals")));
+      Add_Routine
+        (T,
+         (Test_Root_Default_Policy_Single_And_Settable'Access, AUnit.Format ("Root default policy: Single, settable")));
+      Add_Routine
+        (T,
+         (Test_Declared_Occurrences_Default_And_Setter'Access,
+          AUnit.Format ("Option declaration: Root_Default by default, factory + setter")));
+      Add_Routine
+        (T, (Test_New_Flag_Occurrences_Parameter'Access, AUnit.Format ("New_Flag records its Occurrences parameter")));
+      Add_Routine
+        (T,
+         (Test_Effective_Occurrences_Options_And_Flags'Access,
+          AUnit.Format ("Effective_Occurrences: options and flags")));
+      Add_Routine
+        (T,
+         (Test_Effective_Occurrences_Positional_Is_Single'Access,
+          AUnit.Format ("Effective_Occurrences: positionals are Single")));
+      Add_Routine
+        (T, (Test_Is_Repeatable_Follows_Policy'Access, AUnit.Format ("Is_Repeatable follows the effective policy")));
       --  Run: FUNC-PARSE-025
-      Add_Routine (T, (Test_AC1_Long_Repeat_Is_Usage_Error'Access,
-                       AUnit.Format ("025-AC1: --name a --name b -> repeat error '--name'")));
-      Add_Routine (T, (Test_AC2_Short_Repeat_Is_Usage_Error'Access,
-                       AUnit.Format ("025-AC2: -n a -n b -> repeat error '-n'")));
-      Add_Routine (T, (Test_AC3_Mixed_Spellings_Report_Second'Access,
-                       AUnit.Format ("025-AC3: mixed spellings report the second spelling")));
-      Add_Routine (T, (Test_AC4_Single_Flag_Repeat_Is_Usage_Error'Access,
-                       AUnit.Format ("025-AC4: repeated Single flag (--verbose, -vv)")));
-      Add_Routine (T, (Test_AC5_Single_Negated_Repeat_Is_Usage_Error'Access,
-                       AUnit.Format ("025-AC5: --color --no-color on Single -> '--no-color'")));
-      Add_Routine (T, (Test_AC5_AC17_Last_Wins_Flag_Last_Spelling_Decides'Access,
-                       AUnit.Format ("025-AC5/AC17: Last_Wins flag, last spelling decides")));
-      Add_Routine (T, (Test_AC6_Inherited_Option_Counts_Twice'Access,
-                       AUnit.Format ("025-AC6: inherited option at two levels, three policies")));
-      Add_Routine (T, (Test_AC7_Repeatable_Exactly_One_Not_Greedy'Access,
-                       AUnit.Format ("025-AC7: Repeatable arity 1 is not greedy")));
-      Add_Routine (T, (Test_AC8_Last_Wins_Replaces_All_Values'Access,
-                       AUnit.Format ("025-AC8: Last_Wins replaces all values")));
-      Add_Routine (T, (Test_AC9_Environment_Is_Not_An_Occurrence'Access,
-                       AUnit.Format ("025-AC9: env is not an occurrence, CLI replaces it")));
-      Add_Routine (T, (Test_AC10_Root_Default_Last_Wins'Access,
-                       AUnit.Format ("025-AC10: root default Last_Wins; explicit Single still errors")));
-      Add_Routine (T, (Test_AC11_Help_Wins_Over_Repeat'Access,
-                       AUnit.Format ("025-AC11: --help wins over the repeat error")));
-      Add_Routine (T, (Test_AC12_Repeatable_Variadic_Occurrences_Accumulate'Access,
-                       AUnit.Format ("025-AC12: Repeatable 1+ occurrences accumulate")));
-      Add_Routine (T, (Test_AC13_Counting_Flag'Access,
-                       AUnit.Format ("025-AC13: -vvv counts 3 (Repeatable) / 1 (Last_Wins)")));
-      Add_Routine (T, (Test_AC14_Repeat_Msgid_Routed_Through_Callback'Access,
-                       AUnit.Format ("025-AC14: repeat msgid goes through the callback")));
-      Add_Routine (T, (Test_AC15_Surplus_Reported_First'Access,
-                       AUnit.Format ("025-AC15: surplus positional reported before the repeat")));
-      Add_Routine (T, (Test_AC16_Negation_Resets_Repeatable_Count'Access,
-                       AUnit.Format ("025-AC16: --no-x resets a Repeatable count")));
-      Add_Routine (T, (Test_AC18_Single_Flag_Lone_Spellings'Access,
-                       AUnit.Format ("025-AC18: Single flag lone spellings")));
-      Add_Routine (T, (Test_AC19_Distinct_Declarations_Not_A_Repeat'Access,
-                       AUnit.Format ("025-AC19: distinct declarations at two levels")));
-      Add_Routine (T, (Test_Repeatable_Mixed_Spellings_Accumulate'Access,
-                       AUnit.Format ("025: every spelling is an occurrence of the same option")));
-      Add_Routine (T, (Test_Single_Occurrence_Accepted'Access,
-                       AUnit.Format ("025: one occurrence under the default policy is accepted")));
+      Add_Routine
+        (T,
+         (Test_AC1_Long_Repeat_Is_Usage_Error'Access,
+          AUnit.Format ("025-AC1: --name a --name b -> repeat error '--name'")));
+      Add_Routine
+        (T, (Test_AC2_Short_Repeat_Is_Usage_Error'Access, AUnit.Format ("025-AC2: -n a -n b -> repeat error '-n'")));
+      Add_Routine
+        (T,
+         (Test_AC3_Mixed_Spellings_Report_Second'Access,
+          AUnit.Format ("025-AC3: mixed spellings report the second spelling")));
+      Add_Routine
+        (T,
+         (Test_AC4_Single_Flag_Repeat_Is_Usage_Error'Access,
+          AUnit.Format ("025-AC4: repeated Single flag (--verbose, -vv)")));
+      Add_Routine
+        (T,
+         (Test_AC5_Single_Negated_Repeat_Is_Usage_Error'Access,
+          AUnit.Format ("025-AC5: --color --no-color on Single -> '--no-color'")));
+      Add_Routine
+        (T,
+         (Test_AC5_AC17_Last_Wins_Flag_Last_Spelling_Decides'Access,
+          AUnit.Format ("025-AC5/AC17: Last_Wins flag, last spelling decides")));
+      Add_Routine
+        (T,
+         (Test_AC6_Inherited_Option_Counts_Twice'Access,
+          AUnit.Format ("025-AC6: inherited option at two levels, three policies")));
+      Add_Routine
+        (T,
+         (Test_AC7_Repeatable_Exactly_One_Not_Greedy'Access,
+          AUnit.Format ("025-AC7: Repeatable arity 1 is not greedy")));
+      Add_Routine
+        (T, (Test_AC8_Last_Wins_Replaces_All_Values'Access, AUnit.Format ("025-AC8: Last_Wins replaces all values")));
+      Add_Routine
+        (T,
+         (Test_AC9_Environment_Is_Not_An_Occurrence'Access,
+          AUnit.Format ("025-AC9: env is not an occurrence, CLI replaces it")));
+      Add_Routine
+        (T,
+         (Test_AC10_Root_Default_Last_Wins'Access,
+          AUnit.Format ("025-AC10: root default Last_Wins; explicit Single still errors")));
+      Add_Routine
+        (T, (Test_AC11_Help_Wins_Over_Repeat'Access, AUnit.Format ("025-AC11: --help wins over the repeat error")));
+      Add_Routine
+        (T,
+         (Test_AC12_Repeatable_Variadic_Occurrences_Accumulate'Access,
+          AUnit.Format ("025-AC12: Repeatable 1+ occurrences accumulate")));
+      Add_Routine
+        (T, (Test_AC13_Counting_Flag'Access, AUnit.Format ("025-AC13: -vvv counts 3 (Repeatable) / 1 (Last_Wins)")));
+      Add_Routine
+        (T,
+         (Test_AC14_Repeat_Msgid_Routed_Through_Callback'Access,
+          AUnit.Format ("025-AC14: repeat msgid goes through the callback")));
+      Add_Routine
+        (T,
+         (Test_AC15_Surplus_Reported_First'Access,
+          AUnit.Format ("025-AC15: surplus positional reported before the repeat")));
+      Add_Routine
+        (T,
+         (Test_AC16_Negation_Resets_Repeatable_Count'Access,
+          AUnit.Format ("025-AC16: --no-x resets a Repeatable count")));
+      Add_Routine
+        (T, (Test_AC18_Single_Flag_Lone_Spellings'Access, AUnit.Format ("025-AC18: Single flag lone spellings")));
+      Add_Routine
+        (T,
+         (Test_AC19_Distinct_Declarations_Not_A_Repeat'Access,
+          AUnit.Format ("025-AC19: distinct declarations at two levels")));
+      Add_Routine
+        (T,
+         (Test_Repeatable_Mixed_Spellings_Accumulate'Access,
+          AUnit.Format ("025: every spelling is an occurrence of the same option")));
+      Add_Routine
+        (T,
+         (Test_Single_Occurrence_Accepted'Access,
+          AUnit.Format ("025: one occurrence under the default policy is accepted")));
       --  Completion
-      Add_Routine (T, (Test_Completion_Single_Not_Resuggested'Access,
-                       AUnit.Format ("SHELL-014: used Single option not re-suggested")));
-      Add_Routine (T, (Test_Completion_Repeatable_And_Last_Wins_Resuggested'Access,
-                       AUnit.Format ("SHELL-014: used Repeatable / Last_Wins option re-suggested")));
-      Add_Routine (T, (Test_Completion_Root_Default_Policy'Access,
-                       AUnit.Format ("SHELL-014: Root_Default resolved against Default_Policy")));
-      Add_Routine (T, (Test_Completion_Without_Lookup_Uses_Default_Policy'Access,
-                       AUnit.Format ("SHELL-014: without lookup, Default_Policy decides")));
+      Add_Routine
+        (T,
+         (Test_Completion_Single_Not_Resuggested'Access,
+          AUnit.Format ("SHELL-014: used Single option not re-suggested")));
+      Add_Routine
+        (T,
+         (Test_Completion_Repeatable_And_Last_Wins_Resuggested'Access,
+          AUnit.Format ("SHELL-014: used Repeatable / Last_Wins option re-suggested")));
+      Add_Routine
+        (T,
+         (Test_Completion_Root_Default_Policy'Access,
+          AUnit.Format ("SHELL-014: Root_Default resolved against Default_Policy")));
+      Add_Routine
+        (T,
+         (Test_Completion_Without_Lookup_Uses_Default_Policy'Access,
+          AUnit.Format ("SHELL-014: without lookup, Default_Policy decides")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

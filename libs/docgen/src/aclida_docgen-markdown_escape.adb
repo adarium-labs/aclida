@@ -22,16 +22,16 @@ is
    --  True for the inline metacharacter set (backslash included; it is
    --  escaped first by scanning the SOURCE left-to-right and never
    --  re-scanning inserted bytes).
-   function Is_Inline_Metacharacter (C : Character) return Boolean is
-     (C = '\'
-      or else C = '`'
-      or else C = '*'
-      or else C = '_'
-      or else C = '['
-      or else C = ']'
-      or else C = '<'
-      or else C = '>'
-      or else C = '|');
+   function Is_Inline_Metacharacter (C : Character) return Boolean
+   is (C = '\'
+       or else C = '`'
+       or else C = '*'
+       or else C = '_'
+       or else C = '['
+       or else C = ']'
+       or else C = '<'
+       or else C = '>'
+       or else C = '|');
 
    --  Backslash-escapes every inline metacharacter of Text (one pass).
    function Escape_Inline (Text : String) return String is
@@ -40,10 +40,10 @@ is
    begin
       for C of Text loop
          if Is_Inline_Metacharacter (C) then
-            Out_Len               := Out_Len + 1;
-            Out_Buf (Out_Len)     := '\';
+            Out_Len := Out_Len + 1;
+            Out_Buf (Out_Len) := '\';
          end if;
-         Out_Len           := Out_Len + 1;
+         Out_Len := Out_Len + 1;
          Out_Buf (Out_Len) := C;
       end loop;
       return Out_Buf (1 .. Out_Len);
@@ -55,18 +55,12 @@ is
 
    --  True for the single characters that open a block construct at a line
    --  start (backtick included; '~' is the tilde-fence opener).
-   function Is_Block_Opener (C : Character) return Boolean is
-     (C = '#'
-      or else C = '>'
-      or else C = '-'
-      or else C = '+'
-      or else C = '*'
-      or else C = '`'
-      or else C = '~');
+   function Is_Block_Opener (C : Character) return Boolean
+   is (C = '#' or else C = '>' or else C = '-' or else C = '+' or else C = '*' or else C = '`' or else C = '~');
 
    --  True for a digit (ordered-list marker run).
-   function Is_Digit (C : Character) return Boolean is
-     (C in '0' .. '9');
+   function Is_Digit (C : Character) return Boolean
+   is (C in '0' .. '9');
 
    --  Applies the block line-start guard to one (already inline-escaped)
    --  line: backslash-escapes the first non-space character when it would
@@ -86,9 +80,7 @@ is
       end if;
 
       if Is_Block_Opener (Line (First_Non_Space)) then
-         return
-           Line (Line'First .. First_Non_Space - 1)
-           & "\" & Line (First_Non_Space .. Line'Last);
+         return Line (Line'First .. First_Non_Space - 1) & "\" & Line (First_Non_Space .. Line'Last);
       end if;
 
       if Is_Digit (Line (First_Non_Space)) then
@@ -98,12 +90,8 @@ is
             while Stop <= Line'Last and then Is_Digit (Line (Stop)) loop
                Stop := Stop + 1;
             end loop;
-            if Stop <= Line'Last
-              and then (Line (Stop) = '.' or else Line (Stop) = ')')
-            then
-               return
-                 Line (Line'First .. Stop - 1)
-                 & "\" & Line (Stop .. Line'Last);
+            if Stop <= Line'Last and then (Line (Stop) = '.' or else Line (Stop) = ')') then
+               return Line (Line'First .. Stop - 1) & "\" & Line (Stop .. Line'Last);
             end if;
          end;
       end if;
@@ -140,11 +128,8 @@ is
       declare
          Fence_Image : constant String (1 .. Fence) := [others => '`'];
          Padded      : constant Boolean :=
-           Token'Length = 0
-           or else Token (Token'First) = '`'
-           or else Token (Token'Last) = '`';
-         Content     : constant String :=
-           (if Padded then " " & Token & " " else Token);
+           Token'Length = 0 or else Token (Token'First) = '`' or else Token (Token'Last) = '`';
+         Content     : constant String := (if Padded then " " & Token & " " else Token);
       begin
          return Fence_Image & Content & Fence_Image;
       end;
@@ -175,16 +160,15 @@ is
                Stop := Stop + 1;
             end loop;
             declare
-               Guarded : constant String :=
-                 Guard_Line (Inlined (Pos .. Stop - 1));
+               Guarded : constant String := Guard_Line (Inlined (Pos .. Stop - 1));
             begin
                Result (Out_Len + 1 .. Out_Len + Guarded'Length) := Guarded;
                Out_Len := Out_Len + Guarded'Length;
             end;
             if Stop <= Inlined'Last then
-               Out_Len           := Out_Len + 1;
-               Result (Out_Len)  := ASCII.LF;
-               Pos               := Stop + 1;
+               Out_Len := Out_Len + 1;
+               Result (Out_Len) := ASCII.LF;
+               Pos := Stop + 1;
             else
                Pos := Inlined'Last + 1;
             end if;
@@ -204,19 +188,15 @@ is
          if Text (I) = ASCII.LF then
             --  Collapse the LF and any following blank-line run to one space.
             I := I + 1;
-            while I <= Text'Last
-              and then (Text (I) = ASCII.LF
-                        or else Text (I) = ' '
-                        or else Text (I) = ASCII.HT)
-            loop
+            while I <= Text'Last and then (Text (I) = ASCII.LF or else Text (I) = ' ' or else Text (I) = ASCII.HT) loop
                I := I + 1;
             end loop;
-            Out_Len           := Out_Len + 1;
+            Out_Len := Out_Len + 1;
             Collapsed (Out_Len) := ' ';
          else
-            Out_Len             := Out_Len + 1;
+            Out_Len := Out_Len + 1;
             Collapsed (Out_Len) := Text (I);
-            I                   := I + 1;
+            I := I + 1;
          end if;
       end loop;
 

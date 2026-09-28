@@ -21,19 +21,15 @@ is
    --  True when C may appear in a placeholder (a "name character").  Text
    --  here is reader-protected ASCII; anything not in this set is stripped
    --  before upper-casing (workbench strip/upper/VALUE-fallback rule).
-   function Is_Name_Character (C : Character) return Boolean is
-     (C in '0' .. '9'
-      or else C in 'A' .. 'Z'
-      or else C in 'a' .. 'z'
-      or else C = '_');
+   function Is_Name_Character (C : Character) return Boolean
+   is (C in '0' .. '9' or else C in 'A' .. 'Z' or else C in 'a' .. 'z' or else C = '_');
 
    --  Builds Placeholder from Value: name characters upper-cased, other
    --  characters stripped; an empty result falls back to "VALUE" (the
    --  producer's constant holder name; tech spec section 4.3).
-   function Placeholder_Of (Value : Unbounded_String) return Unbounded_String
-   is
-      Text   : constant String   := To_String (Value);
-      Result : Unbounded_String  := Null_Unbounded_String;
+   function Placeholder_Of (Value : Unbounded_String) return Unbounded_String is
+      Text   : constant String := To_String (Value);
+      Result : Unbounded_String := Null_Unbounded_String;
    begin
       for C of Text loop
          if Is_Name_Character (C) then
@@ -56,19 +52,12 @@ is
 
    --  @relation(FUNC-MAN-026)
    --  @relation(FUNC-MAN-004)
-   function Chain_Of
-     (Dump : Document; Node : Command_Ptr) return Command_Ptr_Vectors.Vector
-   is
+   function Chain_Of (Dump : Document; Node : Command_Ptr) return Command_Ptr_Vectors.Vector is
       --  Depth-first search from Current towards Target; returns the chain
       --  Current..Target (empty when Target is not reachable from Current).
-      function Search
-        (Current : Command_Ptr; Target : Command_Ptr)
-         return Command_Ptr_Vectors.Vector;
+      function Search (Current : Command_Ptr; Target : Command_Ptr) return Command_Ptr_Vectors.Vector;
 
-      function Search
-        (Current : Command_Ptr; Target : Command_Ptr)
-         return Command_Ptr_Vectors.Vector
-      is
+      function Search (Current : Command_Ptr; Target : Command_Ptr) return Command_Ptr_Vectors.Vector is
          Chain : Command_Ptr_Vectors.Vector;
          Sub   : Command_Ptr_Vectors.Vector;
       begin
@@ -96,9 +85,7 @@ is
 
    --  @relation(FUNC-MAN-004)
    --  @relation(FUNC-MAN-010)
-   function Visible_Subcommands
-     (Node : Command_Ptr) return Command_Ptr_Vectors.Vector
-   is
+   function Visible_Subcommands (Node : Command_Ptr) return Command_Ptr_Vectors.Vector is
       Result : Command_Ptr_Vectors.Vector;
    begin
       for Child of Node.all.Subcommands loop
@@ -115,9 +102,7 @@ is
 
    --  @relation(FUNC-MAN-006)
    --  @relation(FUNC-MAN-008)
-   function Option_Value_Placeholder
-     (Option : Option_Node) return Unbounded_String
-   is
+   function Option_Value_Placeholder (Option : Option_Node) return Unbounded_String is
    begin
       --  2026-09-24 amendment (REQ-IRJSON-012): the dump's value holder
       --  carries the producer-derived display name (e.g. TIMEOUT); the
@@ -129,9 +114,7 @@ is
    end Option_Value_Placeholder;
 
    --  @relation(FUNC-MAN-006)
-   function Argument_Placeholder
-     (Argument : Argument_Node) return Unbounded_String
-   is
+   function Argument_Placeholder (Argument : Argument_Node) return Unbounded_String is
    begin
       return Placeholder_Of (Argument.Name);
    end Argument_Placeholder;

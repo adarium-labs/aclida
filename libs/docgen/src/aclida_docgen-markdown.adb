@@ -25,8 +25,8 @@ is
       Target.Lines.Append (To_Unbounded_String (Raw));
    end Append_Line;
 
-   function Is_Empty (Target : Buffer) return Boolean is
-     (Target.Lines.Is_Empty);
+   function Is_Empty (Target : Buffer) return Boolean
+   is (Target.Lines.Is_Empty);
 
    ---------------------------------------------------------------------------
    --  Emitters
@@ -39,11 +39,7 @@ is
    end Append_Banner;
 
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Heading
-     (Target : in out Buffer;
-      Level  : Heading_Level;
-      Text   : String)
-   is
+   procedure Append_Heading (Target : in out Buffer; Level : Heading_Level; Text : String) is
       Hashes : constant String (1 .. Natural (Level)) := [others => '#'];
    begin
       Append_Line (Target, Hashes & " " & Text);
@@ -70,18 +66,14 @@ is
    --  @relation(FUNC-MKDN-016)
    procedure Append_Paragraphs (Target : in out Buffer; Text : String) is
 
-      package Bound_Vectors is new Ada.Containers.Vectors
-        (Index_Type => Positive, Element_Type => Natural);
+      package Bound_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Natural);
 
       --  A line is blank when it is empty or carries only spaces/tabs.
-      function Is_Blank (Line : String) return Boolean is
-        (for all C of Line => C = ' ' or else C = ASCII.HT);
+      function Is_Blank (Line : String) return Boolean
+      is (for all C of Line => C = ' ' or else C = ASCII.HT);
 
       --  Collects the 1-based content bounds of every physical line of Text.
-      procedure Collect_Lines
-        (Firsts : in out Bound_Vectors.Vector;
-         Lasts  : in out Bound_Vectors.Vector)
-      is
+      procedure Collect_Lines (Firsts : in out Bound_Vectors.Vector; Lasts : in out Bound_Vectors.Vector) is
          Position : Natural := Text'First;
          Stop     : Natural;
       begin
@@ -114,10 +106,7 @@ is
                First_K : constant Natural := Line_Firsts.Element (K);
                Last_K  : constant Natural := Line_Lasts.Element (K);
             begin
-               if Last_K < First_K
-                 or else not (Text (First_K) = ' '
-                              or else Text (First_K) = ASCII.HT)
-               then
+               if Last_K < First_K or else not (Text (First_K) = ' ' or else Text (First_K) = ASCII.HT) then
                   Verbatim := False;
                end if;
             end;
@@ -159,9 +148,7 @@ is
          declare
             First_K : constant Natural := Line_Firsts.Element (K);
             Last_K  : constant Natural := Line_Lasts.Element (K);
-            Blank   : constant Boolean :=
-              Last_K < First_K
-              or else Is_Blank (Text (First_K .. Last_K));
+            Blank   : constant Boolean := Last_K < First_K or else Is_Blank (Text (First_K .. Last_K));
          begin
             if Blank then
                if Parag_Open then
@@ -171,7 +158,7 @@ is
             else
                if not Parag_Open then
                   Parag_First := K;
-                  Parag_Open  := True;
+                  Parag_Open := True;
                end if;
                Parag_Last := K;
             end if;
@@ -183,30 +170,20 @@ is
    end Append_Paragraphs;
 
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Table_Header
-     (Target : in out Buffer;
-      Left   : String;
-      Right  : String)
-   is
+   procedure Append_Table_Header (Target : in out Buffer; Left : String; Right : String) is
    begin
       Append_Line (Target, "| " & Left & " | " & Right & " |");
       Append_Line (Target, "| --- | --- |");
    end Append_Table_Header;
 
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Table_Row
-     (Target : in out Buffer;
-      Left   : String;
-      Right  : String)
-   is
+   procedure Append_Table_Row (Target : in out Buffer; Left : String; Right : String) is
    begin
       Append_Line (Target, "| " & Left & " | " & Right & " |");
    end Append_Table_Row;
 
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Fence_Begin
-     (Target : in out Buffer; Info : String := "")
-   is
+   procedure Append_Fence_Begin (Target : in out Buffer; Info : String := "") is
    begin
       Append_Line (Target, "```" & Info);
    end Append_Fence_Begin;

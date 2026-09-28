@@ -56,19 +56,20 @@ package body Aclida_Option_Arity_Tests is
       Values     : VP.Value_Vector := VP.Empty_Values;
    end record;
 
-   overriding function Name (Self : List_Provider) return String_Type;
-   overriding function Lookup
-     (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+   overriding
+   function Name (Self : List_Provider) return String_Type;
+   overriding
+   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
 
-   overriding function Name (Self : List_Provider) return String_Type is
+   overriding
+   function Name (Self : List_Provider) return String_Type is
       pragma Unreferenced (Self);
    begin
       return +"occurrence-stub";
    end Name;
 
-   overriding function Lookup
-     (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
-   is
+   overriding
+   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
       pragma Unreferenced (Path);
    begin
       if Self.Match_Name /= Long_Name then
@@ -109,7 +110,8 @@ package body Aclida_Option_Arity_Tests is
             return Opt;
          end;
       else
-         return String_Args.Create_Option
+         return
+           String_Args.Create_Option
              (Long_Name => +"output", Short_Name => 'o', Description => +"Output", Required => True);
       end if;
    end New_Output;
@@ -142,13 +144,15 @@ package body Aclida_Option_Arity_Tests is
          begin
             if Last < Result'Last then
                case Node.Kind is
-                  when AST.Node_Option =>
+                  when AST.Node_Option   =>
                      Last := Last + 1;
                      Result (Last) := (if Node.Option_Data.Is_Continuation then 'T' else 'F');
+
                   when AST.Node_Argument =>
                      Last := Last + 1;
                      Result (Last) := 'A';
-                  when others =>
+
+                  when others            =>
                      null;
                end case;
             end if;
@@ -188,12 +192,17 @@ package body Aclida_Option_Arity_Tests is
 
    type Option_Arity_Test is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Option_Arity_Test) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Option_Arity_Test);
-   overriding procedure Set_Up (T : in out Option_Arity_Test);
-   overriding procedure Tear_Down (T : in out Option_Arity_Test);
+   overriding
+   function Name (T : Option_Arity_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Option_Arity_Test);
+   overriding
+   procedure Set_Up (T : in out Option_Arity_Test);
+   overriding
+   procedure Tear_Down (T : in out Option_Arity_Test);
 
-   overriding function Name (T : Option_Arity_Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Option_Arity_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Option arity per occurrence & required options (FUNC-PARSE-024/026)");
@@ -207,14 +216,16 @@ package body Aclida_Option_Arity_Tests is
       Clear_Env ("APP_OUTPUT");
    end Clear_All_Env;
 
-   overriding procedure Set_Up (T : in out Option_Arity_Test) is
+   overriding
+   procedure Set_Up (T : in out Option_Arity_Test) is
       pragma Unreferenced (T);
    begin
       Reset_Spies;
       Clear_All_Env;
    end Set_Up;
 
-   overriding procedure Tear_Down (T : in out Option_Arity_Test) is
+   overriding
+   procedure Tear_Down (T : in out Option_Arity_Test) is
       pragma Unreferenced (T);
    begin
       Aclida.CLI.I18n.Deactivate;
@@ -288,8 +299,9 @@ package body Aclida_Option_Arity_Tests is
       Assert (Short.Max_Values = 1, "Def_Short_Option: explicit Max_Values");
       Assert (Flag_Def.Max_Values = 1, "Def_Flag: Max_Values = 1");
       Assert (not Par.Options_Equal (Unbounded, Bounded), "Options_Equal compares Max_Values");
-      Assert (Par.Options_Equal (Bounded, Par.Def_Option ('f', +"files", True, +"", True, Max_Values => 2)),
-              "identical definitions are equal");
+      Assert
+        (Par.Options_Equal (Bounded, Par.Def_Option ('f', +"files", True, +"", True, Max_Values => 2)),
+         "identical definitions are equal");
    end Test_Def_Max_Values;
 
    --  Bounded variadic loop: the occurrence stops at Max_Values; the rest
@@ -357,11 +369,11 @@ package body Aclida_Option_Arity_Tests is
    begin
       Assert
         (Ari.Minimum_Required (Args.Get_Arity (Str_Opt)) = 1
-           and then Ari.Maximum_Allowed (Args.Get_Arity (Str_Opt)) = 1,
+         and then Ari.Maximum_Allowed (Args.Get_Arity (Str_Opt)) = 1,
          "string option factory default arity must be exactly 1");
       Assert
         (Ari.Minimum_Required (Args.Get_Arity (Int_Opt)) = 1
-           and then Ari.Maximum_Allowed (Args.Get_Arity (Int_Opt)) = 1,
+         and then Ari.Maximum_Allowed (Args.Get_Arity (Int_Opt)) = 1,
          "integer option factory default arity must be exactly 1");
       Assert (not Args.Is_Variadic (Str_Opt), "a default option is not variadic");
    end Test_Factory_Default_Arity_Exactly_One;
@@ -432,7 +444,7 @@ package body Aclida_Option_Arity_Tests is
          "Single_Value_Arity must be exactly 1");
       Assert
         (Ari.Minimum_Required (Args.Get_Arity (Opt)) = Ari.Minimum_Required (Args.Single_Value_Arity)
-           and then Ari.Maximum_Allowed (Args.Get_Arity (Opt)) = Ari.Maximum_Allowed (Args.Single_Value_Arity),
+         and then Ari.Maximum_Allowed (Args.Get_Arity (Opt)) = Ari.Maximum_Allowed (Args.Single_Value_Arity),
          "an option declared without Arity_In must carry Single_Value_Arity");
    end Test_Single_Value_Arity_Is_Exactly_One;
 
@@ -457,8 +469,7 @@ package body Aclida_Option_Arity_Tests is
       Wide     : constant Args.Argument_Access := New_Opt ("wide", Arity_In => Ari.At_Least (3));
       Declared : constant Args.Argument_Access := New_Opt ("declared", Is_Required => True);
       Int_Req  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"n", Required => True);
-      Flg      : constant Args.Argument_Access :=
-        Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
+      Flg      : constant Args.Argument_Access := Args.To_Argument_Access (Args.New_Flag (Long_Name => +"verbose"));
       Req_Pos  : constant Args.Argument_Access := New_Pos ("target");
       Opt_Pos  : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"maybe", Arity_In => Ari.Optional);
@@ -545,8 +556,7 @@ package body Aclida_Option_Arity_Tests is
       Root.Add_Option (App, Out_O);
       Assert_Ok (Root.Run (App, Argv ("--files a b c --out x")), "024-AC5");
       Assert
-        (Values_Image (Files) = "a, b, c",
-         "024-AC5: --files receives 'a, b, c', got '" & Values_Image (Files) & "'");
+        (Values_Image (Files) = "a, b, c", "024-AC5: --files receives 'a, b, c', got '" & Values_Image (Files) & "'");
       Assert (Values_Image (Out_O) = "x", "024-AC5: --out receives 'x'");
    end Test_AC5_Variadic_Stops_At_Next_Option;
 
@@ -745,8 +755,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Add_Option (App, Tag);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC11 APP_TAG=a:b:c");
          Assert
-           (Values_Image (Tag) = "a, b, c",
-            "024-AC11: the handler sees 'a, b, c', got '" & Values_Image (Tag) & "'");
+           (Values_Image (Tag) = "a, b, c", "024-AC11: the handler sees 'a, b, c', got '" & Values_Image (Tag) & "'");
          Assert (Args.Get_Value_Source (Tag) = VS.Environment, "024-AC11: the values come from the environment");
       end;
       Clear_Env ("APP_TAG");
@@ -764,8 +773,7 @@ package body Aclida_Option_Arity_Tests is
          Root.Register_Value_Provider (App, P'Unchecked_Access);
          Assert_Ok (Root.Run (App, Argv ("")), "024-AC11 provider [a, b, c]");
          Assert
-           (Values_Image (Tag) = "a, b, c",
-            "024-AC11: provider values 'a, b, c', got '" & Values_Image (Tag) & "'");
+           (Values_Image (Tag) = "a, b, c", "024-AC11: provider values 'a, b, c', got '" & Values_Image (Tag) & "'");
       end;
    end Test_AC11_Repeatable_Source_Values_Each_One_Occurrence;
 
@@ -900,9 +908,7 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Req_AC11_Resolved_Path_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
 
-      procedure Build
-        (App : out Root.Root_Command_Access; With_Sibling : Boolean)
-      is
+      procedure Build (App : out Root.Root_Command_Access; With_Sibling : Boolean) is
          New_Root : constant Root.Root_Command_Access := New_App;
          Sub_Id   : constant Cmd.Command_Id := Add_Sub (New_Root, "sub", Sub_Handler'Access);
          Opt      : constant Args.Argument_Access := New_Output (With_Default => False);
@@ -922,7 +928,7 @@ package body Aclida_Option_Arity_Tests is
          end if;
       end Build;
 
-      App    : Root.Root_Command_Access;
+      App : Root.Root_Command_Access;
    begin
       Build (App, With_Sibling => False);
       Assert_Required_Missing (Root.Run (App, Argv ("sub")), "026-AC11 app sub");
@@ -944,79 +950,122 @@ package body Aclida_Option_Arity_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   overriding procedure Register_Tests (T : in out Option_Arity_Test) is
+   overriding
+   procedure Register_Tests (T : in out Option_Arity_Test) is
       use AUnit.Test_Cases;
    begin
       --  Unit: AST / parser
-      Add_Routine (T, (Test_Make_Option_Defaults_Start_Of_Occurrence'Access,
-                       AUnit.Format ("AST: Make_Option defaults to an occurrence start, Position 0")));
-      Add_Routine (T, (Test_Make_Option_And_Flag_Carry_New_Fields'Access,
-                       AUnit.Format ("AST: Make_Option / Make_Flag carry Is_Continuation and Position")));
-      Add_Routine (T, (Test_Nodes_Equal_Compares_New_Fields'Access,
-                       AUnit.Format ("AST: Nodes_Equal compares Is_Continuation and Position")));
-      Add_Routine (T, (Test_Def_Max_Values'Access,
-                       AUnit.Format ("Parser: Def_* Max_Values, Options_Equal")));
-      Add_Routine (T, (Test_Parser_Stops_At_Max_Values'Access,
-                       AUnit.Format ("Parser: bounded variadic occurrence stops at Max_Values")));
-      Add_Routine (T, (Test_Parser_Marks_Occurrence_Boundaries'Access,
-                       AUnit.Format ("Parser: continuation nodes mark occurrence boundaries")));
-      Add_Routine (T, (Test_Parser_Single_And_Attached_Values'Access,
-                       AUnit.Format ("Parser: max 1 and attached value never continue")));
+      Add_Routine
+        (T,
+         (Test_Make_Option_Defaults_Start_Of_Occurrence'Access,
+          AUnit.Format ("AST: Make_Option defaults to an occurrence start, Position 0")));
+      Add_Routine
+        (T,
+         (Test_Make_Option_And_Flag_Carry_New_Fields'Access,
+          AUnit.Format ("AST: Make_Option / Make_Flag carry Is_Continuation and Position")));
+      Add_Routine
+        (T,
+         (Test_Nodes_Equal_Compares_New_Fields'Access,
+          AUnit.Format ("AST: Nodes_Equal compares Is_Continuation and Position")));
+      Add_Routine (T, (Test_Def_Max_Values'Access, AUnit.Format ("Parser: Def_* Max_Values, Options_Equal")));
+      Add_Routine
+        (T,
+         (Test_Parser_Stops_At_Max_Values'Access,
+          AUnit.Format ("Parser: bounded variadic occurrence stops at Max_Values")));
+      Add_Routine
+        (T,
+         (Test_Parser_Marks_Occurrence_Boundaries'Access,
+          AUnit.Format ("Parser: continuation nodes mark occurrence boundaries")));
+      Add_Routine
+        (T,
+         (Test_Parser_Single_And_Attached_Values'Access,
+          AUnit.Format ("Parser: max 1 and attached value never continue")));
       --  Unit: factories
-      Add_Routine (T, (Test_Factory_Default_Arity_Exactly_One'Access,
-                       AUnit.Format ("024-AC1: option factories default to exactly 1")));
-      Add_Routine (T, (Test_AC2_Minimum_Zero_Arity_Rejected'Access,
-                       AUnit.Format ("024-AC2: minimum-0 option arity fails the precondition")));
-      Add_Routine (T, (Test_Single_Value_Arity_Is_Exactly_One'Access,
-                       AUnit.Format ("024: Single_Value_Arity is exactly 1, the factory default")));
-      Add_Routine (T, (Test_Req_AC12_Required_With_Default_Rejected'Access,
-                       AUnit.Format ("026-AC12: Required with a default fails the precondition")));
-      Add_Routine (T, (Test_Is_Required_Follows_Declaration'Access,
-                       AUnit.Format ("026: Is_Required follows the declaration, not the arity")));
+      Add_Routine
+        (T,
+         (Test_Factory_Default_Arity_Exactly_One'Access,
+          AUnit.Format ("024-AC1: option factories default to exactly 1")));
+      Add_Routine
+        (T,
+         (Test_AC2_Minimum_Zero_Arity_Rejected'Access,
+          AUnit.Format ("024-AC2: minimum-0 option arity fails the precondition")));
+      Add_Routine
+        (T,
+         (Test_Single_Value_Arity_Is_Exactly_One'Access,
+          AUnit.Format ("024: Single_Value_Arity is exactly 1, the factory default")));
+      Add_Routine
+        (T,
+         (Test_Req_AC12_Required_With_Default_Rejected'Access,
+          AUnit.Format ("026-AC12: Required with a default fails the precondition")));
+      Add_Routine
+        (T,
+         (Test_Is_Required_Follows_Declaration'Access,
+          AUnit.Format ("026: Is_Required follows the declaration, not the arity")));
       --  Run: FUNC-PARSE-024
-      Add_Routine (T, (Test_AC1_Default_Option_Binds_One_Value'Access,
-                       AUnit.Format ("024-AC1: --name v binds one value")));
-      Add_Routine (T, (Test_AC3_Absent_Option_Not_Required'Access,
-                       AUnit.Format ("024-AC3: absent option of arity 1 is not required")));
-      Add_Routine (T, (Test_AC4_Exactly_Two_Per_Occurrence'Access,
-                       AUnit.Format ("024-AC4: --pair a b ok, --pair a arity error")));
-      Add_Routine (T, (Test_AC5_Variadic_Stops_At_Next_Option'Access,
-                       AUnit.Format ("024-AC5: 1+ option greedy up to the next option")));
-      Add_Routine (T, (Test_AC6_Bounded_Variadic_Leaves_Rest_To_Positionals'Access,
-                       AUnit.Format ("024-AC6: at most 2, 'c' to positionals")));
-      Add_Routine (T, (Test_AC7_Single_Value_Not_Greedy'Access,
-                       AUnit.Format ("024-AC7: arity 1 never takes a second token")));
-      Add_Routine (T, (Test_AC8_Positional_Arity_Unchanged'Access,
-                       AUnit.Format ("024-AC8: positional arity counts total values")));
-      Add_Routine (T, (Test_AC9_Attached_Form_Carries_One_Value'Access,
-                       AUnit.Format ("024-AC9: attached form carries exactly one value")));
-      Add_Routine (T, (Test_Every_Occurrence_Is_Validated'Access,
-                       AUnit.Format ("024: every occurrence is validated (Repeatable, Last_Wins)")));
-      Add_Routine (T, (Test_AC10_Source_List_Is_One_Occurrence'Access,
-                       AUnit.Format ("024-AC10 / 002-H AC1: env/provider list is one occurrence")));
-      Add_Routine (T, (Test_AC11_Repeatable_Source_Values_Each_One_Occurrence'Access,
-                       AUnit.Format ("024-AC11 / 002-H AC2: Repeatable: each value one occurrence")));
-      Add_Routine (T, (Test_Shell_002H_AC3_Single_Value_Not_Decoded'Access,
-                       AUnit.Format ("002-H AC3: Single arity-1 env value not decoded")));
+      Add_Routine
+        (T, (Test_AC1_Default_Option_Binds_One_Value'Access, AUnit.Format ("024-AC1: --name v binds one value")));
+      Add_Routine
+        (T,
+         (Test_AC3_Absent_Option_Not_Required'Access,
+          AUnit.Format ("024-AC3: absent option of arity 1 is not required")));
+      Add_Routine
+        (T,
+         (Test_AC4_Exactly_Two_Per_Occurrence'Access, AUnit.Format ("024-AC4: --pair a b ok, --pair a arity error")));
+      Add_Routine
+        (T,
+         (Test_AC5_Variadic_Stops_At_Next_Option'Access,
+          AUnit.Format ("024-AC5: 1+ option greedy up to the next option")));
+      Add_Routine
+        (T,
+         (Test_AC6_Bounded_Variadic_Leaves_Rest_To_Positionals'Access,
+          AUnit.Format ("024-AC6: at most 2, 'c' to positionals")));
+      Add_Routine
+        (T, (Test_AC7_Single_Value_Not_Greedy'Access, AUnit.Format ("024-AC7: arity 1 never takes a second token")));
+      Add_Routine
+        (T,
+         (Test_AC8_Positional_Arity_Unchanged'Access, AUnit.Format ("024-AC8: positional arity counts total values")));
+      Add_Routine
+        (T,
+         (Test_AC9_Attached_Form_Carries_One_Value'Access,
+          AUnit.Format ("024-AC9: attached form carries exactly one value")));
+      Add_Routine
+        (T,
+         (Test_Every_Occurrence_Is_Validated'Access,
+          AUnit.Format ("024: every occurrence is validated (Repeatable, Last_Wins)")));
+      Add_Routine
+        (T,
+         (Test_AC10_Source_List_Is_One_Occurrence'Access,
+          AUnit.Format ("024-AC10 / 002-H AC1: env/provider list is one occurrence")));
+      Add_Routine
+        (T,
+         (Test_AC11_Repeatable_Source_Values_Each_One_Occurrence'Access,
+          AUnit.Format ("024-AC11 / 002-H AC2: Repeatable: each value one occurrence")));
+      Add_Routine
+        (T,
+         (Test_Shell_002H_AC3_Single_Value_Not_Decoded'Access,
+          AUnit.Format ("002-H AC3: Single arity-1 env value not decoded")));
       --  Run: FUNC-PARSE-026
-      Add_Routine (T, (Test_Req_AC1_Command_Line_Satisfies'Access,
-                       AUnit.Format ("026-AC1: command line satisfies Required")));
-      Add_Routine (T, (Test_Req_AC2_Environment_Satisfies'Access,
-                       AUnit.Format ("026-AC2: environment satisfies Required")));
-      Add_Routine (T, (Test_Req_AC3_Provider_Satisfies'Access,
-                       AUnit.Format ("026-AC3: provider satisfies Required")));
-      Add_Routine (T, (Test_Req_AC4_Default_Does_Not_Satisfy'Access,
-                       AUnit.Format ("026-AC4: default does not satisfy Required")));
-      Add_Routine (T, (Test_Req_AC5_Short_Only_Option'Access,
-                       AUnit.Format ("026-AC5: short-only Required option missing")));
-      Add_Routine (T, (Test_Req_AC6_No_Default'Access,
-                       AUnit.Format ("026-AC6: Required option without default missing")));
-      Add_Routine (T, (Test_Req_AC7_Help_Wins'Access,
-                       AUnit.Format ("026-AC7: --help wins over Required")));
-      Add_Routine (T, (Test_Req_AC10_Fragment_Routed_Through_Callback'Access,
-                       AUnit.Format ("026-AC10: fragment goes through the callback")));
-      Add_Routine (T, (Test_Req_AC11_Resolved_Path_Scope'Access,
-                       AUnit.Format ("026-AC11: Required checked on the resolved path only")));
+      Add_Routine
+        (T, (Test_Req_AC1_Command_Line_Satisfies'Access, AUnit.Format ("026-AC1: command line satisfies Required")));
+      Add_Routine
+        (T, (Test_Req_AC2_Environment_Satisfies'Access, AUnit.Format ("026-AC2: environment satisfies Required")));
+      Add_Routine (T, (Test_Req_AC3_Provider_Satisfies'Access, AUnit.Format ("026-AC3: provider satisfies Required")));
+      Add_Routine
+        (T,
+         (Test_Req_AC4_Default_Does_Not_Satisfy'Access, AUnit.Format ("026-AC4: default does not satisfy Required")));
+      Add_Routine
+        (T, (Test_Req_AC5_Short_Only_Option'Access, AUnit.Format ("026-AC5: short-only Required option missing")));
+      Add_Routine
+        (T, (Test_Req_AC6_No_Default'Access, AUnit.Format ("026-AC6: Required option without default missing")));
+      Add_Routine (T, (Test_Req_AC7_Help_Wins'Access, AUnit.Format ("026-AC7: --help wins over Required")));
+      Add_Routine
+        (T,
+         (Test_Req_AC10_Fragment_Routed_Through_Callback'Access,
+          AUnit.Format ("026-AC10: fragment goes through the callback")));
+      Add_Routine
+        (T,
+         (Test_Req_AC11_Resolved_Path_Scope'Access,
+          AUnit.Format ("026-AC11: Required checked on the resolved path only")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

@@ -46,8 +46,9 @@ package body Aclida_Utf8_Argv_Tests is
 
    function Make_Root return Root.Root_Command_Access is
    begin
-      return Root.New_Root_Command
-        (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Null_Handler'Access);
+      return
+        Root.New_Root_Command
+          (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Null_Handler'Access);
    end Make_Root;
 
    --  The decoded "café" (every backend carries U+00E9).
@@ -72,8 +73,10 @@ package body Aclida_Utf8_Argv_Tests is
 
    type Utf8_Argv_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Utf8_Argv_Test_Case);
+   overriding
+   function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Utf8_Argv_Test_Case);
 
    --  @relation(FUNC-CMD-011)
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -82,23 +85,28 @@ package body Aclida_Utf8_Argv_Tests is
    --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-006)
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
 
-   overriding function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String is
+   overriding
+   function Name (T : Utf8_Argv_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Non-ASCII argv values through Run (all backends)");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Utf8_Argv_Test_Case) is
+   overriding
+   procedure Register_Tests (T : in out Utf8_Argv_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Option_Value_Non_ASCII'Access,
-             AUnit.Format ("--name café binds the same code points (no double encoding)")));
+        (T,
+         (Test_Option_Value_Non_ASCII'Access,
+          AUnit.Format ("--name café binds the same code points (no double encoding)")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Attached_Option_Value_Non_ASCII'Access,
-             AUnit.Format ("--name=café binds the same code points (attached value)")));
+        (T,
+         (Test_Attached_Option_Value_Non_ASCII'Access,
+          AUnit.Format ("--name=café binds the same code points (attached value)")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Positional_After_Delimiter_Non_ASCII'Access,
-             AUnit.Format ("-- café binds the same code points (positional after delimiter)")));
+        (T,
+         (Test_Positional_After_Delimiter_Non_ASCII'Access,
+          AUnit.Format ("-- café binds the same code points (positional after delimiter)")));
    end Register_Tests;
 
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -113,9 +121,9 @@ package body Aclida_Utf8_Argv_Tests is
       pragma Unreferenced (Code);
 
       Assert (String_Args.Has_Value (Opt), "--name must be bound");
-      Assert (String_Args.Get_Value (Opt) = Cafe,
-              "the bound value must be the decoded ""café"", got """
-              & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+      Assert
+        (String_Args.Get_Value (Opt) = Cafe,
+         "the bound value must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
    end Test_Option_Value_Non_ASCII;
 
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -132,16 +140,15 @@ package body Aclida_Utf8_Argv_Tests is
       pragma Unreferenced (Code);
 
       Assert (String_Args.Has_Value (Opt), "--name=... must be bound");
-      Assert (String_Args.Get_Value (Opt) = Cafe,
-              "the attached value must be the decoded ""café"", got """
-              & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
+      Assert
+        (String_Args.Get_Value (Opt) = Cafe,
+         "the attached value must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Opt)) & """");
    end Test_Attached_Option_Value_Non_ASCII;
 
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
-      Pos  : constant Args.Argument_Access :=
-        String_Args.Create_Argument (Name => +"word", Description => +"A word");
+      Pos  : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"word", Description => +"A word");
       Code : Root.Exit_Code;
    begin
       Root.Add_Argument (App, Pos);
@@ -149,9 +156,9 @@ package body Aclida_Utf8_Argv_Tests is
       pragma Unreferenced (Code);
 
       Assert (String_Args.Has_Value (Pos), "the positional after -- must be bound");
-      Assert (String_Args.Get_Value (Pos) = Cafe,
-              "the positional must be the decoded ""café"", got """
-              & As_UTF_8 (String_Args.Get_Value (Pos)) & """");
+      Assert
+        (String_Args.Get_Value (Pos) = Cafe,
+         "the positional must be the decoded ""café"", got """ & As_UTF_8 (String_Args.Get_Value (Pos)) & """");
    end Test_Positional_After_Delimiter_Non_ASCII;
 
    ---------------------------------------------------------------------------

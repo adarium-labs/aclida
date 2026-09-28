@@ -79,8 +79,8 @@ is
    --  True when C is a Unicode scalar value (not a UTF-16 surrogate).
    --
    --  @relation(FUNC-MKDN-017)
-   function Is_Scalar (C : Code_Point) return Boolean is
-     (C < 16#D800# or else C > 16#DFFF#);
+   function Is_Scalar (C : Code_Point) return Boolean
+   is (C < 16#D800# or else C > 16#DFFF#);
 
    ---------------------------------------------------------------------------
    --  UTF-8 codec (tech spec §3.3/§3.4)
@@ -91,9 +91,7 @@ is
    --
    --  @relation(FUNC-MKDN-017)
    function Encode (C : Code_Point) return String
-   with
-     Pre  => Is_Scalar (C),
-     Post => Encode'Result'Length in 1 .. 4;
+   with Pre => Is_Scalar (C), Post => Encode'Result'Length in 1 .. 4;
 
    --  Decodes the scalar starting at S(Index) and advances Index past its
    --  bytes.  Ok is False (and Index is left at the malformed byte) when the
@@ -101,14 +99,8 @@ is
    --  Code is meaningful only when Ok is True.
    --
    --  @relation(FUNC-MKDN-017)
-   procedure Decode_Next
-     (S     : String;
-      Index : in out Positive;
-      Code  : out Code_Point;
-      Ok    : out Boolean)
-   with
-     Pre  => S'Length > 0 and then Index in S'Range,
-     Post => (if Ok then Is_Scalar (Code) and then Index > Index'Old);
+   procedure Decode_Next (S : String; Index : in out Positive; Code : out Code_Point; Ok : out Boolean)
+   with Pre => S'Length > 0 and then Index in S'Range, Post => (if Ok then Is_Scalar (Code) and then Index > Index'Old);
 
    --  True when S is a well-formed UTF-8 byte sequence: every scalar is
    --  encoded in its shortest form, no surrogate or truncated sequence
@@ -134,10 +126,11 @@ is
    function Roff_Image (C : Code_Point) return String
    with
      Pre  => Is_Scalar (C),
-     Post => Roff_Image'Result'Length >= 8
-             and then Roff_Image'Result (Roff_Image'Result'First) = '\'
-             and then Roff_Image'Result (Roff_Image'Result'First + 1) = '['
-             and then Roff_Image'Result (Roff_Image'Result'First + 2) = 'u'
-             and then Roff_Image'Result (Roff_Image'Result'Last) = ']';
+     Post =>
+       Roff_Image'Result'Length >= 8
+       and then Roff_Image'Result (Roff_Image'Result'First) = '\'
+       and then Roff_Image'Result (Roff_Image'Result'First + 1) = '['
+       and then Roff_Image'Result (Roff_Image'Result'First + 2) = 'u'
+       and then Roff_Image'Result (Roff_Image'Result'Last) = ']';
 
 end Aclida_Docgen.Unicode;

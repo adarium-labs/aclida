@@ -51,7 +51,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          & Tok.Token_Kind'Image (T.Kind));
       Assert
         (As_UTF_8 (Tok.Get_Value (T)) = Expected_Value,
-         Message & String'(": Expected value '") & Expected_Value & String'("' but got '") & As_UTF_8 (Tok.Get_Value (T)) & String'("'"));
+         Message
+         & String'(": Expected value '")
+         & Expected_Value
+         & String'("' but got '")
+         & As_UTF_8 (Tok.Get_Value (T))
+         & String'("'"));
    end Assert_Token;
 
    --  Assert token count (excluding End_Of_Input)
@@ -61,7 +66,11 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  Expected + 1 for End_Of_Input
       Assert
         (Actual = Expected + 1,
-         Message & String'(": Expected ") & Natural'Image (Expected) & String'(" tokens but got ") & Natural'Image (Actual - 1));
+         Message
+         & String'(": Expected ")
+         & Natural'Image (Expected)
+         & String'(" tokens but got ")
+         & Natural'Image (Actual - 1));
    end Assert_Token_Count;
 
    ---------------------------------------------------------------------------
@@ -446,8 +455,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  across every anystrings backend regardless of source-file encoding:
       --  the standard backend stores UTF-8 verbatim; the vss backend decodes
       --  it to codepoints. From_UTF_8 is the documented portable entry point.
-      Eacute_UTF_8  : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#);
+      Eacute_UTF_8  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Input_UTF_8   : constant String := String'("--caf") & Eacute_UTF_8 & String'("=value");
       Decoded       : constant UTF_8_Decode_Result := From_UTF_8 (Input_UTF_8);
       Result        : Tokenize_Result;
@@ -455,8 +463,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --  compare via As_UTF_8 in Assert_Token, so the expected name is
       --  the UTF-8 byte sequence corresponding to "café": "caf" followed
       --  by 0xC3 0xA9 (UTF-8 encoding of U+00E9).
-      Expected_Name : constant String :=
-        String'("caf") & Eacute_UTF_8;
+      Expected_Name : constant String := String'("caf") & Eacute_UTF_8;
    begin
       Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
       Result := Tokenize (Get_Value (Decoded));
@@ -927,8 +934,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Multiple_Spaces", Test_Multiple_Spaces'Access));
       Result.Add_Test (Caller.Create ("Test_Long_Option_With_Hyphens", Test_Long_Option_With_Hyphens'Access));
       Result.Add_Test (Caller.Create ("Test_Long_Option_With_Underscores", Test_Long_Option_With_Underscores'Access));
-      Result.Add_Test
-        (Caller.Create ("Test_Long_Option_Non_ASCII_Letter", Test_Long_Option_Non_ASCII_Letter'Access));
+      Result.Add_Test (Caller.Create ("Test_Long_Option_Non_ASCII_Letter", Test_Long_Option_Non_ASCII_Letter'Access));
 
       --  Tokenize_Args tests
       Result.Add_Test (Caller.Create ("Test_Tokenize_Args", Test_Tokenize_Args'Access));

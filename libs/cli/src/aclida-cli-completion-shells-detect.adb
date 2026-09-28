@@ -25,8 +25,7 @@ package body Aclida.CLI.Completion.Shells.Detect is
    ---------------------------------------------------------------------------
 
    function Detect_Shell_From_Env
-     (Env            : Env_Binding_Array;
-      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection
+     (Env : Env_Binding_Array; Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection
    is
       --  Observed value of Var among the injected bindings (empty when
       --  absent); the first binding of a name wins.
@@ -44,24 +43,16 @@ package body Aclida.CLI.Completion.Shells.Detect is
       function Qualified (Kind : Shell_Kind; Version : String_Type) return Shell_Detection is
       begin
          if Is_Version_Supported (Kind, Version) then
-            return
-              (Status     => Detected,
-               Kind       => Kind,
-               Version    => Version,
-               Shell_Name => Empty_String);
+            return (Status => Detected, Kind => Kind, Version => Version, Shell_Name => Empty_String);
          else
-            return
-              (Status     => Unsupported_Version,
-               Kind       => Kind,
-               Version    => Version,
-               Shell_Name => Empty_String);
+            return (Status => Unsupported_Version, Kind => Kind, Version => Version, Shell_Name => Empty_String);
          end if;
       end Qualified;
 
       --  File name component of a path, after the last '/' or '\'.
       function Basename_Of (Path : String_Type) return String_Type is
          Len            : constant Natural := Length (Path);
-         Last_Separator : Natural          := 0;
+         Last_Separator : Natural := 0;
       begin
          for I in 1 .. Len loop
             declare
@@ -121,10 +112,7 @@ package body Aclida.CLI.Completion.Shells.Detect is
             end loop;
 
             return
-              (Status     => Unrecognized_Shell,
-               Kind       => Shell_Kind'First,
-               Version    => Empty_String,
-               Shell_Name => Base);
+              (Status => Unrecognized_Shell, Kind => Shell_Kind'First, Version => Empty_String, Shell_Name => Base);
          end;
       end if;
 
@@ -138,11 +126,7 @@ package body Aclida.CLI.Completion.Shells.Detect is
       end loop;
 
       --  5: nothing usable in the environment.
-      return
-        (Status     => Not_Detected,
-         Kind       => Shell_Kind'First,
-         Version    => Empty_String,
-         Shell_Name => Empty_String);
+      return (Status => Not_Detected, Kind => Shell_Kind'First, Version => Empty_String, Shell_Name => Empty_String);
    end Detect_Shell_From_Env;
 
    function Detect_Shell return Shell_Detection is

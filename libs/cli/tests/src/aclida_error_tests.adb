@@ -88,7 +88,9 @@ package body Aclida_Error_Tests is
             Formatted : constant String := As_UTF_8 (Format_Error (Err));
          begin
             Assert (Get_Category (Err) = Cat, String'("Category should match for ") & Error_Category'Image (Cat));
-            Assert (Formatted'Length > 0, String'("Formatted message should not be empty for ") & Error_Category'Image (Cat));
+            Assert
+              (Formatted'Length > 0,
+               String'("Formatted message should not be empty for ") & Error_Category'Image (Cat));
          end;
       end loop;
    end Test_All_Categories;

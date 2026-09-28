@@ -66,7 +66,7 @@ package body Aclida_Help_Topic_Tests is
          return "";
       end if;
       Back := Pos;
-      Fwd  := Pos;
+      Fwd := Pos;
       while Back > Source'First and then Source (Back - 1) /= ASCII.LF loop
          Back := Back - 1;
       end loop;
@@ -107,10 +107,11 @@ package body Aclida_Help_Topic_Tests is
    --  easy to detect.
    function Make_Topic return Cmd.Command is
    begin
-      return Cmd.Make_Topic
-        (Name             => +"tutorial",
-         Description      => +"Guided first steps walkthrough",
-         Long_Description => +"RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.");
+      return
+        Cmd.Make_Topic
+          (Name             => +"tutorial",
+           Description      => +"Guided first steps walkthrough",
+           Long_Description => +"RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.");
    end Make_Topic;
 
    --  Helper: app with one registered topic ("tutorial").
@@ -139,12 +140,13 @@ package body Aclida_Help_Topic_Tests is
    --  Helper: build the help document for the ROOT of R at width 80.
    function Build_Root_Doc (R : Root.Root_Command_Access) return Help.Help_Document is
    begin
-      return Builder.Build_Help_Document
-        (Root_Cmd   => R,
-         Command_Id => Root.Get_Command_Id (R),
-         Path       => Root_Path_Of (R),
-         Use_Path   => True,
-         Width      => 80);
+      return
+        Builder.Build_Help_Document
+          (Root_Cmd   => R,
+           Command_Id => Root.Get_Command_Id (R),
+           Path       => Root_Path_Of (R),
+           Use_Path   => True,
+           Width      => 80);
    end Build_Root_Doc;
 
    ---------------------------------------------------------------------------
@@ -205,17 +207,17 @@ package body Aclida_Help_Topic_Tests is
    begin
       Assert
         (Cmd.Mode_Topic /= Cmd.Mode_Normal
-           and then Cmd.Mode_Topic /= Cmd.Mode_Direct
-           and then Cmd.Mode_Topic /= Cmd.Mode_Hybrid,
+         and then Cmd.Mode_Topic /= Cmd.Mode_Direct
+         and then Cmd.Mode_Topic /= Cmd.Mode_Hybrid,
          "Mode_Topic must be a distinct Command_Mode literal");
    end Test_Topic_Mode_Is_Distinct_Literal;
 
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Normal  : constant Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Direct  : constant Cmd.Command := Cmd.Make_Direct_Command (+"ls", +"List");
-      Hybrid  : constant Cmd.Command := Cmd.Make_Hybrid_Command (+"git", +"VCS");
-      Topic   : constant Cmd.Command := Make_Topic;
+      Normal : constant Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Direct : constant Cmd.Command := Cmd.Make_Direct_Command (+"ls", +"List");
+      Hybrid : constant Cmd.Command := Cmd.Make_Hybrid_Command (+"git", +"VCS");
+      Topic  : constant Cmd.Command := Make_Topic;
    begin
       Assert (Cmd.Is_Topic_Mode (Topic), "A topic created by Make_Topic must be a topic (Is_Topic_Mode = True)");
       Assert (not Cmd.Is_Topic_Mode (Normal), "A plain command must NOT be a topic");
@@ -224,8 +226,8 @@ package body Aclida_Help_Topic_Tests is
       Assert (Cmd.Get_Mode (Topic) = Cmd.Mode_Topic, "Get_Mode(Make_Topic) must return Mode_Topic");
       Assert
         (Cmd.Get_Mode (Normal) = Cmd.Mode_Normal
-           and then Cmd.Get_Mode (Direct) = Cmd.Mode_Direct
-           and then Cmd.Get_Mode (Hybrid) = Cmd.Mode_Hybrid,
+         and then Cmd.Get_Mode (Direct) = Cmd.Mode_Direct
+         and then Cmd.Get_Mode (Hybrid) = Cmd.Mode_Hybrid,
          "Adding Mode_Topic must not change the modes of the other factories");
    end Test_Is_Topic_Mode_Across_Factories;
 
@@ -329,9 +331,11 @@ package body Aclida_Help_Topic_Tests is
       begin
          Root.Add_Subcommand (R, Topic, No_Op_Handler'Access);
       exception
-         when Ada.Assertions.Assertion_Error =>  --  GNAT precondition failure path
+         when Ada.Assertions.Assertion_Error =>
+            --  GNAT precondition failure path
             Raised := True;
-         when Constraint_Error =>                 --  defensive: Contract_Error path
+         when Constraint_Error =>
+            --  defensive: Contract_Error path
             Raised := True;
       end;
       Assert (Raised, "Add_Subcommand with a handler must be rejected for a declared topic");
@@ -339,9 +343,9 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Add_Subcommand_Null_Handler_Accepts_Topic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R       : constant Root.Root_Command_Access :=
+      R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Topic   : Cmd.Command := Make_Topic;
+      Topic    : Cmd.Command := Make_Topic;
       Topic_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Topic, Topic_Id, null);
@@ -366,9 +370,11 @@ package body Aclida_Help_Topic_Tests is
       begin
          Root.Set_Handler (R, Topic_Id, No_Op_Handler'Access);
       exception
-         when Ada.Assertions.Assertion_Error =>  --  GNAT precondition failure path
+         when Ada.Assertions.Assertion_Error =>
+            --  GNAT precondition failure path
             Raised := True;
-         when Constraint_Error =>                 --  defensive: Contract_Error path
+         when Constraint_Error =>
+            --  defensive: Contract_Error path
             Raised := True;
       end;
       Assert (Raised, "Set_Handler on a registered topic must be rejected (post-registration path)");
@@ -387,9 +393,11 @@ package body Aclida_Help_Topic_Tests is
       begin
          Root.Add_Subcommand (R, Group_Id, Topic, No_Op_Handler'Access);
       exception
-         when Ada.Assertions.Assertion_Error =>  --  GNAT precondition failure path
+         when Ada.Assertions.Assertion_Error =>
+            --  GNAT precondition failure path
             Raised := True;
-         when Constraint_Error =>                 --  defensive: Contract_Error path
+         when Constraint_Error =>
+            --  defensive: Contract_Error path
             Raised := True;
       end;
       Assert (Raised, "Nested handler-taking Add_Subcommand must be rejected for a declared topic");
@@ -421,9 +429,7 @@ package body Aclida_Help_Topic_Tests is
    Hook_Invocations : Natural := 0;
 
    procedure Recording_Hook
-     (Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hks.Hook_Context;
-      Result   : out Hks.Hook_Result);
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result);
 
    --  @relation(REQ-TOPIC-004)
    procedure Test_Run_Topic_Dispatch_Exits_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -441,9 +447,7 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Topic_Triggers_No_Missing_Handler_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Recording_Hook
-     (Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hks.Hook_Context;
-      Result   : out Hks.Hook_Result)
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
@@ -491,11 +495,11 @@ package body Aclida_Help_Topic_Tests is
       Assert
         (Code = Root.Exit_Success,
          "Dispatching a declared topic must return Exit_Success (raw long-description emission path)");
-      --  REQ-TOPIC-004: the emitted text is the long description and nothing
-      --  else.  In-process byte capture of Run's stdout is not portable (the
-      --  sinks write to the process handles; no Dup/Dup2 exists); the byte
-      --  contract is pinned in the Terminal_Topics_Rendering suite via
-      --  Renderer/Generate_Help return values, and here via exit code.
+   --  REQ-TOPIC-004: the emitted text is the long description and nothing
+   --  else.  In-process byte capture of Run's stdout is not portable (the
+   --  sinks write to the process handles; no Dup/Dup2 exists); the byte
+   --  contract is pinned in the Terminal_Topics_Rendering suite via
+   --  Renderer/Generate_Help return values, and here via exit code.
    end Test_Run_Topic_Dispatch_Exits_Success;
 
    procedure Test_Run_Topic_Dispatch_Does_Not_Invoke_Hooks (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -653,8 +657,8 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Populates_Topics_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Doc  : Help.Help_Document;
+      R   : constant Root.Root_Command_Access := Make_Topic_App;
+      Doc : Help.Help_Document;
    begin
       Doc := Build_Root_Doc (R);
       Assert
@@ -664,9 +668,9 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Topics_Entries_Carry_Name_And_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Make_Topic_App;
-      Doc  : Help.Help_Document;
-      Pos  : Natural;
+      R   : constant Root.Root_Command_Access := Make_Topic_App;
+      Doc : Help.Help_Document;
+      Pos : Natural;
    begin
       Doc := Build_Root_Doc (R);
       Pos := Find_Section (Doc, Help.Section_Topics);
@@ -681,8 +685,7 @@ package body Aclida_Help_Topic_Tests is
            (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
             "One registered topic must yield exactly one definition entry");
          declare
-            Entry1 : constant Help.Definition_Entry :=
-              Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
+            Entry1 : constant Help.Definition_Entry := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
          begin
             Assert
               (To_Latin_1 (Entry1.Left_Column) = "tutorial",
@@ -696,12 +699,12 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Topics_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R       : constant Root.Root_Command_Access :=
+      R      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
-      Second  : Cmd.Command := Cmd.Make_Topic (+"recipes", +"Task walkthroughs", +"recipes long text");
-      First   : Cmd.Command := Make_Topic;
-      Doc     : Help.Help_Document;
-      Pos     : Natural;
+      Second : Cmd.Command := Cmd.Make_Topic (+"recipes", +"Task walkthroughs", +"recipes long text");
+      First  : Cmd.Command := Make_Topic;
+      Doc    : Help.Help_Document;
+      Pos    : Natural;
    begin
       --  Registration order deliberately differs from alphabetical order.
       Root.Add_Subcommand (R, Second);
@@ -777,23 +780,21 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
          Entry1 : Help.Definition_Entry;
       begin
          Assert
            (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
             "Hidden topics must be excluded from Section_Topics (matching subcommand behaviour)");
          Entry1 := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
-         Assert
-           (To_Latin_1 (Entry1.Left_Column) = "tutorial",
-            "The remaining entry must be the visible topic");
+         Assert (To_Latin_1 (Entry1.Left_Column) = "tutorial", "The remaining entry must be the visible topic");
       end;
    end Test_Builder_Excludes_Hidden_Topics;
 
    procedure Test_Section_Machinery_Accepts_Section_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R     : constant Root.Root_Command_Access := Make_Topic_App;
-      Order : constant Root.Section_Order_Array :=
+      R       : constant Root.Root_Command_Access := Make_Topic_App;
+      Order   : constant Root.Section_Order_Array :=
         [Help.Section_Usage,
          Help.Section_Header,
          Help.Section_Description,
@@ -808,15 +809,13 @@ package body Aclida_Help_Topic_Tests is
          Help.Section_Epilogue,
          Help.Section_Custom,
          Help.Section_Exit_Codes];
-      Doc    : Help.Help_Document;
+      Doc     : Help.Help_Document;
       Sub_Pos : Natural;
       Top_Pos : Natural;
    begin
       --  The per-section machinery must accept the new kind like any other
       --  section (REQ-TOPIC-005).
-      Assert
-        (not Root.Is_Section_Hidden (R, Help.Section_Topics),
-         "A fresh Section_Topics must be visible");
+      Assert (not Root.Is_Section_Hidden (R, Help.Section_Topics), "A fresh Section_Topics must be visible");
       Root.Set_Section_Order (R, Order);
       Root.Hide_Section (R, Help.Section_Topics);
       Assert (Root.Is_Section_Hidden (R, Help.Section_Topics), "Hide_Section(Section_Topics) must hide it");
@@ -828,9 +827,7 @@ package body Aclida_Help_Topic_Tests is
       Sub_Pos := Find_Section (Doc, Help.Section_Subcommands);
       Top_Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Sub_Pos > 0 and then Top_Pos > 0, "Both sections must be present after custom ordering");
-      Assert
-        (Top_Pos = Sub_Pos + 1,
-         "The custom order must place Topics right after Subcommands as configured");
+      Assert (Top_Pos = Sub_Pos + 1, "The custom order must place Topics right after Subcommands as configured");
    end Test_Section_Machinery_Accepts_Section_Topics;
 
    ---------------------------------------------------------------------------
@@ -907,13 +904,13 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Render_Topics_Listed_Separately_After_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R       : constant Root.Root_Command_Access := Make_Topic_App;
-      Text    : constant String := To_Latin_1 (Root.Generate_Help (R));
-      Pos_C   : Natural;
-      Pos_T   : Natural;
-      Pos_N   : Natural;
-      Pos_D   : Natural;
-      Line    : constant String := Line_Containing (Text, "tutorial");
+      R     : constant Root.Root_Command_Access := Make_Topic_App;
+      Text  : constant String := To_Latin_1 (Root.Generate_Help (R));
+      Pos_C : Natural;
+      Pos_T : Natural;
+      Pos_N : Natural;
+      Pos_D : Natural;
+      Line  : constant String := Line_Containing (Text, "tutorial");
    begin
       Pos_C := Ada.Strings.Fixed.Index (Text, "Commands:");
       Pos_T := Ada.Strings.Fixed.Index (Text, "Topics:");
@@ -921,9 +918,7 @@ package body Aclida_Help_Topic_Tests is
       Pos_D := Ada.Strings.Fixed.Index (Text, "Guided first steps walkthrough");
       Assert (Pos_T > 0, "The 'Topics:' heading must be rendered");
       Assert (Pos_C > 0, "The 'Commands:' heading must still be rendered for runnable subcommands");
-      Assert
-        (Pos_T > Pos_C,
-         "Topics must be listed SEPARATELY from runnable subcommands: 'Topics:' after 'Commands:'");
+      Assert (Pos_T > Pos_C, "Topics must be listed SEPARATELY from runnable subcommands: 'Topics:' after 'Commands:'");
       Assert (Pos_N > Pos_T, "The topic name must be listed under the 'Topics:' heading");
       Assert (Pos_D > Pos_T, "The topic's short description must be listed under the 'Topics:' heading");
       Assert
@@ -948,9 +943,7 @@ package body Aclida_Help_Topic_Tests is
       Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
       Assert (Contains (Text, "Topics:"), "Guard: the Topics section must be rendered before decoration checks");
-      Assert
-        (not Contains (Text, "[topic]"),
-         "The terminal renderer must NOT add '(topic)'/'[topic]' markers");
+      Assert (not Contains (Text, "[topic]"), "The terminal renderer must NOT add '(topic)'/'[topic]' markers");
    end Test_Render_Topics_No_Marker_Decoration;
 
    procedure Test_Topics_Title_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -961,7 +954,7 @@ package body Aclida_Help_Topic_Tests is
          "Title_Topics_Default must return the 'Topics:' heading text");
       Assert
         (Aclida.Defaults.Config.Title_Topics /= null
-           and then To_Latin_1 (Aclida.Defaults.Config.Title_Topics.all) = "Topics:",
+         and then To_Latin_1 (Aclida.Defaults.Config.Title_Topics.all) = "Topics:",
          "Defaults_Configuration must expose the configurable Title_Topics default function");
    end Test_Topics_Title_Default;
 
@@ -1032,8 +1025,8 @@ package body Aclida_Help_Topic_Tests is
       Code := Root.Run (R, Make_Argv ("help", "tutorial"));
       Assert
         (Code = Root.Exit_Success,
-         "app help <topic> must resolve the topic against the parent and exit successfully " &
-         "(same dispatch-bypass path as direct topic invocation)");
+         "app help <topic> must resolve the topic against the parent and exit successfully "
+         & "(same dispatch-bypass path as direct topic invocation)");
    end Test_Built_In_Help_Topic_Routes_Success;
 
    procedure Test_Built_In_Help_Command_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1077,10 +1070,7 @@ package body Aclida_Help_Topic_Tests is
 
    --  Helper: find the completion item by value (Found = False when absent).
    procedure Find_Item
-     (Result : Comp.Completion_Result;
-      Value  : String;
-      Item   : out Comp.Completion_Item;
-      Found  : out Boolean);
+     (Result : Comp.Completion_Result; Value : String; Item : out Comp.Completion_Item; Found : out Boolean);
 
    ---------------------------------------------------------------------------
    --  Suite 7: Completion  @relation(REQ-TOPIC-008)
@@ -1109,10 +1099,7 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Completions_Without_Topics_Unannotated (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Find_Item
-     (Result : Comp.Completion_Result;
-      Value  : String;
-      Item   : out Comp.Completion_Item;
-      Found  : out Boolean)
+     (Result : Comp.Completion_Result; Value : String; Item : out Comp.Completion_Item; Found : out Boolean)
    is
       Count : constant Natural := Comp.Item_Count (Result);
    begin

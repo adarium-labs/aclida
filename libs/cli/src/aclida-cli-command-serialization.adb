@@ -68,7 +68,7 @@ package body Aclida.CLI.Command.Serialization is
 
    use type Comp.Value_Hint_Kind;
    use type Comp.Completion_Provider_Access;
-   package Env  renames Aclida.CLI.Environment;
+   package Env renames Aclida.CLI.Environment;
    package Prep renames Aclida.CLI.Prerequisites;
 
    ---------------------------------------------------------------------------
@@ -98,7 +98,7 @@ package body Aclida.CLI.Command.Serialization is
    --  Lowercase hex digits for \uXXXX escapes and minimal-decimal
    --  rendering (D7: lowercase required).
    Ser_Debug_Internal : Integer := 0;
-   Hex_Digits : constant String (1 .. 16) := "0123456789abcdef";
+   Hex_Digits         : constant String (1 .. 16) := "0123456789abcdef";
 
    --  Worked-example convention for the unbounded end of a value
    --  holder's / positional's {minimum, maximum} arity pair.
@@ -137,12 +137,10 @@ package body Aclida.CLI.Command.Serialization is
    --  emitting normalizes defensively both ways).
    function Strip_Leading_Dashes (Name : String_Type) return String_Type is
       Stored_Length : constant Natural := String_Types.Length (Name);
-      First         : Positive        := 1;
-      Result        : String_Type     := Empty_String;
+      First         : Positive := 1;
+      Result        : String_Type := Empty_String;
    begin
-      while First <= Stored_Length
-        and then String_Types.Element (Name, First) = '-'
-      loop
+      while First <= Stored_Length and then String_Types.Element (Name, First) = '-' loop
          First := First + 1;
       end loop;
       for I in First .. Stored_Length loop
@@ -162,16 +160,13 @@ package body Aclida.CLI.Command.Serialization is
    --  the same spelling pipeline the help renderer shows as <NAME>.
    --  (2026-09-24 amendment, REQ-IRJSON-012: replaced the constant
    --  VALUE placeholder so the dump carries the real display hint.)
-   function Holder_Placeholder
-     (Long_Name : String_Type) return String_Type is
+   function Holder_Placeholder (Long_Name : String_Type) return String_Type is
       Stored_Length : constant Natural := String_Types.Length (Long_Name);
       Upper_Name    : constant String_Type := String_Types.To_Upper (Long_Name);
-      First         : Positive          := 1;
-      Result        : String_Type       := Empty_String;
+      First         : Positive := 1;
+      Result        : String_Type := Empty_String;
    begin
-      while First <= Stored_Length
-        and then String_Types.Element (Upper_Name, First) = '-'
-      loop
+      while First <= Stored_Length and then String_Types.Element (Upper_Name, First) = '-' loop
          First := First + 1;
       end loop;
       for I in First .. Stored_Length loop
@@ -194,13 +189,11 @@ package body Aclida.CLI.Command.Serialization is
 
    --  Owning command of a feed entry: No_Command entries are
    --  root-scoped metadata (REQ-IRJSON-001) and attach to the root.
-   function Feed_Owner (E : Dump_Arg_Entry) return Cmd.Command_Id_Extended is
-      (if E.Command_Id = Cmd.No_Command
-       then Cmd.Command_Id_Extended (Walk_Input.Root_Id)
-       else E.Command_Id);
+   function Feed_Owner (E : Dump_Arg_Entry) return Cmd.Command_Id_Extended
+   is (if E.Command_Id = Cmd.No_Command then Cmd.Command_Id_Extended (Walk_Input.Root_Id) else E.Command_Id);
 
-   function Belongs_To (E : Dump_Arg_Entry; Id : Cmd.Command_Id) return Boolean is
-      (Feed_Owner (E) = Cmd.Command_Id_Extended (Id));
+   function Belongs_To (E : Dump_Arg_Entry; Id : Cmd.Command_Id) return Boolean
+   is (Feed_Owner (E) = Cmd.Command_Id_Extended (Id));
 
    --  D8: captured-Id exclusion only — no name matching (ADR-0015).
    --  @relation(REQ-IRJSON-008)
@@ -219,15 +212,13 @@ package body Aclida.CLI.Command.Serialization is
    --  when the short characters match.
    function Same_Option_Key (Def_Rec : Par.Option_Def; Handle : Args.Argument_Access) return Boolean is
       None     : constant Character_Type := Character_Type'Val (0);
-      Def_Long : constant String_Type    := Strip_Leading_Dashes (Def_Rec.Long_Name);
-      Arg_Long : constant String_Type    := Strip_Leading_Dashes (Args.Get_Long_Name (Handle));
+      Def_Long : constant String_Type := Strip_Leading_Dashes (Def_Rec.Long_Name);
+      Arg_Long : constant String_Type := Strip_Leading_Dashes (Args.Get_Long_Name (Handle));
    begin
       if String_Types.Length (Def_Long) > 0 and then String_Types.Length (Arg_Long) > 0 then
          return Def_Long = Arg_Long;
       end if;
-      return
-        Def_Rec.Short_Name /= None
-        and then Def_Rec.Short_Name = Args.Get_Short_Name (Handle);
+      return Def_Rec.Short_Name /= None and then Def_Rec.Short_Name = Args.Get_Short_Name (Handle);
    end Same_Option_Key;
 
    --  D4: the effective (explicit or derived) env name of a feed entry.
@@ -248,8 +239,8 @@ package body Aclida.CLI.Command.Serialization is
 
    --  Command_Mode -> parsingMode image ("normal"|"direct"|"hybrid"|
    --  "topic"), mapped explicitly (Command_Mode'Image is "MODE_NORMAL").
-   function Parsing_Mode_Image (Mode : Cmd.Command_Mode) return String_Type is
-      (case Mode is
+   function Parsing_Mode_Image (Mode : Cmd.Command_Mode) return String_Type
+   is (case Mode is
          when Mode_Normal => To_String_Type ("normal"),
          when Mode_Direct => To_String_Type ("direct"),
          when Mode_Hybrid => To_String_Type ("hybrid"),
@@ -257,8 +248,8 @@ package body Aclida.CLI.Command.Serialization is
 
    --  Unknown_Parameter_Mode -> image ("strict"|"permissive"|
    --  "collector"), emitted only under an explicit override.
-   function Unknown_Params_Image (Mode : Par.Unknown_Parameter_Mode) return String_Type is
-      (case Mode is
+   function Unknown_Params_Image (Mode : Par.Unknown_Parameter_Mode) return String_Type
+   is (case Mode is
          when Par.Mode_Strict     => To_String_Type ("strict"),
          when Par.Mode_Permissive => To_String_Type ("permissive"),
          when Par.Mode_Collector  => To_String_Type ("collector"));
@@ -278,10 +269,8 @@ package body Aclida.CLI.Command.Serialization is
    --  example pins 1024 for variadic holders; unbounded parser arities
    --  normalize to the same ceiling (REQ-IRJSON-010: deterministic
    --  output, no Natural'Last flicker).
-   function Arity_Maximum (Var_Flag : Boolean; Raw_Max : Natural) return Natural is
-      (if Var_Flag then Variadic_Maximum
-       elsif Raw_Max > Variadic_Maximum then Variadic_Maximum
-       else Raw_Max);
+   function Arity_Maximum (Var_Flag : Boolean; Raw_Max : Natural) return Natural
+   is (if Var_Flag then Variadic_Maximum elsif Raw_Max > Variadic_Maximum then Variadic_Maximum else Raw_Max);
 
    ---------------------------------------------------------------------------
    --  Buffer Primitives
@@ -314,9 +303,9 @@ package body Aclida.CLI.Command.Serialization is
          return;
       end if;
       while Tmp > 0 loop
-         Len            := Len + 1;
+         Len := Len + 1;
          Reversed (Len) := Hex_Digits (Tmp mod 10 + 1);
-         Tmp            := Tmp / 10;
+         Tmp := Tmp / 10;
       end loop;
       declare
          Text : String (1 .. Len);
@@ -451,7 +440,7 @@ package body Aclida.CLI.Command.Serialization is
       begin
          for J in reverse 1 .. 4 loop
             Hex (J) := Hex_Digits (Tmp mod 16 + 1);
-            Tmp     := Tmp / 16;
+            Tmp := Tmp / 16;
          end loop;
          Put (U_Prefix & Hex);
       end Put_U;
@@ -536,7 +525,7 @@ package body Aclida.CLI.Command.Serialization is
       procedure Collect_Category (Cat : Args.Category_Access) is
       begin
          if Cat /= null and then not Category_Known (Cat.Name) then
-            Cat_Count             := Cat_Count + 1;
+            Cat_Count := Cat_Count + 1;
             Cat_Names (Cat_Count) := Cat.Name;
             Cat_Descs (Cat_Count) := Cat.Description;
          end if;
@@ -552,7 +541,7 @@ package body Aclida.CLI.Command.Serialization is
                end if;
             end loop;
             if not Known then
-               Env_Count             := Env_Count + 1;
+               Env_Count := Env_Count + 1;
                Env_Names (Env_Count) := Name;
             end if;
          end if;
@@ -561,8 +550,7 @@ package body Aclida.CLI.Command.Serialization is
       --  Option value holder ($defs/Argument): name/required/arity, the
       --  maximum being 1024 when variadic (worked-example convention).
       procedure Emit_Value_Holder
-        (H_Level : Natural; Required : Boolean; Placeholder : String_Type;
-         Min : Natural; Max : Natural) is
+        (H_Level : Natural; Required : Boolean; Placeholder : String_Type; Min : Natural; Max : Natural) is
       begin
          Emit_Open (H_Level, "arguments", "[");
          Begin_Line (H_Level + 1);
@@ -598,22 +586,21 @@ package body Aclida.CLI.Command.Serialization is
       end Emit_Occurrences;
 
       procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access) is
-         Long        : constant String_Type          := Args.Get_Long_Name (Handle);
-         Short       : constant Character_Type       := Args.Get_Short_Name (Handle);
-         None        : constant Character_Type       := Character_Type'Val (0);
-         Is_Var      : constant Boolean              := Args.Is_Variadic (Handle);
-         Ar          : constant Arit.Arity           := Args.Get_Arity (Handle);
-         Min         : constant Natural              := Arit.Minimum_Required (Ar);
-         Max         : constant Natural              :=
-           Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
+         Long            : constant String_Type := Args.Get_Long_Name (Handle);
+         Short           : constant Character_Type := Args.Get_Short_Name (Handle);
+         None            : constant Character_Type := Character_Type'Val (0);
+         Is_Var          : constant Boolean := Args.Is_Variadic (Handle);
+         Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
+         Min             : constant Natural := Arit.Minimum_Required (Ar);
+         Max             : constant Natural := Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
          --  2026-09-24 amendment (REQ-IRJSON-012): the holder must be
          --  emitted whenever the option CONSUMES values (Maximum_Allowed
          --  > 0), NOT only when the option itself is mandatory — the
          --  previous Needs_Value (Minimum_Required > 0) test suppressed
          --  the holder for every optional value-taking option.
-         Consumes_Values : constant Boolean              := Max > 0;
-         Hint        : constant Comp.Value_Hint_Kind := Args.Get_Value_Hint (Handle);
-         Eff_Env     : constant String_Type          := Feed_Env_Name (Handle);
+         Consumes_Values : constant Boolean := Max > 0;
+         Hint            : constant Comp.Value_Hint_Kind := Args.Get_Value_Hint (Handle);
+         Eff_Env         : constant String_Type := Feed_Env_Name (Handle);
       begin
          --  name (--long, or -x for short-only entries)
          if String_Types.Length (Long) > 0 then
@@ -651,9 +638,7 @@ package body Aclida.CLI.Command.Serialization is
               (O_Level,
                Required    => True,
                Placeholder =>
-                 (if String_Types.Length (Long) > 0
-                  then Holder_Placeholder (Long)
-                  else Short_Spelling (Short)),
+                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
                Min         => 1,
                Max         => Max);
          end if;
@@ -693,9 +678,7 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Occurrences (O_Level, Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences));
 
          if Hint /= Comp.No_Hint then
-            Emit_Str
-              (O_Level, "x-aclida-type",
-               To_String_Type (Lowered_Image (Comp.Value_Hint_Kind'Image (Hint))));
+            Emit_Str (O_Level, "x-aclida-type", To_String_Type (Lowered_Image (Comp.Value_Hint_Kind'Image (Hint))));
          end if;
 
          if Args.Get_Completion_Provider (Handle) /= null then
@@ -712,10 +695,8 @@ package body Aclida.CLI.Command.Serialization is
          --  per-value descriptions) is preferred when registered.  Both
          --  are omitted when the entity carries no constraint.
          declare
-            Allowed_S : constant String_Type :=
-              Args.Get_Allowed_Values_Description (Handle.all);
-            Details   : constant Args.Allowed_Value_Details :=
-              Args.Get_Allowed_Values_Detailed (Handle.all);
+            Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+            Details   : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Handle.all);
          begin
             if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
                Emit_Open (O_Level, "x-aclida-allowed-details", "[");
@@ -748,15 +729,12 @@ package body Aclida.CLI.Command.Serialization is
       --  Option object from an unmatched registry Option_Def (D3:
       --  registry facets only, still emitted — nothing dropped).
       procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def) is
-         Long  : constant String_Type    := Def_Rec.Long_Name;
+         Long  : constant String_Type := Def_Rec.Long_Name;
          Short : constant Character_Type := Def_Rec.Short_Name;
          None  : constant Character_Type := Character_Type'Val (0);
-         Min   : constant Natural        := (if Def_Rec.Requires_Value then 1 else 0);
-         Max   : constant Natural        :=
-           (if Def_Rec.Is_Variadic
-            then Variadic_Maximum
-            elsif Def_Rec.Requires_Value then 1
-            else 0);
+         Min   : constant Natural := (if Def_Rec.Requires_Value then 1 else 0);
+         Max   : constant Natural :=
+           (if Def_Rec.Is_Variadic then Variadic_Maximum elsif Def_Rec.Requires_Value then 1 else 0);
       begin
          if String_Types.Length (Long) > 0 then
             Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
@@ -783,9 +761,7 @@ package body Aclida.CLI.Command.Serialization is
               (O_Level,
                Required    => True,
                Placeholder =>
-                 (if String_Types.Length (Long) > 0
-                  then Holder_Placeholder (Long)
-                  else Short_Spelling (Short)),
+                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
                Min         => 1,
                Max         => Max);
          end if;
@@ -797,10 +773,9 @@ package body Aclida.CLI.Command.Serialization is
 
       --  One positional Argument object (feed, registration order).
       procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access) is
-         Is_Var : constant Boolean   := Args.Is_Variadic (Handle);
+         Is_Var : constant Boolean := Args.Is_Variadic (Handle);
          Ar     : constant Arit.Arity := Args.Get_Arity (Handle);
-         Max    : constant Natural    :=
-           Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
+         Max    : constant Natural := Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
       begin
          Emit_Str (A_Level, "name", Args.Get_Name (Handle));
          if Args.Is_Required (Handle) then
@@ -890,9 +865,7 @@ package body Aclida.CLI.Command.Serialization is
       begin
          if not Has_Options then
             for F in 1 .. Walk_Input.Count loop
-               if Belongs_To (Walk_Input.Args (F), Id)
-                 and then not Args.Is_Argument (Walk_Input.Args (F).Handle)
-               then
+               if Belongs_To (Walk_Input.Args (F), Id) and then not Args.Is_Argument (Walk_Input.Args (F).Handle) then
                   Has_Options := True;
                end if;
             end loop;
@@ -904,7 +877,7 @@ package body Aclida.CLI.Command.Serialization is
             for O in 1 .. Backbone loop
                declare
                   Def_Rec : constant Par.Option_Def := Par.Option_Vectors.Element (C.Options, O);
-                  Match   : Natural                 := 0;
+                  Match   : Natural := 0;
                begin
                   for F in 1 .. Walk_Input.Count loop
                      if Match = 0
@@ -950,9 +923,7 @@ package body Aclida.CLI.Command.Serialization is
          Has_Positionals : Boolean := False;
       begin
          for F in 1 .. Walk_Input.Count loop
-            if Belongs_To (Walk_Input.Args (F), Id)
-              and then Args.Is_Argument (Walk_Input.Args (F).Handle)
-            then
+            if Belongs_To (Walk_Input.Args (F), Id) and then Args.Is_Argument (Walk_Input.Args (F).Handle) then
                Has_Positionals := True;
             end if;
          end loop;
@@ -960,9 +931,7 @@ package body Aclida.CLI.Command.Serialization is
          if Has_Positionals then
             Emit_Open (Level, "arguments", "[");
             for F in 1 .. Walk_Input.Count loop
-               if Belongs_To (Walk_Input.Args (F), Id)
-                 and then Args.Is_Argument (Walk_Input.Args (F).Handle)
-               then
+               if Belongs_To (Walk_Input.Args (F), Id) and then Args.Is_Argument (Walk_Input.Args (F).Handle) then
                   Open_Node_Line (Level + 1);
                   Emit_Feed_Positional (Level + 2, Walk_Input.Args (F).Handle);
                   Emit_Close (Level + 1, "}");
@@ -980,10 +949,7 @@ package body Aclida.CLI.Command.Serialization is
             declare
                Child : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, S);
             begin
-               if not Is_Excluded (Child)
-                 and then not Visited (Child)
-                 and then Depth + 1 <= Cmd.Max_Path_Depth
-               then
+               if not Is_Excluded (Child) and then not Visited (Child) and then Depth + 1 <= Cmd.Max_Path_Depth then
                   Visited (Child) := True;
                   Open_Node_Line (Level + 1);
                   --  Emit_Command closes the child object itself at Level+1.
@@ -1074,23 +1040,26 @@ package body Aclida.CLI.Command.Serialization is
                P : constant Prep.Prerequisite_Definition := Cmd.Get_Prerequisite (C, I);
             begin
                Open_Node_Line (Level + 1);
-               Emit_Str
-                 (Level + 2, "kind",
-                  To_String_Type (Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind))));
+               Emit_Str (Level + 2, "kind", To_String_Type (Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind))));
                case P.Kind is
-                  when Prep.Metadata_Key_Present =>
+                  when Prep.Metadata_Key_Present                =>
                      Emit_Str (Level + 2, "key", P.Metadata_Presence_Key);
-                  when Prep.Metadata_Key_Equals =>
+
+                  when Prep.Metadata_Key_Equals                 =>
                      Emit_Str (Level + 2, "key", P.Metadata_Equals_Key);
                      Emit_Str (Level + 2, "value", P.Metadata_Equals_Value);
+
                   when Prep.File_Exists | Prep.Directory_Exists =>
                      Emit_Str (Level + 2, "path", P.Path);
-                  when Prep.Environment_Variable_Present =>
+
+                  when Prep.Environment_Variable_Present        =>
                      Emit_Str (Level + 2, "variable", P.Environment_Presence_Name);
-                  when Prep.Environment_Variable_Equals =>
+
+                  when Prep.Environment_Variable_Equals         =>
                      Emit_Str (Level + 2, "variable", P.Environment_Equals_Name);
                      Emit_Str (Level + 2, "value", P.Environment_Equals_Value);
-                  when Prep.Custom_Predicate =>
+
+                  when Prep.Custom_Predicate                    =>
                      Emit_Str (Level + 2, "predicate", P.Predicate_Name);
                end case;
                if not String_Types.Is_Empty (P.Failure_Message) then
@@ -1121,8 +1090,7 @@ package body Aclida.CLI.Command.Serialization is
       Root_Id             : Cmd.Command_Id;
       App_Version         : String_Type;
       Env_Prefix          : String_Type;
-      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
-      return Dump_Input
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single) return Dump_Input
    is
    begin
       return
@@ -1139,48 +1107,40 @@ package body Aclida.CLI.Command.Serialization is
    begin
       return
         Make_Dump_Input
-          (Registry => Registry,
-           Root_Id  => Root_Id,
-           App_Version => Empty_String,
-           Env_Prefix  => Empty_String);
+          (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);
    end Make_Dump_Input;
 
    --  @relation(REQ-IRJSON-001)
-   procedure Add_Dump_Arg
-     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Args.Argument_Access)
+   procedure Add_Dump_Arg (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Args.Argument_Access)
    is
    begin
-      Input.Count              := Input.Count + 1;
+      Input.Count := Input.Count + 1;
       Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg);
    end Add_Dump_Arg;
 
    --  @relation(REQ-IRJSON-008)
-   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type)
-   is
+   procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type) is
    begin
-      Input.Excluded_Count                          := Input.Excluded_Count + 1;
+      Input.Excluded_Count := Input.Excluded_Count + 1;
       Input.Excluded_Commands (Input.Excluded_Count) := (Id => Id, Name => Name);
    end Add_Excluded_Command;
 
    --  @relation(REQ-IRJSON-011)
-   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.CLI.Arguments.String_Type_Array)
-   is
+   procedure Set_Authors (Input : in out Dump_Input; Authors : Aclida.CLI.Arguments.String_Type_Array) is
    begin
       Input.Authors_Count := 0;
       for I in Authors'Range loop
-         Input.Authors_Count                := Input.Authors_Count + 1;
+         Input.Authors_Count := Input.Authors_Count + 1;
          Input.Authors (Input.Authors_Count) := Authors (I);
       end loop;
    end Set_Authors;
 
    --  @relation(REQ-IRJSON-013)
-   procedure Set_Environment_Entities
-     (Input : in out Dump_Input; Envs : Environment_Array)
-   is
+   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array) is
    begin
       Input.Environment_Count := 0;
       for I in Envs'Range loop
-         Input.Environment_Count                   := Input.Environment_Count + 1;
+         Input.Environment_Count := Input.Environment_Count + 1;
          Input.Environments (Input.Environment_Count) := Envs (I);
       end loop;
       Ser_Debug_Internal := 1;
@@ -1197,8 +1157,8 @@ package body Aclida.CLI.Command.Serialization is
    function Serialize_To_JSON (Input : Dump_Input) return String_Type is
       Root_C : Cmd.Command;
    begin
-      Walk_Input    := Input;
-      Doc_Buffer    := Empty_String;
+      Walk_Input := Input;
+      Doc_Buffer := Empty_String;
       Current_First := False;
       for J in Visited'Range loop
          Visited (J) := False;
@@ -1254,7 +1214,8 @@ package body Aclida.CLI.Command.Serialization is
       return Doc_Buffer;
    end Serialize_To_JSON;
 
-   function Debug_Level return Integer is (Ser_Debug_Internal);
+   function Debug_Level return Integer
+   is (Ser_Debug_Internal);
 
    --  Registry-only convenience overload (thin wrapper; no feed, no
    --  identity strings, no exclusions).
@@ -1264,10 +1225,7 @@ package body Aclida.CLI.Command.Serialization is
       return
         Serialize_To_JSON
           (Make_Dump_Input
-             (Registry    => Registry,
-              Root_Id     => Root_Id,
-              App_Version => Empty_String,
-              Env_Prefix  => Empty_String));
+             (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String));
    end Serialize_To_JSON;
 
 end Aclida.CLI.Command.Serialization;

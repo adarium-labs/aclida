@@ -20,22 +20,18 @@ package body Aclida_Docgen_Unicode_Tests is
    ---------------------------------------------------------------------------
 
    --  U+00E9 LATIN SMALL LETTER E WITH ACUTE: C3 A9.
-   E_ACUTE : constant String :=
-     Character'Val (16#C3#) & Character'Val (16#A9#);
+   E_ACUTE : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
 
    --  U+4E2D CJK UNIFIED IDEOGRAPH-4E2D: E4 B8 AD.
-   CJK : constant String :=
-     Character'Val (16#E4#) & Character'Val (16#B8#) & Character'Val (16#AD#);
+   CJK : constant String := Character'Val (16#E4#) & Character'Val (16#B8#) & Character'Val (16#AD#);
 
    --  U+1F600 GRINNING FACE: F0 9F 98 80.
    GRINNING : constant String :=
-     Character'Val (16#F0#) & Character'Val (16#9F#)
-     & Character'Val (16#98#) & Character'Val (16#80#);
+     Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
 
    --  U+1D11E MUSICAL SYMBOL G CLEF: F0 9D 84 9E.
    G_CLEF : constant String :=
-     Character'Val (16#F0#) & Character'Val (16#9D#)
-     & Character'Val (16#84#) & Character'Val (16#9E#);
+     Character'Val (16#F0#) & Character'Val (16#9D#) & Character'Val (16#84#) & Character'Val (16#9E#);
 
    ---------------------------------------------------------------------------
    --  Test case group: Is_Scalar (surrogate rejection)
@@ -65,10 +61,10 @@ package body Aclida_Docgen_Unicode_Tests is
    overriding
    procedure Register_Tests (T : in out Scalar_Test_Case) is
    begin
-      Register_Routine (T, Test_Scalar_Accepts_Valid_Domain'Access,
-                        "Scalar boundaries (0, 0xD7FF, 0xE000, 0xFFFF, astral) accepted");
-      Register_Routine (T, Test_Scalar_Rejects_Surrogates'Access,
-                        "The whole UTF-16 surrogate block D800..DFFF is rejected");
+      Register_Routine
+        (T, Test_Scalar_Accepts_Valid_Domain'Access, "Scalar boundaries (0, 0xD7FF, 0xE000, 0xFFFF, astral) accepted");
+      Register_Routine
+        (T, Test_Scalar_Rejects_Surrogates'Access, "The whole UTF-16 surrogate block D800..DFFF is rejected");
    end Register_Tests;
 
    procedure Test_Scalar_Accepts_Valid_Domain (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -120,10 +116,10 @@ package body Aclida_Docgen_Unicode_Tests is
    overriding
    procedure Register_Tests (T : in out Encode_Test_Case) is
    begin
-      Register_Routine (T, Test_Encode_Ascii_And_Two_Byte'Access,
-                        "ASCII -> 1 byte; U+00E9 -> the 2-byte C3 A9 sequence");
-      Register_Routine (T, Test_Encode_Bmp_And_Astral'Access,
-                        "U+4E2D -> 3 bytes; U+1F600 / U+1D11E -> the 4-byte sequences");
+      Register_Routine
+        (T, Test_Encode_Ascii_And_Two_Byte'Access, "ASCII -> 1 byte; U+00E9 -> the 2-byte C3 A9 sequence");
+      Register_Routine
+        (T, Test_Encode_Bmp_And_Astral'Access, "U+4E2D -> 3 bytes; U+1F600 / U+1D11E -> the 4-byte sequences");
    end Register_Tests;
 
    procedure Test_Encode_Ascii_And_Two_Byte (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -131,11 +127,11 @@ package body Aclida_Docgen_Unicode_Tests is
    begin
       Assert (Encode (16#41#) = "A", "ASCII A encodes to one byte");
       Assert (Encode (16#00#) = [1 => Character'Val (0)], "U+0000 encodes to one NUL byte");
-      Assert (Encode (16#7F#) = [1 => Character'Val (16#7F#)],
-              "U+007F (DEL) is still the one-byte form");
+      Assert (Encode (16#7F#) = [1 => Character'Val (16#7F#)], "U+007F (DEL) is still the one-byte form");
       Assert (Encode (16#00E9#) = E_ACUTE, "U+00E9 encodes to C3 A9");
-      Assert (Encode (16#0080#) = (Character'Val (16#C2#) & Character'Val (16#80#)),
-              "U+0080 is the 2-byte lower edge (never overlong)");
+      Assert
+        (Encode (16#0080#) = (Character'Val (16#C2#) & Character'Val (16#80#)),
+         "U+0080 is the 2-byte lower edge (never overlong)");
    end Test_Encode_Ascii_And_Two_Byte;
 
    procedure Test_Encode_Bmp_And_Astral (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -175,10 +171,12 @@ package body Aclida_Docgen_Unicode_Tests is
    overriding
    procedure Register_Tests (T : in out Decode_Test_Case) is
    begin
-      Register_Routine (T, Test_Decode_Round_Trips'Access,
-                        "Encode/Decode_Next round-trips every length; index advances past the scalar");
-      Register_Routine (T, Test_Decode_Malformed_Is_Not_Ok'Access,
-                        "Truncated/overlong/surrogate/stray sequences report Ok = False");
+      Register_Routine
+        (T,
+         Test_Decode_Round_Trips'Access,
+         "Encode/Decode_Next round-trips every length; index advances past the scalar");
+      Register_Routine
+        (T, Test_Decode_Malformed_Is_Not_Ok'Access, "Truncated/overlong/surrogate/stray sequences report Ok = False");
    end Register_Tests;
 
    procedure Test_Decode_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -192,8 +190,7 @@ package body Aclida_Docgen_Unicode_Tests is
          Decode_Next (Encoded, Index, Code, Ok);
          Assert (Ok, Context & ": the encoded scalar must decode");
          Assert (Code = Scalar, Context & ": the decoded scalar must round-trip");
-         Assert (Index = Encoded'Length + 1,
-                 Context & ": the index advances past the whole scalar");
+         Assert (Index = Encoded'Length + 1, Context & ": the index advances past the whole scalar");
       end Check;
    begin
       Check (16#41#, "ASCII");
@@ -214,18 +211,14 @@ package body Aclida_Docgen_Unicode_Tests is
          Assert (not Ok, Context & ": malformed input must report Ok = False");
       end Reject;
    begin
-      Reject ([1 => Character'Val (16#C3#)],
-              "a truncated 2-byte lead");
-      Reject (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#),
-              "a truncated 4-byte sequence");
-      Reject (Character'Val (16#C0#) & Character'Val (16#80#),
-              "an overlong 2-byte encoding of NUL");
-      Reject (Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#),
-              "UTF-8 bytes encoding the surrogate U+D800");
-      Reject ([1 => Character'Val (16#80#)],
-              "a stray continuation byte");
-      Reject ([1 => Character'Val (16#FF#)],
-              "an invalid lead byte");
+      Reject ([1 => Character'Val (16#C3#)], "a truncated 2-byte lead");
+      Reject (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#), "a truncated 4-byte sequence");
+      Reject (Character'Val (16#C0#) & Character'Val (16#80#), "an overlong 2-byte encoding of NUL");
+      Reject
+        (Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#),
+         "UTF-8 bytes encoding the surrogate U+D800");
+      Reject ([1 => Character'Val (16#80#)], "a stray continuation byte");
+      Reject ([1 => Character'Val (16#FF#)], "an invalid lead byte");
    end Test_Decode_Malformed_Is_Not_Ok;
 
    ---------------------------------------------------------------------------
@@ -256,10 +249,10 @@ package body Aclida_Docgen_Unicode_Tests is
    overriding
    procedure Register_Tests (T : in out Validity_Test_Case) is
    begin
-      Register_Routine (T, Test_Valid_UTF8_Accepts_Well_Formed'Access,
-                        "Empty, ASCII, and every encoded scalar length are valid");
-      Register_Routine (T, Test_Valid_UTF8_Rejects_Malformed'Access,
-                        "Truncated/overlong/surrogate/stray bytes are invalid");
+      Register_Routine
+        (T, Test_Valid_UTF8_Accepts_Well_Formed'Access, "Empty, ASCII, and every encoded scalar length are valid");
+      Register_Routine
+        (T, Test_Valid_UTF8_Rejects_Malformed'Access, "Truncated/overlong/surrogate/stray bytes are invalid");
    end Register_Tests;
 
    procedure Test_Valid_UTF8_Accepts_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -270,24 +263,19 @@ package body Aclida_Docgen_Unicode_Tests is
       Assert (Is_Valid_UTF8 (E_ACUTE), "the 2-byte sequence is valid");
       Assert (Is_Valid_UTF8 (CJK), "the 3-byte sequence is valid");
       Assert (Is_Valid_UTF8 (GRINNING), "the 4-byte sequence is valid");
-      Assert (Is_Valid_UTF8 ("caf" & E_ACUTE & " " & GRINNING),
-              "mixed ASCII + 2-byte + 4-byte content is valid");
+      Assert (Is_Valid_UTF8 ("caf" & E_ACUTE & " " & GRINNING), "mixed ASCII + 2-byte + 4-byte content is valid");
    end Test_Valid_UTF8_Accepts_Well_Formed;
 
    procedure Test_Valid_UTF8_Rejects_Malformed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#C3#)]),
-              "a truncated 2-byte sequence is invalid");
-      Assert (not Is_Valid_UTF8 (Character'Val (16#C0#) & Character'Val (16#80#)),
-              "an overlong encoding is invalid");
-      Assert (not Is_Valid_UTF8
-                (Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#)),
-              "a UTF-8-encoded surrogate is invalid");
-      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#80#)]),
-              "an orphaned continuation byte is invalid");
-      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#FF#)]),
-              "an invalid lead byte is invalid");
+      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#C3#)]), "a truncated 2-byte sequence is invalid");
+      Assert (not Is_Valid_UTF8 (Character'Val (16#C0#) & Character'Val (16#80#)), "an overlong encoding is invalid");
+      Assert
+        (not Is_Valid_UTF8 (Character'Val (16#ED#) & Character'Val (16#A0#) & Character'Val (16#80#)),
+         "a UTF-8-encoded surrogate is invalid");
+      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#80#)]), "an orphaned continuation byte is invalid");
+      Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#FF#)]), "an invalid lead byte is invalid");
    end Test_Valid_UTF8_Rejects_Malformed;
 
    ---------------------------------------------------------------------------
@@ -320,36 +308,34 @@ package body Aclida_Docgen_Unicode_Tests is
    overriding
    procedure Register_Tests (T : in out Roff_Image_Test_Case) is
    begin
-      Register_Routine (T, Test_Roff_Image_Bmp_Zero_Padded'Access,
-                        "BMP scalars render as \[uXXXX] zero-padded to four lowercase hex digits");
-      Register_Routine (T, Test_Roff_Image_Astral_Minimal'Access,
-                        "Astral scalars render as \[uXXXXX] with minimal-width lowercase hex");
+      Register_Routine
+        (T,
+         Test_Roff_Image_Bmp_Zero_Padded'Access,
+         "BMP scalars render as \[uXXXX] zero-padded to four lowercase hex digits");
+      Register_Routine
+        (T,
+         Test_Roff_Image_Astral_Minimal'Access,
+         "Astral scalars render as \[uXXXXX] with minimal-width lowercase hex");
    end Register_Tests;
 
    procedure Test_Roff_Image_Bmp_Zero_Padded (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Roff_Image (16#00E9#) = "\[u00e9]",
-              "the golden form pins zero-padded lowercase hex (caf\[u00e9])");
-      Assert (Roff_Image (16#0080#) = "\[u0080]",
-              "the pinned corpus proves the 4-digit zero-pad (U+0080)");
+      Assert (Roff_Image (16#00E9#) = "\[u00e9]", "the golden form pins zero-padded lowercase hex (caf\[u00e9])");
+      Assert (Roff_Image (16#0080#) = "\[u0080]", "the pinned corpus proves the 4-digit zero-pad (U+0080)");
       Assert (Roff_Image (16#0094#) = "\[u0094]", "U+0094 zero-padded");
       Assert (Roff_Image (16#00E2#) = "\[u00e2]", "U+00E2 zero-padded lowercase");
       Assert (Roff_Image (16#007F#) = "\[u007f]", "DEL is zero-padded too");
-      Assert (Roff_Image (16#0041#) = "\[u0041]",
-              "even a printable BMP scalar uses the 4-digit image");
+      Assert (Roff_Image (16#0041#) = "\[u0041]", "even a printable BMP scalar uses the 4-digit image");
       Assert (Roff_Image (16#FFFF#) = "\[uffff]", "the BMP top is four digits");
    end Test_Roff_Image_Bmp_Zero_Padded;
 
    procedure Test_Roff_Image_Astral_Minimal (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Roff_Image (16#1F600#) = "\[u1f600]",
-              "U+1F600 renders with minimal-width hex (the golden \[u1f600])");
-      Assert (Roff_Image (16#1D11E#) = "\[u1d11e]",
-              "U+1D11E renders with minimal-width lowercase hex");
-      Assert (Roff_Image (16#10000#) = "\[u10000]",
-              "the astral range start needs five digits");
+      Assert (Roff_Image (16#1F600#) = "\[u1f600]", "U+1F600 renders with minimal-width hex (the golden \[u1f600])");
+      Assert (Roff_Image (16#1D11E#) = "\[u1d11e]", "U+1D11E renders with minimal-width lowercase hex");
+      Assert (Roff_Image (16#10000#) = "\[u10000]", "the astral range start needs five digits");
    end Test_Roff_Image_Astral_Minimal;
 
    ---------------------------------------------------------------------------

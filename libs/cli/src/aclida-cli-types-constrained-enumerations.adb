@@ -33,8 +33,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  parse side is exercised here; enumerations have a custom display path
    --  via Representation_Of, so Image is unused.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions
-       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    Default_Alias_Capacity : constant := 64;
 
@@ -100,8 +99,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return Result;
    end Slice_String;
 
-   function Replace_Character (Input : String_Type; Old_Char, New_Char : Character_Type) return String_Type
-   is
+   function Replace_Character (Input : String_Type; Old_Char, New_Char : Character_Type) return String_Type is
       Result : String_Type := Empty_String;
       Len    : constant Natural := Length (Input);
    begin
@@ -794,9 +792,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
       for E in T'First .. T'Last loop
          Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Append
-           (Details,
-            (Label       => Representation_Of (E),
-             Description => Value_Descriptions (E)));
+           (Details, (Label => Representation_Of (E), Description => Value_Descriptions (E)));
       end loop;
 
       return Details;
@@ -892,21 +888,23 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                 (Msgid   => "Invalid value: '{0}'. Did you mean '{1}'?",
                  Ctxt    => "error",
                  Params  => [Input, Sug.Best_Suggestion (Suggestions).Name],
-                 Default => To_String_Type ("Invalid value: '")
-                            & Input
-                            & To_String_Type ("'. Did you mean '")
-                            & Sug.Best_Suggestion (Suggestions).Name
-                            & To_String_Type ("'?"));
+                 Default =>
+                   To_String_Type ("Invalid value: '")
+                   & Input
+                   & To_String_Type ("'. Did you mean '")
+                   & Sug.Best_Suggestion (Suggestions).Name
+                   & To_String_Type ("'?"));
          else
             return
               I18n_Calls.Tr_Template
                 (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
                  Ctxt    => "error",
                  Params  => [Input, Valid_Values_Description],
-                 Default => To_String_Type ("Invalid enumeration value: '")
-                            & Input
-                            & To_String_Type ("'. Valid values are: ")
-                            & Valid_Values_Description);
+                 Default =>
+                   To_String_Type ("Invalid enumeration value: '")
+                   & Input
+                   & To_String_Type ("'. Valid values are: ")
+                   & Valid_Values_Description);
          end if;
       end;
    end Format_Invalid_Value_Error;
@@ -966,7 +964,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -980,8 +980,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Allowed_Values_Detailed
-     (Arg : Enum_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details is
+   function Get_Allowed_Values_Detailed (Arg : Enum_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details is
       pragma Unreferenced (Arg);
    begin
       return Build_Allowed_Value_Details;
@@ -1051,7 +1050,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -1065,8 +1066,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Get_Allowed_Values_Description;
 
    overriding
-   function Get_Allowed_Values_Detailed
-     (Arg : Enum_Option) return Aclida.CLI.Arguments.Allowed_Value_Details is
+   function Get_Allowed_Values_Detailed (Arg : Enum_Option) return Aclida.CLI.Arguments.Allowed_Value_Details is
       pragma Unreferenced (Arg);
    begin
       return Build_Allowed_Value_Details;
@@ -1099,7 +1099,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    ---------------------------------------------------------------------------
 
    --  Image function for enum values
-   function Image (Value : T) return String_Type is (Representation_Of (Value));
+   function Image (Value : T) return String_Type
+   is (Representation_Of (Value));
 
    --  For enums, we only use Equals and Not_Equals, but we need all comparison
    --  operators for the generic instantiation. We'll provide dummy implementations.
@@ -1196,10 +1197,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       if Alias_Maps.Contains (Alias_Map, Key) then
          if Alias_Maps.Element (Alias_Map, Key) /= Value then
             raise Ada.Assertions.Assertion_Error
-              with As_UTF_8
-                     (To_String_Type ("Alias '")
-                      & Alias
-                      & To_String_Type ("' already registered for a different value"));
+              with
+                As_UTF_8
+                  (To_String_Type ("Alias '") & Alias & To_String_Type ("' already registered for a different value"));
          end if;
       else
          Alias_Maps.Include (Alias_Map, Key, Value);
@@ -1350,7 +1350,9 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -1365,7 +1367,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    overriding
    function Get_Allowed_Values_Detailed
-     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details is
+     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Allowed_Value_Details
+   is
       pragma Unreferenced (Arg);
    begin
       return Build_Allowed_Value_Details;

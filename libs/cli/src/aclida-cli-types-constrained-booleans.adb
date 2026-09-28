@@ -18,10 +18,11 @@ package body Aclida.CLI.Types.Constrained.Booleans is
           (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
            Ctxt    => "error",
            Params  => [Value, Allowed],
-           Default => To_String_Type ("Invalid enumeration value: '")
-                      & Value
-                      & To_String_Type ("'. Valid values are: ")
-                      & Allowed);
+           Default =>
+             To_String_Type ("Invalid enumeration value: '")
+             & Value
+             & To_String_Type ("'. Valid values are: ")
+             & Allowed);
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------
@@ -52,24 +53,12 @@ package body Aclida.CLI.Types.Constrained.Booleans is
       Lower      : constant String_Type := To_Lower (Value);
       Translated : String_Type := Value;
    begin
-      if Arg.Numeric_Enabled
-        and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0"))
-      then
-         Translated :=
-           (if Lower = To_String_Type ("1")
-            then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.Yes_No_Enabled
-        and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no"))
-      then
-         Translated :=
-           (if Lower = To_String_Type ("yes")
-            then To_String_Type ("true") else To_String_Type ("false"));
-      elsif Arg.On_Off_Enabled
-        and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off"))
-      then
-         Translated :=
-           (if Lower = To_String_Type ("on")
-            then To_String_Type ("true") else To_String_Type ("false"));
+      if Arg.Numeric_Enabled and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0")) then
+         Translated := (if Lower = To_String_Type ("1") then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.Yes_No_Enabled and then (Lower = To_String_Type ("yes") or else Lower = To_String_Type ("no")) then
+         Translated := (if Lower = To_String_Type ("yes") then To_String_Type ("true") else To_String_Type ("false"));
+      elsif Arg.On_Off_Enabled and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off")) then
+         Translated := (if Lower = To_String_Type ("on") then To_String_Type ("true") else To_String_Type ("false"));
       end if;
       begin
          Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated);
@@ -77,8 +66,7 @@ package body Aclida.CLI.Types.Constrained.Booleans is
          when Constraint_Error =>
             --  Replace the parent's canonical-only "Valid values are: ..." with
             --  one that reflects the per-entity alias groups actually in effect.
-            raise Constraint_Error
-              with As_UTF_8 (Invalid_Enum_Message (Value, Get_Allowed_Values_Description (Arg)));
+            raise Constraint_Error with As_UTF_8 (Invalid_Enum_Message (Value, Get_Allowed_Values_Description (Arg)));
       end;
    end Add_Value_From_String;
 

@@ -6,6 +6,7 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-004)
 --    @relation(FUNC-SHELL-009)
+
 package body Aclida.CLI.Completion.Shells.Arguments is
 
    ---------------------------------------------------------------------------

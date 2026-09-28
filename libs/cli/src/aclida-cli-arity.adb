@@ -23,9 +23,7 @@ is
    --  Helper Functions
    ---------------------------------------------------------------------------
 
-   function Natural_Image (N : Natural) return String
-   with SPARK_Mode => Off
-   is
+   function Natural_Image (N : Natural) return String with SPARK_Mode => Off is
       Img : constant String := Natural'Image (N);
    begin
       --  Remove leading space from 'Image
@@ -116,9 +114,7 @@ is
       end case;
    end Satisfies_Arity;
 
-   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result
-   with SPARK_Mode => Off
-   is
+   function Validate_Arity (Spec : Arity; Value_Count : Natural) return Arity_Result with SPARK_Mode => Off is
       --  I18N-LOCALIZATION (§4.6.L): route the arity-mismatch composition
       --  through the seam (D4, ADR-0027).  With no callback the Default
       --  composition below is returned byte-identical; with a callback the
@@ -143,19 +139,27 @@ is
                  Make_Error
                    (Routed
                       (Msgid   => "expected exactly {0} value, got {1}",
-                       Params  => [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                                   To_String_Type (Natural_Image (Value_Count))],
-                       Default => "expected exactly " & Natural_Image (Spec.Exact_Count)
-                                  & " value, got " & Natural_Image (Value_Count)));
+                       Params  =>
+                         [To_String_Type (Natural_Image (Spec.Exact_Count)),
+                          To_String_Type (Natural_Image (Value_Count))],
+                       Default =>
+                         "expected exactly "
+                         & Natural_Image (Spec.Exact_Count)
+                         & " value, got "
+                         & Natural_Image (Value_Count)));
             else
                return
                  Make_Error
                    (Routed
                       (Msgid   => "expected exactly {0} values, got {1}",
-                       Params  => [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                                   To_String_Type (Natural_Image (Value_Count))],
-                       Default => "expected exactly " & Natural_Image (Spec.Exact_Count)
-                                  & " values, got " & Natural_Image (Value_Count)));
+                       Params  =>
+                         [To_String_Type (Natural_Image (Spec.Exact_Count)),
+                          To_String_Type (Natural_Image (Value_Count))],
+                       Default =>
+                         "expected exactly "
+                         & Natural_Image (Spec.Exact_Count)
+                         & " values, got "
+                         & Natural_Image (Value_Count)));
             end if;
 
          when At_Least_N   =>
@@ -171,10 +175,14 @@ is
                  Make_Error
                    (Routed
                       (Msgid   => "requires at least {0} values, got {1}",
-                       Params  => [To_String_Type (Natural_Image (Spec.Min_Count)),
-                                   To_String_Type (Natural_Image (Value_Count))],
-                       Default => "requires at least " & Natural_Image (Spec.Min_Count)
-                                  & " values, got " & Natural_Image (Value_Count)));
+                       Params  =>
+                         [To_String_Type (Natural_Image (Spec.Min_Count)),
+                          To_String_Type (Natural_Image (Value_Count))],
+                       Default =>
+                         "requires at least "
+                         & Natural_Image (Spec.Min_Count)
+                         & " values, got "
+                         & Natural_Image (Value_Count)));
             end if;
 
          when At_Most_N    =>
@@ -197,10 +205,14 @@ is
                  Make_Error
                    (Routed
                       (Msgid   => "accepts at most {0} values, got {1}",
-                       Params  => [To_String_Type (Natural_Image (Spec.Max_Count)),
-                                   To_String_Type (Natural_Image (Value_Count))],
-                       Default => "accepts at most " & Natural_Image (Spec.Max_Count)
-                                  & " values, got " & Natural_Image (Value_Count)));
+                       Params  =>
+                         [To_String_Type (Natural_Image (Spec.Max_Count)),
+                          To_String_Type (Natural_Image (Value_Count))],
+                       Default =>
+                         "accepts at most "
+                         & Natural_Image (Spec.Max_Count)
+                         & " values, got "
+                         & Natural_Image (Value_Count)));
             end if;
 
          when Range_N_M    =>
@@ -208,12 +220,17 @@ is
               Make_Error
                 (Routed
                    (Msgid   => "expected {0} to {1} values, got {2}",
-                    Params  => [To_String_Type (Natural_Image (Spec.Range_Min)),
-                                To_String_Type (Natural_Image (Spec.Range_Max)),
-                                To_String_Type (Natural_Image (Value_Count))],
-                    Default => "expected " & Natural_Image (Spec.Range_Min)
-                               & " to " & Natural_Image (Spec.Range_Max)
-                               & " values, got " & Natural_Image (Value_Count)));
+                    Params  =>
+                      [To_String_Type (Natural_Image (Spec.Range_Min)),
+                       To_String_Type (Natural_Image (Spec.Range_Max)),
+                       To_String_Type (Natural_Image (Value_Count))],
+                    Default =>
+                      "expected "
+                      & Natural_Image (Spec.Range_Min)
+                      & " to "
+                      & Natural_Image (Spec.Range_Max)
+                      & " values, got "
+                      & Natural_Image (Value_Count)));
 
          when Zero_Or_One  =>
             return
@@ -288,9 +305,7 @@ is
       end case;
    end Maximum_Allowed;
 
-   function Describe_Arity (Spec : Arity) return String_Type
-   with SPARK_Mode => Off
-   is
+   function Describe_Arity (Spec : Arity) return String_Type with SPARK_Mode => Off is
       --  I18N-LOCALIZATION (§4.6.L): the parameterizable branches route the
       --  (template, ordered params) request through the seam (D4 identity
       --  — the Default composition is byte-identical to today's bytes,
@@ -333,10 +348,9 @@ is
             return
               Routed
                 (Msgid   => "{0} to {1}",
-                 Params  => [To_String_Type (Natural_Image (Spec.Range_Min)),
-                             To_String_Type (Natural_Image (Spec.Range_Max))],
-                 Default => Natural_Image (Spec.Range_Min)
-                            & " to " & Natural_Image (Spec.Range_Max));
+                 Params  =>
+                   [To_String_Type (Natural_Image (Spec.Range_Min)), To_String_Type (Natural_Image (Spec.Range_Max))],
+                 Default => Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max));
 
          when Zero_Or_One  =>
             return I18n_Calls.Tr (To_String_Type ("0 or 1"), "error");
@@ -478,9 +492,7 @@ is
       List.Values (List.Count) := Value;
    end Append;
 
-   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result
-   with SPARK_Mode => Off
-   is
+   function Validate_Value_List (List : Value_List; Spec : Arity) return Arity_Result with SPARK_Mode => Off is
    begin
       return Validate_Arity (Spec, List.Count);
    end Validate_Value_List;

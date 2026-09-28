@@ -410,8 +410,7 @@ package Aclida.CLI.Command.Serialization is
    --    - Envs'Length <= Max_Environment_Entities.
    --
    --  @relation(REQ-IRJSON-013)
-   procedure Set_Environment_Entities
-     (Input : in out Dump_Input; Envs : Environment_Array)
+   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array)
    with Pre => Envs'Length <= Max_Environment_Entities;
 
    ---------------------------------------------------------------------------

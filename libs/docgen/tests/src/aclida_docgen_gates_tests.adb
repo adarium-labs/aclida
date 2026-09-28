@@ -8,8 +8,9 @@ with Ada.Directories;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with GNAT.OS_Lib;
-with AUnit.Test_Cases; use AUnit.Test_Cases.Registration;
-with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+use AUnit.Test_Cases.Registration;
+with AUnit.Assertions;      use AUnit.Assertions;
 with AUnit.Test_Suites;
 
 package body Aclida_Docgen_Gates_Tests is
@@ -109,13 +110,14 @@ package body Aclida_Docgen_Gates_Tests is
    procedure Register_Tests (T : in out Coupling_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Gpr_Withs_Cli'Access,
-         "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028)");
+        (T, Test_Gpr_Withs_Cli'Access, "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028)");
       Register_Routine
-        (T, Test_Data_Path_Never_Withs_Cli'Access,
+        (T,
+         Test_Data_Path_Never_Withs_Cli'Access,
          "only the CLI surface units with Aclida.CLI.* (reader/model/renderers/writer stay CLI-free)");
       Register_Routine
-        (T, Test_Manifest_Dependency_Family'Access,
+        (T,
+         Test_Manifest_Dependency_Family'Access,
          "alire.toml declares the aclida_cli dependency (own crate + libs/cli)");
    end Register_Tests;
 
@@ -145,10 +147,7 @@ package body Aclida_Docgen_Gates_Tests is
             First_Non_Blank : Natural := 0;
          begin
             for J in 1 .. Len loop
-               if First_Non_Blank = 0
-                 and then Line (J) /= ' '
-                 and then Line (J) /= ASCII.HT
-               then
+               if First_Non_Blank = 0 and then Line (J) /= ' ' and then Line (J) /= ASCII.HT then
                   First_Non_Blank := J;
                end if;
             end loop;
@@ -158,14 +157,16 @@ package body Aclida_Docgen_Gates_Tests is
                        and then Line (First_Non_Blank + 1) = '-')
             then
                null;  --  blank or comment line: drop
+
             else
                Append (Code, Line (1 .. Len) & ASCII.LF);
             end if;
          end;
       end loop;
-      Assert (Contains (To_String (Code), Cli_Project),
-              "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028;"
-                & " the one-way arrow is enforced by scripts/check_no_coupling.sh in CI)");
+      Assert
+        (Contains (To_String (Code), Cli_Project),
+         "aclida_docgen.gpr withs the aclida_cli project (dogfooding, ADR-0028;"
+         & " the one-way arrow is enforced by scripts/check_no_coupling.sh in CI)");
    end Test_Gpr_Withs_Cli;
 
    procedure Test_Data_Path_Never_Withs_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -174,11 +175,13 @@ package body Aclida_Docgen_Gates_Tests is
 
       --  The command-line surface units, the only ones allowed to with
       --  Aclida.CLI.* (REQ-MAN-002 as amended by ADR-0028).
-      function Is_Cli_Surface (File : String) return Boolean is
-        (File = "aclida_docgen-options.ads" or else File = "aclida_docgen-options.adb"
-         or else File = "aclida_docgen-command.ads" or else File = "aclida_docgen-command.adb"
-         or else File = "aclida_docgen-command_handlers.ads"
-         or else File = "aclida_docgen-command_handlers.adb");
+      function Is_Cli_Surface (File : String) return Boolean
+      is (File = "aclida_docgen-options.ads"
+          or else File = "aclida_docgen-options.adb"
+          or else File = "aclida_docgen-command.ads"
+          or else File = "aclida_docgen-command.adb"
+          or else File = "aclida_docgen-command_handlers.ads"
+          or else File = "aclida_docgen-command_handlers.adb");
 
       Search  : Search_Type;
       Item    : Directory_Entry_Type;
@@ -191,8 +194,9 @@ package body Aclida_Docgen_Gates_Tests is
          Get_Next_Entry (Search, Item);
          if not Is_Cli_Surface (Simple_Name (Item)) then
             Checked := Checked + 1;
-            Assert (not Contains (Read_Small_File (Full_Name (Item)), "with Aclida.CLI"),
-                    Simple_Name (Item) & " is a data-path unit and must not with Aclida.CLI.*");
+            Assert
+              (not Contains (Read_Small_File (Full_Name (Item)), "with Aclida.CLI"),
+               Simple_Name (Item) & " is a data-path unit and must not with Aclida.CLI.*");
          end if;
       end loop;
       End_Search (Search);
@@ -203,14 +207,14 @@ package body Aclida_Docgen_Gates_Tests is
       pragma Unreferenced (T);
       Manifest : constant String := Read_Small_File ("../alire.toml");
    begin
-      Assert (Contains (Manifest, Crate_Name_Marker),
-              "the tool is its own alire crate named aclida_docgen (REQ-MAN-003)");
-      Assert (Contains (Manifest, "aclida_common"),
-              "the tool depends on aclida_common (libs/common Result/container seam)");
+      Assert
+        (Contains (Manifest, Crate_Name_Marker), "the tool is its own alire crate named aclida_docgen (REQ-MAN-003)");
+      Assert
+        (Contains (Manifest, "aclida_common"), "the tool depends on aclida_common (libs/common Result/container seam)");
       --  Dogfooding dependency (ADR-0028): the one-way docgen -> cli edge
       --  is a declared manifest dependency.
-      Assert (Contains (Manifest, "aclida_cli"),
-              "the tool crate declares the aclida_cli dependency (dogfooding, ADR-0028)");
+      Assert
+        (Contains (Manifest, "aclida_cli"), "the tool crate declares the aclida_cli dependency (dogfooding, ADR-0028)");
    end Test_Manifest_Dependency_Family;
 
    function Name (T : Packaging_Test_Case) return AUnit.Message_String is
@@ -222,7 +226,8 @@ package body Aclida_Docgen_Gates_Tests is
    procedure Register_Tests (T : in out Packaging_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Binary_Target_Is_Aclida_Docgen'Access,
+        (T,
+         Test_Binary_Target_Is_Aclida_Docgen'Access,
          "the gpr maps the main to the binary name aclida-doc (pipe-recipe name)");
    end Register_Tests;
 
@@ -230,10 +235,12 @@ package body Aclida_Docgen_Gates_Tests is
       pragma Unreferenced (T);
       Gpr_Text : constant String := Read_Small_File ("../aclida_docgen.gpr");
    begin
-      Assert (Contains (Gpr_Text, "for Main use (""aclida_docgen_main.adb"");"),
-              "the crate builds the aclida_docgen_main tool main");
-      Assert (Contains (Gpr_Text, "for Executable (""aclida_docgen_main.adb"") use " & Binary_Marker),
-              "the built binary is named aclida-doc (appears verbatim in the pipe recipe)");
+      Assert
+        (Contains (Gpr_Text, "for Main use (""aclida_docgen_main.adb"");"),
+         "the crate builds the aclida_docgen_main tool main");
+      Assert
+        (Contains (Gpr_Text, "for Executable (""aclida_docgen_main.adb"") use " & Binary_Marker),
+         "the built binary is named aclida-doc (appears verbatim in the pipe recipe)");
    end Test_Binary_Target_Is_Aclida_Docgen;
 
    function Name (T : Gate_Test_Case) return AUnit.Message_String is
@@ -245,10 +252,12 @@ package body Aclida_Docgen_Gates_Tests is
    procedure Register_Tests (T : in out Gate_Test_Case) is
    begin
       Register_Routine
-        (T, Test_Groff_Gate_Runs_Green'Access,
+        (T,
+         Test_Groff_Gate_Runs_Green'Access,
          "scripts/groff_gate.sh runs green (probe order + graceful skip live inside)");
       Register_Routine
-        (T, Test_Markdown_Lint_Gate_Runs_Green'Access,
+        (T,
+         Test_Markdown_Lint_Gate_Runs_Green'Access,
          "scripts/markdown_lint.sh runs green (visible skip when no linter, REQ-MKDN-003)");
    end Register_Tests;
 
@@ -265,9 +274,10 @@ package body Aclida_Docgen_Gates_Tests is
       --  when no formatter exists, non-zero exit only on real parse failures,
       --  style-only findings tolerated (printed, never fatal).  Spawn's status
       --  is the child's OS status; 0 = gate passed.
-      Assert (Return_Code = 0,
-              "groff_gate.sh runs green from the suite (formatter absent = visible skip,"
-                & " not a silent pass; style findings tolerated per REQ-MAN-005 scope)");
+      Assert
+        (Return_Code = 0,
+         "groff_gate.sh runs green from the suite (formatter absent = visible skip,"
+         & " not a silent pass; style findings tolerated per REQ-MAN-005 scope)");
    end Test_Groff_Gate_Runs_Green;
 
    procedure Test_Markdown_Lint_Gate_Runs_Green (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -281,9 +291,10 @@ package body Aclida_Docgen_Gates_Tests is
       Gate_Args   : constant GNAT.OS_Lib.Argument_List := (1 => Gate_Script);
       Return_Code : constant Integer := GNAT.OS_Lib.Spawn ("/bin/bash", Gate_Args);
    begin
-      Assert (Return_Code = 0,
-              "markdown_lint.sh runs green from the suite (linter absent = visible skip,"
-                & " not a silent pass; structural findings only, REQ-MKDN-003)");
+      Assert
+        (Return_Code = 0,
+         "markdown_lint.sh runs green from the suite (linter absent = visible skip,"
+         & " not a silent pass; structural findings only, REQ-MKDN-003)");
    end Test_Markdown_Lint_Gate_Runs_Green;
 
    ---------------------------------------------------------------------------

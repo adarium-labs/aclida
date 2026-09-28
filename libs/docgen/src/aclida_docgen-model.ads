@@ -98,8 +98,7 @@ is
    --  Vector instantiations (Ada.Containers, Unbounded elements — §3.2)
    ---------------------------------------------------------------------------
 
-   package String_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Unbounded_String);
+   package String_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Unbounded_String);
 
    ---------------------------------------------------------------------------
    --  Node types (tech spec §3.2) — all text format-neutral decoded UTF-8
@@ -119,32 +118,32 @@ is
    --  REQ-IRJSON-003/005/006).
    type Option_Node is record
       --  options[].name / options[].description (REQ-IRJSON-003).
-      Name           : Unbounded_String;
-      Description    : Unbounded_String;
+      Name                 : Unbounded_String;
+      Description          : Unbounded_String;
       --  options[].aliases (short spellings), registration order.
-      Aliases        : String_Vectors.Vector;
-      Required       : Boolean     := False;  --  [required] annotation
-      Hidden         : Boolean     := False;  --  filtered from all sections
+      Aliases              : String_Vectors.Vector;
+      Required             : Boolean := False;  --  [required] annotation
+      Hidden               : Boolean := False;  --  filtered from all sections
       --  options[].arguments value holder (§4.6 row 19): Has_Value True
       --  when the option carries a value holder; Value_Max is the holder
       --  arity maximum (> 1 = variadic).  Placeholder is the holder
       --  "name" (the display hint, e.g. TIMEOUT), fallback "VALUE".
-      Has_Value      : Boolean     := False;
-      Value_Max      : Natural     := 0;
-      Placeholder    : Unbounded_String;
+      Has_Value            : Boolean := False;
+      Value_Max            : Natural := 0;
+      Placeholder          : Unbounded_String;
       --  x-aclida-occurrences (2026-09-28, ADR-0029): the holder arity
       --  above is PER OCCURRENCE; a repeatable option repeats the whole
       --  option.  An unknown facet value degrades to Policy_Single.
-      Occurrences    : Occurrence_Policy := Policy_Single;
+      Occurrences          : Occurrence_Policy := Policy_Single;
       --  x-aclida-note: x-aclida-no-negation facet (a flag rendered
       --  WITHOUT the --[no-] negation alias).
-      No_Negation    : Boolean     := False;
+      No_Negation          : Boolean := False;
       --  x-aclida-allowed (2026-09-24 amendment, REQ-IRJSON-012): the
       --  single-line allowed-values description verbatim ("1 .. 65535"
       --  style range or comma enumeration); rendered in the entry tail
       --  after the default annotation (help §4.2.1 canonical order).
-      Has_Allowed    : Boolean     := False;
-      Allowed_Text   : Unbounded_String;
+      Has_Allowed          : Boolean := False;
+      Allowed_Text         : Unbounded_String;
       --  x-aclida-category.name / .description (§4.6 row 21; empty =
       --  uncategorised).  The description renders under the .SS head
       --  (help-side parity, 2026-09-25 REQ-MAN-009 follow-up).
@@ -152,15 +151,15 @@ is
       Category_Description : Unbounded_String;
       --  x-aclida-env binding (§4.6 rows 22-23; REQ-MAN-007: name is the
       --  effective, prefix-resolved variable name, never re-derived here).
-      Has_Env        : Boolean     := False;
-      Env_Name       : Unbounded_String;
-      Env_Allow_Empty : Boolean    := False;
+      Has_Env              : Boolean := False;
+      Env_Name             : Unbounded_String;
+      Env_Allow_Empty      : Boolean := False;
       --  x-aclida-sensitive (§4.6 row 24); x-aclida-deprecated + message
       --  (§4.6 row 26); x-aclida-default verbatim text (§4.6 row 25).
-      Sensitive      : Boolean     := False;
-      Deprecated     : Boolean     := False;
-      Default_Value  : Unbounded_String;
-      Deprecation_Message : Unbounded_String;
+      Sensitive            : Boolean := False;
+      Deprecated           : Boolean := False;
+      Default_Value        : Unbounded_String;
+      Deprecation_Message  : Unbounded_String;
    end record;
 
    --  One positional argument (dump arguments[]; REQ-IRJSON-003).
@@ -175,12 +174,12 @@ is
       --  Has_Kind is True when a producer emits a kind/type key for the
       --  positional; the Markdown Arguments table renders it only when
       --  present (FUNC-MKDN-009).  No pinned dump carries one today.
-      Has_Kind    : Boolean     := False;
+      Has_Kind    : Boolean := False;
       Kind        : Unbounded_String;
       --  x-aclida-env binding on the positional (2026-09-24 amendment,
       --  REQ-IRJSON-012 annotation parity: the help pipeline documents a
       --  positional's env fallback in its entry tail).
-      Has_Env     : Boolean     := False;
+      Has_Env     : Boolean := False;
       Env_Name    : Unbounded_String;
    end record;
 
@@ -207,17 +206,13 @@ is
    --  Node vectors + tree root
    ---------------------------------------------------------------------------
 
-   package Option_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Option_Node);
+   package Option_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Option_Node);
 
-   package Argument_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Argument_Node);
+   package Argument_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Argument_Node);
 
-   package Exit_Code_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Exit_Code_Node);
+   package Exit_Code_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Exit_Code_Node);
 
-    package Environment_Vectors is new Ada.Containers.Vectors
-      (Index_Type => Positive, Element_Type => Environment_Node);
+   package Environment_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Environment_Node);
 
    --  Command tree node.  Access-chained for arbitrary depth (no registry
    --  caps).  Child vectors keep REGISTRATION ORDER (REQ-IRJSON-003).  The
@@ -227,29 +222,28 @@ is
    type Command_Node;
    type Command_Ptr is access Command_Node;
 
-   package Command_Ptr_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Command_Ptr);
+   package Command_Ptr_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Command_Ptr);
 
    type Command_Node is record
-       --  Standalone (root-declared) environment entries
-       --  (2026-09-24 amendment, REQ-IRJSON-013); the DUMP carries
-       --  them on the root command node ("x-aclida-environments")
-       --  and the renderer surfaces them on every page's ENVIRONMENT
-       --  section (parity: the help pipeline documents them on every
-       --  command's help).
-       Environments     : Environment_Vectors.Vector;
+      --  Standalone (root-declared) environment entries
+      --  (2026-09-24 amendment, REQ-IRJSON-013); the DUMP carries
+      --  them on the root command node ("x-aclida-environments")
+      --  and the renderer surfaces them on every page's ENVIRONMENT
+      --  section (parity: the help pipeline documents them on every
+      --  command's help).
+      Environments         : Environment_Vectors.Vector;
       --  name / description / longDescription (REQ-IRJSON-003).
-      Name             : Unbounded_String;
-      Description      : Unbounded_String;
-      Long_Description : Unbounded_String;
-      Aliases          : String_Vectors.Vector;   --  registration order
-      Hidden           : Boolean    := False;     --  page excluded (§4.6 r10)
-      Deprecated       : Boolean    := False;
-      Deprecation_Message : Unbounded_String;
+      Name                 : Unbounded_String;
+      Description          : Unbounded_String;
+      Long_Description     : Unbounded_String;
+      Aliases              : String_Vectors.Vector;   --  registration order
+      Hidden               : Boolean := False;     --  page excluded (§4.6 r10)
+      Deprecated           : Boolean := False;
+      Deprecation_Message  : Unbounded_String;
       --  parsingMode = "direct" / "topic" (Mode_Is_Topic pairs with
       --  Mode_Is_Direct False; §4.6 rows 12-13).
-      Mode_Is_Direct   : Boolean    := False;
-      Mode_Is_Topic    : Boolean    := False;
+      Mode_Is_Direct       : Boolean := False;
+      Mode_Is_Topic        : Boolean := False;
       --  x-aclida-categories[0].name / .description (tech spec §3.2,
       --  REQ-IRJSON-005): the FIRST command-level category entry, consumed
       --  by the Markdown Commands grouping (FUNC-MKDN-010); empty =
@@ -258,16 +252,16 @@ is
       --  documented, golden-pinned reading (tech spec §8 R3).
       Category_Name        : Unbounded_String;
       Category_Description : Unbounded_String;
-      Options          : Option_Vectors.Vector;   --  own, registration order
-      Arguments        : Argument_Vectors.Vector; --  own, registration order
-      Subcommands      : Command_Ptr_Vectors.Vector;  --  registration order
-      Exit_Codes       : Exit_Code_Vectors.Vector;    --  declaration order
+      Options              : Option_Vectors.Vector;   --  own, registration order
+      Arguments            : Argument_Vectors.Vector; --  own, registration order
+      Subcommands          : Command_Ptr_Vectors.Vector;  --  registration order
+      Exit_Codes           : Exit_Code_Vectors.Vector;    --  declaration order
       --  x-aclida-envNames roll-up, dump order (REQ-IRJSON-006,
       --  §4.6 row 38): ENVIRONMENT fallback entries.
-      Env_Names        : String_Vectors.Vector;
+      Env_Names            : String_Vectors.Vector;
       --  Tolerated unknown x-aclida-* members under this node (§3.5;
       --  surfaced by --verbose).
-      Unknown_X_Count  : Natural    := 0;
+      Unknown_X_Count      : Natural := 0;
    end record;
 
    ---------------------------------------------------------------------------
@@ -283,16 +277,16 @@ is
    --  tolerated-content warnings ("unknown member at <path>" images) so
    --  the reader stays I/O-free; the caller prints them under --verbose.
    type Document is record
-      Opencli_Version : Unbounded_String;
-      Schema_Version  : Unbounded_String;
-      Title           : Unbounded_String;   --  info.title (§4.6 row 1)
-      Summary         : Unbounded_String;   --  info.summary (row 2: unused)
-      Version         : Unbounded_String;   --  info.version (row 3)
-      Env_Prefix_Present : Boolean := False;  --  info.x-aclida-env-prefix
-                                              --  (row 4: presence only)
-      Authors         : String_Vectors.Vector;
+      Opencli_Version         : Unbounded_String;
+      Schema_Version          : Unbounded_String;
+      Title                   : Unbounded_String;   --  info.title (§4.6 row 1)
+      Summary                 : Unbounded_String;   --  info.summary (row 2: unused)
+      Version                 : Unbounded_String;   --  info.version (row 3)
+      Env_Prefix_Present      : Boolean := False;  --  info.x-aclida-env-prefix
+      --  (row 4: presence only)
+      Authors                 : String_Vectors.Vector;
       Unknown_Member_Warnings : String_Vectors.Vector;
-      Root            : Command_Ptr := null;
+      Root                    : Command_Ptr := null;
    end record;
 
    ---------------------------------------------------------------------------
@@ -309,8 +303,7 @@ is
    --  @relation(FUNC-MAN-026)
    --  @relation(FUNC-MAN-004)
    --  @relation(FUNC-MKDN-015)
-   function Chain_Of
-     (Dump : Document; Node : Command_Ptr) return Command_Ptr_Vectors.Vector
+   function Chain_Of (Dump : Document; Node : Command_Ptr) return Command_Ptr_Vectors.Vector
    with Pre => Node /= null;
 
    --  Returns the non-hidden child commands of Node in registration order
@@ -320,12 +313,8 @@ is
    --  @relation(FUNC-MAN-010)
    --  @relation(FUNC-MKDN-004)
    --  @relation(FUNC-MKDN-010)
-   function Visible_Subcommands
-     (Node : Command_Ptr) return Command_Ptr_Vectors.Vector
-   with
-     Pre  => Node /= null,
-     Post => (for all Child_Ptr of Visible_Subcommands'Result =>
-                not Child_Ptr.all.Hidden);
+   function Visible_Subcommands (Node : Command_Ptr) return Command_Ptr_Vectors.Vector
+   with Pre => Node /= null, Post => (for all Child_Ptr of Visible_Subcommands'Result => not Child_Ptr.all.Hidden);
 
    --  Derives the SYNOPSIS/OPTIONS value placeholder for Option (§4.6 row
    --  19, §4.3 SYNOPSIS): the holder name stripped of non-name characters
@@ -336,8 +325,7 @@ is
    --  @relation(FUNC-MAN-008)
    --  @relation(FUNC-MKDN-006)
    --  @relation(FUNC-MKDN-008)
-   function Option_Value_Placeholder
-     (Option : Option_Node) return Unbounded_String;
+   function Option_Value_Placeholder (Option : Option_Node) return Unbounded_String;
 
    --  Derives the positional placeholder for Argument (§4.6 rows 30-32,
    --  §4.3 SYNOPSIS): same strip/upper/VALUE-fallback rule.  Bracketing
@@ -347,7 +335,6 @@ is
    --  @relation(FUNC-MAN-006)
    --  @relation(FUNC-MKDN-006)
    --  @relation(FUNC-MKDN-009)
-   function Argument_Placeholder
-     (Argument : Argument_Node) return Unbounded_String;
+   function Argument_Placeholder (Argument : Argument_Node) return Unbounded_String;
 
 end Aclida_Docgen.Model;

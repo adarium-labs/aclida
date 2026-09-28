@@ -22,10 +22,10 @@ package body Aclida.CLI.Completion.Install is
    --  ASCII path separator, built portably from Character_Type so it survives
    --  the wide backends (path construction never relies on Standard.Character).
    Slash_CT : constant Character_Type := Character_Type'Val (Character'Pos ('/'));
-   Slash_S  : constant String_Type   := From_Character (Slash_CT);
+   Slash_S  : constant String_Type := From_Character (Slash_CT);
 
-   Dot_CT   : constant Character_Type := Character_Type'Val (Character'Pos ('.'));
-   Dot_S    : constant String_Type   := From_Character (Dot_CT);
+   Dot_CT : constant Character_Type := Character_Type'Val (Character'Pos ('.'));
+   Dot_S  : constant String_Type := From_Character (Dot_CT);
 
    ---------------------------------------------------------------------------
    --  Support Query
@@ -36,7 +36,8 @@ package body Aclida.CLI.Completion.Install is
       case Shell is
          when Shells.Bash | Shells.Zsh | Shells.Fish =>
             return True;
-         when Shells.Powershell =>
+
+         when Shells.Powershell                      =>
             return False;
       end case;
    end Is_Install_Supported;
@@ -77,7 +78,7 @@ package body Aclida.CLI.Completion.Install is
       end Effective_Config_Home;
    begin
       case Shell is
-         when Shells.Bash =>
+         when Shells.Bash       =>
             declare
                Data_Home : constant String_Type := Effective_Data_Home;
             begin
@@ -86,23 +87,25 @@ package body Aclida.CLI.Completion.Install is
                end if;
                return
                  (Status => Supported,
-                  Path   => Data_Home
-                    & Slash_S & To_String_Type ("bash-completion")
-                    & Slash_S & To_String_Type ("completions")
-                    & Slash_S & App_Name);
+                  Path   =>
+                    Data_Home
+                    & Slash_S
+                    & To_String_Type ("bash-completion")
+                    & Slash_S
+                    & To_String_Type ("completions")
+                    & Slash_S
+                    & App_Name);
             end;
 
-         when Shells.Zsh =>
+         when Shells.Zsh        =>
             if Is_Empty (Home) then
                return (Status => Undeterminable, Path => Empty_String);
             end if;
             return
               (Status => Supported,
-               Path   => Home
-                 & Slash_S & To_String_Type (".zfunc")
-                 & Slash_S & To_String_Type ("_") & App_Name);
+               Path   => Home & Slash_S & To_String_Type (".zfunc") & Slash_S & To_String_Type ("_") & App_Name);
 
-         when Shells.Fish =>
+         when Shells.Fish       =>
             declare
                Config_Home : constant String_Type := Effective_Config_Home;
             begin
@@ -111,11 +114,16 @@ package body Aclida.CLI.Completion.Install is
                end if;
                return
                  (Status => Supported,
-                  Path   => Config_Home
-                    & Slash_S & To_String_Type ("fish")
-                    & Slash_S & To_String_Type ("completions")
-                    & Slash_S & App_Name
-                    & Dot_S & To_String_Type ("fish"));
+                  Path   =>
+                    Config_Home
+                    & Slash_S
+                    & To_String_Type ("fish")
+                    & Slash_S
+                    & To_String_Type ("completions")
+                    & Slash_S
+                    & App_Name
+                    & Dot_S
+                    & To_String_Type ("fish"));
             end;
 
          when Shells.Powershell =>
@@ -170,14 +178,17 @@ package body Aclida.CLI.Completion.Install is
       --  §4.6.AB (ctxt "info"): emitted verbatim to the terminal after a
       --  successful install; identity keeps today's bytes.
       case Shell is
-         when Shells.Bash =>
+         when Shells.Bash       =>
             return I18n_Calls.Tr (To_String_Type ("Restart your shell or run: source ~/.bashrc"), "info");
-         when Shells.Zsh =>
+
+         when Shells.Zsh        =>
             return I18n_Calls.Tr (To_String_Type ("Add ~/.zfunc to your fpath and run: compinit"), "info");
-         when Shells.Fish =>
+
+         when Shells.Fish       =>
             --  Fish auto-loads completions from ~/.config/fish/completions; a
             --  new shell (or `exec fish`) picks them up.
             return I18n_Calls.Tr (To_String_Type ("Start a new shell (or run: exec fish)"), "info");
+
          when Shells.Powershell =>
             return Empty_String;
       end case;
@@ -191,14 +202,17 @@ package body Aclida.CLI.Completion.Install is
             --  template; slot 0 carries the composed example command.
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "Auto-install is not supported for PowerShell. "
-                            & "Append the script to your $PROFILE instead: {0}",
+                (Msgid   =>
+                   "Auto-install is not supported for PowerShell. " & "Append the script to your $PROFILE instead: {0}",
                  Ctxt    => "error",
                  Params  => [1 => App_Name & To_String_Type (" completion powershell >> $PROFILE")],
-                 Default => To_String_Type ("Auto-install is not supported for PowerShell. ")
-                            & To_String_Type ("Append the script to your $PROFILE instead: ")
-                            & App_Name & To_String_Type (" completion powershell >> $PROFILE"));
-         when others =>
+                 Default =>
+                   To_String_Type ("Auto-install is not supported for PowerShell. ")
+                   & To_String_Type ("Append the script to your $PROFILE instead: ")
+                   & App_Name
+                   & To_String_Type (" completion powershell >> $PROFILE"));
+
+         when others            =>
             return Empty_String;
       end case;
    end Unsupported_Message;

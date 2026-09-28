@@ -31,10 +31,10 @@ with Shortcut_App;
 
 procedure Command_Shortcuts is
 
-   package SC   renames Aclida.CLI.Shortcuts;
+   package SC renames Aclida.CLI.Shortcuts;
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Val  renames Aclida.CLI.Validation;
-   package Vec  renames Aclida.Containers.String_Vectors;
+   package Val renames Aclida.CLI.Validation;
+   package Vec renames Aclida.Containers.String_Vectors;
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
@@ -46,7 +46,7 @@ procedure Command_Shortcuts is
 
 begin
    Root.Set_Version (App, To_String_Type ("0.1.0"));
-   Root.Add_Author  (App, To_String_Type ("Aclida Contributors"));
+   Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
 
    --  Opt in to shortcut expansion for this Root_Command.
    --  @relation(FUNC-SHELL-011-A)
@@ -81,20 +81,16 @@ begin
    Root.Register_Builtin_Shortcut_Command (App, Shortcut_App.Provider_Ref);
 
    Put_Line ("Shortcuts enabled: " & Boolean'Image (Root.Are_Shortcuts_Enabled (App)));
-   Put_Line
-     ("Provider name    : " &
-        To_Latin_1
-          (SC.Shortcut_Provider'Class (Shortcut_App.Provider).Name));
+   Put_Line ("Provider name    : " & To_Latin_1 (SC.Shortcut_Provider'Class (Shortcut_App.Provider).Name));
 
    --  Directly demonstrate argv rewriting on the runtime command line.
    --  This is exactly what Root.Run performs before lexing.
    --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
    declare
       Arg_Count : constant Natural := Ada.Command_Line.Argument_Count;
-      Cli       : Vec.Vector :=
-        Vec.Empty_Vector (Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      Cli       : Vec.Vector := Vec.Empty_Vector (Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
       Errs      : Val.Aggregate_Result := Val.Create_Aggregate;
-      Expanded  : Boolean     := False;
+      Expanded  : Boolean := False;
       Orig      : String_Type := Empty_String;
       Prov      : String_Type := Empty_String;
    begin
@@ -108,8 +104,7 @@ begin
       end loop;
 
       declare
-         Rewritten : constant Vec.Vector :=
-           Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov);
+         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov);
          Total     : constant Natural := Natural (Vec.Length (Rewritten));
       begin
          Put_Line ("Rewritten argv (" & Natural'Image (Total) & " ):");

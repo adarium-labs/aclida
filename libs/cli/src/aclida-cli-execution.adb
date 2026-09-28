@@ -22,13 +22,10 @@ is
    --  template and never renders this Error_Msg, so translating at the
    --  construction site cannot double-translate; standalone engine users
    --  get the seam here (identity when no callback is active).
-   function No_Handler_Message return String_Type
-     with SPARK_Mode => Off
-   is
+   function No_Handler_Message return String_Type with SPARK_Mode => Off is
    begin
       return I18n_Calls.Tr (To_String_Type ("No handler registered for command"), "error");
    end No_Handler_Message;
-
 
    function Create_Engine return Execution_Engine is
    begin
@@ -396,10 +393,7 @@ is
       Evaluation           : Pre.Evaluation_Result;
    begin
       if Handler = null then
-         Result :=
-           (Status    => Exec_No_Handler,
-            Exit_Code => 1,
-            Error_Msg => No_Handler_Message);
+         Result := (Status => Exec_No_Handler, Exit_Code => 1, Error_Msg => No_Handler_Message);
          return;
       end if;
 
@@ -407,9 +401,9 @@ is
 
       if Ctx.Has_Error (Context) then
          Result :=
-            (Status    => Exec_Middleware_Error,
-             Exit_Code => Ctx.Get_Exit_Code (Context),
-             Error_Msg => Ctx.Get_Error_Message (Context));
+           (Status    => Exec_Middleware_Error,
+            Exit_Code => Ctx.Get_Exit_Code (Context),
+            Error_Msg => Ctx.Get_Error_Message (Context));
          return;
       end if;
 
@@ -461,9 +455,9 @@ is
 
       if Ctx.Has_Error (Context) then
          Result :=
-            (Status    => Exec_Pre_Hook_Error,
-             Exit_Code => Ctx.Get_Exit_Code (Context),
-             Error_Msg => Ctx.Get_Error_Message (Context));
+           (Status    => Exec_Pre_Hook_Error,
+            Exit_Code => Ctx.Get_Exit_Code (Context),
+            Error_Msg => Ctx.Get_Error_Message (Context));
          return;
       end if;
 

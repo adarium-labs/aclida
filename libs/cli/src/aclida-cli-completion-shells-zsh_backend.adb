@@ -22,8 +22,7 @@
 
 package body Aclida.CLI.Completion.Shells.Zsh_Backend is
 
-   LF_CT    : constant Character_Type :=
-     Character_Type'Val (Character'Pos (ASCII.LF));
+   LF_CT    : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
    LF_S     : constant String_Type := From_Character (LF_CT);
    Colon_CT : constant Character_Type := ':';
 
@@ -65,8 +64,7 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       Buf := Buf & To_String_Type ("    export ACLIDA_COMPLETE_SHELL=zsh") & LF_S;
       Buf := Buf & To_String_Type ("    export ACLIDA_COMP_CWORD=$((CURRENT-1))") & LF_S;
       Buf := Buf & To_String_Type ("    out=""$(") & App_Name;
-      Buf := Buf
-        & To_String_Type (" __complete -- ""${words[@]:1}"" 2>/dev/null)""") & LF_S;
+      Buf := Buf & To_String_Type (" __complete -- ""${words[@]:1}"" 2>/dev/null)""") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    # First line is the directive") & LF_S;
       Buf := Buf & To_String_Type ("    directive=""${out%%$'\n'*}""") & LF_S;
@@ -124,8 +122,7 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       --  Lines 2+: value:description per line (colons in values escaped)
       for I in 1 .. Count loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
             Buf := Buf & Escape_Colon (Item.Value);
             Buf := Buf & To_String_Type (":");
@@ -139,15 +136,12 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
 
    --  Generate_Install_Instructions
 
-   function Generate_Install_Instructions
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Install_Instructions (App_Name : String_Type) return String_Type is
       Buf : String_Type := Empty_String;
    begin
       Buf := Buf & To_String_Type ("# Zsh completion for ") & App_Name & LF_S;
       Buf := Buf & LF_S;
-      Buf := Buf & To_String_Type ("# Option 1: Add completion directory to fpath")
-                 & LF_S;
+      Buf := Buf & To_String_Type ("# Option 1: Add completion directory to fpath") & LF_S;
       Buf := Buf & To_String_Type ("  mkdir -p ~/.zfunc") & LF_S;
       Buf := Buf & To_String_Type ("  ") & App_Name;
       Buf := Buf & To_String_Type (" completion zsh > ~/.zfunc/_") & App_Name & LF_S;
@@ -155,10 +149,8 @@ package body Aclida.CLI.Completion.Shells.Zsh_Backend is
       Buf := Buf & To_String_Type ("  # fpath=(~/.zfunc $fpath)") & LF_S;
       Buf := Buf & To_String_Type ("  # autoload -Uz compinit && compinit") & LF_S;
       Buf := Buf & LF_S;
-      Buf := Buf & To_String_Type ("# Option 2: Source directly in current session")
-                 & LF_S;
-      Buf := Buf & To_String_Type ("  source <(") & App_Name
-                 & To_String_Type (" completion zsh)") & LF_S;
+      Buf := Buf & To_String_Type ("# Option 2: Source directly in current session") & LF_S;
+      Buf := Buf & To_String_Type ("  source <(") & App_Name & To_String_Type (" completion zsh)") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("# Note: You may need to run 'rm -f ~/.zcompdump;");
       Buf := Buf & To_String_Type (" compinit' after installing.") & LF_S;

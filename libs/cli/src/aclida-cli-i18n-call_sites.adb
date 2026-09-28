@@ -35,11 +35,7 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  surfaced); otherwise the (template, ordered params) request goes to
    --  the callback and its result is rendered verbatim.
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template
-     (Msgid   : String;
-      Ctxt    : String;
-      Params  : Param_Array;
-      Default : String_Type) return String_Type
+   function Tr_Template (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
    is
    begin
       return Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default);
@@ -49,11 +45,7 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  String_Type fragments (e.g. active Aclida.Defaults.Config values).
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    function Tr_Template_ST
-     (Msgid   : String_Type;
-      Ctxt    : String;
-      Params  : Param_Array;
-      Default : String_Type) return String_Type
-   is
+     (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type is
    begin
       if not Aclida.CLI.I18n.Active_Translation_Installed then
          return Default;

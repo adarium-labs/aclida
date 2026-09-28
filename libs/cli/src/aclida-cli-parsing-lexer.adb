@@ -421,7 +421,9 @@ is
       --  search is portable across every anystrings backend without routing
       --  through Standard.Character'Pos.
       Delim_CT  : constant Character_Type :=
-        (case Delimiter is when ',' => ',', when ':' => ':');
+        (case Delimiter is
+           when ',' => ',',
+           when ':' => ':');
    begin
       loop
          Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Delim_CT);

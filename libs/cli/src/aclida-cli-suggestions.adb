@@ -197,10 +197,7 @@ package body Aclida.CLI.Suggestions is
             Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
 
             --  Prefer same-prefix matches by adding penalty for different prefixes
-            if Input_Prefix /= Option_Prefix
-              and then Length (Input_Prefix) > 0
-              and then Length (Option_Prefix) > 0
-            then
+            if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0 then
                if Distance < Natural'Last then
                   Distance := Distance + 1;
                end if;

@@ -107,8 +107,8 @@ package Showcase_App_Args is
         Description         => To_String_Type ("Use the on-disk cache"),
         Is_Deprecated       => True,
         Deprecation_Message => To_String_Type ("on by default since 0.4.0 drop the flag"),
-         Inheritable         => True,
-         Default_Value       => True);
+        Inheritable         => True,
+        Default_Value       => True);
 
    --  Hidden flag — accepted on the command line but absent from help.
    Internal_Flag : constant Args.Flag_Access :=
@@ -343,7 +343,6 @@ package Showcase_App_Args is
 
    --  Non-owning reference passed to Register_Shortcut_Provider and to
    --  Register_Builtin_Shortcut_Command.
-   Shortcut_Provider_Ref : constant Aclida.CLI.Shortcuts.Shortcut_Provider_Access :=
-     Shortcut_Provider'Access;
+   Shortcut_Provider_Ref : constant Aclida.CLI.Shortcuts.Shortcut_Provider_Access := Shortcut_Provider'Access;
 
 end Showcase_App_Args;

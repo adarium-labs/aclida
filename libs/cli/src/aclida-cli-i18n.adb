@@ -31,7 +31,7 @@ package body Aclida.CLI.I18n is
    --  Active-seam package state (process-wide; single-rooted architecture,
    --  Current_Root precedent).  Not thread-safe by design.
    Active_Translator : Translation_Func := null;
-   Active_Locale     : String_Type      := Empty_String;
+   Active_Locale     : String_Type := Empty_String;
 
    --  Environment variable names, LC_ALL > LC_MESSAGES > LANG precedence
    --  (FUNC-I18N-002).  Read only through String_Types.Environment.
@@ -51,7 +51,7 @@ package body Aclida.CLI.I18n is
    --  environment is read at most once per process — the environment is
    --  process-stable during a run (the framework never mutates it) — and
    --  the normalized resolution is cached after the first query.
-   Detection_Cached : Boolean    := False;
+   Detection_Cached : Boolean := False;
    Detected_Cache   : String_Type := Empty_String;
 
    --  Install the active translation seam.  Null Translator installs the
@@ -62,10 +62,10 @@ package body Aclida.CLI.I18n is
    begin
       if Translator = null then
          Active_Translator := null;
-         Active_Locale     := Empty_String;
+         Active_Locale := Empty_String;
       else
          Active_Translator := Translator;
-         Active_Locale     := Locale;
+         Active_Locale := Locale;
       end if;
    end Activate;
 
@@ -74,7 +74,7 @@ package body Aclida.CLI.I18n is
    procedure Deactivate is
    begin
       Active_Translator := null;
-      Active_Locale     := Empty_String;
+      Active_Locale := Empty_String;
    end Deactivate;
 
    --  Consult the seam: identity when no callback is active; otherwise the
@@ -84,6 +84,7 @@ package body Aclida.CLI.I18n is
    begin
       if Active_Translator = null then
          return Request.Msgid;  --  identity, never Msgid_Plural
+
       end if;
 
       return Active_Translator (Request);
@@ -125,8 +126,7 @@ package body Aclida.CLI.I18n is
       declare
          Lower : constant String_Type := To_Lower (Raw);
       begin
-         if
-           Lower = C_Locale
+         if Lower = C_Locale
            or else Lower = Posix_Locale
            or else Starts_With (Lower, C_Dot_Prefix)
            or else Starts_With (Lower, Posix_Dot_Prefix)

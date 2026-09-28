@@ -63,23 +63,18 @@ procedure Aclida_Docgen_Main is
       if Image'Length = 0 then
          return;
       end if;
-      Ada.Text_IO.Put_Line
-        (Ada.Text_IO.Current_Error,
-         Tool_Label & ": " & Image);
+      Ada.Text_IO.Put_Line (Ada.Text_IO.Current_Error, Tool_Label & ": " & Image);
    end Report_Error;
 
    procedure Report_Warning (Text : String) is
    begin
-      Ada.Text_IO.Put_Line
-        (Ada.Text_IO.Current_Error,
-         "warning: " & Text);
+      Ada.Text_IO.Put_Line (Ada.Text_IO.Current_Error, "warning: " & Text);
    end Report_Warning;
 
 begin
    if Arg_Count > 0 then
       for I in 1 .. Arg_Count loop
-         Raw_Arguments (I) :=
-           To_Unbounded_String (Ada.Command_Line.Argument (I));
+         Raw_Arguments (I) := To_Unbounded_String (Ada.Command_Line.Argument (I));
       end loop;
    end if;
 
@@ -91,12 +86,11 @@ begin
         (if Ada.Environment_Variables.Exists ("SOURCE_DATE_EPOCH")
          then Ada.Environment_Variables.Value ("SOURCE_DATE_EPOCH")
          else "");
-      Parsed : constant Aclida_Docgen.Options.Options_Results.Result :=
+      Parsed      : constant Aclida_Docgen.Options.Options_Results.Result :=
         Aclida_Docgen.Options.Parse (Raw_Arguments, Epoch_Value);
    begin
       if Aclida_Docgen.Options.Options_Results.Is_Failure (Parsed) then
-         Report_Error
-           (Aclida_Docgen.Options.Options_Results.Get_Error (Parsed));
+         Report_Error (Aclida_Docgen.Options.Options_Results.Get_Error (Parsed));
          Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(1));
          return;
       end if;
@@ -108,15 +102,13 @@ begin
          --  Framework early exit (-h, --version, help / version /
          --  completion subcommands): its output is already written.
          if Tool_Options.Early_Exit then
-            Ada.Command_Line.Set_Exit_Status
-              (Ada.Command_Line.Exit_Status'(0));
+            Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
             return;
          end if;
 
          if Tool_Options.Help_Requested then
             Ada.Text_IO.Put (Aclida_Docgen.Options.Usage_Text);
-            Ada.Command_Line.Set_Exit_Status
-              (Ada.Command_Line.Exit_Status'(0));
+            Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
             return;
          end if;
 
@@ -125,14 +117,11 @@ begin
          -----------------------------------------------------------------
          declare
             Input : constant Aclida_Docgen.Writer.Read_Results.Result :=
-              Aclida_Docgen.Writer.Read_Input
-                (To_String (Tool_Options.Input_Path));
+              Aclida_Docgen.Writer.Read_Input (To_String (Tool_Options.Input_Path));
          begin
             if Aclida_Docgen.Writer.Read_Results.Is_Failure (Input) then
-               Report_Error
-                 (Aclida_Docgen.Writer.Read_Results.Get_Error (Input));
-               Ada.Command_Line.Set_Exit_Status
-                 (Ada.Command_Line.Exit_Status'(1));
+               Report_Error (Aclida_Docgen.Writer.Read_Results.Get_Error (Input));
+               Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(1));
                return;
             end if;
 
@@ -140,27 +129,18 @@ begin
             --  3. Strict reader (invalid dump = exit 2).
             -------------------------------------------------------------
             declare
-               Read_Result : constant
-                 Aclida_Docgen.Json_Reader.Parser_Results.Result :=
-                 Aclida_Docgen.Json_Reader.Read
-                   (To_String
-                      (Aclida_Docgen.Writer.Read_Results.Get_Value (Input)));
+               Read_Result : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
+                 Aclida_Docgen.Json_Reader.Read (To_String (Aclida_Docgen.Writer.Read_Results.Get_Value (Input)));
             begin
-               if Aclida_Docgen.Json_Reader.Parser_Results.Is_Failure
-                    (Read_Result)
-               then
-                  Report_Error
-                    (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error
-                       (Read_Result));
-                  Ada.Command_Line.Set_Exit_Status
-                    (Ada.Command_Line.Exit_Status'(2));
+               if Aclida_Docgen.Json_Reader.Parser_Results.Is_Failure (Read_Result) then
+                  Report_Error (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (Read_Result));
+                  Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(2));
                   return;
                end if;
 
                declare
                   Dump_Model : constant Aclida_Docgen.Model.Document :=
-                    Aclida_Docgen.Json_Reader.Parser_Results.Get_Value
-                      (Read_Result);
+                    Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (Read_Result);
                begin
                   ---------------------------------------------------------
                   --  --verbose: surface the tolerated-content warnings
@@ -176,19 +156,12 @@ begin
                   --  4. Render (invalid tree invariants = exit 2).
                   ---------------------------------------------------------
                   declare
-                     Render_Result : constant
-                       Aclida_Docgen.Renderer.Render_Results.Result :=
-                       Aclida_Docgen.Renderer.Render_Tree
-                         (Dump_Model, Tool_Options);
+                     Render_Result : constant Aclida_Docgen.Renderer.Render_Results.Result :=
+                       Aclida_Docgen.Renderer.Render_Tree (Dump_Model, Tool_Options);
                   begin
-                     if Aclida_Docgen.Renderer.Render_Results.Is_Failure
-                          (Render_Result)
-                     then
-                        Report_Error
-                          (Aclida_Docgen.Renderer.Render_Results.Get_Error
-                             (Render_Result));
-                        Ada.Command_Line.Set_Exit_Status
-                          (Ada.Command_Line.Exit_Status'(2));
+                     if Aclida_Docgen.Renderer.Render_Results.Is_Failure (Render_Result) then
+                        Report_Error (Aclida_Docgen.Renderer.Render_Results.Get_Error (Render_Result));
+                        Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(2));
                         return;
                      end if;
 
@@ -196,26 +169,17 @@ begin
                      --  5. Write the pages (I/O failures = exit 3).
                      -------------------------------------------------------
                      declare
-                        Write_Result : constant
-                          Aclida_Docgen.Writer.Write_Results.Result :=
+                        Write_Result : constant Aclida_Docgen.Writer.Write_Results.Result :=
                           Aclida_Docgen.Writer.Write_Pages
-                            (Tool_Options,
-                             Aclida_Docgen.Renderer.Render_Results.Get_Value
-                               (Render_Result));
+                            (Tool_Options, Aclida_Docgen.Renderer.Render_Results.Get_Value (Render_Result));
                      begin
-                        if Aclida_Docgen.Writer.Write_Results.Is_Failure
-                             (Write_Result)
-                        then
-                           Report_Error
-                             (Aclida_Docgen.Writer.Write_Results.Get_Error
-                                (Write_Result));
-                           Ada.Command_Line.Set_Exit_Status
-                             (Ada.Command_Line.Exit_Status'(3));
+                        if Aclida_Docgen.Writer.Write_Results.Is_Failure (Write_Result) then
+                           Report_Error (Aclida_Docgen.Writer.Write_Results.Get_Error (Write_Result));
+                           Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(3));
                            return;
                         end if;
 
-                        Ada.Command_Line.Set_Exit_Status
-                          (Ada.Command_Line.Exit_Status'(0));
+                        Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
                      end;
                   end;
                end;

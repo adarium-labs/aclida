@@ -47,8 +47,7 @@ is
    --  historical behaviour of Format_Terminal_Color (which ignored TTY
    --  detection).
    function Forced_Color_Caps return Termicap.Capabilities.Terminal_Capabilities is
-      Live : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
+      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       return
         Termicap.Capabilities.Assemble
@@ -87,9 +86,7 @@ is
    --  Returns a Terminal_Buffer plus the visible (ANSI-free) column width so
    --  the caller can pad the description column.
    procedure Build_Option_Column
-     (O          : Cmd.Par.Option_Def;
-      Buf        : out Aclida.Terminal.Terminal_Buffer;
-      Plain_Len  : out Natural)
+     (O : Cmd.Par.Option_Def; Buf : out Aclida.Terminal.Terminal_Buffer; Plain_Len : out Natural)
    is
       use type Aclida.Terminal.Terminal_Buffer;
       Result : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
@@ -98,12 +95,10 @@ is
       Result := Aclida.Terminal.Plain (To_String_Type ("  "));
 
       if O.Short_Name /= Character_Type'Val (0) then
-         Result := Result
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("-"))
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Literal,
-                From_Character (O.Short_Name));
+         Result :=
+           Result
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("-"))
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, From_Character (O.Short_Name));
          Plain_Len := Plain_Len + 2;  --  -X
          if Length (O.Long_Name) > 0 then
             Result := Result & Aclida.Terminal.Plain (To_String_Type (", "));
@@ -115,34 +110,31 @@ is
       end if;
 
       if Length (O.Long_Name) > 0 then
-         Result := Result
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Literal,
-                To_String_Type ("--") & O.Long_Name);
+         Result :=
+           Result & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("--") & O.Long_Name);
          Plain_Len := Plain_Len + 2 + Length (O.Long_Name);
       end if;
 
       if O.Requires_Value then
-         Result := Result
+         Result :=
+           Result
            & Aclida.Terminal.Plain (To_String_Type (" "))
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"));
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"));
          Plain_Len := Plain_Len + 8;  --  " <VALUE>"
+
       end if;
 
       Buf := Result;
    end Build_Option_Column;
 
    function Build_Options_Section_Buffer
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Opt_Width : Natural) return Aclida.Terminal.Terminal_Buffer
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Opt_Width : Natural)
+      return Aclida.Terminal.Terminal_Buffer
    is
       use type Aclida.Terminal.Terminal_Buffer;
       C       : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Options : constant Cmd.Par.Option_Vector := C.Options;
-      Col_W   : constant Natural :=
-        (if Opt_Width > 0 then Opt_Width else Aclida.Defaults.Config.Option_Width);
+      Col_W   : constant Natural := (if Opt_Width > 0 then Opt_Width else Aclida.Defaults.Config.Option_Width);
       Result  : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       for I in 1 .. Cmd.Par.Option_Length (Options) loop
@@ -168,14 +160,12 @@ is
    end Build_Options_Section_Buffer;
 
    function Build_Subcommands_Section_Buffer
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Cmd_Width : Natural) return Aclida.Terminal.Terminal_Buffer
+     (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Cmd_Width : Natural)
+      return Aclida.Terminal.Terminal_Buffer
    is
       use type Aclida.Terminal.Terminal_Buffer;
       C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Col_W  : constant Natural :=
-        (if Cmd_Width > 0 then Cmd_Width else Aclida.Defaults.Config.Option_Width);
+      Col_W  : constant Natural := (if Cmd_Width > 0 then Cmd_Width else Aclida.Defaults.Config.Option_Width);
       Result : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       for I in 1 .. Cmd.Subcommand_Count (C) loop
@@ -189,22 +179,17 @@ is
                   Name : constant String := As_UTF_8 (Cmd.Get_Name (Sub_Cmd));
                   Desc : constant String := As_UTF_8 (Cmd.Get_Description (Sub_Cmd));
                begin
-                  Result := Result
+                  Result :=
+                    Result
                     & Aclida.Terminal.Plain (To_String_Type ("  "))
-                    & Aclida.Terminal.Styled
-                        (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type (Name));
+                    & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type (Name));
 
                   if Name'Length + 2 < Col_W then
-                     Result := Result
-                       & Aclida.Terminal.Plain (Spaces (Col_W - 2 - Name'Length));
+                     Result := Result & Aclida.Terminal.Plain (Spaces (Col_W - 2 - Name'Length));
                   else
-                     Result := Result
-                       & Aclida.Terminal.Plain (LF_ST)
-                       & Aclida.Terminal.Plain (Spaces (Col_W));
+                     Result := Result & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (Spaces (Col_W));
                   end if;
-                  Result := Result
-                    & Aclida.Terminal.Plain (To_String_Type (Desc))
-                    & Aclida.Terminal.Plain (LF_ST);
+                  Result := Result & Aclida.Terminal.Plain (To_String_Type (Desc)) & Aclida.Terminal.Plain (LF_ST);
                end;
             end if;
          end;
@@ -225,7 +210,8 @@ is
    is
       Config : constant Help_Config := Make_Config (Format_Terminal, Width);
    begin
-      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));   end Format_Terminal;
+      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));
+   end Format_Terminal;
 
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
@@ -234,64 +220,62 @@ is
       Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    is
       use type Aclida.Terminal.Terminal_Buffer;
-      C      : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
-      Desc   : constant String_Type := Cmd.Get_Description (C);
-      Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
-      Buf    : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
+      C    : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
+      Desc : constant String_Type := Cmd.Get_Description (C);
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
+      Buf  : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       --  NAME section
-      Buf := Buf
-        & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("NAME"))
+      Buf :=
+        Buf
+        & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("NAME"))
         & Aclida.Terminal.Plain (LF_ST)
         & Aclida.Terminal.Plain (To_String_Type ("  "))
-        & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
+        & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
       if Length (Desc) > 0 then
          Buf := Buf & Aclida.Terminal.Plain (To_String_Type (" - ") & Desc);
       end if;
       Buf := Buf & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (LF_ST);
 
       --  SYNOPSIS section
-      Buf := Buf
-        & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SYNOPSIS"))
+      Buf :=
+        Buf
+        & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SYNOPSIS"))
         & Aclida.Terminal.Plain (LF_ST)
         & Aclida.Terminal.Plain (To_String_Type ("  "))
-        & Aclida.Terminal.Styled
-            (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
+        & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, Cmd.Get_Name (C));
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         Buf := Buf
+         Buf :=
+           Buf
            & Aclida.Terminal.Plain (To_String_Type (" "))
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("[OPTIONS]"));
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("[OPTIONS]"));
       end if;
       if Cmd.Has_Subcommands (C) then
          if Cmd.Is_Hybrid_Mode (C) then
-            Buf := Buf
+            Buf :=
+              Buf
               & Aclida.Terminal.Plain (To_String_Type (" "))
               & Aclida.Terminal.Styled
-                  (Aclida.Defaults.Help_Styles.Command_Name,
-                   To_String_Type ("[COMMAND | ARGS...]"));
+                  (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("[COMMAND | ARGS...]"));
          else
-            Buf := Buf
+            Buf :=
+              Buf
               & Aclida.Terminal.Plain (To_String_Type (" "))
-              & Aclida.Terminal.Styled
-                  (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("<COMMAND>"));
+              & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("<COMMAND>"));
          end if;
       elsif Cmd.Is_Direct_Mode (C) then
-         Buf := Buf
+         Buf :=
+           Buf
            & Aclida.Terminal.Plain (To_String_Type (" "))
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("[ARGS...]"));
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("[ARGS...]"));
       end if;
       Buf := Buf & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (LF_ST);
 
       --  DESCRIPTION section
       if not Is_Empty (Help_Data.Extra_Desc) then
-         Buf := Buf
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"))
+         Buf :=
+           Buf
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("DESCRIPTION"))
            & Aclida.Terminal.Plain (LF_ST)
            & Aclida.Terminal.Plain (To_String_Type ("  "))
            & Aclida.Terminal.Plain (Wrap_Text (Help_Data.Extra_Desc, Width, 2))
@@ -301,44 +285,41 @@ is
 
       --  OPTIONS section
       if Cmd.Par.Option_Length (C.Options) > 0 then
-         Buf := Buf
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("OPTIONS"))
+         Buf :=
+           Buf
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("OPTIONS"))
            & Aclida.Terminal.Plain (LF_ST)
-           & Build_Options_Section_Buffer
-               (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width)
+           & Build_Options_Section_Buffer (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width)
            & Aclida.Terminal.Plain (LF_ST);
       end if;
 
       --  COMMANDS section
       if Cmd.Has_Subcommands (C) then
-         Buf := Buf
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("COMMANDS"))
+         Buf :=
+           Buf
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("COMMANDS"))
            & Aclida.Terminal.Plain (LF_ST)
-           & Build_Subcommands_Section_Buffer
-               (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width)
+           & Build_Subcommands_Section_Buffer (Registry, Cmd_Id, Aclida.Defaults.Config.Option_Width)
            & Aclida.Terminal.Plain (LF_ST);
       end if;
 
       --  EXAMPLES section
       if Example_Count (Help_Data.Examples) > 0 then
-         Buf := Buf
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("EXAMPLES"))
+         Buf :=
+           Buf
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("EXAMPLES"))
            & Aclida.Terminal.Plain (LF_ST);
          for I in 1 .. Example_Count (Help_Data.Examples) loop
             declare
                Ex : constant Example_Entry := Example_Vectors.Element (Help_Data.Examples, I);
             begin
-               Buf := Buf
+               Buf :=
+                 Buf
                  & Aclida.Terminal.Plain (To_String_Type ("  "))
-                 & Aclida.Terminal.Styled
-                     (Aclida.Defaults.Help_Styles.Default_Annotation, Ex.Description)
+                 & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Default_Annotation, Ex.Description)
                  & Aclida.Terminal.Plain (LF_ST)
                  & Aclida.Terminal.Plain (To_String_Type ("    $ "))
-                 & Aclida.Terminal.Styled
-                     (Aclida.Defaults.Help_Styles.Example_Code, Ex.Command)
+                 & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Example_Code, Ex.Command)
                  & Aclida.Terminal.Plain (LF_ST)
                  & Aclida.Terminal.Plain (LF_ST);
             end;
@@ -347,9 +328,9 @@ is
 
       --  SEE ALSO section
       if Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) > 0 then
-         Buf := Buf
-           & Aclida.Terminal.Styled
-               (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SEE ALSO"))
+         Buf :=
+           Buf
+           & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("SEE ALSO"))
            & Aclida.Terminal.Plain (LF_ST)
            & Aclida.Terminal.Plain (To_String_Type ("  "));
          for I in 1 .. Natural (Cmd.Alias_Vectors.Length (Help_Data.See_Also)) loop
@@ -363,19 +344,20 @@ is
                --  emits OSC 8 sequences when supported by the terminal.
                --  We splice the result via Plain because the OSC 8 bytes
                --  are pure ASCII and bypass user-content invariants.
-               Buf := Buf
+               Buf :=
+                 Buf
                  & Aclida.Terminal.Plain
                      (Aclida.Style.Hyperlink
                         (Url_Text     => URL,
-                         Label_Text   => Aclida.Style.Render
-                                           (Aclida.Defaults.Help_Styles.Hyperlink, URL, Caps),
+                         Label_Text   => Aclida.Style.Render (Aclida.Defaults.Help_Styles.Hyperlink, URL, Caps),
                          Capabilities => Caps));
             end;
          end loop;
          Buf := Buf & Aclida.Terminal.Plain (LF_ST);
       end if;
 
-      return Aclida.Terminal.Render_To_String_Type (Buf, Caps);   end Format_Terminal_Color;
+      return Aclida.Terminal.Render_To_String_Type (Buf, Caps);
+   end Format_Terminal_Color;
 
    ---------------------------------------------------------------------------
    --  Man Page Formatter
@@ -414,10 +396,7 @@ is
       Result := Result & LF_S;
 
       --  SYNOPSIS section
-      Result :=
-        Result
-        & To_String_Type (".SH SYNOPSIS") & LF_S
-        & To_String_Type (".B ") & Name & LF_S;
+      Result := Result & To_String_Type (".SH SYNOPSIS") & LF_S & To_String_Type (".B ") & Name & LF_S;
       if Cmd.Par.Option_Length (C.Options) > 0 then
          Result := Result & To_String_Type ("[\fIOPTIONS\fR]") & LF_S;
       end if;
@@ -471,9 +450,13 @@ is
             begin
                Result :=
                  Result
-                 & To_String_Type (".TP") & LF_S
-                 & To_String_Type (".B ") & Cmd.Get_Name (Sub_Cmd) & LF_S
-                 & Cmd.Get_Description (Sub_Cmd) & LF_S;
+                 & To_String_Type (".TP")
+                 & LF_S
+                 & To_String_Type (".B ")
+                 & Cmd.Get_Name (Sub_Cmd)
+                 & LF_S
+                 & Cmd.Get_Description (Sub_Cmd)
+                 & LF_S;
             end;
          end loop;
       end if;
@@ -487,13 +470,21 @@ is
             begin
                Result :=
                  Result
-                 & To_String_Type (".PP") & LF_S
-                 & Ex.Description & LF_S
-                 & To_String_Type (".RS") & LF_S
-                 & To_String_Type (".nf") & LF_S
-                 & To_String_Type ("$ ") & Ex.Command & LF_S
-                 & To_String_Type (".fi") & LF_S
-                 & To_String_Type (".RE") & LF_S;
+                 & To_String_Type (".PP")
+                 & LF_S
+                 & Ex.Description
+                 & LF_S
+                 & To_String_Type (".RS")
+                 & LF_S
+                 & To_String_Type (".nf")
+                 & LF_S
+                 & To_String_Type ("$ ")
+                 & Ex.Command
+                 & LF_S
+                 & To_String_Type (".fi")
+                 & LF_S
+                 & To_String_Type (".RE")
+                 & LF_S;
             end;
          end loop;
       end if;
@@ -514,7 +505,8 @@ is
          Result := Result & LF_S;
       end if;
 
-      return Result;   end Format_Man_Page;
+      return Result;
+   end Format_Man_Page;
 
    ---------------------------------------------------------------------------
    --  Markdown Formatter
@@ -530,7 +522,8 @@ is
    is
       Config : constant Help_Config := Make_Config (Format_Markdown);
    begin
-      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));   end Format_Markdown;
+      return To_String (Generate_Help (Registry, Cmd_Id, Config, Help_Data));
+   end Format_Markdown;
 
    function Format_Markdown_Tables
      (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id; Help_Data : Command_Help_Data := Empty_Help_Data)
@@ -554,11 +547,7 @@ is
       end if;
 
       --  Synopsis
-      Result :=
-        Result
-        & To_String_Type ("## Synopsis") & LF_S & LF_S
-        & To_String_Type ("```bash") & LF_S
-        & Name;
+      Result := Result & To_String_Type ("## Synopsis") & LF_S & LF_S & To_String_Type ("```bash") & LF_S & Name;
       if Cmd.Par.Option_Length (C.Options) > 0 then
          Result := Result & To_String_Type (" [OPTIONS]");
       end if;
@@ -571,9 +560,13 @@ is
       if Cmd.Par.Option_Length (C.Options) > 0 then
          Result :=
            Result
-           & To_String_Type ("## Options") & LF_S & LF_S
-           & To_String_Type ("| Option | Description |") & LF_S
-           & To_String_Type ("|--------|-------------|") & LF_S;
+           & To_String_Type ("## Options")
+           & LF_S
+           & LF_S
+           & To_String_Type ("| Option | Description |")
+           & LF_S
+           & To_String_Type ("|--------|-------------|")
+           & LF_S;
 
          for I in 1 .. Cmd.Par.Option_Length (C.Options) loop
             declare
@@ -589,12 +582,7 @@ is
                if Length (O.Long_Name) > 0 then
                   Result := Result & To_String_Type ("--") & O.Long_Name;
                end if;
-               Result :=
-                 Result
-                 & To_String_Type ("` | ")
-                 & O.Description
-                 & To_String_Type (" |")
-                 & LF_S;
+               Result := Result & To_String_Type ("` | ") & O.Description & To_String_Type (" |") & LF_S;
             end;
          end loop;
          Result := Result & LF_S;
@@ -604,9 +592,13 @@ is
       if Cmd.Has_Subcommands (C) then
          Result :=
            Result
-           & To_String_Type ("## Commands") & LF_S & LF_S
-           & To_String_Type ("| Command | Description |") & LF_S
-           & To_String_Type ("|---------|-------------|") & LF_S;
+           & To_String_Type ("## Commands")
+           & LF_S
+           & LF_S
+           & To_String_Type ("| Command | Description |")
+           & LF_S
+           & To_String_Type ("|---------|-------------|")
+           & LF_S;
 
          for I in 1 .. Cmd.Subcommand_Count (C) loop
             declare
@@ -639,10 +631,15 @@ is
                  & To_String_Type ("**")
                  & Ex.Description
                  & To_String_Type ("**")
-                 & LF_S & LF_S
-                 & To_String_Type ("```bash") & LF_S
-                 & Ex.Command & LF_S
-                 & To_String_Type ("```") & LF_S & LF_S;
+                 & LF_S
+                 & LF_S
+                 & To_String_Type ("```bash")
+                 & LF_S
+                 & Ex.Command
+                 & LF_S
+                 & To_String_Type ("```")
+                 & LF_S
+                 & LF_S;
             end;
          end loop;
       end if;
@@ -660,6 +657,7 @@ is
          end loop;
       end if;
 
-      return Result;   end Format_Markdown_Tables;
+      return Result;
+   end Format_Markdown_Tables;
 
 end Aclida.CLI.Help.Formatters;

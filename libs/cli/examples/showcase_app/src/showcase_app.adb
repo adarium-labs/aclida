@@ -118,33 +118,54 @@ procedure Showcase_App is
    --  as raw text (REQ-TOPIC-004) and help lists them under "Topics:".
    Concepts_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name        => To_String_Type ("concepts"),
-        Description => To_String_Type ("Background reading on the domain model"),
+       (Name             => To_String_Type ("concepts"),
+        Description      => To_String_Type ("Background reading on the domain model"),
         Long_Description =>
           To_String_Type
-            ("CONCEPTS - the showcase domain model" & ASCII.LF & ASCII.LF
-             & "showcase_app simulates a toy package registry.  Packages live in a" & ASCII.LF
-             & "central registry: installing a package downloads its artefacts to the" & ASCII.LF
-             & "local cache, removing a package deletes them again." & ASCII.LF & ASCII.LF
-             & "Build artefacts can carry typed labels: the tag command attaches a" & ASCII.LF
-             & "modular checksum, a fixed-point ratio and a format discriminant to an" & ASCII.LF
-             & "artefact name, exercising the constrained-type system." & ASCII.LF & ASCII.LF
+            ("CONCEPTS - the showcase domain model"
+             & ASCII.LF
+             & ASCII.LF
+             & "showcase_app simulates a toy package registry.  Packages live in a"
+             & ASCII.LF
+             & "central registry: installing a package downloads its artefacts to the"
+             & ASCII.LF
+             & "local cache, removing a package deletes them again."
+             & ASCII.LF
+             & ASCII.LF
+             & "Build artefacts can carry typed labels: the tag command attaches a"
+             & ASCII.LF
+             & "modular checksum, a fixed-point ratio and a format discriminant to an"
+             & ASCII.LF
+             & "artefact name, exercising the constrained-type system."
+             & ASCII.LF
+             & ASCII.LF
              & "See also: the recipes topic for step-by-step walkthroughs."));
 
    Recipes_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name        => To_String_Type ("recipes"),
-        Description => To_String_Type ("Step-by-step task walkthroughs"),
+       (Name             => To_String_Type ("recipes"),
+        Description      => To_String_Type ("Step-by-step task walkthroughs"),
         Long_Description =>
           To_String_Type
-            ("RECIPES - step-by-step task walkthroughs" & ASCII.LF & ASCII.LF
-             & "Recipe: install from a private mirror" & ASCII.LF
-             & "  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line)." & ASCII.LF
-             & "  2. Run: showcase_app install ada --port 8443 --host repo.example.com" & ASCII.LF
-             & "  3. Verify: showcase_app config get database.url" & ASCII.LF & ASCII.LF
-             & "Recipe: audit what runs" & ASCII.LF
-             & "  1. Run any command with --verbose to see the audit trail." & ASCII.LF
-             & "  2. Inspect shortcuts with: showcase_app shortcut list" & ASCII.LF & ASCII.LF
+            ("RECIPES - step-by-step task walkthroughs"
+             & ASCII.LF
+             & ASCII.LF
+             & "Recipe: install from a private mirror"
+             & ASCII.LF
+             & "  1. Export SHOWCASE_MIRROR_URL (or pass --host on the command line)."
+             & ASCII.LF
+             & "  2. Run: showcase_app install ada --port 8443 --host repo.example.com"
+             & ASCII.LF
+             & "  3. Verify: showcase_app config get database.url"
+             & ASCII.LF
+             & ASCII.LF
+             & "Recipe: audit what runs"
+             & ASCII.LF
+             & "  1. Run any command with --verbose to see the audit trail."
+             & ASCII.LF
+             & "  2. Inspect shortcuts with: showcase_app shortcut list"
+             & ASCII.LF
+             & ASCII.LF
              & "See also: the concepts topic for the underlying domain model."));
 
    Exit_Status : Root.Exit_Code;
@@ -409,7 +430,8 @@ begin
    Root.Register_Global_Hook (App, Hks.On_Command_Not_Found, H.Suggest_Command_On_Not_Found'Access, 60);
 
    --  Global On_Pre_Handler hook: log the command path before any handler runs.
-   Root.Register_Global_Hook (App, Hook_Point => Hks.On_Pre_Handler, Hook => H.Log_Before_Handler'Access, Priority => 50);
+   Root.Register_Global_Hook
+     (App, Hook_Point => Hks.On_Pre_Handler, Hook => H.Log_Before_Handler'Access, Priority => 50);
 
    --  Global On_Finalize: guaranteed teardown, flush the audit log.
    Root.Register_Global_Hook (App, Hks.On_Finalize, H.Flush_Audit_Log'Access, 50);
@@ -453,14 +475,14 @@ begin
 
    declare
       package Shr renames Aclida.CLI.Shortcuts;
-      Exp_Cg : Shr.Token_Vector := Shr.Empty_Tokens;
+      Exp_Cg       : Shr.Token_Vector := Shr.Empty_Tokens;
       Exp_Set_Host : Shr.Token_Vector := Shr.Empty_Tokens;
-      Add_R  : Shr.Result_Type  := Shr.Make_Success;
+      Add_R        : Shr.Result_Type := Shr.Make_Success;
    begin
       Shr.Append (Exp_Cg, To_String_Type ("config"));
       Shr.Append (Exp_Cg, To_String_Type ("get"));
       Shr.Add (A.Shortcut_Provider, To_String_Type ("cg"), Exp_Cg, Add_R);
-      
+
       Shr.Append (Exp_Set_Host, To_String_Type ("config"));
       Shr.Append (Exp_Set_Host, To_String_Type ("set"));
       Shr.Append (Exp_Set_Host, To_String_Type ("host"));
@@ -506,8 +528,11 @@ begin
    --  primary-subtag helper ("C"/"POSIX" -> "").
    Ada.Text_IO.Put_Line ("root locale override : " & To_Latin_1 (Root.Get_Locale (App)));
    Ada.Text_IO.Put_Line
-     ("Normalize_Locale     : 'fr_FR.UTF-8' -> '" & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("fr_FR.UTF-8")))
-      & "', 'C' -> '" & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("C"))) & "'");
+     ("Normalize_Locale     : 'fr_FR.UTF-8' -> '"
+      & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("fr_FR.UTF-8")))
+      & "', 'C' -> '"
+      & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("C")))
+      & "'");
 
    --  Self-contained seam consult: Root_Command activates the process-wide
    --  seam at Run/Generate_Help entry (so a normal application never calls
@@ -564,8 +589,11 @@ begin
                  others => <>))));
 
    Ada.Text_IO.Put_Line
-     ("seam active/locale   : " & Boolean'Image (I18n.Active_Translation_Installed)
-      & " / '" & To_Latin_1 (I18n.Get_Active_Locale) & "'");
+     ("seam active/locale   : "
+      & Boolean'Image (I18n.Active_Translation_Installed)
+      & " / '"
+      & To_Latin_1 (I18n.Get_Active_Locale)
+      & "'");
 
    --  Teardown: restore the identity mapping (byte-identical default,
    --  FUNC-I18N-003) and drop the locale override ("" = clear the
@@ -575,8 +603,11 @@ begin
    Root.Clear_Translation_Function (App);
    Root.Set_Locale (App, Empty_String);
    Ada.Text_IO.Put_Line
-     ("after clear/detect   : seam=" & Boolean'Image (I18n.Active_Translation_Installed)
-      & " locale='" & To_Latin_1 (Root.Get_Locale (App)) & "'");
+     ("after clear/detect   : seam="
+      & Boolean'Image (I18n.Active_Translation_Installed)
+      & " locale='"
+      & To_Latin_1 (Root.Get_Locale (App))
+      & "'");
 
    ---------------------------------------------------------------------------
    --  12. Run — dispatches help / version / completion / handler

@@ -117,13 +117,10 @@ is
    --  strictly opt-in.
    subtype Output_Format is Aclida_Docgen.Defaults.Output_Format;
 
-   Format_Man      : constant Output_Format :=
-     Aclida_Docgen.Defaults.Format_Man;
-   Format_Markdown : constant Output_Format :=
-     Aclida_Docgen.Defaults.Format_Markdown;
+   Format_Man      : constant Output_Format := Aclida_Docgen.Defaults.Format_Man;
+   Format_Markdown : constant Output_Format := Aclida_Docgen.Defaults.Format_Markdown;
 
-   Default_Format : constant Output_Format :=
-     Aclida_Docgen.Defaults.Default_Format;
+   Default_Format : constant Output_Format := Aclida_Docgen.Defaults.Default_Format;
 
    --  The --format value spelling ("man" / "markdown"), used by the usage
    --  text and diagnostics.
@@ -141,15 +138,13 @@ is
    --  intentionally out of scope.
    subtype Section_Number is Aclida_Docgen.Defaults.Section_Number;
 
-   Default_Section : constant Section_Number :=
-     Aclida_Docgen.Defaults.Default_Section;
+   Default_Section : constant Section_Number := Aclida_Docgen.Defaults.Default_Section;
 
    --  Default filename/reference separator (FUNC-MAN-011), re-exported from
    --  Aclida_Docgen.Defaults.  Shared by both formats: the shared
    --  Filename.Page_Name derives Markdown filenames with it too (tech spec
    --  §4.7).
-   Default_Separator : constant String :=
-     Aclida_Docgen.Defaults.Default_Separator;
+   Default_Separator : constant String := Aclida_Docgen.Defaults.Default_Separator;
 
    ---------------------------------------------------------------------------
    --  Optional-section suppression (FUNC-MAN-023)
@@ -159,12 +154,7 @@ is
    --  SYNOPSIS, DESCRIPTION, OPTIONS) are not listed here: passing one of
    --  their names to --no-section is a usage error (FUNC-MAN-023).
    type Optional_Section is
-     (Sec_Environment,
-      Sec_Examples,
-      Sec_Exit_Status,
-      Sec_See_Also,
-      Sec_Authors,
-      Sec_Subcommands);
+     (Sec_Environment, Sec_Examples, Sec_Exit_Status, Sec_See_Also, Sec_Authors, Sec_Subcommands);
 
    type Section_Suppressions is array (Optional_Section) of Boolean;
 
@@ -184,8 +174,8 @@ is
       Section : Section_Number := Default_Section;
    end record;
 
-   package Page_Reference_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Page_Reference);
+   package Page_Reference_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Page_Reference);
 
    ---------------------------------------------------------------------------
    --  Tool options (tech spec §4.7)
@@ -265,8 +255,7 @@ is
 
    --  argv image: one element per argument, without the program name (the
    --  caller strips argv(0) — test-friendly seam, tech spec §10.2).
-   type Argument_Array is array (Positive range <>) of
-     Ada.Strings.Unbounded.Unbounded_String;
+   type Argument_Array is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
    ---------------------------------------------------------------------------
    --  Validation helpers (unit-test seams, tech spec §10.2)
@@ -290,9 +279,8 @@ is
    --  Parse
    ---------------------------------------------------------------------------
 
-   package Options_Results is new Aclida.Results
-     (Success_Type => Tool_Options,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Options_Results is new
+     Aclida.Results (Success_Type => Tool_Options, Error_Type => Aclida_Docgen.Errors.Error_Record);
 
    --  Parses and validates the argument list per §4.7.  On --help the
    --  result is Success with Help_Requested = True (usage errors are NOT
@@ -319,22 +307,18 @@ is
    --  @relation(FUNC-MAN-023)
    --  @relation(FUNC-MKDN-003)
    --  @relation(REQ-MKDN-006)
-   function Parse
-     (Arguments        : Argument_Array;
-      Source_Date_Epoch : String := "") return Options_Results.Result
+   function Parse (Arguments : Argument_Array; Source_Date_Epoch : String := "") return Options_Results.Result
    with
      Post =>
        (if Options_Results.Is_Success (Parse'Result)
           and then not Options_Results.Get_Value (Parse'Result).Help_Requested
           and then not Options_Results.Get_Value (Parse'Result).Early_Exit
-        then Ada.Strings.Unbounded.Length
-               (Options_Results.Get_Value (Parse'Result).Output_Directory) > 0
-             and then Is_Well_Formed_Separator
-               (Ada.Strings.Unbounded.To_String
-                  (Options_Results.Get_Value (Parse'Result).Separator))
-             and then Is_Well_Formed_Date
-               (Ada.Strings.Unbounded.To_String
-                  (Options_Results.Get_Value (Parse'Result).Resolved_Date)));
+        then
+          Ada.Strings.Unbounded.Length (Options_Results.Get_Value (Parse'Result).Output_Directory) > 0
+          and then Is_Well_Formed_Separator
+                     (Ada.Strings.Unbounded.To_String (Options_Results.Get_Value (Parse'Result).Separator))
+          and then Is_Well_Formed_Date
+                     (Ada.Strings.Unbounded.To_String (Options_Results.Get_Value (Parse'Result).Resolved_Date)));
 
    ---------------------------------------------------------------------------
    --  Usage text

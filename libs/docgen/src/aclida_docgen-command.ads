@@ -62,13 +62,12 @@ is
    --  the literal names with the Format_ prefix trimmed (case-insensitive
    --  matching at parse time; an unknown value is a framework usage
    --  error).
-   package Format_Enum_Args is new Aclida.CLI.Types.Constrained.Enumerations
-     (T => Aclida_Docgen.Defaults.Output_Format);
+   package Format_Enum_Args is new
+     Aclida.CLI.Types.Constrained.Enumerations (T => Aclida_Docgen.Defaults.Output_Format);
 
    --  The man section 1..9 as a type-level domain (typed enforcement).
    type Section_Domain is range 1 .. 9;
-   package Section_Int_Args is new Aclida.CLI.Types.Constrained.Integers
-     (T => Section_Domain);
+   package Section_Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Section_Domain);
 
    --------------------------------------------------------------------------
    --  Run lifecycle
@@ -131,10 +130,10 @@ is
    --  Multi-occurrence string options (occurrence order).
    function See_Also_Count return Natural;
    function See_Also_Value_At (Index : Positive) return String
-     with Pre => Index <= See_Also_Count;
+   with Pre => Index <= See_Also_Count;
    function No_Section_Count return Natural;
    function No_Section_Value_At (Index : Positive) return String
-     with Pre => Index <= No_Section_Count;
+   with Pre => Index <= No_Section_Count;
 
    --  Any man-only option (--section, --title/--source/--manual,
    --  --see-also, --no-section) was explicitly bound in this run.

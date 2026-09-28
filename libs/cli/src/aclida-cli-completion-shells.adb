@@ -11,9 +11,9 @@ with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Completion.Shells.Fish_Backend;
 with Aclida.CLI.Completion.Shells.Powershell_Backend;
+
 package body Aclida.CLI.Completion.Shells is
-   LF_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (ASCII.LF));
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
    LF_S  : constant String_Type := From_Character (LF_CT);
 
    --  Saturation cap for parsed version parts; real versions are far below
@@ -23,8 +23,8 @@ package body Aclida.CLI.Completion.Shells is
 
    --  Decimal value of a digit Character_Type (ASCII digits keep the same
    --  code position on all anystrings backends).
-   function Digit_Value (C : Character_Type) return Natural is
-     (Character_Type'Pos (C) - Character_Type'Pos ('0'));
+   function Digit_Value (C : Character_Type) return Natural
+   is (Character_Type'Pos (C) - Character_Type'Pos ('0'));
 
    ---------------------------------------------------------------------------
    --  Version Parsing (FUNC-SHELL-001)
@@ -34,14 +34,9 @@ package body Aclida.CLI.Completion.Shells is
    --  Version inputs are the shells' own variables, ASCII by nature (e.g.
    --  "5.2.15(1)-release", "5.9", "3.7.1").  Known is False when the string
    --  carries no leading digit run, leaving Major/Minor at 0.
-   procedure Parse_Major_Minor
-     (Version : String_Type;
-      Major   : out Natural;
-      Minor   : out Natural;
-      Known   : out Boolean)
-   is
+   procedure Parse_Major_Minor (Version : String_Type; Major : out Natural; Minor : out Natural; Known : out Boolean) is
       Len : constant Natural := Length (Version);
-      Idx : Natural          := 0;
+      Idx : Natural := 0;
       C   : Character_Type;
    begin
       Major := 0;
@@ -64,7 +59,7 @@ package body Aclida.CLI.Completion.Shells is
          C := Element (Version, Idx + 1);
          exit when not Is_Digit (C);
          Major := Major * 10 + Digit_Value (C);
-         Idx   := Idx + 1;
+         Idx := Idx + 1;
          exit when Major >= Max_Version_Part;
       end loop;
 
@@ -75,7 +70,7 @@ package body Aclida.CLI.Completion.Shells is
             C := Element (Version, Idx + 1);
             exit when not Is_Digit (C);
             Minor := Minor * 10 + Digit_Value (C);
-            Idx   := Idx + 1;
+            Idx := Idx + 1;
             exit when Minor >= Max_Version_Part;
          end loop;
       end if;
@@ -93,12 +88,15 @@ package body Aclida.CLI.Completion.Shells is
    function Kind_Name (Kind : Shell_Kind) return String_Type is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return To_String_Type ("bash");
-         when Zsh =>
+
+         when Zsh        =>
             return To_String_Type ("zsh");
-         when Fish =>
+
+         when Fish       =>
             return To_String_Type ("fish");
+
          when Powershell =>
             return To_String_Type ("powershell");
       end case;
@@ -107,12 +105,15 @@ package body Aclida.CLI.Completion.Shells is
    function Kind_Display_Name (Kind : Shell_Kind) return String_Type is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return To_String_Type ("Bash");
-         when Zsh =>
+
+         when Zsh        =>
             return To_String_Type ("Zsh");
-         when Fish =>
+
+         when Fish       =>
             return To_String_Type ("Fish");
+
          when Powershell =>
             return To_String_Type ("PowerShell");
       end case;
@@ -127,12 +128,15 @@ package body Aclida.CLI.Completion.Shells is
       --  consumption with ctxt "app-text" (§4.6.J); routing here would
       --  double-translate when a callback is active.
       case Kind is
-         when Bash =>
+         when Bash       =>
             return To_String_Type ("Bash completion script");
-         when Zsh =>
+
+         when Zsh        =>
             return To_String_Type ("Zsh completion script");
-         when Fish =>
+
+         when Fish       =>
             return To_String_Type ("Fish completion script");
+
          when Powershell =>
             return To_String_Type ("PowerShell completion script");
       end case;
@@ -143,7 +147,8 @@ package body Aclida.CLI.Completion.Shells is
       case Kind is
          when Bash | Zsh | Fish =>
             return Shell_Name_Array'(1 .. 0 => Empty_String);
-         when Powershell =>
+
+         when Powershell        =>
             return Shell_Name_Array'(1 => To_String_Type ("pwsh"));
       end case;
    end Kind_Aliases;
@@ -151,18 +156,19 @@ package body Aclida.CLI.Completion.Shells is
    function Kind_Usage_Example (Kind : Shell_Kind; App_Name : String_Type) return String_Type is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return To_String_Type ("source <(") & App_Name & To_String_Type (" completion bash)");
-         when Zsh =>
-            return App_Name
-                   & To_String_Type (" completion zsh > ""${fpath[1]}/_")
-                   & App_Name
-                   & To_String_Type ("""");
-         when Fish =>
-            return App_Name
-                   & To_String_Type (" completion fish > ~/.config/fish/completions/")
-                   & App_Name
-                   & To_String_Type (".fish");
+
+         when Zsh        =>
+            return App_Name & To_String_Type (" completion zsh > ""${fpath[1]}/_") & App_Name & To_String_Type ("""");
+
+         when Fish       =>
+            return
+              App_Name
+              & To_String_Type (" completion fish > ~/.config/fish/completions/")
+              & App_Name
+              & To_String_Type (".fish");
+
          when Powershell =>
             return App_Name & To_String_Type (" completion powershell >> $PROFILE");
       end case;
@@ -171,12 +177,15 @@ package body Aclida.CLI.Completion.Shells is
    function Minimum_Version (Kind : Shell_Kind) return String_Type is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return To_String_Type ("4.4");
-         when Zsh =>
+
+         when Zsh        =>
             return To_String_Type ("5.0");
-         when Fish =>
+
+         when Fish       =>
             return To_String_Type ("3.0");
+
          when Powershell =>
             return To_String_Type ("5.1");
       end case;
@@ -190,8 +199,8 @@ package body Aclida.CLI.Completion.Shells is
 
       --  Component-wise "at least the given minimum" comparison over the
       --  parsed Major/Minor pair.
-      function At_Least (Min_Major : Natural; Min_Minor : Natural) return Boolean is
-        (Major > Min_Major or else (Major = Min_Major and then Minor >= Min_Minor));
+      function At_Least (Min_Major : Natural; Min_Minor : Natural) return Boolean
+      is (Major > Min_Major or else (Major = Min_Major and then Minor >= Min_Minor));
    begin
       if Length (Clean) = 0 then
          --  The environment exposes no version to check (e.g. PowerShell,
@@ -208,12 +217,15 @@ package body Aclida.CLI.Completion.Shells is
       end if;
 
       case Kind is
-         when Bash =>
+         when Bash       =>
             return At_Least (4, 4);
-         when Zsh =>
+
+         when Zsh        =>
             return At_Least (5, 0);
-         when Fish =>
+
+         when Fish       =>
             return At_Least (3, 0);
+
          when Powershell =>
             return At_Least (5, 1);
       end case;
@@ -226,14 +238,17 @@ package body Aclida.CLI.Completion.Shells is
    function Version_Env_Vars (Kind : Shell_Kind) return Shell_Name_Array is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return Shell_Name_Array'(1 => To_String_Type ("BASH_VERSION"));
-         when Zsh =>
+
+         when Zsh        =>
             return Shell_Name_Array'(1 => To_String_Type ("ZSH_VERSION"));
-         when Fish =>
-            return Shell_Name_Array'
-              (1 => To_String_Type ("FISH_VERSION"),
-               2 => To_String_Type ("version"));  --  fish legacy variable
+
+         when Fish       =>
+            return
+              Shell_Name_Array'
+                (1 => To_String_Type ("FISH_VERSION"), 2 => To_String_Type ("version"));  --  fish legacy variable
+
          when Powershell =>
             return Shell_Name_Array'(1 .. 0 => Empty_String);
       end case;
@@ -244,7 +259,8 @@ package body Aclida.CLI.Completion.Shells is
       case Kind is
          when Bash | Zsh | Fish =>
             return Shell_Name_Array'(1 .. 0 => Empty_String);
-         when Powershell =>
+
+         when Powershell        =>
             return Shell_Name_Array'(1 => To_String_Type ("PSEDITION"));
       end case;
    end Edition_Env_Vars;
@@ -254,7 +270,8 @@ package body Aclida.CLI.Completion.Shells is
       case Kind is
          when Bash | Zsh | Fish =>
             return Shell_Name_Array'(1 .. 0 => Empty_String);
-         when Powershell =>
+
+         when Powershell        =>
             return Shell_Name_Array'(1 => To_String_Type ("COMSPEC"));
       end case;
    end Hint_Env_Vars;
@@ -262,16 +279,17 @@ package body Aclida.CLI.Completion.Shells is
    function Shell_Name_Suffixes (Kind : Shell_Kind) return Shell_Name_Array is
    begin
       case Kind is
-         when Bash =>
+         when Bash       =>
             return Shell_Name_Array'(1 => To_String_Type ("bash"));
-         when Zsh =>
+
+         when Zsh        =>
             return Shell_Name_Array'(1 => To_String_Type ("zsh"));
-         when Fish =>
+
+         when Fish       =>
             return Shell_Name_Array'(1 => To_String_Type ("fish"));
+
          when Powershell =>
-            return Shell_Name_Array'
-              (1 => To_String_Type ("powershell"),
-               2 => To_String_Type ("pwsh"));
+            return Shell_Name_Array'(1 => To_String_Type ("powershell"), 2 => To_String_Type ("pwsh"));
       end case;
    end Shell_Name_Suffixes;
 
@@ -296,13 +314,16 @@ package body Aclida.CLI.Completion.Shells is
       return Ls;
    end Listing;
 
-   function Supported_Shell_Names return String_Type is (Listing (", ", False));
+   function Supported_Shell_Names return String_Type
+   is (Listing (", ", False));
 
-   function Supported_Shell_Selectors return String_Type is (Listing ("|", False));
+   function Supported_Shell_Selectors return String_Type
+   is (Listing ("|", False));
 
    --  Built from Minimum_Version (and Kind_Name) so the listing can never
    --  drift from the enforced gate.  @relation(FUNC-SHELL-001)
-   function Supported_Version_Summary return String_Type is (Listing (", ", True));
+   function Supported_Version_Summary return String_Type
+   is (Listing (", ", True));
 
    ---------------------------------------------------------------------------
    --  Shell Name Parsing
@@ -424,12 +445,12 @@ package body Aclida.CLI.Completion.Shells is
       Buf := Buf & To_String_Type ("Generate shell completion scripts.") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("Usage:") & LF_S;
-      Buf := Buf & To_String_Type ("  ") & App_Name
-                 & To_String_Type (" completion <shell>") & LF_S;
+      Buf := Buf & To_String_Type ("  ") & App_Name & To_String_Type (" completion <shell>") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("Supported shells:") & LF_S;
       for Kind in Shell_Kind loop
-         Buf := Buf
+         Buf :=
+           Buf
            & To_String_Type ("  ")
            & Kind_Name (Kind)
            & To_String_Type (Padding (Name_Width - Length (Kind_Name (Kind)) + 2))
@@ -442,7 +463,8 @@ package body Aclida.CLI.Completion.Shells is
          if Kind /= Shell_Kind'First then
             Buf := Buf & LF_S;
          end if;
-         Buf := Buf
+         Buf :=
+           Buf
            & To_String_Type ("  # ")
            & Kind_Display_Name (Kind)
            & LF_S

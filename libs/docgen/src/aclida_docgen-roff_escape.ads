@@ -79,11 +79,9 @@ is
    --  Empty Text is pure.
    --
    --  @relation(REQ-MAN-004)
-   function Is_Pure_ASCII (Text : String) return Boolean is
-     (for all Byte_C of Text =>
-        Byte_C = ASCII.LF
-        or else Byte_C = ASCII.HT
-        or else (Character'Pos (Byte_C) in 16#20# .. 16#7E#));
+   function Is_Pure_ASCII (Text : String) return Boolean
+   is (for all Byte_C of Text =>
+         Byte_C = ASCII.LF or else Byte_C = ASCII.HT or else (Character'Pos (Byte_C) in 16#20# .. 16#7E#));
 
    ---------------------------------------------------------------------------
    --  Render-side pass (tech spec §3.4; applied per OUTPUT text line)
@@ -111,8 +109,7 @@ is
    --  @relation(FUNC-MAN-014)
    --  @relation(REQ-MAN-004)
    function Protect_Output_Line (Text : String) return String
-   with
-     Post => Is_Pure_ASCII (Protect_Output_Line'Result);
+   with Post => Is_Pure_ASCII (Protect_Output_Line'Result);
 
    --  Prefixes "\&" when the line's first character is '.' or ''' (groff's
    --  two control characters), preventing unintentional macro invocation;
@@ -121,11 +118,12 @@ is
    --  applies it.
    --
    --  @relation(FUNC-MAN-013)
-   function Guard_Line_Start (Text : String) return String with
-     Post => (if Guard_Line_Start'Result'Length > 0
-              then Guard_Line_Start'Result (Guard_Line_Start'Result'First)
-                     /= '.'
-                     and then Guard_Line_Start'Result
-                               (Guard_Line_Start'Result'First) /= ''');
+   function Guard_Line_Start (Text : String) return String
+   with
+     Post =>
+       (if Guard_Line_Start'Result'Length > 0
+        then
+          Guard_Line_Start'Result (Guard_Line_Start'Result'First) /= '.'
+          and then Guard_Line_Start'Result (Guard_Line_Start'Result'First) /= ''');
 
 end Aclida_Docgen.Roff_Escape;

@@ -52,10 +52,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
       return Model.Document'(Root => Root, others => <>);
    end Sample_Document;
 
-   function Tool_Config
-     (Format    : Output_Format;
-      Separator : String := "-") return Tool_Options
-   is
+   function Tool_Config (Format : Output_Format; Separator : String := "-") return Tool_Options is
       O : Tool_Options := (others => <>);
    begin
       O.Output_Directory := To_Unbounded_String ("out/");
@@ -65,14 +62,13 @@ package body Aclida_Docgen_Format_Selector_Tests is
       return O;
    end Tool_Config;
 
-   function Render_Ok
-     (D : Model.Document; O : Tool_Options) return Renderer.Page_Vectors.Vector
-   is
+   function Render_Ok (D : Model.Document; O : Tool_Options) return Renderer.Page_Vectors.Vector is
       R : constant Renderer.Render_Results.Result := Renderer.Render_Tree (D, O);
    begin
-      Assert (Renderer.Render_Results.Is_Success (R),
-              "Render_Tree must succeed; error was: "
-              & Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R)));
+      Assert
+        (Renderer.Render_Results.Is_Success (R),
+         "Render_Tree must succeed; error was: "
+         & Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R)));
       return Renderer.Render_Results.Get_Value (R);
    end Render_Ok;
 
@@ -86,10 +82,10 @@ package body Aclida_Docgen_Format_Selector_Tests is
       return To_String (Renderer.Page_Vectors.Element (Pages, I).Filename);
    end File_Of;
 
-   function Has (Text : String; Fragment : String) return Boolean is
-      (Text'Length >= Fragment'Length
+   function Has (Text : String; Fragment : String) return Boolean
+   is (Text'Length >= Fragment'Length
        and then (for some I in Text'First .. Text'Last - Fragment'Length + 1 =>
-                    Text (I .. I + Fragment'Length - 1) = Fragment));
+                   Text (I .. I + Fragment'Length - 1) = Fragment));
 
    ---------------------------------------------------------------------------
    --  Test case group: dispatcher routing
@@ -124,47 +120,40 @@ package body Aclida_Docgen_Format_Selector_Tests is
    overriding
    procedure Register_Tests (T : in out Routing_Test_Case) is
    begin
-      Register_Routine (T, Test_Man_Routing'Access,
-                        "Format_Man yields .N filenames and roff bodies");
-      Register_Routine (T, Test_Markdown_Routing'Access,
-                        "Format_Markdown yields .md filenames and GFM bodies");
-      Register_Routine (T, Test_Format_Image_Spellings'Access,
-                        "Format_Image pins the --format value spellings");
+      Register_Routine (T, Test_Man_Routing'Access, "Format_Man yields .N filenames and roff bodies");
+      Register_Routine (T, Test_Markdown_Routing'Access, "Format_Markdown yields .md filenames and GFM bodies");
+      Register_Routine (T, Test_Format_Image_Spellings'Access, "Format_Image pins the --format value spellings");
    end Register_Tests;
 
    procedure Test_Man_Routing (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector :=
-        Render_Ok (Sample_Document, Tool_Config (Format_Man));
+      Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Man));
    begin
       Assert (Renderer.Page_Vectors.Length (Pages) = 2, "one page per non-hidden command");
       Assert (File_Of (Pages, 1) = "myapp.1", "the man root page carries the section suffix");
       Assert (File_Of (Pages, 2) = "myapp-install.1", "the man child page too");
       Assert (Has (Body_Of (Pages, 1), ".TH "), "the man body is roff (.TH emitted)");
-      Assert (Renderer.Page_Vectors.Element (Pages, 1).Body_Text /= Null_Unbounded_String,
-              "the man page body is non-empty");
+      Assert
+        (Renderer.Page_Vectors.Element (Pages, 1).Body_Text /= Null_Unbounded_String, "the man page body is non-empty");
    end Test_Man_Routing;
 
    procedure Test_Markdown_Routing (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector :=
-        Render_Ok (Sample_Document, Tool_Config (Format_Markdown));
+      Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Markdown));
    begin
       Assert (Renderer.Page_Vectors.Length (Pages) = 2, "one page per non-hidden command");
       Assert (File_Of (Pages, 1) = "myapp.md", "the Markdown root page carries the .md suffix");
       Assert (File_Of (Pages, 2) = "myapp-install.md", "the Markdown child page too");
       Assert (Has (Body_Of (Pages, 1), "# `"), "the Markdown body is GFM (code-spanned H1)");
       Assert (Has (Body_Of (Pages, 1), "## Usage"), "the Markdown body carries the Usage section");
-      Assert (not Has (Body_Of (Pages, 1), ".TH "),
-              "no roff vocabulary leaks into the Markdown output");
+      Assert (not Has (Body_Of (Pages, 1), ".TH "), "no roff vocabulary leaks into the Markdown output");
    end Test_Markdown_Routing;
 
    procedure Test_Format_Image_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Format_Image (Format_Man) = "man", "the man value spelling is ""man""");
-      Assert (Format_Image (Format_Markdown) = "markdown",
-              "the markdown value spelling is ""markdown""");
+      Assert (Format_Image (Format_Markdown) = "markdown", "the markdown value spelling is ""markdown""");
       Assert (Default_Format = Format_Man, "the default format is man (opt-in Markdown)");
    end Test_Format_Image_Spellings;
 
@@ -181,12 +170,10 @@ package body Aclida_Docgen_Format_Selector_Tests is
    procedure Register_Tests (T : in out Shared_Options_Test_Case);
 
    --  @relation(REQ-MKDN-006)
-   procedure Test_Separator_Applied_To_Both_Formats
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Separator_Applied_To_Both_Formats (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-018)
-   procedure Test_Two_Runs_Per_Format_Byte_Identical
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Two_Runs_Per_Format_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Shared_Options_Test_Case) return AUnit.Message_String is
@@ -198,30 +185,27 @@ package body Aclida_Docgen_Format_Selector_Tests is
    overriding
    procedure Register_Tests (T : in out Shared_Options_Test_Case) is
    begin
-      Register_Routine (T, Test_Separator_Applied_To_Both_Formats'Access,
-                        "--separator applies identically to man and markdown filenames");
-      Register_Routine (T, Test_Two_Runs_Per_Format_Byte_Identical'Access,
-                        "Two full runs per format are byte-identical (FUNC-MKDN-018)");
+      Register_Routine
+        (T,
+         Test_Separator_Applied_To_Both_Formats'Access,
+         "--separator applies identically to man and markdown filenames");
+      Register_Routine
+        (T,
+         Test_Two_Runs_Per_Format_Byte_Identical'Access,
+         "Two full runs per format are byte-identical (FUNC-MKDN-018)");
    end Register_Tests;
 
-   procedure Test_Separator_Applied_To_Both_Formats
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Separator_Applied_To_Both_Formats (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Man_Pages : constant Renderer.Page_Vectors.Vector :=
-        Render_Ok (Sample_Document, Tool_Config (Format_Man, "_"));
-      Md_Pages : constant Renderer.Page_Vectors.Vector :=
+      Man_Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Man, "_"));
+      Md_Pages  : constant Renderer.Page_Vectors.Vector :=
         Render_Ok (Sample_Document, Tool_Config (Format_Markdown, "_"));
    begin
-      Assert (File_Of (Man_Pages, 2) = "myapp_install.1",
-              "the man filename uses the configured separator");
-      Assert (File_Of (Md_Pages, 2) = "myapp_install.md",
-              "the Markdown filename uses the same configured separator");
+      Assert (File_Of (Man_Pages, 2) = "myapp_install.1", "the man filename uses the configured separator");
+      Assert (File_Of (Md_Pages, 2) = "myapp_install.md", "the Markdown filename uses the same configured separator");
    end Test_Separator_Applied_To_Both_Formats;
 
-   procedure Test_Two_Runs_Per_Format_Byte_Identical
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Two_Runs_Per_Format_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       D : constant Model.Document := Sample_Document;
 
@@ -230,13 +214,12 @@ package body Aclida_Docgen_Format_Selector_Tests is
          First  : constant Renderer.Page_Vectors.Vector := Render_Ok (D, O);
          Second : constant Renderer.Page_Vectors.Vector := Render_Ok (D, O);
       begin
-         Assert (Renderer.Page_Vectors.Length (First) = Renderer.Page_Vectors.Length (Second),
-                 Context & ": same model -> same page count");
+         Assert
+           (Renderer.Page_Vectors.Length (First) = Renderer.Page_Vectors.Length (Second),
+            Context & ": same model -> same page count");
          for I in 1 .. Natural (Renderer.Page_Vectors.Length (First)) loop
-            Assert (File_Of (First, I) = File_Of (Second, I),
-                    Context & ": deterministic filenames across runs");
-            Assert (Body_Of (First, I) = Body_Of (Second, I),
-                    Context & ": deterministic page bytes across runs");
+            Assert (File_Of (First, I) = File_Of (Second, I), Context & ": deterministic filenames across runs");
+            Assert (Body_Of (First, I) = Body_Of (Second, I), Context & ": deterministic page bytes across runs");
          end loop;
       end Check_Format;
    begin

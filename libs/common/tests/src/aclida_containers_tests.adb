@@ -7,7 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;    use String_Types;
+with String_Types;     use String_Types;
 with Aclida.Containers.Integer_Vectors;
 with Aclida.Containers.String_Vectors;
 with Standard_String_Operations;

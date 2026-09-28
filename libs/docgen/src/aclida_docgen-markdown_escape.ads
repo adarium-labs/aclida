@@ -79,9 +79,10 @@ is
    --  @relation(FUNC-MKDN-016)
    function Code_Span (Token : String) return String
    with
-     Post => Code_Span'Result'Length >= 2
-             and then Code_Span'Result (Code_Span'Result'First) = '`'
-             and then Code_Span'Result (Code_Span'Result'Last) = '`';
+     Post =>
+       Code_Span'Result'Length >= 2
+       and then Code_Span'Result (Code_Span'Result'First) = '`'
+       and then Code_Span'Result (Code_Span'Result'Last) = '`';
 
    ---------------------------------------------------------------------------
    --  Free text
@@ -102,8 +103,7 @@ is
    --  @relation(FUNC-MKDN-016)
    --  @relation(FUNC-MKDN-017)
    function Escape_Text (Text : String) return String
-   with
-     Post => Escape_Text'Result'Length >= Text'Length;
+   with Post => Escape_Text'Result'Length >= Text'Length;
 
    --  Escape_Text plus the table-cell single-line rule: internal LF and blank
    --  line runs collapse to a single space, so the result carries no LF and
@@ -112,7 +112,6 @@ is
    --
    --  @relation(FUNC-MKDN-016)
    function Escape_Table_Cell (Text : String) return String
-   with
-     Post => (for all Char_C of Escape_Table_Cell'Result => Char_C /= ASCII.LF);
+   with Post => (for all Char_C of Escape_Table_Cell'Result => Char_C /= ASCII.LF);
 
 end Aclida_Docgen.Markdown_Escape;

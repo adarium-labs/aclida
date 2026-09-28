@@ -155,10 +155,7 @@ package body Aclida.CLI.Shortcuts is
    end Name;
 
    overriding
-   function Lookup
-     (Self  : Static_Shortcut_Provider;
-      Token : String_Type) return Lookup_Result
-   is
+   function Lookup (Self : Static_Shortcut_Provider; Token : String_Type) return Lookup_Result is
       Count : constant Natural := Length (Self.Data);
    begin
       for I in 1 .. Count loop
@@ -177,20 +174,19 @@ package body Aclida.CLI.Shortcuts is
 
    overriding
    procedure Add
-     (Self      : in out Static_Shortcut_Provider;
-      Token     : String_Type;
-      Expansion : Token_Vector;
-      Result    : out Result_Type)
+     (Self : in out Static_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type)
    is
    begin
       if Length (Token) = 0 then
-         Result := Make_Failure
-           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Token rejected"), "error")));
+         Result :=
+           Make_Failure
+             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Token rejected"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
-         Result := Make_Failure
-           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Expansion rejected"), "error")));
+         Result :=
+           Make_Failure
+             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Add: empty Expansion rejected"), "error")));
          return;
       end if;
 
@@ -213,11 +209,7 @@ package body Aclida.CLI.Shortcuts is
    end Add;
 
    overriding
-   procedure Remove
-     (Self   : in out Static_Shortcut_Provider;
-      Token  : String_Type;
-      Result : out Result_Type)
-   is
+   procedure Remove (Self : in out Static_Shortcut_Provider; Token : String_Type; Result : out Result_Type) is
       Count : constant Natural := Length (Self.Data);
    begin
       for I in 1 .. Count loop
@@ -227,8 +219,9 @@ package body Aclida.CLI.Shortcuts is
             return;
          end if;
       end loop;
-      Result := Make_Failure
-        (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Remove: Token not registered"), "error")));
+      Result :=
+        Make_Failure
+          (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("Remove: Token not registered"), "error")));
    end Remove;
 
    procedure Clear (Self : in out Static_Shortcut_Provider) is
@@ -238,16 +231,12 @@ package body Aclida.CLI.Shortcuts is
 
    --  File_Shortcut_Provider
 
-   function Create
-     (Path : String_Type;
-      Load : Load_Callback;
-      Save : Save_Callback) return File_Shortcut_Provider
-   is
+   function Create (Path : String_Type; Load : Load_Callback; Save : Save_Callback) return File_Shortcut_Provider is
    begin
       return FP : File_Shortcut_Provider do
          FP.File_Path := Path;
-         FP.Load      := Load;
-         FP.Save      := Save;
+         FP.Load := Load;
+         FP.Save := Save;
          declare
             Ignored : constant Result_Type := Load (Path, FP.Cache);
             pragma Unreferenced (Ignored);
@@ -264,10 +253,7 @@ package body Aclida.CLI.Shortcuts is
    end Name;
 
    overriding
-   function Lookup
-     (Self  : File_Shortcut_Provider;
-      Token : String_Type) return Lookup_Result
-   is
+   function Lookup (Self : File_Shortcut_Provider; Token : String_Type) return Lookup_Result is
       Count : constant Natural := Length (Self.Cache);
    begin
       for I in 1 .. Count loop
@@ -286,20 +272,19 @@ package body Aclida.CLI.Shortcuts is
 
    overriding
    procedure Add
-     (Self      : in out File_Shortcut_Provider;
-      Token     : String_Type;
-      Expansion : Token_Vector;
-      Result    : out Result_Type)
-   is
+     (Self : in out File_Shortcut_Provider; Token : String_Type; Expansion : Token_Vector; Result : out Result_Type) is
    begin
       if Length (Token) = 0 then
-         Result := Make_Failure
-           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Add: empty Token rejected"), "error")));
+         Result :=
+           Make_Failure
+             (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Add: empty Token rejected"), "error")));
          return;
       end if;
       if Length (Expansion) = 0 then
-         Result := Make_Failure
-           (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Add: empty Expansion rejected"), "error")));
+         Result :=
+           Make_Failure
+             (Aclida.Errors.Make_Error
+                (I18n_Calls.Tr (To_String_Type ("File.Add: empty Expansion rejected"), "error")));
          return;
       end if;
 
@@ -336,11 +321,7 @@ package body Aclida.CLI.Shortcuts is
    end Add;
 
    overriding
-   procedure Remove
-     (Self   : in out File_Shortcut_Provider;
-      Token  : String_Type;
-      Result : out Result_Type)
-   is
+   procedure Remove (Self : in out File_Shortcut_Provider; Token : String_Type; Result : out Result_Type) is
       Snapshot : constant Entries := Self.Cache;
       Count    : constant Natural := Length (Self.Cache);
    begin
@@ -361,8 +342,9 @@ package body Aclida.CLI.Shortcuts is
             return;
          end if;
       end loop;
-      Result := Make_Failure
-        (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Remove: Token not registered"), "error")));
+      Result :=
+        Make_Failure
+          (Aclida.Errors.Make_Error (I18n_Calls.Tr (To_String_Type ("File.Remove: Token not registered"), "error")));
    end Remove;
 
 end Aclida.CLI.Shortcuts;

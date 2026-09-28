@@ -38,18 +38,30 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  bare root command; every optional facet omitted).  Ends with exactly
    --  one trailing LF, mirroring the real producer's byte shape.
    Minimal_Document : constant String :=
-     "{" & NL
-     & "  ""opencli"": ""0.1""," & NL
-     & "  ""schema"": ""aclida-1""," & NL
-     & "  ""info"": {" & NL
-     & "    ""title"": ""min""," & NL
-     & "    ""summary"": ""Minimal app""" & NL
-     & "  }," & NL
-     & "  ""command"": {" & NL
-     & "    ""name"": ""min""," & NL
-     & "    ""description"": ""Minimal app""" & NL
-     & "  }" & NL
-     & "}" & NL;
+     "{"
+     & NL
+     & "  ""opencli"": ""0.1"","
+     & NL
+     & "  ""schema"": ""aclida-1"","
+     & NL
+     & "  ""info"": {"
+     & NL
+     & "    ""title"": ""min"","
+     & NL
+     & "    ""summary"": ""Minimal app"""
+     & NL
+     & "  },"
+     & NL
+     & "  ""command"": {"
+     & NL
+     & "    ""name"": ""min"","
+     & NL
+     & "    ""description"": ""Minimal app"""
+     & NL
+     & "  }"
+     & NL
+     & "}"
+     & NL;
 
    --  The full-featured nominal document: envelope + info block (version,
    --  env-prefix presence, two authors, one unknown x-aclida-* member) +
@@ -59,102 +71,188 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  x-aclida-* member on the command, and two children (second one
    --  hidden, first one deprecated with a message).
    Nominal_Document : constant String :=
-     "{" & NL
-     & "  ""opencli"": ""0.1""," & NL
-     & "  ""schema"": ""aclida-1""," & NL
-     & "  ""info"": {" & NL
-     & "    ""title"": ""myapp""," & NL
-     & "    ""summary"": ""Test application""," & NL
-     & "    ""version"": ""1.2.0""," & NL
-     & "    ""x-aclida-env-prefix"": ""MYAPP_""," & NL
-     & "    ""x-aclida-authors"": [""Ada Lovelace"", ""Grace Hopper""]," & NL
-     & "    ""x-aclida-info-extra"": ""tolerated""" & NL
-     & "  }," & NL
-     & "  ""command"": {" & NL
-     & "    ""name"": ""myapp""," & NL
-     & "    ""description"": ""My application root""," & NL
-     & "    ""parsingMode"": ""normal""," & NL
-     & "    ""aliases"": [""my""]," & NL
-     & "    ""options"": [" & NL
-     & "      {" & NL
-     & "        ""name"": ""--config""," & NL
-     & "        ""aliases"": [""-c""]," & NL
-     & "        ""description"": ""Config path""," & NL
-     & "        ""required"": true," & NL
-     & "        ""arguments"": [{" & NL
-     & "          ""name"": ""VALUE""," & NL
-     & "          ""required"": true," & NL
-     & "          ""arity"": { ""minimum"": 1, ""maximum"": 1 }" & NL
-     & "        }]," & NL
-     & "        ""x-aclida-default"": ""app.toml""," & NL
-     & "        ""x-aclida-env"": ""MyApp_Effective_Config""," & NL
-     & "        ""x-aclida-env-allow-empty"": true," & NL
-     & "        ""x-aclida-sensitive"": true" & NL
-     & "      }," & NL
-     & "      {" & NL
-     & "        ""name"": ""--verbose""," & NL
-     & "        ""aliases"": [""-v""]," & NL
-     & "        ""description"": ""More output""" & NL
-     & "      }," & NL
-     & "      {" & NL
-     & "        ""name"": ""--hidden-opt""," & NL
-     & "        ""description"": ""Stays out of every section""," & NL
-     & "        ""hidden"": true" & NL
-     & "      }" & NL
-     & "    ]," & NL
-     & "    ""arguments"": [" & NL
-     & "      {" & NL
-     & "        ""name"": ""inputs""," & NL
-     & "        ""description"": ""Input files""," & NL
-     & "        ""required"": false," & NL
-     & "        ""arity"": { ""minimum"": 0, ""maximum"": 8 }" & NL
-     & "      }" & NL
-     & "    ]," & NL
-     & "    ""exitCodes"": [" & NL
-     & "      { ""code"": 0, ""description"": ""Install completed"" }," & NL
-     & "      { ""code"": 65, ""description"": ""Target not found"" }" & NL
-     & "    ]," & NL
-     & "    ""x-aclida-envNames"": [""MyApp_Effective_Config"", ""MYAPP_STANDALONE""]," & NL
-     & "    ""x-aclida-cmd-extra"": true," & NL
-     & "    ""subcommands"": [" & NL
-     & "      {" & NL
-     & "        ""name"": ""install""," & NL
-     & "        ""description"": ""Install a package""," & NL
-     & "        ""parsingMode"": ""normal""," & NL
-     & "        ""deprecated"": true," & NL
-     & "        ""deprecationMessage"": ""Use install-v2 instead""," & NL
-     & "        ""options"": [" & NL
-     & "          {" & NL
-     & "            ""name"": ""--target""," & NL
-     & "            ""aliases"": [""-t""]," & NL
-     & "            ""description"": ""Snapshot target""," & NL
-     & "            ""arguments"": [{" & NL
-     & "              ""name"": ""VALUE""," & NL
-     & "              ""required"": true," & NL
-     & "              ""arity"": { ""minimum"": 1, ""maximum"": 1 }" & NL
-     & "            }]," & NL
-     & "            ""x-aclida-category"": { ""name"": ""Output options"" }" & NL
-     & "          }" & NL
-     & "        ]" & NL
-     & "      }," & NL
-     & "      {" & NL
-     & "        ""name"": ""hidden-cmd""," & NL
-     & "        ""description"": ""Never rendered""," & NL
-     & "        ""hidden"": true" & NL
-     & "      }" & NL
-     & "    ]" & NL
-     & "  }" & NL
-     & "}" & NL;
+     "{"
+     & NL
+     & "  ""opencli"": ""0.1"","
+     & NL
+     & "  ""schema"": ""aclida-1"","
+     & NL
+     & "  ""info"": {"
+     & NL
+     & "    ""title"": ""myapp"","
+     & NL
+     & "    ""summary"": ""Test application"","
+     & NL
+     & "    ""version"": ""1.2.0"","
+     & NL
+     & "    ""x-aclida-env-prefix"": ""MYAPP_"","
+     & NL
+     & "    ""x-aclida-authors"": [""Ada Lovelace"", ""Grace Hopper""],"
+     & NL
+     & "    ""x-aclida-info-extra"": ""tolerated"""
+     & NL
+     & "  },"
+     & NL
+     & "  ""command"": {"
+     & NL
+     & "    ""name"": ""myapp"","
+     & NL
+     & "    ""description"": ""My application root"","
+     & NL
+     & "    ""parsingMode"": ""normal"","
+     & NL
+     & "    ""aliases"": [""my""],"
+     & NL
+     & "    ""options"": ["
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""--config"","
+     & NL
+     & "        ""aliases"": [""-c""],"
+     & NL
+     & "        ""description"": ""Config path"","
+     & NL
+     & "        ""required"": true,"
+     & NL
+     & "        ""arguments"": [{"
+     & NL
+     & "          ""name"": ""VALUE"","
+     & NL
+     & "          ""required"": true,"
+     & NL
+     & "          ""arity"": { ""minimum"": 1, ""maximum"": 1 }"
+     & NL
+     & "        }],"
+     & NL
+     & "        ""x-aclida-default"": ""app.toml"","
+     & NL
+     & "        ""x-aclida-env"": ""MyApp_Effective_Config"","
+     & NL
+     & "        ""x-aclida-env-allow-empty"": true,"
+     & NL
+     & "        ""x-aclida-sensitive"": true"
+     & NL
+     & "      },"
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""--verbose"","
+     & NL
+     & "        ""aliases"": [""-v""],"
+     & NL
+     & "        ""description"": ""More output"""
+     & NL
+     & "      },"
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""--hidden-opt"","
+     & NL
+     & "        ""description"": ""Stays out of every section"","
+     & NL
+     & "        ""hidden"": true"
+     & NL
+     & "      }"
+     & NL
+     & "    ],"
+     & NL
+     & "    ""arguments"": ["
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""inputs"","
+     & NL
+     & "        ""description"": ""Input files"","
+     & NL
+     & "        ""required"": false,"
+     & NL
+     & "        ""arity"": { ""minimum"": 0, ""maximum"": 8 }"
+     & NL
+     & "      }"
+     & NL
+     & "    ],"
+     & NL
+     & "    ""exitCodes"": ["
+     & NL
+     & "      { ""code"": 0, ""description"": ""Install completed"" },"
+     & NL
+     & "      { ""code"": 65, ""description"": ""Target not found"" }"
+     & NL
+     & "    ],"
+     & NL
+     & "    ""x-aclida-envNames"": [""MyApp_Effective_Config"", ""MYAPP_STANDALONE""],"
+     & NL
+     & "    ""x-aclida-cmd-extra"": true,"
+     & NL
+     & "    ""subcommands"": ["
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""install"","
+     & NL
+     & "        ""description"": ""Install a package"","
+     & NL
+     & "        ""parsingMode"": ""normal"","
+     & NL
+     & "        ""deprecated"": true,"
+     & NL
+     & "        ""deprecationMessage"": ""Use install-v2 instead"","
+     & NL
+     & "        ""options"": ["
+     & NL
+     & "          {"
+     & NL
+     & "            ""name"": ""--target"","
+     & NL
+     & "            ""aliases"": [""-t""],"
+     & NL
+     & "            ""description"": ""Snapshot target"","
+     & NL
+     & "            ""arguments"": [{"
+     & NL
+     & "              ""name"": ""VALUE"","
+     & NL
+     & "              ""required"": true,"
+     & NL
+     & "              ""arity"": { ""minimum"": 1, ""maximum"": 1 }"
+     & NL
+     & "            }],"
+     & NL
+     & "            ""x-aclida-category"": { ""name"": ""Output options"" }"
+     & NL
+     & "          }"
+     & NL
+     & "        ]"
+     & NL
+     & "      },"
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""hidden-cmd"","
+     & NL
+     & "        ""description"": ""Never rendered"","
+     & NL
+     & "        ""hidden"": true"
+     & NL
+     & "      }"
+     & NL
+     & "    ]"
+     & NL
+     & "  }"
+     & NL
+     & "}"
+     & NL;
 
    ---------------------------------------------------------------------------
    --  Fixture helpers
    ---------------------------------------------------------------------------
 
    --  True when Fragment occurs in Text (simple byte-level substring test).
-   function Text_Contains (Text : String; Fragment : String) return Boolean is
-      (Text'Length >= Fragment'Length
+   function Text_Contains (Text : String; Fragment : String) return Boolean
+   is (Text'Length >= Fragment'Length
        and then (for some I in Text'First .. Text'Last - Fragment'Length + 1 =>
-                    Text (I .. I + Fragment'Length - 1) = Fragment));
+                   Text (I .. I + Fragment'Length - 1) = Fragment));
 
    --  Reads Document and (on a hit) returns the failure error.  Asserts
    --  the caller's failure expectation plus the universal reader contracts:
@@ -162,14 +260,13 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  every failure carries a non-empty document path (§7.1).
    function Expect_Failure (Document : String) return Aclida_Docgen.Errors.Error_Record is
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
-        Aclida_Docgen.Json_Reader.Read (Document);
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Document);
    begin
-      Assert (not Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "malformed document must produce a Result failure");
       Assert
-        (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R).Kind
-           = Aclida_Docgen.Errors.K_Invalid_Dump,
+        (not Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "malformed document must produce a Result failure");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R).Kind = Aclida_Docgen.Errors.K_Invalid_Dump,
          "reader failures are always K_Invalid_Dump (no exceptions, other kinds live elsewhere)");
       Assert
         (Aclida_Docgen.Errors.Path_Image (Aclida_Docgen.Json_Reader.Parser_Results.Get_Error (R)) /= "",
@@ -179,15 +276,14 @@ package body Aclida_Docgen_Json_Reader_Tests is
 
    --  Builds the malformed-record message: Kind + Path fragment check in
    --  one Assert so each corpus case states both expectations.
-   procedure Assert_Invalid_Dump
-     (Document : String; Path_Fragment : String; Context : String)
-   is
+   procedure Assert_Invalid_Dump (Document : String; Path_Fragment : String; Context : String) is
       E : constant Aclida_Docgen.Errors.Error_Record := Expect_Failure (Document);
       P : constant String := Aclida_Docgen.Errors.Path_Image (E);
       M : constant String := Aclida_Docgen.Errors.Message_Image (E);
    begin
-      Assert (Text_Contains (P, Path_Fragment),
-              Context & ": expected path fragment """ & Path_Fragment & """ in """ & P & """");
+      Assert
+        (Text_Contains (P, Path_Fragment),
+         Context & ": expected path fragment """ & Path_Fragment & """ in """ & P & """");
       Assert (M /= "", Context & ": failure must name the violated expectation in its message");
    end Assert_Invalid_Dump;
 
@@ -233,48 +329,45 @@ package body Aclida_Docgen_Json_Reader_Tests is
    overriding
    procedure Register_Tests (T : in out Nominal_Test_Case) is
    begin
-      Register_Routine (T, Test_Read_Minimal_Valid_Document'Access,
-                        "Minimal valid document parses to a model");
-      Register_Routine (T, Test_Read_Nominal_Envelope_And_Info'Access,
-                        "Envelope echoed strictly + info block consumed");
-      Register_Routine (T, Test_Read_Nominal_Tree_Registration_Order'Access,
-                        "Tree decoded with registration order everywhere");
-      Register_Routine (T, Test_Read_Nominal_Facets_Env_Exit_Codes'Access,
-                        "Option/argument/exit-code/env facets decoded");
-      Register_Routine (T, Test_Read_Nominal_Authors_Facet'Access,
-                        "x-aclida-authors root facet in registration order");
+      Register_Routine (T, Test_Read_Minimal_Valid_Document'Access, "Minimal valid document parses to a model");
+      Register_Routine
+        (T, Test_Read_Nominal_Envelope_And_Info'Access, "Envelope echoed strictly + info block consumed");
+      Register_Routine
+        (T, Test_Read_Nominal_Tree_Registration_Order'Access, "Tree decoded with registration order everywhere");
+      Register_Routine
+        (T, Test_Read_Nominal_Facets_Env_Exit_Codes'Access, "Option/argument/exit-code/env facets decoded");
+      Register_Routine (T, Test_Read_Nominal_Authors_Facet'Access, "x-aclida-authors root facet in registration order");
    end Register_Tests;
 
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
-        Aclida_Docgen.Json_Reader.Read (Minimal_Document);
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Minimal_Document);
       D : Aclida_Docgen.Model.Document;
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "the minimal valid aclida-1 document must parse");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the minimal valid aclida-1 document must parse");
       D := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Assert (D.Root /= null, "nominal parse yields the document root command");
       Assert (To_String (D.Root.all.Name) = "min", "root command name decoded");
       Assert (To_String (D.Root.all.Description) = "Minimal app", "root description decoded");
-      Assert (Aclida_Docgen.Model.Option_Vectors.Length (D.Root.all.Options) = 0,
-              "omitted facets stay defaults (options)");
-      Assert (Aclida_Docgen.Model.Exit_Code_Vectors.Length (D.Root.all.Exit_Codes) = 0,
-              "omitted facets stay defaults (exitCodes)");
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
-              "a clean document records no tolerated-content warnings");
+      Assert
+        (Aclida_Docgen.Model.Option_Vectors.Length (D.Root.all.Options) = 0, "omitted facets stay defaults (options)");
+      Assert
+        (Aclida_Docgen.Model.Exit_Code_Vectors.Length (D.Root.all.Exit_Codes) = 0,
+         "omitted facets stay defaults (exitCodes)");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+         "a clean document records no tolerated-content warnings");
    end Test_Read_Minimal_Valid_Document;
 
    procedure Test_Read_Nominal_Envelope_And_Info (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
-        Aclida_Docgen.Json_Reader.Read (Nominal_Document);
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
       D : Aclida_Docgen.Model.Document;
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "the nominal full-featured document must parse");
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the nominal full-featured document must parse");
       D := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Assert (To_String (D.Opencli_Version) = "0.1", "opencli marker echoed verbatim");
       Assert (To_String (D.Schema_Version) = "aclida-1", "schema marker echoed verbatim");
@@ -293,39 +386,34 @@ package body Aclida_Docgen_Json_Reader_Tests is
       D     : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Child : Aclida_Docgen.Model.Command_Ptr;
    begin
-      Assert (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Aliases, 1) = "my",
-              "command aliases keep registration order (one element: ""my"")");
-      Assert (Aclida_Docgen.Model.Option_Vectors.Length (D.Root.all.Options) = 3,
-              "three options decoded");
       Assert
-        (To_String (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 1).Name)
-           = "--config"
-         and then To_String
-           (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 2).Name) = "--verbose"
-         and then To_String
-           (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 3).Name)
-             = "--hidden-opt",
+        (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Aliases, 1) = "my",
+         "command aliases keep registration order (one element: ""my"")");
+      Assert (Aclida_Docgen.Model.Option_Vectors.Length (D.Root.all.Options) = 3, "three options decoded");
+      Assert
+        (To_String (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 1).Name) = "--config"
+         and then To_String (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 2).Name) = "--verbose"
+         and then To_String (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 3).Name) = "--hidden-opt",
          "options keep dump registration order (hidden option retained in the model)");
-      Assert (Aclida_Docgen.Model.Argument_Vectors.Length (D.Root.all.Arguments) = 1,
-              "one positional argument decoded");
-      Assert (Aclida_Docgen.Model.Command_Ptr_Vectors.Length (D.Root.all.Subcommands) = 2,
-              "two subcommands decoded (hidden child kept: filtering is the renderer's job)");
+      Assert
+        (Aclida_Docgen.Model.Argument_Vectors.Length (D.Root.all.Arguments) = 1, "one positional argument decoded");
+      Assert
+        (Aclida_Docgen.Model.Command_Ptr_Vectors.Length (D.Root.all.Subcommands) = 2,
+         "two subcommands decoded (hidden child kept: filtering is the renderer's job)");
       Child := Aclida_Docgen.Model.Command_Ptr_Vectors.Element (D.Root.all.Subcommands, 1);
       Assert (To_String (Child.all.Name) = "install", "first child in registration order");
       Assert (Child.all.Deprecated, "install carries deprecated=True");
-      Assert (To_String (Child.all.Deprecation_Message) = "Use install-v2 instead",
-              "deprecationMessage decoded");
+      Assert (To_String (Child.all.Deprecation_Message) = "Use install-v2 instead", "deprecationMessage decoded");
       Assert
-        (To_String (Aclida_Docgen.Model.Option_Vectors.Element (Child.all.Options, 1).Category_Name)
-           = "Output options",
+        (To_String (Aclida_Docgen.Model.Option_Vectors.Element (Child.all.Options, 1).Category_Name) = "Output options",
          "option x-aclida-category.name decoded for grouping");
       --  Phase 6 adjudication: the category assertion above belongs to
       --  install's --target option and must run BEFORE Child is reassigned
       --  to hidden-cmd (which carries no options in the fixture; the draft
       --  read past the vector end and raised Constraint_Error).
       Child := Aclida_Docgen.Model.Command_Ptr_Vectors.Element (D.Root.all.Subcommands, 2);
-      Assert (To_String (Child.all.Name) = "hidden-cmd" and then Child.all.Hidden,
-              "second child kept with Hidden=True");
+      Assert
+        (To_String (Child.all.Name) = "hidden-cmd" and then Child.all.Hidden, "second child kept with Hidden=True");
    end Test_Read_Nominal_Tree_Registration_Order;
 
    procedure Test_Read_Nominal_Facets_Env_Exit_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -346,51 +434,57 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Assert (Option.Value_Max = 1, "holder arity maximum decoded (1 = single value)");
       Assert (To_String (Option.Default_Value) = "app.toml", "x-aclida-default verbatim");
       Assert (Option.Has_Env, "x-aclida-env recorded as PRESENT");
-      Assert (To_String (Option.Env_Name) = "MyApp_Effective_Config",
-              "env name carried VERBATIM (mixed case preserved; REQ-MAN-007 forbids re-derivation)");
+      Assert
+        (To_String (Option.Env_Name) = "MyApp_Effective_Config",
+         "env name carried VERBATIM (mixed case preserved; REQ-MAN-007 forbids re-derivation)");
       Assert (Option.Env_Allow_Empty, "x-aclida-env-allow-empty decoded");
       Assert (Option.Sensitive, "x-aclida-sensitive decoded");
       Option := Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 2);
-      Assert (not Option.Has_Value and then not Option.Has_Env,
-              "omitted facets leave the documented defaults (flag option)");
+      Assert
+        (not Option.Has_Value and then not Option.Has_Env,
+         "omitted facets leave the documented defaults (flag option)");
 
       Arg_1 := Aclida_Docgen.Model.Argument_Vectors.Element (D.Root.all.Arguments, 1);
-      Assert (not Arg_1.Required and then Arg_1.Arity_Min = 0 and then Arg_1.Arity_Max = 8,
-              "positional arity decoded (0..8: variadic)");
+      Assert
+        (not Arg_1.Required and then Arg_1.Arity_Min = 0 and then Arg_1.Arity_Max = 8,
+         "positional arity decoded (0..8: variadic)");
 
-      Assert (Aclida_Docgen.Model.Exit_Code_Vectors.Length (D.Root.all.Exit_Codes) = 2,
-              "two declared exit codes decoded");
+      Assert
+        (Aclida_Docgen.Model.Exit_Code_Vectors.Length (D.Root.all.Exit_Codes) = 2, "two declared exit codes decoded");
       Code_1 := Aclida_Docgen.Model.Exit_Code_Vectors.Element (D.Root.all.Exit_Codes, 1);
       Code_2 := Aclida_Docgen.Model.Exit_Code_Vectors.Element (D.Root.all.Exit_Codes, 2);
-      Assert (Code_1.Code = 0 and then To_String (Code_1.Description) = "Install completed",
-              "exitCodes[0] (code, description) pair decoded in declaration order");
-      Assert (Code_2.Code = 65 and then To_String (Code_2.Description) = "Target not found",
-              "exitCodes[1] (code, description) pair decoded in declaration order");
+      Assert
+        (Code_1.Code = 0 and then To_String (Code_1.Description) = "Install completed",
+         "exitCodes[0] (code, description) pair decoded in declaration order");
+      Assert
+        (Code_2.Code = 65 and then To_String (Code_2.Description) = "Target not found",
+         "exitCodes[1] (code, description) pair decoded in declaration order");
 
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Root.all.Env_Names) = 2,
-              "x-aclida-envNames roll-up decoded");
-      Assert (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Env_Names, 1)
-                = "MyApp_Effective_Config",
-              "envNames[0] verbatim");
-      Assert (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Env_Names, 2)
-                = "MYAPP_STANDALONE",
-              "envNames[1] verbatim");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Root.all.Env_Names) = 2, "x-aclida-envNames roll-up decoded");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Env_Names, 1) = "MyApp_Effective_Config",
+         "envNames[0] verbatim");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Element (D.Root.all.Env_Names, 2) = "MYAPP_STANDALONE",
+         "envNames[1] verbatim");
    end Test_Read_Nominal_Facets_Env_Exit_Codes;
 
    procedure Test_Read_Nominal_Authors_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
-        Aclida_Docgen.Json_Reader.Read (Nominal_Document);
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
       D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Authors) = 2,
-              "two authors decoded from info.x-aclida-authors");
-      Assert (Aclida_Docgen.Model.String_Vectors.Element (D.Authors, 1) = "Ada Lovelace",
-              "authors keep registration order (first)");
-      Assert (Aclida_Docgen.Model.String_Vectors.Element (D.Authors, 2) = "Grace Hopper",
-              "authors keep registration order (second)");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Authors) = 2, "two authors decoded from info.x-aclida-authors");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Element (D.Authors, 1) = "Ada Lovelace",
+         "authors keep registration order (first)");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Element (D.Authors, 2) = "Grace Hopper",
+         "authors keep registration order (second)");
    end Test_Read_Nominal_Authors_Facet;
 
    ---------------------------------------------------------------------------
@@ -420,8 +514,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
 
    --  @relation(REQ-MAN-001)
    --  @relation(REQ-MAN-009)
-   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-MAN-009)
    procedure Test_Occurrences_Wrong_Type_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -436,18 +529,24 @@ package body Aclida_Docgen_Json_Reader_Tests is
    overriding
    procedure Register_Tests (T : in out Tolerance_Test_Case) is
    begin
-      Register_Routine (T, Test_Unknown_X_Member_Silently_Tolerated'Access,
-                        "Unknown x-aclida-* members tolerated silently + counted");
-      Register_Routine (T, Test_Unknown_Non_X_Member_Tolerated_With_Warning'Access,
-                        "Unknown non-x member tolerated with an Unknown_Member_Warnings entry");
-      Register_Routine (T, Test_Duplicate_Key_Last_Wins_With_Warning'Access,
-                        "Duplicate keys: last value wins + warning entry");
-      Register_Routine (T, Test_Occurrences_Facet_Parsed'Access,
-                        "x-aclida-occurrences repeatable/last-wins/absent map to the policy field");
-      Register_Routine (T, Test_Unknown_Occurrences_Value_Tolerated_With_Warning'Access,
-                        "Unknown x-aclida-occurrences value: read as Single + warning entry");
-      Register_Routine (T, Test_Occurrences_Wrong_Type_Is_Invalid_Dump'Access,
-                        "Non-string x-aclida-occurrences is an invalid dump");
+      Register_Routine
+        (T, Test_Unknown_X_Member_Silently_Tolerated'Access, "Unknown x-aclida-* members tolerated silently + counted");
+      Register_Routine
+        (T,
+         Test_Unknown_Non_X_Member_Tolerated_With_Warning'Access,
+         "Unknown non-x member tolerated with an Unknown_Member_Warnings entry");
+      Register_Routine
+        (T, Test_Duplicate_Key_Last_Wins_With_Warning'Access, "Duplicate keys: last value wins + warning entry");
+      Register_Routine
+        (T,
+         Test_Occurrences_Facet_Parsed'Access,
+         "x-aclida-occurrences repeatable/last-wins/absent map to the policy field");
+      Register_Routine
+        (T,
+         Test_Unknown_Occurrences_Value_Tolerated_With_Warning'Access,
+         "Unknown x-aclida-occurrences value: read as Single + warning entry");
+      Register_Routine
+        (T, Test_Occurrences_Wrong_Type_Is_Invalid_Dump'Access, "Non-string x-aclida-occurrences is an invalid dump");
    end Register_Tests;
 
    procedure Test_Unknown_X_Member_Silently_Tolerated (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -455,21 +554,28 @@ package body Aclida_Docgen_Json_Reader_Tests is
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"", ""x-aclida-info-extra"": 7 }," & NL
-        & "  ""command"": { ""name"": ""x"", ""x-aclida-future-facet"": [1, 2, 3] }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"", ""x-aclida-info-extra"": 7 },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""x-aclida-future-facet"": [1, 2, 3] }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "unknown x-aclida-* members (info + command) are tolerated");
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
-              "the extension namespace is open: unknown x members produce NO warning");
-      Assert (D.Root.all.Unknown_X_Count = 1,
-              "unknown x members under a command node are counted for --verbose");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "unknown x-aclida-* members (info + command) are tolerated");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+         "the extension namespace is open: unknown x members produce NO warning");
+      Assert (D.Root.all.Unknown_X_Count = 1, "unknown x members under a command node are counted for --verbose");
    end Test_Unknown_X_Member_Silently_Tolerated;
 
    procedure Test_Unknown_Non_X_Member_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -477,19 +583,27 @@ package body Aclida_Docgen_Json_Reader_Tests is
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""rootExtraOfTomorrow"": true }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""rootExtraOfTomorrow"": true }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "unknown non-x members inside known objects are tolerated, never fatal");
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 1,
-              "schema drift must be observable: exactly one warning recorded");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "unknown non-x members inside known objects are tolerated, never fatal");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 1,
+         "schema drift must be observable: exactly one warning recorded");
       Assert
         (Aclida_Docgen.Model.String_Vectors.Element (D.Unknown_Member_Warnings, 1) /= "",
          "warning carries the ""unknown member at <path>"" observation for --verbose");
@@ -500,33 +614,48 @@ package body Aclida_Docgen_Json_Reader_Tests is
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
         & "  ""command"": { ""name"": ""x"", ""description"": ""first"","
-        & " ""description"": ""second"" }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+        & " ""description"": ""second"" }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "duplicate keys never abort the read (single-emitter producers)");
-      Assert (To_String (D.Root.all.Description) = "second",
-              "duplicate keys: LAST value wins");
-      Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) >= 1,
-              "duplicate-key discipline stays observable via a warnings entry");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "duplicate keys never abort the read (single-emitter producers)");
+      Assert (To_String (D.Root.all.Description) = "second", "duplicate keys: LAST value wins");
+      Assert
+        (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) >= 1,
+         "duplicate-key discipline stays observable via a warnings entry");
    end Test_Duplicate_Key_Last_Wins_With_Warning;
 
    --  One-command document whose options array holds Options_Text
    --  (occurrence-policy corpus, ADR-0029 / REQ-IRJSON-014).
-   function Occurrences_Document (Options_Text : String) return String is
-     ("{" & NL
-      & "  ""opencli"": ""0.1""," & NL
-      & "  ""schema"": ""aclida-1""," & NL
-      & "  ""info"": { ""title"": ""x"" }," & NL
-      & "  ""command"": { ""name"": ""x"", ""options"": [" & Options_Text & "] }" & NL
-      & "}" & NL);
+   function Occurrences_Document (Options_Text : String) return String
+   is ("{"
+       & NL
+       & "  ""opencli"": ""0.1"","
+       & NL
+       & "  ""schema"": ""aclida-1"","
+       & NL
+       & "  ""info"": { ""title"": ""x"" },"
+       & NL
+       & "  ""command"": { ""name"": ""x"", ""options"": ["
+       & Options_Text
+       & "] }"
+       & NL
+       & "}"
+       & NL);
 
    procedure Test_Occurrences_Facet_Parsed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -536,50 +665,55 @@ package body Aclida_Docgen_Json_Reader_Tests is
           ("{ ""name"": ""--tag"", ""x-aclida-occurrences"": ""repeatable"" },"
            & " { ""name"": ""--mode"", ""x-aclida-occurrences"": ""last-wins"" },"
            & " { ""name"": ""--plain"" }");
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "a document carrying x-aclida-occurrences facets reads successfully");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "a document carrying x-aclida-occurrences facets reads successfully");
       declare
-         D    : constant Aclida_Docgen.Model.Document :=
-           Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         D    : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
          Opts : Aclida_Docgen.Model.Option_Vectors.Vector renames D.Root.all.Options;
       begin
          Assert (Aclida_Docgen.Model.Option_Vectors.Length (Opts) = 3, "three options parsed");
-         Assert (Opts.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Repeatable,
-                 "'repeatable' maps to Policy_Repeatable");
-         Assert (Opts.Element (2).Occurrences = Aclida_Docgen.Model.Policy_Last_Wins,
-                 "'last-wins' maps to Policy_Last_Wins");
-         Assert (Opts.Element (3).Occurrences = Aclida_Docgen.Model.Policy_Single,
-                 "an absent facet leaves the Policy_Single default (emit-when-non-default)");
-         Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
-                 "known facet values produce no warning");
+         Assert
+           (Opts.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Repeatable,
+            "'repeatable' maps to Policy_Repeatable");
+         Assert
+           (Opts.Element (2).Occurrences = Aclida_Docgen.Model.Policy_Last_Wins,
+            "'last-wins' maps to Policy_Last_Wins");
+         Assert
+           (Opts.Element (3).Occurrences = Aclida_Docgen.Model.Policy_Single,
+            "an absent facet leaves the Policy_Single default (emit-when-non-default)");
+         Assert
+           (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+            "known facet values produce no warning");
       end;
    end Test_Occurrences_Facet_Parsed;
 
-   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Model.Occurrence_Policy;
       Doc : constant String :=
         Occurrences_Document ("{ ""name"": ""--tag"", ""x-aclida-occurrences"": ""at-most-twice"" }");
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "an unknown occurrence-policy value is tolerated content, never fatal");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "an unknown occurrence-policy value is tolerated content, never fatal");
       declare
-         D : constant Aclida_Docgen.Model.Document :=
-           Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         D : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       begin
-         Assert (D.Root.all.Options.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Single,
-                 "an unknown value degrades to Policy_Single (no indicator rendered)");
-         Assert (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 1,
-                 "the unknown value is observable: exactly one warning recorded");
-         Assert (Text_Contains
-                   (To_String (Aclida_Docgen.Model.String_Vectors.Element (D.Unknown_Member_Warnings, 1)),
-                    "x-aclida-occurrences"),
-                 "the warning names the facet path for --verbose");
+         Assert
+           (D.Root.all.Options.Element (1).Occurrences = Aclida_Docgen.Model.Policy_Single,
+            "an unknown value degrades to Policy_Single (no indicator rendered)");
+         Assert
+           (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 1,
+            "the unknown value is observable: exactly one warning recorded");
+         Assert
+           (Text_Contains
+              (To_String (Aclida_Docgen.Model.String_Vectors.Element (D.Unknown_Member_Warnings, 1)),
+               "x-aclida-occurrences"),
+            "the warning names the facet path for --verbose");
       end;
    end Test_Unknown_Occurrences_Value_Tolerated_With_Warning;
 
@@ -625,84 +759,106 @@ package body Aclida_Docgen_Json_Reader_Tests is
    overriding
    procedure Register_Tests (T : in out Reader_Escape_Test_Case) is
    begin
-      Register_Routine (T, Test_Read_Short_Escapes_Normalised'Access,
-                        "Short escapes become LF/HT bytes; CR normalised to LF");
-      Register_Routine (T, Test_Read_Escaped_Backslash_And_Printables'Access,
-                        "String escapes: \\ -> one backslash; printable escapes pass through");
-      Register_Routine (T, Test_Read_Unicode_Decoded_UTF8'Access,
-                        "caf\u00e9 \ud83d\ude00 -> the decoded UTF-8 bytes (FUNC-MKDN-017)");
+      Register_Routine
+        (T, Test_Read_Short_Escapes_Normalised'Access, "Short escapes become LF/HT bytes; CR normalised to LF");
+      Register_Routine
+        (T,
+         Test_Read_Escaped_Backslash_And_Printables'Access,
+         "String escapes: \\ -> one backslash; printable escapes pass through");
+      Register_Routine
+        (T, Test_Read_Unicode_Decoded_UTF8'Access, "caf\u00e9 \ud83d\ude00 -> the decoded UTF-8 bytes (FUNC-MKDN-017)");
    end Register_Tests;
 
    procedure Test_Read_Short_Escapes_Normalised (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""description"": ""a\tb\nc\r\nd\f e""" & NL
-        & "  }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
-      Expected : constant String :=
-        "a" & ASCII.HT & "b" & ASCII.LF & "c" & ASCII.LF & "d" & ASCII.LF & " e";
+      Doc      : constant String :=
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""description"": ""a\tb\nc\r\nd\f e"""
+        & NL
+        & "  }"
+        & NL
+        & "}"
+        & NL;
+      R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D        : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      Expected : constant String := "a" & ASCII.HT & "b" & ASCII.LF & "c" & ASCII.LF & "d" & ASCII.LF & " e";
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "short escapes parse");
-      Assert (To_String (D.Root.all.Description) = Expected,
-              "tab -> HT; CR/LF and CRLF -> LF (line-ending normalisation); formfeed -> LF");
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "short escapes parse");
+      Assert
+        (To_String (D.Root.all.Description) = Expected,
+         "tab -> HT; CR/LF and CRLF -> LF (line-ending normalisation); formfeed -> LF");
    end Test_Read_Short_Escapes_Normalised;
 
    procedure Test_Read_Escaped_Backslash_And_Printables (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""description"": ""a\\b \u0041 \u002f \/ q\"""" }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""description"": ""a\\b \u0041 \u002f \/ q\"""" }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "escaped-literal backslash + printable unicode escapes parse");
-      Assert (To_String (D.Root.all.Description) = "a\b A / / q""",
-              "JSON \\ decodes to ONE backslash (format-neutral UTF-8 core),"
-              & " printable escapes pass through, \u002f and \/ both become /,"
-              & " and the escaped quote becomes a quote character");
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "escaped-literal backslash + printable unicode escapes parse");
+      Assert
+        (To_String (D.Root.all.Description) = "a\b A / / q""",
+         "JSON \\ decodes to ONE backslash (format-neutral UTF-8 core),"
+         & " printable escapes pass through, \u002f and \/ both become /,"
+         & " and the escaped quote becomes a quote character");
    end Test_Read_Escaped_Backslash_And_Printables;
 
    procedure Test_Read_Unicode_Decoded_UTF8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       --  Expected decoded UTF-8 bytes: U+00E9 (C3 A9) and U+1F600 (F0 9F 98 80).
-      E_Acute : constant String :=
-        Character'Val (16#C3#) & Character'Val (16#A9#);
+      E_Acute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Grinning : constant String :=
-        Character'Val (16#F0#) & Character'Val (16#9F#)
-        & Character'Val (16#98#) & Character'Val (16#80#);
-      Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""description"": ""caf\u00e9 \ud83d\ude00""" & NL
-        & "  }" & NL
-        & "}" & NL;
-      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+        Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Doc      : constant String :=
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""description"": ""caf\u00e9 \ud83d\ude00"""
+        & NL
+        & "  }"
+        & NL
+        & "}"
+        & NL;
+      R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+      D        : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
-      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
-              "the pinned unicode corpus parses");
-      Assert (To_String (D.Root.all.Description) = "caf" & E_Acute & " " & Grinning,
-              "FUNC-MKDN-017: \u00e9 decodes to its UTF-8 bytes and the surrogate pair"
-              & " \ud83d\ude00 folds to the single astral scalar U+1F600's UTF-8 bytes");
-      Assert (To_String (D.Root.all.Description)'Length = 10,
-              "caf (3) + 2-byte scalar + space (1) + 4-byte scalar = 10 bytes");
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the pinned unicode corpus parses");
+      Assert
+        (To_String (D.Root.all.Description) = "caf" & E_Acute & " " & Grinning,
+         "FUNC-MKDN-017: \u00e9 decodes to its UTF-8 bytes and the surrogate pair"
+         & " \ud83d\ude00 folds to the single astral scalar U+1F600's UTF-8 bytes");
+      Assert
+        (To_String (D.Root.all.Description)'Length = 10,
+         "caf (3) + 2-byte scalar + space (1) + 4-byte scalar = 10 bytes");
    end Test_Read_Unicode_Decoded_UTF8;
 
    ---------------------------------------------------------------------------
@@ -763,39 +919,32 @@ package body Aclida_Docgen_Json_Reader_Tests is
    overriding
    procedure Register_Tests (T : in out Malformed_Test_Case) is
    begin
-      Register_Routine (T, Test_Malformed_Truncated_At_Top_Level'Access,
-                        "Truncated JSON at the top level");
-      Register_Routine (T, Test_Malformed_Not_An_Object'Access,
-                        "Document whose root is not an object");
-      Register_Routine (T, Test_Malformed_Missing_Schema_Marker'Access,
-                        "Envelope gate: missing schema marker");
-      Register_Routine (T, Test_Malformed_Wrong_Marker_Values'Access,
-                        "Envelope gate: wrong opencli/schema marker values");
-      Register_Routine (T, Test_Malformed_Options_Wrong_Type'Access,
-                        "options as a string (wrong-typed known member)");
-      Register_Routine (T, Test_Malformed_Exit_Code_Wrong_Type'Access,
-                        "exitCodes[].code as a string");
-      Register_Routine (T, Test_Malformed_Deep_Option_Wrong_Type'Access,
-                        "wrong type nested at $.command.subcommands[1].options[0]");
-      Register_Routine (T, Test_Malformed_Escape_Missing_Hex'Access,
-                        "\u escape with missing hex digits");
-      Register_Routine (T, Test_Malformed_Lone_High_Surrogate'Access,
-                        "lone high surrogate (no following low) rejected");
-      Register_Routine (T, Test_Malformed_Leading_Low_Surrogate'Access,
-                        "leading low surrogate rejected");
-      Register_Routine (T, Test_Malformed_Trailing_Garbage'Access,
-                        "trailing garbage after the top-level object");
-      Register_Routine (T, Test_Malformed_Raw_Control_Byte_In_String'Access,
-                        "raw control byte inside a JSON string is a reader-level error");
+      Register_Routine (T, Test_Malformed_Truncated_At_Top_Level'Access, "Truncated JSON at the top level");
+      Register_Routine (T, Test_Malformed_Not_An_Object'Access, "Document whose root is not an object");
+      Register_Routine (T, Test_Malformed_Missing_Schema_Marker'Access, "Envelope gate: missing schema marker");
+      Register_Routine
+        (T, Test_Malformed_Wrong_Marker_Values'Access, "Envelope gate: wrong opencli/schema marker values");
+      Register_Routine (T, Test_Malformed_Options_Wrong_Type'Access, "options as a string (wrong-typed known member)");
+      Register_Routine (T, Test_Malformed_Exit_Code_Wrong_Type'Access, "exitCodes[].code as a string");
+      Register_Routine
+        (T, Test_Malformed_Deep_Option_Wrong_Type'Access, "wrong type nested at $.command.subcommands[1].options[0]");
+      Register_Routine (T, Test_Malformed_Escape_Missing_Hex'Access, "\u escape with missing hex digits");
+      Register_Routine
+        (T, Test_Malformed_Lone_High_Surrogate'Access, "lone high surrogate (no following low) rejected");
+      Register_Routine (T, Test_Malformed_Leading_Low_Surrogate'Access, "leading low surrogate rejected");
+      Register_Routine (T, Test_Malformed_Trailing_Garbage'Access, "trailing garbage after the top-level object");
+      Register_Routine
+        (T,
+         Test_Malformed_Raw_Control_Byte_In_String'Access,
+         "raw control byte inside a JSON string is a reader-level error");
    end Register_Tests;
 
    procedure Test_Malformed_Truncated_At_Top_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      E   : Aclida_Docgen.Errors.Error_Record;
+      E : Aclida_Docgen.Errors.Error_Record;
    begin
       E := Expect_Failure ("{" & NL & "  ""opencli"": ""0.1"",");
-      Assert (E.Byte_Position > 0,
-              "truncation is exactly where the byte position is feasible (position recorded)");
+      Assert (E.Byte_Position > 0, "truncation is exactly where the byte position is feasible (position recorded)");
    end Test_Malformed_Truncated_At_Top_Level;
 
    procedure Test_Malformed_Not_An_Object (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -809,11 +958,16 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Malformed_Missing_Schema_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"" }"
+        & NL
+        & "}"
+        & NL;
    begin
       Assert_Invalid_Dump (Doc, "$", "missing schema marker is an envelope violation");
    end Test_Malformed_Missing_Schema_Marker;
@@ -821,19 +975,31 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Malformed_Wrong_Marker_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Wrong_Opencli : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.2""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"" }" & NL
-        & "}" & NL;
-      Wrong_Schema : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-2""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.2"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"" }"
+        & NL
+        & "}"
+        & NL;
+      Wrong_Schema  : constant String :=
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-2"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"" }"
+        & NL
+        & "}"
+        & NL;
    begin
       Assert_Invalid_Dump (Wrong_Opencli, "$", "an opencli marker of any other value is rejected");
       Assert_Invalid_Dump (Wrong_Schema, "$", "a schema marker of any other value is rejected");
@@ -842,100 +1008,143 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Malformed_Options_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""options"": ""x"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""options"": ""x"" }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.options",
-                           "wrong-typed known member options");
+      Assert_Invalid_Dump (Doc, "$.command.options", "wrong-typed known member options");
    end Test_Malformed_Options_Wrong_Type;
 
    procedure Test_Malformed_Exit_Code_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""exitCodes"": [ { ""code"": ""0"" } ] }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""exitCodes"": [ { ""code"": ""0"" } ] }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.exitCodes[0].code",
-                           "exit code must be a number, not a string");
+      Assert_Invalid_Dump (Doc, "$.command.exitCodes[0].code", "exit code must be a number, not a string");
    end Test_Malformed_Exit_Code_Wrong_Type;
 
    procedure Test_Malformed_Deep_Option_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       First : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""subcommands"": [" & NL
-        & "    { ""name"": ""good"" }," & NL
-        & "    { ""name"": ""bad"", ""options"": [ { ""name"": 42 } ] }" & NL
-        & "  ] }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""subcommands"": ["
+        & NL
+        & "    { ""name"": ""good"" },"
+        & NL
+        & "    { ""name"": ""bad"", ""options"": [ { ""name"": 42 } ] }"
+        & NL
+        & "  ] }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (First, "$.command.subcommands[1].options[0].name",
-                           "the tech spec's path style, pinned at option level");
+      Assert_Invalid_Dump
+        (First, "$.command.subcommands[1].options[0].name", "the tech spec's path style, pinned at option level");
    end Test_Malformed_Deep_Option_Wrong_Type;
 
    procedure Test_Malformed_Escape_Missing_Hex (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""co\u"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""co\u"" }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.name",
-                           "a \u escape without hex digits is malformed JSON");
+      Assert_Invalid_Dump (Doc, "$.command.name", "a \u escape without hex digits is malformed JSON");
    end Test_Malformed_Escape_Missing_Hex;
 
    procedure Test_Malformed_Lone_High_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""a\uD83Db"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""a\uD83Db"" }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.name",
-                           "high surrogate without a following low surrogate is a schema violation");
+      Assert_Invalid_Dump
+        (Doc, "$.command.name", "high surrogate without a following low surrogate is a schema violation");
    end Test_Malformed_Lone_High_Surrogate;
 
    procedure Test_Malformed_Leading_Low_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"", ""description"": ""abc\uDE00"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""description"": ""abc\uDE00"" }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.description",
-                           "a leading low surrogate without a high is a schema violation");
+      Assert_Invalid_Dump
+        (Doc, "$.command.description", "a leading low surrogate without a high is a schema violation");
    end Test_Malformed_Leading_Low_Surrogate;
 
    procedure Test_Malformed_Trailing_Garbage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""x"" }" & NL
-        & "}" & NL
-        & "extra" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"" }"
+        & NL
+        & "}"
+        & NL
+        & "extra"
+        & NL;
    begin
       Assert_Invalid_Dump (Doc, "$", "content after the top-level object is malformed");
    end Test_Malformed_Trailing_Garbage;
@@ -943,16 +1152,26 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Malformed_Raw_Control_Byte_In_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Doc : constant String :=
-        "{" & NL
-        & "  ""opencli"": ""0.1""," & NL
-        & "  ""schema"": ""aclida-1""," & NL
-        & "  ""info"": { ""title"": ""x"" }," & NL
-        & "  ""command"": { ""name"": ""a" & (1 => ASCII.BEL) & "b"" }" & NL
-        & "}" & NL;
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""a"
+        & (1 => ASCII.BEL)
+        & "b"" }"
+        & NL
+        & "}"
+        & NL;
    begin
-      Assert_Invalid_Dump (Doc, "$.command.name",
-                           "raw bytes < 0x20 inside a JSON string are a reader-level JSON error"
-                           & " (the input contract is pure-ASCII printable per REQ-IRJSON-009)");
+      Assert_Invalid_Dump
+        (Doc,
+         "$.command.name",
+         "raw bytes < 0x20 inside a JSON string are a reader-level JSON error"
+         & " (the input contract is pure-ASCII printable per REQ-IRJSON-009)");
    end Test_Malformed_Raw_Control_Byte_In_String;
 
    ---------------------------------------------------------------------------

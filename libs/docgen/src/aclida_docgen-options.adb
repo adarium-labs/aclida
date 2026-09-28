@@ -66,20 +66,20 @@ is
    --  Local helpers
    ---------------------------------------------------------------------------
 
-   function Is_Digit (C : Character) return Boolean is
-     (C in '0' .. '9');
+   function Is_Digit (C : Character) return Boolean
+   is (C in '0' .. '9');
 
    --  Non-padded decimal image.
    function Decimal_Image (N : Natural) return String is
       Reversed : String (1 .. 10) := [others => '0'];
-      Tmp      : Natural          := N;
-      Len      : Natural          := 0;
+      Tmp      : Natural := N;
+      Len      : Natural := 0;
       Result   : String (1 .. 10);
    begin
       loop
-         Len            := Len + 1;
+         Len := Len + 1;
          Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
-         Tmp            := Tmp / 10;
+         Tmp := Tmp / 10;
          exit when Tmp = 0;
       end loop;
       for J in 1 .. Len loop
@@ -101,9 +101,7 @@ is
    --  exceptions): empty or non-digit text is rejected; accumulation
    --  saturates at Seconds_Cap so oversized values are range-rejected
    --  afterwards instead of wrapping.
-   function Parse_Nonnegative_Integer
-     (Text : String; Value : out Natural) return Boolean
-   is
+   function Parse_Nonnegative_Integer (Text : String; Value : out Natural) return Boolean is
       Acc : Natural := 0;
    begin
       Value := 0;
@@ -136,8 +134,7 @@ is
       Z   : constant Natural := Days + 719_468;
       Era : constant Natural := Z / 146_097;
       Doe : constant Natural := Z - Era * 146_097;
-      Yoe : constant Natural :=
-        (Doe - Doe / 1_460 + Doe / 36_524 - Doe / 146_096) / 365;
+      Yoe : constant Natural := (Doe - Doe / 1_460 + Doe / 36_524 - Doe / 146_096) / 365;
       Y   : Natural := Yoe + Era * 400;
       Doy : constant Natural := Doe - (365 * Yoe + Yoe / 4 - Yoe / 100);
       Mp  : constant Natural := (5 * Doy + 2) / 153;
@@ -147,16 +144,14 @@ is
       if M <= 2 then
          Y := Y + 1;
       end if;
-      return
-        Padded_Image (Natural (Y mod 10_000))
-        & "-" & Padded_Image (M) & "-" & Padded_Image (D);
+      return Padded_Image (Natural (Y mod 10_000)) & "-" & Padded_Image (M) & "-" & Padded_Image (D);
    end Image_Of_Day_Number;
 
    --  Today's UTC date — the only wall-clock access of the option layer
    --  (spec External Effects note); never reads files or streams.
    function Today_Utc_Image return String is
       use Ada.Calendar;
-      Now_UTC : constant Time     := Clock;
+      Now_UTC : constant Time := Clock;
       Y       : Year_Number;
       Mo      : Month_Number;
       D       : Day_Number;
@@ -168,10 +163,7 @@ is
       pragma Unreferenced (H, Mi, S, Sub, Leap);
    begin
       Formatting.Split (Now_UTC, Y, Mo, D, H, Mi, S, Sub, Leap, 0);
-      return
-        Padded_Image (Natural (Y))
-        & "-" & Padded_Image (Natural (Mo))
-        & "-" & Padded_Image (Natural (D));
+      return Padded_Image (Natural (Y)) & "-" & Padded_Image (Natural (Mo)) & "-" & Padded_Image (Natural (D));
    end Today_Utc_Image;
 
    ---------------------------------------------------------------------------
@@ -210,9 +202,7 @@ is
             return False;
          end if;
       end loop;
-      if Image (Image'First + 4) /= '-'
-        or else Image (Image'First + 7) /= '-'
-      then
+      if Image (Image'First + 4) /= '-' or else Image (Image'First + 7) /= '-' then
          return False;
       end if;
       if not (Is_Digit (Image (Image'First + 5))
@@ -223,10 +213,12 @@ is
          return False;
       end if;
       Month_Value :=
-        10 * (Character'Pos (Image (Image'First + 5)) - Character'Pos ('0'))
+        10
+        * (Character'Pos (Image (Image'First + 5)) - Character'Pos ('0'))
         + (Character'Pos (Image (Image'First + 6)) - Character'Pos ('0'));
       Day_Value :=
-        10 * (Character'Pos (Image (Image'First + 8)) - Character'Pos ('0'))
+        10
+        * (Character'Pos (Image (Image'First + 8)) - Character'Pos ('0'))
         + (Character'Pos (Image (Image'First + 9)) - Character'Pos ('0'));
       return Month_Value in 1 .. 12 and then Day_Value in 1 .. 31;
    end Is_Well_Formed_Date;
@@ -235,8 +227,8 @@ is
    --  Semantic parsing helpers
    ---------------------------------------------------------------------------
 
-   function Usage_Failure (Msg : String) return Options_Results.Result is
-      (Options_Results.Failure (Make_Error (K_Usage, Msg)));
+   function Usage_Failure (Msg : String) return Options_Results.Result
+   is (Options_Results.Failure (Make_Error (K_Usage, Msg)));
 
    --  One SEE ALSO spec parsed from a bound --see-also occurrence.  A bare
    --  NAME binds its section at END-OF-PARSE (a later --section still
@@ -245,16 +237,13 @@ is
    type Parsed_Reference is record
       Name     : Unbounded_String;
       Section  : Section_Number := Default_Section;
-      Explicit : Boolean        := False;
+      Explicit : Boolean := False;
    end record;
 
-   package Parsed_Ref_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Parsed_Reference);
+   package Parsed_Ref_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Parsed_Reference);
 
    --  Parses NAME(S) images: bare non-empty name, or NAME + "(S)".
-   function Parse_See_Also_Spec
-     (Spec : String; Reference : out Parsed_Reference) return Boolean
-   is
+   function Parse_See_Also_Spec (Spec : String; Reference : out Parsed_Reference) return Boolean is
       Open_At : Natural := 0;
    begin
       if Spec'Length = 0 then
@@ -269,53 +258,49 @@ is
 
       if Open_At = 0 then
          --  Bare name: section resolved at end-of-parse.
-         Reference.Name     := To_Unbounded_String (Spec);
+         Reference.Name := To_Unbounded_String (Spec);
          Reference.Explicit := False;
          return True;
       end if;
 
       --  NAME(S): non-empty name, closing paren at the very end, digits
       --  inside, value within the 1..9 section domain.
-      if Open_At = Spec'First or else Spec (Spec'Last) /= ')'
-        or else Spec'Last <= Open_At
-      then
+      if Open_At = Spec'First or else Spec (Spec'Last) /= ')' or else Spec'Last <= Open_At then
          return False;
       end if;
       declare
          Section_Text : constant String := Spec (Open_At + 1 .. Spec'Last - 1);
-         Section      : Natural         := 0;
+         Section      : Natural := 0;
       begin
          if Section_Text'Length = 0 then
             return False;                    --  "git()"
+
          end if;
          for C of Section_Text loop
             if not Is_Digit (C) then
                return False;                 --  "git(1x)"
+
             end if;
          end loop;
          for C of Section_Text loop
-            Section :=
-              10 * Section
-              + (Character'Pos (C) - Character'Pos ('0'));
+            Section := 10 * Section + (Character'Pos (C) - Character'Pos ('0'));
          end loop;
          if Section not in 1 .. 9 then
             return False;                    --  "git(10)"
+
          end if;
-         Reference.Name     := To_Unbounded_String (Spec (Spec'First
-                                                           .. Open_At - 1));
-         Reference.Section  := Section;
+         Reference.Name := To_Unbounded_String (Spec (Spec'First .. Open_At - 1));
+         Reference.Section := Section;
          Reference.Explicit := True;
          return True;
       end;
    end Parse_See_Also_Spec;
 
    --  One comma-separated field of a --no-section value.
-   package Comma_Field_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Unbounded_String);
+   package Comma_Field_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Unbounded_String);
 
    --  Splits Text on ',' preserving empty fields.
-   function Split_On_Comma (Text : String) return Comma_Field_Vectors.Vector
-   is
+   function Split_On_Comma (Text : String) return Comma_Field_Vectors.Vector is
       Fields : Comma_Field_Vectors.Vector;
       Tail   : Unbounded_String := Null_Unbounded_String;
    begin
@@ -336,9 +321,7 @@ is
    --  errors, FUNC-MAN-023).
    type Slot_Result is (Slot_Known, Slot_Mandatory_Rejected, Slot_Unknown);
 
-   function Suppression_Slot
-     (Name_Image : String; Slot : out Optional_Section) return Slot_Result
-   is
+   function Suppression_Slot (Name_Image : String; Slot : out Optional_Section) return Slot_Result is
    begin
       if Name_Image = "ENVIRONMENT" then
          Slot := Sec_Environment;
@@ -352,8 +335,10 @@ is
          Slot := Sec_Authors;
       elsif Name_Image = "SUBCOMMANDS" then
          Slot := Sec_Subcommands;
-      elsif Name_Image = "NAME" or else Name_Image = "SYNOPSIS"
-        or else Name_Image = "DESCRIPTION" or else Name_Image = "OPTIONS"
+      elsif Name_Image = "NAME"
+        or else Name_Image = "SYNOPSIS"
+        or else Name_Image = "DESCRIPTION"
+        or else Name_Image = "OPTIONS"
       then
          return Slot_Mandatory_Rejected;
       else
@@ -367,10 +352,10 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(REQ-MKDN-006)
-   function Format_Image (Format : Output_Format) return String is
-     (case Format is
-        when Format_Man      => "man",
-        when Format_Markdown => "markdown");
+   function Format_Image (Format : Output_Format) return String
+   is (case Format is
+         when Format_Man      => "man",
+         when Format_Markdown => "markdown");
 
    ---------------------------------------------------------------------------
    --  Parse
@@ -385,21 +370,17 @@ is
    --  @relation(FUNC-MAN-023)
    --  @relation(FUNC-MKDN-003)
    --  @relation(REQ-MKDN-006)
-   function Parse
-     (Arguments         : Argument_Array;
-      Source_Date_Epoch : String := "") return Options_Results.Result
-   is
-      Result         : Tool_Options          := Tool_Options'(others => <>);
+   function Parse (Arguments : Argument_Array; Source_Date_Epoch : String := "") return Options_Results.Result is
+      Result         : Tool_Options := Tool_Options'(others => <>);
       Pending_Extras : Parsed_Ref_Vectors.Vector;
-      Man_Only_Used  : Boolean               := False;
+      Man_Only_Used  : Boolean := False;
    begin
       --  1. --help always wins: pre-emptive scan for the usage path (exit
       --     0) regardless of any other invalid argument.
       for Arg of Arguments loop
          if To_String (Arg) = "--help" then
             declare
-               Help_Options : constant Tool_Options :=
-                 Tool_Options'(Help_Requested => True, others => <>);
+               Help_Options : constant Tool_Options := Tool_Options'(Help_Requested => True, others => <>);
             begin
                return Options_Results.Ok (Help_Options);
             end;
@@ -412,7 +393,7 @@ is
       --     (determinism contract, section 4.5).  The explicit --date
       --     (below) wins over the epoch, which wins over "today (UTC)".
       declare
-         Epoch_Seconds : Natural          := 0;
+         Epoch_Seconds : Natural := 0;
          Epoch_Days    : Natural;
          Epoch_Set     : constant Boolean := Source_Date_Epoch'Length > 0;
          Epoch_Image   : String (1 .. 10) := [others => '0'];
@@ -424,8 +405,8 @@ is
             if Epoch_Seconds > Seconds_Cap then
                return Usage_Failure ("SOURCE_DATE_EPOCH out of range");
             end if;
-            Epoch_Days          := Epoch_Seconds / 86_400;
-            Epoch_Image         := Image_Of_Day_Number (Epoch_Days);
+            Epoch_Days := Epoch_Seconds / 86_400;
+            Epoch_Image := Image_Of_Day_Number (Epoch_Days);
             Result.Resolved_Date := To_Unbounded_String (Epoch_Image);
          else
             Result.Resolved_Date := To_Unbounded_String (Today_Utc_Image);
@@ -458,12 +439,10 @@ is
                  String_Types.From_UTF_8 (To_String (Arguments (Index)));
             begin
                if not String_Types.Is_Ok (Decoded) then
-                  return Usage_Failure
-                    ("argument" & Positive'Image (Index - Arguments'First + 1)
-                     & " is not valid UTF-8");
+                  return
+                    Usage_Failure ("argument" & Positive'Image (Index - Arguments'First + 1) & " is not valid UTF-8");
                end if;
-               Aclida.Containers.String_Vectors.Append
-                 (Marshal, String_Types.Get_Value (Decoded));
+               Aclida.Containers.String_Vectors.Append (Marshal, String_Types.Get_Value (Decoded));
             end;
          end loop;
          Command.New_Run;
@@ -482,8 +461,7 @@ is
       --     it so main exits 0 WITHOUT printing anything more.
       if not Command.Handler_Did_Run then
          declare
-            Exit_Options : constant Tool_Options :=
-              Tool_Options'(Early_Exit => True, others => <>);
+            Exit_Options : constant Tool_Options := Tool_Options'(Early_Exit => True, others => <>);
          begin
             return Options_Results.Ok (Exit_Options);
          end;
@@ -492,13 +470,14 @@ is
       --  7. Semantic mapping of the bound values.
       Man_Only_Used := Command.Man_Only_Used;
       if Command.Format_Value = Format_Markdown and then Man_Only_Used then
-         return Usage_Failure
-           ("man-only flags (--section, --title, --source, --manual,"
-            & " --see-also, --no-section) are not valid with"
-            & " --format markdown");
+         return
+           Usage_Failure
+             ("man-only flags (--section, --title, --source, --manual,"
+              & " --see-also, --no-section) are not valid with"
+              & " --format markdown");
       end if;
 
-      Result.Format  := Command.Format_Value;
+      Result.Format := Command.Format_Value;
       Result.Section := Section_Number (Command.Section_Value);
       Result.Verbose := Command.Verbose_Value;
 
@@ -531,9 +510,9 @@ is
             Image : constant String := Command.Separator_Value;
          begin
             if not Is_Well_Formed_Separator (Image) then
-               return Usage_Failure
-                 ("--separator must be 1..4 printable characters"
-                  & " excluding / . \ SP and controls: " & Image);
+               return
+                 Usage_Failure
+                   ("--separator must be 1..4 printable characters" & " excluding / . \ SP and controls: " & Image);
             end if;
             Result.Separator := To_Unbounded_String (Image);
          end;
@@ -558,12 +537,8 @@ is
          declare
             New_Reference : Parsed_Reference;
          begin
-            if not Parse_See_Also_Spec (Command.See_Also_Value_At (I),
-                                        New_Reference)
-            then
-               return Usage_Failure
-                 ("--see-also expects NAME or NAME(S), S in 1..9: "
-                  & Command.See_Also_Value_At (I));
+            if not Parse_See_Also_Spec (Command.See_Also_Value_At (I), New_Reference) then
+               return Usage_Failure ("--see-also expects NAME or NAME(S), S in 1..9: " & Command.See_Also_Value_At (I));
             end if;
             Pending_Extras.Append (New_Reference);
          end;
@@ -574,16 +549,11 @@ is
          Found    : Boolean := False;
       begin
          for Pending_Ref of Pending_Extras loop
-            Resolved         := (Name => Pending_Ref.Name, others => <>);
-            Resolved.Section :=
-              (if Pending_Ref.Explicit
-               then Pending_Ref.Section
-               else Result.Section);
-            Found    := False;
+            Resolved := (Name => Pending_Ref.Name, others => <>);
+            Resolved.Section := (if Pending_Ref.Explicit then Pending_Ref.Section else Result.Section);
+            Found := False;
             for Kept of Result.See_Also_Extras loop
-               if Kept.Name = Resolved.Name
-                 and then Kept.Section = Resolved.Section
-               then
+               if Kept.Name = Resolved.Name and then Kept.Section = Resolved.Section then
                   Found := True;
                end if;
             end loop;
@@ -597,8 +567,7 @@ is
       --     the multi bound occurrences).
       for I in 1 .. Command.No_Section_Count loop
          declare
-            Fields : constant Comma_Field_Vectors.Vector :=
-              Split_On_Comma (Command.No_Section_Value_At (I));
+            Fields : constant Comma_Field_Vectors.Vector := Split_On_Comma (Command.No_Section_Value_At (I));
          begin
             for Field_It of Fields loop
                declare
@@ -606,15 +575,14 @@ is
                   Slot     : Optional_Section;
                begin
                   case Suppression_Slot (Name_Img, Slot) is
-                     when Slot_Known =>
+                     when Slot_Known              =>
                         Result.Suppress_Section (Slot) := True;
+
                      when Slot_Mandatory_Rejected =>
-                        return Usage_Failure
-                          ("--no-section cannot suppress the mandatory"
-                           & " section " & Name_Img);
-                     when Slot_Unknown =>
-                        return Usage_Failure
-                          ("--no-section: unknown section name " & Name_Img);
+                        return Usage_Failure ("--no-section cannot suppress the mandatory" & " section " & Name_Img);
+
+                     when Slot_Unknown            =>
+                        return Usage_Failure ("--no-section: unknown section name " & Name_Img);
                   end case;
                end;
             end loop;
@@ -631,8 +599,7 @@ is
    --  @relation(FUNC-MAN-003)
    --  @relation(REQ-MKDN-006)
    function Usage_Text return String is
-      Framework : constant String_Types.String_Type :=
-        Aclida_Docgen.Command.Generate_Help;
+      Framework : constant String_Types.String_Type := Aclida_Docgen.Command.Generate_Help;
    begin
       return String_Types.To_UTF_8 (Framework);
    end Usage_Text;

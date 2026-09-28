@@ -324,7 +324,8 @@ package body Aclida_Conflict_Resolution_Tests is
       Assert (Ctx.Has_Value (Result), "Get_Parent_Option should find the parent option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("parent-value"),
-         String'("Get_Parent_Option should return parent command's value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
+         String'("Get_Parent_Option should return parent command's value, got: ")
+         & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Context_Get_Parent_Option;
 
    --  @relation(FUNC-PARSE-005)

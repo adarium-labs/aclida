@@ -96,11 +96,13 @@ package body Aclida_Constrained_Enum_Description_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Description_Of_Empty_Baseline'Access,
-          AUnit.Format ("Description: Description_Of is Empty_String when none registered"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: Description_Of is Empty_String when none registered"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Set_Then_Description_Of_Returns_Exact'Access,
-          AUnit.Format ("Description: Set_Value_Description then Description_Of returns exact text"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: Set_Value_Description then Description_Of returns exact text"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Reset_Same_Value_Replaces'Access,
@@ -112,7 +114,8 @@ package body Aclida_Constrained_Enum_Description_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Reset_Descriptions_Clears_All'Access,
-          AUnit.Format ("Description: Reset_Descriptions clears every registered description"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: Reset_Descriptions clears every registered description"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Description_Is_Display_Only'Access,
@@ -120,19 +123,23 @@ package body Aclida_Constrained_Enum_Description_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Facets_Are_Independent'Access,
-          AUnit.Format ("Description: description and representation facets are independent"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: description and representation facets are independent"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Detailed_Empty_When_No_Descriptions'Access,
-          AUnit.Format ("Description: Get_Allowed_Values_Detailed is empty when no descriptions"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: Get_Allowed_Values_Detailed is empty when no descriptions"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Detailed_Non_Empty_Labels_And_Descriptions'Access,
-          AUnit.Format ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order"))); --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Descriptions_Shared_Across_Entity_Types'Access,
-          AUnit.Format ("Description: descriptions shared across option and argument entities"))); --  @relation(FUNC-CE-002)
+          AUnit.Format
+            ("Description: descriptions shared across option and argument entities"))); --  @relation(FUNC-CE-002)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -145,9 +152,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       Assert
         (Log_Enums.Description_Of (Debug) = Empty_String,
          "Description_Of must return Empty_String for a value with no description");
-      Assert
-        (Length (Log_Enums.Description_Of (Error)) = 0,
-         "Unregistered description length must be 0");
+      Assert (Length (Log_Enums.Description_Of (Error)) = 0, "Unregistered description length must be 0");
    end Test_Description_Of_Empty_Baseline;
 
    ---------------------------------------------------------------------------
@@ -229,17 +234,14 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --  A registered canonical image still resolves normally, and the parsed
       --  typed value is exactly the value whose description was set.
       Args.Add_Value_From_String (Entity.all, +"warning");
-      Assert
-        (Log_Enums.Has_Value (Entity),
-         "Has_Value must be True after parsing a value that carries a description");
+      Assert (Log_Enums.Has_Value (Entity), "Has_Value must be True after parsing a value that carries a description");
       Assert
         (Log_Enums.Get_Value (Entity) = Warning,
          "Get_Value must resolve 'warning' to Warning regardless of any registered description");
 
       --  A value without any description parses just the same.
       declare
-         Other : constant Args.Argument_Access :=
-           Log_Enums.Create_Option (Long_Name => +"other-level");
+         Other : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"other-level");
       begin
          Args.Add_Value_From_String (Other.all, +"debug");
          Assert
@@ -259,8 +261,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       --  Setting a description does NOT change the representation.
       Log_Enums.Set_Value_Description (Debug, +"Verbose diagnostic tracing");
       Assert
-        (Log_Enums.Representation_Of (Debug) = Rep_Before,
-         "Set_Value_Description must not alter Representation_Of");
+        (Log_Enums.Representation_Of (Debug) = Rep_Before, "Set_Value_Description must not alter Representation_Of");
 
       --  Setting a representation does NOT change the description.
       Log_Enums.Set_Value_Representation (Debug, +"trace-mode");
@@ -279,8 +280,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    procedure Test_Detailed_Empty_When_No_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
-      Details : constant Args.Allowed_Value_Details :=
-        Args.Get_Allowed_Values_Detailed (Entity.all);
+      Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Entity.all);
    begin
       Assert
         (Args.Allowed_Value_Detail_Vectors.Is_Empty (Details),
@@ -321,8 +321,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       begin
          for V in Log_Level'First .. Log_Level'Last loop
             declare
-               Detail : constant Args.Allowed_Value_Detail :=
-                 Args.Allowed_Value_Detail_Vectors.Element (Details, Idx);
+               Detail : constant Args.Allowed_Value_Detail := Args.Allowed_Value_Detail_Vectors.Element (Details, Idx);
             begin
                Assert
                  (Detail.Label = Log_Enums.Representation_Of (V),
@@ -359,10 +358,8 @@ package body Aclida_Constrained_Enum_Description_Tests is
       Log_Enums.Set_Value_Description (Error, +"Unrecoverable failures");
 
       declare
-         Opt_Details : constant Args.Allowed_Value_Details :=
-           Args.Get_Allowed_Values_Detailed (Opt_Entity.all);
-         Arg_Details : constant Args.Allowed_Value_Details :=
-           Args.Get_Allowed_Values_Detailed (Arg_Entity.all);
+         Opt_Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Opt_Entity.all);
+         Arg_Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg_Entity.all);
       begin
          Assert
            (not Args.Allowed_Value_Detail_Vectors.Is_Empty (Opt_Details),

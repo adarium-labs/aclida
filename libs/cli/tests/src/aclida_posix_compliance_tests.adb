@@ -79,7 +79,12 @@ package body Aclida_POSIX_Compliance_Tests is
          & Tok.Token_Kind'Image (T.Kind));
       Assert
         (As_UTF_8 (Tok.Get_Value (T)) = Expected_Value,
-         Message & String'(": Expected value '") & Expected_Value & String'("' but got '") & As_UTF_8 (Tok.Get_Value (T)) & String'("'"));
+         Message
+         & String'(": Expected value '")
+         & Expected_Value
+         & String'("' but got '")
+         & As_UTF_8 (Tok.Get_Value (T))
+         & String'("'"));
    end Assert_Token;
 
    ---------------------------------------------------------------------------
@@ -220,7 +225,9 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=-2.5");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"), "Value should be '-2.5'");
+      Assert
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"),
+         "Value should be '-2.5'");
    end Test_Long_Option_Equals_Negative;
 
    procedure Test_Long_Option_Empty_Value (T : in out POSIX_Test) is
@@ -228,7 +235,8 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Value should be empty string");
+      Assert
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Value should be empty string");
    end Test_Long_Option_Empty_Value;
 
    ---------------------------------------------------------------------------
@@ -465,7 +473,8 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Should accept empty string value");
+      Assert
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Should accept empty string value");
    end Test_Empty_String_Argument;
 
    procedure Test_Argument_With_Equals (T : in out POSIX_Test) is
@@ -473,7 +482,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a=b=c");
    begin
       Assert
-         (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a=b=c"),
+        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a=b=c"),
          "Value should preserve all equals signs");
    end Test_Argument_With_Equals;
 

@@ -74,24 +74,31 @@ package body Aclida_Option_Level_Binding_Tests is
 
    type Level_Binding_Test is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Level_Binding_Test) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Level_Binding_Test);
-   overriding procedure Set_Up (T : in out Level_Binding_Test);
-   overriding procedure Tear_Down (T : in out Level_Binding_Test);
+   overriding
+   function Name (T : Level_Binding_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Level_Binding_Test);
+   overriding
+   procedure Set_Up (T : in out Level_Binding_Test);
+   overriding
+   procedure Tear_Down (T : in out Level_Binding_Test);
 
-   overriding function Name (T : Level_Binding_Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Level_Binding_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Option binding by command level (FUNC-PARSE-027)");
    end Name;
 
-   overriding procedure Set_Up (T : in out Level_Binding_Test) is
+   overriding
+   procedure Set_Up (T : in out Level_Binding_Test) is
       pragma Unreferenced (T);
    begin
       Reset_Spies;
    end Set_Up;
 
-   overriding procedure Tear_Down (T : in out Level_Binding_Test) is
+   overriding
+   procedure Tear_Down (T : in out Level_Binding_Test) is
       pragma Unreferenced (T);
    begin
       Aclida.CLI.I18n.Deactivate;
@@ -288,8 +295,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       begin
          Root.Add_Option (App, New_X);
-         Root.Add_Option
-           (App, Sub_Id, String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Exactly (2)));
+         Root.Add_Option (App, Sub_Id, String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Exactly (2)));
          Code := Root.Run (App, Argv ("--x a"));
          Assert (Code /= Root.Exit_Success, "027-AC8 max 1/max 2: the run must fail");
          Assert (Code /= Root.Exit_Usage_Error, "027-AC8 max 1/max 2: a configuration error, not a usage error");
@@ -326,14 +332,13 @@ package body Aclida_Option_Level_Binding_Tests is
    end Test_AC10_Option_Before_Its_Subcommand;
 
    --  AC11 helper: app --subopt v sub under Mode.
-   procedure Check_Out_Of_Scope_Lenient (Line : String; On_Sibling : Boolean; Mode : Par.Unknown_Parameter_Mode;
-                                         Label : String)
+   procedure Check_Out_Of_Scope_Lenient
+     (Line : String; On_Sibling : Boolean; Mode : Par.Unknown_Parameter_Mode; Label : String)
    is
       App      : constant Root.Root_Command_Access := New_App;
       Sub_Id   : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       Other_Id : constant Cmd.Command_Id := Add_Sub (App, "other", Other_Handler'Access);
-      Opt      : constant Args.Argument_Access :=
-        (if On_Sibling then New_X else New_Subopt);
+      Opt      : constant Args.Argument_Access := (if On_Sibling then New_X else New_Subopt);
       Pos      : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"word", Arity_In => Ari.Optional);
       Code     : Root.Exit_Code;
@@ -350,7 +355,7 @@ package body Aclida_Option_Level_Binding_Tests is
       Assert (not String_Args.Has_Value (Opt), Label & ": the out-of-scope option is not set");
       Assert (not String_Args.Has_Value (Pos), Label & ": its value is not bound to a positional argument");
       case Mode is
-         when Par.Mode_Collector =>
+         when Par.Mode_Collector  =>
             Assert (Handler_Unknown_Count >= 1, Label & ": the occurrence is collected");
             Assert
               (To_Latin_1 (Handler_Unknown_Name) = Spelling,
@@ -358,9 +363,11 @@ package body Aclida_Option_Level_Binding_Tests is
             Assert
               (To_Latin_1 (Handler_Unknown_Value) = Value,
                Label & ": collected value '" & Value & "', got '" & To_Latin_1 (Handler_Unknown_Value) & "'");
+
          when Par.Mode_Permissive =>
             Assert (Handler_Unknown_Count = 0, Label & ": the occurrence is ignored (not collected)");
-         when Par.Mode_Strict =>
+
+         when Par.Mode_Strict     =>
             null;
       end case;
    end Check_Out_Of_Scope_Lenient;
@@ -459,35 +466,52 @@ package body Aclida_Option_Level_Binding_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   overriding procedure Register_Tests (T : in out Level_Binding_Test) is
+   overriding
+   procedure Register_Tests (T : in out Level_Binding_Test) is
       use AUnit.Test_Cases;
    begin
-      Add_Routine (T, (Test_AC1_AC9_Distinct_Declarations_Bind_Per_Level'Access,
-                       AUnit.Format ("027-AC1/AC9: distinct declarations bind per level; context origin")));
-      Add_Routine (T, (Test_AC2_Inherited_Declaration_Receives_Both'Access,
-                       AUnit.Format ("027-AC2: inherited declaration receives both occurrences")));
-      Add_Routine (T, (Test_AC3_Own_Level_Wins'Access,
-                       AUnit.Format ("027-AC3: each level binds its own declaration")));
-      Add_Routine (T, (Test_AC4_Nearest_Ancestor_Wins'Access,
-                       AUnit.Format ("027-AC4: nearest ancestor declaration wins")));
-      Add_Routine (T, (Test_AC5_Short_Spellings'Access,
-                       AUnit.Format ("027-AC5: short spellings bind per level")));
-      Add_Routine (T, (Test_AC6_Non_Inheritable_Not_Visible_Below'Access,
-                       AUnit.Format ("027-AC6: Inheritable => False not visible below")));
-      Add_Routine (T, (Test_AC7_Delimiter_Operand_Never_Bound'Access,
-                       AUnit.Format ("027-AC7: app -- --x is an operand")));
-      Add_Routine (T, (Test_AC8_Inconsistent_Shapes_Fail_Before_Parsing'Access,
-                       AUnit.Format ("027-AC8: inconsistent spelling shapes -> configuration error")));
-      Add_Routine (T, (Test_AC10_Option_Before_Its_Subcommand'Access,
-                       AUnit.Format ("027-AC10: option before its sub-command word is unknown (Strict)")));
-      Add_Routine (T, (Test_AC11_Permissive_And_Collector'Access,
-                       AUnit.Format ("027-AC11: Permissive ignores, Collector collects")));
-      Add_Routine (T, (Test_AC12_Sibling_Option_Out_Of_Scope'Access,
-                       AUnit.Format ("027-AC12: sibling-only option is out of scope")));
-      Add_Routine (T, (Test_AC13_Precedence_Against_Help'Access,
-                       AUnit.Format ("027-AC13: out-of-scope precedence equals unknown option")));
-      Add_Routine (T, (Test_AC14_Builtins_In_Scope_Everywhere'Access,
-                       AUnit.Format ("027-AC14: built-in -h/--help/--version in scope at every level")));
+      Add_Routine
+        (T,
+         (Test_AC1_AC9_Distinct_Declarations_Bind_Per_Level'Access,
+          AUnit.Format ("027-AC1/AC9: distinct declarations bind per level; context origin")));
+      Add_Routine
+        (T,
+         (Test_AC2_Inherited_Declaration_Receives_Both'Access,
+          AUnit.Format ("027-AC2: inherited declaration receives both occurrences")));
+      Add_Routine (T, (Test_AC3_Own_Level_Wins'Access, AUnit.Format ("027-AC3: each level binds its own declaration")));
+      Add_Routine
+        (T, (Test_AC4_Nearest_Ancestor_Wins'Access, AUnit.Format ("027-AC4: nearest ancestor declaration wins")));
+      Add_Routine (T, (Test_AC5_Short_Spellings'Access, AUnit.Format ("027-AC5: short spellings bind per level")));
+      Add_Routine
+        (T,
+         (Test_AC6_Non_Inheritable_Not_Visible_Below'Access,
+          AUnit.Format ("027-AC6: Inheritable => False not visible below")));
+      Add_Routine
+        (T, (Test_AC7_Delimiter_Operand_Never_Bound'Access, AUnit.Format ("027-AC7: app -- --x is an operand")));
+      Add_Routine
+        (T,
+         (Test_AC8_Inconsistent_Shapes_Fail_Before_Parsing'Access,
+          AUnit.Format ("027-AC8: inconsistent spelling shapes -> configuration error")));
+      Add_Routine
+        (T,
+         (Test_AC10_Option_Before_Its_Subcommand'Access,
+          AUnit.Format ("027-AC10: option before its sub-command word is unknown (Strict)")));
+      Add_Routine
+        (T,
+         (Test_AC11_Permissive_And_Collector'Access,
+          AUnit.Format ("027-AC11: Permissive ignores, Collector collects")));
+      Add_Routine
+        (T,
+         (Test_AC12_Sibling_Option_Out_Of_Scope'Access,
+          AUnit.Format ("027-AC12: sibling-only option is out of scope")));
+      Add_Routine
+        (T,
+         (Test_AC13_Precedence_Against_Help'Access,
+          AUnit.Format ("027-AC13: out-of-scope precedence equals unknown option")));
+      Add_Routine
+        (T,
+         (Test_AC14_Builtins_In_Scope_Everywhere'Access,
+          AUnit.Format ("027-AC14: built-in -h/--help/--version in scope at every level")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

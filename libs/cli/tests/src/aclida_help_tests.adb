@@ -1236,54 +1236,48 @@ package body Aclida_Help_Tests is
 
    type Unicode_Help_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Unicode_Help_Test_Case);
+   overriding
+   function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Unicode_Help_Test_Case);
 
-   procedure Test_Description_Preserves_Non_Latin1
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Default_Value_Preserves_Non_Latin1
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Description_Preserves_Non_Latin1 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Default_Value_Preserves_Non_Latin1 (T : in out AUnit.Test_Cases.Test_Case'Class);
 
-   overriding function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String is
+   overriding
+   function Name (T : Unicode_Help_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format
-        ("Non-Latin-1 Unicode preservation in help (T7 / ADR-0019)");
+      return AUnit.Format ("Non-Latin-1 Unicode preservation in help (T7 / ADR-0019)");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Unicode_Help_Test_Case) is
+   overriding
+   procedure Register_Tests (T : in out Unicode_Help_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Description_Preserves_Non_Latin1'Access,
-          AUnit.Format
-            ("Description with U+00E9 and U+2026 survives word-wrap at width 40")));
+          AUnit.Format ("Description with U+00E9 and U+2026 survives word-wrap at width 40")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Default_Value_Preserves_Non_Latin1'Access,
-          AUnit.Format
-            ("Non-Latin-1 default value survives in [default: ...] annotation")));
+          AUnit.Format ("Non-Latin-1 default value survives in [default: ...] annotation")));
    end Register_Tests;
 
    --  @relation(FUNC-HELP-001)
-   procedure Test_Description_Preserves_Non_Latin1
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Description_Preserves_Non_Latin1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
 
       --  U+00E9 LATIN SMALL LETTER E WITH ACUTE: Latin-1 range,
       --  representable across all anystrings backends.
-      E_Acute       : constant Character_Type := Character_Type'Val (16#E9#);
-      E_Acute_S     : constant String_Type := From_Character (E_Acute);
+      E_Acute   : constant Character_Type := Character_Type'Val (16#E9#);
+      E_Acute_S : constant String_Type := From_Character (E_Acute);
 
       --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 bytes E2 80 A6.
       --  From_UTF_8 succeeds on backends whose String_Type can carry
       --  the codepoint (vss, wide_string, wide_wide_string, uxstring)
       --  and fails on backends whose Character_Type cannot (standard).
-      Ellipsis_UTF8 : constant String :=
-        Character'Val (16#E2#)
-        & Character'Val (16#80#)
-        & Character'Val (16#A6#);
+      Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
       Ellipsis_R    : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_UTF8);
    begin
       if not Is_Ok (Ellipsis_R) then
@@ -1316,10 +1310,13 @@ package body Aclida_Help_Tests is
          --  backend that reaches this point.
          Desc_UTF8 : constant String :=
            "D"
-           & Character'Val (16#C3#) & Character'Val (16#A9#)  --  U+00E9
+           & Character'Val (16#C3#)
+           & Character'Val (16#A9#)  --  U+00E9
            & String'("marche")
-           & Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
-                                                                     --  U+2026
+           & Character'Val (16#E2#)
+           & Character'Val (16#80#)
+           & Character'Val (16#A6#);
+         --  U+2026
          Desc_R    : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
       begin
          if not Is_Ok (Desc_R) then
@@ -1331,43 +1328,40 @@ package body Aclida_Help_Tests is
          declare
             Desc : constant String_Type := Get_Value (Desc_R);
             App  : constant Root.Root_Command_Access :=
-              Root.New_Root_Command
-                (Name        => To_String_Type ("demo"),
-                 Description => Desc);
+              Root.New_Root_Command (Name => To_String_Type ("demo"), Description => Desc);
          begin
             declare
-               Help : constant String_Type :=
-                 Root.Generate_Help (App, Width => 40);
+               Help : constant String_Type := Root.Generate_Help (App, Width => 40);
             begin
-            --  Search the rendered String_Type DIRECTLY -- never via
-            --  To_Latin_1. The bug T7 fixes is precisely the lossy
-            --  round-trip through Latin-1 bytes; converting back at the
-            --  assertion would mask the regression we are guarding
-            --  against.
-            --
-            --  Assertion 1: U+00E9 (Latin-1) survives. This goes
-            --  through Cmd.Get_Description's String return path, which
-            --  is itself lossy for codepoints > U+00FF but byte-identity
-            --  for Latin-1 -- so U+00E9 round-trips intact and reaches
-            --  T7's help-layout, where T7's Slice + Display_Width logic
-            --  must preserve it through word-wrap.
-            Assert
-              (Index (Help, E_Acute_S) > 0,
-               "U+00E9 from command description must survive help wrapping at"
-               & String'(" width 40 (T7 / ADR-0019)"));
+               --  Search the rendered String_Type DIRECTLY -- never via
+               --  To_Latin_1. The bug T7 fixes is precisely the lossy
+               --  round-trip through Latin-1 bytes; converting back at the
+               --  assertion would mask the regression we are guarding
+               --  against.
+               --
+               --  Assertion 1: U+00E9 (Latin-1) survives. This goes
+               --  through Cmd.Get_Description's String return path, which
+               --  is itself lossy for codepoints > U+00FF but byte-identity
+               --  for Latin-1 -- so U+00E9 round-trips intact and reaches
+               --  T7's help-layout, where T7's Slice + Display_Width logic
+               --  must preserve it through word-wrap.
+               Assert
+                 (Index (Help, E_Acute_S) > 0,
+                  "U+00E9 from command description must survive help wrapping at"
+                  & String'(" width 40 (T7 / ADR-0019)"));
 
-         --  XXX(t7-upstream-getters): The U+2026 SURVIVAL in the
-         --  description path is currently blocked by a Bucket D bug
-         --  OUTSIDE T7's documented scope: Aclida.CLI.Command.
-         --  Get_Description returns Standard.String (Latin-1), losing
-         --  U+2026 before help-builder ever calls help-layout. The
-         --  matching survival check on the [default: ...] path -- which
-         --  goes through String_Type-returning getters and so reaches
-         --  T7's help-layout intact -- lives in
-         --  Test_Default_Value_Preserves_Non_Latin1 below and DOES
-         --  pass on vss. Promote the assertion here once the Cmd
-         --  getter is migrated to String_Type (separate Bucket D
-         --  ticket; not blocking T7).
+            --  XXX(t7-upstream-getters): The U+2026 SURVIVAL in the
+            --  description path is currently blocked by a Bucket D bug
+            --  OUTSIDE T7's documented scope: Aclida.CLI.Command.
+            --  Get_Description returns Standard.String (Latin-1), losing
+            --  U+2026 before help-builder ever calls help-layout. The
+            --  matching survival check on the [default: ...] path -- which
+            --  goes through String_Type-returning getters and so reaches
+            --  T7's help-layout intact -- lives in
+            --  Test_Default_Value_Preserves_Non_Latin1 below and DOES
+            --  pass on vss. Promote the assertion here once the Cmd
+            --  getter is migrated to String_Type (separate Bucket D
+            --  ticket; not blocking T7).
 
             --  We deliberately do NOT assert "no '?' anywhere in
             --  Help" here, because the upstream Cmd.Get_Description
@@ -1404,17 +1398,12 @@ package body Aclida_Help_Tests is
    end Test_Description_Preserves_Non_Latin1;
 
    --  @relation(FUNC-HELP-001) @relation(FUNC-VAL-007)
-   procedure Test_Default_Value_Preserves_Non_Latin1
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Default_Value_Preserves_Non_Latin1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
 
       --  U+2026 HORIZONTAL ELLIPSIS, the canonical non-Latin-1 codepoint
       --  whose loss the T7 prompt explicitly calls out.
-      Ellipsis_UTF8 : constant String :=
-        Character'Val (16#E2#)
-        & Character'Val (16#80#)
-        & Character'Val (16#A6#);
+      Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
       Ellipsis_R    : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_UTF8);
    begin
       if not Is_Ok (Ellipsis_R) then
@@ -1435,12 +1424,10 @@ package body Aclida_Help_Tests is
          Ellipsis : constant String_Type := Get_Value (Ellipsis_R);
          --  Default value of the form "trailing…" so the [default: ...]
          --  annotation in the rendered help carries U+2026 verbatim.
-         Default  : constant String_Type :=
-           To_String_Type ("trailing") & Ellipsis;
+         Default  : constant String_Type := To_String_Type ("trailing") & Ellipsis;
          App      : constant Root.Root_Command_Access :=
            Root.New_Root_Command
-             (Name        => To_String_Type ("demo"),
-              Description => To_String_Type ("Defaults preservation"));
+             (Name => To_String_Type ("demo"), Description => To_String_Type ("Defaults preservation"));
          Opt      : constant Arg.Argument_Access :=
            String_Args.Create_Option
              (Long_Name   => To_String_Type ("suffix"),
@@ -1449,13 +1436,11 @@ package body Aclida_Help_Tests is
       begin
          Root.Add_Option (App, Opt);
          declare
-            Help_With_Opt : constant String_Type :=
-              Root.Generate_Help (App, Width => 80);
+            Help_With_Opt : constant String_Type := Root.Generate_Help (App, Width => 80);
          begin
             Assert
               (Index (Help_With_Opt, Ellipsis) > 0,
-               "U+2026 default value must survive in the [default: ...]"
-               & String'(" annotation (T7 / ADR-0019)"));
+               "U+2026 default value must survive in the [default: ...]" & String'(" annotation (T7 / ADR-0019)"));
             Assert
               (Index (Help_With_Opt, Default) > 0,
                "Full default value 'trailing' & U+2026 must appear"

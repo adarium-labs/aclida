@@ -155,9 +155,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    ---------------------------------------------------------------------------
 
    --  Dump of a bare root carrying one feed entry.
-   function Dump_One
-     (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String
-   is
+   function Dump_One (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String is
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
       Root_Id : Cmd.Command_Id;
@@ -165,16 +163,20 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       declare
          Input : Ser.Dump_Input :=
-           Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String,
-                                Default_Occurrences => Default_Policy);
+           Ser.Make_Dump_Input
+             (Reg,
+              Root_Id,
+              App_Version         => Empty_String,
+              Env_Prefix          => Empty_String,
+              Default_Occurrences => Default_Policy);
       begin
          Ser.Add_Dump_Arg (Input, Root_Id, Arg);
          return To_Latin_1 (Ser.Serialize_To_JSON (Input));
       end;
    end Dump_One;
 
-   function Opt_With (Policy : Occ.Occurrence_Declaration; Arity_In : Ari.Arity := Args.Single_Value_Arity)
-      return Args.Argument_Access
+   function Opt_With
+     (Policy : Occ.Occurrence_Declaration; Arity_In : Ari.Arity := Args.Single_Value_Arity) return Args.Argument_Access
    is (String_Args.Create_Option
          (Long_Name => +"see-also", Description => +"See also", Arity_In => Arity_In, Occurrences => Policy));
 
@@ -189,18 +191,24 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    type Help_IR_Test is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Help_IR_Test) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Help_IR_Test);
-   overriding procedure Set_Up (T : in out Help_IR_Test);
-   overriding procedure Tear_Down (T : in out Help_IR_Test);
+   overriding
+   function Name (T : Help_IR_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Help_IR_Test);
+   overriding
+   procedure Set_Up (T : in out Help_IR_Test);
+   overriding
+   procedure Tear_Down (T : in out Help_IR_Test);
 
-   overriding function Name (T : Help_IR_Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Help_IR_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014)");
    end Name;
 
-   overriding procedure Set_Up (T : in out Help_IR_Test) is
+   overriding
+   procedure Set_Up (T : in out Help_IR_Test) is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -208,7 +216,8 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Reset_Spies;
    end Set_Up;
 
-   overriding procedure Tear_Down (T : in out Help_IR_Test) is
+   overriding
+   procedure Tear_Down (T : in out Help_IR_Test) is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -277,10 +286,11 @@ package body Aclida_Occurrence_Help_IR_Tests is
    procedure Test_Positional_Arity_Description_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Exactly (1))), "(required)"),
-              "positional exactly 1 keeps (required)");
-      Assert (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Optional)), "(optional)"),
-              "positional 0..1 keeps (optional)");
+      Assert
+        (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Exactly (1))), "(required)"),
+         "positional exactly 1 keeps (required)");
+      Assert
+        (Has (To_UTF_8 (Help.Get_Arity_Description (Ari.Optional)), "(optional)"), "positional 0..1 keeps (optional)");
    end Test_Positional_Arity_Description_Unchanged;
 
    --  AC7: the new msgids reach the callback with ctxt "annotation" and raw
@@ -372,8 +382,9 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Pair : constant String := Entry_Of (Text, "--pair");
       begin
          Assert (Has (See, "(repeatable)"), "005-AC6: --see-also shows (repeatable): " & See);
-         Assert (not Has (See, "(required") and then not Has (See, "value"),
-                 "005-AC6: --see-also shows only (repeatable): " & See);
+         Assert
+           (not Has (See, "(required") and then not Has (See, "value"),
+            "005-AC6: --see-also shows only (repeatable): " & See);
          Assert (Has (Pair, "(required, exactly 2 values)"), "005-AC6: --pair arity annotation: " & Pair);
          Assert (Has (Pair, "(repeatable)"), "005-AC6: --pair shows (repeatable): " & Pair);
          Assert
@@ -408,8 +419,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Plain : constant String := Entry_Of (Text, "--plain");
       begin
          Assert
-           (Has_Ellipsis_Placeholder (See, "SEE_ALSO"),
-            "Repeatable option: <SEE_ALSO" & ELLIPSIS_UTF_8 & ">: " & See);
+           (Has_Ellipsis_Placeholder (See, "SEE_ALSO"), "Repeatable option: <SEE_ALSO" & ELLIPSIS_UTF_8 & ">: " & See);
          Assert (not Has (See, "<SEE_ALSO>"), "Repeatable option: no plain placeholder: " & See);
          Assert (Has_Ellipsis_Placeholder (Files, "FILES"), "variadic Single option keeps the ellipsis: " & Files);
          Assert (not Has (Files, "(repeatable)"), "Single option: no (repeatable): " & Files);
@@ -417,8 +427,9 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Assert (not Has (Last, "(repeatable)"), "Last_Wins: no (repeatable): " & Last);
          Assert (Has_Ellipsis_Placeholder (Lastv, "LASTV"), "Last_Wins variadic keeps the ellipsis: " & Lastv);
          Assert (not Has (Lastv, "(repeatable)"), "Last_Wins variadic: no (repeatable): " & Lastv);
-         Assert (not Has_Any_Ellipsis (Plain) and then not Has (Plain, "(repeatable)"),
-                 "Single single-value: no indicator: " & Plain);
+         Assert
+           (not Has_Any_Ellipsis (Plain) and then not Has (Plain, "(repeatable)"),
+            "Single single-value: no indicator: " & Plain);
       end;
    end Test_Help_Ellipsis_For_Multi_Value_Options;
 
@@ -442,8 +453,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Assert (Verbose /= "", "the --[no-]verbose entry must be rendered");
          Assert (Has (Verbose, "(repeatable)"), "Repeatable flag shows (repeatable): " & Verbose);
          Assert
-           (not Has_Any_Ellipsis (Verbose) and then not Has (Verbose, "<"),
-            "flags have no placeholder: " & Verbose);
+           (not Has_Any_Ellipsis (Verbose) and then not Has (Verbose, "<"), "flags have no placeholder: " & Verbose);
          Assert (not Has (Quiet, "(repeatable)"), "Single flag: no (repeatable): " & Quiet);
          Assert (not Has (Color, "(repeatable)"), "Last_Wins flag: no (repeatable): " & Color);
       end;
@@ -529,7 +539,8 @@ package body Aclida_Occurrence_Help_IR_Tests is
       begin
          Cmd.Add_Option (Root_C, Par.Def_Flag ('q', +"quiet", +"Quiet"));
          Cmd.Add_Command (Reg, Root_C, Root_Id);
-         return To_Latin_1
+         return
+           To_Latin_1
              (Ser.Serialize_To_JSON
                 (Ser.Make_Dump_Input (Reg, Root_Id, Empty_String, Empty_String, Default_Occurrences => Policy)));
       end Dump_Registry;
@@ -568,37 +579,57 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   overriding procedure Register_Tests (T : in out Help_IR_Test) is
+   overriding
+   procedure Register_Tests (T : in out Help_IR_Test) is
       use AUnit.Test_Cases;
    begin
-      Add_Routine (T, (Test_Required_Option_Annotations'Access,
-                       AUnit.Format ("005-AC1..3: Required option annotations")));
-      Add_Routine (T, (Test_Non_Required_Option_Annotations'Access,
-                       AUnit.Format ("005-AC4/5: non-required option annotations")));
-      Add_Routine (T, (Test_Positional_Arity_Description_Unchanged'Access,
-                       AUnit.Format ("005-AC8: positional arity wording unchanged")));
-      Add_Routine (T, (Test_New_Msgids_Routed_Through_Callback'Access,
-                       AUnit.Format ("005-AC7: new annotation msgids reach the callback")));
-      Add_Routine (T, (Test_Help_Required_Follows_Declaration'Access,
-                       AUnit.Format ("026-AC8 / 005-AC4: (required) follows the declaration")));
-      Add_Routine (T, (Test_Help_Repeatable_Annotation_Order'Access,
-                       AUnit.Format ("005-AC6: (repeatable) after the arity annotation")));
-      Add_Routine (T, (Test_Help_Ellipsis_For_Multi_Value_Options'Access,
-                       AUnit.Format ("HELP-015: ellipsis for variadic or Repeatable options only")));
-      Add_Routine (T, (Test_Help_Flag_Indicators'Access,
-                       AUnit.Format ("HELP-015: flags show (repeatable) only when Repeatable")));
-      Add_Routine (T, (Test_Help_Root_Default_And_Usage_Line'Access,
-                       AUnit.Format ("HELP-015: root default, usage line, (repeatable) msgid")));
-      Add_Routine (T, (Test_IR_Occurrences_Facet_On_Options'Access,
-                       AUnit.Format ("IRJSON-014: x-aclida-occurrences on options")));
-      Add_Routine (T, (Test_IR_Occurrences_Facet_On_Flags_And_Positionals'Access,
-                       AUnit.Format ("IRJSON-014: x-aclida-occurrences on flags, never positionals")));
-      Add_Routine (T, (Test_IR_Occurrences_Facet_On_Registry_Only_Defs'Access,
-                       AUnit.Format ("IRJSON-014: registry-only defs follow the root default")));
-      Add_Routine (T, (Test_IR_Required_Follows_Declaration'Access,
-                       AUnit.Format ("IRJSON-014 / 026-AC9: ""required"" follows the declaration")));
-      Add_Routine (T, (Test_IR_Occurrences_Deterministic'Access,
-                       AUnit.Format ("IRJSON-014: deterministic output")));
+      Add_Routine
+        (T, (Test_Required_Option_Annotations'Access, AUnit.Format ("005-AC1..3: Required option annotations")));
+      Add_Routine
+        (T, (Test_Non_Required_Option_Annotations'Access, AUnit.Format ("005-AC4/5: non-required option annotations")));
+      Add_Routine
+        (T,
+         (Test_Positional_Arity_Description_Unchanged'Access,
+          AUnit.Format ("005-AC8: positional arity wording unchanged")));
+      Add_Routine
+        (T,
+         (Test_New_Msgids_Routed_Through_Callback'Access,
+          AUnit.Format ("005-AC7: new annotation msgids reach the callback")));
+      Add_Routine
+        (T,
+         (Test_Help_Required_Follows_Declaration'Access,
+          AUnit.Format ("026-AC8 / 005-AC4: (required) follows the declaration")));
+      Add_Routine
+        (T,
+         (Test_Help_Repeatable_Annotation_Order'Access,
+          AUnit.Format ("005-AC6: (repeatable) after the arity annotation")));
+      Add_Routine
+        (T,
+         (Test_Help_Ellipsis_For_Multi_Value_Options'Access,
+          AUnit.Format ("HELP-015: ellipsis for variadic or Repeatable options only")));
+      Add_Routine
+        (T,
+         (Test_Help_Flag_Indicators'Access, AUnit.Format ("HELP-015: flags show (repeatable) only when Repeatable")));
+      Add_Routine
+        (T,
+         (Test_Help_Root_Default_And_Usage_Line'Access,
+          AUnit.Format ("HELP-015: root default, usage line, (repeatable) msgid")));
+      Add_Routine
+        (T,
+         (Test_IR_Occurrences_Facet_On_Options'Access, AUnit.Format ("IRJSON-014: x-aclida-occurrences on options")));
+      Add_Routine
+        (T,
+         (Test_IR_Occurrences_Facet_On_Flags_And_Positionals'Access,
+          AUnit.Format ("IRJSON-014: x-aclida-occurrences on flags, never positionals")));
+      Add_Routine
+        (T,
+         (Test_IR_Occurrences_Facet_On_Registry_Only_Defs'Access,
+          AUnit.Format ("IRJSON-014: registry-only defs follow the root default")));
+      Add_Routine
+        (T,
+         (Test_IR_Required_Follows_Declaration'Access,
+          AUnit.Format ("IRJSON-014 / 026-AC9: ""required"" follows the declaration")));
+      Add_Routine (T, (Test_IR_Occurrences_Deterministic'Access, AUnit.Format ("IRJSON-014: deterministic output")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

@@ -29,7 +29,6 @@ package body Aclida_Docgen.Man_Renderer
   with SPARK_Mode => Off
 is
 
-
    use Ada.Containers;
    use Ada.Strings.Unbounded;
 
@@ -51,8 +50,8 @@ is
    --  Heading vocabulary (FUNC-MAN-024 seam — the single English origin)
    ---------------------------------------------------------------------------
 
-   function Heading_Image (Kind : Heading_Kind) return String is
-      (case Kind is
+   function Heading_Image (Kind : Heading_Kind) return String
+   is (case Kind is
          when H_Name              => "NAME",
          when H_Synopsis          => "SYNOPSIS",
          when H_Description       => "DESCRIPTION",
@@ -73,14 +72,14 @@ is
    --  Un-padded decimal image.
    function Decimal_Image (N : Natural) return String is
       Reversed : String (1 .. 10) := [others => '0'];
-      Tmp      : Natural          := N;
-      Len      : Natural          := 0;
+      Tmp      : Natural := N;
+      Len      : Natural := 0;
       Result   : String (1 .. 10);
    begin
       loop
-         Len            := Len + 1;
+         Len := Len + 1;
          Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
-         Tmp            := Tmp / 10;
+         Tmp := Tmp / 10;
          exit when Tmp = 0;
       end loop;
       for J in 1 .. Len loop
@@ -98,30 +97,26 @@ is
       I      : Natural := Text'First;
    begin
       while I <= Text'Last loop
-         if I + 1 <= Text'Last
-           and then Text (I) = '\'
-           and then Text (I + 1) = '['
-         then
+         if I + 1 <= Text'Last and then Text (I) = '\' and then Text (I + 1) = '[' then
             --  Copy the escape head verbatim, then through its ']'.
-            Result (O)     := '\';
+            Result (O) := '\';
             Result (O + 1) := '[';
-            O              := O + 2;
-            I              := I + 2;
+            O := O + 2;
+            I := I + 2;
             while I <= Text'Last loop
                declare
                   Is_Close : constant Boolean := Text (I) = ']';
                begin
                   Result (O) := Text (I);
-                  O          := O + 1;
-                  I          := I + 1;
+                  O := O + 1;
+                  I := I + 1;
                   exit when Is_Close;
                end;
             end loop;
          else
             Result (O) := Text (I);
             if Text (I) in 'a' .. 'z' then
-               Result (O) :=
-                 Character'Val (Character'Pos (Text (I)) - 32);
+               Result (O) := Character'Val (Character'Pos (Text (I)) - 32);
             end if;
             O := O + 1;
             I := I + 1;
@@ -135,8 +130,7 @@ is
    ---------------------------------------------------------------------------
 
    function Render_Man_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options)
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
       return Aclida_Docgen.Renderer.Render_Results.Result
    is
       use Aclida_Docgen.Errors;
@@ -145,8 +139,7 @@ is
       use Aclida_Docgen.Roff;
       use Aclida_Docgen.Roff_Escape;
 
-      Separator_Img : constant String :=
-        Ada.Strings.Unbounded.To_String (Tool_Options.Separator);
+      Separator_Img : constant String := Ada.Strings.Unbounded.To_String (Tool_Options.Separator);
 
       Pages_Report : Aclida_Docgen.Renderer.Page_Vectors.Vector;
 
@@ -156,10 +149,8 @@ is
       procedure Fail_With (Msg : String; Path_Fragment : String) is
       begin
          if not Fail then
-            Fail     := True;
-            Fail_Rec :=
-              Aclida_Docgen.Errors.Make_Error
-                (K_Invalid_Dump, Msg, Path_Fragment);
+            Fail := True;
+            Fail_Rec := Aclida_Docgen.Errors.Make_Error (K_Invalid_Dump, Msg, Path_Fragment);
          end if;
       end Fail_With;
 
@@ -171,8 +162,7 @@ is
          Filename : Ada.Strings.Unbounded.Unbounded_String;
          Producer : Ada.Strings.Unbounded.Unbounded_String;
       end record;
-      package Collision_Vectors is new Ada.Containers.Vectors
-        (Index_Type => Positive, Element_Type => Collision_Entry);
+      package Collision_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Collision_Entry);
       Collisions : Collision_Vectors.Vector;
 
       ---------------------------------------------------------------------
@@ -190,9 +180,7 @@ is
       function Escape_Leading_Dashes (Token : String) return String is
          Dash_Count : Natural := 0;
       begin
-         while Token'First + Dash_Count <= Token'Last
-           and then Token (Token'First + Dash_Count) = '-'
-         loop
+         while Token'First + Dash_Count <= Token'Last and then Token (Token'First + Dash_Count) = '-' loop
             Dash_Count := Dash_Count + 1;
          end loop;
          if Dash_Count = 0 then
@@ -205,10 +193,9 @@ is
             for I in 1 .. Dash_Count loop
                Result (Len + 1) := '\';
                Result (Len + 2) := '-';
-               Len              := Len + 2;
+               Len := Len + 2;
             end loop;
-            Result (Len + 1 .. Len + Token'Length - Dash_Count) :=
-              Token (Token'First + Dash_Count .. Token'Last);
+            Result (Len + 1 .. Len + Token'Length - Dash_Count) := Token (Token'First + Dash_Count .. Token'Last);
             Len := Len + Token'Length - Dash_Count;
             return Result (1 .. Len);
          end;
@@ -259,10 +246,7 @@ is
                declare
                   A : constant String := To_String (Alias);
                begin
-                  if not Short_Found
-                    and then A'Length >= 2
-                    and then A (A'First) = '-'
-                    and then A (A'First + 1) /= '-'
+                  if not Short_Found and then A'Length >= 2 and then A (A'First) = '-' and then A (A'First + 1) /= '-'
                   then
                      Short_Token := Alias;
                      Short_Found := True;
@@ -282,9 +266,7 @@ is
          Head := Head & "\fR";
 
          if O.Has_Value then
-            Head :=
-              Head & " \fI<" & To_String (Option_Value_Placeholder (O))
-              & ">\fR";
+            Head := Head & " \fI<" & To_String (Option_Value_Placeholder (O)) & ">\fR";
             --  One ASCII "..." for a variadic holder OR a repeatable
             --  option (2026-09-28 amendment, ADR-0029: the help's single
             --  "<X...>" form).
@@ -323,12 +305,10 @@ is
                end if;
             end;
             if Length (O.Default_Value) > 0 then
-               Annotations := Annotations & " [default: "
-                 & To_String (O.Default_Value) & "]";
+               Annotations := Annotations & " [default: " & To_String (O.Default_Value) & "]";
             end if;
             if O.Has_Allowed then
-               Annotations := Annotations & " Allowed: "
-                 & To_String (O.Allowed_Text);
+               Annotations := Annotations & " Allowed: " & To_String (O.Allowed_Text);
             end if;
             if O.Has_Env then
                Annotations := Annotations & " [env: " & To_String (O.Env_Name);
@@ -343,19 +323,15 @@ is
                Annotations := Annotations & " (deprecated)";
             end if;
             declare
-               Body_Text : Ada.Strings.Unbounded.Unbounded_String :=
-                 O.Description;
+               Body_Text : Ada.Strings.Unbounded.Unbounded_String := O.Description;
             begin
                if Length (O.Deprecation_Message) > 0 then
-                  Body_Text := To_Unbounded_String
-                    ("(DEPRECATED: " & To_String (O.Deprecation_Message)
-                       & ") ") & Body_Text;
+                  Body_Text :=
+                    To_Unbounded_String ("(DEPRECATED: " & To_String (O.Deprecation_Message) & ") ") & Body_Text;
                end if;
                if Length (Annotations) > 0 then
                   declare
-                     Tail_Image : constant String :=
-                       Ada.Strings.Fixed.Trim
-                         (To_String (Annotations), Ada.Strings.Left);
+                     Tail_Image : constant String := Ada.Strings.Fixed.Trim (To_String (Annotations), Ada.Strings.Left);
                   begin
                      if Length (Body_Text) > 0 then
                         Body_Text := Body_Text & " ";
@@ -363,8 +339,7 @@ is
                      Body_Text := Body_Text & Tail_Image;
                   end;
                end if;
-               Append_Paragraphs
-                 (B, Protect_Output_Line (To_String (Body_Text)));
+               Append_Paragraphs (B, Protect_Output_Line (To_String (Body_Text)));
             end;
          end;
       end Emit_Option_Entry;
@@ -376,15 +351,11 @@ is
       ---------------------------------------------------------------------
 
       procedure Collect_Ancestor_Options
-        (Chain         : Command_Ptr_Vectors.Vector;
-         Own_Node      : Command_Ptr;
-         Inherited_Set : in out Option_Vectors.Vector)
+        (Chain : Command_Ptr_Vectors.Vector; Own_Node : Command_Ptr; Inherited_Set : in out Option_Vectors.Vector)
       is
          Already : Boolean := False;
       begin
-         for Ancestor_Index in reverse
-               Chain.First_Index .. Chain.Last_Index - 1
-         loop
+         for Ancestor_Index in reverse Chain.First_Index .. Chain.Last_Index - 1 loop
             declare
                Ancestor : constant Command_Ptr := Chain.Element (Ancestor_Index);
             begin
@@ -419,20 +390,15 @@ is
          Name    : Ada.Strings.Unbounded.Unbounded_String;
          Section : Section_Number := Default_Section;
       end record;
-      package Ref_Vectors is new Ada.Containers.Vectors
-        (Index_Type => Positive, Element_Type => Ref_Entry);
+      package Ref_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Ref_Entry);
 
       function Ref_Is_Duplicated
-        (Ref_Set  : Ref_Vectors.Vector;
-         Ref_Name : String;
-         Ref_Sect : Section_Number) return Boolean
+        (Ref_Set : Ref_Vectors.Vector; Ref_Name : String; Ref_Sect : Section_Number) return Boolean
       is
          Known : Boolean := False;
       begin
          for Existing of Ref_Set loop
-            if To_String (Existing.Name) = Ref_Name
-              and then Existing.Section = Ref_Sect
-            then
+            if To_String (Existing.Name) = Ref_Name and then Existing.Section = Ref_Sect then
                Known := True;
             end if;
          end loop;
@@ -444,21 +410,17 @@ is
          T : Ref_Entry;
          J : Ref_Vectors.Extended_Index;
       begin
-         for I in Ref_Vectors.Extended_Index range
-               Ref_Set.First_Index + 1 .. Ref_Set.Last_Index
-         loop
+         for I in Ref_Vectors.Extended_Index range Ref_Set.First_Index + 1 .. Ref_Set.Last_Index loop
             T := Ref_Set.Element (I);
             J := I;
             while J > Ref_Set.First_Index loop
                declare
                   Prev : constant Ref_Entry := Ref_Set.Element (J - 1);
-                  Swap : Boolean            := False;
+                  Swap : Boolean := False;
                begin
                   if To_String (Prev.Name) > To_String (T.Name) then
                      Swap := True;
-                  elsif To_String (Prev.Name) = To_String (T.Name)
-                    and then Prev.Section > T.Section
-                  then
+                  elsif To_String (Prev.Name) = To_String (T.Name) and then Prev.Section > T.Section then
                      Swap := True;
                   end if;
                   exit when not Swap;
@@ -480,7 +442,7 @@ is
          Tool_Overrides : Aclida_Docgen.Options.Tool_Options)
       is
          Node         : constant Command_Ptr := Chain.Element (Chain.Last_Index);
-         Is_Root_Page : constant Boolean     := Chain.Length = 1;
+         Is_Root_Page : constant Boolean := Chain.Length = 1;
 
          Name_Chain : Filename.Name_List (1 .. Natural (Chain.Length));
 
@@ -493,11 +455,8 @@ is
          for I in Chain.First_Index .. Chain.Last_Index loop
             Name_Chain (Natural (I)) := Chain.Element (I).all.Name;
          end loop;
-         Token_Image := To_Unbounded_String
-           (Filename.Page_Name (Name_Chain, Separator_Img));
-         File_Image  := To_Unbounded_String
-           (Filename.Page_Filename
-              (Name_Chain, Separator_Img, Run_Section));
+         Token_Image := To_Unbounded_String (Filename.Page_Name (Name_Chain, Separator_Img));
+         File_Image := To_Unbounded_String (Filename.Page_Filename (Name_Chain, Separator_Img, Run_Section));
 
          --  Filename collision detection (exit-2 class, section 7.2).
          declare
@@ -510,14 +469,11 @@ is
             end loop;
             if Coll then
                Fail_With
-                 ("output filename collision: two distinct commands derive"
-                  & " the same page file",
+                 ("output filename collision: two distinct commands derive" & " the same page file",
                   To_String (File_Image));
                return;
             end if;
-            Collisions.Append
-              (Collision_Entry'(Filename => File_Image,
-                                Producer => Token_Image));
+            Collisions.Append (Collision_Entry'(Filename => File_Image, Producer => Token_Image));
          end;
 
          -------------------------------------------------------------------
@@ -526,8 +482,7 @@ is
          Append_Banner (B);
          declare
             Title_Image : constant String :=
-              (if Is_Root_Page
-                 and then Length (Tool_Overrides.Title_Override) > 0
+              (if Is_Root_Page and then Length (Tool_Overrides.Title_Override) > 0
                then To_String (Tool_Overrides.Title_Override)
                elsif Is_Root_Page
                then Upper_Protected_Token (To_String (Node.all.Name))
@@ -536,10 +491,8 @@ is
             Source_Image : constant String :=
               (if Length (Tool_Overrides.Source_Override) > 0
                then To_String (Tool_Overrides.Source_Override)
-               elsif Length (Document.Title) > 0
-                 and then Length (Document.Version) > 0
-               then To_String (Document.Title)
-                    & " " & To_String (Document.Version)
+               elsif Length (Document.Title) > 0 and then Length (Document.Version) > 0
+               then To_String (Document.Title) & " " & To_String (Document.Version)
                else To_String (Document.Title));
 
             Manual_Image : constant String :=
@@ -563,22 +516,16 @@ is
             Name_Description : constant String :=
               (if Length (Node.all.Description) > 0
                then First_Line_Of (To_String (Node.all.Description))
-               else (if Is_Root_Page
-                     then First_Line_Of (To_String (Document.Title))
-                     else ""));
+               else (if Is_Root_Page then First_Line_Of (To_String (Document.Title)) else ""));
          begin
             if Name_Description'Length = 0 then
                Fail_With
-                 ("the NAME line would be empty (no description and no"
-                  & " info.title fallback)",
+                 ("the NAME line would be empty (no description and no" & " info.title fallback)",
                   To_String (Token_Image));
                return;
             end if;
             Append_Sh (B, Heading_Image (H_Name));
-            Append_Text_Line
-              (B,
-               Protect_Output_Line
-                 (To_String (Token_Image) & " - " & Name_Description));
+            Append_Text_Line (B, Protect_Output_Line (To_String (Token_Image) & " - " & Name_Description));
          end;
 
          -------------------------------------------------------------------
@@ -586,36 +533,27 @@ is
          -------------------------------------------------------------------
          declare
             Any_Visible_Own_Option : constant Boolean :=
-              (for some Option_It of Node.all.Options
-                 => not Option_It.Hidden);
-            Any_Visible_Child : constant Boolean :=
-              Model.Visible_Subcommands (Node).Length > 0;
+              (for some Option_It of Node.all.Options => not Option_It.Hidden);
+            Any_Visible_Child      : constant Boolean := Model.Visible_Subcommands (Node).Length > 0;
 
             Synopsis : Ada.Strings.Unbounded.Unbounded_String :=
-              To_Unbounded_String
-                (Protect_Output_Line (To_String (Token_Image)));
+              To_Unbounded_String (Protect_Output_Line (To_String (Token_Image)));
          begin
             if Any_Visible_Child then
                Synopsis := Synopsis & " [\fICOMMAND\fR]";
             end if;
-            if Any_Visible_Own_Option
-              and then not Node.all.Mode_Is_Direct
-            then
+            if Any_Visible_Own_Option and then not Node.all.Mode_Is_Direct then
                Synopsis := Synopsis & " [\fIOPTIONS\fR]";
             end if;
             for Arg_It of Node.all.Arguments loop
                if not Arg_It.Hidden then
                   declare
-                     Placeholder : constant String :=
-                       Protect_Output_Line
-                         (To_String (Argument_Placeholder (Arg_It)));
+                     Placeholder : constant String := Protect_Output_Line (To_String (Argument_Placeholder (Arg_It)));
                   begin
                      if Arg_It.Required or else Arg_It.Arity_Min > 0 then
-                        Synopsis :=
-                          Synopsis & " \fI" & Placeholder & "\fR";
+                        Synopsis := Synopsis & " \fI" & Placeholder & "\fR";
                      else
-                        Synopsis :=
-                          Synopsis & " [\fI" & Placeholder & "\fR]";
+                        Synopsis := Synopsis & " [\fI" & Placeholder & "\fR]";
                      end if;
                      if Arg_It.Arity_Max > 1 then
                         Synopsis := Synopsis & "...";
@@ -635,17 +573,15 @@ is
               (if Length (Node.all.Long_Description) > 0
                then To_String (Node.all.Long_Description)
                else To_String (Node.all.Description));
-            Marker : constant String :=
+            Marker             : constant String :=
               (if Length (Node.all.Deprecation_Message) > 0
                then "Deprecated: " & To_String (Node.all.Deprecation_Message)
-               elsif Node.all.Deprecated then "[deprecated]"
+               elsif Node.all.Deprecated
+               then "[deprecated]"
                else "");
-            Composed : constant String :=
+            Composed           : constant String :=
               Description_Source
-              & (if Description_Source'Length > 0
-                   and then Marker'Length > 0
-                 then NL & NL
-                 else "")
+              & (if Description_Source'Length > 0 and then Marker'Length > 0 then NL & NL else "")
               & Marker;
          begin
             Append_Sh (B, Heading_Image (H_Description));
@@ -656,9 +592,7 @@ is
          --  OPTIONS (FUNC-MAN-008).
          -------------------------------------------------------------------
          declare
-            Have_Option : constant Boolean :=
-              (for some Option_It of Node.all.Options
-                 => not Option_It.Hidden);
+            Have_Option : constant Boolean := (for some Option_It of Node.all.Options => not Option_It.Hidden);
          begin
             if Have_Option then
                Append_Sh (B, Heading_Image (H_Options));
@@ -666,9 +600,7 @@ is
                   Emitted_Categories : String_Vectors.Vector;
                begin
                   for Opt of Node.all.Options loop
-                     if not Opt.Hidden
-                       and then Length (Opt.Category_Name) = 0
-                     then
+                     if not Opt.Hidden and then Length (Opt.Category_Name) = 0 then
                         Emit_Option_Entry (B, Opt);
                      end if;
                   end loop;
@@ -684,15 +616,10 @@ is
                                  end if;
                               end loop;
                               if not Already then
-                                 String_Vectors.Append
-                                   (Emitted_Categories, Opt.Category_Name);
+                                 String_Vectors.Append (Emitted_Categories, Opt.Category_Name);
                                  Append_Ss (B, To_String (Opt.Category_Name));
                                  if Length (Opt.Category_Description) > 0 then
-                                    Append_Text_Line
-                                      (B,
-                                       Protect_Output_Line
-                                         (To_String
-                                            (Opt.Category_Description)));
+                                    Append_Text_Line (B, Protect_Output_Line (To_String (Opt.Category_Description)));
                                  end if;
                               end if;
                            end;
@@ -725,8 +652,7 @@ is
          --  ARGUMENTS (visible positionals).
          -------------------------------------------------------------------
          declare
-            Have_Argument : constant Boolean :=
-              (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
+            Have_Argument : constant Boolean := (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
          begin
             if Have_Argument then
                Append_Sh (B, Heading_Image (H_Arguments));
@@ -735,27 +661,21 @@ is
                      Append_Tp (B);
                      declare
                         Arg_Head : constant String :=
-                          "\fI"
-                          & Protect_Output_Line
-                              (To_String (Argument_Placeholder (Arg_It)))
-                          & "\fR";
+                          "\fI" & Protect_Output_Line (To_String (Argument_Placeholder (Arg_It))) & "\fR";
                      begin
                         Append_Text_Line (B, Arg_Head);
                      end;
                      declare
                         use type Ada.Strings.Unbounded.Unbounded_String;
-                        Arg_Line : Ada.Strings.Unbounded.Unbounded_String :=
-                          Arg_It.Description;
+                        Arg_Line : Ada.Strings.Unbounded.Unbounded_String := Arg_It.Description;
                      begin
                         if Arg_It.Required then
                            Arg_Line := Arg_Line & " (required)";
                         end if;
                         if Arg_It.Has_Env then
-                           Arg_Line := Arg_Line & " [env: "
-                             & To_String (Arg_It.Env_Name) & "]";
+                           Arg_Line := Arg_Line & " [env: " & To_String (Arg_It.Env_Name) & "]";
                         end if;
-                        Append_Paragraphs
-                          (B, Protect_Output_Line (To_String (Arg_Line)));
+                        Append_Paragraphs (B, Protect_Output_Line (To_String (Arg_Line)));
                      end;
                   end if;
                end loop;
@@ -767,60 +687,39 @@ is
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Subcommands) then
             declare
-               Children : constant Command_Ptr_Vectors.Vector :=
-                 Model.Visible_Subcommands (Node);
+               Children : constant Command_Ptr_Vectors.Vector := Model.Visible_Subcommands (Node);
             begin
                if Children.Length > 0 then
                   Append_Sh (B, Heading_Image (H_Subcommands));
                   for Child of Children loop
                      declare
-                        Child_Names : Filename.Name_List
-                          (1 .. Natural (Chain.Length) + 1);
+                        Child_Names : Filename.Name_List (1 .. Natural (Chain.Length) + 1);
                         Child_Token : Ada.Strings.Unbounded.Unbounded_String;
                      begin
                         for I in Chain.First_Index .. Chain.Last_Index loop
-                           Child_Names (Natural (I)) :=
-                             Chain.Element (I).all.Name;
+                           Child_Names (Natural (I)) := Chain.Element (I).all.Name;
                         end loop;
-                        Child_Names (Natural (Chain.Length) + 1) :=
-                          Child.all.Name;
-                        Child_Token :=
-                          To_Unbounded_String
-                            (Filename.Page_Name
-                               (Child_Names, Separator_Img));
+                        Child_Names (Natural (Chain.Length) + 1) := Child.all.Name;
+                        Child_Token := To_Unbounded_String (Filename.Page_Name (Child_Names, Separator_Img));
 
                         Append_Tp (B);
-                        Append_Br
-                          (B,
-                           Protect_Output_Line (To_String (Child_Token)),
-                           Run_Section);
+                        Append_Br (B, Protect_Output_Line (To_String (Child_Token)), Run_Section);
                         if Length (Child.all.Description) > 0 then
-                           Append_Text_Line
-                             (B,
-                              Protect_Output_Line
-                                (To_String (Child.all.Description)));
+                           Append_Text_Line (B, Protect_Output_Line (To_String (Child.all.Description)));
                         end if;
-                        if Natural (String_Vectors.Length
-                                      (Child.all.Aliases)) > 0
-                        then
+                        if Natural (String_Vectors.Length (Child.all.Aliases)) > 0 then
                            declare
-                              Alias_Line : Ada.Strings.Unbounded
-                                .Unbounded_String :=
-                                To_Unbounded_String ("Aliases: ");
+                              Alias_Line  : Ada.Strings.Unbounded.Unbounded_String := To_Unbounded_String ("Aliases: ");
                               First_Alias : Boolean := True;
                            begin
                               for Alias of Child.all.Aliases loop
                                  if not First_Alias then
                                     Alias_Line := Alias_Line & ", ";
                                  end if;
-                                 Alias_Line := Alias_Line
-                                   & To_String (Alias);
+                                 Alias_Line := Alias_Line & To_String (Alias);
                                  First_Alias := False;
                               end loop;
-                              Append_Text_Line
-                                (B,
-                                 Protect_Output_Line
-                                   (To_String (Alias_Line)));
+                              Append_Text_Line (B, Protect_Output_Line (To_String (Alias_Line)));
                            end;
                         end if;
                      end;
@@ -837,15 +736,8 @@ is
                Emitted_Names    : String_Vectors.Vector;
                Have_Environment : Boolean := False;
 
-               procedure Emit_Env_Entry
-                 (Env_Name    : String;
-                  Bound_Option : String;
-                  Allow_Empty : Boolean);
-               procedure Emit_Env_Entry
-                 (Env_Name    : String;
-                  Bound_Option : String;
-                  Allow_Empty : Boolean)
-               is
+               procedure Emit_Env_Entry (Env_Name : String; Bound_Option : String; Allow_Empty : Boolean);
+               procedure Emit_Env_Entry (Env_Name : String; Bound_Option : String; Allow_Empty : Boolean) is
                   Name_Duplicate : Boolean := False;
                begin
                   for Emitted of Emitted_Names loop
@@ -860,16 +752,12 @@ is
                      Append_Sh (B, Heading_Image (H_Environment));
                      Have_Environment := True;
                   end if;
-                  String_Vectors.Append
-                    (Emitted_Names, To_Unbounded_String (Env_Name));
+                  String_Vectors.Append (Emitted_Names, To_Unbounded_String (Env_Name));
                   Append_Tp (B);
-                  Append_Text_Line
-                    (B, "\fB" & Protect_Output_Line (Env_Name) & "\fR");
+                  Append_Text_Line (B, "\fB" & Protect_Output_Line (Env_Name) & "\fR");
                   if Bound_Option'Length > 0 then
                      Append_Text_Line
-                       (B,
-                        "Read as the fallback value for \fB"
-                        & Protect_Output_Line (Bound_Option) & "\fR.");
+                       (B, "Read as the fallback value for \fB" & Protect_Output_Line (Bound_Option) & "\fR.");
                   end if;
                   if Allow_Empty then
                      Append_Text_Line (B, " Empty values allowed.");
@@ -878,10 +766,7 @@ is
             begin
                for Opt of Node.all.Options loop
                   if not Opt.Hidden and then Opt.Has_Env then
-                     Emit_Env_Entry
-                       (To_String (Opt.Env_Name),
-                        To_String (Opt.Name),
-                        Opt.Env_Allow_Empty);
+                     Emit_Env_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
                   end if;
                end loop;
                declare
@@ -890,10 +775,7 @@ is
                   Collect_Ancestor_Options (Chain, Node, Inherited_Env);
                   for Opt of Inherited_Env loop
                      if Opt.Has_Env then
-                        Emit_Env_Entry
-                          (To_String (Opt.Env_Name),
-                           To_String (Opt.Name),
-                           Opt.Env_Allow_Empty);
+                        Emit_Env_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
                      end if;
                   end loop;
                end;
@@ -901,31 +783,22 @@ is
                   Emit_Env_Entry (To_String (Rollup_Name), "", False);
                end loop;
                declare
-                  Root_Cmd : constant Command_Ptr :=
-                    Chain.Element (Chain.First_Index);
+                  Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
                begin
                   for Standalone of Root_Cmd.all.Environments loop
                      Append_Tp (B);
-                     Append_Text_Line
-                       (B,
-                        "\fB"
-                        & Protect_Output_Line (To_String (Standalone.Name))
-                        & "\fR");
+                     Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (Standalone.Name)) & "\fR");
                      declare
                         use type Ada.Strings.Unbounded.Unbounded_String;
-                        Env_Line : Ada.Strings.Unbounded.Unbounded_String :=
-                          Standalone.Description;
+                        Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
                      begin
                         if Length (Standalone.Default) > 0 then
-                           Env_Line := Env_Line & " [default: "
-                             & To_String (Standalone.Default) & "]";
+                           Env_Line := Env_Line & " [default: " & To_String (Standalone.Default) & "]";
                         end if;
                         if Length (Standalone.Allowed) > 0 then
-                           Env_Line := Env_Line & " Allowed: "
-                             & To_String (Standalone.Allowed);
+                           Env_Line := Env_Line & " Allowed: " & To_String (Standalone.Allowed);
                         end if;
-                        Append_Paragraphs
-                          (B, Protect_Output_Line (To_String (Env_Line)));
+                        Append_Paragraphs (B, Protect_Output_Line (To_String (Env_Line)));
                      end;
                   end loop;
                end;
@@ -942,10 +815,7 @@ is
             for Code_Entry of Node.all.Exit_Codes loop
                Append_Tp (B);
                Append_B (B, Decimal_Image (Code_Entry.Code));
-               Append_Paragraphs
-                 (B,
-                  Protect_Output_Line
-                    (To_String (Code_Entry.Description)));
+               Append_Paragraphs (B, Protect_Output_Line (To_String (Code_Entry.Description)));
             end loop;
          end if;
 
@@ -965,8 +835,7 @@ is
                      Append_Pp (B);
                   end if;
                   First_Author := False;
-                  Append_Text_Line
-                    (B, Protect_Output_Line (To_String (Author)));
+                  Append_Text_Line (B, Protect_Output_Line (To_String (Author)));
                end loop;
             end;
          end if;
@@ -980,48 +849,33 @@ is
             begin
                if Chain.Length > 1 then
                   declare
-                     Parent_Node : constant Command_Ptr :=
-                       Chain.Element (Chain.Last_Index - 1);
+                     Parent_Node : constant Command_Ptr := Chain.Element (Chain.Last_Index - 1);
 
                      procedure Add_Auto_Ref (Names : Filename.Name_List);
                      procedure Add_Auto_Ref (Names : Filename.Name_List) is
-                        Token : constant String :=
-                          Filename.Page_Name (Names, Separator_Img);
+                        Token : constant String := Filename.Page_Name (Names, Separator_Img);
                      begin
-                        if not Ref_Is_Duplicated
-                                (Ref_Set, Token, Run_Section)
-                        then
-                           Ref_Set.Append
-                             (Ref_Entry'
-                                (Name    => To_Unbounded_String (Token),
-                                 Section => Run_Section));
+                        if not Ref_Is_Duplicated (Ref_Set, Token, Run_Section) then
+                           Ref_Set.Append (Ref_Entry'(Name => To_Unbounded_String (Token), Section => Run_Section));
                         end if;
                      end Add_Auto_Ref;
 
-                     Parent_Names : Filename.Name_List
-                       (1 .. Natural (Chain.Length) - 1);
+                     Parent_Names : Filename.Name_List (1 .. Natural (Chain.Length) - 1);
                   begin
                      for I in Chain.First_Index .. Chain.Last_Index - 1 loop
-                        Parent_Names (Natural (I)) :=
-                          Chain.Element (I).all.Name;
+                        Parent_Names (Natural (I)) := Chain.Element (I).all.Name;
                      end loop;
                      Add_Auto_Ref (Parent_Names);
 
-                     for Sibling of Model.Visible_Subcommands (Parent_Node)
-                     loop
+                     for Sibling of Model.Visible_Subcommands (Parent_Node) loop
                         if Sibling /= Node then
                            declare
-                              Sibling_Names : Filename.Name_List
-                                (1 .. Natural (Chain.Length));
+                              Sibling_Names : Filename.Name_List (1 .. Natural (Chain.Length));
                            begin
-                              for I in Chain.First_Index
-                                         .. Chain.Last_Index - 1
-                              loop
-                                 Sibling_Names (Natural (I)) :=
-                                   Chain.Element (I).all.Name;
+                              for I in Chain.First_Index .. Chain.Last_Index - 1 loop
+                                 Sibling_Names (Natural (I)) := Chain.Element (I).all.Name;
                               end loop;
-                              Sibling_Names (Natural (Chain.Length)) :=
-                                Sibling.all.Name;
+                              Sibling_Names (Natural (Chain.Length)) := Sibling.all.Name;
                               Add_Auto_Ref (Sibling_Names);
                            end;
                         end if;
@@ -1030,13 +884,8 @@ is
                end if;
 
                for Extra of Tool_Overrides.See_Also_Extras loop
-                  if not Ref_Is_Duplicated
-                          (Ref_Set, To_String (Extra.Name), Extra.Section)
-                  then
-                     Ref_Set.Append
-                       (Ref_Entry'
-                          (Name    => Extra.Name,
-                           Section => Extra.Section));
+                  if not Ref_Is_Duplicated (Ref_Set, To_String (Extra.Name), Extra.Section) then
+                     Ref_Set.Append (Ref_Entry'(Name => Extra.Name, Section => Extra.Section));
                   end if;
                end loop;
 
@@ -1046,9 +895,7 @@ is
                   declare
                      Joined : Ada.Strings.Unbounded.Unbounded_String;
                   begin
-                     for I in Ref_Vectors.Extended_Index range
-                           Ref_Set.First_Index .. Ref_Set.Last_Index
-                     loop
+                     for I in Ref_Vectors.Extended_Index range Ref_Set.First_Index .. Ref_Set.Last_Index loop
                         declare
                            Ref_It : constant Ref_Entry := Ref_Set.Element (I);
                         begin
@@ -1058,15 +905,12 @@ is
                            if I < Ref_Set.Last_Index then
                               Joined :=
                                 Joined
-                                & Protect_Output_Line
-                                    (To_String (Ref_It.Name))
-                                & " (" & Decimal_Image (Ref_It.Section)
+                                & Protect_Output_Line (To_String (Ref_It.Name))
+                                & " ("
+                                & Decimal_Image (Ref_It.Section)
                                 & ")";
                            else
-                              Joined :=
-                                Joined
-                                & Protect_Output_Line
-                                    (To_String (Ref_It.Name));
+                              Joined := Joined & Protect_Output_Line (To_String (Ref_It.Name));
                            end if;
                         end;
                      end loop;
@@ -1080,9 +924,7 @@ is
          --  Page assembly complete (the trailing LF comes from Image).
          -------------------------------------------------------------------
          Pages_Report.Append
-           (Aclida_Docgen.Renderer.Page'
-              (Filename  => File_Image,
-               Body_Text => To_Unbounded_String (Image (B))));
+           (Aclida_Docgen.Renderer.Page'(Filename => File_Image, Body_Text => To_Unbounded_String (Image (B))));
       end Render_Page;
 
       ---------------------------------------------------------------------
@@ -1094,13 +936,11 @@ is
       begin
          for Node of Layer loop
             declare
-               Chain : constant Command_Ptr_Vectors.Vector :=
-                 Chain_Of (Document, Node);
+               Chain : constant Command_Ptr_Vectors.Vector := Chain_Of (Document, Node);
             begin
                if Chain.Length = 0 then
                   Fail_With
-                    ("model invariant broken: page node unreachable from"
-                     & " the document root",
+                    ("model invariant broken: page node unreachable from" & " the document root",
                      To_String (Node.all.Name));
                   return;
                end if;

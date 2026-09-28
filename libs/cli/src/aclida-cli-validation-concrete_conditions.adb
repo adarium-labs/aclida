@@ -41,9 +41,10 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
           (Msgid   => "option --{0} is present",
            Ctxt    => "error",
            Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
-           Default => To_String_Type ("option --")
-                      & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
-                      & To_String_Type (" is present"));
+           Default =>
+             To_String_Type ("option --")
+             & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
+             & To_String_Type (" is present"));
    end To_String;
 
    overriding
@@ -76,9 +77,10 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
           (Msgid   => "option --{0} is absent",
            Ctxt    => "error",
            Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
-           Default => To_String_Type ("option --")
-                      & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
-                      & To_String_Type (" is absent"));
+           Default =>
+             To_String_Type ("option --")
+             & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
+             & To_String_Type (" is absent"));
    end To_String;
 
    overriding

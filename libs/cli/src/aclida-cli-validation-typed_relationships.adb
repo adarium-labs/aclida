@@ -141,7 +141,7 @@ package body Aclida.CLI.Validation.Typed_Relationships is
       --  If both are present, it's a violation
       Cond : constant Conditions.Condition_Interface_Ref :=
         Conditions.Make_And_Condition (Conditions.Present (Arg1), Conditions.Present (Arg2));
-    begin
+   begin
       return Rule (Cond => Cond, Eff => Effects.Fail);
    end Conflicts;
 

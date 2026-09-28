@@ -18,8 +18,7 @@ package Aclida_Terminal_Test_Support is
 
    function Make_Caps
      (Color_Level   : Termicap.Color.Color_Level := Termicap.Color.True_Color;
-      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support :=
-        Termicap.Hyperlinks.Supported)
+      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported)
       return Termicap.Capabilities.Terminal_Capabilities;
 
 end Aclida_Terminal_Test_Support;

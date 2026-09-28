@@ -32,11 +32,9 @@ is
    LF_CT : constant String_Types.Character_Type :=
      String_Types.Character_Type'Val (Character'Pos (Ada.Characters.Latin_1.LF));
 
-   LF_S : constant String_Types.String_Type :=
-     String_Types.From_Character (LF_CT);
+   LF_S : constant String_Types.String_Type := String_Types.From_Character (LF_CT);
 
-   Space_CT : constant String_Types.Character_Type :=
-     String_Types.Character_Type'Val (Character'Pos (' '));
+   Space_CT : constant String_Types.Character_Type := String_Types.Character_Type'Val (Character'Pos (' '));
 
    --  Build a String_Type containing N ASCII space code points.
    function Spaces (N : Natural) return String_Types.String_Type
@@ -57,21 +55,19 @@ is
    --  user-supplied policy and the Termicap snapshot. See ADR-0019
    --  "Capability Handling".
    function Resolve_Color_Enabled
-     (Kind  : Sink_Kind;
-      Color : Color_Mode;
-      Caps  : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
+     (Kind : Sink_Kind; Color : Color_Mode; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
    begin
       if NO_COLOR_Disabled then
          return False;
       end if;
       case Color is
-         when Never =>
+         when Never  =>
             return False;
 
          when Always =>
             return True;
 
-         when Auto =>
+         when Auto   =>
             --  Capture sinks are never TTYs and resolve to off under Auto.
             if Kind = Capture then
                return False;
@@ -86,17 +82,16 @@ is
    --  Single-point sink write. Routes Item to stdout, stderr, or the
    --  Capture buffer based on T.Kind. Never calls Ada.Text_IO -- see
    --  ADR-0019 anti-pattern #7.
-   procedure Put_To_Sink
-     (T : in out Terminal; Item : String_Types.String_Type) is
+   procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
    begin
       if String_Types.Length (Item) = 0 then
          return;
       end if;
       case T.Kind is
-         when Stdout =>
+         when Stdout  =>
             STIO.Put (STIO.Standard_Output, Item);
 
-         when Stderr =>
+         when Stderr  =>
             STIO.Put (STIO.Standard_Error, Item);
 
          when Capture =>
@@ -110,41 +105,27 @@ is
 
    function Plain (S : String_Types.String_Type) return Terminal_Buffer is
    begin
-      return (Text  => S,
-              Spans => Style_Span_Vectors.Empty_Vector);
+      return (Text => S, Spans => Style_Span_Vectors.Empty_Vector);
    end Plain;
 
-   function Styled
-     (Style : Aclida.Style.Style_Type;
-      Text  : String_Types.String_Type) return Terminal_Buffer
-   is
-      Result : Terminal_Buffer :=
-        (Text  => Text,
-         Spans => Style_Span_Vectors.Empty_Vector);
+   function Styled (Style : Aclida.Style.Style_Type; Text : String_Types.String_Type) return Terminal_Buffer is
+      Result   : Terminal_Buffer := (Text => Text, Spans => Style_Span_Vectors.Empty_Vector);
       Text_Len : constant Natural := String_Types.Length (Text);
    begin
       if Text_Len > 0 then
-         Style_Span_Vectors.Append
-           (Result.Spans,
-            Style_Span'(Start_Offset => 1,
-                        Length       => Text_Len,
-                        Style        => Style));
+         Style_Span_Vectors.Append (Result.Spans, Style_Span'(Start_Offset => 1, Length => Text_Len, Style => Style));
       end if;
       return Result;
    end Styled;
 
    function Concat (L, R : Terminal_Buffer) return Terminal_Buffer is
-      L_Len    : constant Natural := String_Types.Length (L.Text);
-      R_Count  : constant Natural :=
-        Natural (Style_Span_Vectors.Length (R.Spans));
-      Result   : Terminal_Buffer :=
-        (Text  => L.Text & R.Text,
-         Spans => L.Spans);
+      L_Len   : constant Natural := String_Types.Length (L.Text);
+      R_Count : constant Natural := Natural (Style_Span_Vectors.Length (R.Spans));
+      Result  : Terminal_Buffer := (Text => L.Text & R.Text, Spans => L.Spans);
    begin
       for I in 1 .. R_Count loop
          declare
-            Span : Style_Span :=
-              Style_Span_Vectors.Element (R.Spans, I);
+            Span : Style_Span := Style_Span_Vectors.Element (R.Spans, I);
          begin
             Span.Start_Offset := Span.Start_Offset + L_Len;
             Style_Span_Vectors.Append (Result.Spans, Span);
@@ -155,17 +136,13 @@ is
 
    function Append_Newline (B : Terminal_Buffer) return Terminal_Buffer is
    begin
-      return (Text  => B.Text & LF_S,
-              Spans => B.Spans);
+      return (Text => B.Text & LF_S, Spans => B.Spans);
    end Append_Newline;
 
    --  Indent: prepend By spaces, insert By spaces after every internal LF.
    --  Spans are shifted to compensate for the inserted spaces. Inserted
    --  spaces carry no style.
-   function Indent
-     (B  : Terminal_Buffer;
-      By : Natural) return Terminal_Buffer
-   is
+   function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer is
       Text_Len : constant Natural := String_Types.Length (B.Text);
       Indent_S : constant String_Types.String_Type := Spaces (By);
    begin
@@ -174,51 +151,39 @@ is
       end if;
       if Text_Len = 0 then
          --  Empty buffer becomes a single indent.
-         return (Text  => Indent_S,
-                 Spans => Style_Span_Vectors.Empty_Vector);
+         return (Text => Indent_S, Spans => Style_Span_Vectors.Empty_Vector);
       end if;
 
       --  Two-pass: first compute the per-position offset map (how many
       --  spaces of indent precede the original code point at index i in
       --  the new text). Second, build the new text and shift spans.
       declare
-         Inserted_Before : array (1 .. Text_Len) of Natural :=
-           [others => 0];
+         Inserted_Before : array (1 .. Text_Len) of Natural := [others => 0];
          Cumulative      : Natural := By;
       begin
          for I in 1 .. Text_Len loop
             Inserted_Before (I) := Cumulative;
-            if String_Types.Element (B.Text, I) = LF_CT
-              and then I < Text_Len
-            then
+            if String_Types.Element (B.Text, I) = LF_CT and then I < Text_Len then
                Cumulative := Cumulative + By;
             end if;
          end loop;
 
          declare
             New_Text   : String_Types.String_Type := Indent_S;
-            New_Spans  : Style_Span_Vectors.Vector :=
-              Style_Span_Vectors.Empty_Vector;
-            Span_Count : constant Natural :=
-              Natural (Style_Span_Vectors.Length (B.Spans));
+            New_Spans  : Style_Span_Vectors.Vector := Style_Span_Vectors.Empty_Vector;
+            Span_Count : constant Natural := Natural (Style_Span_Vectors.Length (B.Spans));
          begin
             for I in 1 .. Text_Len loop
-               New_Text := New_Text
-                 & String_Types.From_Character
-                     (String_Types.Element (B.Text, I));
-               if String_Types.Element (B.Text, I) = LF_CT
-                 and then I < Text_Len
-               then
+               New_Text := New_Text & String_Types.From_Character (String_Types.Element (B.Text, I));
+               if String_Types.Element (B.Text, I) = LF_CT and then I < Text_Len then
                   New_Text := New_Text & Indent_S;
                end if;
             end loop;
 
             for I in 1 .. Span_Count loop
                declare
-                  Span  : Style_Span :=
-                    Style_Span_Vectors.Element (B.Spans, I);
-                  Shift : constant Natural :=
-                    Inserted_Before (Span.Start_Offset);
+                  Span  : Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+                  Shift : constant Natural := Inserted_Before (Span.Start_Offset);
                begin
                   Span.Start_Offset := Span.Start_Offset + Shift;
                   Style_Span_Vectors.Append (New_Spans, Span);
@@ -230,15 +195,12 @@ is
       end;
    end Indent;
 
-   function Repeat_Plain
-     (C : String_Types.Character_Type;
-      N : Natural) return Terminal_Buffer is
+   function Repeat_Plain (C : String_Types.Character_Type; N : Natural) return Terminal_Buffer is
    begin
       if N = 0 then
          return Empty_Buffer;
       end if;
-      return (Text  => String_Types.Head (String_Types.Empty_String, N, C),
-              Spans => Style_Span_Vectors.Empty_Vector);
+      return (Text => String_Types.Head (String_Types.Empty_String, N, C), Spans => Style_Span_Vectors.Empty_Vector);
    end Repeat_Plain;
 
    ---------------------------------------------------------------------------
@@ -259,34 +221,27 @@ is
    --  Sink construction and accessors
    ---------------------------------------------------------------------------
 
-   function Open
-     (Kind  : Sink_Kind;
-      Color : Color_Mode := Auto) return Terminal
-   is
-      Caps_Snap : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
-      Color_On  : constant Boolean :=
-        Resolve_Color_Enabled (Kind, Color, Caps_Snap);
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal is
+      Caps_Snap : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+      Color_On  : constant Boolean := Resolve_Color_Enabled (Kind, Color, Caps_Snap);
    begin
       case Kind is
-         when Stdout =>
-            return Terminal'(Kind           => Stdout,
-                             Caps_Snapshot  => Caps_Snap,
-                             Color_Enabled  => Color_On,
-                             Width_Snapshot => 80);
+         when Stdout  =>
+            return
+              Terminal'(Kind => Stdout, Caps_Snapshot => Caps_Snap, Color_Enabled => Color_On, Width_Snapshot => 80);
 
-         when Stderr =>
-            return Terminal'(Kind           => Stderr,
-                             Caps_Snapshot  => Caps_Snap,
-                             Color_Enabled  => Color_On,
-                             Width_Snapshot => 80);
+         when Stderr  =>
+            return
+              Terminal'(Kind => Stderr, Caps_Snapshot => Caps_Snap, Color_Enabled => Color_On, Width_Snapshot => 80);
 
          when Capture =>
-            return Terminal'(Kind           => Capture,
-                             Caps_Snapshot  => Caps_Snap,
-                             Color_Enabled  => Color_On,
-                             Width_Snapshot => 80,
-                             Buffer         => String_Types.Empty_String);
+            return
+              Terminal'
+                (Kind           => Capture,
+                 Caps_Snapshot  => Caps_Snap,
+                 Color_Enabled  => Color_On,
+                 Width_Snapshot => 80,
+                 Buffer         => String_Types.Empty_String);
       end case;
    end Open;
 
@@ -295,8 +250,7 @@ is
       return T.Kind;
    end Kind_Of;
 
-   function Caps
-     (T : Terminal) return Termicap.Capabilities.Terminal_Capabilities is
+   function Caps (T : Terminal) return Termicap.Capabilities.Terminal_Capabilities is
    begin
       return T.Caps_Snapshot;
    end Caps;
@@ -325,36 +279,27 @@ is
      (B             : Terminal_Buffer;
       Caps_Snap     : Termicap.Capabilities.Terminal_Capabilities;
       Color_Enabled : Boolean;
-      Write_Run     : not null access procedure
-        (Content : String_Types.String_Type))
+      Write_Run     : not null access procedure (Content : String_Types.String_Type))
    is
       Text_Len   : constant Natural := String_Types.Length (B.Text);
-      Span_Count : constant Natural :=
-        Natural (Style_Span_Vectors.Length (B.Spans));
+      Span_Count : constant Natural := Natural (Style_Span_Vectors.Length (B.Spans));
       Cursor     : Positive := 1;
    begin
       for I in 1 .. Span_Count loop
          declare
-            Span     : constant Style_Span :=
-              Style_Span_Vectors.Element (B.Spans, I);
-            Span_End : constant Natural :=
-              Span.Start_Offset + Span.Length - 1;
+            Span     : constant Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+            Span_End : constant Natural := Span.Start_Offset + Span.Length - 1;
          begin
             if Cursor < Span.Start_Offset then
-               Write_Run
-                 (String_Types.Slice
-                    (B.Text, Cursor, Span.Start_Offset - 1));
+               Write_Run (String_Types.Slice (B.Text, Cursor, Span.Start_Offset - 1));
             end if;
             if Span.Length > 0 then
                if Color_Enabled then
-                  Write_Run
-                    (Aclida.Style.Prefix_For (Span.Style, Caps_Snap));
+                  Write_Run (Aclida.Style.Prefix_For (Span.Style, Caps_Snap));
                end if;
-               Write_Run
-                 (String_Types.Slice (B.Text, Span.Start_Offset, Span_End));
+               Write_Run (String_Types.Slice (B.Text, Span.Start_Offset, Span_End));
                if Color_Enabled then
-                  Write_Run
-                    (Aclida.Style.Suffix_For (Span.Style, Caps_Snap));
+                  Write_Run (Aclida.Style.Suffix_For (Span.Style, Caps_Snap));
                end if;
                Cursor := Span_End + 1;
             end if;
@@ -374,10 +319,7 @@ is
 
    begin
       Walk_Buffer
-        (B             => B,
-         Caps_Snap     => T.Caps_Snapshot,
-         Color_Enabled => T.Color_Enabled,
-         Write_Run     => Write_To_Sink'Access);
+        (B => B, Caps_Snap => T.Caps_Snapshot, Color_Enabled => T.Color_Enabled, Write_Run => Write_To_Sink'Access);
    end Emit;
 
    procedure Emit_Line (T : in out Terminal; B : Terminal_Buffer) is
@@ -390,10 +332,10 @@ is
    begin
       for I in 1 .. Count loop
          case T.Kind is
-            when Stdout =>
+            when Stdout  =>
                STIO.New_Line (STIO.Standard_Output);
 
-            when Stderr =>
+            when Stderr  =>
                STIO.New_Line (STIO.Standard_Error);
 
             when Capture =>
@@ -417,9 +359,7 @@ is
    ---------------------------------------------------------------------------
 
    function Render_To_String_Type
-     (B    : Terminal_Buffer;
-      Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Types.String_Type
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
    is
       Color_Enabled : constant Boolean := Caps.Color /= Termicap.Color.None;
       Result        : String_Types.String_Type := String_Types.Empty_String;
@@ -430,11 +370,7 @@ is
       end Append_To_Result;
 
    begin
-      Walk_Buffer
-        (B             => B,
-         Caps_Snap     => Caps,
-         Color_Enabled => Color_Enabled,
-         Write_Run     => Append_To_Result'Access);
+      Walk_Buffer (B => B, Caps_Snap => Caps, Color_Enabled => Color_Enabled, Write_Run => Append_To_Result'Access);
       return Result;
    end Render_To_String_Type;
 

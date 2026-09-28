@@ -31,14 +31,14 @@ is
 
       procedure Put (C : Character) is
       begin
-         Out_Len           := Out_Len + 1;
+         Out_Len := Out_Len + 1;
          Out_Buf (Out_Len) := C;
       end Put;
 
       procedure Put (S : String) is
       begin
          Out_Buf (Out_Len + 1 .. Out_Len + S'Length) := S;
-         Out_Len                                     := Out_Len + S'Length;
+         Out_Len := Out_Len + S'Length;
       end Put;
 
       I    : Positive := Text'First;
@@ -54,10 +54,7 @@ is
          if not Good then
             --  Defensive: a malformed model byte is surfaced visibly as a
             --  control escape rather than emitted raw (keeps the Post).
-            Put
-              (Aclida_Docgen.Unicode.Roff_Image
-                 (Aclida_Docgen.Unicode.Code_Point
-                    (Character'Pos (Text (I)))));
+            Put (Aclida_Docgen.Unicode.Roff_Image (Aclida_Docgen.Unicode.Code_Point (Character'Pos (Text (I)))));
             I := I + 1;
          elsif Code = 16#5C# then
             Put ("\\");
@@ -78,9 +75,7 @@ is
    --  @relation(FUNC-MAN-013)
    function Guard_Line_Start (Text : String) return String is
    begin
-      if Text'Length > 0
-        and then (Text (Text'First) = '.' or else Text (Text'First) = ''')
-      then
+      if Text'Length > 0 and then (Text (Text'First) = '.' or else Text (Text'First) = ''') then
          return "\&" & Text;
       end if;
       return Text;

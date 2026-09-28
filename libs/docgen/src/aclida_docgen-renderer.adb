@@ -23,19 +23,15 @@ is
    --  @relation(REQ-MKDN-001)
    --  @relation(REQ-MKDN-006)
    function Render_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options) return Render_Results.Result
-   is
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
+      return Render_Results.Result is
    begin
       case Tool_Options.Format is
-         when Aclida_Docgen.Options.Format_Man =>
-            return
-              Aclida_Docgen.Man_Renderer.Render_Man_Tree
-                (Document, Tool_Options);
+         when Aclida_Docgen.Options.Format_Man      =>
+            return Aclida_Docgen.Man_Renderer.Render_Man_Tree (Document, Tool_Options);
+
          when Aclida_Docgen.Options.Format_Markdown =>
-            return
-              Aclida_Docgen.Markdown_Renderer.Render_Markdown_Tree
-                (Document, Tool_Options);
+            return Aclida_Docgen.Markdown_Renderer.Render_Markdown_Tree (Document, Tool_Options);
       end case;
    end Render_Tree;
 

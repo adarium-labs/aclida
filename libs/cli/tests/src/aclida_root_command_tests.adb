@@ -329,7 +329,9 @@ package body Aclida_Root_Command_Tests is
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Short desc"));
    begin
       Root.Set_Long_Description
-        (R, To_String_Type (String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines.")));
+        (R,
+         To_String_Type
+           (String'("This is a detailed long description.") & ASCII.LF & String'("It spans multiple lines.")));
       declare
          Help_Text : constant String := To_Latin_1 (Root.Generate_Help (R));
       begin

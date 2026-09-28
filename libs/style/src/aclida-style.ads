@@ -572,12 +572,12 @@ package Aclida.Style is
    --  @relation(FUNC-STYLE-024) @relation(FUNC-STYLE-025)
    --  @relation(FUNC-STYLE-026)
    function Prefix_For
-     (Style_Value  : Style_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return String_Type;
 
    function Suffix_For
-     (Style_Value  : Style_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type;
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return String_Type;
 
    ---------------------------------------------------------------------------
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)

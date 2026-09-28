@@ -98,24 +98,24 @@ package body Aclida_I18n_Tests is
 
    --  Fields of the last request seen by the recording callback (the
    --  seam must forward every field exactly as sent).
-   Last_Kind         : I18n.Translation_Kind        := I18n.Message_Simple;
-   Last_Msgid        : String_Type                  := Empty_String;
-   Last_Msgctxt      : String_Type                  := Empty_String;
-   Last_Msgid_Plural : String_Type                  := Empty_String;
-   Last_N            : Natural                      := 0;
-   Last_Params       : I18n.Message_Param_Array     := [others => Empty_String];
+   Last_Kind         : I18n.Translation_Kind := I18n.Message_Simple;
+   Last_Msgid        : String_Type := Empty_String;
+   Last_Msgctxt      : String_Type := Empty_String;
+   Last_Msgid_Plural : String_Type := Empty_String;
+   Last_N            : Natural := 0;
+   Last_Params       : I18n.Message_Param_Array := [others => Empty_String];
    Last_Param_Count  : I18n.Translation_Param_Count := 0;
 
    procedure Reset_Recording is
    begin
       Callback_Call_Count := 0;
-      Last_Kind           := I18n.Message_Simple;
-      Last_Msgid          := Empty_String;
-      Last_Msgctxt        := Empty_String;
-      Last_Msgid_Plural   := Empty_String;
-      Last_N              := 0;
-      Last_Params         := [others => Empty_String];
-      Last_Param_Count    := 0;
+      Last_Kind := I18n.Message_Simple;
+      Last_Msgid := Empty_String;
+      Last_Msgctxt := Empty_String;
+      Last_Msgid_Plural := Empty_String;
+      Last_N := 0;
+      Last_Params := [others => Empty_String];
+      Last_Param_Count := 0;
    end Reset_Recording;
 
    --  Record every request field verbatim and return a fixed marker.  The
@@ -124,13 +124,13 @@ package body Aclida_I18n_Tests is
    function Recording_Translate (Request : I18n.Translation_Request) return String_Type is
    begin
       Callback_Call_Count := Callback_Call_Count + 1;
-      Last_Kind           := Request.Kind;
-      Last_Msgid          := Request.Msgid;
-      Last_Msgctxt        := Request.Msgctxt;
-      Last_Msgid_Plural   := Request.Msgid_Plural;
-      Last_N              := Request.N;
-      Last_Params         := Request.Params;
-      Last_Param_Count    := Request.Param_Count;
+      Last_Kind := Request.Kind;
+      Last_Msgid := Request.Msgid;
+      Last_Msgctxt := Request.Msgctxt;
+      Last_Msgid_Plural := Request.Msgid_Plural;
+      Last_N := Request.N;
+      Last_Params := Request.Params;
+      Last_Param_Count := Request.Param_Count;
       return To_String_Type ("RECORDED");
    end Recording_Translate;
 
@@ -153,9 +153,7 @@ package body Aclida_I18n_Tests is
    begin
       case Request.Kind is
          when I18n.Message_Contextual =>
-            if To_Latin_1 (Request.Msgctxt) = "usage-prefix"
-              and then To_Latin_1 (Request.Msgid) = "Usage:"
-            then
+            if To_Latin_1 (Request.Msgctxt) = "usage-prefix" and then To_Latin_1 (Request.Msgid) = "Usage:" then
                return To_String_Type ("Utilisation :");
             elsif To_Latin_1 (Request.Msgctxt) = "builtin-description"
               and then To_Latin_1 (Request.Msgid) = "Display this help message and exit"
@@ -164,13 +162,15 @@ package body Aclida_I18n_Tests is
             else
                return Request.Msgid;  --  unknown (msgctxt, msgid) pair -> msgid verbatim
             end if;
-         when I18n.Message_Simple =>
+
+         when I18n.Message_Simple     =>
             if To_Latin_1 (Request.Msgid) = "Show verbose output" then
                return To_String_Type ("Affiche la sortie verbeuse");
             else
                return Request.Msgid;  --  unknown msgid -> verbatim
             end if;
-         when I18n.Message_Plural =>
+
+         when I18n.Message_Plural     =>
             return Request.Msgid;
       end case;
    end Fr_Translate;
@@ -181,55 +181,52 @@ package body Aclida_I18n_Tests is
 
    --  Simple gettext(msgid) request; Msgctxt / Msgid_Plural empty by
    --  convention, N = 0, no parameters.
-   function Make_Simple (Msgid : String) return I18n.Translation_Request is
-     ((Kind         => I18n.Message_Simple,
-       Msgid        => To_String_Type (Msgid),
-       Msgctxt      => Empty_String,
-       Msgid_Plural => Empty_String,
-       N            => 0,
-       Params       => [others => Empty_String],
-       Param_Count  => 0));
+   function Make_Simple (Msgid : String) return I18n.Translation_Request
+   is ((Kind         => I18n.Message_Simple,
+        Msgid        => To_String_Type (Msgid),
+        Msgctxt      => Empty_String,
+        Msgid_Plural => Empty_String,
+        N            => 0,
+        Params       => [others => Empty_String],
+        Param_Count  => 0));
 
    --  pgettext(msgctxt, msgid) request.
-   function Make_Contextual (Msgctxt : String; Msgid : String) return I18n.Translation_Request is
-     ((Kind         => I18n.Message_Contextual,
-       Msgid        => To_String_Type (Msgid),
-       Msgctxt      => To_String_Type (Msgctxt),
-       Msgid_Plural => Empty_String,
-       N            => 0,
-       Params       => [others => Empty_String],
-       Param_Count  => 0));
+   function Make_Contextual (Msgctxt : String; Msgid : String) return I18n.Translation_Request
+   is ((Kind         => I18n.Message_Contextual,
+        Msgid        => To_String_Type (Msgid),
+        Msgctxt      => To_String_Type (Msgctxt),
+        Msgid_Plural => Empty_String,
+        N            => 0,
+        Params       => [others => Empty_String],
+        Param_Count  => 0));
 
    --  ngettext(msgid, msgid_plural, n) request: the count travels AS-IS and
    --  the framework must never pre-select a plural form (FUNC-I18N-004).
-   function Make_Plural (Msgid : String; Msgid_Plural : String; N : Natural) return I18n.Translation_Request is
-     ((Kind         => I18n.Message_Plural,
-       Msgid        => To_String_Type (Msgid),
-       Msgctxt      => Empty_String,
-       Msgid_Plural => To_String_Type (Msgid_Plural),
-       N            => N,
-       Params       => [others => Empty_String],
-       Param_Count  => 0));
+   function Make_Plural (Msgid : String; Msgid_Plural : String; N : Natural) return I18n.Translation_Request
+   is ((Kind         => I18n.Message_Plural,
+        Msgid        => To_String_Type (Msgid),
+        Msgctxt      => Empty_String,
+        Msgid_Plural => To_String_Type (Msgid_Plural),
+        N            => N,
+        Params       => [others => Empty_String],
+        Param_Count  => 0));
 
    --  Parameterized request mirroring a published-inventory entry
    --  (tech-spec i18n.md §4.6.H): the arity template carries (name,
    --  expected, got) in that fixed order, as a contextual message.
    function Make_Parameterized
-     (Msgid   : String;
-      Param_1 : String;
-      Param_2 : String;
-      Param_3 : String) return I18n.Translation_Request
-   is
-     ((Kind         => I18n.Message_Contextual,
-       Msgid        => To_String_Type (Msgid),
-       Msgctxt      => To_String_Type ("error"),
-       Msgid_Plural => Empty_String,
-       N            => 0,
-       Params       => [1 => To_String_Type (Param_1),
-                        2 => To_String_Type (Param_2),
-                        3 => To_String_Type (Param_3),
-                        others => Empty_String],
-       Param_Count  => 3));
+     (Msgid : String; Param_1 : String; Param_2 : String; Param_3 : String) return I18n.Translation_Request
+   is ((Kind         => I18n.Message_Contextual,
+        Msgid        => To_String_Type (Msgid),
+        Msgctxt      => To_String_Type ("error"),
+        Msgid_Plural => Empty_String,
+        N            => 0,
+        Params       =>
+          [1      => To_String_Type (Param_1),
+           2      => To_String_Type (Param_2),
+           3      => To_String_Type (Param_3),
+           others => Empty_String],
+        Param_Count  => 3));
 
    ---------------------------------------------------------------------------
    --  Call-Site Sweep Infrastructure
@@ -254,7 +251,9 @@ package body Aclida_I18n_Tests is
       end if;
       for I in Source'First .. Source'Last - Pattern'Length + 1 loop
          if Source (I .. I + Pattern'Length - 1) = Pattern then
-            return Source (Source'First .. I - 1) & By
+            return
+              Source (Source'First .. I - 1)
+              & By
               & Replace_All (Source (I + Pattern'Length .. Source'Last), Pattern, By);
          end if;
       end loop;
@@ -265,7 +264,8 @@ package body Aclida_I18n_Tests is
    --  what a real host i18n framework does with a translated template
    --  (FUNC-I18N-004 puts substitution on the host, never the framework).
    function Substitute_Tokens
-     (Template : String; Params : I18n.Message_Param_Array; Param_Count : Natural) return String is
+     (Template : String; Params : I18n.Message_Param_Array; Param_Count : Natural) return String
+   is
       --  Recursive accumulator: each substitution step returns a dynamically
       --  sized String (Replace_All is not length-preserving), so no step may
       --  assign into a variable constrained by a previous step's length.
@@ -275,9 +275,7 @@ package body Aclida_I18n_Tests is
             return Source;
          end if;
          return
-           Do_Sub
-             (Replace_All (Source, "{" & Trimmed_Image (Index - 1) & "}", To_Latin_1 (Params (Index))),
-              Index + 1);
+           Do_Sub (Replace_All (Source, "{" & Trimmed_Image (Index - 1) & "}", To_Latin_1 (Params (Index))), Index + 1);
       end Do_Sub;
    begin
       return Do_Sub (Template, 1);
@@ -290,17 +288,16 @@ package body Aclida_I18n_Tests is
    --  routing (the callback substitutes), so only the template/param
    --  assertions fail until the implementation phase routes the call site.
    function Substituting_Translate (Request : I18n.Translation_Request) return String_Type is
-      Composed : constant String :=
-        Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count);
+      Composed : constant String := Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count);
    begin
       Callback_Call_Count := Callback_Call_Count + 1;
-      Last_Kind           := Request.Kind;
-      Last_Msgid          := Request.Msgid;
-      Last_Msgctxt        := Request.Msgctxt;
-      Last_Msgid_Plural   := Request.Msgid_Plural;
-      Last_N              := Request.N;
-      Last_Params         := Request.Params;
-      Last_Param_Count    := Request.Param_Count;
+      Last_Kind := Request.Kind;
+      Last_Msgid := Request.Msgid;
+      Last_Msgctxt := Request.Msgctxt;
+      Last_Msgid_Plural := Request.Msgid_Plural;
+      Last_N := Request.N;
+      Last_Params := Request.Params;
+      Last_Param_Count := Request.Param_Count;
       return To_String_Type (Composed);
    end Substituting_Translate;
 
@@ -419,9 +416,7 @@ package body Aclida_I18n_Tests is
 
    function Env_Expected_Locale return String_Type is
    begin
-      if Env.Env_Exists (To_String_Type ("LC_ALL"))
-        and then not Is_Empty (Env.Get_Env (To_String_Type ("LC_ALL")))
-      then
+      if Env.Env_Exists (To_String_Type ("LC_ALL")) and then not Is_Empty (Env.Get_Env (To_String_Type ("LC_ALL"))) then
          return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LC_ALL")));
       end if;
       if Env.Env_Exists (To_String_Type ("LC_MESSAGES"))
@@ -429,9 +424,7 @@ package body Aclida_I18n_Tests is
       then
          return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LC_MESSAGES")));
       end if;
-      if Env.Env_Exists (To_String_Type ("LANG"))
-        and then not Is_Empty (Env.Get_Env (To_String_Type ("LANG")))
-      then
+      if Env.Env_Exists (To_String_Type ("LANG")) and then not Is_Empty (Env.Get_Env (To_String_Type ("LANG"))) then
          return I18n.Normalize_Locale (Env.Get_Env (To_String_Type ("LANG")));
       end if;
       return Empty_String;
@@ -451,7 +444,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "Options:",
          String'("Identity default: Translate shall return the msgid unchanged,")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
    end Test_Translate_Identity_When_No_Callback_Installed;
 
    --  @relation(FUNC-I18N-003)
@@ -464,7 +459,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "file",
          String'("Identity default shall return Msgid, never Msgid_Plural,")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
    end Test_Translate_Identity_Returns_Msgid_Never_Msgid_Plural;
 
    --  @relation(FUNC-I18N-003)
@@ -482,9 +479,7 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
-      Assert
-        (To_Latin_1 (I18n.Get_Active_Locale) = "",
-         "Get_Active_Locale shall be empty when no seam is active");
+      Assert (To_Latin_1 (I18n.Get_Active_Locale) = "", "Get_Active_Locale shall be empty when no seam is active");
    end Test_Active_Locale_Empty_When_No_Seam_Active;
 
    ---------------------------------------------------------------------------
@@ -503,7 +498,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "Affiche la sortie verbeuse",
          String'("An installed callback shall map a simple message by msgid,")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Translate_Invokes_Installed_Callback_Simple_Msgid;
 
@@ -518,7 +515,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "Utilisation :",
          String'("A contextual message shall match on (msgctxt, msgid),")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Translate_Contextual_Matches_Msgctxt_And_Msgid;
 
@@ -537,7 +536,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "Usage:",
          String'("Unknown (msgctxt, msgid) pair shall render the msgid verbatim,")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Translate_Context_Mismatch_Returns_Msgid_Verbatim;
 
@@ -552,7 +553,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "This msgid has no catalog entry",
          String'("Unknown msgid shall be returned verbatim (host pass-through convention),")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Translate_Unknown_Msgid_Returned_Verbatim;
 
@@ -598,7 +601,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Active_Locale) = "fr",
          String'("Activate shall expose the effective locale metadata,")
-           & String'(" got '") & To_Latin_1 (Active_Locale) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Active_Locale)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Active_Translation_Installed_True_After_Activate;
 
@@ -615,9 +620,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
       Result := I18n.Translate (Make_Plural ("file", "files", 1));
-      Assert
-        (Callback_Call_Count = 1,
-         "Translate shall invoke the callback exactly once for a plural request");
+      Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a plural request");
       Assert (Last_Kind = I18n.Message_Plural, "A plural request shall arrive with Kind = Message_Plural");
       Assert (To_Latin_1 (Last_Msgid) = "file", "The msgid shall be transmitted exactly as sent");
       Assert (To_Latin_1 (Last_Msgid_Plural) = "files", "The msgid_plural shall be transmitted exactly as sent");
@@ -625,7 +628,7 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "RECORDED",
          String'("The callback's return value shall be rendered verbatim")
-           & String'(" (not the msgid, not a selected plural form)"));
+         & String'(" (not the msgid, not a selected plural form)"));
       I18n.Deactivate;
    end Test_Plural_Tuple_Transmitted_Exactly_As_Sent;
 
@@ -644,12 +647,13 @@ package body Aclida_I18n_Tests is
          Result := I18n.Translate (Make_Plural ("file", "files", C));
          Assert
            (Last_N = C,
-            String'("The count n shall arrive as-is for n =") & Natural'Image (C)
-              & String'(", got") & Natural'Image (Last_N));
+            String'("The count n shall arrive as-is for n =")
+            & Natural'Image (C)
+            & String'(", got")
+            & Natural'Image (Last_N));
          Assert
            (To_Latin_1 (Result) = "RECORDED",
-            String'("The callback's return shall be rendered verbatim for n =")
-              & Natural'Image (C));
+            String'("The callback's return shall be rendered verbatim for n =") & Natural'Image (C));
       end loop;
       I18n.Deactivate;
    end Test_Plural_Count_Forwarded_As_Is_For_All_Values;
@@ -676,27 +680,19 @@ package body Aclida_I18n_Tests is
               Param_1 => "verbose",
               Param_2 => "2",
               Param_3 => "5"));
-      Assert
-        (Callback_Call_Count = 1,
-         "Translate shall invoke the callback exactly once for a parameterized message");
+      Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a parameterized message");
       Assert (Last_Param_Count = 3, "Param_Count shall arrive as sent (3 parameters)");
-      Assert
-        (To_Latin_1 (Last_Params (1)) = "verbose",
-         "Parameter 1 (name) shall arrive first, AS-IS and unformatted");
-      Assert
-        (To_Latin_1 (Last_Params (2)) = "2",
-         "Parameter 2 (expected) shall arrive second, AS-IS and unformatted");
-      Assert
-        (To_Latin_1 (Last_Params (3)) = "5",
-         "Parameter 3 (got) shall arrive third, AS-IS and unformatted");
+      Assert (To_Latin_1 (Last_Params (1)) = "verbose", "Parameter 1 (name) shall arrive first, AS-IS and unformatted");
+      Assert (To_Latin_1 (Last_Params (2)) = "2", "Parameter 2 (expected) shall arrive second, AS-IS and unformatted");
+      Assert (To_Latin_1 (Last_Params (3)) = "5", "Parameter 3 (got) shall arrive third, AS-IS and unformatted");
       Assert
         (To_Latin_1 (Last_Msgid) = "Argument '{0}' expects {1} value(s), but got {2}",
          String'("The msgid template shall travel untouched:")
-           & String'(" the framework never substitutes {N} tokens itself"));
+         & String'(" the framework never substitutes {N} tokens itself"));
       Assert
         (To_Latin_1 (Result) = "RECORDED",
          String'("The callback's return value shall be rendered verbatim:")
-           & String'(" no framework-side interpolation"));
+         & String'(" no framework-side interpolation"));
       I18n.Deactivate;
    end Test_Params_Arrive_As_Is_In_Documented_Order;
 
@@ -707,22 +703,20 @@ package body Aclida_I18n_Tests is
       Result : String_Type;
    begin
       Req.Param_Count := 1;
-      Req.Params (1)  := To_String_Type ("only-value");
-      Req.Params (2)  := To_String_Type ("UNSET-SENTINEL");
+      Req.Params (1) := To_String_Type ("only-value");
+      Req.Params (2) := To_String_Type ("UNSET-SENTINEL");
       I18n.Deactivate;
       I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
       Result := I18n.Translate (Req);
-      Assert
-        (Last_Param_Count = 1,
-         "Param_Count shall be forwarded as-is when it is below Max_Translation_Params");
+      Assert (Last_Param_Count = 1, "Param_Count shall be forwarded as-is when it is below Max_Translation_Params");
       Assert
         (To_Latin_1 (Last_Params (1)) = "only-value",
          "The meaningful prefix Params (1 .. Param_Count) shall arrive as sent");
       Assert
         (To_Latin_1 (Result) = "RECORDED",
          String'("The callback's return value shall be rendered verbatim")
-           & String'(" even with a partial parameter prefix"));
+         & String'(" even with a partial parameter prefix"));
       --  Per the .ads contract only the prefix Params (1 .. Param_Count) is
       --  meaningful; the framework forwards the record as-is and never
       --  repacks or truncates the tail.
@@ -740,7 +734,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result) = "[verbatim] {0} %s {1} <n>",
          String'("The callback's return shall be rendered verbatim: no {N}/%s token expansion,")
-           & String'(" got '") & To_Latin_1 (Result) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Result)
+         & String'("'"));
       I18n.Deactivate;
    end Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion;
 
@@ -753,26 +749,14 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Recording_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
       Result := I18n.Translate (Make_Simple ("Plain message"));
-      Assert
-        (Callback_Call_Count = 1,
-         "Translate shall invoke the callback exactly once for a simple request");
-      Assert
-        (Last_Kind = I18n.Message_Simple,
-         "A simple request shall arrive with Kind = Message_Simple");
-      Assert
-        (To_Latin_1 (Last_Msgid) = "Plain message",
-         "The msgid shall be forwarded without post-processing");
-      Assert
-        (To_Latin_1 (Last_Msgctxt) = "",
-         "Msgctxt shall remain empty for a simple request (never synthesized)");
-      Assert
-        (To_Latin_1 (Last_Msgid_Plural) = "",
-         "Msgid_Plural shall remain empty for a simple request");
+      Assert (Callback_Call_Count = 1, "Translate shall invoke the callback exactly once for a simple request");
+      Assert (Last_Kind = I18n.Message_Simple, "A simple request shall arrive with Kind = Message_Simple");
+      Assert (To_Latin_1 (Last_Msgid) = "Plain message", "The msgid shall be forwarded without post-processing");
+      Assert (To_Latin_1 (Last_Msgctxt) = "", "Msgctxt shall remain empty for a simple request (never synthesized)");
+      Assert (To_Latin_1 (Last_Msgid_Plural) = "", "Msgid_Plural shall remain empty for a simple request");
       Assert (Last_N = 0, "N shall remain 0 for a simple request");
       Assert (Last_Param_Count = 0, "Param_Count shall remain 0 for a simple request");
-      Assert
-        (To_Latin_1 (Result) = "RECORDED",
-         "The callback's return value shall be rendered verbatim");
+      Assert (To_Latin_1 (Result) = "RECORDED", "The callback's return value shall be rendered verbatim");
       I18n.Deactivate;
    end Test_Simple_Request_Fields_Forwarded_Without_Post_Processing;
 
@@ -814,9 +798,13 @@ package body Aclida_I18n_Tests is
          Result := I18n.Normalize_Locale (Lc.Raw);
          Assert
            (To_Latin_1 (Result) = To_Latin_1 (Lc.Expected),
-            String'("Normalize_Locale ('") & To_Latin_1 (Lc.Raw)
-              & String'("') expected '") & To_Latin_1 (Lc.Expected)
-              & String'("', got '") & To_Latin_1 (Result) & String'("'"));
+            String'("Normalize_Locale ('")
+            & To_Latin_1 (Lc.Raw)
+            & String'("') expected '")
+            & To_Latin_1 (Lc.Expected)
+            & String'("', got '")
+            & To_Latin_1 (Result)
+            & String'("'"));
       end loop;
    end Test_Normalize_Locale_Primary_Subtag_Table;
 
@@ -830,18 +818,24 @@ package body Aclida_I18n_Tests is
       First    : String_Type;
       Second   : String_Type;
    begin
-      First  := I18n.Detect_Locale;
+      First := I18n.Detect_Locale;
       Second := I18n.Detect_Locale;
       Assert
         (To_Latin_1 (First) = To_Latin_1 (Second),
          String'("Detect_Locale shall be stable across consecutive queries,")
-           & String'(" got '") & To_Latin_1 (First) & String'("' then '")
-           & To_Latin_1 (Second) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (First)
+         & String'("' then '")
+         & To_Latin_1 (Second)
+         & String'("'"));
       Assert
         (To_Latin_1 (First) = To_Latin_1 (Expected),
          String'("Detect_Locale shall follow LC_ALL > LC_MESSAGES > LANG precedence with normalization,")
-           & String'(" expected '") & To_Latin_1 (Expected) & String'("', got '")
-           & To_Latin_1 (First) & String'("'"));
+         & String'(" expected '")
+         & To_Latin_1 (Expected)
+         & String'("', got '")
+         & To_Latin_1 (First)
+         & String'("'"));
    end Test_Detect_Locale_Follows_Documented_Precedence;
 
    --  @relation(FUNC-I18N-002)
@@ -856,7 +850,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Got) = "fr",
          String'("Set_Locale override shall be readable via Get_Locale,")
-           & String'(" got '") & To_Latin_1 (Got) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Got)
+         & String'("'"));
       --  "fr-FR" carries no documented separator (no '.', '_', '@'), so it
       --  round-trips as stored under both the raw-storage and the
       --  normalized-storage readings of the contract.
@@ -865,7 +861,9 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Got) = "fr-FR",
          String'("A second override shall replace the first as stored,")
-           & String'(" got '") & To_Latin_1 (Got) & String'("'"));
+         & String'(" got '")
+         & To_Latin_1 (Got)
+         & String'("'"));
    end Test_Root_Set_Locale_Override_Roundtrip;
 
    --  @relation(FUNC-I18N-002)
@@ -885,9 +883,12 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("Setting an empty locale shall restore environment detection")
-           & String'(" (LC_ALL > LC_MESSAGES > LANG; '' in a bare CI env),")
-           & String'(" expected '") & To_Latin_1 (Expected) & String'("', got '")
-           & To_Latin_1 (Got) & String'("'"));
+         & String'(" (LC_ALL > LC_MESSAGES > LANG; '' in a bare CI env),")
+         & String'(" expected '")
+         & To_Latin_1 (Expected)
+         & String'("', got '")
+         & To_Latin_1 (Got)
+         & String'("'"));
    end Test_Root_Set_Locale_Empty_Restores_Detection;
 
    --  @relation(FUNC-I18N-002)
@@ -902,10 +903,13 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("A fresh root's effective locale shall be the normalized detected")
-           & String'(" environment locale ('' when none of")
-           & String'(" LC_ALL/LC_MESSAGES/LANG is set),")
-           & String'(" expected '") & To_Latin_1 (Expected) & String'("', got '")
-           & To_Latin_1 (Got) & String'("'"));
+         & String'(" environment locale ('' when none of")
+         & String'(" LC_ALL/LC_MESSAGES/LANG is set),")
+         & String'(" expected '")
+         & To_Latin_1 (Expected)
+         & String'("', got '")
+         & To_Latin_1 (Got)
+         & String'("'"));
    end Test_Root_Default_Locale_Matches_Environment_Contract;
 
    --  @relation(FUNC-I18N-002)
@@ -919,15 +923,15 @@ package body Aclida_I18n_Tests is
       Got      : String_Type;
    begin
       Root.Set_Locale (R1, To_String_Type ("fr"));
-      Assert
-        (To_Latin_1 (Root.Get_Locale (R1)) = "fr",
-         "The root that set the override shall read it back");
+      Assert (To_Latin_1 (Root.Get_Locale (R1)) = "fr", "The root that set the override shall read it back");
       Got := Root.Get_Locale (R2);
       Assert
         (To_Latin_1 (Got) = To_Latin_1 (Expected),
          String'("The override lives on the root that set it: another root")
-           & String'(" keeps its own effective locale,")
-           & String'(" got '") & To_Latin_1 (Got) & String'("'"));
+         & String'(" keeps its own effective locale,")
+         & String'(" got '")
+         & To_Latin_1 (Got)
+         & String'("'"));
    end Test_Root_Locale_Override_Is_Per_Root;
 
    ---------------------------------------------------------------------------
@@ -941,8 +945,7 @@ package body Aclida_I18n_Tests is
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
    begin
       Assert
-        (Root.Get_Translation_Function (R) = null,
-         "The default translation callback shall be null (identity default)");
+        (Root.Get_Translation_Function (R) = null, "The default translation callback shall be null (identity default)");
    end Test_Root_Get_Translation_Function_Default_Null;
 
    --  @relation(FUNC-I18N-003)
@@ -1047,49 +1050,54 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 1 value, got 2",
          String'("Arity identity golden for Exactly(1)/2 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Exactly (3), 2);
       Assert (not R.Is_Valid, "Exactly (3) with 2 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
          String'("Arity identity golden for Exactly(3)/2 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
 
       R := Ary.Validate_Arity (Ary.One_Plus, 0);
       Assert (not R.Is_Valid, "One_Plus with 0 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "requires at least 1 value",
          String'("Arity identity golden for One_Plus/0 mismatch (no count), got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Least (3), 1);
       Assert (not R.Is_Valid, "At_Least (3) with 1 value shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "requires at least 3 values, got 1",
          String'("Arity identity golden for At_Least(3)/1 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
 
       R := Ary.Validate_Arity (Ary.Optional, 2);
       Assert (not R.Is_Valid, "Optional with 2 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "accepts at most 1 value, got 2",
-         String'("Arity identity golden for Optional/2 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         String'("Arity identity golden for Optional/2 mismatch, got '") & To_Latin_1 (R.Error_Message) & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Most (3), 5);
       Assert (not R.Is_Valid, "At_Most (3) with 5 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "accepts at most 3 values, got 5",
          String'("Arity identity golden for At_Most(3)/5 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Most (0), 1);
       Assert (not R.Is_Valid, "At_Most (0) with 1 value shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "accepts no values, got 1",
          String'("Arity identity golden for At_Most(0)/1 mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
    end Test_Arity_Validation_Messages_Identity_Exact;
 
    --  @relation(FUNC-I18N-001)
@@ -1101,23 +1109,28 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1))) = "exactly 1",
          String'("Describe_Arity identity golden for Exactly(1) mismatch, got '")
-           & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1))) & String'("'"));
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1)))
+         & String'("'"));
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3))) = "exactly 3",
          String'("Describe_Arity identity golden for Exactly(3) mismatch, got '")
-           & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3))) & String'("'"));
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3)))
+         & String'("'"));
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2))) = "at least 2",
          String'("Describe_Arity identity golden for At_Least(2) mismatch, got '")
-           & To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2))) & String'("'"));
+         & To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2)))
+         & String'("'"));
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) = "at most 4",
          String'("Describe_Arity identity golden for At_Most(4) mismatch, got '")
-           & To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) & String'("'"));
+         & To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4)))
+         & String'("'"));
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count)) = "any number",
          String'("Describe_Arity identity golden for Any_Count mismatch, got '")
-           & To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count)) & String'("'"));
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Any_Count))
+         & String'("'"));
    end Test_Describe_Arity_Messages_Identity_Exact;
 
    --  @relation(FUNC-I18N-004)
@@ -1138,21 +1151,18 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
          String'("Rendered arity message with substituting host callback mismatch, got '")
-           & To_Latin_1 (R.Error_Message) & String'("'"));
+         & To_Latin_1 (R.Error_Message)
+         & String'("'"));
       Assert
         (Callback_Call_Count = 1,
          "Validate_Arity shall consult the translation seam exactly once (fails until the call site is routed)");
       Assert
         (To_Latin_1 (Last_Msgid) = "expected exactly {0} values, got {1}",
-         String'("The arity msgid template shall travel untouched, got '")
-           & To_Latin_1 (Last_Msgid) & String'("'"));
+         String'("The arity msgid template shall travel untouched, got '") & To_Latin_1 (Last_Msgid) & String'("'"));
       Assert (Last_Param_Count = 2, "The arity mismatch template carries exactly two parameters");
+      Assert (To_Latin_1 (Last_Params (1)) = "3", "Parameter 1 (Spec_N) shall arrive first, AS-IS and unformatted");
       Assert
-        (To_Latin_1 (Last_Params (1)) = "3",
-         "Parameter 1 (Spec_N) shall arrive first, AS-IS and unformatted");
-      Assert
-        (To_Latin_1 (Last_Params (2)) = "2",
-         "Parameter 2 (Value_Count) shall arrive second, AS-IS and unformatted");
+        (To_Latin_1 (Last_Params (2)) = "2", "Parameter 2 (Value_Count) shall arrive second, AS-IS and unformatted");
 
       I18n.Deactivate;
    end Test_Arity_Validate_Callback_Params_In_Documented_Order;
@@ -1175,7 +1185,8 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
          String'("Parser missing-value identity golden mismatch, got '")
-           & To_Latin_1 (Result.Error_Message) & String'("'"));
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
    end Test_Parser_Missing_Value_Message_Identity;
 
    --  @relation(FUNC-I18N-001)
@@ -1195,7 +1206,8 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result.Error_Message) = "Unknown option: bogus",
          String'("Parser unknown-option identity golden mismatch, got '")
-           & To_Latin_1 (Result.Error_Message) & String'("'"));
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
    end Test_Parser_Unknown_Option_Message_Identity;
 
    --  @relation(FUNC-I18N-004)
@@ -1220,18 +1232,18 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
          String'("Rendered parser message with substituting host callback mismatch, got '")
-           & To_Latin_1 (Result.Error_Message) & String'("'"));
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
       Assert
         (Callback_Call_Count = 1,
          "The parser shall consult the translation seam exactly once (fails until the call site is routed)");
       Assert
         (To_Latin_1 (Last_Msgid) = "Option '{0}' requires a value",
          String'("The parser missing-value msgid template shall travel untouched, got '")
-           & To_Latin_1 (Last_Msgid) & String'("'"));
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
       Assert (Last_Param_Count = 1, "The parser missing-value template carries exactly one parameter");
-      Assert
-        (To_Latin_1 (Last_Params (1)) = "out",
-         "Parameter 1 (option name) shall arrive AS-IS and unformatted");
+      Assert (To_Latin_1 (Last_Params (1)) = "out", "Parameter 1 (option name) shall arrive AS-IS and unformatted");
 
       I18n.Deactivate;
    end Test_Parser_Missing_Value_Callback_Params;
@@ -1252,26 +1264,27 @@ package body Aclida_I18n_Tests is
 
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
-      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+      Result := Pri.Evaluate_All (Command_Definition, Context);
       Assert (not Result.Satisfied, "A missing metadata key shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Result.Error_Message) = "command 'deploy' requires metadata key 'config_loaded'",
          String'("Prerequisite metadata-key identity golden mismatch, got '")
-           & To_Latin_1 (Result.Error_Message) & String'("'"));
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
 
-      Command_Definition :=
-        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
       Context := Make_Prereq_Context (Command_Definition);
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Predicate (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
       Context.Command_Definition := Command_Definition;
-      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+      Result := Pri.Evaluate_All (Command_Definition, Context);
       Assert (not Result.Satisfied, "A failing predicate shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Result.Error_Message) = "command 'deploy' failed prerequisite 'workspace_clean'",
          String'("Prerequisite predicate identity golden mismatch, got '")
-           & To_Latin_1 (Result.Error_Message) & String'("'"));
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
    end Test_Prerequisite_Default_Messages_Identity;
 
    --  @relation(FUNC-I18N-004)
@@ -1297,19 +1310,19 @@ package body Aclida_I18n_Tests is
 
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
-      Result                     := Pri.Evaluate_All (Command_Definition, Context);
+      Result := Pri.Evaluate_All (Command_Definition, Context);
 
       Assert
-        (not Result.Satisfied,
-         "The evaluation outcome shall not change while a translation callback is installed");
+        (not Result.Satisfied, "The evaluation outcome shall not change while a translation callback is installed");
       Assert
         (Callback_Call_Count = 1,
          String'("Prerequisite evaluation shall consult the translation seam exactly once")
-           & String'(" (fails until the call site is routed)"));
+         & String'(" (fails until the call site is routed)"));
       Assert
         (To_Latin_1 (Last_Msgid) = "'{0}' requires metadata key '{1}'",
          String'("The prerequisite msgid template shall travel untouched, got '")
-           & To_Latin_1 (Last_Msgid) & String'("'"));
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
       Assert (Last_Param_Count = 2, "The prerequisite template carries exactly two parameters");
       Assert
         (To_Latin_1 (Last_Params (1)) = "deploy",
@@ -1332,31 +1345,35 @@ package body Aclida_I18n_Tests is
       Assert
         (Validation_Result_Message (Val.Not_Empty (Empty_String)) = "Value cannot be empty",
          String'("Validation identity golden for empty mismatch, got '")
-           & Validation_Result_Message (Val.Not_Empty (Empty_String)) & String'("'"));
+         & Validation_Result_Message (Val.Not_Empty (Empty_String))
+         & String'("'"));
       Assert
         (Validation_Result_Message (Val.Not_Blank (Empty_String)) = "Value cannot be blank",
          String'("Validation identity golden for blank mismatch, got '")
-           & Validation_Result_Message (Val.Not_Blank (Empty_String)) & String'("'"));
+         & Validation_Result_Message (Val.Not_Blank (Empty_String))
+         & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) =
-         "Value cannot be blank (all whitespace)",
+        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) = "Value cannot be blank (all whitespace)",
          String'("Validation identity golden for all-whitespace mismatch, got '")
-           & Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) & String'("'"));
+         & Validation_Result_Message (Val.Not_Blank (To_String_Type ("   ")))
+         & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5)) =
-         "Value exceeds maximum length of 5",
+        (Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
+         = "Value exceeds maximum length of 5",
          String'("Validation identity golden for max-length mismatch, got '")
-           & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5)) & String'("'"));
+         & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
+         & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) =
-         "Value must be at least 3 characters",
+        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) = "Value must be at least 3 characters",
          String'("Validation identity golden for min-length mismatch, got '")
-           & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) & String'("'"));
+         & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
+         & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!"))) =
-         "Value must contain only alphanumeric characters",
+        (Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
+         = "Value must contain only alphanumeric characters",
          String'("Validation identity golden for alphanumeric mismatch, got '")
-           & Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!"))) & String'("'"));
+         & Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
+         & String'("'"));
    end Test_Validation_Value_Check_Messages_Identity_Exact;
 
    --  @relation(FUNC-I18N-004)
@@ -1375,18 +1392,16 @@ package body Aclida_I18n_Tests is
       Assert
         (Validation_Result_Message (Result) = "Value does not match pattern: ^[a-z]+$",
          String'("Rendered pattern message with substituting host callback mismatch, got '")
-           & Validation_Result_Message (Result) & String'("'"));
+         & Validation_Result_Message (Result)
+         & String'("'"));
       Assert
         (Callback_Call_Count = 1,
          "The pattern validator shall consult the translation seam exactly once (fails until the call site is routed)");
       Assert
         (To_Latin_1 (Last_Msgid) = "Value does not match pattern: {0}",
-         String'("The pattern msgid template shall travel untouched, got '")
-           & To_Latin_1 (Last_Msgid) & String'("'"));
+         String'("The pattern msgid template shall travel untouched, got '") & To_Latin_1 (Last_Msgid) & String'("'"));
       Assert (Last_Param_Count = 1, "The pattern template carries exactly one parameter");
-      Assert
-        (To_Latin_1 (Last_Params (1)) = "^[a-z]+$",
-         "Parameter 1 (pattern) shall arrive AS-IS and unformatted");
+      Assert (To_Latin_1 (Last_Params (1)) = "^[a-z]+$", "Parameter 1 (pattern) shall arrive AS-IS and unformatted");
 
       I18n.Deactivate;
    end Test_Validation_Pattern_Callback_Params;
@@ -1401,20 +1416,18 @@ package body Aclida_I18n_Tests is
       Effect      : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
       Description : constant String := To_Latin_1 (Eff_If.To_String (Effect.all));
-      Result      : constant Val.Validation_Result :=
-        Effect.Evaluate (Rule_Is_Present'Access, Rule_Get_Value'Access);
+      Result      : constant Val.Validation_Result := Effect.Evaluate (Rule_Is_Present'Access, Rule_Get_Value'Access);
    begin
       I18n.Deactivate;
       Assert
         (Description = "at least one of --alpha and --beta must be present",
          String'("Effect description identity golden mismatch, got '") & Description & String'("'"));
-      Assert
-        (Val.Single_Results.Is_Failure (Result),
-         "Must_Have_One with neither option present shall fail");
+      Assert (Val.Single_Results.Is_Failure (Result), "Must_Have_One with neither option present shall fail");
       Assert
         (Validation_Result_Message (Result) = "At least one of --alpha and --beta must be present",
          String'("Effect evaluation identity golden mismatch, got '")
-           & Validation_Result_Message (Result) & String'("'"));
+         & Validation_Result_Message (Result)
+         & String'("'"));
    end Test_Typed_Effect_At_Least_One_Identity;
 
    --  @relation(FUNC-I18N-001)
@@ -1431,20 +1444,17 @@ package body Aclida_I18n_Tests is
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
-      Rule_1 : constant Rules.Typed_Rule :=
-        Rules.Rule (Cond.Present (Gamma_Arg), Effect);
-      Result : constant Val.Validation_Result :=
-        Rules.Evaluate (Rule_1, Rule_Is_Present'Access, Rule_Get_Value'Access);
+      Rule_1 : constant Rules.Typed_Rule := Rules.Rule (Cond.Present (Gamma_Arg), Effect);
+      Result : constant Val.Validation_Result := Rules.Evaluate (Rule_1, Rule_Is_Present'Access, Rule_Get_Value'Access);
    begin
       I18n.Deactivate;
+      Assert (Val.Single_Results.Is_Failure (Result), "A rule whose condition holds and whose effect fails shall fail");
       Assert
-        (Val.Single_Results.Is_Failure (Result),
-         "A rule whose condition holds and whose effect fails shall fail");
-      Assert
-        (Validation_Result_Message (Result) =
-         "At least one of --alpha and --beta must be present [when option --gamma is present]",
+        (Validation_Result_Message (Result)
+         = "At least one of --alpha and --beta must be present [when option --gamma is present]",
          String'("Typed-rule auto-message identity golden mismatch, got '")
-           & Validation_Result_Message (Result) & String'("'"));
+         & Validation_Result_Message (Result)
+         & String'("'"));
    end Test_Typed_Rule_Wrapper_Identity;
 
    --  @relation(FUNC-I18N-001)
@@ -1454,14 +1464,11 @@ package body Aclida_I18n_Tests is
    --  "1 .. 10".
    procedure Test_Constrained_Integer_Invalid_Value_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
-      Arg     : constant Level_Args.Argument_Access :=
-        Level_Args.Create_Option (Long_Name => To_String_Type ("level"));
+      Arg     : constant Level_Args.Argument_Access := Level_Args.Create_Option (Long_Name => To_String_Type ("level"));
       Message : constant String := Add_Value_Raised_Message (Arg, "abc");
    begin
       I18n.Deactivate;
-      Assert
-        (Message'Length > 0,
-         "Parsing 'abc' into a 1 .. 10 integer shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'abc' into a 1 .. 10 integer shall raise Constraint_Error");
       Assert
         (Message = "Invalid integer value: 'abc'. Expected value in range 1 .. 10",
          String'("Integer invalid-value identity golden mismatch, got '") & Message & String'("'"));
@@ -1472,14 +1479,11 @@ package body Aclida_I18n_Tests is
    --  (input, suggestion).
    procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
-      Arg     : constant Mode_Args.Argument_Access :=
-        Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
       Message : constant String := Add_Value_Raised_Message (Arg, "stat");
    begin
       I18n.Deactivate;
-      Assert
-        (Message'Length > 0,
-         "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
         (Message = "Invalid value: 'stat'. Did you mean 'start'?",
          String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
@@ -1490,14 +1494,11 @@ package body Aclida_I18n_Tests is
    --  (input, canonical values).
    procedure Test_Constrained_Enum_No_Suggestion_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
-      Arg     : constant Mode_Args.Argument_Access :=
-        Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
+      Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
       Message : constant String := Add_Value_Raised_Message (Arg, "zzz");
    begin
       I18n.Deactivate;
-      Assert
-        (Message'Length > 0,
-         "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
         (Message = "Invalid enumeration value: 'zzz'. Valid values are: start, stop",
          String'("Enumeration valid-values identity golden mismatch, got '") & Message & String'("'"));
@@ -1522,9 +1523,7 @@ package body Aclida_I18n_Tests is
       declare
          Message : constant String := Validate_Raised_Message (Arg);
       begin
-         Assert
-           (Message'Length > 0,
-            "A value outside the allowed set shall raise Constraint_Error on Validate");
+         Assert (Message'Length > 0, "A value outside the allowed set shall raise Constraint_Error on Validate");
          Assert
            (Message = "Value 'x' is not in allowed values: 'a', 'b'",
             String'("String allowed-values identity golden mismatch, got '") & Message & String'("'"));
@@ -1538,14 +1537,11 @@ package body Aclida_I18n_Tests is
    --  digits-6 float).
    procedure Test_Constrained_Float_Out_Of_Range_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
-      Arg     : constant Ratio_Args.Argument_Access :=
-        Ratio_Args.Create_Option (Long_Name => To_String_Type ("ratio"));
+      Arg     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => To_String_Type ("ratio"));
       Message : constant String := Add_Value_Raised_Message (Arg, "99.0");
    begin
       I18n.Deactivate;
-      Assert
-        (Message'Length > 0,
-         "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
       declare
          --  NOTE: the current composition emits backslash-escaped quotes
          --  around the input ("\'99.0\'") and renders the range with the
@@ -1567,15 +1563,21 @@ package body Aclida_I18n_Tests is
             Assert
               (Message = Golden,
                String'("Float out-of-range identity golden mismatch: lengths")
-                 & Natural'Image (Message'Length) & String'(" vs") & Natural'Image (Golden'Length)
-                 & String'(", got '") & Message & String'("'"));
+               & Natural'Image (Message'Length)
+               & String'(" vs")
+               & Natural'Image (Golden'Length)
+               & String'(", got '")
+               & Message
+               & String'("'"));
          else
             Assert
               (Message = Golden,
                String'("Float out-of-range identity golden mismatch at position")
-                 & Natural'Image (Diff_Pos) & String'(": got code")
-                 & Natural'Image (Character'Pos (Message (Diff_Pos))) & String'(" want code")
-                 & Natural'Image (Character'Pos (Golden (Diff_Pos))));
+               & Natural'Image (Diff_Pos)
+               & String'(": got code")
+               & Natural'Image (Character'Pos (Message (Diff_Pos)))
+               & String'(" want code")
+               & Natural'Image (Character'Pos (Golden (Diff_Pos))));
          end if;
       end;
    end Test_Constrained_Float_Out_Of_Range_Identity;
@@ -1585,8 +1587,8 @@ package body Aclida_I18n_Tests is
    procedure Test_Shortcut_Add_Empty_Token_Message_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
-      Exp    : SC.Token_Vector             := SC.Empty_Tokens;
-      Result : SC.Result_Type              := SC.Make_Success;
+      Exp    : SC.Token_Vector := SC.Empty_Tokens;
+      Result : SC.Result_Type := SC.Make_Success;
    begin
       I18n.Deactivate;
       SC.Append (Exp, To_String_Type ("remote"));
@@ -1596,7 +1598,8 @@ package body Aclida_I18n_Tests is
          Assert
            (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Add: empty Token rejected",
             String'("Shortcut Add empty-token identity golden mismatch, got '")
-              & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) & String'("'"));
+            & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
+            & String'("'"));
       end if;
    end Test_Shortcut_Add_Empty_Token_Message_Identity;
 
@@ -1605,7 +1608,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Shortcut_Remove_Unregistered_Token_Message_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
-      Result : SC.Result_Type              := SC.Make_Success;
+      Result : SC.Result_Type := SC.Make_Success;
    begin
       I18n.Deactivate;
       SC.Remove (P, To_String_Type ("never-registered"), Result);
@@ -1614,7 +1617,8 @@ package body Aclida_I18n_Tests is
          Assert
            (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Remove: Token not registered",
             String'("Shortcut Remove unregistered identity golden mismatch, got '")
-              & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) & String'("'"));
+            & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
+            & String'("'"));
       end if;
    end Test_Shortcut_Remove_Unregistered_Token_Message_Identity;
 
@@ -1629,8 +1633,8 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (Message =
-         "Auto-install is not supported for PowerShell. Append the script to your $PROFILE instead: "
+        (Message
+         = "Auto-install is not supported for PowerShell. Append the script to your $PROFILE instead: "
            & "myapp completion powershell >> $PROFILE",
          String'("PowerShell unsupported-message identity golden mismatch, got '") & Message & String'("'"));
    end Test_Completion_PowerShell_Unsupported_Message_Identity;
@@ -1645,11 +1649,13 @@ package body Aclida_I18n_Tests is
       Assert
         (To_Latin_1 (Shells.Kind_Description (Shells.Bash)) = "Bash completion script",
          String'("Kind_Description identity golden for Bash mismatch, got '")
-           & To_Latin_1 (Shells.Kind_Description (Shells.Bash)) & String'("'"));
+         & To_Latin_1 (Shells.Kind_Description (Shells.Bash))
+         & String'("'"));
       Assert
         (To_Latin_1 (Shells.Kind_Description (Shells.Zsh)) = "Zsh completion script",
          String'("Kind_Description identity golden for Zsh mismatch, got '")
-           & To_Latin_1 (Shells.Kind_Description (Shells.Zsh)) & String'("'"));
+         & To_Latin_1 (Shells.Kind_Description (Shells.Zsh))
+         & String'("'"));
    end Test_Completion_Shell_Descriptions_Identity;
 
    ---------------------------------------------------------------------------
@@ -1676,8 +1682,7 @@ package body Aclida_I18n_Tests is
             Test_Active_Translation_Installed_False_By_Default'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Active_Locale_Empty_When_No_Seam_Active",
-            Test_Active_Locale_Empty_When_No_Seam_Active'Access));
+           ("Test_Active_Locale_Empty_When_No_Seam_Active", Test_Active_Locale_Empty_When_No_Seam_Active'Access));
 
       --  Callback Round-Trip with Stub fr Catalog tests (FUNC-I18N-003,
       --  FUNC-I18N-004)
@@ -1695,12 +1700,9 @@ package body Aclida_I18n_Tests is
             Test_Translate_Context_Mismatch_Returns_Msgid_Verbatim'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Translate_Unknown_Msgid_Returned_Verbatim",
-            Test_Translate_Unknown_Msgid_Returned_Verbatim'Access));
+           ("Test_Translate_Unknown_Msgid_Returned_Verbatim", Test_Translate_Unknown_Msgid_Returned_Verbatim'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Deactivate_Restores_Identity_Mapping",
-            Test_Deactivate_Restores_Identity_Mapping'Access));
+        (Caller.Create ("Test_Deactivate_Restores_Identity_Mapping", Test_Deactivate_Restores_Identity_Mapping'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Activate_Null_Translator_Behaves_As_Identity",
@@ -1713,8 +1715,7 @@ package body Aclida_I18n_Tests is
       --  Plural Tuple Transmission tests (FUNC-I18N-004)
       S.Add_Test
         (Caller.Create
-           ("Test_Plural_Tuple_Transmitted_Exactly_As_Sent",
-            Test_Plural_Tuple_Transmitted_Exactly_As_Sent'Access));
+           ("Test_Plural_Tuple_Transmitted_Exactly_As_Sent", Test_Plural_Tuple_Transmitted_Exactly_As_Sent'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Plural_Count_Forwarded_As_Is_For_All_Values",
@@ -1723,12 +1724,10 @@ package body Aclida_I18n_Tests is
       --  Parameter Passing tests (FUNC-I18N-004)
       S.Add_Test
         (Caller.Create
-           ("Test_Params_Arrive_As_Is_In_Documented_Order",
-            Test_Params_Arrive_As_Is_In_Documented_Order'Access));
+           ("Test_Params_Arrive_As_Is_In_Documented_Order", Test_Params_Arrive_As_Is_In_Documented_Order'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Unset_Params_Beyond_Count_Not_Repacked",
-            Test_Unset_Params_Beyond_Count_Not_Repacked'Access));
+           ("Test_Unset_Params_Beyond_Count_Not_Repacked", Test_Unset_Params_Beyond_Count_Not_Repacked'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion",
@@ -1741,34 +1740,27 @@ package body Aclida_I18n_Tests is
       --  Locale Detection, Override, Normalization tests (FUNC-I18N-002)
       S.Add_Test
         (Caller.Create
-           ("Test_Normalize_Locale_Primary_Subtag_Table",
-            Test_Normalize_Locale_Primary_Subtag_Table'Access));
+           ("Test_Normalize_Locale_Primary_Subtag_Table", Test_Normalize_Locale_Primary_Subtag_Table'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Detect_Locale_Follows_Documented_Precedence",
             Test_Detect_Locale_Follows_Documented_Precedence'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Root_Set_Locale_Override_Roundtrip",
-            Test_Root_Set_Locale_Override_Roundtrip'Access));
+        (Caller.Create ("Test_Root_Set_Locale_Override_Roundtrip", Test_Root_Set_Locale_Override_Roundtrip'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Root_Set_Locale_Empty_Restores_Detection",
-            Test_Root_Set_Locale_Empty_Restores_Detection'Access));
+           ("Test_Root_Set_Locale_Empty_Restores_Detection", Test_Root_Set_Locale_Empty_Restores_Detection'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Root_Default_Locale_Matches_Environment_Contract",
             Test_Root_Default_Locale_Matches_Environment_Contract'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Root_Locale_Override_Is_Per_Root",
-            Test_Root_Locale_Override_Is_Per_Root'Access));
+        (Caller.Create ("Test_Root_Locale_Override_Is_Per_Root", Test_Root_Locale_Override_Is_Per_Root'Access));
 
       --  Root_Command Wiring tests (FUNC-I18N-002, FUNC-I18N-003)
       S.Add_Test
         (Caller.Create
-           ("Test_Root_Get_Translation_Function_Default_Null",
-            Test_Root_Get_Translation_Function_Default_Null'Access));
+           ("Test_Root_Get_Translation_Function_Default_Null", Test_Root_Get_Translation_Function_Default_Null'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Root_Set_Get_Translation_Function_Roundtrip",
@@ -1785,60 +1777,43 @@ package body Aclida_I18n_Tests is
       --  Call-Site Sweep: identity goldens (FUNC-I18N-001)
       S.Add_Test
         (Caller.Create
-           ("Test_Arity_Validation_Messages_Identity_Exact",
-            Test_Arity_Validation_Messages_Identity_Exact'Access));
+           ("Test_Arity_Validation_Messages_Identity_Exact", Test_Arity_Validation_Messages_Identity_Exact'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Describe_Arity_Messages_Identity_Exact",
-            Test_Describe_Arity_Messages_Identity_Exact'Access));
+           ("Test_Describe_Arity_Messages_Identity_Exact", Test_Describe_Arity_Messages_Identity_Exact'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Parser_Missing_Value_Message_Identity",
-            Test_Parser_Missing_Value_Message_Identity'Access));
+           ("Test_Parser_Missing_Value_Message_Identity", Test_Parser_Missing_Value_Message_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Parser_Unknown_Option_Message_Identity",
-            Test_Parser_Unknown_Option_Message_Identity'Access));
+           ("Test_Parser_Unknown_Option_Message_Identity", Test_Parser_Unknown_Option_Message_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Prerequisite_Default_Messages_Identity",
-            Test_Prerequisite_Default_Messages_Identity'Access));
+           ("Test_Prerequisite_Default_Messages_Identity", Test_Prerequisite_Default_Messages_Identity'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Validation_Value_Check_Messages_Identity_Exact",
             Test_Validation_Value_Check_Messages_Identity_Exact'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Typed_Effect_At_Least_One_Identity",
-            Test_Typed_Effect_At_Least_One_Identity'Access));
+        (Caller.Create ("Test_Typed_Effect_At_Least_One_Identity", Test_Typed_Effect_At_Least_One_Identity'Access));
+      S.Add_Test (Caller.Create ("Test_Typed_Rule_Wrapper_Identity", Test_Typed_Rule_Wrapper_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Typed_Rule_Wrapper_Identity",
-            Test_Typed_Rule_Wrapper_Identity'Access));
+           ("Test_Constrained_Integer_Invalid_Value_Identity", Test_Constrained_Integer_Invalid_Value_Identity'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Constrained_Enum_Suggestion_Identity", Test_Constrained_Enum_Suggestion_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Constrained_Integer_Invalid_Value_Identity",
-            Test_Constrained_Integer_Invalid_Value_Identity'Access));
+           ("Test_Constrained_Enum_No_Suggestion_Identity", Test_Constrained_Enum_No_Suggestion_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Constrained_Enum_Suggestion_Identity",
-            Test_Constrained_Enum_Suggestion_Identity'Access));
+           ("Test_Constrained_String_Not_In_Allowed_Identity", Test_Constrained_String_Not_In_Allowed_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Constrained_Enum_No_Suggestion_Identity",
-            Test_Constrained_Enum_No_Suggestion_Identity'Access));
+           ("Test_Constrained_Float_Out_Of_Range_Identity", Test_Constrained_Float_Out_Of_Range_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Constrained_String_Not_In_Allowed_Identity",
-            Test_Constrained_String_Not_In_Allowed_Identity'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Constrained_Float_Out_Of_Range_Identity",
-            Test_Constrained_Float_Out_Of_Range_Identity'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Shortcut_Add_Empty_Token_Message_Identity",
-            Test_Shortcut_Add_Empty_Token_Message_Identity'Access));
+           ("Test_Shortcut_Add_Empty_Token_Message_Identity", Test_Shortcut_Add_Empty_Token_Message_Identity'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Shortcut_Remove_Unregistered_Token_Message_Identity",
@@ -1849,8 +1824,7 @@ package body Aclida_I18n_Tests is
             Test_Completion_PowerShell_Unsupported_Message_Identity'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Completion_Shell_Descriptions_Identity",
-            Test_Completion_Shell_Descriptions_Identity'Access));
+           ("Test_Completion_Shell_Descriptions_Identity", Test_Completion_Shell_Descriptions_Identity'Access));
 
       --  Call-Site Sweep: callback parameter order (FUNC-I18N-004,
       --  fail-by-design until the call sites are routed)
@@ -1859,17 +1833,13 @@ package body Aclida_I18n_Tests is
            ("Test_Arity_Validate_Callback_Params_In_Documented_Order",
             Test_Arity_Validate_Callback_Params_In_Documented_Order'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Parser_Missing_Value_Callback_Params",
-            Test_Parser_Missing_Value_Callback_Params'Access));
+        (Caller.Create ("Test_Parser_Missing_Value_Callback_Params", Test_Parser_Missing_Value_Callback_Params'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Prerequisite_Callback_Params_In_Documented_Order",
             Test_Prerequisite_Callback_Params_In_Documented_Order'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Validation_Pattern_Callback_Params",
-            Test_Validation_Pattern_Callback_Params'Access));
+        (Caller.Create ("Test_Validation_Pattern_Callback_Params", Test_Validation_Pattern_Callback_Params'Access));
 
       return S;
    end Suite;

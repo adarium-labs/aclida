@@ -7,7 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;    use String_Types;
+with String_Types;     use String_Types;
 with Aclida.Results;
 with Aclida.Errors;
 
@@ -77,7 +77,9 @@ package body Aclida_Results_Tests is
       Assert (Is_Ok (R_Ok), "Ok should create a successful result");
       Assert (Is_Err (R_Err), "Err should create a failed result");
       Assert (Unwrap (R_Ok) = 100, "Unwrap should return the value");
-      Assert (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = To_String_Type ("error"), "Unwrap_Err should return the error");
+      Assert
+        (Aclida.Errors.Get_Message (Unwrap_Err (R_Err)) = To_String_Type ("error"),
+         "Unwrap_Err should return the error");
    end Test_Ok_Err_Aliases;
 
    ---------------------------------------------------------------------------
@@ -157,13 +159,17 @@ package body Aclida_Results_Tests is
       Err : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (To_String_Type ("Invalid input value"));
       R   : constant Result := Failure (Err);
    begin
-      Assert (Aclida.Errors.Get_Message (Get_Error (R)) = To_String_Type ("Invalid input value"), "Error message should be preserved");
+      Assert
+        (Aclida.Errors.Get_Message (Get_Error (R)) = To_String_Type ("Invalid input value"),
+         "Error message should be preserved");
    end Test_Error_Message;
 
    procedure Test_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Original_Err   : constant Aclida.Errors.String_Error := Aclida.Errors.Make_Error (To_String_Type ("value out of range"));
-      Contextual_Err : constant Aclida.Errors.String_Error := Aclida.Errors.With_Context (Original_Err, To_String_Type ("Parsing port"));
+      Original_Err   : constant Aclida.Errors.String_Error :=
+        Aclida.Errors.Make_Error (To_String_Type ("value out of range"));
+      Contextual_Err : constant Aclida.Errors.String_Error :=
+        Aclida.Errors.With_Context (Original_Err, To_String_Type ("Parsing port"));
    begin
       Assert
         (Aclida.Errors.Get_Message (Contextual_Err) = To_String_Type ("Parsing port: value out of range"),

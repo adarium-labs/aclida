@@ -32,8 +32,6 @@ package body Aclida_Execution_Tests is
 
    use AUnit.Assertions;
 
-
-
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
@@ -260,11 +258,14 @@ package body Aclida_Execution_Tests is
 
       --  Test set/get command name
       Ctx.Set_Command_Name (Context, To_String_Type ("test-command"));
-      Assert (Ctx.Get_Command_Name (Context) = To_String_Type ("test-command"), "Command name should be 'test-command'");
+      Assert
+        (Ctx.Get_Command_Name (Context) = To_String_Type ("test-command"), "Command name should be 'test-command'");
 
       --  Test update
       Ctx.Set_Command_Name (Context, To_String_Type ("new-command"));
-      Assert (Ctx.Get_Command_Name (Context) = To_String_Type ("new-command"), "Command name should be updated to 'new-command'");
+      Assert
+        (Ctx.Get_Command_Name (Context) = To_String_Type ("new-command"),
+         "Command name should be updated to 'new-command'");
    end Test_Context_Command_Name;
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
@@ -378,8 +379,11 @@ package body Aclida_Execution_Tests is
       Ctx.Set_Metadata (Context, To_String_Type ("author"), To_String_Type ("Test"));
 
       Assert (Ctx.Has_Metadata (Context, To_String_Type ("version")), "Should have 'version' metadata");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("version")) = To_String_Type ("1.0.0"), "Version should be '1.0.0'");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("author")) = To_String_Type ("Test"), "Author should be 'Test'");
+      Assert
+        (Ctx.Get_Metadata (Context, To_String_Type ("version")) = To_String_Type ("1.0.0"),
+         "Version should be '1.0.0'");
+      Assert
+        (Ctx.Get_Metadata (Context, To_String_Type ("author")) = To_String_Type ("Test"), "Author should be 'Test'");
       Assert (not Ctx.Has_Metadata (Context, To_String_Type ("missing")), "Should not have 'missing' metadata");
    end Test_Metadata_Access;
 
@@ -472,7 +476,9 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Ctx.Has_Metadata (Context, To_String_Type ("handler_ran")), "Handler should have set metadata");
-      Assert (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = To_String_Type ("true"), "Metadata value should be 'true'");
+      Assert
+        (Ctx.Get_Metadata (Context, To_String_Type ("handler_ran")) = To_String_Type ("true"),
+         "Metadata value should be 'true'");
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is

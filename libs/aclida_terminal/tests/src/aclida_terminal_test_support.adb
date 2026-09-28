@@ -15,8 +15,7 @@ package body Aclida_Terminal_Test_Support is
 
    function Make_Caps
      (Color_Level   : Termicap.Color.Color_Level := Termicap.Color.True_Color;
-      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support :=
-        Termicap.Hyperlinks.Supported)
+      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported)
       return Termicap.Capabilities.Terminal_Capabilities
    is
       Identity : constant Termicap.Terminal_Id.Terminal_Identity :=
@@ -27,17 +26,13 @@ package body Aclida_Terminal_Test_Support is
          Is_Multiplexer  => False);
 
       DA1 : constant Termicap.DA1.DA1_Capabilities :=
-        (Supported => False,
-         Level     => Termicap.DA1.Unknown,
-         Flags     => [others => False]);
+        (Supported => False, Level => Termicap.DA1.Unknown, Flags => [others => False]);
 
       Size : constant Termicap.Dimensions.Terminal_Size :=
         (Rows => 24, Columns => 80, Pixel_Width => 0, Pixel_Height => 0);
 
       Hyperlinks : constant Termicap.Hyperlinks.Hyperlinks_Result :=
-        (Support                => Hyperlink_Sup,
-         Provenance             => Termicap.Hyperlinks.Default,
-         Terminal_Version_Known => False);
+        (Support => Hyperlink_Sup, Provenance => Termicap.Hyperlinks.Default, Terminal_Version_Known => False);
    begin
       return
         Termicap.Capabilities.Assemble

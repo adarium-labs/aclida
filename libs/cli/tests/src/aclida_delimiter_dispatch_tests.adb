@@ -97,14 +97,14 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  msgid, ctxt and params of each diagnostic).
    ---------------------------------------------------------------------------
 
-   Spy_Unexpected_Calls       : Natural     := 0;
+   Spy_Unexpected_Calls       : Natural := 0;
    Spy_Unexpected_Param       : String_Type := Empty_String;
    Spy_Unexpected_Ctxt        : String_Type := Empty_String;
-   Spy_Unexpected_Param_Count : Natural     := 0;
-   Spy_Unknown_Command_Calls  : Natural     := 0;
+   Spy_Unexpected_Param_Count : Natural := 0;
+   Spy_Unknown_Command_Calls  : Natural := 0;
    Spy_Unknown_Command_Param  : String_Type := Empty_String;
    Spy_Suggestions            : String_Type := Empty_String;
-   Spy_Rewrite                : Boolean     := False;
+   Spy_Rewrite                : Boolean := False;
 
    procedure Reset_Spies is
    begin
@@ -262,19 +262,27 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Assert_Unexpected (Code : Root.Exit_Code; Token : String_Type; Label : String) is
    begin
       Assert (Code = Root.Exit_Usage_Error, Label & ": exit code must be Exit_Usage_Error");
-      Assert (Spy_Unexpected_Calls = 1,
-              Label & ": the 'Unexpected argument' msgid must be emitted exactly once, got"
-              & Natural'Image (Spy_Unexpected_Calls));
-      Assert (Spy_Unexpected_Param = Token,
-              Label & ": the diagnostic must name '" & As_UTF_8 (Token) & "', got '"
-              & As_UTF_8 (Spy_Unexpected_Param) & "'");
+      Assert
+        (Spy_Unexpected_Calls = 1,
+         Label
+         & ": the 'Unexpected argument' msgid must be emitted exactly once, got"
+         & Natural'Image (Spy_Unexpected_Calls));
+      Assert
+        (Spy_Unexpected_Param = Token,
+         Label
+         & ": the diagnostic must name '"
+         & As_UTF_8 (Token)
+         & "', got '"
+         & As_UTF_8 (Spy_Unexpected_Param)
+         & "'");
       Assert (Spy_Unknown_Command_Calls = 0, Label & ": 'Unknown command' must NOT be reported");
    end Assert_Unexpected;
 
    procedure Assert_No_Handler_Ran (Label : String) is
    begin
-      Assert (not Root_Ran and then not Sub_Ran and then not Sub2_Ran and then not Grp_Ran,
-              Label & ": no command handler may run");
+      Assert
+        (not Root_Ran and then not Sub_Ran and then not Sub2_Ran and then not Grp_Ran,
+         Label & ": no command handler may run");
    end Assert_No_Handler_Ran;
 
    ---------------------------------------------------------------------------
@@ -283,25 +291,32 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    type Delimiter_Dispatch_Test is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Delimiter_Dispatch_Test) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Delimiter_Dispatch_Test);
-   overriding procedure Set_Up (T : in out Delimiter_Dispatch_Test);
-   overriding procedure Tear_Down (T : in out Delimiter_Dispatch_Test);
+   overriding
+   function Name (T : Delimiter_Dispatch_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Delimiter_Dispatch_Test);
+   overriding
+   procedure Set_Up (T : in out Delimiter_Dispatch_Test);
+   overriding
+   procedure Tear_Down (T : in out Delimiter_Dispatch_Test);
 
-   overriding function Name (T : Delimiter_Dispatch_Test) return AUnit.Message_String is
+   overriding
+   function Name (T : Delimiter_Dispatch_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023)");
    end Name;
 
-   overriding procedure Set_Up (T : in out Delimiter_Dispatch_Test) is
+   overriding
+   procedure Set_Up (T : in out Delimiter_Dispatch_Test) is
       pragma Unreferenced (T);
    begin
       Reset_Spies;
    end Set_Up;
 
    --  Never leak the process-wide seam into another suite.
-   overriding procedure Tear_Down (T : in out Delimiter_Dispatch_Test) is
+   overriding
+   procedure Tear_Down (T : in out Delimiter_Dispatch_Test) is
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -335,8 +350,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       AST.Add_Argument (Tree, +"c");
       AST.Mark_Delimiter (Tree);
       AST.Add_Argument (Tree, +"d");
-      Assert (Tree.Delimiter_Index = 2, "a later Mark_Delimiter must not move the position, got"
-              & Tree.Delimiter_Index'Image);
+      Assert
+        (Tree.Delimiter_Index = 2,
+         "a later Mark_Delimiter must not move the position, got" & Tree.Delimiter_Index'Image);
       Assert (Tree.Argument_Count = 4, "Mark_Delimiter must not change Argument_Count");
       Assert (AST.Command_Word_Limit (Tree) = 2, "Command_Word_Limit = first delimiter position");
    end Test_Mark_Delimiter_Records_First_Position_Only;
@@ -378,8 +394,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := Parse_Argv ("a -- b -- c");
    begin
-      Assert (Tree.Argument_Count = 4, "a -- b -- c: 4 positionals (second -- is an operand), got"
-              & Tree.Argument_Count'Image);
+      Assert
+        (Tree.Argument_Count = 4,
+         "a -- b -- c: 4 positionals (second -- is an operand), got" & Tree.Argument_Count'Image);
       Assert (AST.Get_Argument (Tree, 3) = +"--", "a -- b -- c: 3rd positional is the literal --");
       Assert (Tree.Delimiter_Index = 1, "a -- b -- c: Delimiter_Index = 1");
       Assert (AST.Command_Word_Limit (Tree) = 1, "a -- b -- c: Command_Word_Limit = 1");
@@ -396,21 +413,23 @@ package body Aclida_Delimiter_Dispatch_Tests is
         Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve -- start"));
    begin
       Assert (Cmd.Is_Resolved (Result), "serve -- start must resolve");
-      Assert (Cmd.Path_Length (Result.Path) = 2,
-              "serve -- start: path is root + serve only, got length" & Cmd.Path_Length (Result.Path)'Image);
-      Assert (Result.Remaining_Args = 2, "serve -- start: binding starts at 'start' (index 2), got"
-              & Result.Remaining_Args'Image);
+      Assert
+        (Cmd.Path_Length (Result.Path) = 2,
+         "serve -- start: path is root + serve only, got length" & Cmd.Path_Length (Result.Path)'Image);
+      Assert
+        (Result.Remaining_Args = 2,
+         "serve -- start: binding starts at 'start' (index 2), got" & Result.Remaining_Args'Image);
    end Test_Resolve_Stops_At_Delimiter;
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Delimiter_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result :=
-        Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("-- serve"));
+      Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("-- serve"));
    begin
       Assert (Cmd.Is_Resolved (Result), "-- serve must resolve (to the root)");
-      Assert (Cmd.Path_Length (Result.Path) = 1,
-              "-- serve: path is the root only, got length" & Cmd.Path_Length (Result.Path)'Image);
+      Assert
+        (Cmd.Path_Length (Result.Path) = 1,
+         "-- serve: path is the root only, got length" & Cmd.Path_Length (Result.Path)'Image);
       Assert (Result.Remaining_Args = 1, "-- serve: binding starts at index 1, got" & Result.Remaining_Args'Image);
    end Test_Resolve_Delimiter_First;
 
@@ -428,8 +447,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Without_Delimiter_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result :=
-        Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start"));
+      Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start"));
    begin
       Assert (Cmd.Is_Resolved (Result), "serve start must resolve");
       Assert (Cmd.Path_Length (Result.Path) = 3, "serve start: path root/serve/start (unchanged)");
@@ -466,8 +484,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Version_First : constant Args.String_Type_Array := [1 => +"--version", 2 => +"--", 3 => +"x"];
    begin
       Assert (Root.Should_Early_Exit (Help_First, 'h', 'V') = Root.Show_Help, "--help -- x must request help");
-      Assert (Root.Should_Early_Exit (Version_First, 'h', 'V') = Root.Show_Version,
-              "--version -- x must request version");
+      Assert
+        (Root.Should_Early_Exit (Version_First, 'h', 'V') = Root.Show_Version, "--version -- x must request version");
    end Test_Early_Exit_Before_Delimiter_Still_Works;
 
    ---------------------------------------------------------------------------
@@ -486,8 +504,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- help"));
       Assert (Code = Root.Exit_Success, "app -- help must succeed");
       Assert (Root_Ran, "app -- help must run the root handler (help NOT printed)");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"help",
-              "app -- help must bind 'help' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"help",
+         "app -- help must bind 'help' to the positional");
    end Test_Delimiter_Help_Word_Binds_As_Operand;
 
    --  AC1 variant: the built-in "completion" sub-command is never resolved after "--".
@@ -502,15 +521,14 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- completion"));
       Assert (Code = Root.Exit_Success, "app -- completion must succeed");
       Assert (Root_Ran, "app -- completion must run the root handler");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"completion",
-              "app -- completion must bind 'completion' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"completion",
+         "app -- completion must bind 'completion' to the positional");
    end Test_Delimiter_Completion_Word_Binds_As_Operand;
 
    --  AC2 / 023-AC1: app -- foo on a root with sub-commands and no positional.
    --  @relation(FUNC-PARSE-006) @relation(FUNC-PARSE-023)
-   procedure Test_Delimiter_Operand_Without_Positional_Is_Unexpected
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Delimiter_Operand_Without_Positional_Is_Unexpected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -524,8 +542,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  AC3: app sub -- sub2 binds "sub2" to sub's positional.
    --  @relation(FUNC-PARSE-006)
-   procedure Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
@@ -541,8 +558,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "app sub -- sub2 must succeed");
       Assert (Sub_Ran, "app sub -- sub2 must run sub's handler");
       Assert (not Sub2_Ran, "app sub -- sub2 must NOT run sub2's handler");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub2",
-              "app sub -- sub2 must bind 'sub2' to sub's positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub2",
+         "app sub -- sub2 must bind 'sub2' to sub's positional");
    end Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional;
 
    --  AC4: hybrid app -- sub binds to the root positional.
@@ -561,8 +579,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert (Code = Root.Exit_Success, "hybrid app -- sub must succeed");
       Assert (Root_Ran, "hybrid app -- sub must run the root handler");
       Assert (not Sub_Ran, "hybrid app -- sub must NOT run sub's handler");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub",
-              "hybrid app -- sub must bind 'sub' to the root positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"sub",
+         "hybrid app -- sub must bind 'sub' to the root positional");
    end Test_Hybrid_Delimiter_Sub_Binds_To_Root;
 
    --  AC5: direct app -- version binds "version".
@@ -578,8 +597,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- version"));
       Assert (Code = Root.Exit_Success, "direct app -- version must succeed");
       Assert (Root_Ran, "direct app -- version must run the root handler (version NOT printed)");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"version",
-              "direct app -- version must bind 'version' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"version",
+         "direct app -- version must bind 'version' to the positional");
    end Test_Direct_Delimiter_Version_Binds;
 
    --  AC6: app -- --help binds "--help".
@@ -594,8 +614,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- --help"));
       Assert (Code = Root.Exit_Success, "app -- --help must succeed");
       Assert (Root_Ran, "app -- --help must run the root handler (help NOT printed)");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"--help",
-              "app -- --help must bind '--help' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"--help",
+         "app -- --help must bind '--help' to the positional");
    end Test_Delimiter_Help_Flag_Binds_As_Operand;
 
    --  AC6 (version flag): app -- -V binds "-V".
@@ -610,8 +631,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- -V"));
       Assert (Code = Root.Exit_Success, "app -- -V must succeed");
       Assert (Root_Ran, "app -- -V must run the root handler (version NOT printed)");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"-V",
-              "app -- -V must bind '-V' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"-V",
+         "app -- -V must bind '-V' to the positional");
    end Test_Delimiter_Version_Flag_Binds_As_Operand;
 
    --  AC7: app -- a -- b binds a, --, b to a variadic positional.
@@ -626,8 +648,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- a -- b"));
       Assert (Code = Root.Exit_Success, "app -- a -- b must succeed");
       Assert (Root_Ran, "app -- a -- b must run the root handler");
-      Assert (String_Args.Value_Count (Pos) = 3,
-              "app -- a -- b must bind 3 values, got" & String_Args.Value_Count (Pos)'Image);
+      Assert
+        (String_Args.Value_Count (Pos) = 3,
+         "app -- a -- b must bind 3 values, got" & String_Args.Value_Count (Pos)'Image);
       Assert (String_Args.Get_Value_At (Pos, 1) = +"a", "1st value must be 'a'");
       Assert (String_Args.Get_Value_At (Pos, 2) = +"--", "2nd value must be the literal '--'");
       Assert (String_Args.Get_Value_At (Pos, 3) = +"b", "3rd value must be 'b'");
@@ -659,8 +682,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("sub x"));
       Assert (Code = Root.Exit_Success, "app sub x must succeed");
       Assert (Sub_Ran and then not Root_Ran, "app sub x must run sub's handler");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"x",
-              "app sub x must bind 'x' to sub's positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"x",
+         "app sub x must bind 'x' to sub's positional");
    end Test_Sub_Without_Delimiter_Still_Resolves;
 
    ---------------------------------------------------------------------------
@@ -720,8 +744,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    begin
       Code := Root.Run (App, Argv ("foo"));
       Assert (Code = Root.Exit_Usage_Error, "app foo must be a usage error");
-      Assert (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
-              "app foo must report Unknown command 'foo'");
+      Assert
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+         "app foo must report Unknown command 'foo'");
       Assert (Spy_Unexpected_Calls = 0, "app foo must NOT report Unexpected argument");
       Assert_No_Handler_Ran ("app foo");
    end Test_Unknown_Command_On_Builtins_Only_Root;
@@ -754,8 +779,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("files a b c d"));
       Assert (Code = Root.Exit_Success, "app files a b c d must succeed");
       Assert (Sub_Ran, "app files a b c d must run the handler");
-      Assert (String_Args.Value_Count (Pos) = 4,
-              "all four values must be bound, got" & String_Args.Value_Count (Pos)'Image);
+      Assert
+        (String_Args.Value_Count (Pos) = 4, "all four values must be bound, got" & String_Args.Value_Count (Pos)'Image);
       Assert (Spy_Unexpected_Calls = 0, "no Unexpected argument for a variadic");
    end Test_Variadic_Absorbs_All_Values;
 
@@ -806,8 +831,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("a b"));
          Assert (Code = Root.Exit_Success, Label & " direct app a b: must succeed");
          Assert (Root_Ran, Label & " direct app a b: the root handler must run");
-         Assert (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
-                 Label & " direct app a b: only 'a' is bound");
+         Assert
+           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
+            Label & " direct app a b: only 'a' is bound");
          Assert (Handler_Unknown_Count = 0, Label & " direct app a b: 'b' must not be collected");
          Assert (Spy_Unexpected_Calls = 0, Label & " direct app a b: no Unexpected argument");
       end;
@@ -824,8 +850,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("sub a -- b c"));
          Assert (Code = Root.Exit_Success, Label & " app sub a -- b c: must succeed");
          Assert (Sub_Ran, Label & " app sub a -- b c: sub's handler must run");
-         Assert (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
-                 Label & " app sub a -- b c: only 'a' is bound");
+         Assert
+           (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
+            Label & " app sub a -- b c: only 'a' is bound");
          Assert (Handler_Unknown_Count = 0, Label & " app sub a -- b c: 'b'/'c' must not be collected");
          Assert (Spy_Unexpected_Calls = 0, Label & " app sub a -- b c: no Unexpected argument");
       end;
@@ -860,10 +887,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("-- foo"));
       Assert (Code = Root.Exit_Usage_Error, "rewritten diagnostic: still a usage error");
       Assert (Spy_Unexpected_Calls = 1, "the callback must receive the 'Unexpected argument' msgid");
-      Assert (Spy_Unexpected_Ctxt = +"error",
-              "the msgid must travel with ctxt 'error', got '" & As_UTF_8 (Spy_Unexpected_Ctxt) & "'");
-      Assert (Spy_Unexpected_Param_Count = 1,
-              "the msgid must carry exactly one parameter, got" & Spy_Unexpected_Param_Count'Image);
+      Assert
+        (Spy_Unexpected_Ctxt = +"error",
+         "the msgid must travel with ctxt 'error', got '" & As_UTF_8 (Spy_Unexpected_Ctxt) & "'");
+      Assert
+        (Spy_Unexpected_Param_Count = 1,
+         "the msgid must carry exactly one parameter, got" & Spy_Unexpected_Param_Count'Image);
       Assert (Spy_Unexpected_Param = +"foo", "parameter {0} must be the token 'foo'");
       Assert_No_Handler_Ran ("rewritten diagnostic");
    end Test_Unexpected_Msgid_Routed_Through_Callback;
@@ -902,8 +931,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Root.Add_Argument (App, Pos);
          Code := Root.Run (App, Argv ("foo"));
          Assert (Code = Root.Exit_Usage_Error, "cmd-mode app foo must be a usage error");
-         Assert (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
-                 "cmd-mode app foo must report Unknown command 'foo'");
+         Assert
+           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+            "cmd-mode app foo must report Unknown command 'foo'");
          Assert (Spy_Unexpected_Calls = 0, "cmd-mode app foo must NOT report Unexpected argument");
          Assert_No_Handler_Ran ("cmd-mode app foo");
          Assert (not String_Args.Has_Value (Pos), "cmd-mode app foo must not bind 'foo'");
@@ -920,8 +950,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("-- foo"));
          Assert (Code = Root.Exit_Success, "cmd-mode app -- foo must succeed");
          Assert (Root_Ran, "cmd-mode app -- foo must run the root handler");
-         Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
-                 "cmd-mode app -- foo must bind 'foo' to the positional");
+         Assert
+           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
+            "cmd-mode app -- foo must bind 'foo' to the positional");
          Assert (Spy_Unknown_Command_Calls = 0, "cmd-mode app -- foo must NOT report Unknown command");
       end;
    end Test_Command_Mode_Root_With_Positional_Reports_Unknown_Command;
@@ -941,15 +972,15 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code := Root.Run (App, Argv ("foo"));
       Assert (Code = Root.Exit_Success, "hybrid app foo must succeed");
       Assert (Root_Ran and then not Sub_Ran, "hybrid app foo must run the root handler");
-      Assert (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
-              "hybrid app foo must bind 'foo' to the positional");
+      Assert
+        (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"foo",
+         "hybrid app foo must bind 'foo' to the positional");
       Assert (Spy_Unknown_Command_Calls = 0, "hybrid app foo must NOT report Unknown command");
    end Test_Hybrid_Root_With_Positional_Binds_Word;
 
    --  AC11 counterpart: hybrid root without positional keeps Unknown command.
    --  @relation(FUNC-PARSE-023)
-   procedure Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
@@ -960,8 +991,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Root.Set_Hybrid_Mode (App);
       Code := Root.Run (App, Argv ("foo"));
       Assert (Code = Root.Exit_Usage_Error, "hybrid app foo (no positional) must be a usage error");
-      Assert (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
-              "hybrid app foo (no positional) must report Unknown command 'foo'");
+      Assert
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+         "hybrid app foo (no positional) must report Unknown command 'foo'");
       Assert (Spy_Unexpected_Calls = 0, "hybrid app foo (no positional) must NOT report Unexpected argument");
       Assert_No_Handler_Ran ("hybrid app foo (no positional)");
    end Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command;
@@ -979,12 +1011,13 @@ package body Aclida_Delimiter_Dispatch_Tests is
    begin
       Code := Root.Run (App, Argv ("grp statu"));
       Assert (Code = Root.Exit_Usage_Error, "app grp statu must be a usage error");
-      Assert (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"statu",
-              "app grp statu must report Unknown command 'statu'");
+      Assert
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"statu",
+         "app grp statu must report Unknown command 'statu'");
       Assert (Spy_Unexpected_Calls = 0, "app grp statu must NOT report Unexpected argument");
-      Assert (Index (Spy_Suggestions, String'("status")) > 0,
-              "the suggestions must come from grp's sub-commands ('status'), got '"
-              & As_UTF_8 (Spy_Suggestions) & "'");
+      Assert
+        (Index (Spy_Suggestions, String'("status")) > 0,
+         "the suggestions must come from grp's sub-commands ('status'), got '" & As_UTF_8 (Spy_Suggestions) & "'");
       Assert_No_Handler_Ran ("app grp statu");
    end Test_Nested_Group_Reports_Unknown_Command;
 
@@ -1000,8 +1033,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    begin
       Code := Root.Run (App, Argv ("grp foo"));
       Assert (Code = Root.Exit_Usage_Error, "app grp foo must be a usage error");
-      Assert (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
-              "app grp foo must report Unknown command 'foo'");
+      Assert
+        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
+         "app grp foo must report Unknown command 'foo'");
       Assert (Spy_Unexpected_Calls = 0, "app grp foo must NOT report Unexpected argument");
       Assert_No_Handler_Ran ("app grp foo");
    end Test_Nested_Group_Unknown_Word;
@@ -1010,92 +1044,151 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
-   overriding procedure Register_Tests (T : in out Delimiter_Dispatch_Test) is
+   overriding
+   procedure Register_Tests (T : in out Delimiter_Dispatch_Test) is
       use AUnit.Test_Cases;
    begin
       --  Unit: AST
-      Add_Routine (T, (Test_Empty_Tree_Has_No_Delimiter_Index'Access,
-                       AUnit.Format ("AST: empty tree has Delimiter_Index 0")));
-      Add_Routine (T, (Test_Mark_Delimiter_Records_First_Position_Only'Access,
-                       AUnit.Format ("AST: Mark_Delimiter records the first position only")));
-      Add_Routine (T, (Test_Delimiter_Index_After_Leading_Word'Access,
-                       AUnit.Format ("AST: a -- b c -> Delimiter_Index 1, limit 1")));
-      Add_Routine (T, (Test_Delimiter_Index_At_Start'Access,
-                       AUnit.Format ("AST: -- x -> Delimiter_Index 0, limit 0")));
-      Add_Routine (T, (Test_No_Delimiter_Limit_Is_Argument_Count'Access,
-                       AUnit.Format ("AST: no delimiter -> limit = Argument_Count")));
-      Add_Routine (T, (Test_Second_Delimiter_Is_Operand'Access,
-                       AUnit.Format ("AST: a -- b -- c -> second -- is an operand, limit 1")));
+      Add_Routine
+        (T, (Test_Empty_Tree_Has_No_Delimiter_Index'Access, AUnit.Format ("AST: empty tree has Delimiter_Index 0")));
+      Add_Routine
+        (T,
+         (Test_Mark_Delimiter_Records_First_Position_Only'Access,
+          AUnit.Format ("AST: Mark_Delimiter records the first position only")));
+      Add_Routine
+        (T,
+         (Test_Delimiter_Index_After_Leading_Word'Access,
+          AUnit.Format ("AST: a -- b c -> Delimiter_Index 1, limit 1")));
+      Add_Routine (T, (Test_Delimiter_Index_At_Start'Access, AUnit.Format ("AST: -- x -> Delimiter_Index 0, limit 0")));
+      Add_Routine
+        (T,
+         (Test_No_Delimiter_Limit_Is_Argument_Count'Access,
+          AUnit.Format ("AST: no delimiter -> limit = Argument_Count")));
+      Add_Routine
+        (T,
+         (Test_Second_Delimiter_Is_Operand'Access,
+          AUnit.Format ("AST: a -- b -- c -> second -- is an operand, limit 1")));
       --  Unit: Resolve_Command
-      Add_Routine (T, (Test_Resolve_Stops_At_Delimiter'Access,
-                       AUnit.Format ("Resolve_Command: serve -- start resolves serve only")));
-      Add_Routine (T, (Test_Resolve_Delimiter_First'Access,
-                       AUnit.Format ("Resolve_Command: -- serve resolves the root only")));
-      Add_Routine (T, (Test_Resolve_Nested_Before_Delimiter'Access,
-                       AUnit.Format ("Resolve_Command: serve start -- stop resolves serve start")));
-      Add_Routine (T, (Test_Resolve_Without_Delimiter_Unchanged'Access,
-                       AUnit.Format ("Resolve_Command: serve start unchanged without --")));
+      Add_Routine
+        (T,
+         (Test_Resolve_Stops_At_Delimiter'Access,
+          AUnit.Format ("Resolve_Command: serve -- start resolves serve only")));
+      Add_Routine
+        (T, (Test_Resolve_Delimiter_First'Access, AUnit.Format ("Resolve_Command: -- serve resolves the root only")));
+      Add_Routine
+        (T,
+         (Test_Resolve_Nested_Before_Delimiter'Access,
+          AUnit.Format ("Resolve_Command: serve start -- stop resolves serve start")));
+      Add_Routine
+        (T,
+         (Test_Resolve_Without_Delimiter_Unchanged'Access,
+          AUnit.Format ("Resolve_Command: serve start unchanged without --")));
       --  Unit: Should_Early_Exit
-      Add_Routine (T, (Test_Early_Exit_Ignores_Help_After_Delimiter'Access,
-                       AUnit.Format ("Should_Early_Exit: -- --help / -- -h -> Continue")));
-      Add_Routine (T, (Test_Early_Exit_Ignores_Version_After_Delimiter'Access,
-                       AUnit.Format ("Should_Early_Exit: -- --version / x -- -V -> Continue")));
-      Add_Routine (T, (Test_Early_Exit_Before_Delimiter_Still_Works'Access,
-                       AUnit.Format ("Should_Early_Exit: --help/--version before -- still exit early")));
+      Add_Routine
+        (T,
+         (Test_Early_Exit_Ignores_Help_After_Delimiter'Access,
+          AUnit.Format ("Should_Early_Exit: -- --help / -- -h -> Continue")));
+      Add_Routine
+        (T,
+         (Test_Early_Exit_Ignores_Version_After_Delimiter'Access,
+          AUnit.Format ("Should_Early_Exit: -- --version / x -- -V -> Continue")));
+      Add_Routine
+        (T,
+         (Test_Early_Exit_Before_Delimiter_Still_Works'Access,
+          AUnit.Format ("Should_Early_Exit: --help/--version before -- still exit early")));
       --  Run: FUNC-PARSE-006
-      Add_Routine (T, (Test_Delimiter_Help_Word_Binds_As_Operand'Access,
-                       AUnit.Format ("006-AC1: app -- help binds 'help', handler runs")));
-      Add_Routine (T, (Test_Delimiter_Completion_Word_Binds_As_Operand'Access,
-                       AUnit.Format ("006: app -- completion binds 'completion'")));
-      Add_Routine (T, (Test_Delimiter_Operand_Without_Positional_Is_Unexpected'Access,
-                       AUnit.Format ("006-AC2/023-AC1: app -- foo -> Unexpected argument 'foo'")));
-      Add_Routine (T, (Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional'Access,
-                       AUnit.Format ("006-AC3: app sub -- sub2 binds 'sub2' to sub's positional")));
-      Add_Routine (T, (Test_Hybrid_Delimiter_Sub_Binds_To_Root'Access,
-                       AUnit.Format ("006-AC4: hybrid app -- sub binds to the root positional")));
-      Add_Routine (T, (Test_Direct_Delimiter_Version_Binds'Access,
-                       AUnit.Format ("006-AC5: direct app -- version binds 'version'")));
-      Add_Routine (T, (Test_Delimiter_Help_Flag_Binds_As_Operand'Access,
-                       AUnit.Format ("006-AC6: app -- --help binds '--help'")));
-      Add_Routine (T, (Test_Delimiter_Version_Flag_Binds_As_Operand'Access,
-                       AUnit.Format ("006-AC6: app -- -V binds '-V'")));
-      Add_Routine (T, (Test_Second_Delimiter_Bound_As_Variadic_Value'Access,
-                       AUnit.Format ("006-AC7: app -- a -- b binds a, --, b")));
-      Add_Routine (T, (Test_Help_Without_Delimiter_Still_Prints_Help'Access,
-                       AUnit.Format ("006-AC8: app help still prints help")));
-      Add_Routine (T, (Test_Sub_Without_Delimiter_Still_Resolves'Access,
-                       AUnit.Format ("006-AC8: app sub x still resolves sub")));
+      Add_Routine
+        (T,
+         (Test_Delimiter_Help_Word_Binds_As_Operand'Access,
+          AUnit.Format ("006-AC1: app -- help binds 'help', handler runs")));
+      Add_Routine
+        (T,
+         (Test_Delimiter_Completion_Word_Binds_As_Operand'Access,
+          AUnit.Format ("006: app -- completion binds 'completion'")));
+      Add_Routine
+        (T,
+         (Test_Delimiter_Operand_Without_Positional_Is_Unexpected'Access,
+          AUnit.Format ("006-AC2/023-AC1: app -- foo -> Unexpected argument 'foo'")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional'Access,
+          AUnit.Format ("006-AC3: app sub -- sub2 binds 'sub2' to sub's positional")));
+      Add_Routine
+        (T,
+         (Test_Hybrid_Delimiter_Sub_Binds_To_Root'Access,
+          AUnit.Format ("006-AC4: hybrid app -- sub binds to the root positional")));
+      Add_Routine
+        (T,
+         (Test_Direct_Delimiter_Version_Binds'Access, AUnit.Format ("006-AC5: direct app -- version binds 'version'")));
+      Add_Routine
+        (T, (Test_Delimiter_Help_Flag_Binds_As_Operand'Access, AUnit.Format ("006-AC6: app -- --help binds '--help'")));
+      Add_Routine
+        (T, (Test_Delimiter_Version_Flag_Binds_As_Operand'Access, AUnit.Format ("006-AC6: app -- -V binds '-V'")));
+      Add_Routine
+        (T,
+         (Test_Second_Delimiter_Bound_As_Variadic_Value'Access,
+          AUnit.Format ("006-AC7: app -- a -- b binds a, --, b")));
+      Add_Routine
+        (T,
+         (Test_Help_Without_Delimiter_Still_Prints_Help'Access, AUnit.Format ("006-AC8: app help still prints help")));
+      Add_Routine
+        (T, (Test_Sub_Without_Delimiter_Still_Resolves'Access, AUnit.Format ("006-AC8: app sub x still resolves sub")));
       --  Run: FUNC-PARSE-023
-      Add_Routine (T, (Test_Leaf_Sub_Extra_Is_Unexpected'Access,
-                       AUnit.Format ("023-AC2: app sub extra -> Unexpected argument 'extra'")));
-      Add_Routine (T, (Test_Direct_Surplus_Is_Unexpected'Access,
-                       AUnit.Format ("023-AC3: direct app a b -> Unexpected argument 'b'")));
-      Add_Routine (T, (Test_Surplus_After_Delimiter_Reports_First_Only'Access,
-                       AUnit.Format ("023-AC4: app sub a -- b c -> Unexpected argument 'b' only")));
-      Add_Routine (T, (Test_Unknown_Command_On_Builtins_Only_Root'Access,
-                       AUnit.Format ("023-AC5: app foo (builtins only) -> Unknown command")));
-      Add_Routine (T, (Test_Help_Flag_Wins_Over_Surplus'Access,
-                       AUnit.Format ("023-AC6: app sub extra --help -> help wins")));
-      Add_Routine (T, (Test_Variadic_Absorbs_All_Values'Access,
-                       AUnit.Format ("023-AC7: app files a b c d -> 4 values, no error")));
-      Add_Routine (T, (Test_Permissive_Mode_Ignores_Surplus'Access,
-                       AUnit.Format ("023-AC8: Permissive mode silently ignores surplus")));
-      Add_Routine (T, (Test_Collector_Mode_Ignores_Surplus'Access,
-                       AUnit.Format ("023-AC8: Collector mode silently ignores surplus")));
-      Add_Routine (T, (Test_Unexpected_Msgid_Routed_Through_Callback'Access,
-                       AUnit.Format ("023-AC9: Unexpected argument msgid goes through the callback")));
-      Add_Routine (T, (Test_Unexpected_Argument_Non_ASCII_Token'Access,
-                       AUnit.Format ("023: Unexpected argument carries decoded code points")));
-      Add_Routine (T, (Test_Command_Mode_Root_With_Positional_Reports_Unknown_Command'Access,
-                       AUnit.Format ("023-AC10: cmd-mode root with positional: foo -> Unknown command")));
-      Add_Routine (T, (Test_Hybrid_Root_With_Positional_Binds_Word'Access,
-                       AUnit.Format ("023-AC11: hybrid root with positional: foo is bound")));
-      Add_Routine (T, (Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command'Access,
-                       AUnit.Format ("023-AC11: hybrid root without positional: foo -> Unknown command")));
-      Add_Routine (T, (Test_Nested_Group_Reports_Unknown_Command'Access,
-                       AUnit.Format ("023-AC12: app grp statu -> Unknown command, grp suggestions")));
-      Add_Routine (T, (Test_Nested_Group_Unknown_Word'Access,
-                       AUnit.Format ("023-AC12: app grp foo -> Unknown command")));
+      Add_Routine
+        (T,
+         (Test_Leaf_Sub_Extra_Is_Unexpected'Access,
+          AUnit.Format ("023-AC2: app sub extra -> Unexpected argument 'extra'")));
+      Add_Routine
+        (T,
+         (Test_Direct_Surplus_Is_Unexpected'Access,
+          AUnit.Format ("023-AC3: direct app a b -> Unexpected argument 'b'")));
+      Add_Routine
+        (T,
+         (Test_Surplus_After_Delimiter_Reports_First_Only'Access,
+          AUnit.Format ("023-AC4: app sub a -- b c -> Unexpected argument 'b' only")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Command_On_Builtins_Only_Root'Access,
+          AUnit.Format ("023-AC5: app foo (builtins only) -> Unknown command")));
+      Add_Routine
+        (T, (Test_Help_Flag_Wins_Over_Surplus'Access, AUnit.Format ("023-AC6: app sub extra --help -> help wins")));
+      Add_Routine
+        (T,
+         (Test_Variadic_Absorbs_All_Values'Access, AUnit.Format ("023-AC7: app files a b c d -> 4 values, no error")));
+      Add_Routine
+        (T,
+         (Test_Permissive_Mode_Ignores_Surplus'Access,
+          AUnit.Format ("023-AC8: Permissive mode silently ignores surplus")));
+      Add_Routine
+        (T,
+         (Test_Collector_Mode_Ignores_Surplus'Access,
+          AUnit.Format ("023-AC8: Collector mode silently ignores surplus")));
+      Add_Routine
+        (T,
+         (Test_Unexpected_Msgid_Routed_Through_Callback'Access,
+          AUnit.Format ("023-AC9: Unexpected argument msgid goes through the callback")));
+      Add_Routine
+        (T,
+         (Test_Unexpected_Argument_Non_ASCII_Token'Access,
+          AUnit.Format ("023: Unexpected argument carries decoded code points")));
+      Add_Routine
+        (T,
+         (Test_Command_Mode_Root_With_Positional_Reports_Unknown_Command'Access,
+          AUnit.Format ("023-AC10: cmd-mode root with positional: foo -> Unknown command")));
+      Add_Routine
+        (T,
+         (Test_Hybrid_Root_With_Positional_Binds_Word'Access,
+          AUnit.Format ("023-AC11: hybrid root with positional: foo is bound")));
+      Add_Routine
+        (T,
+         (Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command'Access,
+          AUnit.Format ("023-AC11: hybrid root without positional: foo -> Unknown command")));
+      Add_Routine
+        (T,
+         (Test_Nested_Group_Reports_Unknown_Command'Access,
+          AUnit.Format ("023-AC12: app grp statu -> Unknown command, grp suggestions")));
+      Add_Routine
+        (T, (Test_Nested_Group_Unknown_Word'Access, AUnit.Format ("023-AC12: app grp foo -> Unknown command")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

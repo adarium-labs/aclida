@@ -18,8 +18,7 @@ is
    --  Hex helpers
    ---------------------------------------------------------------------------
 
-   Hex_Digits : constant array (Natural range 0 .. 15) of Character :=
-     "0123456789abcdef";
+   Hex_Digits : constant array (Natural range 0 .. 15) of Character := "0123456789abcdef";
 
    --  Minimal-width lowercase hex image of Value (at least one digit).
    function Hex_Minimal (Value : Natural) return String
@@ -28,13 +27,13 @@ is
    function Hex_Minimal (Value : Natural) return String is
       Reversed : String (1 .. 6) := [others => '0'];
       Result   : String (1 .. 6);
-      Tmp      : Natural         := Value;
-      Len      : Natural         := 0;
+      Tmp      : Natural := Value;
+      Len      : Natural := 0;
    begin
       loop
-         Len           := Len + 1;
+         Len := Len + 1;
          Reversed (Len) := Hex_Digits (Tmp mod 16);
-         Tmp           := Tmp / 16;
+         Tmp := Tmp / 16;
          exit when Tmp = 0;
       end loop;
       for J in 1 .. Len loop
@@ -53,7 +52,7 @@ is
    begin
       for J in reverse Result'Range loop
          Result (J) := Hex_Digits (Tmp mod 16);
-         Tmp        := Tmp / 16;
+         Tmp := Tmp / 16;
       end loop;
       return Result;
    end Hex_Four;
@@ -68,9 +67,7 @@ is
       if C <= 16#7F# then
          return [1 => Character'Val (C)];
       elsif C <= 16#7FF# then
-         return
-           [1 => Character'Val (16#C0# + (C / 16#40#)),
-            2 => Character'Val (16#80# + (C mod 16#40#))];
+         return [1 => Character'Val (16#C0# + (C / 16#40#)), 2 => Character'Val (16#80# + (C mod 16#40#))];
       elsif C <= 16#FFFF# then
          return
            [1 => Character'Val (16#E0# + (C / 16#1000#)),
@@ -90,38 +87,33 @@ is
    ---------------------------------------------------------------------------
 
    --  True when B is a UTF-8 continuation byte (0x80..0xBF).
-   function Is_Continuation (B : Character) return Boolean is
-     (Character'Pos (B) in 16#80# .. 16#BF#);
+   function Is_Continuation (B : Character) return Boolean
+   is (Character'Pos (B) in 16#80# .. 16#BF#);
 
    --  @relation(FUNC-MKDN-017)
-   procedure Decode_Next
-     (S     : String;
-      Index : in out Positive;
-      Code  : out Code_Point;
-      Ok    : out Boolean)
-   is
+   procedure Decode_Next (S : String; Index : in out Positive; Code : out Code_Point; Ok : out Boolean) is
       Start : constant Positive := Index;
-      B0    : constant Natural  := Character'Pos (S (Start));
+      B0    : constant Natural := Character'Pos (S (Start));
       Len   : Natural;
       Value : Natural;
       Next  : Positive;
    begin
       Code := 0;
-      Ok   := False;
+      Ok := False;
 
       if B0 <= 16#7F# then
-         Code  := B0;
+         Code := B0;
          Index := Start + 1;
-         Ok    := True;
+         Ok := True;
          return;
       elsif B0 in 16#C2# .. 16#DF# then
-         Len   := 2;
+         Len := 2;
          Value := B0 - 16#C0#;
       elsif B0 in 16#E0# .. 16#EF# then
-         Len   := 3;
+         Len := 3;
          Value := B0 - 16#E0#;
       elsif B0 in 16#F0# .. 16#F4# then
-         Len   := 4;
+         Len := 4;
          Value := B0 - 16#F0#;
       else
          --  0x80..0xC1 (continuation/overlong lead) or 0xF5..0xFF.
@@ -130,6 +122,7 @@ is
 
       if Start + Len - 1 > S'Last then
          return;  --  truncated sequence
+
       end if;
 
       Next := Start + 1;
@@ -138,7 +131,7 @@ is
             return;
          end if;
          Value := Value * 16#40# + (Character'Pos (S (Next)) - 16#80#);
-         Next  := Next + 1;
+         Next := Next + 1;
       end loop;
 
       --  Shortest-form + range checks (overlong, surrogate, > 0x10FFFF).
@@ -151,9 +144,9 @@ is
          return;
       end if;
 
-      Code  := Value;
+      Code := Value;
       Index := Start + Len;
-      Ok    := True;
+      Ok := True;
    end Decode_Next;
 
    ---------------------------------------------------------------------------

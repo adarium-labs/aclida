@@ -32,10 +32,9 @@
 --    @relation(FUNC-HELP-004)
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;      use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
 with Ada.Strings.Fixed;
-
 
 --  Core CLI packages
 with String_Types;         use String_Types;

@@ -40,13 +40,11 @@ is
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;
 
-   LF_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (Ada.Characters.Latin_1.LF));
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (Ada.Characters.Latin_1.LF));
 
    LF_S : constant String_Type := From_Character (LF_CT);
 
-   Space_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (' '));
+   Space_CT : constant Character_Type := Character_Type'Val (Character'Pos (' '));
 
    function Spaces (Count : Natural) return String_Type is
    begin
@@ -79,10 +77,10 @@ is
          return False;
       end if;
       First_Pos := Character_Type'Pos (Element (S, 1));
-      return First_Pos = Character'Pos ('-')
+      return
+        First_Pos = Character'Pos ('-')
         or else First_Pos = Character'Pos ('+')
-        or else (First_Pos >= Character'Pos ('0')
-                 and then First_Pos <= Character'Pos ('9'));
+        or else (First_Pos >= Character'Pos ('0') and then First_Pos <= Character'Pos ('9'));
    end Looks_Like_Number;
 
    function Style_Allowed_Text (S : String_Type; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Type
@@ -100,8 +98,7 @@ is
          First_Pos := Character_Type'Pos (Element (T, 1));
          if First_Pos = Character'Pos ('-')
            or else First_Pos = Character'Pos ('+')
-           or else (First_Pos >= Character'Pos ('0')
-                    and then First_Pos <= Character'Pos ('9'))
+           or else (First_Pos >= Character'Pos ('0') and then First_Pos <= Character'Pos ('9'))
          then
             return Num;
          end if;
@@ -122,10 +119,10 @@ is
                S_Len : Natural := 0;
             begin
                if C_Pos > 0 and then (S_Pos = 0 or else C_Pos <= S_Pos) then
-                  Next  := Pos + C_Pos - 1;
+                  Next := Pos + C_Pos - 1;
                   S_Len := 2;
                elsif S_Pos > 0 then
-                  Next  := Pos + S_Pos - 1;
+                  Next := Pos + S_Pos - 1;
                   S_Len := 1;
                end if;
                if Next = 0 then
@@ -188,18 +185,18 @@ is
       Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       case Ann.Kind is
-         when Annot_Arity          =>
+         when Annot_Arity                   =>
             --  Already translated at build time (Help.Get_Arity_Description /
             --  Get_Option_Arity_Description, §4.6.D); the renderer needs no
             --  seam for it.
             return Ann.Text;
 
-         when Annot_Repeatable     =>
+         when Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" (FUNC-HELP-015),
             --  translated at render time.  @relation(FUNC-HELP-015)
             return I18n_Calls.Tr (Ann.Text, "annotation");
 
-         when Annot_Default_Value  =>
+         when Annot_Default_Value           =>
             --  §4.6.E (D4): with no callback the historical per-fragment
             --  styling is kept byte-identical; with a callback the whole
             --  envelope template (derived from the active Config fragments)
@@ -210,10 +207,10 @@ is
                  Aclida.Style.Render
                    (Aclida.Defaults.Help_Styles.Default_Annotation,
                     I18n_Calls.Tr_Template_ST
-                      (Msgid   => String_Types."&"
-                                    (String_Types."&"
-                                       (Aclida.Defaults.Config.Annotation_Default_Prefix.all, String'("{0}")),
-                                     Aclida.Defaults.Config.Annotation_Default_Suffix.all),
+                      (Msgid   =>
+                         String_Types."&"
+                           (String_Types."&" (Aclida.Defaults.Config.Annotation_Default_Prefix.all, String'("{0}")),
+                            Aclida.Defaults.Config.Annotation_Default_Suffix.all),
                        Ctxt    => "annotation",
                        Params  => [1 => Ann.Text],
                        Default => Empty_String),
@@ -232,7 +229,7 @@ is
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Default_Annotation, To_String_Type ("]"), Caps);
             end;
 
-         when Annot_Allowed_Values =>
+         when Annot_Allowed_Values          =>
             --  §4.6.E (D4): envelope template from the active
             --  Annotation_Allowed_Prefix Config fragment.
             if Aclida.CLI.I18n.Active_Translation_Installed then
@@ -240,8 +237,8 @@ is
                  Aclida.Style.Render
                    (Aclida.Defaults.Help_Styles.Allowed_Annotation,
                     I18n_Calls.Tr_Template_ST
-                      (Msgid   => String_Types."&"
-                                        (Aclida.Defaults.Config.Annotation_Allowed_Prefix.all, String'("{0}")),
+                      (Msgid   =>
+                         String_Types."&" (Aclida.Defaults.Config.Annotation_Allowed_Prefix.all, String'("{0}")),
                        Ctxt    => "annotation",
                        Params  => [1 => Ann.Text],
                        Default => Empty_String),
@@ -258,7 +255,7 @@ is
             --  Returning Empty_String here keeps it out of that join.
             return Empty_String;
 
-         when Annot_Env            =>
+         when Annot_Env                     =>
             if Ann.Hide_Name then
                --  Suppress the env name in the Environment_Variables section
                --  (already shown in the left column). Only emit attributes.
@@ -292,10 +289,10 @@ is
                     Aclida.Style.Render
                       (Aclida.Defaults.Help_Styles.Env_Annotation,
                        I18n_Calls.Tr_Template_ST
-                         (Msgid   => String_Types."&"
-                                       (String_Types."&"
-                                          (Aclida.Defaults.Config.Annotation_Env_Prefix.all, String'("{0}{1}")),
-                                        Aclida.Defaults.Config.Annotation_Env_Suffix.all),
+                         (Msgid   =>
+                            String_Types."&"
+                              (String_Types."&" (Aclida.Defaults.Config.Annotation_Env_Prefix.all, String'("{0}{1}")),
+                               Aclida.Defaults.Config.Annotation_Env_Suffix.all),
                           Ctxt    => "annotation",
                           Params  => [1 => Ann.Env_Name, 2 => Attrs],
                           Default => Empty_String),
@@ -308,7 +305,7 @@ is
                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, Attrs & To_String_Type ("]"), Caps);
             end;
 
-         when Annot_Deprecated     =>
+         when Annot_Deprecated              =>
             declare
                --  §4.6.E: the label ("DEPRECATED" by default — msgid = the
                --  active Config value, §4.4) and the "({0})" envelope are
@@ -323,10 +320,7 @@ is
                     Aclida.Style.Render
                       (Aclida.Defaults.Help_Styles.Deprecated_Annotation,
                        I18n_Calls.Tr_Template
-                         (Msgid   => "({0})",
-                          Ctxt    => "annotation",
-                          Params  => [1 => Inner],
-                          Default => Empty_String),
+                         (Msgid => "({0})", Ctxt => "annotation", Params => [1 => Inner], Default => Empty_String),
                        Caps);
                end if;
                return
@@ -335,7 +329,7 @@ is
                  & To_String_Type (")");
             end;
 
-         when Annot_Sensitive      =>
+         when Annot_Sensitive               =>
             return I18n_Calls.Tr (To_String_Type ("[sensitive]"), "annotation");
       end case;
    end Annotation_Text;
@@ -417,15 +411,13 @@ is
 
       for I in 1 .. Count loop
          declare
-            Detail : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-            Label  : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
-            Desc   : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
+            Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+            Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
+            Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
             Lbl_Len : constant Natural := Length (Label);
          begin
             Result :=
-              Result
-              & Spaces (Indent + 2)
-              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
+              Result & Spaces (Indent + 2) & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
             if Length (Desc) > 0 then
                Result :=
                  Result
@@ -476,9 +468,8 @@ is
       Comma_Pos : constant Natural := Index (Left_Column, To_String_Type (", "));
       Cursor    : Natural := 1;
 
-      function Char_At (Pos : Positive) return Character is
-        (if Pos <= Len then Character'Val (Character_Type'Pos (Element (Left_Column, Pos)))
-         else ASCII.NUL);
+      function Char_At (Pos : Positive) return Character
+      is (if Pos <= Len then Character'Val (Character_Type'Pos (Element (Left_Column, Pos))) else ASCII.NUL);
    begin
       if Len = 0 then
          return Result;
@@ -743,8 +734,7 @@ is
                      Append_Wrapped_Line (Result, Spaces (Right_Start), Formatted.Right_Text, Width, Right_Start);
                   end if;
                else
-                  Append_Wrapped_Line
-                    (Result, Spaces (Indent) & Formatted.Left_Text, Empty_String, Width, Right_Start);
+                  Append_Wrapped_Line (Result, Spaces (Indent) & Formatted.Left_Text, Empty_String, Width, Right_Start);
                end if;
 
                for J in 1 .. Formatted.New_Line_Count loop

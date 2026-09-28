@@ -142,11 +142,11 @@ package Aclida.CLI.I18n is
    --  locale field: the callback structurally cannot receive the locale
    --  (FUNC-I18N-002).  @relation(FUNC-I18N-001) @relation(FUNC-I18N-004)
    type Translation_Request is record
-      Kind         : Translation_Kind       := Message_Simple;
+      Kind         : Translation_Kind := Message_Simple;
       Msgid        : String_Type;                     --  canonical en-US source string
       Msgctxt      : String_Type := Empty_String;     --  non-empty only for Message_Contextual
       Msgid_Plural : String_Type := Empty_String;     --  non-empty only for Message_Plural
-      N            : Natural     := 0;                --  count for Message_Plural (as-is, never used to select)
+      N            : Natural := 0;                --  count for Message_Plural (as-is, never used to select)
       Params       : Message_Param_Array;             --  ordered parameters (FUNC-I18N-004)
       Param_Count  : Translation_Param_Count := 0;
    end record;
@@ -174,13 +174,15 @@ package Aclida.CLI.I18n is
    --  @param Locale     Effective locale metadata (empty when
    --                    detected-empty); never passed to the callback
    --  @relation(FUNC-I18N-003)
-   procedure Activate (Translator : Translation_Func; Locale : String_Type) with SPARK_Mode => Off;
+   procedure Activate (Translator : Translation_Func; Locale : String_Type)
+   with SPARK_Mode => Off;
 
    --  Remove the active seam (identity restored).
    --
    --  Side Effects: clears the process-wide active seam.
    --  @relation(FUNC-I18N-003)
-   procedure Deactivate with SPARK_Mode => Off;
+   procedure Deactivate
+   with SPARK_Mode => Off;
 
    --  Consult the seam — the byte-identity guarantee lives in one function.
    --
@@ -204,7 +206,8 @@ package Aclida.CLI.I18n is
    --                    Kind — Msgctxt / Msgid_Plural + N / Params)
    --  @return The text the caller must render verbatim
    --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Translate (Request : Translation_Request) return String_Type with SPARK_Mode => Off;
+   function Translate (Request : Translation_Request) return String_Type
+   with SPARK_Mode => Off;
 
    --  True when a callback is currently active (installed via Activate and
    --  not yet deactivated).  @relation(FUNC-I18N-003)
@@ -252,6 +255,7 @@ package Aclida.CLI.I18n is
    --
    --  @return The normalized detected locale, or "" when unset
    --  @relation(FUNC-I18N-002)
-   function Detect_Locale return String_Type with SPARK_Mode => Off;
+   function Detect_Locale return String_Type
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.I18n;

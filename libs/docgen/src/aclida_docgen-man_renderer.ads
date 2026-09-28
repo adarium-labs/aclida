@@ -180,8 +180,8 @@ is
    --  OPTIONS): they cannot be suppressed or reordered (FUNC-MAN-023).
    --
    --  @relation(FUNC-MAN-023)
-   function Is_Mandatory (Kind : Heading_Kind) return Boolean is
-     (Kind in H_Name | H_Synopsis | H_Description | H_Options);
+   function Is_Mandatory (Kind : Heading_Kind) return Boolean
+   is (Kind in H_Name | H_Synopsis | H_Description | H_Options);
 
    --  The English heading image of Kind ("NAME", "SYNOPSIS", "OPTIONS
    --  INHERITED FROM PARENT COMMANDS", ...).  THE single origin of
@@ -195,13 +195,10 @@ is
    --  and every page body is pure ASCII (printable + LF + HT).
    --
    --  @relation(REQ-MAN-004)
-   function Is_Pure_ASCII (Pages : Aclida_Docgen.Renderer.Page_Vectors.Vector)
-     return Boolean is
-       (for all Page_It of Pages =>
-          Aclida_Docgen.Roff_Escape.Is_Pure_ASCII (Ada.Strings.Unbounded.To_String (Page_It.Filename))
-          and then
-            Aclida_Docgen.Roff_Escape.Is_Pure_ASCII
-              (Ada.Strings.Unbounded.To_String (Page_It.Body_Text)));
+   function Is_Pure_ASCII (Pages : Aclida_Docgen.Renderer.Page_Vectors.Vector) return Boolean
+   is (for all Page_It of Pages =>
+         Aclida_Docgen.Roff_Escape.Is_Pure_ASCII (Ada.Strings.Unbounded.To_String (Page_It.Filename))
+         and then Aclida_Docgen.Roff_Escape.Is_Pure_ASCII (Ada.Strings.Unbounded.To_String (Page_It.Body_Text)));
 
    ---------------------------------------------------------------------------
    --  Tree rendering
@@ -237,13 +234,12 @@ is
    --  @relation(REQ-MAN-008)
    --  @relation(REQ-MKDN-001)
    function Render_Man_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options)
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
       return Aclida_Docgen.Renderer.Render_Results.Result
    with
      Pre  => Document.Root /= null,
-     Post => (if Aclida_Docgen.Renderer.Render_Results.Is_Success (Render_Man_Tree'Result)
-              then Is_Pure_ASCII
-                     (Aclida_Docgen.Renderer.Render_Results.Get_Value (Render_Man_Tree'Result)));
+     Post =>
+       (if Aclida_Docgen.Renderer.Render_Results.Is_Success (Render_Man_Tree'Result)
+        then Is_Pure_ASCII (Aclida_Docgen.Renderer.Render_Results.Get_Value (Render_Man_Tree'Result)));
 
 end Aclida_Docgen.Man_Renderer;

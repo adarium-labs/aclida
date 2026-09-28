@@ -221,8 +221,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
            Default             => 8080);
    begin
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Port_Opt)) = "Server port number",
-         "Description should match");
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Port_Opt)) = "Server port number", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Port_Opt), "Option should be deprecated");
       Assert
         (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Port_Opt)) = "Use --listen-port instead",
@@ -482,7 +481,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --  Should contain both bounds
       Assert (Desc_Str'Length > 0, "Range description should not be empty");
       --  The exact format is "-40 .. 85"
-      Assert (Desc_Str = "-40 .. 85", String'("Temperature range should be '-40 .. 85', got '") & Desc_Str & String'("'"));
+      Assert
+        (Desc_Str = "-40 .. 85", String'("Temperature range should be '-40 .. 85', got '") & Desc_Str & String'("'"));
    end Test_Range_Description;
 
    ---------------------------------------------------------------------------

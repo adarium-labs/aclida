@@ -235,7 +235,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Redeclare_Replaces_Description'Access,
-          AUnit.Format ("Add_Exit_Code: redeclared code replaces description (last-write-wins)")));  --  @relation(REQ-EXIT-002)
+          AUnit.Format
+            ("Add_Exit_Code: redeclared code replaces description (last-write-wins)")));  --  @relation(REQ-EXIT-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Has_Exit_Code_True_Only_After_Add'Access,
@@ -247,7 +248,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Reuse_Default_Constants'Access,
-          AUnit.Format ("Defaults constants reused: Exit_Success = 0, Exit_Usage_Error = 2")));  --  @relation(REQ-EXIT-003)
+          AUnit.Format
+            ("Defaults constants reused: Exit_Success = 0, Exit_Usage_Error = 2")));  --  @relation(REQ-EXIT-003)
    end Register_Tests;
 
    procedure Test_New_Command_Has_No_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -439,15 +441,18 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Root_Get_Sorted_Ascending'Access,
-          AUnit.Format ("Get_Exit_Codes: ascending by code regardless of declaration order")));  --  @relation(REQ-EXIT-002)
+          AUnit.Format
+            ("Get_Exit_Codes: ascending by code regardless of declaration order")));  --  @relation(REQ-EXIT-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Root_Subcommand_Add'Access,
-          AUnit.Format ("Root Add_Exit_Code with Command_Id: declares on the subcommand")));  --  @relation(REQ-EXIT-002)
+          AUnit.Format
+            ("Root Add_Exit_Code with Command_Id: declares on the subcommand")));  --  @relation(REQ-EXIT-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_No_Ancestor_Inheritance'Access,
-          AUnit.Format ("REQ-EXIT-005: root codes are NOT inherited by subcommand help surface")));  --  @relation(REQ-EXIT-005)
+          AUnit.Format
+            ("REQ-EXIT-005: root codes are NOT inherited by subcommand help surface")));  --  @relation(REQ-EXIT-005)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Root_Set_Exit_Code_Style'Access,
@@ -456,8 +461,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Root_Add_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
       Assert (Root.Get_Exit_Codes (R)'Length = 0, "A fresh root command must declare no exit codes");
       Root.Add_Exit_Code (R, 0, +"Success");
@@ -474,8 +478,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Root_Get_Sorted_Ascending (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
       Root.Add_Exit_Code (R, 64, +"Usage error (EX_USAGE)");
       Root.Add_Exit_Code (R, 0, +"Success");
@@ -492,8 +495,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Root_Subcommand_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
       Sub_Id : Cmd.Command_Id;
    begin
@@ -509,8 +511,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_No_Ancestor_Inheritance (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
       Sub_Id : Cmd.Command_Id;
    begin
@@ -519,11 +520,8 @@ package body Aclida_Exit_Code_Tests is
       Root.Add_Exit_Code (R, Sub_Id, 66, +"Package not found (EX_NOINPUT)");
 
       Assert
-        (Root.Get_Exit_Codes (R, Sub_Id)'Length = 1,
-         "Subcommand must expose ONLY its own codes (no root inheritance)");
-      Assert
-        (Root.Get_Exit_Codes (R, Sub_Id) (1).Code = 66,
-         "Subcommand's own code must be 66");
+        (Root.Get_Exit_Codes (R, Sub_Id)'Length = 1, "Subcommand must expose ONLY its own codes (no root inheritance)");
+      Assert (Root.Get_Exit_Codes (R, Sub_Id) (1).Code = 66, "Subcommand's own code must be 66");
       Assert
         (Root.Get_Exit_Codes (R)'Length = 1 and then Root.Get_Exit_Codes (R) (1).Code = 0,
          "Root must expose ONLY its own codes");
@@ -531,8 +529,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Root_Set_Exit_Code_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
       Root.Set_Exit_Code_Style (R, Cmd.Style_Plain);
       declare
@@ -540,8 +537,7 @@ package body Aclida_Exit_Code_Tests is
       begin
          Assert (Declared'Length = 4, "Root-installed Style_Plain bundle must expose 4 codes");
          Assert
-           (Declared (1).Code = 0 and then Declared (4).Code = 3,
-            "Bundle must be returned in ascending order 0..3");
+           (Declared (1).Code = 0 and then Declared (4).Code = 3, "Bundle must be returned in ascending order 0..3");
       end;
    end Test_Root_Set_Exit_Code_Style;
 
@@ -561,7 +557,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Help_Contains_Exit_Section'Access,
-          AUnit.Format ("Build_Help_Document: contains Section_Exit_Codes when codes are declared")));  --  @relation(REQ-EXIT-006)
+          AUnit.Format
+            ("Build_Help_Document: contains Section_Exit_Codes when codes are declared")));  --  @relation(REQ-EXIT-006)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Help_Exit_Section_Ordered'Access,
@@ -569,7 +566,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Help_Omits_Section_When_None'Access,
-          AUnit.Format ("Build_Help_Document: no Section_Exit_Codes when nothing declared")));  --  @relation(REQ-EXIT-005)
+          AUnit.Format
+            ("Build_Help_Document: no Section_Exit_Codes when nothing declared")));  --  @relation(REQ-EXIT-005)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Help_Subcommand_Shows_Own_Only'Access,
@@ -588,9 +586,7 @@ package body Aclida_Exit_Code_Tests is
 
    --  Position of the Section_Exit_Codes section in a built document
    --  (0 when absent).
-   function Find_Exit_Section
-     (Doc : Help.Help_Document) return Natural
-   is
+   function Find_Exit_Section (Doc : Help.Help_Document) return Natural is
       Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc.Sections));
    begin
       for Index in 1 .. Count loop
@@ -645,8 +641,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Help_Subcommand_Shows_Own_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
       Sub_Id : Cmd.Command_Id;
       Doc    : Help.Help_Document;
@@ -658,9 +653,7 @@ package body Aclida_Exit_Code_Tests is
       Doc :=
         Builder.Build_Help_Document
           (Root_Cmd => R, Command_Id => Sub_Id, Path => Root_Path_Of (R), Use_Path => False, Width => 80);
-      Assert
-        (Find_Exit_Section (Doc) > 0,
-         "Subcommand with declared codes must surface its own exit code section");
+      Assert (Find_Exit_Section (Doc) > 0, "Subcommand with declared codes must surface its own exit code section");
    end Test_Help_Subcommand_Shows_Own_Only;
 
    ---------------------------------------------------------------------------
@@ -683,7 +676,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Render_Typed_Codes_In_Order'Access,
-          AUnit.Format ("Renderer lists codes as deterministic 'code  description' lines")));  --  @relation(REQ-EXIT-007)
+          AUnit.Format
+            ("Renderer lists codes as deterministic 'code  description' lines")));  --  @relation(REQ-EXIT-007)
    end Register_Tests;
 
    procedure Test_Render_Exit_Status_Heading (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -704,12 +698,12 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Render_Typed_Codes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access := Make_Exit_Root;
-      Path : constant Cmd.Command_Path := Root_Path_Of (R);
-      Doc  : Help.Help_Document;
+      R      : constant Root.Root_Command_Access := Make_Exit_Root;
+      Path   : constant Cmd.Command_Path := Root_Path_Of (R);
+      Doc    : Help.Help_Document;
       Text   : Ada.Strings.Unbounded.Unbounded_String;
-      Pos_0 : Natural;
-      Pos_2 : Natural;
+      Pos_0  : Natural;
+      Pos_2  : Natural;
       Pos_64 : Natural;
    begin
       Doc :=
@@ -739,7 +733,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Engine_Propagates_Declared_Code'Access,
-          AUnit.Format ("Execution engine propagates the declared code requested by the handler")));  --  @relation(REQ-EXIT-008)
+          AUnit.Format
+            ("Execution engine propagates the declared code requested by the handler")));  --  @relation(REQ-EXIT-008)
    end Register_Tests;
 
    procedure Test_Engine_Propagates_Declared_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -747,10 +742,10 @@ package body Aclida_Exit_Code_Tests is
       --  The application declares 69 ("Registry unavailable"); the handler
       --  requests exactly that code through the runtime API.  The engine
       --  must report it unchanged (thin wiring; no revalidation).
-      C : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
-      Engine : Exec.Execution_Engine := Exec.Create_Engine;
+      C       : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
-      Result : Exec.Execution_Result;
+      Result  : Exec.Execution_Result;
    begin
       Cmd.Add_Exit_Code (C, Declared_Runtime_Code, +"Registry unavailable (EX_UNAVAILABLE)");
       Exec.Attach_Handler (Engine, 1, Registered_Code_Handler'Access);

@@ -95,16 +95,14 @@ is
       Body_Text : Unbounded_String;
    end record;
 
-   package Page_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Page);
+   package Page_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Page);
 
    ---------------------------------------------------------------------------
    --  Tree rendering (format dispatch)
    ---------------------------------------------------------------------------
 
-   package Render_Results is new Aclida.Results
-     (Success_Type => Page_Vectors.Vector,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Render_Results is new
+     Aclida.Results (Success_Type => Page_Vectors.Vector, Error_Type => Aclida_Docgen.Errors.Error_Record);
 
    --  Renders one page per non-hidden command (root and every non-hidden
    --  subcommand, FUNC-MAN-004 / FUNC-MKDN-004), depth-first in
@@ -122,11 +120,12 @@ is
    --  @relation(REQ-MKDN-001)
    --  @relation(REQ-MKDN-006)
    function Render_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options) return Render_Results.Result
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
+      return Render_Results.Result
    with
      Pre  => Document.Root /= null,
-     Post => (if Render_Results.Is_Success (Render_Tree'Result)
-              then not Page_Vectors.Is_Empty (Render_Results.Get_Value (Render_Tree'Result)));
+     Post =>
+       (if Render_Results.Is_Success (Render_Tree'Result)
+        then not Page_Vectors.Is_Empty (Render_Results.Get_Value (Render_Tree'Result)));
 
 end Aclida_Docgen.Renderer;

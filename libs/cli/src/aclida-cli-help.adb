@@ -56,9 +56,7 @@ is
    --  Element-by-element equality of two Allowed_Value_Details vectors:
    --  same length, and matching Label + Description at every index.
    --  @relation(FUNC-CE-002)
-   function Details_Equal
-     (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean
-   is
+   function Details_Equal (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean is
       package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
       L_Count : constant Natural := Natural (AVD.Length (Left));
       R_Count : constant Natural := Natural (AVD.Length (Right));
@@ -88,9 +86,7 @@ is
    --  Allowed (FUNC-CE-002 clause 2).  Emits nothing when there is no allowed
    --  information at all.  @relation(FUNC-CE-002)
    function Render_Allowed_Block
-     (Details   : Args.Allowed_Value_Details;
-      Allowed   : String_Type;
-      Opt_Width : Natural) return String_Type
+     (Details : Args.Allowed_Value_Details; Allowed : String_Type; Opt_Width : Natural) return String_Type
    is
       pragma SPARK_Mode (Off);
       package AVD renames Args.Allowed_Value_Detail_Vectors;
@@ -103,13 +99,12 @@ is
          --  Detailed per-value form.
          Result :=
            Spaces (Opt_Width)
-           & Aclida.Style.Render
-               (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps)
+           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed:"), Caps)
            & LF_S;
 
          for I in 1 .. Count loop
             declare
-               Detail : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
+               Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
                Lbl_Len : constant Natural := Length (Detail.Label);
             begin
                if Lbl_Len > Label_Col then
@@ -131,8 +126,7 @@ is
                   Result :=
                     Result
                     & Spaces (Label_Col - Lbl_Len + 3)
-                    & Aclida.Style.Render
-                        (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
+                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, Detail.Description, Caps);
                end if;
                Result := Result & LF_S;
             end;
@@ -142,9 +136,7 @@ is
          Result :=
            Spaces (Opt_Width)
            & Aclida.Style.Render
-               (Aclida.Defaults.Help_Styles.Allowed_Annotation,
-                To_String_Type ("Allowed: ") & Allowed,
-                Caps)
+               (Aclida.Defaults.Help_Styles.Allowed_Annotation, To_String_Type ("Allowed: ") & Allowed, Caps)
            & LF_S;
       end if;
 
@@ -155,10 +147,7 @@ is
    --  Internal Formatting Helpers (private bodies)
    ---------------------------------------------------------------------------
 
-   function Wrap_Text
-     (Text : String_Type; Width : Positive; Indent : Natural := 0)
-      return String_Type
-   is
+   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type is
       Result          : String_Type := Empty_String;
       Indent_Str      : constant String_Type := Spaces (Indent);
       Line_Length     : Natural := 0;
@@ -592,8 +581,7 @@ is
    --  (documented asymmetry, tech-spec §4.6.D).
    function Get_Arity_Description (Arity : Ari.Arity) return String_Type is
       pragma SPARK_Mode (Off);
-      Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
 
       --  Decimal image without the leading space 'Image adds (the callback
       --  path receives trimmed decimals, tech-spec §4.6.D).
@@ -629,9 +617,10 @@ is
                    (Msgid   => "(required, exactly {0} values)",
                     Ctxt    => "annotation",
                     Params  => [1 => Decimal (Arity.Exact_Count)],
-                    Default => To_String_Type ("(required, exactly")
-                               & To_String_Type (Natural'Image (Arity.Exact_Count))
-                               & To_String_Type (" values)"));
+                    Default =>
+                      To_String_Type ("(required, exactly")
+                      & To_String_Type (Natural'Image (Arity.Exact_Count))
+                      & To_String_Type (" values)"));
             end if;
 
          when Ari.At_Least_N   =>
@@ -643,9 +632,10 @@ is
                    (Msgid   => "(required, at least {0} values)",
                     Ctxt    => "annotation",
                     Params  => [1 => Decimal (Arity.Min_Count)],
-                    Default => To_String_Type ("(required, at least")
-                               & To_String_Type (Natural'Image (Arity.Min_Count))
-                               & To_String_Type (" values)"));
+                    Default =>
+                      To_String_Type ("(required, at least")
+                      & To_String_Type (Natural'Image (Arity.Min_Count))
+                      & To_String_Type (" values)"));
             end if;
 
          when Ari.At_Most_N    =>
@@ -659,9 +649,10 @@ is
                    (Msgid   => "(optional, up to {0} values)",
                     Ctxt    => "annotation",
                     Params  => [1 => Decimal (Arity.Max_Count)],
-                    Default => To_String_Type ("(optional, up to")
-                               & To_String_Type (Natural'Image (Arity.Max_Count))
-                               & To_String_Type (" values)"));
+                    Default =>
+                      To_String_Type ("(optional, up to")
+                      & To_String_Type (Natural'Image (Arity.Max_Count))
+                      & To_String_Type (" values)"));
             end if;
 
          when Ari.Range_N_M    =>
@@ -679,11 +670,12 @@ is
                    (Msgid   => "(required, {0} to {1} values)",
                     Ctxt    => "annotation",
                     Params  => [1 => Decimal (Arity.Range_Min), 2 => Decimal (Arity.Range_Max)],
-                    Default => To_String_Type ("(required,")
-                               & To_String_Type (Natural'Image (Arity.Range_Min))
-                               & To_String_Type (" to")
-                               & To_String_Type (Natural'Image (Arity.Range_Max))
-                               & To_String_Type (" values)"));
+                    Default =>
+                      To_String_Type ("(required,")
+                      & To_String_Type (Natural'Image (Arity.Range_Min))
+                      & To_String_Type (" to")
+                      & To_String_Type (Natural'Image (Arity.Range_Max))
+                      & To_String_Type (" values)"));
             end if;
       end case;
    end Get_Arity_Description;
@@ -749,24 +741,24 @@ is
       end if;
 
       case Arity.Kind is
-         when Ari.Exactly_N                                  =>
+         when Ari.Exactly_N                                      =>
             if Arity.Exact_Count = 1 then
                return Empty_String;
             else
                return Exactly_Values (Arity.Exact_Count);
             end if;
 
-         when Ari.One_Or_More                                =>
+         when Ari.One_Or_More                                    =>
             return One_Or_More_Values;
 
-         when Ari.At_Least_N                                 =>
+         when Ari.At_Least_N                                     =>
             if Arity.Min_Count = 1 then
                return One_Or_More_Values;
             else
                return At_Least_Values (Arity.Min_Count);
             end if;
 
-         when Ari.Range_N_M                                  =>
+         when Ari.Range_N_M                                      =>
             if Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return Empty_String;
             else
@@ -826,9 +818,7 @@ is
               & (if Length (Modifiers) > 0 then To_String_Type (", ") & Modifiers else Empty_String)
               & To_String_Type ("]");
          begin
-            return
-              Space_S
-              & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, Ann_Text, Caps);
+            return Space_S & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Env_Annotation, Ann_Text, Caps);
          end;
       end if;
       return Empty_String;
@@ -932,9 +922,7 @@ is
             Name_Buf := Name_Buf & Long;
          end if;
          Result :=
-           Result
-           & To_String_Type ("  ")
-           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
+           Result & To_String_Type ("  ") & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
          if Short = NUL_CT then
             Result := Result & To_String_Type ("    ");
          end if;
@@ -1021,9 +1009,7 @@ is
             Name_Buf := Name_Buf & Long;
          end if;
          Result :=
-           Result
-           & To_String_Type ("  ")
-           & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
+           Result & To_String_Type ("  ") & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Name_Buf, Caps);
          if Short = NUL_CT then
             Result := Result & To_String_Type ("    ");
          end if;
@@ -1058,17 +1044,13 @@ is
               Result
               & Space_S
               & Aclida.Style.Render
-                  (Aclida.Defaults.Help_Styles.Default_Annotation,
-                   To_String_Type ("[default: enabled]"),
-                   Caps);
+                  (Aclida.Defaults.Help_Styles.Default_Annotation, To_String_Type ("[default: enabled]"), Caps);
          else
             Result :=
               Result
               & Space_S
               & Aclida.Style.Render
-                  (Aclida.Defaults.Help_Styles.Default_Annotation,
-                   To_String_Type ("[default: disabled]"),
-                   Caps);
+                  (Aclida.Defaults.Help_Styles.Default_Annotation, To_String_Type ("[default: disabled]"), Caps);
          end if;
       end if;
       Result := Result & LF_S;

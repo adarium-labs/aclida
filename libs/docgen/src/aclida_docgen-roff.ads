@@ -81,8 +81,7 @@ is
    ---------------------------------------------------------------------------
 
    --  The first line of every page: fixed ASCII payload.
-   Banner_Text : constant String :=
-     ".\"" Generated from the Command IR JSON dump by aclida-doc; do not edit.";
+   Banner_Text : constant String := ".\"" Generated from the Command IR JSON dump by aclida-doc; do not edit.";
 
    ---------------------------------------------------------------------------
    --  Buffer
@@ -151,8 +150,7 @@ is
    --
    --  @relation(FUNC-MAN-002)
    --  @relation(FUNC-MAN-017)
-   procedure Append_Indent_Begin
-     (Target : in out Buffer; Indent_Image : String := "4");
+   procedure Append_Indent_Begin (Target : in out Buffer; Indent_Image : String := "4");
 
    --  Appends ".RE".
    --
@@ -184,10 +182,7 @@ is
    --  @relation(FUNC-MAN-009)
    --  @relation(FUNC-MAN-010)
    --  @relation(FUNC-MAN-019)
-   procedure Append_Br
-     (Target  : in out Buffer;
-      Text    : String;
-      Section : Options.Section_Number);
+   procedure Append_Br (Target : in out Buffer; Text : String; Section : Options.Section_Number);
 
    ---------------------------------------------------------------------------
    --  Text-line / paragraph emitters (escape application point, §3.4)
@@ -224,8 +219,8 @@ is
 
    --  True when Code_Point is a Unicode scalar value (not a UTF-16
    --  surrogate).
-   function Is_Valid_Scalar (Code_Point : Unicode_Code_Point) return Boolean is
-     (Code_Point < 16#D800# or else Code_Point > 16#DFFF#);
+   function Is_Valid_Scalar (Code_Point : Unicode_Code_Point) return Boolean
+   is (Code_Point < 16#D800# or else Code_Point > 16#DFFF#);
 
    --  Renders Code_Point as a legacy groff Unicode character escape: "\[u"
    --  followed by the value's lowercase hex digits with NO leading zeros
@@ -240,11 +235,12 @@ is
    function Unicode_Escape (Code_Point : Unicode_Code_Point) return String
    with
      Pre  => Is_Valid_Scalar (Code_Point),
-     Post => Unicode_Escape'Result'Length >= 5
-             and then Unicode_Escape'Result (1) = '\'
-             and then Unicode_Escape'Result (2) = '['
-             and then Unicode_Escape'Result (3) = 'u'
-             and then Unicode_Escape'Result (Unicode_Escape'Result'Last) = ']';
+     Post =>
+       Unicode_Escape'Result'Length >= 5
+       and then Unicode_Escape'Result (1) = '\'
+       and then Unicode_Escape'Result (2) = '['
+       and then Unicode_Escape'Result (3) = 'u'
+       and then Unicode_Escape'Result (Unicode_Escape'Result'Last) = ']';
 
    ---------------------------------------------------------------------------
    --  Assembly
@@ -258,16 +254,15 @@ is
    --
    --  @relation(FUNC-MAN-015)
    --  @relation(REQ-MAN-004)
-   function Image (Target : Buffer) return String with
-     Post => (if Image'Result'Length > 0
-              then Image'Result (Image'Result'Last) = ASCII.LF);
+   function Image (Target : Buffer) return String
+   with Post => (if Image'Result'Length > 0 then Image'Result (Image'Result'Last) = ASCII.LF);
 
 private
 
    use Ada.Strings.Unbounded;
 
-   package Line_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Ada.Strings.Unbounded.Unbounded_String);
+   package Line_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Ada.Strings.Unbounded.Unbounded_String);
 
    type Buffer is record
       Lines : Line_Vectors.Vector;

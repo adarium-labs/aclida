@@ -365,7 +365,9 @@ package body Aclida_Arguments_Tests is
 
       --  Is_Set works uniformly (all should initially be not set)
       for I in All_Args'Range loop
-         Assert (not Args.Is_Set (All_Args (I)), String'("Argument at index") & I'Image & String'(" should not be set initially"));
+         Assert
+           (not Args.Is_Set (All_Args (I)),
+            String'("Argument at index") & I'Image & String'(" should not be set initially"));
       end loop;
    end Test_Uniform_Handling;
 

@@ -21,19 +21,14 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Helper: Generate Automatic Error Message
    ---------------------------------------------------------------------------
 
-   function Generate_Auto_Message
-     (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref)
-      return String_Type
-   is
+   function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String_Type is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
       --  The "always" / "no effect" fallbacks below are internal literals
       --  for null Condition/Effect refs — unreachable from Typed_Rules.
       --  Evaluate (which early-returns on both) — left untranslated.
-      Cond_Desc : constant String_Type :=
-        (if Cond /= null then Cond.To_String else To_String_Type ("always"));
-      Eff_Desc  : constant String_Type :=
-        (if Eff /= null then Eff.To_String else To_String_Type ("no effect"));
+      Cond_Desc : constant String_Type := (if Cond /= null then Cond.To_String else To_String_Type ("always"));
+      Eff_Desc  : constant String_Type := (if Eff /= null then Eff.To_String else To_String_Type ("no effect"));
    begin
       --  Generate a message based on the condition and effect.
       --  Format: "Effect_Description when Condition_Description"
@@ -187,9 +182,7 @@ package body Aclida.CLI.Validation.Typed_Rules is
             declare
                use Single_Results;
                Effect_Error : constant String_Type :=
-                 (if Is_Failure (Effect_Result)
-                  then Get_Error (Effect_Result).Message
-                  else Empty_String);
+                 (if Is_Failure (Effect_Result) then Get_Error (Effect_Result).Message else Empty_String);
             begin
                if Length (Effect_Error) > 0 then
                   --  Effect generated its own message - use it,
@@ -203,15 +196,11 @@ package body Aclida.CLI.Validation.Typed_Rules is
                          (Msgid   => "{0} [when {1}]",
                           Ctxt    => "error",
                           Params  => [Effect_Error, R.Condition.To_String],
-                          Default => Effect_Error
-                                     & To_String_Type (" [when ")
-                                     & R.Condition.To_String
-                                     & To_String_Type ("]")));
+                          Default =>
+                            Effect_Error & To_String_Type (" [when ") & R.Condition.To_String & To_String_Type ("]")));
                else
                   --  Generate message from condition and effect
-                  return
-                    Validation_Failure
-                      (Generate_Auto_Message (R.Condition, R.Effect));
+                  return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));
                end if;
             end;
          end if;

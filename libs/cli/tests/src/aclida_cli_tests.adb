@@ -149,7 +149,8 @@ procedure Aclida_Cli_Tests is
    --  through Make_*_Root. Running the harness on a dedicated task with an
    --  explicit Storage_Size shields the binary from the system rlimit and
    --  keeps the suite green regardless of the chosen backend.
-   task Test_Runner_Task with Storage_Size => 64 * 1024 * 1024;
+   task Test_Runner_Task
+     with Storage_Size => 64 * 1024 * 1024;
    task body Test_Runner_Task is
    begin
       Run (Reporter);

@@ -23,11 +23,10 @@ package body Aclida_Docgen.Json_Reader
   with SPARK_Mode => Off
 is
 
-
    use Ada.Strings.Unbounded;
 
    package Model renames Aclida_Docgen.Model;
-   package Uni   renames Aclida_Docgen.Unicode;
+   package Uni renames Aclida_Docgen.Unicode;
 
    ---------------------------------------------------------------------------
    --  File-level helpers
@@ -39,14 +38,14 @@ is
    --  Un-padded decimal image (array indexes inside document paths).
    function Decimal_Image (N : Natural) return String is
       Reversed : String (1 .. 10) := [others => '0'];
-      Tmp      : Natural          := N;
-      Len      : Natural          := 0;
+      Tmp      : Natural := N;
+      Len      : Natural := 0;
       Result   : String (1 .. 10);
    begin
       loop
-         Len            := Len + 1;
+         Len := Len + 1;
          Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
-         Tmp            := Tmp / 10;
+         Tmp := Tmp / 10;
          exit when Tmp = 0;
       end loop;
       for J in 1 .. Len loop
@@ -65,14 +64,11 @@ is
       return Key_Text (Key_Text'First .. Key_Text'First + 8) = "x-aclida-";
    end Is_X_Member;
 
-   package Key_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Unbounded_String);
+   package Key_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Unbounded_String);
 
    --  Returns True when Key_Img was ALREADY present in Seen_Keys
    --  (duplicate key: last value wins + warning, section 3.5).
-   function Register_Key
-     (Seen_Keys : in out Key_Vectors.Vector; Key_Img : String) return Boolean
-   is
+   function Register_Key (Seen_Keys : in out Key_Vectors.Vector; Key_Img : String) return Boolean is
       Known : Boolean := False;
    begin
       for Seen_Key of Seen_Keys loop
@@ -90,8 +86,8 @@ is
    --  JSON escape inventory + decode (tech spec section 3.4)
    ---------------------------------------------------------------------------
 
-   function Is_Hex_Digit (C : Character) return Boolean is
-     (C in '0' .. '9' or else C in 'a' .. 'f' or else C in 'A' .. 'F');
+   function Is_Hex_Digit (C : Character) return Boolean
+   is (C in '0' .. '9' or else C in 'a' .. 'f' or else C in 'A' .. 'F');
 
    function Hex_Value (C : Character) return Natural is
    begin
@@ -108,9 +104,7 @@ is
    --  spelling is not lowercase and the value is not itself in the surrogate
    --  range (the only uppercase-tolerated form, matching the spec's
    --  "\uD8xx\uDcxx" pair spelling).
-   function Parse_Unicode_Hex
-     (Text : String; Value : out Natural) return Boolean
-   is
+   function Parse_Unicode_Hex (Text : String; Value : out Natural) return Boolean is
       Uppercase_Seen : Natural := 0;
    begin
       Value := 0;
@@ -126,7 +120,8 @@ is
          end if;
       end loop;
       Value :=
-        Hex_Value (Text (Text'First)) * 16#1000#
+        Hex_Value (Text (Text'First))
+        * 16#1000#
         + Hex_Value (Text (Text'First + 1)) * 16#100#
         + Hex_Value (Text (Text'First + 2)) * 16#10#
         + Hex_Value (Text (Text'First + 3));
@@ -153,7 +148,8 @@ is
             case Raw (I + 1) is
                when 'b' | 'f' | 't' | 'n' | 'r' | '"' | '/' | '\' =>
                   I := I + 2;
-               when 'u' =>
+
+               when 'u'                                           =>
                   if I + 5 > Raw'Last then
                      return False;
                   end if;
@@ -162,14 +158,10 @@ is
                   end if;
                   if Value in 16#D800# .. 16#DBFF# then
                      J := I + 6;
-                     if J + 5 > Raw'Last
-                       or else Raw (J) /= '\'
-                       or else Raw (J + 1) /= 'u'
-                     then
+                     if J + 5 > Raw'Last or else Raw (J) /= '\' or else Raw (J + 1) /= 'u' then
                         return False;
                      end if;
-                     if not Parse_Unicode_Hex (Raw (J + 2 .. J + 5), Value)
-                     then
+                     if not Parse_Unicode_Hex (Raw (J + 2 .. J + 5), Value) then
                         return False;
                      end if;
                      if Value not in 16#DC00# .. 16#DFFF# then
@@ -181,7 +173,8 @@ is
                   else
                      I := I + 6;
                   end if;
-               when others =>
+
+               when others                                        =>
                   return False;
             end case;
          end if;
@@ -208,11 +201,12 @@ is
          Out_Buf := Out_Buf & C;
       end Put;
 
-      function Hex4 (Base : Natural) return Natural is
-        (Hex_Value (Raw (Base)) * 16#1000#
-         + Hex_Value (Raw (Base + 1)) * 16#100#
-         + Hex_Value (Raw (Base + 2)) * 16#10#
-         + Hex_Value (Raw (Base + 3)));
+      function Hex4 (Base : Natural) return Natural
+      is (Hex_Value (Raw (Base))
+          * 16#1000#
+          + Hex_Value (Raw (Base + 1)) * 16#100#
+          + Hex_Value (Raw (Base + 2)) * 16#10#
+          + Hex_Value (Raw (Base + 3)));
 
       --  A CR (or \u000d) followed by an LF escape normalises to ONE LF.
       procedure Consume_LF_After_CR is
@@ -238,26 +232,32 @@ is
             I := I + 1;
          else
             case Raw (I + 1) is
-               when 't' =>
+               when 't'             =>
                   Put (ASCII.HT);
                   I := I + 2;
+
                when 'b' | 'f' | 'n' =>
                   Put (ASCII.LF);
                   I := I + 2;
-               when 'r' =>
+
+               when 'r'             =>
                   Put (ASCII.LF);
                   I := I + 2;
                   Consume_LF_After_CR;
-               when '"' =>
+
+               when '"'             =>
                   Put ('"');
                   I := I + 2;
-               when '/' =>
+
+               when '/'             =>
                   Put ('/');
                   I := I + 2;
-               when '\' =>
+
+               when '\'             =>
                   Put ('\');
                   I := I + 2;
-               when 'u' =>
+
+               when 'u'             =>
                   declare
                      V : constant Natural := Hex4 (I + 2);
                   begin
@@ -265,10 +265,7 @@ is
                         declare
                            J    : constant Natural := I + 6;
                            Low  : constant Natural := Hex4 (J + 2);
-                           Code : constant Natural :=
-                             16#10000#
-                             + (V - 16#D800#) * 16#400#
-                             + (Low - 16#DC00#);
+                           Code : constant Natural := 16#10000# + (V - 16#D800#) * 16#400# + (Low - 16#DC00#);
                         begin
                            Put (Uni.Encode (Uni.Code_Point (Code)));
                            I := J + 6;
@@ -291,7 +288,8 @@ is
                         I := I + 6;
                      end if;
                   end;
-               when others =>
+
+               when others          =>
                   --  Unreachable: Has_Well_Formed_Escapes rejects it first.
                   I := I + 2;
             end case;
@@ -337,7 +335,7 @@ is
          if Fail then
             return;
          end if;
-         Segment_Depth             := Segment_Depth + 1;
+         Segment_Depth := Segment_Depth + 1;
          Segment_N (Segment_Depth) := Seg'Length;
          if Path_Length + Seg'Length <= Max_Path_Length then
             Path_Bytes (Path_Length + 1 .. Path_Length + Seg'Length) := Seg;
@@ -377,8 +375,7 @@ is
          declare
             Path_Img : constant String := Path_Bytes (1 .. Path_Length);
          begin
-            Err :=
-              Aclida_Docgen.Errors.Make_Error (K_Invalid_Dump, Msg, Path_Img);
+            Err := Aclida_Docgen.Errors.Make_Error (K_Invalid_Dump, Msg, Path_Img);
          end;
          Err.Byte_Position := Scan;
       end Fail_Now;
@@ -389,15 +386,13 @@ is
 
       procedure Skip_Whitespace is
       begin
-         while Scan <= Data'Last
-           and then Data (Scan) in ' ' | ASCII.LF | ASCII.HT | ASCII.CR
-         loop
+         while Scan <= Data'Last and then Data (Scan) in ' ' | ASCII.LF | ASCII.HT | ASCII.CR loop
             Scan := Scan + 1;
          end loop;
       end Skip_Whitespace;
 
-      function Peek return Character is
-        (if Scan > Data'Last then Character'Val (0) else Data (Scan));
+      function Peek return Character
+      is (if Scan > Data'Last then Character'Val (0) else Data (Scan));
 
       ---------------------------------------------------------------------
       --  String scanning — the escape-to-escape delegation (section 3.3)
@@ -435,9 +430,7 @@ is
                   end if;
                   I := I + 2;
                elsif Data (I) < ' ' then
-                  Fail_Now
-                    ("raw control byte inside a JSON string"
-                     & " (pure-ASCII input contract)");
+                  Fail_Now ("raw control byte inside a JSON string" & " (pure-ASCII input contract)");
                   return;
                else
                   I := I + 1;
@@ -467,14 +460,10 @@ is
       begin
          Value := False;
          Skip_Whitespace;
-         if Scan + 3 <= Data'Last
-           and then Data (Scan .. Scan + 3) = "true"
-         then
+         if Scan + 3 <= Data'Last and then Data (Scan .. Scan + 3) = "true" then
             Value := True;
-            Scan  := Scan + 4;
-         elsif Scan + 4 <= Data'Last
-           and then Data (Scan .. Scan + 4) = "false"
-         then
+            Scan := Scan + 4;
+         elsif Scan + 4 <= Data'Last and then Data (Scan .. Scan + 4) = "false" then
             Scan := Scan + 5;
          else
             Fail_Now ("expected a JSON boolean value (true|false)");
@@ -493,26 +482,22 @@ is
          Skip_Whitespace;
          if Scan <= Data'Last and then Data (Scan) = '-' then
             Negative := True;
-            Scan     := Scan + 1;
+            Scan := Scan + 1;
          end if;
          if Scan > Data'Last or else Data (Scan) not in '0' .. '9' then
             Fail_Now ("expected a JSON number value");
             return;
          end if;
          loop
-            exit when Scan > Data'Last
-              or else Data (Scan) not in '0' .. '9';
+            exit when Scan > Data'Last or else Data (Scan) not in '0' .. '9';
             if Acc < 100_000_000 then
-               Acc := Acc * 10
-                 + (Character'Pos (Data (Scan)) - Character'Pos ('0'));
+               Acc := Acc * 10 + (Character'Pos (Data (Scan)) - Character'Pos ('0'));
             end if;
             Scan := Scan + 1;
          end loop;
          if Scan <= Data'Last and then Data (Scan) = '.' then
             Scan := Scan + 1;
-            while Scan <= Data'Last
-              and then Data (Scan) in '0' .. '9'
-            loop
+            while Scan <= Data'Last and then Data (Scan) in '0' .. '9' loop
                Scan := Scan + 1;
             end loop;
          end if;
@@ -521,9 +506,7 @@ is
             if Scan <= Data'Last and then Data (Scan) in '+' | '-' then
                Scan := Scan + 1;
             end if;
-            while Scan <= Data'Last
-              and then Data (Scan) in '0' .. '9'
-            loop
+            while Scan <= Data'Last and then Data (Scan) in '0' .. '9' loop
                Scan := Scan + 1;
             end loop;
          end if;
@@ -591,9 +574,7 @@ is
          end loop;
          if Scan <= Data'Last and then Data (Scan) = '.' then
             Scan := Scan + 1;
-            while Scan <= Data'Last
-              and then Data (Scan) in '0' .. '9'
-            loop
+            while Scan <= Data'Last and then Data (Scan) in '0' .. '9' loop
                Scan := Scan + 1;
             end loop;
          end if;
@@ -602,9 +583,7 @@ is
             if Scan <= Data'Last and then Data (Scan) in '+' | '-' then
                Scan := Scan + 1;
             end if;
-            while Scan <= Data'Last
-              and then Data (Scan) in '0' .. '9'
-            loop
+            while Scan <= Data'Last and then Data (Scan) in '0' .. '9' loop
                Scan := Scan + 1;
             end loop;
          end if;
@@ -614,15 +593,17 @@ is
       begin
          Skip_Whitespace;
          case Peek is
-            when '"' =>
+            when '"'              =>
                declare
                   Discard : Unbounded_String;
                begin
                   Parse_String_Value (Discard);
                end;
-            when '{' =>
+
+            when '{'              =>
                Skip_Object_Tree;
-            when '[' =>
+
+            when '['              =>
                Scan := Scan + 1;
                Skip_Whitespace;
                if Peek = ']' then
@@ -643,33 +624,32 @@ is
                      return;
                   end if;
                end loop;
+
             when '0' .. '9' | '-' =>
                Skip_Number;
-            when 't' =>
-               if Scan + 3 <= Data'Last
-                 and then Data (Scan .. Scan + 3) = "true"
-               then
+
+            when 't'              =>
+               if Scan + 3 <= Data'Last and then Data (Scan .. Scan + 3) = "true" then
                   Scan := Scan + 4;
                else
                   Fail_Now ("malformed JSON literal");
                end if;
-            when 'f' =>
-               if Scan + 4 <= Data'Last
-                 and then Data (Scan .. Scan + 4) = "false"
-               then
+
+            when 'f'              =>
+               if Scan + 4 <= Data'Last and then Data (Scan .. Scan + 4) = "false" then
                   Scan := Scan + 5;
                else
                   Fail_Now ("malformed JSON literal");
                end if;
-            when 'n' =>
-               if Scan + 3 <= Data'Last
-                 and then Data (Scan .. Scan + 3) = "null"
-               then
+
+            when 'n'              =>
+               if Scan + 3 <= Data'Last and then Data (Scan .. Scan + 3) = "null" then
                   Scan := Scan + 4;
                else
                   Fail_Now ("malformed JSON literal");
                end if;
-            when others =>
+
+            when others           =>
                Fail_Now ("expected a JSON value");
          end case;
       end Skip_Value;
@@ -699,9 +679,7 @@ is
       --  (pairs with Close_Member).  Warns on a duplicate key within the
       --  object (last value wins, section 3.5).  True when the value is
       --  NOT an object either (caller aborts).
-      procedure Parse_Member_Head
-        (Seen_Keys : in out Key_Vectors.Vector; Key_Img : out Unbounded_String)
-      is
+      procedure Parse_Member_Head (Seen_Keys : in out Key_Vectors.Vector; Key_Img : out Unbounded_String) is
          Key_Value : Unbounded_String;
       begin
          Key_Img := Null_Unbounded_String;
@@ -719,9 +697,7 @@ is
 
          if Register_Key (Seen_Keys, To_String (Key_Value)) then
             Add_Warning
-              ("duplicate key (last value wins) at "
-               & Path_Bytes (1 .. Path_Length) & "."
-               & To_String (Key_Value));
+              ("duplicate key (last value wins) at " & Path_Bytes (1 .. Path_Length) & "." & To_String (Key_Value));
          end if;
          Key_Img := Key_Value;
          Push_Segment ("." & To_String (Key_Value));
@@ -749,9 +725,7 @@ is
       --  String arrays (aliases, envNames, authors)
       ---------------------------------------------------------------------
 
-      procedure Parse_String_Array
-        (Into : in out Model.String_Vectors.Vector; Array_Kind : String)
-      is
+      procedure Parse_String_Array (Into : in out Model.String_Vectors.Vector; Array_Kind : String) is
          Index : Natural := 0;
       begin
          Skip_Whitespace;
@@ -788,8 +762,8 @@ is
       ---------------------------------------------------------------------
 
       procedure Parse_Info_Value is
-         Seen_Keys   : Key_Vectors.Vector;
-         Key_Img     : Unbounded_String;
+         Seen_Keys : Key_Vectors.Vector;
+         Key_Img   : Unbounded_String;
       begin
          Skip_Whitespace;
          if Peek /= '{' then
@@ -832,8 +806,7 @@ is
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  open extension namespace, silent
                else
-                  Add_Warning
-                    ("unknown member at " & Path_Bytes (1 .. Path_Length));
+                  Add_Warning ("unknown member at " & Path_Bytes (1 .. Path_Length));
                   Skip_Value;    --  tolerated, observable (section 3.5)
                end if;
             end;
@@ -905,9 +878,7 @@ is
       --  Option value holder (options[].arguments[].{name,required,arity})
       ---------------------------------------------------------------------
 
-      procedure Parse_Holder_Value
-           (Holder_Max : out Natural; Placeholder_Name : out Unbounded_String)
-      is
+      procedure Parse_Holder_Value (Holder_Max : out Natural; Placeholder_Name : out Unbounded_String) is
          Seen_Keys : Key_Vectors.Vector;
          Key_Img   : Unbounded_String;
       begin
@@ -951,8 +922,7 @@ is
                            Parse_Member_Head (Arity_Keys, Arity_Key);
                            exit when Fail;
                            declare
-                              Son_Text : constant String :=
-                                To_String (Arity_Key);
+                              Son_Text : constant String := To_String (Arity_Key);
                            begin
                               if Son_Text = "minimum" then
                                  declare
@@ -969,8 +939,7 @@ is
                            exit when Fail;
                            Close_Member;
                            declare
-                              End_State : constant Member_Status :=
-                                Next_Member_State;
+                              End_State : constant Member_Status := Next_Member_State;
                            begin
                               exit when End_State = Status_Object_End;
                               if End_State = Status_Error then
@@ -1003,7 +972,6 @@ is
             end;
          end loop;
       end Parse_Holder_Value;
-
 
       ---------------------------------------------------------------------
       --  Option object (REQ-IRJSON-003 facets + x-aclida-* options set)
@@ -1072,8 +1040,7 @@ is
                         Holder_Index : Natural := 0;
                      begin
                         loop
-                           Push_Segment
-                             ("[" & Decimal_Image (Holder_Index) & "]");
+                           Push_Segment ("[" & Decimal_Image (Holder_Index) & "]");
                            declare
                               Holder_Maximum : Natural := 0;
                            begin
@@ -1081,7 +1048,7 @@ is
                               if not Fail and then Holder_Seen = 0 then
                                  Option.Has_Value := True;
                                  Option.Value_Max := Holder_Maximum;
-                                 Holder_Seen      := 1;
+                                 Holder_Seen := 1;
                               end if;
                            end;
                            Pop_Segment;
@@ -1110,8 +1077,8 @@ is
                      Scan := Scan + 1;
                   else
                      declare
-                        Cat_Keys  : Key_Vectors.Vector;
-                        Cat_Key   : Unbounded_String;
+                        Cat_Keys : Key_Vectors.Vector;
+                        Cat_Key  : Unbounded_String;
                      begin
                         loop
                            Parse_Member_Head (Cat_Keys, Cat_Key);
@@ -1124,8 +1091,7 @@ is
                               elsif Son_Text = "description" then
                                  --  2026-09-25 addendum: the description
                                  --  renders under the .SS group head.
-                                 Parse_String_Value
-                                   (Option.Category_Description);
+                                 Parse_String_Value (Option.Category_Description);
                               else
                                  Skip_Value;
                               end if;
@@ -1133,8 +1099,7 @@ is
                            exit when Fail;
                            Close_Member;
                            declare
-                              End_State : constant Member_Status :=
-                                Next_Member_State;
+                              End_State : constant Member_Status := Next_Member_State;
                            begin
                               exit when End_State = Status_Object_End;
                               if End_State = Status_Error then
@@ -1150,7 +1115,7 @@ is
                   begin
                      Parse_String_Value (V);
                      if not Fail then
-                        Option.Has_Env  := True;
+                        Option.Has_Env := True;
                         Option.Env_Name := V;
                      end if;
                   end;
@@ -1178,7 +1143,7 @@ is
                   begin
                      Parse_String_Value (Allowed_Value);
                      if not Fail then
-                        Option.Has_Allowed  := True;
+                        Option.Has_Allowed := True;
                         Option.Allowed_Text := Allowed_Value;
                      end if;
                   end;
@@ -1199,8 +1164,7 @@ is
                         else
                            Option.Occurrences := Model.Policy_Single;
                            Add_Warning
-                             ("unknown value """ & To_String (Policy_Value)
-                              & """ at " & Path_Bytes (1 .. Path_Length));
+                             ("unknown value """ & To_String (Policy_Value) & """ at " & Path_Bytes (1 .. Path_Length));
                         end if;
                      end if;
                   end;
@@ -1243,8 +1207,7 @@ is
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  extension namespace, silent
                else
-                  Add_Warning
-                    ("unknown member at " & Path_Bytes (1 .. Path_Length));
+                  Add_Warning ("unknown member at " & Path_Bytes (1 .. Path_Length));
                   Skip_Value;
                end if;
             end;
@@ -1265,9 +1228,7 @@ is
       --  Positional argument object
       ---------------------------------------------------------------------
 
-      procedure Parse_Argument_Value
-        (Argument : in out Model.Argument_Node)
-      is
+      procedure Parse_Argument_Value (Argument : in out Model.Argument_Node) is
          Seen_Keys : Key_Vectors.Vector;
          Key_Img   : Unbounded_String;
       begin
@@ -1331,8 +1292,7 @@ is
                            Parse_Member_Head (Arity_Keys, Arity_Key);
                            exit when Fail;
                            declare
-                              Son_Text : constant String :=
-                                To_String (Arity_Key);
+                              Son_Text : constant String := To_String (Arity_Key);
                            begin
                               if Son_Text = "minimum" then
                                  Parse_Natural_Value (Argument.Arity_Min);
@@ -1345,8 +1305,7 @@ is
                            exit when Fail;
                            Close_Member;
                            declare
-                              End_State : constant Member_Status :=
-                                Next_Member_State;
+                              End_State : constant Member_Status := Next_Member_State;
                            begin
                               exit when End_State = Status_Object_End;
                               if End_State = Status_Error then
@@ -1377,8 +1336,7 @@ is
       --  Exit-code entry object ({code, description})
       ---------------------------------------------------------------------
 
-      procedure Parse_Exit_Code_Value (Entry_Node : out Model.Exit_Code_Node)
-      is
+      procedure Parse_Exit_Code_Value (Entry_Node : out Model.Exit_Code_Node) is
          Seen_Keys  : Key_Vectors.Vector;
          Key_Img    : Unbounded_String;
          Entry_Read : Model.Exit_Code_Node := (Code => 0, others => <>);
@@ -1507,15 +1465,13 @@ is
                         Option_Index : Natural := 0;
                      begin
                         loop
-                           Push_Segment
-                             ("[" & Decimal_Image (Option_Index) & "]");
+                           Push_Segment ("[" & Decimal_Image (Option_Index) & "]");
                            declare
                               New_Option : Model.Option_Node;
                            begin
                               Parse_Option_Value (New_Option);
                               if not Fail then
-                                 Model.Option_Vectors.Append
-                                   (Node.all.Options, New_Option);
+                                 Model.Option_Vectors.Append (Node.all.Options, New_Option);
                               end if;
                            end;
                            Pop_Segment;
@@ -1543,15 +1499,13 @@ is
                         Arg_Index : Natural := 0;
                      begin
                         loop
-                           Push_Segment
-                             ("[" & Decimal_Image (Arg_Index) & "]");
+                           Push_Segment ("[" & Decimal_Image (Arg_Index) & "]");
                            declare
                               New_Argument : Model.Argument_Node;
                            begin
                               Parse_Argument_Value (New_Argument);
                               if not Fail then
-                                 Model.Argument_Vectors.Append
-                                   (Node.all.Arguments, New_Argument);
+                                 Model.Argument_Vectors.Append (Node.all.Arguments, New_Argument);
                               end if;
                            end;
                            Pop_Segment;
@@ -1580,16 +1534,13 @@ is
                         Sub_Index : Natural := 0;
                      begin
                         loop
-                           Push_Segment
-                             ("[" & Decimal_Image (Sub_Index) & "]");
+                           Push_Segment ("[" & Decimal_Image (Sub_Index) & "]");
                            declare
-                              New_Cmd : constant Model.Command_Ptr :=
-                                new Model.Command_Node'(others => <>);
+                              New_Cmd : constant Model.Command_Ptr := new Model.Command_Node'(others => <>);
                            begin
                               Parse_Command_Value (New_Cmd);
                               if not Fail then
-                                 Model.Command_Ptr_Vectors.Append
-                                   (Node.all.Subcommands, New_Cmd);
+                                 Model.Command_Ptr_Vectors.Append (Node.all.Subcommands, New_Cmd);
                               end if;
                            end;
                            Pop_Segment;
@@ -1617,15 +1568,13 @@ is
                         Code_Index : Natural := 0;
                      begin
                         loop
-                           Push_Segment
-                             ("[" & Decimal_Image (Code_Index) & "]");
+                           Push_Segment ("[" & Decimal_Image (Code_Index) & "]");
                            declare
                               New_Entry : Model.Exit_Code_Node;
                            begin
                               Parse_Exit_Code_Value (New_Entry);
                               if not Fail then
-                                 Model.Exit_Code_Vectors.Append
-                                   (Node.all.Exit_Codes, New_Entry);
+                                 Model.Exit_Code_Vectors.Append (Node.all.Exit_Codes, New_Entry);
                               end if;
                            end;
                            Pop_Segment;
@@ -1678,8 +1627,7 @@ is
                   Skip_Value;    --  tolerated silently ...
                   Node.all.Unknown_X_Count := Node.all.Unknown_X_Count + 1;
                else
-                  Add_Warning
-                    ("unknown member at " & Path_Bytes (1 .. Path_Length));
+                  Add_Warning ("unknown member at " & Path_Bytes (1 .. Path_Length));
                   Skip_Value;    --  ... and observable (section 3.5)
                end if;
             end;
@@ -1704,8 +1652,7 @@ is
       Path_Bytes (1) := '$';
       Skip_Whitespace;
       if Peek /= '{' then
-         Fail_Now
-           ("the dump document must be a JSON object (aclida-1 envelope)");
+         Fail_Now ("the dump document must be a JSON object (aclida-1 envelope)");
       end if;
       if Fail then
          return Parser_Results.Failure (Err);
@@ -1721,8 +1668,8 @@ is
          Seen_Command  : Boolean := False;
 
          --  Quote-wraps Text for marker diagnostics.
-         function Quoted (Text : String) return String is
-           ('"' & Text & '"');
+         function Quoted (Text : String) return String
+         is ('"' & Text & '"');
 
          --  One envelope marker decode + strict value gate.
          procedure Decode_Marker (Expected : String; Marker_Name : String);
@@ -1735,9 +1682,13 @@ is
             end if;
             if To_String (V) /= Expected then
                Fail_Now
-                 ("unsupported " & Marker_Name & " marker value "
+                 ("unsupported "
+                  & Marker_Name
+                  & " marker value "
                   & Quoted (To_String (V))
-                  & " (expected " & Quoted (Expected) & ")");
+                  & " (expected "
+                  & Quoted (Expected)
+                  & ")");
                return;
             end if;
             if Marker_Name = "opencli" then
@@ -1751,6 +1702,7 @@ is
          Skip_Whitespace;
          if Peek = '}' then
             Scan := Scan + 1;    --  empty document object
+
          else
             loop
                Parse_Member_Head (Envelope_Keys, Key_Img);
@@ -1776,8 +1728,7 @@ is
                   elsif Is_X_Member (Key_Text) then
                      Skip_Value;   --  tolerated silently at envelope level
                   else
-                     Add_Warning
-                       ("unknown member at " & Path_Bytes (1 .. Path_Length));
+                     Add_Warning ("unknown member at " & Path_Bytes (1 .. Path_Length));
                      Skip_Value;
                   end if;
                end;
@@ -1796,12 +1747,8 @@ is
             end loop;
          end if;
 
-         if not (Seen_Opencli and then Seen_Schema
-                 and then Seen_Info and then Seen_Command)
-         then
-            Fail_Now
-              ("envelope must carry exactly the opencli, schema, info and"
-               & " command members");
+         if not (Seen_Opencli and then Seen_Schema and then Seen_Info and then Seen_Command) then
+            Fail_Now ("envelope must carry exactly the opencli, schema, info and" & " command members");
          end if;
       end;
 

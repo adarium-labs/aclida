@@ -47,8 +47,7 @@ package body Aclida.CLI.Errors is
    --  fields are copied from the live snapshot (irrelevant for the
    --  plain-text render path).
    function Plain_Caps return Termicap.Capabilities.Terminal_Capabilities is
-      Live : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
+      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       return
         Termicap.Capabilities.Assemble
@@ -70,14 +69,11 @@ package body Aclida.CLI.Errors is
    --  Build a Terminal_Buffer carrying "Did you mean ..." with each
    --  suggestion styled via Help_Styles.Suggestion_Valid.
    function Build_Suggestions_Buffer
-     (Suggestions : Suggestion_Storage; Count : Natural)
-      return Aclida.Terminal.Terminal_Buffer
+     (Suggestions : Suggestion_Storage; Count : Natural) return Aclida.Terminal.Terminal_Buffer
    is
       use type Aclida.Terminal.Terminal_Buffer;
-      Sug_Style : constant Aclida.Style.Style_Type :=
-        Aclida.Defaults.Help_Styles.Suggestion_Valid;
-      Result    : Aclida.Terminal.Terminal_Buffer :=
-        Aclida.Terminal.Empty_Buffer;
+      Sug_Style : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Suggestion_Valid;
+      Result    : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       if Count = 0 then
          return Result;
@@ -108,8 +104,7 @@ package body Aclida.CLI.Errors is
                   if I > 1 then
                      Joined := Joined & To_String_Type (", ");
                   end if;
-                  Joined :=
-                    Joined & To_String_Type ("'") & Suggestions (I).Name & To_String_Type ("'");
+                  Joined := Joined & To_String_Type ("'") & Suggestions (I).Name & To_String_Type ("'");
                end loop;
                Result :=
                  Aclida.Terminal.Plain
@@ -153,19 +148,13 @@ package body Aclida.CLI.Errors is
    --  spans use Help_Styles for semantic colour. The same buffer is used
    --  by both Format_Error (rendered with Color=None) and
    --  Format_Error_Color (rendered with the live capabilities).
-   function Build_Error_Buffer (Error : CLI_Error)
-      return Aclida.Terminal.Terminal_Buffer
-   is
+   function Build_Error_Buffer (Error : CLI_Error) return Aclida.Terminal.Terminal_Buffer is
       use type Aclida.Terminal.Terminal_Buffer;
-      Header_Style : constant Aclida.Style.Style_Type :=
-        Aclida.Defaults.Help_Styles.Error_Message;
-      Cmd_Style    : constant Aclida.Style.Style_Type :=
-        Aclida.Defaults.Help_Styles.Command_Name;
-      Arg_Style    : constant Aclida.Style.Style_Type :=
-        Aclida.Defaults.Help_Styles.Argument_Name;
-      Hint_Style   : constant Aclida.Style.Style_Type :=
-        Aclida.Defaults.Help_Styles.Error_Hint;
-      Result : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
+      Header_Style : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Error_Message;
+      Cmd_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Command_Name;
+      Arg_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Argument_Name;
+      Hint_Style   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Error_Hint;
+      Result       : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       --  Custom message: return as-is, no styling.
       if Error.Has_Custom then
@@ -199,15 +188,9 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  Argument context for relevant categories.
-      if not Is_Empty (Error.Argument_Name)
-        and then Error.Category not in Unknown_Command | Unknown_Option
-      then
+      if not Is_Empty (Error.Argument_Name) and then Error.Category not in Unknown_Command | Unknown_Option then
          case Error.Category is
-            when Missing_Required
-               | Arity_Mismatch
-               | Invalid_Value
-               | Validation_Error
-               =>
+            when Missing_Required | Arity_Mismatch | Invalid_Value | Validation_Error =>
                if Aclida.CLI.I18n.Active_Translation_Installed then
                   --  §4.6.F (D4): "argument '{0}': " as a whole.
                   Result :=
@@ -226,7 +209,7 @@ package body Aclida.CLI.Errors is
                     & Aclida.Terminal.Plain (To_String_Type ("': "));
                end if;
 
-            when others =>
+            when others                                                               =>
                null;
          end case;
       end if;
@@ -258,8 +241,7 @@ package body Aclida.CLI.Errors is
    --  output independent of TTY detection (preserves the historical
    --  behaviour that "_Color" suffix means "force colour").
    function Forced_Color_Caps return Termicap.Capabilities.Terminal_Capabilities is
-      Live : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
+      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       return
         Termicap.Capabilities.Assemble
@@ -275,17 +257,13 @@ package body Aclida.CLI.Errors is
    end Forced_Color_Caps;
 
    --  Render with Color forced to True_Color.
-   function To_Output_String_Colored (B : Aclida.Terminal.Terminal_Buffer)
-     return String_Type
-   is
+   function To_Output_String_Colored (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
    begin
       return Aclida.Terminal.Render_To_String_Type (B, Forced_Color_Caps);
    end To_Output_String_Colored;
 
    --  Render with Color forced to None.
-   function To_Output_String_Plain (B : Aclida.Terminal.Terminal_Buffer)
-     return String_Type
-   is
+   function To_Output_String_Plain (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
    begin
       return Aclida.Terminal.Render_To_String_Type (B, Plain_Caps);
    end To_Output_String_Plain;
@@ -294,8 +272,7 @@ package body Aclida.CLI.Errors is
    --  Error Construction
    --  -------------------------------------------------------------------
 
-   function Make_Error (Category : Error_Category; Message : String_Type)
-     return CLI_Error is
+   function Make_Error (Category : Error_Category; Message : String_Type) return CLI_Error is
    begin
       return
         (Category         => Category,
@@ -320,26 +297,22 @@ package body Aclida.CLI.Errors is
    is
       Result : CLI_Error := Make_Error (Category, Message);
    begin
-      Result.Command_Path  := Command_Path;
+      Result.Command_Path := Command_Path;
       Result.Argument_Name := Arg_Name;
       return Result;
    end Make_Error;
 
-   function Unknown_Command_Error
-     (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error
-   is
-      Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Command (Input, Valid_Commands);
+   function Unknown_Command_Error (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error is
+      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Input, Valid_Commands);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
-      Result : CLI_Error :=
+      Result      : CLI_Error :=
         Make_Error
           (Unknown_Command,
            I18n_Calls.Tr_Template
              (Msgid   => "'{0}' is not a recognized command",
               Ctxt    => "error",
               Params  => [1 => Input],
-              Default => To_String_Type ("'") & Input
-                         & To_String_Type ("' is not a recognized command")));
+              Default => To_String_Type ("'") & Input & To_String_Type ("' is not a recognized command")));
    begin
       Result.Provided_Value := Input;
       Result.Suggestion_Count := Sug.Suggestion_Count (Suggestions);
@@ -351,24 +324,20 @@ package body Aclida.CLI.Errors is
       return Result;
    end Unknown_Command_Error;
 
-   function Unknown_Option_Error
-     (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error
-   is
-      Suggestions : constant Sug.Suggestion_Array :=
-        Sug.Suggest_Option (Input, Valid_Options);
+   function Unknown_Option_Error (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error is
+      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Option (Input, Valid_Options);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
-      Result : CLI_Error :=
+      Result      : CLI_Error :=
         Make_Error
           (Unknown_Option,
            I18n_Calls.Tr_Template
              (Msgid   => "'{0}' is not a recognized option",
               Ctxt    => "error",
               Params  => [1 => Input],
-              Default => To_String_Type ("'") & Input
-                         & To_String_Type ("' is not a recognized option")));
+              Default => To_String_Type ("'") & Input & To_String_Type ("' is not a recognized option")));
    begin
       Result.Provided_Value := Input;
-      Result.Argument_Name  := Input;
+      Result.Argument_Name := Input;
       Result.Suggestion_Count := Sug.Suggestion_Count (Suggestions);
       for I in 1 .. Result.Suggestion_Count loop
          if I <= Max_Error_Suggestions then
@@ -378,9 +347,7 @@ package body Aclida.CLI.Errors is
       return Result;
    end Unknown_Option_Error;
 
-   function Missing_Required_Error
-     (Argument_Name : String_Type; Is_Option : Boolean := False) return CLI_Error
-   is
+   function Missing_Required_Error (Argument_Name : String_Type; Is_Option : Boolean := False) return CLI_Error is
       Kind   : constant String := (if Is_Option then "option" else "argument");
       --  §4.6.H: the required-missing message is split into option/argument
       --  msgids so no embedded English word travels as a parameter (ctxt
@@ -392,16 +359,14 @@ package body Aclida.CLI.Errors is
              (Msgid   => "Required " & Kind & " '{0}' was not provided",
               Ctxt    => "error",
               Params  => [1 => Argument_Name],
-              Default => To_String_Type ("Required " & Kind & " '") & Argument_Name
-                         & To_String_Type ("' was not provided")));
+              Default =>
+                To_String_Type ("Required " & Kind & " '") & Argument_Name & To_String_Type ("' was not provided")));
    begin
       Result.Argument_Name := Argument_Name;
       return Result;
    end Missing_Required_Error;
 
-   function Arity_Error
-     (Argument_Name : String_Type; Expected : String_Type; Got : Natural) return CLI_Error
-   is
+   function Arity_Error (Argument_Name : String_Type; Expected : String_Type; Got : Natural) return CLI_Error is
       --  §4.6.H: params travel (name, expected, got) in the fixed order;
       --  got is a trimmed decimal (D4 identity keeps today's composition).
       Result : CLI_Error :=
@@ -411,30 +376,31 @@ package body Aclida.CLI.Errors is
              (Msgid   => "Argument '{0}' expects {1} value(s), but got {2}",
               Ctxt    => "error",
               Params  => [1 => Argument_Name, 2 => Expected, 3 => To_String_Type (Natural_Image (Got))],
-              Default => To_String_Type ("Argument '") & Argument_Name
-                         & To_String_Type ("' expects ") & Expected
-                         & To_String_Type (" value(s), but got " & Natural_Image (Got))));
+              Default =>
+                To_String_Type ("Argument '")
+                & Argument_Name
+                & To_String_Type ("' expects ")
+                & Expected
+                & To_String_Type (" value(s), but got " & Natural_Image (Got))));
    begin
       Result.Argument_Name := Argument_Name;
-      Result.Expected      := Expected;
-      Result.Got           := To_String_Type (Natural_Image (Got));
+      Result.Expected := Expected;
+      Result.Got := To_String_Type (Natural_Image (Got));
       return Result;
    end Arity_Error;
 
    function Validation_Error_Create
-     (Argument_Name : String_Type; Value : String_Type; Message : String_Type)
-      return CLI_Error
+     (Argument_Name : String_Type; Value : String_Type; Message : String_Type) return CLI_Error
    is
       Result : CLI_Error := Make_Error (Validation_Error, Message);
    begin
-      Result.Argument_Name  := Argument_Name;
+      Result.Argument_Name := Argument_Name;
       Result.Provided_Value := Value;
       return Result;
    end Validation_Error_Create;
 
    function Invalid_Value_Error
-     (Argument_Name : String_Type; Value : String_Type; Expected_Type : String_Type)
-      return CLI_Error
+     (Argument_Name : String_Type; Value : String_Type; Expected_Type : String_Type) return CLI_Error
    is
       --  §4.6.H: expected-type words currently travel as untranslated
       --  params (documented mixed-language risk, tech-spec §8).
@@ -445,18 +411,15 @@ package body Aclida.CLI.Errors is
              (Msgid   => "'{0}' is not a valid {1}",
               Ctxt    => "error",
               Params  => [1 => Value, 2 => Expected_Type],
-              Default => To_String_Type ("'") & Value
-                         & To_String_Type ("' is not a valid ") & Expected_Type));
+              Default => To_String_Type ("'") & Value & To_String_Type ("' is not a valid ") & Expected_Type));
    begin
-      Result.Argument_Name  := Argument_Name;
+      Result.Argument_Name := Argument_Name;
       Result.Provided_Value := Value;
-      Result.Expected       := Expected_Type;
+      Result.Expected := Expected_Type;
       return Result;
    end Invalid_Value_Error;
 
-   function Relationship_Error
-     (Message : String_Type; Involved_Args : String_Type := Empty_String) return CLI_Error
-   is
+   function Relationship_Error (Message : String_Type; Involved_Args : String_Type := Empty_String) return CLI_Error is
       Result : CLI_Error := Make_Error (Relationship_Violation, Message);
    begin
       if not Is_Empty (Involved_Args) then
@@ -465,18 +428,16 @@ package body Aclida.CLI.Errors is
       return Result;
    end Relationship_Error;
 
-   function Parsing_Error_Create (Message : String_Type; Position : Natural := 0)
-     return CLI_Error
-   is
+   function Parsing_Error_Create (Message : String_Type; Position : Natural := 0) return CLI_Error is
       --  §4.6.H: "{0} (at position {1})" (ctxt "error", D4 identity).
       Full_Message : constant String_Type :=
         (if Position > 0
-         then I18n_Calls.Tr_Template
-                (Msgid   => "{0} (at position {1})",
-                 Ctxt    => "error",
-                 Params  => [1 => Message, 2 => To_String_Type (Natural_Image (Position))],
-                 Default => Message
-                            & To_String_Type (" (at position " & Natural_Image (Position) & ")"))
+         then
+           I18n_Calls.Tr_Template
+             (Msgid   => "{0} (at position {1})",
+              Ctxt    => "error",
+              Params  => [1 => Message, 2 => To_String_Type (Natural_Image (Position))],
+              Default => Message & To_String_Type (" (at position " & Natural_Image (Position) & ")"))
          else Message);
    begin
       return Make_Error (Parsing_Error, Full_Message);
@@ -487,8 +448,7 @@ package body Aclida.CLI.Errors is
    --  -------------------------------------------------------------------
 
    function From_Validation_Result
-     (Result : Val.Validation_Result; Argument_Name : String_Type; Value : String_Type := Empty_String)
-      return CLI_Error
+     (Result : Val.Validation_Result; Argument_Name : String_Type; Value : String_Type := Empty_String) return CLI_Error
    is
       use Val.Single_Results;
    begin
@@ -535,7 +495,7 @@ package body Aclida.CLI.Errors is
       Result : CLI_Error := Error;
    begin
       Result.Custom_Message := Message;
-      Result.Has_Custom     := True;
+      Result.Has_Custom := True;
       return Result;
    end Set_Custom_Message;
 
@@ -544,9 +504,7 @@ package body Aclida.CLI.Errors is
       return (Placeholder => Key, Value => Value);
    end Make_Sub;
 
-   function Format_With_Template (Template : String_Type; Subs : Substitution_Array)
-     return String_Type
-   is
+   function Format_With_Template (Template : String_Type; Subs : Substitution_Array) return String_Type is
       Result : String_Type := Template;
    begin
       for Sub of Subs loop
@@ -569,18 +527,13 @@ package body Aclida.CLI.Errors is
    --  Error Formatting (public API)
    --  -------------------------------------------------------------------
 
-   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural)
-     return String_Type
-   is
-      Live : constant Termicap.Capabilities.Terminal_Capabilities :=
-        Termicap.Capabilities.Get;
+   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String_Type is
+      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       if Count = 0 then
          return Empty_String;
       end if;
-      return
-        Aclida.Terminal.Render_To_String_Type
-          (Build_Suggestions_Buffer (Suggestions, Count), Live);
+      return Aclida.Terminal.Render_To_String_Type (Build_Suggestions_Buffer (Suggestions, Count), Live);
    end Format_Suggestions;
 
    function Format_Error (Error : CLI_Error) return String_Type is
@@ -670,26 +623,27 @@ package body Aclida.CLI.Errors is
       Expected_Type : String_Type;
       Sensitive     : Boolean := False) return CLI_Error
    is
-      Displayed_Value : constant String_Type :=
-        (if Sensitive then To_String_Type ("<redacted>") else Value);
+      Displayed_Value : constant String_Type := (if Sensitive then To_String_Type ("<redacted>") else Value);
       --  §4.6.H: params travel (name, env name, displayed value, expected
       --  type) in the fixed order (ctxt "error", D4 identity).
-      Msg : constant String_Type :=
+      Msg             : constant String_Type :=
         I18n_Calls.Tr_Template
           (Msgid   => "Invalid value for option '--{0}': environment variable {1}={2} is not a {3}",
            Ctxt    => "error",
            Params  => [1 => Argument_Name, 2 => Env_Name, 3 => Displayed_Value, 4 => Expected_Type],
-           Default => To_String_Type ("Invalid value for option '--")
-                      & Argument_Name & To_String_Type ("': environment variable ")
-                      & Env_Name & To_String_Type ("=") & Displayed_Value
-                      & To_String_Type (" is not a ") & Expected_Type);
+           Default =>
+             To_String_Type ("Invalid value for option '--")
+             & Argument_Name
+             & To_String_Type ("': environment variable ")
+             & Env_Name
+             & To_String_Type ("=")
+             & Displayed_Value
+             & To_String_Type (" is not a ")
+             & Expected_Type);
    begin
       return
         Make_Error
-          (Category     => Invalid_Env_Value,
-           Message      => Msg,
-           Command_Path => Empty_String,
-           Arg_Name     => Argument_Name);
+          (Category => Invalid_Env_Value, Message => Msg, Command_Path => Empty_String, Arg_Name => Argument_Name);
    end Invalid_Env_Value_Error;
 
    function Missing_Required_With_Env_Hint_Error
@@ -700,26 +654,26 @@ package body Aclida.CLI.Errors is
       --  translated part-by-part (ctxt "error", D4 identity).
       Prefix : constant String_Type :=
         (if Is_Option
-         then I18n_Calls.Tr_Template
-                (Msgid   => "Missing required option '--{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => Argument_Name],
-                 Default => To_String_Type ("Missing required option '--") & Argument_Name
-                            & To_String_Type ("'"))
-         else I18n_Calls.Tr_Template
-                (Msgid   => "Missing required argument '{0}'",
-                 Ctxt    => "error",
-                 Params  => [1 => Argument_Name],
-                 Default => To_String_Type ("Missing required argument '") & Argument_Name
-                            & To_String_Type ("'")));
-      Hint : constant String_Type :=
+         then
+           I18n_Calls.Tr_Template
+             (Msgid   => "Missing required option '--{0}'",
+              Ctxt    => "error",
+              Params  => [1 => Argument_Name],
+              Default => To_String_Type ("Missing required option '--") & Argument_Name & To_String_Type ("'"))
+         else
+           I18n_Calls.Tr_Template
+             (Msgid   => "Missing required argument '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => Argument_Name],
+              Default => To_String_Type ("Missing required argument '") & Argument_Name & To_String_Type ("'")));
+      Hint   : constant String_Type :=
         (if Length (Effective_Env_Name) > 0
-         then I18n_Calls.Tr_Template
-                (Msgid   => " (or set environment variable {0})",
-                 Ctxt    => "error",
-                 Params  => [1 => Effective_Env_Name],
-                 Default => To_String_Type (" (or set environment variable ") & Effective_Env_Name
-                            & To_String_Type (")"))
+         then
+           I18n_Calls.Tr_Template
+             (Msgid   => " (or set environment variable {0})",
+              Ctxt    => "error",
+              Params  => [1 => Effective_Env_Name],
+              Default => To_String_Type (" (or set environment variable ") & Effective_Env_Name & To_String_Type (")"))
          else Empty_String);
    begin
       return

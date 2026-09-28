@@ -157,9 +157,8 @@ is
    --  Entry point
    ---------------------------------------------------------------------------
 
-   package Parser_Results is new Aclida.Results
-     (Success_Type => Aclida_Docgen.Model.Document,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Parser_Results is new
+     Aclida.Results (Success_Type => Aclida_Docgen.Model.Document, Error_Type => Aclida_Docgen.Errors.Error_Record);
 
    --  Reads the dump document Data (the whole document text, one byte per
    --  character per REQ-IRJSON-009's pure-ASCII contract) and returns the
@@ -179,7 +178,7 @@ is
    --  @relation(REQ-MKDN-001)
    function Read (Data : String) return Parser_Results.Result
    with
-     Post => (if Parser_Results.Is_Failure (Read'Result)
-              then Parser_Results.Get_Error (Read'Result).Kind = K_Invalid_Dump);
+     Post =>
+       (if Parser_Results.Is_Failure (Read'Result) then Parser_Results.Get_Error (Read'Result).Kind = K_Invalid_Dump);
 
 end Aclida_Docgen.Json_Reader;

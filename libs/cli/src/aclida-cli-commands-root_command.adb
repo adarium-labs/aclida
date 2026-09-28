@@ -295,7 +295,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Aclida.CLI.Errors.
          declare
             Joined : String_Type := Empty_String;
-            First  : Boolean     := True;
+            First  : Boolean := True;
          begin
             for I in Suggestions'Range loop
                if Suggestions (I).Distance <= Sug.Max_Distance then
@@ -303,7 +303,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Joined := Joined & To_String_Type (", ");
                   end if;
                   Joined := Joined & Suggestions (I).Name;
-                  First  := False;
+                  First := False;
                end if;
             end loop;
             return
@@ -429,14 +429,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Built-in shortcut management subcommand state.  Set by
    --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
    --  @relation(FUNC-SHELL-011-F)
-   Current_Shortcut_Provider :
-     Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
+   Current_Shortcut_Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
    Shortcut_Add_Args_Arg     : Args.Nullable_Argument_Access := null;
    Shortcut_Remove_Token_Arg : Args.Nullable_Argument_Access := null;
 
-   procedure Handle_Shortcut_Add    (Context : in out Ctx.Execution_Context);
+   procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context);
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context);
-   procedure Handle_Shortcut_List   (Context : in out Ctx.Execution_Context);
+   procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context);
 
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
@@ -451,9 +450,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
          begin
-            if not Args.Is_Argument (Arg)
-              and then String_Types."=" (Args.Get_Long_Name (Arg), Long_Name)
-            then
+            if not Args.Is_Argument (Arg) and then String_Types."=" (Args.Get_Long_Name (Arg), Long_Name) then
                return Arg;
             end if;
          end;
@@ -507,9 +504,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             exit when String_Types."=" (Arg, To_String_Type ("--"));
 
-            if String_Types."=" (Arg, To_String_Type ("--help"))
-              or else Matches_Short_Char (Arg, Help_Short)
-            then
+            if String_Types."=" (Arg, To_String_Type ("--help")) or else Matches_Short_Char (Arg, Help_Short) then
                return Show_Help;
             end if;
 
@@ -1108,9 +1103,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Storage wiring; activation happens at pipeline entry (Run /
    --  Generate_Help).
    --  @relation(FUNC-I18N-003)
-   procedure Set_Translation_Function
-     (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func)
-   is
+   procedure Set_Translation_Function (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func) is
    begin
       Root.Translator := Translator;
    end Set_Translation_Function;
@@ -1206,11 +1199,11 @@ package body Aclida.CLI.Commands.Root_Command is
       for Source_Idx in 1 .. Count loop
          declare
             Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (Source, Source_Idx);
-            Insert_At : Positive                     := Source_Idx;
+            Insert_At : Positive := Source_Idx;
          begin
             while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
                Sorted (Insert_At) := Sorted (Insert_At - 1);
-               Insert_At          := Insert_At - 1;
+               Insert_At := Insert_At - 1;
             end loop;
             Sorted (Insert_At) := Entry_In;
          end;
@@ -1229,10 +1222,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
-     (Root        : Root_Command_Access;
-      Id          : Aclida.CLI.Command.Command_Id;
-      Code        : Exit_Code;
-      Description : String_Type)
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
    begin
@@ -1248,9 +1238,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Set_Exit_Code_Style;
 
    procedure Set_Exit_Code_Style
-     (Root  : Root_Command_Access;
-      Id    : Aclida.CLI.Command.Command_Id;
-      Style : Aclida.CLI.Command.Exit_Code_Style)
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
    begin
@@ -1265,8 +1253,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Exit_Codes;
 
    function Get_Exit_Codes
-     (Root : Root_Command_Access;
-      Id   : Aclida.CLI.Command.Command_Id) return Cmd.Exit_Code_Entry_Array
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Cmd.Exit_Code_Entry_Array
    is
       Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
    begin
@@ -1333,8 +1320,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1353,7 +1339,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd.Path_Vectors.Append (Path, Current_Id);
 
             --  Walk through arguments to resolve command path
-             for I in 1 .. Arg_Count loop
+            for I in 1 .. Arg_Count loop
                declare
                   Arg_Value : constant String_Type :=
                     Args.String_Type_Vectors.Element (Path_Values, Args.String_Type_Vectors.Extended_Index (I));
@@ -1368,18 +1354,17 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Available   : constant Sug.String_Array :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
-                           Suggestions : constant Sug.Suggestion_Array :=
-                             Sug.Suggest_Command (Arg_Value, Available);
+                           Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Arg_Value, Available);
                            --  §4.6.I: parameterized run-path message (D4) —
                            --  identity composition when no callback is active.
-                           Head : constant String_Type :=
+                           Head        : constant String_Type :=
                              I18n_Calls.Tr_Template
                                (Msgid   => "Error: Unknown command '{0}'.",
                                 Ctxt    => "error",
                                 Params  => [1 => Arg_Value],
-                                Default => To_String_Type ("Error: Unknown command '") & Arg_Value
-                                           & To_String_Type ("'."));
-                           Tail : constant String_Type := Format_Suggestions (Suggestions);
+                                Default =>
+                                  To_String_Type ("Error: Unknown command '") & Arg_Value & To_String_Type ("'."));
+                           Tail        : constant String_Type := Format_Suggestions (Suggestions);
                         begin
                            Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Tail));
                         end;
@@ -1417,8 +1402,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          return;
       end if;
 
@@ -1448,40 +1432,32 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Shortcut_Add_Args_Arg /= null
          then Args.Get_Values (Shortcut_Add_Args_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
-      Count  : constant Natural :=
-        Natural (Args.String_Type_Vectors.Length (Values));
+      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       --  I18N-LOCALIZATION (§4.6.I sweep, ctxt "error"/"info", D4
       --  identity): the built-in shortcut handler diagnostics route
       --  through the seam; identity keeps today's bytes.
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain
-              (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count < 2 then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain
-              (I18n_Calls.Tr (To_String_Type ("Usage: shortcut add <token> <expansion...>"), "error")));
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut add <token> <expansion...>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       declare
          Tok : constant String_Type :=
-           Args.String_Type_Vectors.Element
-             (Values, Args.String_Type_Vectors.Extended_Index (1));
+           Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (1));
          Exp : Shr.Token_Vector := Shr.Empty_Tokens;
          R   : Shr.Result_Type;
       begin
          for I in 2 .. Count loop
-            Shr.Append
-              (Exp,
-               Args.String_Type_Vectors.Element
-                 (Values, Args.String_Type_Vectors.Extended_Index (I)));
+            Shr.Append (Exp, Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (I)));
          end loop;
          Current_Shortcut_Provider.all.Add (Tok, Exp, R);
          if Shr.Is_Failure (R) then
@@ -1494,8 +1470,8 @@ package body Aclida.CLI.Commands.Root_Command is
                     (Msgid   => "shortcut add failed: {0}",
                      Ctxt    => "error",
                      Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
-                     Default => To_String_Type ("shortcut add failed: ")
-                                & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
+                     Default =>
+                       To_String_Type ("shortcut add failed: ") & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
@@ -1516,29 +1492,24 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Shortcut_Remove_Token_Arg /= null
          then Args.Get_Values (Shortcut_Remove_Token_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
-      Count  : constant Natural :=
-        Natural (Args.String_Type_Vectors.Length (Values));
+      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain
-              (I18n_Calls.Tr (To_String_Type ("shortcut remove: no provider registered"), "error")));
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut remove: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count = 0 then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain
-              (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       declare
          Tok : constant String_Type :=
-           Args.String_Type_Vectors.Element
-             (Values, Args.String_Type_Vectors.Extended_Index (1));
+           Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (1));
          R   : Shr.Result_Type;
       begin
          Current_Shortcut_Provider.all.Remove (Tok, R);
@@ -1550,8 +1521,8 @@ package body Aclida.CLI.Commands.Root_Command is
                     (Msgid   => "shortcut remove failed: {0}",
                      Ctxt    => "error",
                      Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
-                     Default => To_String_Type ("shortcut remove failed: ")
-                                & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
+                     Default =>
+                       To_String_Type ("shortcut remove failed: ") & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
@@ -1572,19 +1543,17 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
          return;
       end if;
 
       declare
-         Prov_Count : constant Natural :=
-           Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers));
+         Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers));
 
          type List_Row is record
-            Row_Token         : String_Type      := Empty_String;
+            Row_Token         : String_Type := Empty_String;
             Row_Expansion     : Shr.Token_Vector := Shr.Empty_Tokens;
-            Row_Provider_Name : String_Type      := Empty_String;
+            Row_Provider_Name : String_Type := Empty_String;
          end record;
 
          Max_Rows  : constant Positive := 1024;
@@ -1596,8 +1565,7 @@ package body Aclida.CLI.Commands.Root_Command is
          for P in 1 .. Prov_Count loop
             declare
                H  : constant Shortcut_Provider_Handle :=
-                 Shortcut_Provider_Vectors.Element
-                   (Current_Root.Shortcut_Providers, P);
+                 Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, P);
                E  : constant Shr.Entries := H.Ptr.all.List;
                Ec : constant Natural := Shr.Length (E);
                Pn : constant String_Type := H.Ptr.all.Name;
@@ -1606,9 +1574,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
                   Rows (Row_Count) :=
-                    (Row_Token         => Shr.Token (E, I),
-                     Row_Expansion     => Shr.Expansion (E, I),
-                     Row_Provider_Name => Pn);
+                    (Row_Token => Shr.Token (E, I), Row_Expansion => Shr.Expansion (E, I), Row_Provider_Name => Pn);
                end loop;
             end;
          end loop;
@@ -1629,8 +1595,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
          for I in 1 .. Row_Count loop
             declare
-               Line : String_Type :=
-                 Rows (I).Row_Token & To_String_Type ("  ");
+               Line : String_Type := Rows (I).Row_Token & To_String_Type ("  ");
                Exp  : constant Shr.Token_Vector := Rows (I).Row_Expansion;
             begin
                for M in 1 .. Shr.Length (Exp) loop
@@ -1642,13 +1607,14 @@ package body Aclida.CLI.Commands.Root_Command is
                if Show_Suffix then
                   --  §4.6.I sweep: the provider-name suffix is routed; the
                   --  two-space column separator stays structural.
-                  Line := Line
-                        & To_String_Type ("  ")
-                        & I18n_Calls.Tr_Template
-                            (Msgid   => "(from {0})",
-                             Ctxt    => "info",
-                             Params  => [1 => Rows (I).Row_Provider_Name],
-                             Default => To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"));
+                  Line :=
+                    Line
+                    & To_String_Type ("  ")
+                    & I18n_Calls.Tr_Template
+                        (Msgid   => "(from {0})",
+                         Ctxt    => "info",
+                         Params  => [1 => Rows (I).Row_Provider_Name],
+                         Default => To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"));
                end if;
                Term.Emit_Line (Stdout_Sink, Term.Plain (Line));
             end;
@@ -1725,17 +1691,14 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Command Path Utilities
    ---------------------------------------------------------------------------
 
-   function Get_Path_String
-     (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String_Type
-   is
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path) return String_Type is
       Result   : String_Type := Empty_String;
       Path_Len : constant Natural := Cmd.Path_Length (Path);
    begin
       for I in 1 .. Path_Len loop
          declare
             Cmd_Id  : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
-            The_Cmd : constant Cmd.Command :=
-              Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
+            The_Cmd : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Cmd_Id);
          begin
             if I > 1 then
                Result := Result & To_String_Type (" ");
@@ -1747,10 +1710,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Get_Path_String;
 
-   function Get_Path_String
-     (Root_Cmd : Root_Command_Access;
-      Context  : Ctx.Execution_Context) return String_Type
-   is
+   function Get_Path_String (Root_Cmd : Root_Command_Access; Context : Ctx.Execution_Context) return String_Type is
    begin
       return Get_Path_String (Root_Cmd, Ctx.Get_Command_Path (Context));
    end Get_Path_String;
@@ -2208,7 +2168,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
       Should_Return : out Boolean;
-      Exit_Code_Out : out Exit_Code) is
+      Exit_Code_Out : out Exit_Code)
+   is
       Arg_Count : constant Natural := Natural (Str_Vec.Length (Raw_Argv));
    begin
       Should_Return := False;
@@ -2216,7 +2177,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       if Arg_Count > 0 then
          declare
-            Cmd_Args : Args.String_Type_Array (1 .. Arg_Count);
+            Cmd_Args     : Args.String_Type_Array (1 .. Arg_Count);
             Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
          begin
             for I in 1 .. Arg_Count loop
@@ -2231,8 +2192,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if Current_Root /= null
-              and then String_Types."=" (Cmd_Args (1), To_String_Type (Ser.Dump_Command_Name))
+            if Current_Root /= null and then String_Types."=" (Cmd_Args (1), To_String_Type (Ser.Dump_Command_Name))
             then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
@@ -2324,13 +2284,11 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Node.Kind = AST.Node_Option then
          return
-           String_Types."&"
-             (String'(if Node.Option_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Option_Data));
+           String_Types."&" (String'(if Node.Option_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Option_Data));
       elsif Node.Flag_Data.Is_Long and then not Node.Flag_Data.Present then
          return String_Types."&" (String'("--no-"), AST.Get_Name (Node.Flag_Data));
       else
-         return
-           String_Types."&" (String'(if Node.Flag_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Flag_Data));
+         return String_Types."&" (String'(if Node.Flag_Data.Is_Long then "--" else "-"), AST.Get_Name (Node.Flag_Data));
       end if;
    end Node_Spelling;
 
@@ -2549,8 +2507,7 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   for K in 1 .. Assign_Count loop
                      declare
-                         Positional_Value : constant String_Type :=
-                           AST.Get_Argument (Parse_Tree, Next_Positional_Index);
+                        Positional_Value : constant String_Type := AST.Get_Argument (Parse_Tree, Next_Positional_Index);
                      begin
                         Next_Positional_Index := Next_Positional_Index + 1;
 
@@ -2564,11 +2521,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                         exception
                            when E : Constraint_Error =>
-                              Val.Add_Error
-                                (Validation_Errors,
-                                 Arg_Name
-                                 & To_String_Type (": ")
-                                 & Message_Of (E));
+                              Val.Add_Error (Validation_Errors, Arg_Name & To_String_Type (": ") & Message_Of (E));
                         end;
                      end;
                   end loop;
@@ -2593,8 +2546,12 @@ package body Aclida.CLI.Commands.Root_Command is
          Open_Entry         : Natural := 0;
 
          --  Context mirror of one bound (or built-in) node
-         procedure Mirror (Short : Character_Type; Long : String_Type; Value : String_Type; Is_Flag_Node : Boolean;
-                           Origin_Id : Cmd.Command_Id_Extended)
+         procedure Mirror
+           (Short        : Character_Type;
+            Long         : String_Type;
+            Value        : String_Type;
+            Is_Flag_Node : Boolean;
+            Origin_Id    : Cmd.Command_Id_Extended)
          is
             Ext_Opt : Opt.Extended_Option :=
               (if Is_Flag_Node
@@ -2783,10 +2740,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      when E : others =>
                         Val.Add_Error
                           (Validation_Errors,
-                           To_String_Type ("Env ")
-                           & Env_Name
-                           & To_String_Type (": ")
-                           & Message_Of (E));
+                           To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
                   end;
                end;
             else
@@ -2811,10 +2765,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  when E : others =>
                                     Val.Add_Error
                                       (Validation_Errors,
-                                       To_String_Type ("Env ")
-                                       & Env_Name
-                                       & To_String_Type (": ")
-                                       & Message_Of (E));
+                                       To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
@@ -2827,10 +2778,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            when E : others =>
                               Val.Add_Error
                                 (Validation_Errors,
-                                 To_String_Type ("Env ")
-                                 & Env_Name
-                                 & To_String_Type (": ")
-                                 & Message_Of (E));
+                                 To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
                         end;
                      end if;
                   end if;
@@ -2966,17 +2914,17 @@ package body Aclida.CLI.Commands.Root_Command is
                               for K in 1 .. VP.Length (Vals) loop
                                  begin
                                     Args.Add_Value_From_String (Entity.all, VP.Element (Vals, K));
-                                  exception
-                                     when E : others =>
-                                        Val.Add_Error
-                                          (Validation_Errors,
-                                           To_String_Type ("provider '")
-                                           & VP.Name (Handle.Ptr.all)
-                                           & To_String_Type ("' value for '")
-                                           & Long_Name
-                                           & To_String_Type ("': ")
-                                           & Message_Of (E));
-                                  end;
+                                 exception
+                                    when E : others =>
+                                       Val.Add_Error
+                                         (Validation_Errors,
+                                          To_String_Type ("provider '")
+                                          & VP.Name (Handle.Ptr.all)
+                                          & To_String_Type ("' value for '")
+                                          & Long_Name
+                                          & To_String_Type ("': ")
+                                          & Message_Of (E));
+                                 end;
                               end loop;
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
                               --  Source arity: the provider list is ONE
@@ -2998,14 +2946,14 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
-                            Val.Add_Error
-                              (Validation_Errors,
-                               To_String_Type ("error for field '")
-                               & Long_Name
-                               & To_String_Type ("' provided by ")
-                               & VP.Name (Handle.Ptr.all)
-                               & To_String_Type (": ")
-                               & Aclida.Errors.Get_Message (VP.Error (Result)));
+                           Val.Add_Error
+                             (Validation_Errors,
+                              To_String_Type ("error for field '")
+                              & Long_Name
+                              & To_String_Type ("' provided by ")
+                              & VP.Name (Handle.Ptr.all)
+                              & To_String_Type (": ")
+                              & Aclida.Errors.Get_Message (VP.Error (Result)));
                         else
                            --  Absent or Skipped: fall through to next provider.
                            null;
@@ -3053,8 +3001,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  only path (Bind_Env_Entities, FUNC-ENV-004) and are intentionally NOT
    --  iterated here — prefix derivation SHALL NOT apply to them.
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-   procedure Bind_Option_Env_Bindings
-     (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result)
+   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env.Env_Source;
@@ -3136,9 +3083,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  when E : others =>
                                     Val.Add_Error
                                       (Validation_Errors,
-                                       To_String_Type ("Env ")
-                                       & Effective
-                                       & Env_Binding_Message_Suffix (Entity, E));
+                                       To_String_Type ("Env ") & Effective & Env_Binding_Message_Suffix (Entity, E));
                               end;
                            end if;
                         end if;
@@ -3180,7 +3125,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            & Args.Get_Long_Name (Entity)
                            & To_String_Type ("': ")
                            & Message_Of (E));
-                   end;
+                  end;
                end loop;
                Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
             end if;
@@ -3209,13 +3154,11 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
       Shortcut_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
 
-      Shortcut_Expanded : Boolean     := False;
+      Shortcut_Expanded : Boolean := False;
       Original_Shortcut : String_Type := Empty_String;
       Winning_Provider  : String_Type := Empty_String;
       Args_Vector       : constant Str_Vec.Vector :=
-        Bind_Shortcuts
-          (Root_Cmd, Raw_Argv, Shortcut_Errors,
-           Shortcut_Expanded, Original_Shortcut, Winning_Provider);
+        Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors, Shortcut_Expanded, Original_Shortcut, Winning_Provider);
 
       --  Shortcut-expansion trace suffix (§4.6.I, FUNC-I18N-004): the
       --  leading space is separation scaffolding, not part of the msgid
@@ -3233,8 +3176,12 @@ package body Aclida.CLI.Commands.Root_Command is
                (Msgid   => "(expanded from shortcut '{0}' provided by {1})",
                 Ctxt    => "error",
                 Params  => [1 => Original_Shortcut, 2 => Winning_Provider],
-                Default => To_String_Type ("(expanded from shortcut '") & Original_Shortcut
-                           & To_String_Type ("' provided by ") & Winning_Provider & To_String_Type (")"));
+                Default =>
+                  To_String_Type ("(expanded from shortcut '")
+                  & Original_Shortcut
+                  & To_String_Type ("' provided by ")
+                  & Winning_Provider
+                  & To_String_Type (")"));
       end Shortcut_Suffix;
 
       --  Unknown-option diagnostic (msgid "Error: Unknown option '{0}'.",
@@ -3308,8 +3255,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Aborted      : Boolean;
          Error_Msg    : String_Type;
       begin
-         Ctx.Set_Command_Name
-           (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
+         Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Initialize,
@@ -3341,10 +3287,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
          Term.Emit_Line
            (Stderr_Sink,
-            Term.Plain
-              (To_String_Type ("Error: ")
-               & Aclida.Errors.Get_Message
-                   (Val.Get_Error (Shortcut_Errors, K))));
+            Term.Plain (To_String_Type ("Error: ") & Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
       end loop;
 
       --  Step 4: Build option definitions for POSIX-compliant tokenization
@@ -3388,8 +3331,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Term.Emit_Line
                  (Stderr_Sink,
                   Term.Plain
-                    (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Lex_Result.Error_Message
-                     & Shortcut_Suffix));
+                    (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Lex_Result.Error_Message & Shortcut_Suffix));
                return Exit_Usage_Error;
             end if;
 
@@ -3457,8 +3399,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Term.Emit_Line
                           (Stderr_Sink,
                            Term.Plain
-                             (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Error_Msg
-                              & Shortcut_Suffix));
+                             (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Error_Msg & Shortcut_Suffix));
                      end if;
                   end;
                   return Exit_Usage_Error;
@@ -3477,7 +3418,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if not Cmd.Is_Resolved (Resolution) then
                      --  Handle resolution errors
                      case Resolution.Status is
-                         when Cmd.Resolution_Unknown_Cmd =>
+                        when Cmd.Resolution_Unknown_Cmd =>
                            declare
                               Unknown_Name : constant String_Type := Resolution.Error_Name;
                               --  Get parent command for suggestion lookup
@@ -3490,13 +3431,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                 Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
                               Suggestions  : constant Sug.Suggestion_Array :=
                                 Sug.Suggest_Command (Unknown_Name, Available);
-                              Head : constant String_Type :=
+                              Head         : constant String_Type :=
                                 I18n_Calls.Tr_Template
                                   (Msgid   => "Error: Unknown command '{0}'.",
                                    Ctxt    => "error",
                                    Params  => [1 => Unknown_Name],
-                                   Default => To_String_Type ("Error: Unknown command '") & Unknown_Name
-                                              & To_String_Type ("'."));
+                                   Default =>
+                                     To_String_Type ("Error: Unknown command '")
+                                     & Unknown_Name
+                                     & To_String_Type ("'."));
                            begin
                               Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
                            end;
@@ -3610,7 +3553,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Cmd.Mode_Direct =>
                            Mode_Allows_Check := False;
 
-                        when Cmd.Mode_Topic =>
+                        when Cmd.Mode_Topic  =>
                            Mode_Allows_Check := False;
                      end case;
 
@@ -3641,11 +3584,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                         (Msgid   => "Error: Unknown command '{0}'.",
                                          Ctxt    => "error",
                                          Params  => [1 => First_Arg],
-                                         Default => To_String_Type ("Error: Unknown command '") & First_Arg
-                                                    & To_String_Type ("'."));
+                                         Default =>
+                                           To_String_Type ("Error: Unknown command '")
+                                           & First_Arg
+                                           & To_String_Type ("'."));
                                  begin
-                                    Term.Emit_Line
-                                      (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
+                                    Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
                                  end;
                                  return Exit_Usage_Error;
                               end;
@@ -3656,16 +3600,17 @@ package body Aclida.CLI.Commands.Root_Command is
 
                   --  Step 7: Create execution context
                   declare
-                     Resolved_Cmd_Id   : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
-                     Resolved_Cmd      : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name     : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
-                     Context           : aliased Ctx.Execution_Context :=
+                     Resolved_Cmd_Id       : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
+                     Resolved_Cmd          : constant Cmd.Command :=
+                       Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
+                     Resolved_Name         : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
+                     Context               : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
-                     Exec_Result       : Exec.Execution_Result;
+                     Exec_Result           : Exec.Execution_Result;
                      --  Aggregate for collecting parse/validation errors
-                     Validation_Errors : Val.Aggregate_Result := Val.Create_Aggregate;
+                     Validation_Errors     : Val.Aggregate_Result := Val.Create_Aggregate;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
-                     First_Surplus_Index : Natural := 0;
+                     First_Surplus_Index   : Natural := 0;
                      --  Option occurrences and the first Single repeat
                      --  (FUNC-PARSE-024 / FUNC-PARSE-025)
                      Occurrence_Log        : Occurrence_Log_Type;
@@ -3792,8 +3737,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         if Help_Wanted then
                            Term.Emit
-                             (Stdout_Sink,
-                              Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                             (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
@@ -3801,8 +3745,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
                               if String_Types.Length (Ver) > 0 then
-                                 Term.Emit_Line
-                                   (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+                                 Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
@@ -3835,8 +3778,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (Msgid   => "Error: Unexpected argument '{0}'.",
                                     Ctxt    => "error",
                                     Params  => [1 => Token],
-                                    Default => To_String_Type ("Error: Unexpected argument '") & Token
-                                               & To_String_Type ("'."))));
+                                    Default =>
+                                      To_String_Type ("Error: Unexpected argument '")
+                                      & Token
+                                      & To_String_Type ("'."))));
                         end;
                         return Exit_Usage_Error;
                      end if;
@@ -3856,8 +3801,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Msgid   => "Error: Option '{0}' cannot be used more than once.",
                                  Ctxt    => "error",
                                  Params  => [1 => First_Repeat_Spelling],
-                                 Default => To_String_Type ("Error: Option '") & First_Repeat_Spelling
-                                            & To_String_Type ("' cannot be used more than once."))));
+                                 Default =>
+                                   To_String_Type ("Error: Option '")
+                                   & First_Repeat_Spelling
+                                   & To_String_Type ("' cannot be used more than once."))));
                         return Exit_Usage_Error;
                      end if;
 
@@ -3876,11 +3823,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Arity_Result : constant Ari.Arity_Result :=
                                    Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Parsed_Value_Count (Reg_Arg));
                               begin
-                                  if not Arity_Result.Is_Valid then
-                                     Val.Add_Error
-                                       (Validation_Errors,
-                                        Arg_Name & To_String_Type (": ") & Arity_Result.Error_Message);
-                                  end if;
+                                 if not Arity_Result.Is_Valid then
+                                    Val.Add_Error
+                                      (Validation_Errors,
+                                       Arg_Name & To_String_Type (": ") & Arity_Result.Error_Message);
+                                 end if;
                               end;
                            end if;
 
@@ -3928,15 +3875,15 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  Call Validate and catch any validation errors
                            begin
                               Args.Validate (Reg_Arg);
-                            exception
-                               when E : Constraint_Error =>
-                                  --  Collect validation error with an argument-kind-aware label.
-                                  Val.Add_Error
-                                    (Validation_Errors,
-                                     (if Args.Is_Argument (Reg_Arg) then Arg_Name else Option_Label (Reg_Arg))
-                                     & To_String_Type (": ")
-                                     & Message_Of (E));
-                            end;
+                           exception
+                              when E : Constraint_Error =>
+                                 --  Collect validation error with an argument-kind-aware label.
+                                 Val.Add_Error
+                                   (Validation_Errors,
+                                    (if Args.Is_Argument (Reg_Arg) then Arg_Name else Option_Label (Reg_Arg))
+                                    & To_String_Type (": ")
+                                    & Message_Of (E));
+                           end;
                         end;
                      end loop;
 
@@ -3974,9 +3921,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
 
                         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Validation failed:")));
-                        Term.Emit_Line
-                          (Stderr_Sink,
-                           Term.Plain (Val.Get_All_Errors (Validation_Errors)));
+                        Term.Emit_Line (Stderr_Sink, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
                         return Exit_Usage_Error;
                      end if;
 
@@ -4063,19 +4008,21 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (Stderr_Sink,
                                     Term.Plain
                                       (I18n_Calls.Tr_Template
-                                         (Msgid   => "Error: no handler attached for command '{0}'."
-                                                     & " The command is declared executable but has no handler"
-                                                     & " attached; attach one (Add_Subcommand with Handler or"
-                                                     & " Set_Handler), or declare it as a help-only topic"
-                                                     & " (Make_Topic).",
+                                         (Msgid   =>
+                                            "Error: no handler attached for command '{0}'."
+                                            & " The command is declared executable but has no handler"
+                                            & " attached; attach one (Add_Subcommand with Handler or"
+                                            & " Set_Handler), or declare it as a help-only topic"
+                                            & " (Make_Topic).",
                                           Ctxt    => "error",
                                           Params  => [1 => Path_Text],
-                                          Default => To_String_Type ("Error: no handler attached for command '")
-                                                     & Path_Text
-                                                     & To_String_Type
-                                                         ("'. The command is declared executable but has no handler attached;"
-                                                          & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
-                                                     & To_String_Type (" as a help-only topic (Make_Topic)."))));
+                                          Default =>
+                                            To_String_Type ("Error: no handler attached for command '")
+                                            & Path_Text
+                                            & To_String_Type
+                                                ("'. The command is declared executable but has no handler attached;"
+                                                 & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
+                                            & To_String_Type (" as a help-only topic (Make_Topic)."))));
                               end;
                               return Exit_Usage_Error;
 
@@ -4083,8 +4030,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Term.Emit_Line
                                 (Stderr_Sink,
                                  Term.Plain
-                                   (I18n_Calls.Tr (To_String_Type ("Error: "), "error")
-                                    & Exec_Result.Error_Msg));
+                                   (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
@@ -4096,8 +4042,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    exception
       when others =>
-         Term.Emit_Line
-           (Stderr_Sink, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
+         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
          return Exit_Internal;
    end Run_With_Argv;
 
@@ -4106,8 +4051,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  abstraction) and threads it through the shared Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
       Arg_Count : constant Natural := OS_Args.Argument_Count;
-      Raw_Argv  : Str_Vec.Vector :=
-        Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
    begin
       for I in 1 .. Arg_Count loop
          Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
@@ -4290,8 +4234,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Child_Id : Cmd.Command_Id;
    begin
       Cmd.Set_Hidden (Dump_Cmd);
-      Cmd.Add_Subcommand
-        (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Dump_Cmd, Child_Id => Child_Id);
+      Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Dump_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Dump_Registry'Access);
       Dump_Subcommand_Id := Child_Id;
    end Add_Builtin_Dump_Subcommand;
@@ -4301,9 +4244,8 @@ package body Aclida.CLI.Commands.Root_Command is
       use Shell_Detect;
       use type Aclida.CLI.Completion.Install.Install_Status;
 
-      Shell_Set : constant Boolean :=
-        Completion_Shell_Arg /= null and then Args.Is_Set (Completion_Shell_Arg);
-      App_Name     : constant String_Type :=
+      Shell_Set         : constant Boolean := Completion_Shell_Arg /= null and then Args.Is_Set (Completion_Shell_Arg);
+      App_Name          : constant String_Type :=
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
       Install_Requested : constant Boolean :=
         Completion_Install_Flag /= null and then Args.Is_Set (Completion_Install_Flag);
@@ -4334,16 +4276,21 @@ package body Aclida.CLI.Commands.Root_Command is
             Ada.Text_IO.Put (File, Script);
             Ada.Text_IO.Close (File);
          end;
-         Term.Emit_Line (Stdout_Sink, Term.Plain (To_String_Type ("Installed ") & App_Name
-                     & To_String_Type (" completions for ") & Kind_Name (Shell)
-                     & To_String_Type (": ") & Path));
+         Term.Emit_Line
+           (Stdout_Sink,
+            Term.Plain
+              (To_String_Type ("Installed ")
+               & App_Name
+               & To_String_Type (" completions for ")
+               & Kind_Name (Shell)
+               & To_String_Type (": ")
+               & Path));
          Term.Emit_Line (Stdout_Sink, Term.Plain (Inst.Reload_Hint (Shell)));
       end Write_And_Report;
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4463,8 +4410,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4488,8 +4434,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Result : Aclida.CLI.Completion.Completion_Result;
          Shell  : Shell_Kind := Bash;
       begin
-         Words (1) :=
-           Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
+         Words (1) := Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
          for I in 1 .. Arg_Count loop
             Words (I + 1) :=
               Args.String_Type_Vectors.Element (Word_Values, Args.String_Type_Vectors.Extended_Index (I));
@@ -4508,8 +4453,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Round-trip through UTF-8 for Natural'Value; the CWORD
                   --  value is always ASCII digits. T4 will replace this with
                   --  a String_Type-aware parser.
-                  Cword_Str : constant String :=
-                    As_UTF_8 (String_Types.Environment.Get_Env (Cword_Name));
+                  Cword_Str : constant String := As_UTF_8 (String_Types.Environment.Get_Env (Cword_Name));
                begin
                   declare
                      Cword_Val : constant Natural := Natural'Value (Cword_Str);
@@ -4580,8 +4524,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4625,10 +4568,8 @@ package body Aclida.CLI.Commands.Root_Command is
          if Entity_Count > 0 and then Entity_Count <= Ser.Max_Environment_Entities then
             for I in 1 .. Entity_Count loop
                declare
-                  E            : constant Args.Argument_Access :=
-                    Get_Env_Entity (Current_Root, I);
-                  Allowed_Text : constant String_Type :=
-                    Args.Get_Allowed_Values_Description (E.all);
+                  E            : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
+                  Allowed_Text : constant String_Type := Args.Get_Allowed_Values_Description (E.all);
                begin
                   Env_Feed (I) :=
                     (Name        => Args.Get_Long_Name (E),
@@ -4637,8 +4578,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      Allowed     => Args.Get_Allowed_Values_Description (E.all));
                end;
             end loop;
-               Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
-               Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
+            Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
+            Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
 
          end if;
 
@@ -4709,12 +4650,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Incoming       : constant Shr.Entries := Provider.all.List;
       Incoming_Count : constant Natural := Shr.Length (Incoming);
 
-      Root_Cmd_Val : constant Cmd.Command :=
-        Cmd.Get_Command (Self.Registry, Self.Root_Id);
-      Sub_Count : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
+      Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
+      Sub_Count    : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
 
-      Prov_Count : constant Natural :=
-        Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
+      Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
    begin
       --  Collision walk against subcommand names / aliases / already-registered
       --  provider tokens.  On first collision the whole registration is
@@ -4727,38 +4666,37 @@ package body Aclida.CLI.Commands.Root_Command is
             --  (a) direct subcommand names + (b) subcommand aliases
             for S in 1 .. Sub_Count loop
                declare
-                  Sub_Id      : constant Cmd.Command_Id :=
-                    Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
-                  Sub_Cmd_Val : constant Cmd.Command :=
-                    Cmd.Get_Command (Self.Registry, Sub_Id);
+                  Sub_Id      : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Cmd_Val, S);
+                  Sub_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Sub_Id);
                   Sub_Name    : constant String_Type := Cmd.Get_Name (Sub_Cmd_Val);
                   Alias_Cnt   : constant Natural := Cmd.Alias_Count (Sub_Cmd_Val);
                begin
                   if Sub_Name = Tok then
-                     Result := Shr.Make_Failure
-                       (Aclida.Errors.Make_Error
-                          (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
-                           & Tok
-                           & To_String_Type ("' collides with subcommand '")
-                           & Sub_Name
-                           & To_String_Type ("' on root")));
+                     Result :=
+                       Shr.Make_Failure
+                         (Aclida.Errors.Make_Error
+                            (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                             & Tok
+                             & To_String_Type ("' collides with subcommand '")
+                             & Sub_Name
+                             & To_String_Type ("' on root")));
                      return;
                   end if;
                   for A in 1 .. Alias_Cnt loop
                      declare
-                        Alias : constant String_Type :=
-                          Cmd.Get_Alias (Sub_Cmd_Val, A);
+                        Alias : constant String_Type := Cmd.Get_Alias (Sub_Cmd_Val, A);
                      begin
                         if Alias = Tok then
-                           Result := Shr.Make_Failure
-                             (Aclida.Errors.Make_Error
-                                (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
-                                 & Tok
-                                 & To_String_Type ("' collides with alias '")
-                                 & Alias
-                                 & To_String_Type ("' of subcommand '")
-                                 & Sub_Name
-                                 & To_String_Type ("'")));
+                           Result :=
+                             Shr.Make_Failure
+                               (Aclida.Errors.Make_Error
+                                  (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                                   & Tok
+                                   & To_String_Type ("' collides with alias '")
+                                   & Alias
+                                   & To_String_Type ("' of subcommand '")
+                                   & Sub_Name
+                                   & To_String_Type ("'")));
                            return;
                         end if;
                      end;
@@ -4771,22 +4709,20 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Existing_Handle  : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
-                  Existing_Name    : constant String_Type :=
-                    Existing_Handle.Ptr.all.Name;
-                  Existing_Entries : constant Shr.Entries :=
-                    Existing_Handle.Ptr.all.List;
-                  Existing_Count   : constant Natural :=
-                    Shr.Length (Existing_Entries);
+                  Existing_Name    : constant String_Type := Existing_Handle.Ptr.all.Name;
+                  Existing_Entries : constant Shr.Entries := Existing_Handle.Ptr.all.List;
+                  Existing_Count   : constant Natural := Shr.Length (Existing_Entries);
                begin
                   for J in 1 .. Existing_Count loop
                      if Shr.Token (Existing_Entries, J) = Tok then
-                        Result := Shr.Make_Failure
-                          (Aclida.Errors.Make_Error
-                             (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
-                              & Tok
-                              & To_String_Type ("' already registered by provider '")
-                              & Existing_Name
-                              & To_String_Type ("'")));
+                        Result :=
+                          Shr.Make_Failure
+                            (Aclida.Errors.Make_Error
+                               (To_String_Type ("Register_Shortcut_Provider: shortcut token '")
+                                & Tok
+                                & To_String_Type ("' already registered by provider '")
+                                & Existing_Name
+                                & To_String_Type ("'")));
                         return;
                      end if;
                   end loop;
@@ -4802,8 +4738,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Shortcut_Provider
      (Root     : Root_Command_Access;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-      Result   : out Aclida.CLI.Shortcuts.Result_Type)
-   is
+      Result   : out Aclida.CLI.Shortcuts.Result_Type) is
    begin
       Register_Shortcut_Provider (Root.all, Provider, Result);
    end Register_Shortcut_Provider;
@@ -4821,8 +4756,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Input_Length : constant Natural := Natural (Str_Vec.Length (Argv));
 
       function Clone_Argv return Str_Vec.Vector is
-         Cap : constant Str_Vec.Capacity_Range :=
-           Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
+         Cap : constant Str_Vec.Capacity_Range := Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
          V   : Str_Vec.Vector := Str_Vec.Empty_Vector (Cap);
       begin
          for I in 1 .. Input_Length loop
@@ -4831,9 +4765,9 @@ package body Aclida.CLI.Commands.Root_Command is
          return V;
       end Clone_Argv;
    begin
-      Expanded       := False;
+      Expanded := False;
       Original_Token := Empty_String;
-      Provider_Name  := Empty_String;
+      Provider_Name := Empty_String;
 
       if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
          return Clone_Argv;
@@ -4850,22 +4784,20 @@ package body Aclida.CLI.Commands.Root_Command is
             Provider_Count : constant Natural :=
               Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
             Winner_Tokens  : Shr.Token_Vector := Shr.Empty_Tokens;
-            Winner_Name    : String_Type      := Empty_String;
-            Found_Provider : Boolean          := False;
+            Winner_Name    : String_Type := Empty_String;
+            Found_Provider : Boolean := False;
          begin
             for I in 1 .. Provider_Count loop
                exit when Found_Provider;
                declare
                   Handle : constant Shortcut_Provider_Handle :=
-                    Shortcut_Provider_Vectors.Element
-                      (Root_Cmd.Shortcut_Providers, I);
-                  Lookup : constant Shr.Lookup_Result :=
-                    Handle.Ptr.all.Lookup (First_Token);
+                    Shortcut_Provider_Vectors.Element (Root_Cmd.Shortcut_Providers, I);
+                  Lookup : constant Shr.Lookup_Result := Handle.Ptr.all.Lookup (First_Token);
                begin
                   case Shr.Status (Lookup) is
-                     when Shr.Found =>
-                        Winner_Tokens  := Shr.Tokens (Lookup);
-                        Winner_Name    := Handle.Ptr.all.Name;
+                     when Shr.Found  =>
+                        Winner_Tokens := Shr.Tokens (Lookup);
+                        Winner_Name := Handle.Ptr.all.Name;
                         Found_Provider := True;
 
                      when Shr.Failed =>
@@ -4894,10 +4826,8 @@ package body Aclida.CLI.Commands.Root_Command is
             declare
                Expansion_Length : constant Natural := Shr.Length (Winner_Tokens);
                Trailing_Length  : constant Natural := Input_Length - 1;
-               Total_Capacity   : constant Positive :=
-                 Positive'Max (1, Expansion_Length + Trailing_Length);
-               Rewritten        : Str_Vec.Vector :=
-                 Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
+               Total_Capacity   : constant Positive := Positive'Max (1, Expansion_Length + Trailing_Length);
+               Rewritten        : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
             begin
                for K in 1 .. Expansion_Length loop
                   Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
@@ -4905,9 +4835,9 @@ package body Aclida.CLI.Commands.Root_Command is
                for K in 2 .. Input_Length loop
                   Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
                end loop;
-               Expanded       := True;
+               Expanded := True;
                Original_Token := First_Token;
-               Provider_Name  := Winner_Name;
+               Provider_Name := Winner_Name;
                return Rewritten;
             end;
          end;
@@ -4915,28 +4845,23 @@ package body Aclida.CLI.Commands.Root_Command is
    end Bind_Shortcuts;
 
    procedure Register_Builtin_Shortcut_Command
-     (Self     : in out Root_Command;
-      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
    is
-      Shortcut_Cmd : Cmd.Command := Cmd.Make_Command
-        (To_String_Type ("shortcut"),
-         To_String_Type ("Manage argv token expansion shortcuts"));
+      Shortcut_Cmd : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("shortcut"), To_String_Type ("Manage argv token expansion shortcuts"));
       Shortcut_Id  : Cmd.Command_Id;
 
-      Add_Cmd    : Cmd.Command := Cmd.Make_Direct_Command
-        (To_String_Type ("add"),
-         To_String_Type ("Register or replace a shortcut mapping"));
-      Add_Id     : Cmd.Command_Id;
+      Add_Cmd : Cmd.Command :=
+        Cmd.Make_Direct_Command (To_String_Type ("add"), To_String_Type ("Register or replace a shortcut mapping"));
+      Add_Id  : Cmd.Command_Id;
 
-      Remove_Cmd : Cmd.Command := Cmd.Make_Direct_Command
-        (To_String_Type ("remove"),
-         To_String_Type ("Delete a shortcut mapping"));
+      Remove_Cmd : Cmd.Command :=
+        Cmd.Make_Direct_Command (To_String_Type ("remove"), To_String_Type ("Delete a shortcut mapping"));
       Remove_Id  : Cmd.Command_Id;
 
-      List_Cmd   : Cmd.Command := Cmd.Make_Direct_Command
-        (To_String_Type ("list"),
-         To_String_Type ("List all registered shortcut mappings"));
-      List_Id    : Cmd.Command_Id;
+      List_Cmd : Cmd.Command :=
+        Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List all registered shortcut mappings"));
+      List_Id  : Cmd.Command_Id;
    begin
       --  Body-level provider handle used by the three handlers.
       --  Last-wins if this is invoked more than once, matching the
@@ -4946,13 +4871,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Parent 'shortcut' subcommand.
       Cmd.Add_Subcommand
-        (Registry  => Self.Registry, Parent_Id => Self.Root_Id,
-         Cmd       => Shortcut_Cmd, Child_Id  => Shortcut_Id);
+        (Registry => Self.Registry, Parent_Id => Self.Root_Id, Cmd => Shortcut_Cmd, Child_Id => Shortcut_Id);
 
       --  shortcut add <token> <expansion...>
-      Cmd.Add_Subcommand
-        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
-         Cmd       => Add_Cmd, Child_Id  => Add_Id);
+      Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Add_Cmd, Child_Id => Add_Id);
       Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
       Shortcut_Add_Args_Arg :=
         String_Args.Create_Argument
@@ -4967,8 +4889,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  shortcut remove <token>
       Cmd.Add_Subcommand
-        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
-         Cmd       => Remove_Cmd, Child_Id  => Remove_Id);
+        (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Remove_Cmd, Child_Id => Remove_Id);
       Exec.Attach_Handler (Self.Engine, Remove_Id, Handle_Shortcut_Remove'Access);
       Shortcut_Remove_Token_Arg :=
         String_Args.Create_Argument
@@ -4982,16 +4903,12 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       --  shortcut list
-      Cmd.Add_Subcommand
-        (Registry  => Self.Registry, Parent_Id => Shortcut_Id,
-         Cmd       => List_Cmd, Child_Id  => List_Id);
+      Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => List_Cmd, Child_Id => List_Id);
       Exec.Attach_Handler (Self.Engine, List_Id, Handle_Shortcut_List'Access);
    end Register_Builtin_Shortcut_Command;
 
    procedure Register_Builtin_Shortcut_Command
-     (Root     : Root_Command_Access;
-      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
-   is
+     (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
    begin
       Register_Builtin_Shortcut_Command (Root.all, Provider);
    end Register_Builtin_Shortcut_Command;

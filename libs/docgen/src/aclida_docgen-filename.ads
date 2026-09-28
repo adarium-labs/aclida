@@ -99,12 +99,9 @@ is
    --  @relation(FUNC-MAN-021)
    --  @relation(FUNC-MKDN-010)
    --  @relation(FUNC-MKDN-014)
-   function Page_Name
-     (Names     : Name_List;
-      Separator : String) return String
+   function Page_Name (Names : Name_List; Separator : String) return String
    with
-     Pre  => Names'Length > 0
-             and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator),
+     Pre  => Names'Length > 0 and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator),
      Post => (for all Char_C of Page_Name'Result => Char_C /= ' ');
 
    --  Derives the on-disk filename with an explicit extension:
@@ -118,18 +115,16 @@ is
    --  @relation(FUNC-MAN-009)
    --  @relation(FUNC-MKDN-010)
    --  @relation(FUNC-MKDN-014)
-   function Page_Filename_With_Extension
-     (Names     : Name_List;
-      Separator : String;
-      Extension : String) return String
+   function Page_Filename_With_Extension (Names : Name_List; Separator : String; Extension : String) return String
    with
-     Pre  => Names'Length > 0
-             and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator)
-             and then Extension'Length > 0,
-     Post => (if Page_Filename_With_Extension'Result'Length >= Extension'Length
-              then Page_Filename_With_Extension'Result
-                     (Page_Filename_With_Extension'Result'Last)
-                   = Extension (Extension'Last));
+     Pre  =>
+       Names'Length > 0
+       and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator)
+       and then Extension'Length > 0,
+     Post =>
+       (if Page_Filename_With_Extension'Result'Length >= Extension'Length
+        then
+          Page_Filename_With_Extension'Result (Page_Filename_With_Extension'Result'Last) = Extension (Extension'Last));
 
    --  Derives the man on-disk filename: Page_Name & "." & section image,
    --  no internal space in the section part (e.g. "myapp-clone.1"; the
@@ -140,13 +135,9 @@ is
    --  @relation(FUNC-MAN-021)
    --  @relation(FUNC-MAN-009)
    function Page_Filename
-     (Names     : Name_List;
-      Separator : String;
-      Section   : Aclida_Docgen.Options.Section_Number) return String
+     (Names : Name_List; Separator : String; Section : Aclida_Docgen.Options.Section_Number) return String
    with
-     Pre  => Names'Length > 0
-             and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator),
-     Post => (if Page_Filename'Result'Length > 0
-              then Page_Filename'Result (Page_Filename'Result'Last) in '0' .. '9');
+     Pre  => Names'Length > 0 and then Aclida_Docgen.Options.Is_Well_Formed_Separator (Separator),
+     Post => (if Page_Filename'Result'Length > 0 then Page_Filename'Result (Page_Filename'Result'Last) in '0' .. '9');
 
 end Aclida_Docgen.Filename;

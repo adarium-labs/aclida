@@ -44,15 +44,12 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
 
    --  U+2026 HORIZONTAL ELLIPSIS (UTF-8 E2 80 A6): the generator must never
    --  emit it as its own punctuation (FUNC-MKDN-006's ASCII scope note).
-   Unicode_Ellipsis : constant String :=
-     Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
+   Unicode_Ellipsis : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
    --  Decoded UTF-8 fixtures for the losslessness test (REQ-MKDN-005).
-   E_Acute : constant String :=
-     Character'Val (16#C3#) & Character'Val (16#A9#);
+   E_Acute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
    Grinning : constant String :=
-     Character'Val (16#F0#) & Character'Val (16#9F#)
-     & Character'Val (16#98#) & Character'Val (16#80#);
+     Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
 
    ---------------------------------------------------------------------------
    --  Model-building helpers (test-side; tech spec section 10.2 group 5)
@@ -66,11 +63,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       return C;
    end New_Cmd;
 
-   function Opt
-     (Long_Name   : String;
-      Short_Alias : String := "";
-      Description : String := "") return Model.Option_Node
-   is
+   function Opt (Long_Name : String; Short_Alias : String := ""; Description : String := "") return Model.Option_Node is
       O : Model.Option_Node := (others => <>);
    begin
       O.Name := To_Unbounded_String (Long_Name);
@@ -91,15 +84,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Model.Command_Ptr_Vectors.Append (Parent.all.Subcommands, Child);
    end Add_Sub;
 
-   procedure Add_Exit
-     (C           : Model.Command_Ptr;
-      Code        : Natural;
-      Description : String)
-   is
+   procedure Add_Exit (C : Model.Command_Ptr; Code : Natural; Description : String) is
    begin
-      Model.Exit_Code_Vectors.Append
-        (C.all.Exit_Codes,
-         Model.Exit_Code_Node'(Code, To_Unbounded_String (Description)));
+      Model.Exit_Code_Vectors.Append (C.all.Exit_Codes, Model.Exit_Code_Node'(Code, To_Unbounded_String (Description)));
    end Add_Exit;
 
    procedure Add_Arg (C : Model.Command_Ptr; A : Model.Argument_Node) is
@@ -108,10 +95,8 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Add_Arg;
 
    function Doc_Of
-     (Root    : Model.Command_Ptr;
-      Title   : String := "";
-      Summary : String := "";
-      Version : String := "") return Model.Document
+     (Root : Model.Command_Ptr; Title : String := ""; Summary : String := ""; Version : String := "")
+      return Model.Document
    is
       D : Model.Document := (Root => Root, others => <>);
    begin
@@ -138,28 +123,23 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       return O;
    end Md_Options;
 
-   function Render_Md_Ok
-     (D : Model.Document; O : Tool_Options := Md_Options)
-      return Renderer.Page_Vectors.Vector
-   is
-      R : constant Renderer.Render_Results.Result :=
-        Markdown_Renderer.Render_Markdown_Tree (D, O);
+   function Render_Md_Ok (D : Model.Document; O : Tool_Options := Md_Options) return Renderer.Page_Vectors.Vector is
+      R : constant Renderer.Render_Results.Result := Markdown_Renderer.Render_Markdown_Tree (D, O);
    begin
-      Assert (Renderer.Render_Results.Is_Success (R),
-              "Render_Markdown_Tree must succeed; error was: "
-              & Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R)));
+      Assert
+        (Renderer.Render_Results.Is_Success (R),
+         "Render_Markdown_Tree must succeed; error was: "
+         & Aclida_Docgen.Errors.Message_Image (Renderer.Render_Results.Get_Error (R)));
       return Renderer.Render_Results.Get_Value (R);
    end Render_Md_Ok;
 
-   procedure Render_Md_Must_Fail
-     (D : Model.Document; O : Tool_Options := Md_Options; Msg : String)
-   is
-      R : constant Renderer.Render_Results.Result :=
-        Markdown_Renderer.Render_Markdown_Tree (D, O);
+   procedure Render_Md_Must_Fail (D : Model.Document; O : Tool_Options := Md_Options; Msg : String) is
+      R : constant Renderer.Render_Results.Result := Markdown_Renderer.Render_Markdown_Tree (D, O);
    begin
       Assert (not Renderer.Render_Results.Is_Success (R), Msg);
-      Assert (Renderer.Render_Results.Get_Error (R).Kind = Aclida_Docgen.Errors.K_Invalid_Dump,
-              Msg & " (renderer failures carry Kind K_Invalid_Dump / exit 2)");
+      Assert
+        (Renderer.Render_Results.Get_Error (R).Kind = Aclida_Docgen.Errors.K_Invalid_Dump,
+         Msg & " (renderer failures carry Kind K_Invalid_Dump / exit 2)");
    end Render_Md_Must_Fail;
 
    function Body_Of (Pages : Renderer.Page_Vectors.Vector; I : Positive) return String is
@@ -189,8 +169,8 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       return 0;
    end Contains_Position;
 
-   function Has (Text : String; Fragment : String) return Boolean is
-     (Contains_Position (Text, Fragment) > 0);
+   function Has (Text : String; Fragment : String) return Boolean
+   is (Contains_Position (Text, Fragment) > 0);
 
    function Count_Occurrences (Text : String; Fragment : String) return Natural is
       Total : Natural := 0;
@@ -244,8 +224,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       for I in Text'First .. Text'Last - Pattern'Length + 1 loop
          if Text (I .. I + Pattern'Length - 1) = Pattern
            and then (I = Text'First or else Text (I - 1) = ASCII.LF)
-           and then (I + Pattern'Length > Text'Last
-                     or else Text (I + Pattern'Length) = ASCII.LF)
+           and then (I + Pattern'Length > Text'Last or else Text (I + Pattern'Length) = ASCII.LF)
          then
             return I;
          end if;
@@ -253,11 +232,11 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       return 0;
    end Heading_Pos;
 
-   function Has_Heading (Text : String; Heading : String) return Boolean is
-     (Heading_Pos (Text, Heading) > 0);
+   function Has_Heading (Text : String; Heading : String) return Boolean
+   is (Heading_Pos (Text, Heading) > 0);
 
-   function Has_Table_Row (Text : String; Left : String; Right : String) return Boolean is
-     (Has (Text, "| " & Left & " | " & Right & " |"));
+   function Has_Table_Row (Text : String; Left : String; Right : String) return Boolean
+   is (Has (Text, "| " & Left & " | " & Right & " |"));
 
    ---------------------------------------------------------------------------
    --  Test case group: Header / H1 rules (FUNC-MKDN-005)
@@ -299,18 +278,16 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Header_Test_Case) is
    begin
-      Register_Routine (T, Test_Root_H1_From_Title'Access,
-                        "Root page H1 is the code-spanned info.title");
-      Register_Routine (T, Test_Root_H1_Fallback_To_Root_Name'Access,
-                        "Root page H1 falls back to the root command name");
-      Register_Routine (T, Test_NonRoot_H1_Qualified'Access,
-                        "Non-root page H1 is the code-spanned qualified command name");
-      Register_Routine (T, Test_Summary_Version_Authors'Access,
-                        "Summary, Version <v> and Authors paragraphs render in order");
-      Register_Routine (T, Test_Absent_Header_Fields_Omitted'Access,
-                        "Absent identity fields are omitted, never fabricated");
-      Register_Routine (T, Test_Banner_First_Line'Access,
-                        "The first line is the fixed HTML-comment banner");
+      Register_Routine (T, Test_Root_H1_From_Title'Access, "Root page H1 is the code-spanned info.title");
+      Register_Routine
+        (T, Test_Root_H1_Fallback_To_Root_Name'Access, "Root page H1 falls back to the root command name");
+      Register_Routine
+        (T, Test_NonRoot_H1_Qualified'Access, "Non-root page H1 is the code-spanned qualified command name");
+      Register_Routine
+        (T, Test_Summary_Version_Authors'Access, "Summary, Version <v> and Authors paragraphs render in order");
+      Register_Routine
+        (T, Test_Absent_Header_Fields_Omitted'Access, "Absent identity fields are omitted, never fabricated");
+      Register_Routine (T, Test_Banner_First_Line'Access, "The first line is the fixed HTML-comment banner");
    end Register_Tests;
 
    procedure Test_Root_H1_From_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -326,8 +303,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root)), 1);
    begin
-      Assert (Has (Page, "# `myapp`" & NL),
-              "without info.title the H1 falls back to the root command name");
+      Assert (Has (Page, "# `myapp`" & NL), "without info.title the H1 falls back to the root command name");
    end Test_Root_H1_Fallback_To_Root_Name;
 
    procedure Test_NonRoot_H1_Qualified (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -337,19 +313,18 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Add_Sub (Root, Child);
       declare
-         Pages : constant Renderer.Page_Vectors.Vector :=
-           Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
+         Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
       begin
-         Assert (Has (Body_Of (Pages, 2), "# `myapp install`" & NL),
-                 "a non-root page H1 is the code-spanned qualified command name");
+         Assert
+           (Has (Body_Of (Pages, 2), "# `myapp install`" & NL),
+            "a non-root page H1 is the code-spanned qualified command name");
       end;
    end Test_NonRoot_H1_Qualified;
 
    procedure Test_Summary_Version_Authors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root description");
-      D : Model.Document := Doc_Of (Root, Title => "myapp", Summary => "Test application",
-                                    Version => "1.2.0");
+      D    : Model.Document := Doc_Of (Root, Title => "myapp", Summary => "Test application", Version => "1.2.0");
    begin
       D.Authors.Append (To_Unbounded_String ("Ada Lovelace"));
       D.Authors.Append (To_Unbounded_String ("Grace Hopper"));
@@ -358,11 +333,11 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       begin
          Assert (Has (Page, "Test application"), "the summary paragraph comes from info.summary");
          Assert (Has (Page, "Version 1.2.0"), "the version paragraph is 'Version <v>'");
-         Assert (Has (Page, "Authors: Ada Lovelace, Grace Hopper"),
-                 "authors render comma-joined in registration order");
-         Assert (Contains_Position (Page, "Test application")
-                   < Contains_Position (Page, "Version 1.2.0"),
-                 "the summary precedes the version paragraph");
+         Assert
+           (Has (Page, "Authors: Ada Lovelace, Grace Hopper"), "authors render comma-joined in registration order");
+         Assert
+           (Contains_Position (Page, "Test application") < Contains_Position (Page, "Version 1.2.0"),
+            "the summary precedes the version paragraph");
       end;
    end Test_Summary_Version_Authors;
 
@@ -380,10 +355,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
    begin
-      Assert (Page'Length >= Markdown.Banner_Text'Length
-              and then Page (Page'First .. Page'First + Markdown.Banner_Text'Length - 1)
-                         = Markdown.Banner_Text,
-              "the page begins with the fixed HTML-comment banner (no timestamp)");
+      Assert
+        (Page'Length >= Markdown.Banner_Text'Length
+         and then Page (Page'First .. Page'First + Markdown.Banner_Text'Length - 1) = Markdown.Banner_Text,
+         "the page begins with the fixed HTML-comment banner (no timestamp)");
    end Test_Banner_First_Line;
 
    ---------------------------------------------------------------------------
@@ -402,12 +377,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    procedure Test_Usage_Always_Present (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-006)
-   procedure Test_Usage_Command_And_Options_Placeholders
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Usage_Command_And_Options_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-006)
-   procedure Test_Usage_Direct_Mode_Suppresses_Options
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Usage_Direct_Mode_Suppresses_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-006)
    procedure Test_Usage_Positional_Grammar (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -425,16 +398,14 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Usage_Test_Case) is
    begin
-      Register_Routine (T, Test_Usage_Always_Present'Access,
-                        "Every page carries '## Usage' with a bare fenced block");
-      Register_Routine (T, Test_Usage_Command_And_Options_Placeholders'Access,
-                        "[COMMAND] and [OPTIONS] appear per the facets");
-      Register_Routine (T, Test_Usage_Direct_Mode_Suppresses_Options'Access,
-                        "parsingMode = direct suppresses [OPTIONS]");
-      Register_Routine (T, Test_Usage_Positional_Grammar'Access,
-                        "Required/optional/variadic positionals use <NAME>/[NAME]/...");
-      Register_Routine (T, Test_Usage_Ascii_Ellipsis'Access,
-                        "The generator's ellipsis is ASCII '...', never U+2026");
+      Register_Routine (T, Test_Usage_Always_Present'Access, "Every page carries '## Usage' with a bare fenced block");
+      Register_Routine
+        (T, Test_Usage_Command_And_Options_Placeholders'Access, "[COMMAND] and [OPTIONS] appear per the facets");
+      Register_Routine
+        (T, Test_Usage_Direct_Mode_Suppresses_Options'Access, "parsingMode = direct suppresses [OPTIONS]");
+      Register_Routine
+        (T, Test_Usage_Positional_Grammar'Access, "Required/optional/variadic positionals use <NAME>/[NAME]/...");
+      Register_Routine (T, Test_Usage_Ascii_Ellipsis'Access, "The generator's ellipsis is ASCII '...', never U+2026");
    end Register_Tests;
 
    procedure Test_Usage_Always_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -443,13 +414,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
    begin
       Assert (Has_Heading (Page, "Usage"), "Usage is unconditional (every command)");
-      Assert (Has (Page, "```" & NL & "myapp" & NL & "```"),
-              "the invocation lives in a bare fenced code block");
+      Assert (Has (Page, "```" & NL & "myapp" & NL & "```"), "the invocation lives in a bare fenced code block");
    end Test_Usage_Always_Present;
 
-   procedure Test_Usage_Command_And_Options_Placeholders
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Usage_Command_And_Options_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -458,16 +426,12 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has (Page, "[COMMAND]"),
-                 "[COMMAND] appears when non-hidden subcommands exist");
-         Assert (Has (Page, "[OPTIONS]"),
-                 "[OPTIONS] appears when visible options exist and mode is not direct");
+         Assert (Has (Page, "[COMMAND]"), "[COMMAND] appears when non-hidden subcommands exist");
+         Assert (Has (Page, "[OPTIONS]"), "[OPTIONS] appears when visible options exist and mode is not direct");
       end;
    end Test_Usage_Command_And_Options_Placeholders;
 
-   procedure Test_Usage_Direct_Mode_Suppresses_Options
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Usage_Direct_Mode_Suppresses_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -476,8 +440,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (not Has (Page, "[OPTIONS]"),
-                 "direct-mode pages keep [OPTIONS] out of the Usage fence");
+         Assert (not Has (Page, "[OPTIONS]"), "direct-mode pages keep [OPTIONS] out of the Usage fence");
       end;
    end Test_Usage_Direct_Mode_Suppresses_Options;
 
@@ -518,8 +481,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has (Page, "..."), "the generator's ellipsis is three ASCII full stops");
-         Assert (not Has (Page, Unicode_Ellipsis),
-                 "the generator never emits U+2026 as its own punctuation");
+         Assert (not Has (Page, Unicode_Ellipsis), "the generator never emits U+2026 as its own punctuation");
       end;
    end Test_Usage_Ascii_Ellipsis;
 
@@ -539,8 +501,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-008)
-   procedure Test_Option_Cell_Spellings_And_Placeholder
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Cell_Spellings_And_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MKDN-008)
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -576,26 +537,26 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Options_Test_Case) is
    begin
-      Register_Routine (T, Test_Options_Table_Shape'Access,
-                        "The Options section is a GFM '| Option | Description |' table");
-      Register_Routine (T, Test_Option_Cell_Spellings_And_Placeholder'Access,
-                        "Option cells code-span the joined spellings plus the value placeholder");
-      Register_Routine (T, Test_Annotation_Fixed_Order'Access,
-                        "required; default; allowed; env; sensitive; deprecated in that order");
-      Register_Routine (T, Test_Category_Group_Label'Access,
-                        "A first-encounter category group gets a bold label");
-      Register_Routine (T, Test_Hidden_Options_Filtered'Access,
-                        "Hidden options never reach the table");
-      Register_Routine (T, Test_Escaped_Pipe_In_Cell'Access,
-                        "A pipe in a description is escaped as \\|");
-      Register_Routine (T, Test_Repeatable_Option_Row'Access,
-                        "A repeatable option renders PLACEHOLDER... and the repeatable part");
-      Register_Routine (T, Test_Repeatable_Required_Option_Row'Access,
-                        "A required repeatable option renders (required; repeatable)");
-      Register_Routine (T, Test_Repeatable_Flag_Row'Access,
-                        "A repeatable flag renders the repeatable part only");
-      Register_Routine (T, Test_Last_Wins_And_Variadic_Occurrence_Rows'Access,
-                        "Last-wins/Single carry no indicator; variadic keeps its ... suffix");
+      Register_Routine
+        (T, Test_Options_Table_Shape'Access, "The Options section is a GFM '| Option | Description |' table");
+      Register_Routine
+        (T,
+         Test_Option_Cell_Spellings_And_Placeholder'Access,
+         "Option cells code-span the joined spellings plus the value placeholder");
+      Register_Routine
+        (T, Test_Annotation_Fixed_Order'Access, "required; default; allowed; env; sensitive; deprecated in that order");
+      Register_Routine (T, Test_Category_Group_Label'Access, "A first-encounter category group gets a bold label");
+      Register_Routine (T, Test_Hidden_Options_Filtered'Access, "Hidden options never reach the table");
+      Register_Routine (T, Test_Escaped_Pipe_In_Cell'Access, "A pipe in a description is escaped as \\|");
+      Register_Routine
+        (T, Test_Repeatable_Option_Row'Access, "A repeatable option renders PLACEHOLDER... and the repeatable part");
+      Register_Routine
+        (T, Test_Repeatable_Required_Option_Row'Access, "A required repeatable option renders (required; repeatable)");
+      Register_Routine (T, Test_Repeatable_Flag_Row'Access, "A repeatable flag renders the repeatable part only");
+      Register_Routine
+        (T,
+         Test_Last_Wins_And_Variadic_Occurrence_Rows'Access,
+         "Last-wins/Single carry no indicator; variadic keeps its ... suffix");
    end Register_Tests;
 
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -607,14 +568,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Heading (Page, "Options"), "the Options section is present");
-         Assert (Has (Page, "| Option | Description |" & NL & "| --- | --- |" & NL),
-                 "the header row and delimiter match the GFM table shape");
+         Assert
+           (Has (Page, "| Option | Description |" & NL & "| --- | --- |" & NL),
+            "the header row and delimiter match the GFM table shape");
       end;
    end Test_Options_Table_Shape;
 
-   procedure Test_Option_Cell_Spellings_And_Placeholder
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Option_Cell_Spellings_And_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -623,17 +583,17 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`--verbose, -v`", "Increase verbosity"),
-                 "a flag cell code-spans the comma-joined long and short spellings");
-         Assert (Has (Page, "`--target, -t`"),
-                 "the value option's spellings are code-spanned");
+         Assert
+           (Has_Table_Row (Page, "`--verbose, -v`", "Increase verbosity"),
+            "a flag cell code-spans the comma-joined long and short spellings");
+         Assert (Has (Page, "`--target, -t`"), "the value option's spellings are code-spanned");
       end;
    end Test_Option_Cell_Spellings_And_Placeholder;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
-      O : Model.Option_Node := Opt ("--token", "-t", "Use the token");
+      O    : Model.Option_Node := Opt ("--token", "-t", "Use the token");
    begin
       O.Required := True;
       O.Has_Value := True;
@@ -654,14 +614,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
            "| `--token, -t VALUE` | Use the token (required; default: stable; allowed: 1 .. 3;"
            & " env: DEMO_TOKEN; sensitive value; deprecated: Use --new) |";
       begin
-         Assert (Has (Page, Row),
-                 "the description cell carries the fixed annotation tail in canonical order");
+         Assert (Has (Page, Row), "the description cell carries the fixed annotation tail in canonical order");
       end;
    end Test_Annotation_Fixed_Order;
 
    procedure Test_Category_Group_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Root        : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Categorized : Model.Option_Node := Opt ("--special", "", "Special option");
    begin
       Categorized.Category_Name := To_Unbounded_String ("Output options");
@@ -670,17 +629,16 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has (Page, "**Output options**"),
-                 "a first-encounter category group gets a bold label");
-         Assert (Contains_Position (Page, "**Output options**")
-                   < Contains_Position (Page, "`--special`"),
-                 "the bold label precedes its group's entries");
+         Assert (Has (Page, "**Output options**"), "a first-encounter category group gets a bold label");
+         Assert
+           (Contains_Position (Page, "**Output options**") < Contains_Position (Page, "`--special`"),
+            "the bold label precedes its group's entries");
       end;
    end Test_Category_Group_Label;
 
    procedure Test_Hidden_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Root       : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Hidden_Opt : Model.Option_Node := Opt ("--secret", "", "Internal");
    begin
       Hidden_Opt.Hidden := True;
@@ -701,17 +659,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has (Page, "Either a \| b"),
-                 "a pipe in a table cell is escaped so the table structure survives");
+         Assert (Has (Page, "Either a \| b"), "a pipe in a table cell is escaped so the table structure survives");
       end;
    end Test_Escaped_Pipe_In_Cell;
 
    --  Value option carrying the holder placeholder TAG.
    function Value_Opt
-     (Long_Name   : String;
-      Short_Alias : String;
-      Description : String;
-      Maximum     : Natural := 1) return Model.Option_Node
+     (Long_Name : String; Short_Alias : String; Description : String; Maximum : Natural := 1) return Model.Option_Node
    is
       O : Model.Option_Node := Opt (Long_Name, Short_Alias, Description);
    begin
@@ -724,22 +678,23 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    procedure Test_Repeatable_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
-      O : Model.Option_Node := Value_Opt ("--tag", "-g", "Additional tag");
+      O    : Model.Option_Node := Value_Opt ("--tag", "-g", "Additional tag");
    begin
       O.Occurrences := Model.Policy_Repeatable;
       Add_Opt (Root, O);
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`--tag, -g TAG...`", "Additional tag (repeatable)"),
-                 "a repeatable option renders TAG... plus the repeatable part (AC-1)");
+         Assert
+           (Has_Table_Row (Page, "`--tag, -g TAG...`", "Additional tag (repeatable)"),
+            "a repeatable option renders TAG... plus the repeatable part (AC-1)");
       end;
    end Test_Repeatable_Option_Row;
 
    procedure Test_Repeatable_Required_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
-      O : Model.Option_Node := Value_Opt ("--tag", "", "Additional tag");
+      O    : Model.Option_Node := Value_Opt ("--tag", "", "Additional tag");
    begin
       O.Occurrences := Model.Policy_Repeatable;
       O.Required := True;
@@ -748,32 +703,33 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`--tag TAG...`",
-                                "Additional tag (required; repeatable; default: none)"),
-                 "repeatable follows required and precedes default (AC-2)");
+         Assert
+           (Has_Table_Row (Page, "`--tag TAG...`", "Additional tag (required; repeatable; default: none)"),
+            "repeatable follows required and precedes default (AC-2)");
       end;
    end Test_Repeatable_Required_Option_Row;
 
    procedure Test_Repeatable_Flag_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
-      O : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
+      O    : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
    begin
       O.Occurrences := Model.Policy_Repeatable;
       Add_Opt (Root, O);
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`--debug, -d`", "Increase debug verbosity (repeatable)"),
-                 "a repeatable flag carries the part only, no placeholder or ... (AC-3)");
+         Assert
+           (Has_Table_Row (Page, "`--debug, -d`", "Increase debug verbosity (repeatable)"),
+            "a repeatable flag carries the part only, no placeholder or ... (AC-3)");
       end;
    end Test_Repeatable_Flag_Row;
 
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Root      : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Last_Wins : Model.Option_Node := Value_Opt ("--mode", "", "Pick a mode");
-      Both : Model.Option_Node := Value_Opt ("--pairs", "", "Many pairs", Maximum => 2);
+      Both      : Model.Option_Node := Value_Opt ("--pairs", "", "Many pairs", Maximum => 2);
    begin
       Last_Wins.Occurrences := Model.Policy_Last_Wins;
       Both.Occurrences := Model.Policy_Repeatable;
@@ -784,14 +740,14 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`--mode TAG`", "Pick a mode"),
-                 "a last-wins option renders no indicator (AC-4)");
-         Assert (Has_Table_Row (Page, "`--plain`", "Plain flag"),
-                 "a Single flag renders no indicator (AC-4)");
-         Assert (Has_Table_Row (Page, "`--files TAG...`", "Many files"),
-                 "a variadic, non-repeatable option keeps one ... and no part (AC-5)");
-         Assert (Has_Table_Row (Page, "`--pairs TAG...`", "Many pairs (repeatable)"),
-                 "variadic AND repeatable: one ... suffix plus the repeatable part");
+         Assert (Has_Table_Row (Page, "`--mode TAG`", "Pick a mode"), "a last-wins option renders no indicator (AC-4)");
+         Assert (Has_Table_Row (Page, "`--plain`", "Plain flag"), "a Single flag renders no indicator (AC-4)");
+         Assert
+           (Has_Table_Row (Page, "`--files TAG...`", "Many files"),
+            "a variadic, non-repeatable option keeps one ... and no part (AC-5)");
+         Assert
+           (Has_Table_Row (Page, "`--pairs TAG...`", "Many pairs (repeatable)"),
+            "variadic AND repeatable: one ... suffix plus the repeatable part");
       end;
    end Test_Last_Wins_And_Variadic_Occurrence_Rows;
 
@@ -823,10 +779,12 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Inherited_Test_Case) is
    begin
-      Register_Routine (T, Test_Inherited_Derivation_Nearest_Wins'Access,
-                        "Chain walk, name-dedup nearest wins, the page's own names dropped");
-      Register_Routine (T, Test_Root_Has_No_Inherited_Section'Access,
-                        "The root page never carries the inherited section");
+      Register_Routine
+        (T,
+         Test_Inherited_Derivation_Nearest_Wins'Access,
+         "Chain walk, name-dedup nearest wins, the page's own names dropped");
+      Register_Routine
+        (T, Test_Root_Has_No_Inherited_Section'Access, "The root page never carries the inherited section");
    end Register_Tests;
 
    --  Tree: root(--global-cfg, --verbose) -> mid(--verbose, --mid) ->
@@ -849,32 +807,33 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
 
    procedure Test_Inherited_Derivation_Nearest_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
+      Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
       Leaf_Page : constant String := Body_Of (Pages, 3);
-      Pos : constant Natural := Heading_Pos (Leaf_Page, "Options inherited from parent commands");
-      Slice : constant String := Leaf_Page (Pos .. Leaf_Page'Last);
+      Pos       : constant Natural := Heading_Pos (Leaf_Page, "Options inherited from parent commands");
+      Slice     : constant String := Leaf_Page (Pos .. Leaf_Page'Last);
    begin
       Assert (Pos > 0, "the leaf derives the inherited section from the dump-tree walk");
       Assert (Has (Slice, "`--mid`"), "the nearest ancestor's --mid is listed");
       Assert (Has (Slice, "`--global-cfg`"), "the transitive ancestor's --global-cfg is listed");
-      Assert (Contains_Position (Slice, "`--mid`") < Contains_Position (Slice, "`--global-cfg`"),
-              "nearest-ancestor-first ordering");
-      Assert (not Has (Slice, "`--verbose`"),
-              "the page's own --verbose (and its duplicates) are dropped");
+      Assert
+        (Contains_Position (Slice, "`--mid`") < Contains_Position (Slice, "`--global-cfg`"),
+         "nearest-ancestor-first ordering");
+      Assert (not Has (Slice, "`--verbose`"), "the page's own --verbose (and its duplicates) are dropped");
       Assert (Count_Occurrences (Slice, "`--mid`") = 1, "name-dedup leaves one entry per name");
    end Test_Inherited_Derivation_Nearest_Wins;
 
    procedure Test_Root_Has_No_Inherited_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
+      Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
       Root_Page : constant String := Body_Of (Pages, 1);
       Leaf_Page : constant String := Body_Of (Pages, 3);
    begin
-      Assert (not Has_Heading (Root_Page, "Options inherited from parent commands"),
-              "the root has no ancestors: no inherited section");
-      Assert (Heading_Pos (Leaf_Page, "Options")
-                < Heading_Pos (Leaf_Page, "Options inherited from parent commands"),
-              "local Options precede the inherited section (fixed order)");
+      Assert
+        (not Has_Heading (Root_Page, "Options inherited from parent commands"),
+         "the root has no ancestors: no inherited section");
+      Assert
+        (Heading_Pos (Leaf_Page, "Options") < Heading_Pos (Leaf_Page, "Options inherited from parent commands"),
+         "local Options precede the inherited section (fixed order)");
    end Test_Root_Has_No_Inherited_Section;
 
    ---------------------------------------------------------------------------
@@ -911,14 +870,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Arguments_Test_Case) is
    begin
-      Register_Routine (T, Test_Arguments_Table'Access,
-                        "The Arguments section is a GFM '| Argument | Description |' table");
-      Register_Routine (T, Test_Argument_Variadic_And_Env'Access,
-                        "Variadic and env annotations render from the facets present");
-      Register_Routine (T, Test_Argument_Kind_When_Present'Access,
-                        "A positional kind/type renders only when the dump carries one");
-      Register_Routine (T, Test_Arguments_Omitted_When_None'Access,
-                        "No positionals -> no Arguments heading");
+      Register_Routine
+        (T, Test_Arguments_Table'Access, "The Arguments section is a GFM '| Argument | Description |' table");
+      Register_Routine
+        (T, Test_Argument_Variadic_And_Env'Access, "Variadic and env annotations render from the facets present");
+      Register_Routine
+        (T, Test_Argument_Kind_When_Present'Access, "A positional kind/type renders only when the dump carries one");
+      Register_Routine (T, Test_Arguments_Omitted_When_None'Access, "No positionals -> no Arguments heading");
    end Register_Tests;
 
    procedure Test_Arguments_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -936,10 +894,12 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Heading (Page, "Arguments"), "the Arguments section is present");
-         Assert (Has (Page, "| Argument | Description |" & NL & "| --- | --- |" & NL),
-                 "the Arguments table header matches the GFM shape");
-         Assert (Has_Table_Row (Page, "`target`", "Snapshot target (required)"),
-                 "the row code-spans the name and carries the required annotation");
+         Assert
+           (Has (Page, "| Argument | Description |" & NL & "| --- | --- |" & NL),
+            "the Arguments table header matches the GFM shape");
+         Assert
+           (Has_Table_Row (Page, "`target`", "Snapshot target (required)"),
+            "the row code-spans the name and carries the required annotation");
       end;
    end Test_Arguments_Table;
 
@@ -958,14 +918,15 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has_Table_Row (Page, "`paths`", "Input paths (variadic; env: TARGET_ENV)"),
-                 "variadic and env annotations render from the facets present");
+         Assert
+           (Has_Table_Row (Page, "`paths`", "Input paths (variadic; env: TARGET_ENV)"),
+            "variadic and env annotations render from the facets present");
       end;
    end Test_Argument_Variadic_And_Env;
 
    procedure Test_Argument_Kind_When_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Root     : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       File_Arg : Model.Argument_Node := (others => <>);
    begin
       File_Arg.Name := To_Unbounded_String ("file");
@@ -976,8 +937,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       declare
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
-         Assert (Has (Page, "path"),
-                 "a positional kind/type facet is rendered when the dump carries one");
+         Assert (Has (Page, "path"), "a positional kind/type facet is rendered when the dump carries one");
       end;
    end Test_Argument_Kind_When_Present;
 
@@ -1024,14 +984,11 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Commands_Test_Case) is
    begin
-      Register_Routine (T, Test_Commands_Table_Links'Access,
-                        "Rows link the child page by relative .md path with a code-spanned name");
-      Register_Routine (T, Test_Commands_Aliases_And_Topic'Access,
-                        "(aliases: a, b) and (topic) markers are appended");
-      Register_Routine (T, Test_Commands_Category_Grouping'Access,
-                        "A child category produces a bold group label");
-      Register_Routine (T, Test_Commands_Omitted_When_None'Access,
-                        "No visible children -> no Commands heading");
+      Register_Routine
+        (T, Test_Commands_Table_Links'Access, "Rows link the child page by relative .md path with a code-spanned name");
+      Register_Routine (T, Test_Commands_Aliases_And_Topic'Access, "(aliases: a, b) and (topic) markers are appended");
+      Register_Routine (T, Test_Commands_Category_Grouping'Access, "A child category produces a bold group label");
+      Register_Routine (T, Test_Commands_Omitted_When_None'Access, "No visible children -> no Commands heading");
    end Register_Tests;
 
    procedure Test_Commands_Table_Links (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1044,10 +1001,12 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Heading (Page, "Commands"), "the Commands section is present");
-         Assert (Has (Page, "| Command | Description |" & NL & "| --- | --- |" & NL),
-                 "the Commands table header matches the GFM shape");
-         Assert (Has_Table_Row (Page, "[`myapp install`](myapp-install.md)", "Install a package"),
-                 "the row links the relative .md page and code-spans the qualified name");
+         Assert
+           (Has (Page, "| Command | Description |" & NL & "| --- | --- |" & NL),
+            "the Commands table header matches the GFM shape");
+         Assert
+           (Has_Table_Row (Page, "[`myapp install`](myapp-install.md)", "Install a package"),
+            "the row links the relative .md page and code-spans the qualified name");
       end;
    end Test_Commands_Table_Links;
 
@@ -1118,17 +1077,18 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Environment_Test_Case) is
    begin
-      Register_Routine (T, Test_Environment_Order_And_Verbatim'Access,
-                        "Entities, then option-bound, then roll-up names; names VERBATIM");
-      Register_Routine (T, Test_Environment_Omitted_When_None'Access,
-                        "No env facets -> no Environment heading");
+      Register_Routine
+        (T,
+         Test_Environment_Order_And_Verbatim'Access,
+         "Entities, then option-bound, then roll-up names; names VERBATIM");
+      Register_Routine (T, Test_Environment_Omitted_When_None'Access, "No env facets -> no Environment heading");
    end Register_Tests;
 
    procedure Test_Environment_Order_And_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Entity : Model.Environment_Node := (others => <>);
-      Bound : Model.Option_Node := Opt ("--target", "-t", "Snapshot target");
+      Bound  : Model.Option_Node := Opt ("--target", "-t", "Snapshot target");
    begin
       Entity.Name := To_Unbounded_String ("APP_HOME");
       Entity.Description := To_Unbounded_String ("Application home");
@@ -1145,26 +1105,28 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Heading (Page, "Environment"), "env facets -> Environment section");
-         Assert (Has (Page, "| Variable | Effect |" & NL & "| --- | --- |" & NL),
-                 "the Environment table header matches the GFM shape");
+         Assert
+           (Has (Page, "| Variable | Effect |" & NL & "| --- | --- |" & NL),
+            "the Environment table header matches the GFM shape");
          Assert (Has (Page, "`APP_HOME`"), "the root standalone entity is listed");
-         Assert (Has (Page, "Application home (default: /tmp)"),
-                 "the entity effect carries its description and default");
-         Assert (Has (Page, "`myApp_VerbatimEnv`"),
-                 "the effective name is carried VERBATIM (never re-cased/re-prefixed)");
-         Assert (not Has (Page, "MYAPP_") and not Has (Page, "MYAPP_VERBATIMENV"),
-                 "no re-prefixing or re-casing of effective names anywhere");
-         Assert (Has (Page, "Read as the fallback value for `--target`."),
-                 "the option-bound effect uses the documented binding body");
-         Assert (Has (Page, " Empty values allowed."),
-                 "x-aclida-env-allow-empty adds the documented note");
+         Assert
+           (Has (Page, "Application home (default: /tmp)"), "the entity effect carries its description and default");
+         Assert
+           (Has (Page, "`myApp_VerbatimEnv`"), "the effective name is carried VERBATIM (never re-cased/re-prefixed)");
+         Assert
+           (not Has (Page, "MYAPP_") and not Has (Page, "MYAPP_VERBATIMENV"),
+            "no re-prefixing or re-casing of effective names anywhere");
+         Assert
+           (Has (Page, "Read as the fallback value for `--target`."),
+            "the option-bound effect uses the documented binding body");
+         Assert (Has (Page, " Empty values allowed."), "x-aclida-env-allow-empty adds the documented note");
          Assert (Has (Page, "`STANDALONE`"), "uncovered envNames roll-up names are listed");
-         Assert (Contains_Position (Page, "`APP_HOME`")
-                   < Contains_Position (Page, "`myApp_VerbatimEnv`"),
-                 "root entities come before option-bound entries");
-         Assert (Contains_Position (Page, "`myApp_VerbatimEnv`")
-                   < Contains_Position (Page, "`STANDALONE`"),
-                 "roll-up names append after the option-bound entries");
+         Assert
+           (Contains_Position (Page, "`APP_HOME`") < Contains_Position (Page, "`myApp_VerbatimEnv`"),
+            "root entities come before option-bound entries");
+         Assert
+           (Contains_Position (Page, "`myApp_VerbatimEnv`") < Contains_Position (Page, "`STANDALONE`"),
+            "roll-up names append after the option-bound entries");
       end;
    end Test_Environment_Order_And_Verbatim;
 
@@ -1204,10 +1166,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Exit_Test_Case) is
    begin
-      Register_Routine (T, Test_Exit_Status_Declaration_Order'Access,
-                        "Declared (code, meaning) pairs render in declaration order");
-      Register_Routine (T, Test_Exit_Status_Omitted_When_None'Access,
-                        "No exitCodes facet -> no Exit status heading (facts only)");
+      Register_Routine
+        (T, Test_Exit_Status_Declaration_Order'Access, "Declared (code, meaning) pairs render in declaration order");
+      Register_Routine
+        (T, Test_Exit_Status_Omitted_When_None'Access, "No exitCodes facet -> no Exit status heading (facts only)");
    end Register_Tests;
 
    procedure Test_Exit_Status_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1220,11 +1182,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Heading (Page, "Exit status"), "declared exit codes -> Exit status");
-         Assert (Has (Page, "| Code | Meaning |" & NL & "| --- | --- |" & NL),
-                 "the Exit status table header matches the GFM shape");
-         Assert (Contains_Position (Page, "| 65 | Target not found |")
-                   < Contains_Position (Page, "| 0 | Install completed |"),
-                 "declaration order is preserved (65 was declared before 0)");
+         Assert
+           (Has (Page, "| Code | Meaning |" & NL & "| --- | --- |" & NL),
+            "the Exit status table header matches the GFM shape");
+         Assert
+           (Contains_Position (Page, "| 65 | Target not found |")
+            < Contains_Position (Page, "| 0 | Install completed |"),
+            "declaration order is preserved (65 was declared before 0)");
       end;
    end Test_Exit_Status_Declaration_Order;
 
@@ -1233,8 +1197,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
    begin
-      Assert (not Has_Heading (Page, "Exit status"),
-              "no exitCodes facet -> section omitted entirely (no invented defaults)");
+      Assert
+        (not Has_Heading (Page, "Exit status"),
+         "no exitCodes facet -> section omitted entirely (no invented defaults)");
    end Test_Exit_Status_Omitted_When_None;
 
    ---------------------------------------------------------------------------
@@ -1265,10 +1230,14 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out See_Also_Test_Case) is
    begin
-      Register_Routine (T, Test_See_Also_Parent_Then_Siblings'Access,
-                        "Parent first, then siblings in registration order, as relative links");
-      Register_Routine (T, Test_See_Also_No_Child_Duplication'Access,
-                        "Children are linked from Commands and never repeated in See also");
+      Register_Routine
+        (T,
+         Test_See_Also_Parent_Then_Siblings'Access,
+         "Parent first, then siblings in registration order, as relative links");
+      Register_Routine
+        (T,
+         Test_See_Also_No_Child_Duplication'Access,
+         "Children are linked from Commands and never repeated in See also");
    end Register_Tests;
 
    --  Tree: myapp -> (install -> dry-run, config).
@@ -1286,28 +1255,26 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
 
    procedure Test_See_Also_Parent_Then_Siblings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
+      Pages        : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
       Install_Page : constant String := Body_Of (Pages, 2);
-      Pos : constant Natural := Heading_Pos (Install_Page, "See also");
-      Slice : constant String := Install_Page (Pos .. Install_Page'Last);
+      Pos          : constant Natural := Heading_Pos (Install_Page, "See also");
+      Slice        : constant String := Install_Page (Pos .. Install_Page'Last);
    begin
       Assert (Pos > 0, "install has a See also section (parent + sibling)");
       Assert (Has (Slice, "- [`myapp`](myapp.md)"), "the parent link comes first");
-      Assert (Has (Slice, "- [`myapp config`](myapp-config.md)"),
-              "the sibling link uses the relative .md path");
-      Assert (Contains_Position (Slice, "`myapp`") < Contains_Position (Slice, "config"),
-              "parent precedes siblings");
-      Assert (not Has (Slice, "dry-run"),
-              "child commands are linked from Commands, never repeated in See also");
+      Assert (Has (Slice, "- [`myapp config`](myapp-config.md)"), "the sibling link uses the relative .md path");
+      Assert (Contains_Position (Slice, "`myapp`") < Contains_Position (Slice, "config"), "parent precedes siblings");
+      Assert (not Has (Slice, "dry-run"), "child commands are linked from Commands, never repeated in See also");
    end Test_See_Also_Parent_Then_Siblings;
 
    procedure Test_See_Also_No_Child_Duplication (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
+      Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
       Root_Page : constant String := Body_Of (Pages, 1);
    begin
-      Assert (not Has_Heading (Root_Page, "See also"),
-              "the root has no parent/siblings: See also omitted (children live in Commands)");
+      Assert
+        (not Has_Heading (Root_Page, "See also"),
+         "the root has no parent/siblings: See also omitted (children live in Commands)");
       Assert (Has_Heading (Root_Page, "Commands"), "the root lists its children in Commands");
    end Test_See_Also_No_Child_Duplication;
 
@@ -1352,18 +1319,20 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Content_Test_Case) is
    begin
-      Register_Routine (T, Test_Description_Prefers_Long'Access,
-                        "longDescription is preferred over description in the Description body");
-      Register_Routine (T, Test_Description_Fallback_Short'Access,
-                        "description is the fallback when longDescription is absent");
-      Register_Routine (T, Test_Deprecated_Command_Marking'Access,
-                        "**Deprecated:** <msg> / **Deprecated.** paragraphs");
-      Register_Routine (T, Test_Topic_First_Class_Page'Access,
-                        "A topic command is a first-class page through the same pipeline");
-      Register_Routine (T, Test_Non_Ascii_Lossless'Access,
-                        "Non-ASCII content is emitted as raw UTF-8 bytes (single golden set)");
-      Register_Routine (T, Test_Conditional_Omission'Access,
-                        "Absent facets omit whole sections; only Usage is unconditional");
+      Register_Routine
+        (T,
+         Test_Description_Prefers_Long'Access,
+         "longDescription is preferred over description in the Description body");
+      Register_Routine
+        (T, Test_Description_Fallback_Short'Access, "description is the fallback when longDescription is absent");
+      Register_Routine
+        (T, Test_Deprecated_Command_Marking'Access, "**Deprecated:** <msg> / **Deprecated.** paragraphs");
+      Register_Routine
+        (T, Test_Topic_First_Class_Page'Access, "A topic command is a first-class page through the same pipeline");
+      Register_Routine
+        (T, Test_Non_Ascii_Lossless'Access, "Non-ASCII content is emitted as raw UTF-8 bytes (single golden set)");
+      Register_Routine
+        (T, Test_Conditional_Omission'Access, "Absent facets omit whole sections; only Usage is unconditional");
    end Register_Tests;
 
    procedure Test_Description_Prefers_Long (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1378,9 +1347,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       begin
          Assert (Has_Heading (Page, "Description"), "the Description section is present");
          Assert (Has (Page, "Long-form body text."), "the long description is rendered");
-         Assert (Contains_Position (Page, "Long-form body text.")
-                   > Contains_Position (Page, "## Description"),
-                 "the long body lives inside the Description section");
+         Assert
+           (Contains_Position (Page, "Long-form body text.") > Contains_Position (Page, "## Description"),
+            "the long body lives inside the Description section");
       end;
    end Test_Description_Prefers_Long;
 
@@ -1391,13 +1360,14 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Add_Sub (Root, Child);
       declare
-         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 2);
-         Desc_Pos : constant Natural := Heading_Pos (Page, "Description");
+         Page       : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 2);
+         Desc_Pos   : constant Natural := Heading_Pos (Page, "Description");
          Desc_Slice : constant String := Page (Desc_Pos .. Page'Last);
       begin
          Assert (Desc_Pos > 0, "the Description section is present");
-         Assert (Has (Desc_Slice, "Short summary"),
-                 "the short description is the Description body when longDescription is absent");
+         Assert
+           (Has (Desc_Slice, "Short summary"),
+            "the short description is the Description body when longDescription is absent");
       end;
    end Test_Description_Fallback_Short;
 
@@ -1414,8 +1384,8 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          declare
             Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 2);
          begin
-            Assert (Has (Page, "**Deprecated:** Use new instead"),
-                    "a deprecated command appends the message paragraph");
+            Assert
+              (Has (Page, "**Deprecated:** Use new instead"), "a deprecated command appends the message paragraph");
          end;
       end;
       declare
@@ -1427,8 +1397,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          declare
             Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 2);
          begin
-            Assert (Has (Page, "**Deprecated.**"),
-                    "without a message the bare marker is appended");
+            Assert (Has (Page, "**Deprecated.**"), "without a message the bare marker is appended");
          end;
       end;
    end Test_Deprecated_Command_Marking;
@@ -1442,19 +1411,16 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Topic.all.Long_Description := To_Unbounded_String ("Topic body.");
       Add_Sub (Root, Topic);
       declare
-         Pages : constant Renderer.Page_Vectors.Vector :=
-           Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
+         Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
       begin
          Assert (Renderer.Page_Vectors.Length (Pages) = 2, "topics are first-class pages");
-         Assert (Has (Body_Of (Pages, 2), "# `myapp basics`" & NL),
-                 "the topic page carries its own qualified H1");
+         Assert (Has (Body_Of (Pages, 2), "# `myapp basics`" & NL), "the topic page carries its own qualified H1");
          Assert (Has (Body_Of (Pages, 2), "Topic body."), "the long description is the body");
-         Assert (not Has_Heading (Body_Of (Pages, 2), "Options"),
-                 "topics declare no options -> no Options section");
-         Assert (not Has_Heading (Body_Of (Pages, 2), "Arguments"),
-                 "topics declare no positionals -> no Arguments section");
-         Assert (not Has_Heading (Body_Of (Pages, 2), "Commands"),
-                 "topics declare no subcommands -> no Commands section");
+         Assert (not Has_Heading (Body_Of (Pages, 2), "Options"), "topics declare no options -> no Options section");
+         Assert
+           (not Has_Heading (Body_Of (Pages, 2), "Arguments"), "topics declare no positionals -> no Arguments section");
+         Assert
+           (not Has_Heading (Body_Of (Pages, 2), "Commands"), "topics declare no subcommands -> no Commands section");
       end;
    end Test_Topic_First_Class_Page;
 
@@ -1465,8 +1431,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Assert (Has (Page, "caf" & E_Acute), "the BMP scalar is emitted as its raw UTF-8 bytes");
       Assert (Has (Page, Grinning), "the astral scalar is emitted as its raw UTF-8 bytes");
-      Assert (not Has (Page, "\[u00e9]"),
-              "the Markdown renderer never emits roff \[uXXXX] escapes (FUNC-MKDN-017)");
+      Assert (not Has (Page, "\[u00e9]"), "the Markdown renderer never emits roff \[uXXXX] escapes (FUNC-MKDN-017)");
       Assert (not Has (Page, "\[u1f600]"), "no roff escape for the astral scalar either");
    end Test_Non_Ascii_Lossless;
 
@@ -1478,8 +1443,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Assert (Has_Heading (Page, "Usage"), "only Usage is unconditional");
       Assert (not Has_Heading (Page, "Description"), "no description -> no Description heading");
       Assert (not Has_Heading (Page, "Options"), "no options -> no Options heading");
-      Assert (not Has_Heading (Page, "Options inherited from parent commands"),
-              "no ancestors -> no inherited heading");
+      Assert (not Has_Heading (Page, "Options inherited from parent commands"), "no ancestors -> no inherited heading");
       Assert (not Has_Heading (Page, "Arguments"), "no positionals -> no Arguments heading");
       Assert (not Has_Heading (Page, "Commands"), "no children -> no Commands heading");
       Assert (not Has_Heading (Page, "Environment"), "no env facets -> no Environment heading");
@@ -1526,16 +1490,18 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    overriding
    procedure Register_Tests (T : in out Behaviour_Test_Case) is
    begin
-      Register_Routine (T, Test_Markdown_Filenames'Access,
-                        "Page filenames use the shared builder with the .md extension");
-      Register_Routine (T, Test_Hidden_Commands_Excluded'Access,
-                        "Hidden commands are excluded from generation");
-      Register_Routine (T, Test_Filename_Collision_Is_Invalid_Dump'Access,
-                        "Two distinct commands with one derived filename fail (exit-2 class)");
-      Register_Routine (T, Test_Two_Runs_Byte_Identical'Access,
-                        "Two renders over the same model are byte-identical");
-      Register_Routine (T, Test_Section_Order_Table_And_Headings'Access,
-                        "Section_Order / Is_Mandatory / Heading_Image pin the section catalogue");
+      Register_Routine
+        (T, Test_Markdown_Filenames'Access, "Page filenames use the shared builder with the .md extension");
+      Register_Routine (T, Test_Hidden_Commands_Excluded'Access, "Hidden commands are excluded from generation");
+      Register_Routine
+        (T,
+         Test_Filename_Collision_Is_Invalid_Dump'Access,
+         "Two distinct commands with one derived filename fail (exit-2 class)");
+      Register_Routine (T, Test_Two_Runs_Byte_Identical'Access, "Two renders over the same model are byte-identical");
+      Register_Routine
+        (T,
+         Test_Section_Order_Table_And_Headings'Access,
+         "Section_Order / Is_Mandatory / Heading_Image pin the section catalogue");
    end Register_Tests;
 
    procedure Test_Markdown_Filenames (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1545,12 +1511,11 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Add_Sub (Root, Child);
       declare
-         Pages : constant Renderer.Page_Vectors.Vector :=
-           Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
+         Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
       begin
          Assert (File_Of (Pages, 1) = "myapp.md", "the root page filename is <name>.md");
-         Assert (File_Of (Pages, 2) = "myapp-install.md",
-                 "the child page filename is <root>-<child>.md (shared builder)");
+         Assert
+           (File_Of (Pages, 2) = "myapp-install.md", "the child page filename is <root>-<child>.md (shared builder)");
       end;
    end Test_Markdown_Filenames;
 
@@ -1563,13 +1528,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Add_Sub (Root, Secret);
       Add_Sub (Root, New_Cmd ("open", "Visible command"));
       declare
-         Pages : constant Renderer.Page_Vectors.Vector :=
-           Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
+         Pages : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Doc_Of (Root, Title => "myapp"));
       begin
-         Assert (Renderer.Page_Vectors.Length (Pages) = 2,
-                 "hidden commands produce no page (root + open)");
-         Assert (not Has (Body_Of (Pages, 1), "secret"),
-                 "the hidden command is unlisted anywhere");
+         Assert (Renderer.Page_Vectors.Length (Pages) = 2, "hidden commands produce no page (root + open)");
+         Assert (not Has (Body_Of (Pages, 1), "secret"), "the hidden command is unlisted anywhere");
       end;
    end Test_Hidden_Commands_Excluded;
 
@@ -1584,52 +1546,56 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Add_Sub (A, B);
       Add_Sub (Root, A);
       Add_Sub (Root, AB);
-      Render_Md_Must_Fail (D,
-                           Msg => "the chain [app,a,b] and the child [a-b] both derive app-a-b.md:"
-                             & " a collision is a K_Invalid_Dump failure (exit 2)");
+      Render_Md_Must_Fail
+        (D,
+         Msg =>
+           "the chain [app,a,b] and the child [a-b] both derive app-a-b.md:"
+           & " a collision is a K_Invalid_Dump failure (exit 2)");
    end Test_Filename_Collision_Is_Invalid_Dump;
 
    procedure Test_Two_Runs_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      D : constant Model.Document := Ref_Tree;
-      First : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (D);
+      D      : constant Model.Document := Ref_Tree;
+      First  : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (D);
       Second : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (D);
    begin
-      Assert (Renderer.Page_Vectors.Length (First) = Renderer.Page_Vectors.Length (Second),
-              "same model -> same page count");
+      Assert
+        (Renderer.Page_Vectors.Length (First) = Renderer.Page_Vectors.Length (Second), "same model -> same page count");
       for I in 1 .. Natural (Renderer.Page_Vectors.Length (First)) loop
-         Assert (File_Of (First, I) = File_Of (Second, I),
-                 "deterministic filenames across runs");
-         Assert (Body_Of (First, I) = Body_Of (Second, I),
-                 "deterministic page bytes across runs (FUNC-MKDN-018)");
+         Assert (File_Of (First, I) = File_Of (Second, I), "deterministic filenames across runs");
+         Assert (Body_Of (First, I) = Body_Of (Second, I), "deterministic page bytes across runs (FUNC-MKDN-018)");
       end loop;
    end Test_Two_Runs_Byte_Identical;
 
    procedure Test_Section_Order_Table_And_Headings (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 10,
-              "the table pins Usage=1 .. See also=10 in the documented assembly order");
-      Assert (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Arguments) = 5
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 6
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 7
-              and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 9,
-              "the optional band keeps the fixed section 4.3 order");
-      Assert (Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Usage),
-              "Usage is the single unconditional section");
-      Assert (not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Options)
-              and then not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_See_Also),
-              "every other section is conditional (FUNC-MKDN-019)");
-      Assert (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Usage) = "Usage",
-              "heading vocabulary originates here");
-      Assert (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Options_Inherited)
-                = "Options inherited from parent commands",
-              "heading vocabulary: the inherited-options heading");
-      Assert (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Exit_Status) = "Exit status",
-              "heading vocabulary: Exit status");
+      Assert
+        (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 10,
+         "the table pins Usage=1 .. See also=10 in the documented assembly order");
+      Assert
+        (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Arguments) = 5
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 6
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 7
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 9,
+         "the optional band keeps the fixed section 4.3 order");
+      Assert (Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Usage), "Usage is the single unconditional section");
+      Assert
+        (not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Options)
+         and then not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_See_Also),
+         "every other section is conditional (FUNC-MKDN-019)");
+      Assert
+        (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Usage) = "Usage", "heading vocabulary originates here");
+      Assert
+        (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Options_Inherited)
+         = "Options inherited from parent commands",
+         "heading vocabulary: the inherited-options heading");
+      Assert
+        (Markdown_Renderer.Heading_Image (Markdown_Renderer.H_Exit_Status) = "Exit status",
+         "heading vocabulary: Exit status");
    end Test_Section_Order_Table_And_Headings;
 
    ---------------------------------------------------------------------------

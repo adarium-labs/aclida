@@ -95,10 +95,10 @@ is
    type Error_Record is record
       Kind          : Error_Kind := K_Invalid_Dump;
       Message       : String (1 .. Max_Message) := [others => ' '];
-      Length        : Natural                   := 0;  --  used part of Message
-      Path          : String (1 .. Max_Path)    := [others => ' '];
-      Path_Length   : Natural                   := 0;  --  used part of Path
-      Byte_Position : Natural                   := 0;  --  0 = not recorded
+      Length        : Natural := 0;  --  used part of Message
+      Path          : String (1 .. Max_Path) := [others => ' '];
+      Path_Length   : Natural := 0;  --  used part of Path
+      Byte_Position : Natural := 0;  --  0 = not recorded
    end record;
 
    ---------------------------------------------------------------------------
@@ -123,14 +123,12 @@ is
    --  golden-visible diagnostics stay syntactically safe.
    --
    --  @relation(REQ-MAN-001)
-   function Make_Error
-     (Kind          : Error_Kind;
-      Message       : String;
-      Document_Path : String := "") return Error_Record
+   function Make_Error (Kind : Error_Kind; Message : String; Document_Path : String := "") return Error_Record
    with
-     Post => Make_Error'Result.Length <= Max_Message
-             and then Make_Error'Result.Path_Length <= Max_Path
-             and then Make_Error'Result.Kind = Kind;
+     Post =>
+       Make_Error'Result.Length <= Max_Message
+       and then Make_Error'Result.Path_Length <= Max_Path
+       and then Make_Error'Result.Kind = Kind;
 
    --  Appends Fragment to E's message buffer.  Truncation follows the same
    --  never-split-an-escape rule as Make_Error.  Used by builders that

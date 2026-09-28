@@ -78,18 +78,18 @@ package Aclida_Shortcuts_Tests is
 
    --  Register_Shortcut_Provider collision walk (FUNC-SHELL-011-C polish)
    procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test);
-   procedure Test_Register_Collides_With_Alias           (T : in out Shortcuts_Test);
+   procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test);
    procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test);
 
    --  File persistence + rollback (FUNC-SHELL-011-E completion)
-   procedure Test_File_Add_Persists_Via_Save        (T : in out Shortcuts_Test);
+   procedure Test_File_Add_Persists_Via_Save (T : in out Shortcuts_Test);
    procedure Test_File_Add_Rollback_On_Save_Failure (T : in out Shortcuts_Test);
 
    --  Register_Builtin_Shortcut_Command (FUNC-SHELL-011-F)
    procedure Test_Register_Builtin_Adds_Subcommands (T : in out Shortcuts_Test);
 
    --  Static.Add duplicate replacement (polish)
-   procedure Test_Static_Add_Replaces_Duplicate     (T : in out Shortcuts_Test);
+   procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 

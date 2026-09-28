@@ -81,13 +81,13 @@ is
 
    --  Create a help-only topic (REQ-TOPIC-002) @relation(REQ-TOPIC-002) @relation(REQ-TOPIC-003)
    function Make_Topic
-     (Name             : String_Type;
-      Description      : String_Type := Empty_String;
-      Long_Description : String_Type := Empty_String) return Command is
+     (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
+      return Command
+   is
       Cmd : Command := Make_Command (Name, Description);
    begin
       Cmd.Long_Description := Long_Description;
-      Cmd.Mode             := Mode_Topic;
+      Cmd.Mode := Mode_Topic;
       return Cmd;
    end Make_Topic;
 
@@ -206,7 +206,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
-      Idx : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
+      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
       Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
    begin
       while Idx <= Last loop
@@ -217,7 +217,7 @@ is
                Existing : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx);
             begin
                Existing.Description := Description;
-               Existing.From_Style  := False;
+               Existing.From_Style := False;
                Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes, Idx, Existing);
             end;
             return;
@@ -228,7 +228,7 @@ is
    end Add_Exit_Code;
 
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
-      Idx : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
+      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
       Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
    begin
       while Idx <= Last loop
@@ -281,7 +281,7 @@ is
                Styled : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes, Idx);
             begin
                Styled.Description := Description;
-               Styled.From_Style  := True;
+               Styled.From_Style := True;
                Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes, Idx, Styled);
             end;
             exit;
@@ -297,13 +297,15 @@ is
    begin
       Remove_Style_Bundle (Cmd);
       case Style is
-         when Style_None =>
+         when Style_None     =>
             null;
-         when Style_Plain =>
+
+         when Style_Plain    =>
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Success, To_String_Type ("Success"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Failure, To_String_Type ("General failure"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Usage_Error, To_String_Type ("Usage error"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Internal, To_String_Type ("Internal error"));
+
          when Style_Sysexits =>
             Install_Style_Entry (Cmd, 64, To_String_Type ("Usage error (EX_USAGE)"));
             Install_Style_Entry (Cmd, 65, To_String_Type ("Data format error (EX_DATAERR)"));
@@ -502,7 +504,7 @@ is
       --  If not implicit root, first argument must match root name
       if not Implicit_Root then
          declare
-             First_Arg : constant String_Type := AST.Get_Argument (Tree, 1);
+            First_Arg : constant String_Type := AST.Get_Argument (Tree, 1);
             Root_Cmd  : constant Command := Get_Command (Registry, Command_Id (Registry.Root_Id));
          begin
             if not Matches_Name (Root_Cmd, First_Arg) then

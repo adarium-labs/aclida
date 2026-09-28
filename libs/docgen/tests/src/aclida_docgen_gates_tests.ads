@@ -35,6 +35,7 @@
 --  libs/docgen/tests (documented invocation), so crate files sit at
 --  "../aclida_docgen.gpr", "../alire.toml", "../scripts/groff_gate.sh".
 with AUnit.Test_Suites;
+
 package Aclida_Docgen_Gates_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 end Aclida_Docgen_Gates_Tests;

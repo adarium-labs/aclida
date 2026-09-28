@@ -57,14 +57,10 @@ package body Aclida_Docgen_Roff_Tests is
    overriding
    procedure Register_Tests (T : in out Control_Emitters_Test_Case) is
    begin
-      Register_Routine (T, Test_Banner_Exact_Payload'Access,
-                        "The dot-quote banner payload is pinned ASCII");
-      Register_Routine (T, Test_Th_Five_Field_Line'Access,
-                        ".TH emits the five-field quoted form");
-      Register_Routine (T, Test_Simple_Control_Lines'Access,
-                        ".SH/.SS/.TP/.PP/.RS/.RE/.nf/.fi/.B emit pinned shapes");
-      Register_Routine (T, Test_Br_Carries_Run_Section'Access,
-                        ".BR carries the same-run configured section number");
+      Register_Routine (T, Test_Banner_Exact_Payload'Access, "The dot-quote banner payload is pinned ASCII");
+      Register_Routine (T, Test_Th_Five_Field_Line'Access, ".TH emits the five-field quoted form");
+      Register_Routine (T, Test_Simple_Control_Lines'Access, ".SH/.SS/.TP/.PP/.RS/.RE/.nf/.fi/.B emit pinned shapes");
+      Register_Routine (T, Test_Br_Carries_Run_Section'Access, ".BR carries the same-run configured section number");
    end Register_Tests;
 
    procedure Test_Banner_Exact_Payload (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -72,10 +68,12 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Banner (B);
-      Assert (Aclida_Docgen.Roff.Image (B) = Aclida_Docgen.Roff.Banner_Text & NL,
-              "the first line of every page is the fixed banner");
-      Assert (Aclida_Docgen.Roff.Banner_Text (Aclida_Docgen.Roff.Banner_Text'First) = '.',
-              "banner is a roff comment line (dot-quote prefix discipline)");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = Aclida_Docgen.Roff.Banner_Text & NL,
+         "the first line of every page is the fixed banner");
+      Assert
+        (Aclida_Docgen.Roff.Banner_Text (Aclida_Docgen.Roff.Banner_Text'First) = '.',
+         "banner is a roff comment line (dot-quote prefix discipline)");
    end Test_Banner_Exact_Payload;
 
    procedure Test_Th_Five_Field_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -83,9 +81,9 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Th (B, "MYAPP", "1", "2026-09-24", "app 0.1.0", "app");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = (".TH MYAPP 1 ""2026-09-24"" ""app 0.1.0"" ""app""" & NL),
-              ".TH <title> <section> ""<date>"" ""<source>"" ""<manual>"" (FUNC-MAN-012)");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = (".TH MYAPP 1 ""2026-09-24"" ""app 0.1.0"" ""app""" & NL),
+         ".TH <title> <section> ""<date>"" ""<source>"" ""<manual>"" (FUNC-MAN-012)");
    end Test_Th_Five_Field_Line;
 
    procedure Test_Simple_Control_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -102,18 +100,29 @@ package body Aclida_Docgen_Roff_Tests is
       Aclida_Docgen.Roff.Append_Fixed_Begin (B);
       Aclida_Docgen.Roff.Append_Fixed_End (B);
       Aclida_Docgen.Roff.Append_B (B, "0");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = (".SH NAME" & NL
-                   & ".SS ""Output options""" & NL
-                   & ".TP" & NL
-                   & ".PP" & NL
-                   & ".RS 4" & NL
-                   & ".RS 8" & NL
-                   & ".RE" & NL
-                   & ".nf" & NL
-                   & ".fi" & NL
-                   & ".B 0" & NL),
-              "each control macro emits one exact fixed-ASCII line");
+      Assert
+        (Aclida_Docgen.Roff.Image (B)
+         = (".SH NAME"
+            & NL
+            & ".SS ""Output options"""
+            & NL
+            & ".TP"
+            & NL
+            & ".PP"
+            & NL
+            & ".RS 4"
+            & NL
+            & ".RS 8"
+            & NL
+            & ".RE"
+            & NL
+            & ".nf"
+            & NL
+            & ".fi"
+            & NL
+            & ".B 0"
+            & NL),
+         "each control macro emits one exact fixed-ASCII line");
    end Test_Simple_Control_Lines;
 
    procedure Test_Br_Carries_Run_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -122,9 +131,9 @@ package body Aclida_Docgen_Roff_Tests is
    begin
       Aclida_Docgen.Roff.Append_Br (B, "myapp-install", 1);
       Aclida_Docgen.Roff.Append_Br (B, "aclida-doc", 5);
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = (".BR myapp-install (1)" & NL & ".BR aclida-doc (5)" & NL),
-              "raw .BR form ""text (section)""; the section comes from the run");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = (".BR myapp-install (1)" & NL & ".BR aclida-doc (5)" & NL),
+         "raw .BR form ""text (section)""; the section comes from the run");
    end Test_Br_Carries_Run_Section;
 
    ---------------------------------------------------------------------------
@@ -155,10 +164,9 @@ package body Aclida_Docgen_Roff_Tests is
    overriding
    procedure Register_Tests (T : in out Text_Line_Test_Case) is
    begin
-      Register_Routine (T, Test_Text_Line_Gets_Both_Passes'Access,
-                        "Body text lines get hyphen escaping and the line-start guard");
-      Register_Routine (T, Test_Text_Line_Pass_Order'Access,
-                        "Guard runs AFTER hyphen escaping on the assembled line");
+      Register_Routine
+        (T, Test_Text_Line_Gets_Both_Passes'Access, "Body text lines get hyphen escaping and the line-start guard");
+      Register_Routine (T, Test_Text_Line_Pass_Order'Access, "Guard runs AFTER hyphen escaping on the assembled line");
    end Register_Tests;
 
    procedure Test_Text_Line_Gets_Both_Passes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -166,16 +174,15 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Text_Line (B, "the-- road");
-      Assert (Aclida_Docgen.Roff.Image (B) = ("the\-\- road" & NL),
-              "every hyphen escaped on a body text line");
+      Assert (Aclida_Docgen.Roff.Image (B) = ("the\-\- road" & NL), "every hyphen escaped on a body text line");
       Aclida_Docgen.Roff.Append_Text_Line (B, ".leading dot");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = ("the\-\- road" & NL & "\&.leading dot" & NL),
-              "a body line starting with '.' is guarded (\&)");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("the\-\- road" & NL & "\&.leading dot" & NL),
+         "a body line starting with '.' is guarded (\&)");
       Aclida_Docgen.Roff.Append_Text_Line (B, "'quoted start");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = ("the\-\- road" & NL & "\&.leading dot" & NL & "\&'quoted start" & NL),
-              "a body line starting with ''' is guarded (\&)");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("the\-\- road" & NL & "\&.leading dot" & NL & "\&'quoted start" & NL),
+         "a body line starting with ''' is guarded (\&)");
    end Test_Text_Line_Gets_Both_Passes;
 
    procedure Test_Text_Line_Pass_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -183,12 +190,13 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Text_Line (B, "-a -b");
-      Assert (Aclida_Docgen.Roff.Image (B) = ("\-a \-b" & NL),
-              "hyphens escaped first; a line starting '-' is then not '.'-guarded");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("\-a \-b" & NL),
+         "hyphens escaped first; a line starting '-' is then not '.'-guarded");
       Aclida_Docgen.Roff.Append_Text_Line (B, ".-hyphen after dot");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = ("\-a \-b" & NL & "\&.\-hyphen after dot" & NL),
-              "escape-then-guard order produces \&. before the escaped hyphen");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("\-a \-b" & NL & "\&.\-hyphen after dot" & NL),
+         "escape-then-guard order produces \&. before the escaped hyphen");
    end Test_Text_Line_Pass_Order;
 
    ---------------------------------------------------------------------------
@@ -236,16 +244,20 @@ package body Aclida_Docgen_Roff_Tests is
    overriding
    procedure Register_Tests (T : in out Paragraphs_Test_Case) is
    begin
-      Register_Routine (T, Test_Paragraphs_Plain_Separated_With_Pp'Access,
-                        "Plain paragraphs separate with .PP; first block is unheaded");
-      Register_Routine (T, Test_Paragraphs_Indented_Block_Is_Verbatim'Access,
-                        "All-indented paragraphs become .RS 4/.nf/.../.fi/.RE blocks");
-      Register_Routine (T, Test_Paragraphs_Blank_Run_Collapses'Access,
-                        "3+ consecutive blank lines collapse to one separator");
-      Register_Routine (T, Test_Paragraph_Lines_Are_Escaped'Access,
-                        "Every plain/verbatim line gets the render-side escapes");
-      Register_Routine (T, Test_Paragraphs_Empty_Text_Appends_Nothing'Access,
-                        "Empty text appends nothing (buffer stays empty)");
+      Register_Routine
+        (T,
+         Test_Paragraphs_Plain_Separated_With_Pp'Access,
+         "Plain paragraphs separate with .PP; first block is unheaded");
+      Register_Routine
+        (T,
+         Test_Paragraphs_Indented_Block_Is_Verbatim'Access,
+         "All-indented paragraphs become .RS 4/.nf/.../.fi/.RE blocks");
+      Register_Routine
+        (T, Test_Paragraphs_Blank_Run_Collapses'Access, "3+ consecutive blank lines collapse to one separator");
+      Register_Routine
+        (T, Test_Paragraph_Lines_Are_Escaped'Access, "Every plain/verbatim line gets the render-side escapes");
+      Register_Routine
+        (T, Test_Paragraphs_Empty_Text_Appends_Nothing'Access, "Empty text appends nothing (buffer stays empty)");
    end Register_Tests;
 
    procedure Test_Paragraphs_Plain_Separated_With_Pp (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -253,12 +265,13 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Paragraphs (B, "Ask not." & NL & NL & "Two.");
-      Assert (Aclida_Docgen.Roff.Image (B) = ("Ask not." & NL & ".PP" & NL & "Two." & NL),
-              "blank-line split: .PP between paragraphs, never before the first");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("Ask not." & NL & ".PP" & NL & "Two." & NL),
+         "blank-line split: .PP between paragraphs, never before the first");
       Aclida_Docgen.Roff.Append_Paragraphs (B, "Single.");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = ("Ask not." & NL & ".PP" & NL & "Two." & NL & "Single." & NL),
-              "a following single-paragraph call appends its lines plainly (no leading .PP)");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("Ask not." & NL & ".PP" & NL & "Two." & NL & "Single." & NL),
+         "a following single-paragraph call appends its lines plainly (no leading .PP)");
    end Test_Paragraphs_Plain_Separated_With_Pp;
 
    procedure Test_Paragraphs_Indented_Block_Is_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -267,24 +280,28 @@ package body Aclida_Docgen_Roff_Tests is
       B2 : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Paragraphs (B, "  myapp deploy --all" & NL & "  col" & ASCII.HT & "next");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = (".RS 4" & NL
-                   & ".nf" & NL
-                   & "  myapp deploy \-\-all" & NL
-                   & "  col" & ASCII.HT & "next" & NL
-                   & ".fi" & NL
-                   & ".RE" & NL),
-              "all-indented paragraph: fixed-width block; lines escaped; embedded HT preserved");
+      Assert
+        (Aclida_Docgen.Roff.Image (B)
+         = (".RS 4"
+            & NL
+            & ".nf"
+            & NL
+            & "  myapp deploy \-\-all"
+            & NL
+            & "  col"
+            & ASCII.HT
+            & "next"
+            & NL
+            & ".fi"
+            & NL
+            & ".RE"
+            & NL),
+         "all-indented paragraph: fixed-width block; lines escaped; embedded HT preserved");
       Aclida_Docgen.Roff.Append_Paragraphs (B2, "Intro." & NL & NL & "  verbatim");
-      Assert (Aclida_Docgen.Roff.Image (B2)
-                = ("Intro." & NL
-                   & ".PP" & NL
-                   & ".RS 4" & NL
-                   & ".nf" & NL
-                   & "  verbatim" & NL
-                   & ".fi" & NL
-                   & ".RE" & NL),
-              "a verbatim block after a plain paragraph still gets its .PP separator");
+      Assert
+        (Aclida_Docgen.Roff.Image (B2)
+         = ("Intro." & NL & ".PP" & NL & ".RS 4" & NL & ".nf" & NL & "  verbatim" & NL & ".fi" & NL & ".RE" & NL),
+         "a verbatim block after a plain paragraph still gets its .PP separator");
    end Test_Paragraphs_Indented_Block_Is_Verbatim;
 
    procedure Test_Paragraphs_Blank_Run_Collapses (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -292,8 +309,9 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Paragraphs (B, "A" & NL & NL & NL & NL & "B");
-      Assert (Aclida_Docgen.Roff.Image (B) = ("A" & NL & ".PP" & NL & "B" & NL),
-              "three or more consecutive blank lines collapse to one separator");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("A" & NL & ".PP" & NL & "B" & NL),
+         "three or more consecutive blank lines collapse to one separator");
    end Test_Paragraphs_Blank_Run_Collapses;
 
    procedure Test_Paragraph_Lines_Are_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -301,9 +319,9 @@ package body Aclida_Docgen_Roff_Tests is
       B : Aclida_Docgen.Roff.Buffer;
    begin
       Aclida_Docgen.Roff.Append_Paragraphs (B, "flag --all starts" & NL & ".evil");
-      Assert (Aclida_Docgen.Roff.Image (B)
-                = ("flag \-\-all starts" & NL & "\&.evil" & NL),
-              "paragraph lines pass Escape_Line then Guard_Line_Start");
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = ("flag \-\-all starts" & NL & "\&.evil" & NL),
+         "paragraph lines pass Escape_Line then Guard_Line_Start");
    end Test_Paragraph_Lines_Are_Escaped;
 
    procedure Test_Paragraphs_Empty_Text_Appends_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -350,14 +368,13 @@ package body Aclida_Docgen_Roff_Tests is
    overriding
    procedure Register_Tests (T : in out Buffer_Test_Case) is
    begin
-      Register_Routine (T, Test_Buffer_Append_Order_Stable'Access,
-                        "Append order is the output order (determinism, FUNC-MAN-015)");
-      Register_Routine (T, Test_Image_Ends_With_Single_LF'Access,
-                        "Image ends with exactly one trailing LF (empty -> """")");
-      Register_Routine (T, Test_Unicode_Escape_Shape'Access,
-                        "Unicode_Escape: \[u + lowercase hex, no leading zeros + ]");
-      Register_Routine (T, Test_Is_Valid_Scalar'Access,
-                        "Is_Valid_Scalar rejects the surrogate range");
+      Register_Routine
+        (T, Test_Buffer_Append_Order_Stable'Access, "Append order is the output order (determinism, FUNC-MAN-015)");
+      Register_Routine
+        (T, Test_Image_Ends_With_Single_LF'Access, "Image ends with exactly one trailing LF (empty -> """")");
+      Register_Routine
+        (T, Test_Unicode_Escape_Shape'Access, "Unicode_Escape: \[u + lowercase hex, no leading zeros + ]");
+      Register_Routine (T, Test_Is_Valid_Scalar'Access, "Is_Valid_Scalar rejects the surrogate range");
    end Register_Tests;
 
    procedure Test_Buffer_Append_Order_Stable (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -368,8 +385,7 @@ package body Aclida_Docgen_Roff_Tests is
       Aclida_Docgen.Roff.Append_Text_Line (B, "app \- does");
       Aclida_Docgen.Roff.Append_Sh (B, "SYNOPSIS");
       Assert
-        (Aclida_Docgen.Roff.Image (B)
-           = (".SH NAME" & NL & "app \- does" & NL & ".SH SYNOPSIS" & NL),
+        (Aclida_Docgen.Roff.Image (B) = (".SH NAME" & NL & "app \- does" & NL & ".SH SYNOPSIS" & NL),
          "iteration order is exact append order — no sorting, no wall clock");
    end Test_Buffer_Append_Order_Stable;
 
@@ -382,12 +398,9 @@ package body Aclida_Docgen_Roff_Tests is
       declare
          Img : constant String := Aclida_Docgen.Roff.Image (B);
       begin
-         Assert (Img'Length >= 1 and then Img (Img'Last) = ASCII.LF,
-                 "content image ends with LF");
-         Assert (Img'Length = 1 or else Img (Img'Last - 1) /= ASCII.LF,
-                 "exactly ONE trailing LF (no doubled newline)");
-         Assert (Aclida_Docgen.Roff.Image (B) = Img,
-                 "Image is a pure function of the buffer (repeat runs byte-equal)");
+         Assert (Img'Length >= 1 and then Img (Img'Last) = ASCII.LF, "content image ends with LF");
+         Assert (Img'Length = 1 or else Img (Img'Last - 1) /= ASCII.LF, "exactly ONE trailing LF (no doubled newline)");
+         Assert (Aclida_Docgen.Roff.Image (B) = Img, "Image is a pure function of the buffer (repeat runs byte-equal)");
       end;
    end Test_Image_Ends_With_Single_LF;
 

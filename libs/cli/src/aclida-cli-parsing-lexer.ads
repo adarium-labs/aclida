@@ -200,7 +200,7 @@ private
    procedure Process_Long_Option
      (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    with
-     Pre =>
+     Pre  =>
        Length (Arg) >= 3
        and then Starts_With (Arg, To_String_Type ("--"))
        and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5,
@@ -210,7 +210,7 @@ private
    procedure Process_Short_Options
      (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
    with
-     Pre =>
+     Pre  =>
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
        and then Element (Arg, 2) /= '-'

@@ -62,7 +62,6 @@ is
    procedure Append_String (Container : in out Vector; Item : String_Type);
 
    --  Get element at Index.
-   function Get_String
-     (Container : Vector; Index : Extended_Index) return String_Type;
+   function Get_String (Container : Vector; Index : Extended_Index) return String_Type;
 
 end Aclida.Containers.String_Vectors;

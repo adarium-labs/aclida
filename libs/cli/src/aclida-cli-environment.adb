@@ -24,10 +24,8 @@ package body Aclida.CLI.Environment is
    ---------------------------------------------------------------------------
 
    function Derive_Env_Name (Long_Name : String_Type; Prefix : String_Type) return String_Type is
-      Dash       : constant Character_Type :=
-        Character_Type'Val (Character'Pos ('-'));
-      Underscore : constant Character_Type :=
-        Character_Type'Val (Character'Pos ('_'));
+      Dash       : constant Character_Type := Character_Type'Val (Character'Pos ('-'));
+      Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
       Upper_Name : constant String_Type := To_Upper (Long_Name);
       Result     : String_Type := Empty_String;
    begin
@@ -92,8 +90,8 @@ package body Aclida.CLI.Environment is
       Start  : Positive := 1;
       N      : constant Natural := Length (Raw);
 
-      function Segment (From, To : Natural) return String_Type is
-        (if To < From then Empty_String else Slice (Raw, From, To));
+      function Segment (From, To : Natural) return String_Type
+      is (if To < From then Empty_String else Slice (Raw, From, To));
    begin
       --  Stub: delimiter-based splitting (no shell whitespace, no ++ semantics).
       --  Walk the String_Type code-point by code-point so the function

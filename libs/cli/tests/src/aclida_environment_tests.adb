@@ -258,7 +258,9 @@ package body Aclida_Environment_Tests is
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
-      Assert (To_Latin_1 (Result) = "FOO_BAR", String'("No prefix: expected 'FOO_BAR', got '") & To_Latin_1 (Result) & String'("'"));
+      Assert
+        (To_Latin_1 (Result) = "FOO_BAR",
+         String'("No prefix: expected 'FOO_BAR', got '") & To_Latin_1 (Result) & String'("'"));
    end Test_Derive_Env_Name_Empty_Prefix_No_Separator;
 
    --  -------------------------------------------------------------------------

@@ -51,8 +51,7 @@ is
 
    --  Appends context to an existing error (for error chaining).
    --  The resulting message is "<Context>: <previous message>".
-   function With_Context
-     (Error : String_Error; Context : String_Type) return String_Error
+   function With_Context (Error : String_Error; Context : String_Type) return String_Error
    with Inline;
 
 end Aclida.Errors;

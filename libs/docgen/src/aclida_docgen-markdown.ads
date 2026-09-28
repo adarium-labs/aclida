@@ -81,8 +81,7 @@ is
 
    --  The first line of every page: fixed ASCII payload, no timestamp
    --  (FUNC-MKDN-018).
-   Banner_Text : constant String :=
-     "<!-- Generated from the Command IR JSON dump by aclida-doc; do not edit. -->";
+   Banner_Text : constant String := "<!-- Generated from the Command IR JSON dump by aclida-doc; do not edit. -->";
 
    ---------------------------------------------------------------------------
    --  Buffer
@@ -110,10 +109,7 @@ is
    --  applied here.
    --
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Heading
-     (Target : in out Buffer;
-      Level  : Heading_Level;
-      Text   : String);
+   procedure Append_Heading (Target : in out Buffer; Level : Heading_Level; Text : String);
 
    --  Appends one empty separator line.
    procedure Append_Blank (Target : in out Buffer);
@@ -147,27 +143,20 @@ is
    --  its "| --- | --- |" delimiter.  Cells are final inline Markdown.
    --
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Table_Header
-     (Target : in out Buffer;
-      Left   : String;
-      Right  : String);
+   procedure Append_Table_Header (Target : in out Buffer; Left : String; Right : String);
 
    --  Appends one two-cell "| Left | Right |" table row.  Cells must already
    --  be table-safe (Markdown_Escape.Escape_Table_Cell for free text); the
    --  emitter adds only the pipes and padding.
    --
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Table_Row
-     (Target : in out Buffer;
-      Left   : String;
-      Right  : String);
+   procedure Append_Table_Row (Target : in out Buffer; Left : String; Right : String);
 
    --  Appends a fence opener: "```" & Info (empty Info = a bare fence, used
    --  by the Usage block; "shell" for Examples).
    --
    --  @relation(FUNC-MKDN-002)
-   procedure Append_Fence_Begin
-     (Target : in out Buffer; Info : String := "");
+   procedure Append_Fence_Begin (Target : in out Buffer; Info : String := "");
 
    --  Appends the closing "```" fence line.
    --
@@ -191,16 +180,14 @@ is
    --
    --  @relation(FUNC-MKDN-018)
    function Image (Target : Buffer) return String
-   with
-     Post => (if Image'Result'Length > 0
-              then Image'Result (Image'Result'Last) = ASCII.LF);
+   with Post => (if Image'Result'Length > 0 then Image'Result (Image'Result'Last) = ASCII.LF);
 
 private
 
    use Ada.Strings.Unbounded;
 
-   package Line_Vectors is new Ada.Containers.Vectors
-     (Index_Type => Positive, Element_Type => Ada.Strings.Unbounded.Unbounded_String);
+   package Line_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Ada.Strings.Unbounded.Unbounded_String);
 
    type Buffer is record
       Lines : Line_Vectors.Vector;

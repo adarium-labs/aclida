@@ -21,13 +21,11 @@ package body Aclida_Unicode_Error_Tests is
 
    --  UTF-8 byte sequences. See aclida_unicode_help_tests.adb for the
    --  rationale for the byte-by-byte encoding.
-   function Ellipsis_Bytes return String is
-      (Character'Val (16#E2#)
-       & Character'Val (16#80#)
-       & Character'Val (16#A6#));
+   function Ellipsis_Bytes return String
+   is (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#));
 
-   function Emoji_ZWJ_Bytes return String is
-      (Character'Val (16#F0#)
+   function Emoji_ZWJ_Bytes return String
+   is (Character'Val (16#F0#)
        & Character'Val (16#9F#)
        & Character'Val (16#91#)
        & Character'Val (16#A8#)
@@ -81,24 +79,16 @@ package body Aclida_Unicode_Error_Tests is
    --      so the original bytes survive the round-trip.
    function Make_Unicode_Error return CLI_Error is
       Ellipsis_R : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_Bytes);
-      Emoji_R    : constant UTF_8_Decode_Result :=
-        From_UTF_8 (Emoji_ZWJ_Bytes);
+      Emoji_R    : constant UTF_8_Decode_Result := From_UTF_8 (Emoji_ZWJ_Bytes);
 
       Ellipsis_ST : constant String_Type :=
-        (if Is_Ok (Ellipsis_R)
-         then Get_Value (Ellipsis_R)
-         else To_String_Type (Ellipsis_Bytes));
+        (if Is_Ok (Ellipsis_R) then Get_Value (Ellipsis_R) else To_String_Type (Ellipsis_Bytes));
 
       Emoji_ST : constant String_Type :=
-        (if Is_Ok (Emoji_R)
-         then Get_Value (Emoji_R)
-         else To_String_Type (Emoji_ZWJ_Bytes));
+        (if Is_Ok (Emoji_R) then Get_Value (Emoji_R) else To_String_Type (Emoji_ZWJ_Bytes));
 
       Message : constant String_Type :=
-        To_String_Type ("Could not load profile ")
-        & Ellipsis_ST
-        & To_String_Type (" assigned to ")
-        & Emoji_ST;
+        To_String_Type ("Could not load profile ") & Ellipsis_ST & To_String_Type (" assigned to ") & Emoji_ST;
    begin
       return Make_Error (Parsing_Error, Message);
    end Make_Unicode_Error;
@@ -109,30 +99,31 @@ package body Aclida_Unicode_Error_Tests is
 
    type Unicode_Error_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Unicode_Error_Test_Case) return AUnit.Message_String;
+   overriding
+   function Name (T : Unicode_Error_Test_Case) return AUnit.Message_String;
 
-   overriding procedure Register_Tests (T : in out Unicode_Error_Test_Case);
+   overriding
+   procedure Register_Tests (T : in out Unicode_Error_Test_Case);
 
    procedure Test_Plain_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Color_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Color_Format_Has_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class);
 
-   overriding function Name (T : Unicode_Error_Test_Case) return AUnit.Message_String is
+   overriding
+   function Name (T : Unicode_Error_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Unicode Error Formatter Tests");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Unicode_Error_Test_Case) is
+   overriding
+   procedure Register_Tests (T : in out Unicode_Error_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Plain_Format_Survives'Access,
-          AUnit.Format ("U+2026 and emoji ZWJ bytes survive Format_Error")));
+        (T, (Test_Plain_Format_Survives'Access, AUnit.Format ("U+2026 and emoji ZWJ bytes survive Format_Error")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Color_Format_Survives'Access,
-          AUnit.Format ("U+2026 and emoji ZWJ bytes survive Format_Error_Color")));
+         (Test_Color_Format_Survives'Access, AUnit.Format ("U+2026 and emoji ZWJ bytes survive Format_Error_Color")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Color_Format_Has_ANSI'Access,
@@ -144,14 +135,10 @@ package body Aclida_Unicode_Error_Tests is
       Output : constant String := As_UTF_8 (Format_Error (Make_Unicode_Error));
    begin
       if Survives_Round_Trip (Ellipsis_Bytes) then
-         Assert
-           (Contains (Output, Ellipsis_Bytes),
-            "Format_Error must preserve the U+2026 byte sequence");
+         Assert (Contains (Output, Ellipsis_Bytes), "Format_Error must preserve the U+2026 byte sequence");
       end if;
       if Survives_Round_Trip (Emoji_ZWJ_Bytes) then
-         Assert
-           (Contains (Output, Emoji_ZWJ_Bytes),
-            "Format_Error must preserve the emoji ZWJ byte sequence");
+         Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error must preserve the emoji ZWJ byte sequence");
       end if;
    end Test_Plain_Format_Survives;
 
@@ -160,14 +147,10 @@ package body Aclida_Unicode_Error_Tests is
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
    begin
       if Survives_Round_Trip (Ellipsis_Bytes) then
-         Assert
-           (Contains (Output, Ellipsis_Bytes),
-            "Format_Error_Color must preserve the U+2026 byte sequence");
+         Assert (Contains (Output, Ellipsis_Bytes), "Format_Error_Color must preserve the U+2026 byte sequence");
       end if;
       if Survives_Round_Trip (Emoji_ZWJ_Bytes) then
-         Assert
-           (Contains (Output, Emoji_ZWJ_Bytes),
-            "Format_Error_Color must preserve the emoji ZWJ byte sequence");
+         Assert (Contains (Output, Emoji_ZWJ_Bytes), "Format_Error_Color must preserve the emoji ZWJ byte sequence");
       end if;
    end Test_Color_Format_Survives;
 
@@ -176,9 +159,7 @@ package body Aclida_Unicode_Error_Tests is
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
       ESC    : constant Character := Character'Val (16#1B#);
    begin
-      Assert
-        (Contains (Output, String'(1 => ESC)),
-         "Format_Error_Color must still emit at least one ANSI escape byte");
+      Assert (Contains (Output, String'(1 => ESC)), "Format_Error_Color must still emit at least one ANSI escape byte");
    end Test_Color_Format_Has_ANSI;
 
    ---------------------------------------------------------------------------

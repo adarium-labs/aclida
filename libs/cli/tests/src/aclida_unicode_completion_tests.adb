@@ -25,13 +25,11 @@ package body Aclida_Unicode_Completion_Tests is
 
    --  UTF-8 byte sequences. See aclida_unicode_help_tests.adb for the
    --  rationale for the byte-by-byte encoding.
-   function Ellipsis_Bytes return String is
-      (Character'Val (16#E2#)
-       & Character'Val (16#80#)
-       & Character'Val (16#A6#));
+   function Ellipsis_Bytes return String
+   is (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#));
 
-   function Emoji_ZWJ_Bytes return String is
-      (Character'Val (16#F0#)
+   function Emoji_ZWJ_Bytes return String
+   is (Character'Val (16#F0#)
        & Character'Val (16#9F#)
        & Character'Val (16#91#)
        & Character'Val (16#A8#)
@@ -48,7 +46,8 @@ package body Aclida_Unicode_Completion_Tests is
    --  comments and prompts so the bytes should appear verbatim.
    function Unicode_App_Name return String_Type is
    begin
-      return To_String_Type ("uapp")
+      return
+        To_String_Type ("uapp")
         & To_String_Type (Ellipsis_Bytes)
         & To_String_Type ("-")
         & To_String_Type (Emoji_ZWJ_Bytes);
@@ -60,34 +59,33 @@ package body Aclida_Unicode_Completion_Tests is
 
    type Unicode_Completion_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
-   overriding function Name (T : Unicode_Completion_Test_Case) return AUnit.Message_String;
+   overriding
+   function Name (T : Unicode_Completion_Test_Case) return AUnit.Message_String;
 
-   overriding procedure Register_Tests (T : in out Unicode_Completion_Test_Case);
+   overriding
+   procedure Register_Tests (T : in out Unicode_Completion_Test_Case);
 
    procedure Test_Bash_Script_Carries_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Script_Carries_Emoji_ZWJ (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
-   overriding function Name (T : Unicode_Completion_Test_Case) return AUnit.Message_String is
+   overriding
+   function Name (T : Unicode_Completion_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Unicode Completion Script Tests");
    end Name;
 
-   overriding procedure Register_Tests (T : in out Unicode_Completion_Test_Case) is
+   overriding
+   procedure Register_Tests (T : in out Unicode_Completion_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Bash_Script_Carries_Ellipsis'Access,
-          AUnit.Format ("U+2026 bytes survive Generate_Script (Bash)")));
+        (T, (Test_Bash_Script_Carries_Ellipsis'Access, AUnit.Format ("U+2026 bytes survive Generate_Script (Bash)")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Bash_Script_Carries_Emoji_ZWJ'Access,
-          AUnit.Format ("Emoji ZWJ bytes survive Generate_Script (Bash)")));
+         (Test_Bash_Script_Carries_Emoji_ZWJ'Access, AUnit.Format ("Emoji ZWJ bytes survive Generate_Script (Bash)")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Bash_Script_Is_Non_Empty'Access,
-          AUnit.Format ("Generate_Script (Bash) returns non-empty output")));
+        (T, (Test_Bash_Script_Is_Non_Empty'Access, AUnit.Format ("Generate_Script (Bash) returns non-empty output")));
    end Register_Tests;
 
    procedure Test_Bash_Script_Carries_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -95,9 +93,7 @@ package body Aclida_Unicode_Completion_Tests is
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
    begin
-      Assert
-        (Index (Script, Pattern) > 0,
-         "Generate_Script (Bash) must preserve the U+2026 byte sequence");
+      Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the U+2026 byte sequence");
    end Test_Bash_Script_Carries_Ellipsis;
 
    procedure Test_Bash_Script_Carries_Emoji_ZWJ (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -105,9 +101,7 @@ package body Aclida_Unicode_Completion_Tests is
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
    begin
-      Assert
-        (Index (Script, Pattern) > 0,
-         "Generate_Script (Bash) must preserve the emoji ZWJ byte sequence");
+      Assert (Index (Script, Pattern) > 0, "Generate_Script (Bash) must preserve the emoji ZWJ byte sequence");
    end Test_Bash_Script_Carries_Emoji_ZWJ;
 
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -23,15 +23,14 @@ is
    --  Decimal image without Integer'Image's leading blank.
    function Decimal_Image (N : Natural) return String is
       Reversed : String (1 .. 10) := [others => '0'];
-      Tmp      : Natural          := N;
-      Len      : Natural          := 0;
+      Tmp      : Natural := N;
+      Len      : Natural := 0;
       Result   : String (1 .. 10);
    begin
       loop
-         Len             := Len + 1;
-         Reversed (Len)  :=
-           Character'Val (Character'Pos ('0') + Tmp mod 10);
-         Tmp             := Tmp / 10;
+         Len := Len + 1;
+         Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
+         Tmp := Tmp / 10;
          exit when Tmp = 0;
       end loop;
       for J in 1 .. Len loop
@@ -57,8 +56,8 @@ is
    --  Buffer contract
    ---------------------------------------------------------------------------
 
-   function Is_Empty (Target : Buffer) return Boolean is
-      (Target.Lines.Is_Empty);
+   function Is_Empty (Target : Buffer) return Boolean
+   is (Target.Lines.Is_Empty);
 
    ---------------------------------------------------------------------------
    --  Control-line emitters (fixed ASCII payloads)
@@ -77,13 +76,21 @@ is
       Section_Image : String;
       Date_Image    : String;
       Source_Image  : String;
-      Manual_Image  : String)
-   is
+      Manual_Image  : String) is
    begin
       Append_Line
         (Target,
-         ".TH " & Title & " " & Section_Image & " """ & Date_Image
-         & """ """ & Source_Image & """ """ & Manual_Image & """");
+         ".TH "
+         & Title
+         & " "
+         & Section_Image
+         & " """
+         & Date_Image
+         & """ """
+         & Source_Image
+         & """ """
+         & Manual_Image
+         & """");
    end Append_Th;
 
    --  @relation(FUNC-MAN-002)
@@ -113,9 +120,7 @@ is
 
    --  @relation(FUNC-MAN-002)
    --  @relation(FUNC-MAN-017)
-   procedure Append_Indent_Begin
-     (Target : in out Buffer; Indent_Image : String := "4")
-   is
+   procedure Append_Indent_Begin (Target : in out Buffer; Indent_Image : String := "4") is
    begin
       Append_Line (Target, ".RS " & Indent_Image);
    end Append_Indent_Begin;
@@ -150,15 +155,9 @@ is
    --  @relation(FUNC-MAN-009)
    --  @relation(FUNC-MAN-010)
    --  @relation(FUNC-MAN-019)
-   procedure Append_Br
-     (Target  : in out Buffer;
-      Text    : String;
-      Section : Options.Section_Number)
-   is
+   procedure Append_Br (Target : in out Buffer; Text : String; Section : Options.Section_Number) is
    begin
-      Append_Line
-        (Target,
-         ".BR " & Text & " (" & Decimal_Image (Section) & ")");
+      Append_Line (Target, ".BR " & Text & " (" & Decimal_Image (Section) & ")");
    end Append_Br;
 
    ---------------------------------------------------------------------------
@@ -183,18 +182,15 @@ is
 
       function Escape_Line_Once (Input : String) return String is
          Out_Buf : String (1 .. 2 * Input'Length) := [others => ' '];
-         Out_Len : Natural                        := 0;
+         Out_Len : Natural := 0;
       begin
          for I in Input'Range loop
-            if Input (I) = '-'
-              and then (I = Input'First
-                        or else Input (I - 1) /= '\')
-            then
+            if Input (I) = '-' and then (I = Input'First or else Input (I - 1) /= '\') then
                Out_Buf (Out_Len + 1) := '\';
                Out_Buf (Out_Len + 2) := '-';
-               Out_Len               := Out_Len + 2;
+               Out_Len := Out_Len + 2;
             else
-               Out_Len           := Out_Len + 1;
+               Out_Len := Out_Len + 1;
                Out_Buf (Out_Len) := Input (I);
             end if;
          end loop;
@@ -202,35 +198,27 @@ is
       end Escape_Line_Once;
 
    begin
-      Append_Line
-        (Target,
-         Roff_Escape.Guard_Line_Start (Escape_Line_Once (Text)));
+      Append_Line (Target, Roff_Escape.Guard_Line_Start (Escape_Line_Once (Text)));
    end Append_Text_Line;
 
    --  @relation(FUNC-MAN-007)
    --  @relation(FUNC-MAN-002)
    procedure Append_Paragraphs (Target : in out Buffer; Text : String) is
 
-      package Bound_Vectors is new Ada.Containers.Vectors
-        (Index_Type => Positive, Element_Type => Natural);
+      package Bound_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Natural);
 
       --  A line is blank when it is empty or carries only spaces/tabs.
       --  Blank lines split paragraphs (tech spec section 4.4); model text
       --  carries LF as its only structural byte.
-      function Is_Blank (Line : String) return Boolean is
-        (for all C of Line => C = ' ' or else C = ASCII.HT);
+      function Is_Blank (Line : String) return Boolean
+      is (for all C of Line => C = ' ' or else C = ASCII.HT);
 
       --  Collects (First_K, Last_K) = the 1-based content bounds of every
       --  physical line of Text (an LF at the first position is an EMPTY
       --  line: content Last < First).
-      procedure Collect_Lines
-        (Firsts : in out Bound_Vectors.Vector;
-         Lasts  : in out Bound_Vectors.Vector);
+      procedure Collect_Lines (Firsts : in out Bound_Vectors.Vector; Lasts : in out Bound_Vectors.Vector);
 
-      procedure Collect_Lines
-        (Firsts : in out Bound_Vectors.Vector;
-         Lasts  : in out Bound_Vectors.Vector)
-      is
+      procedure Collect_Lines (Firsts : in out Bound_Vectors.Vector; Lasts : in out Bound_Vectors.Vector) is
          Position : Natural := Text'First;
          Stop     : Natural;
       begin
@@ -265,10 +253,7 @@ is
                First_K : constant Natural := Line_Firsts.Element (K);
                Last_K  : constant Natural := Line_Lasts.Element (K);
             begin
-               if Last_K < First_K
-                 or else not (Text (First_K) = ' '
-                              or else Text (First_K) = ASCII.HT)
-               then
+               if Last_K < First_K or else not (Text (First_K) = ' ' or else Text (First_K) = ASCII.HT) then
                   Verbatim := False;
                end if;
             end;
@@ -308,9 +293,7 @@ is
          declare
             First_K : constant Natural := Line_Firsts.Element (K);
             Last_K  : constant Natural := Line_Lasts.Element (K);
-            Blank   : constant Boolean :=
-              Last_K < First_K
-              or else Is_Blank (Text (First_K .. Last_K));
+            Blank   : constant Boolean := Last_K < First_K or else Is_Blank (Text (First_K .. Last_K));
          begin
             if Blank then
                if Parag_Open then
@@ -320,7 +303,7 @@ is
             else
                if not Parag_Open then
                   Parag_First := K;
-                  Parag_Open  := True;
+                  Parag_Open := True;
                end if;
                Parag_Last := K;
             end if;
@@ -340,14 +323,14 @@ is
    function Unicode_Escape (Code_Point : Unicode_Code_Point) return String is
       Reversed : String (1 .. 6) := [others => '0'];
       Result   : String (1 .. 6);
-      Tmp      : Natural         := Code_Point;
-      Len      : Natural         := 0;
+      Tmp      : Natural := Code_Point;
+      Len      : Natural := 0;
    begin
       loop
          declare
             Dt : constant Natural := Tmp mod 16;
          begin
-            Len           := Len + 1;
+            Len := Len + 1;
             Reversed (Len) :=
               (if Dt < 10
                then Character'Val (Character'Pos ('0') + Dt)

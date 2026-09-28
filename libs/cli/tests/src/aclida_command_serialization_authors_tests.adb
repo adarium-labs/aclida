@@ -65,8 +65,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
       while From <= Text'Last loop
          Offset := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Pattern);
          exit when Offset = 0;
-         Count  := Count + 1;
-         From   := From + Offset + Pattern'Length - 1;
+         Count := Count + 1;
+         From := From + Offset + Pattern'Length - 1;
       end loop;
       return Count;
    end Count_Occurrences;
@@ -90,14 +90,23 @@ package body Aclida_Command_Serialization_Authors_Tests is
             Escaped := True;
          elsif Text (I) = '"' then
             In_String := not In_String;
-            Quotes    := Quotes + 1;
+            Quotes := Quotes + 1;
          elsif not In_String then
             case Text (I) is
-               when '{' => Obj_Open  := Obj_Open + 1;
-               when '}' => Obj_Close := Obj_Close + 1;
-               when '[' => Arr_Open  := Arr_Open + 1;
-               when ']' => Arr_Close := Arr_Close + 1;
-               when others => null;
+               when '{'    =>
+                  Obj_Open := Obj_Open + 1;
+
+               when '}'    =>
+                  Obj_Close := Obj_Close + 1;
+
+               when '['    =>
+                  Arr_Open := Arr_Open + 1;
+
+               when ']'    =>
+                  Arr_Close := Arr_Close + 1;
+
+               when others =>
+                  null;
             end case;
          end if;
       end loop;
@@ -140,26 +149,46 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  aclida_command_serialization_tests.adb (Suite 9): authorless output
    --  must not drift a single byte of it.
    Golden_Two_Command_Document : constant String :=
-     "{" & NL
-     & "  ""opencli"": ""0.1""," & NL
-     & "  ""schema"": ""aclida-1""," & NL
-     & "  ""info"": {" & NL
-     & "    ""title"": ""app""," & NL
-     & "    ""summary"": ""Test application""" & NL
-     & "  }," & NL
-     & "  ""command"": {" & NL
-     & "    ""name"": ""app""," & NL
-     & "    ""description"": ""Test application""," & NL
-     & "    ""parsingMode"": ""normal""," & NL
-     & "    ""subcommands"": [" & NL
-     & "      {" & NL
-     & "        ""name"": ""serve""," & NL
-     & "        ""description"": ""Serve command""," & NL
-     & "        ""parsingMode"": ""normal""" & NL
-     & "      }" & NL
-     & "    ]" & NL
-     & "  }" & NL
-     & "}" & NL;
+     "{"
+     & NL
+     & "  ""opencli"": ""0.1"","
+     & NL
+     & "  ""schema"": ""aclida-1"","
+     & NL
+     & "  ""info"": {"
+     & NL
+     & "    ""title"": ""app"","
+     & NL
+     & "    ""summary"": ""Test application"""
+     & NL
+     & "  },"
+     & NL
+     & "  ""command"": {"
+     & NL
+     & "    ""name"": ""app"","
+     & NL
+     & "    ""description"": ""Test application"","
+     & NL
+     & "    ""parsingMode"": ""normal"","
+     & NL
+     & "    ""subcommands"": ["
+     & NL
+     & "      {"
+     & NL
+     & "        ""name"": ""serve"","
+     & NL
+     & "        ""description"": ""Serve command"","
+     & NL
+     & "        ""parsingMode"": ""normal"""
+     & NL
+     & "      }"
+     & NL
+     & "    ]"
+     & NL
+     & "  }"
+     & NL
+     & "}"
+     & NL;
 
    --  Byte-exact facet layout for the two registered authors of the
    --  Test_Authors_Present_Info_Order_Shape fixture: 4-space member indent
@@ -167,10 +196,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  spaces deeper, closing bracket back at member depth.  Derived from the
    --  pinned multi-line subcommands-array convention of the golden fixture.
    Expected_Authors_Block : constant String :=
-     "    ""x-aclida-authors"": [" & NL
-     & "      ""Ada Lovelace""," & NL
-     & "      ""Grace Hopper""" & NL
-     & "    ]";
+     "    ""x-aclida-authors"": [" & NL & "      ""Ada Lovelace""," & NL & "      ""Grace Hopper""" & NL & "    ]";
 
    ---------------------------------------------------------------------------
    --  Suite: x-aclida-authors facet  @relation(REQ-IRJSON-011)
@@ -240,8 +266,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Adding_Authors_Changes_Only_Info_Bytes'Access,
-          AUnit.Format
-            ("Adding authors changes only the info block bytes")));    --  @relation(REQ-IRJSON-011)
+          AUnit.Format ("Adding authors changes only the info block bytes")));    --  @relation(REQ-IRJSON-011)
    end Register_Tests;
 
    --  Authors present: the root feed carries two authors, so info must carry
@@ -261,7 +286,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       P_Info := Position_Of (Doc, """info""");
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
-      P_Cmd  := Position_Of (Doc, """command""");
+      P_Cmd := Position_Of (Doc, """command""");
       Assert (P_Auth > 0, "Two registered authors must emit the x-aclida-authors member");
       Assert
         (P_Info > 0 and then P_Auth > P_Info and then P_Auth < P_Cmd,
@@ -306,16 +331,13 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  Feeding an EMPTY author array is the zero-author case, not an
       --  empty-array emission.
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Set_Authors
-        (Input,
-         Args.String_Type_Array'([1 .. 0 => Empty_String]));  --  Ada 2022 null array aggregate
+      Ser.Set_Authors (Input, Args.String_Type_Array'([1 .. 0 => Empty_String]));  --  Ada 2022 null array aggregate
       Doc2 := Ser.Serialize_To_JSON (Input);
       Assert
         (not Doc_Contains (Doc2, """x-aclida-authors"""),
          "An empty fed author list must omit the facet (no empty array)");
       Assert
-        (To_Latin_1 (Doc2) = Golden_Two_Command_Document,
-         "The empty-author feed must not shift any document byte");
+        (To_Latin_1 (Doc2) = Golden_Two_Command_Document, "The empty-author feed must not shift any document byte");
    end Test_Authors_Absent_Facet_Omitted;
 
    --  Escaping: an author carrying a non-ASCII (and, where the backend can
@@ -353,10 +375,10 @@ package body Aclida_Command_Serialization_Authors_Tests is
             --  portable: under backends where the guard is statically false
             --  the range check must not be a compile-time failure.
             Astral_Cp : Natural := 16#1F600#;
-            Emoji  : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
-            Astral : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
-            Input2 : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-            Doc2   : String_Type;
+            Emoji     : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
+            Astral    : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
+            Input2    : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+            Doc2      : String_Type;
          begin
             Ser.Set_Authors (Input2, (1 => Astral));
             Doc2 := Ser.Serialize_To_JSON (Input2);
@@ -385,17 +407,15 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Doc := Ser.Serialize_To_JSON (Input);
 
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
-      P_Cmd  := Position_Of (Doc, """command""");
+      P_Cmd := Position_Of (Doc, """command""");
       Assert (P_Auth > 0, "The author feed must emit the x-aclida-authors member");
       Assert
         (Count_Occurrences (Doc, """x-aclida-authors""") = 1,
          "The facet must occur exactly once (info only; subcommand nodes do not carry it)");
       Assert
-        (P_Cmd > 0 and then P_Auth < P_Cmd,
-         "The single occurrence must sit before the command member (inside info)");
+        (P_Cmd > 0 and then P_Auth < P_Cmd, "The single occurrence must sit before the command member (inside info)");
       Assert
-        (Doc_Contains (Doc, """serve"""),
-         "The registry's subcommand node is still emitted next to the root facet");
+        (Doc_Contains (Doc, """serve"""), "The registry's subcommand node is still emitted next to the root facet");
    end Test_Authors_Facet_Root_Only_Once;
 
    --  Registration order: authors produced through alternating
@@ -430,8 +450,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
          for I in Authors'Range loop
             Pos := Position_Of (Doc, Quoted (To_Latin_1 (Authors (I))));
             Assert
-              (Pos > Prev,
-               "Author" & Natural'Image (I) & " must appear after the previous one (Get_Authors order)");
+              (Pos > Prev, "Author" & Natural'Image (I) & " must appear after the previous one (Get_Authors order)");
             Prev := Pos;
          end loop;
       end;
@@ -446,14 +465,14 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  @relation(REQ-IRJSON-011) @relation(REQ-IRJSON-010)
    procedure Test_Adding_Authors_Changes_Only_Info_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Reg      : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      Before   : constant String_Type := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
-      Input2   : Ser.Dump_Input;
-      After    : String_Type;
-      P_Info   : constant Natural := Position_Of (Before, """info""");
-      P_Cmd_B  : Natural;
-      P_Cmd_A  : Natural;
+      Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Before  : constant String_Type := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+      Input2  : Ser.Dump_Input;
+      After   : String_Type;
+      P_Info  : constant Natural := Position_Of (Before, """info""");
+      P_Cmd_B : Natural;
+      P_Cmd_A : Natural;
    begin
       Input2 := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Authors (Input2, (1 => +"One Author", 2 => +"Two Author"));
@@ -461,12 +480,9 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       P_Cmd_B := Position_Of (Before, """command""");
       P_Cmd_A := Position_Of (After, """command""");
+      Assert (P_Info > 0 and then P_Cmd_B > 0 and then P_Cmd_A > 0, "Both documents must carry the full envelope");
       Assert
-        (P_Info > 0 and then P_Cmd_B > 0 and then P_Cmd_A > 0,
-         "Both documents must carry the full envelope");
-      Assert
-        (not Doc_Contains (Before, """x-aclida-authors""")
-         and then Doc_Contains (After, """x-aclida-authors"""),
+        (not Doc_Contains (Before, """x-aclida-authors""") and then Doc_Contains (After, """x-aclida-authors"""),
          "The author addition must introduce exactly the authors facet");
 
       --  Prologue (everything before info) is untouched ...

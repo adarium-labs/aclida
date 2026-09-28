@@ -31,19 +31,19 @@ is
    --------------------------------------------------------------------------
 
    type Handle_Set is record
-      App         : Root.Root_Command_Access := null;
-      Output_Dir  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Input_Path  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Format      : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Section     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Separator   : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Date        : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Title       : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Source      : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Manual      : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      See_Also    : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      No_Section  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Verbose     : Aclida.CLI.Arguments.Flag_Access := null;
+      App        : Root.Root_Command_Access := null;
+      Output_Dir : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Input_Path : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Format     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Section    : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Separator  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Date       : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Title      : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Source     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Manual     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      See_Also   : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      No_Section : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Verbose    : Aclida.CLI.Arguments.Flag_Access := null;
    end record;
 
    --  The captured-handle pattern (ADR-0015) stores NOT NULL handles in the
@@ -54,8 +54,8 @@ is
    --  passed directly to the factories and accessors, which insert the
    --  not-null check; New_Run guarantees they are populated.
 
-   Current : Handle_Set;
-   Run_Dispatched   : Boolean       := False;
+   Current          : Handle_Set;
+   Run_Dispatched   : Boolean := False;
    Framework_Status : Root.Exit_Code := Root.Exit_Success;
 
    --------------------------------------------------------------------------
@@ -73,8 +73,7 @@ is
         Root.New_Root_Command
           (Name        => String_Types.To_String_Type (String'("aclida-doc")),
            Description =>
-             String_Types.To_String_Type
-               (String'("render reference documentation from the Command IR JSON dump")),
+             String_Types.To_String_Type (String'("render reference documentation from the Command IR JSON dump")),
            Handler     => Handlers.Handle_Parse'Access);
 
       Root.Set_Version (Current.App, String_Types.To_String_Type (String'("0.1.0-dev")));
@@ -84,70 +83,54 @@ is
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("output-dir")),
            Description =>
-             String_Types.To_String_Type
-               (String'("(REQUIRED) directory for generated pages (created if missing)")));
+             String_Types.To_String_Type (String'("(REQUIRED) directory for generated pages (created if missing)")));
 
       Current.Input_Path :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("input")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("read the dump from FILE instead of standard input")));
+           Description => String_Types.To_String_Type (String'("read the dump from FILE instead of standard input")));
 
       Current.Format :=
         Format_Enum_Args.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("format")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("output format: man | markdown (default: man)")),
+           Description => String_Types.To_String_Type (String'("output format: man | markdown (default: man)")),
            Default     => Aclida_Docgen.Defaults.Default_Format);
 
       Current.Section :=
         Section_Int_Args.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("section")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("man section N, 1..9 (default: 1)")));
+           Description => String_Types.To_String_Type (String'("man section N, 1..9 (default: 1)")));
 
       Current.Separator :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("separator")),
            Description =>
              String_Types.To_String_Type
-               (String'("filename/reference separator, default ""-"""
-                        & " (shared by both formats)")),
-           Default     =>
-             String_Types.To_String_Type
-               (String'(Aclida_Docgen.Defaults.Default_Separator)));
+               (String'("filename/reference separator, default ""-""" & " (shared by both formats)")),
+           Default     => String_Types.To_String_Type (String'(Aclida_Docgen.Defaults.Default_Separator)));
 
       Current.Date :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("date")),
            Description =>
              String_Types.To_String_Type
-               (String'("reproducibility date YYYY-MM-DD (man .TH date;"
-                        & " accepted but unused by markdown)")));
+               (String'("reproducibility date YYYY-MM-DD (man .TH date;" & " accepted but unused by markdown)")));
 
       Current.Title :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("title")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("override the .TH title on the root page")));
+           Description => String_Types.To_String_Type (String'("override the .TH title on the root page")));
 
       Current.Source :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("source")),
            Description =>
-             String_Types.To_String_Type
-               (String'("override .TH source (default: ""<title> <version>"")")));
+             String_Types.To_String_Type (String'("override .TH source (default: ""<title> <version>"")")));
 
       Current.Manual :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("manual")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("override .TH manual (default: ""<title>"")")));
+           Description => String_Types.To_String_Type (String'("override .TH manual (default: ""<title>"")")));
 
       --  The only repeatable options: one value per occurrence, never a
       --  greedy capture of the following bare tokens (ADR-0029).
@@ -156,24 +139,20 @@ is
           (Long_Name   => String_Types.To_String_Type (String'("see-also")),
            Description =>
              String_Types.To_String_Type
-               (String'("caller-supplied SEE ALSO entry NAME(S)"
-                        & " (omitted section binds to --section)")),
+               (String'("caller-supplied SEE ALSO entry NAME(S)" & " (omitted section binds to --section)")),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.No_Section :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("no-section")),
            Description =>
-             String_Types.To_String_Type
-               (String'("suppress one optional man section (comma-separated list allowed)")),
+             String_Types.To_String_Type (String'("suppress one optional man section (comma-separated list allowed)")),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag
           (Long_Name   => String_Types.To_String_Type (String'("verbose")),
-           Description =>
-             String_Types.To_String_Type
-               (String'("surface unknown-member / tolerated-content warnings")));
+           Description => String_Types.To_String_Type (String'("surface unknown-member / tolerated-content warnings")));
 
       Root.Add_Option (Current.App, Current.Output_Dir);
       Root.Add_Option (Current.App, Current.Input_Path);
@@ -188,7 +167,7 @@ is
       Root.Add_Option (Current.App, Current.No_Section);
       Root.Add_Flag (Current.App, Current.Verbose);
 
-      Run_Dispatched   := False;
+      Run_Dispatched := False;
       Handlers.Reset;
       Framework_Status := Root.Exit_Success;
    end New_Run;
@@ -196,7 +175,7 @@ is
    procedure Run_Parse (Argv : Aclida.Containers.String_Vectors.Vector) is
    begin
       Framework_Status := Root.Run (Current.App, Argv);
-      Run_Dispatched   := True;
+      Run_Dispatched := True;
    end Run_Parse;
 
    --------------------------------------------------------------------------
@@ -206,22 +185,20 @@ is
    --  Explicit-usage probe: Is_Set is the abstract primitive that ignores
    --  defaults (unlike Has_Value / Value_Count, which count Default_Values
    --  too).  The current-run handles are non-null after New_Run.
-   function Was_Set
-     (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return Boolean
+   function Was_Set (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return Boolean
    is (Aclida.CLI.Arguments.Is_Set (Handle));
 
    --  UTF-8 image of a single-valued string option.  The framework's default
    --  Single occurrence policy (ADR-0029) rejects a repeat as a usage error,
    --  so the bound value is the only one.
-   function Image
-     (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return String
+   function Image (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return String
    is (String_Types.To_UTF_8 (Strings.Get_Value (Handle)));
 
-   function Has_Run return Boolean is
-      (Run_Dispatched);
+   function Has_Run return Boolean
+   is (Run_Dispatched);
 
-   function Exit_Status return Root.Exit_Code is
-      (Framework_Status);
+   function Exit_Status return Root.Exit_Code
+   is (Framework_Status);
 
    function Section_Value return Section_Domain is
    begin
@@ -231,27 +208,27 @@ is
       return Section_Domain (Aclida_Docgen.Defaults.Default_Section);
    end Section_Value;
 
-   function Verbose_Value return Boolean is
-      (Aclida.CLI.Arguments.Is_Set (Current.Verbose));
+   function Verbose_Value return Boolean
+   is (Aclida.CLI.Arguments.Is_Set (Current.Verbose));
 
    --------------------------------------------------------------------------
    --  Single-occurrence string options
    --------------------------------------------------------------------------
 
-   function Output_Dir_Bound return Boolean is
-      (Was_Set (Current.Output_Dir));
+   function Output_Dir_Bound return Boolean
+   is (Was_Set (Current.Output_Dir));
 
-   function Output_Dir_Value return String is
-      (Image (Current.Output_Dir));
+   function Output_Dir_Value return String
+   is (Image (Current.Output_Dir));
 
-   function Input_Path_Bound return Boolean is
-      (Was_Set (Current.Input_Path));
+   function Input_Path_Bound return Boolean
+   is (Was_Set (Current.Input_Path));
 
-   function Input_Path_Value return String is
-      (Image (Current.Input_Path));
+   function Input_Path_Value return String
+   is (Image (Current.Input_Path));
 
-   function Format_Bound return Boolean is
-      (Was_Set (Current.Format));
+   function Format_Bound return Boolean
+   is (Was_Set (Current.Format));
 
    function Format_Value return Aclida_Docgen.Defaults.Output_Format is
    begin
@@ -261,66 +238,66 @@ is
       return Aclida_Docgen.Defaults.Default_Format;
    end Format_Value;
 
-   function Separator_Bound return Boolean is
-      (Was_Set (Current.Separator));
+   function Separator_Bound return Boolean
+   is (Was_Set (Current.Separator));
 
-   function Separator_Value return String is
-      (Image (Current.Separator));
+   function Separator_Value return String
+   is (Image (Current.Separator));
 
-   function Date_Bound return Boolean is
-      (Was_Set (Current.Date));
+   function Date_Bound return Boolean
+   is (Was_Set (Current.Date));
 
-   function Date_Value return String is
-      (Image (Current.Date));
+   function Date_Value return String
+   is (Image (Current.Date));
 
-   function Title_Bound return Boolean is
-      (Was_Set (Current.Title));
+   function Title_Bound return Boolean
+   is (Was_Set (Current.Title));
 
-   function Title_Value return String is
-      (Image (Current.Title));
+   function Title_Value return String
+   is (Image (Current.Title));
 
-   function Source_Bound return Boolean is
-      (Was_Set (Current.Source));
+   function Source_Bound return Boolean
+   is (Was_Set (Current.Source));
 
-   function Source_Value return String is
-      (Image (Current.Source));
+   function Source_Value return String
+   is (Image (Current.Source));
 
-   function Manual_Bound return Boolean is
-      (Was_Set (Current.Manual));
+   function Manual_Bound return Boolean
+   is (Was_Set (Current.Manual));
 
-   function Manual_Value return String is
-      (Image (Current.Manual));
+   function Manual_Value return String
+   is (Image (Current.Manual));
 
    --------------------------------------------------------------------------
    --  Multi-occurrence string options
    --------------------------------------------------------------------------
 
-   function See_Also_Count return Natural is
-      (Strings.Value_Count (Current.See_Also));
+   function See_Also_Count return Natural
+   is (Strings.Value_Count (Current.See_Also));
 
-   function See_Also_Value_At (Index : Positive) return String is
-      (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.See_Also, Index)));
+   function See_Also_Value_At (Index : Positive) return String
+   is (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.See_Also, Index)));
 
-   function No_Section_Count return Natural is
-      (Strings.Value_Count (Current.No_Section));
+   function No_Section_Count return Natural
+   is (Strings.Value_Count (Current.No_Section));
 
-   function No_Section_Value_At (Index : Positive) return String is
-      (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.No_Section, Index)));
+   function No_Section_Value_At (Index : Positive) return String
+   is (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.No_Section, Index)));
 
    --------------------------------------------------------------------------
    --  Man-only usage detection + early-exit verdict
    --------------------------------------------------------------------------
 
-   function Man_Only_Used return Boolean is
-      (Was_Set (Current.Title)
-        or else Was_Set (Current.Source)
-        or else Was_Set (Current.Manual)
-        or else Was_Set (Current.See_Also)
-        or else Was_Set (Current.No_Section)
-        or else Was_Set (Current.Section));
+   function Man_Only_Used return Boolean
+   is (Was_Set (Current.Title)
+       or else Was_Set (Current.Source)
+       or else Was_Set (Current.Manual)
+       or else Was_Set (Current.See_Also)
+       or else Was_Set (Current.No_Section)
+       or else Was_Set (Current.Section));
 
-   function Handler_Did_Run return Boolean is
-      (Handlers.Ran);
+   function Handler_Did_Run return Boolean
+   is (Handlers.Ran);
 
    function Generate_Help return String_Types.String_Type is
    begin
@@ -338,7 +315,6 @@ begin
    --  Instance-level representation derivation: Format_Man /
    --  Format_Markdown strip their Format_ prefix, giving the user-facing
    --  "man" / "markdown" spellings of the tool contract.
-   Format_Enum_Args.Configure_Representation
-     (Prefix => String_Types.To_String_Type (String'("Format_")));
+   Format_Enum_Args.Configure_Representation (Prefix => String_Types.To_String_Type (String'("Format_")));
 
 end Aclida_Docgen.Command;

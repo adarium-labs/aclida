@@ -28,8 +28,6 @@ package body Aclida_CLI_Hooks_Tests is
 
    use AUnit.Assertions;
 
-
-
    package Hks renames Aclida.CLI.Hooks;
    package Exec renames Aclida.CLI.Execution;
    package Ctx renames Aclida.CLI.Context;
@@ -521,7 +519,8 @@ package body Aclida_CLI_Hooks_Tests is
          Error_Msg  => Err_Msg);
 
       Assert
-        (Get_Order_Log = "p1,p10,p100", String'("Hooks should execute in ascending priority order,") & String'(" got: ") & Get_Order_Log);
+        (Get_Order_Log = "p1,p10,p100",
+         String'("Hooks should execute in ascending priority order,") & String'(" got: ") & Get_Order_Log);
       Assert (not Aborted, "Should not be aborted on all Continue results");
    end Test_Hook_Priority_Ordering;
 
@@ -619,7 +618,9 @@ package body Aclida_CLI_Hooks_Tests is
 
       Assert
         (Hook_Call_Count = 1,
-         String'("Lifecycle should stop after Short_Circuit; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
+         String'("Lifecycle should stop after Short_Circuit; got ")
+         & Natural'Image (Hook_Call_Count)
+         & String'(" calls"));
    end Test_Lifecycle_Stops_On_Short_Circuit;
 
    --  @relation(FUNC-HOOK-007)
@@ -647,7 +648,8 @@ package body Aclida_CLI_Hooks_Tests is
          Error_Msg  => Err_Msg);
 
       Assert
-        (Hook_Call_Count = 2, String'("Event point should run all hooks; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
+        (Hook_Call_Count = 2,
+         String'("Event point should run all hooks; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
    end Test_Event_Runs_All_Hooks;
 
    --  @relation(FUNC-HOOK-007)

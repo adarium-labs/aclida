@@ -74,8 +74,8 @@ package Aclida.CLI.Completion.Install is
    --
    --  @relation(FUNC-SHELL-016)
    type Resolved_Install_Path is record
-      Status : Install_Status   := Supported;
-      Path   : String_Type      := Empty_String;
+      Status : Install_Status := Supported;
+      Path   : String_Type := Empty_String;
    end record;
 
    ---------------------------------------------------------------------------

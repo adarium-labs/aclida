@@ -94,9 +94,10 @@ is
    --  Input
    ---------------------------------------------------------------------------
 
-   package Read_Results is new Aclida.Results
-     (Success_Type => Ada.Strings.Unbounded.Unbounded_String,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Read_Results is new
+     Aclida.Results
+       (Success_Type => Ada.Strings.Unbounded.Unbounded_String,
+        Error_Type   => Aclida_Docgen.Errors.Error_Record);
 
    --  Reads the whole dump document byte-faithfully.  Path empty = standard
    --  input (the documented pipe recipe), else the dump file.  No
@@ -109,20 +110,18 @@ is
    --  @relation(FUNC-MKDN-001)
    function Read_Input (Path : String := "") return Read_Results.Result
    with
-     Post => (if Read_Results.Is_Failure (Read_Input'Result)
-              then Read_Results.Get_Error (Read_Input'Result).Kind = K_Usage);
+     Post =>
+       (if Read_Results.Is_Failure (Read_Input'Result) then Read_Results.Get_Error (Read_Input'Result).Kind = K_Usage);
 
    ---------------------------------------------------------------------------
    --  Output
    ---------------------------------------------------------------------------
 
-   package Write_Results is new Aclida.Results
-     (Success_Type => Natural,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Write_Results is new
+     Aclida.Results (Success_Type => Natural, Error_Type => Aclida_Docgen.Errors.Error_Record);
 
-   package Boolean_Results is new Aclida.Results
-     (Success_Type => Boolean,
-      Error_Type   => Aclida_Docgen.Errors.Error_Record);
+   package Boolean_Results is new
+     Aclida.Results (Success_Type => Boolean, Error_Type => Aclida_Docgen.Errors.Error_Record);
 
    --  Writes one page file: Directory & file separator & Page.Filename.
    --  The file receives Page.Body_Text byte-for-byte (already
@@ -131,12 +130,8 @@ is
    --
    --  @relation(FUNC-MAN-003)
    --  @relation(FUNC-MKDN-003)
-   function Write_Page
-     (Directory : String;
-      Page      : Aclida_Docgen.Renderer.Page) return Boolean_Results.Result
-   with
-     Post => (if Boolean_Results.Is_Success (Write_Page'Result)
-              then Write_Page'Result.Ok_Value);
+   function Write_Page (Directory : String; Page : Aclida_Docgen.Renderer.Page) return Boolean_Results.Result
+   with Post => (if Boolean_Results.Is_Success (Write_Page'Result) then Write_Page'Result.Ok_Value);
 
    --  The page-tree entry point: creates the output directory if missing
    --  (§4.7) and writes every page in order.  Success carries the number
@@ -148,12 +143,11 @@ is
    --  @relation(FUNC-MKDN-003)
    --  @relation(REQ-MKDN-005)
    function Write_Pages
-     (Tool_Options : Aclida_Docgen.Options.Tool_Options;
-      Pages        : Aclida_Docgen.Renderer.Page_Vectors.Vector)
+     (Tool_Options : Aclida_Docgen.Options.Tool_Options; Pages : Aclida_Docgen.Renderer.Page_Vectors.Vector)
       return Write_Results.Result
    with
-     Post => (if Write_Pages'Result.Is_Ok
-              then Write_Pages'Result.Ok_Value
-                = Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)));
+     Post =>
+       (if Write_Pages'Result.Is_Ok
+        then Write_Pages'Result.Ok_Value = Natural (Aclida_Docgen.Renderer.Page_Vectors.Length (Pages)));
 
 end Aclida_Docgen.Writer;

@@ -109,14 +109,12 @@ is
    --    * Zero-length spans are dropped at construction time.
    type Style_Span is record
       Start_Offset : Positive := 1;
-      Length       : Natural  := 0;
+      Length       : Natural := 0;
       Style        : Aclida.Style.Style_Type;
    end record;
 
    package Style_Span_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Style_Span);
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Style_Span);
 
    --  Deferred-style buffer: text plus the set of styled ranges over it.
    --
@@ -158,9 +156,7 @@ is
    --  @param Style The semantic style (Aclida.Style.Style_Type).
    --  @param Text  The content to style.
    --  @return A Terminal_Buffer with one span covering the full text.
-   function Styled
-     (Style : Aclida.Style.Style_Type;
-      Text  : String_Types.String_Type) return Terminal_Buffer;
+   function Styled (Style : Aclida.Style.Style_Type; Text : String_Types.String_Type) return Terminal_Buffer;
 
    --  Compose two buffers in left-to-right order. R's span offsets are
    --  shifted by String_Types.Length (L.Text) to remain valid in the
@@ -175,8 +171,7 @@ is
    function Concat (L, R : Terminal_Buffer) return Terminal_Buffer;
 
    --  Operator form of Concat.
-   function "&" (L, R : Terminal_Buffer) return Terminal_Buffer
-     renames Concat;
+   function "&" (L, R : Terminal_Buffer) return Terminal_Buffer renames Concat;
 
    --  Append a single LF code point with no style.
    --
@@ -199,9 +194,7 @@ is
    --  @param B  The buffer to indent.
    --  @param By Number of spaces to insert at each line start.
    --  @return The indented buffer.
-   function Indent
-     (B  : Terminal_Buffer;
-      By : Natural) return Terminal_Buffer;
+   function Indent (B : Terminal_Buffer; By : Natural) return Terminal_Buffer;
 
    --  Build a Terminal_Buffer containing N copies of C with no styled
    --  spans. Useful for separator lines and padding.
@@ -209,9 +202,7 @@ is
    --  @param C The character to repeat.
    --  @param N The number of repetitions (0 yields Empty_Buffer).
    --  @return A buffer with Text = C repeated N times.
-   function Repeat_Plain
-     (C : String_Types.Character_Type;
-      N : Natural) return Terminal_Buffer;
+   function Repeat_Plain (C : String_Types.Character_Type; N : Natural) return Terminal_Buffer;
 
    --  ================================================================
    --  3. Width measurement (consumed by T7 help-layout)
@@ -312,9 +303,7 @@ is
    --  @param Kind  Which sink to attach to.
    --  @param Color Caller's color preference.
    --  @return A Terminal handle initialized with the snapshot.
-   function Open
-     (Kind  : Sink_Kind;
-      Color : Color_Mode := Auto) return Terminal;
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal;
 
    --  Pure accessors over the snapshot taken at Open.
 
@@ -324,8 +313,7 @@ is
 
    --  @param T The terminal handle.
    --  @return The Terminal_Capabilities snapshot taken at Open time.
-   function Caps
-     (T : Terminal) return Termicap.Capabilities.Terminal_Capabilities;
+   function Caps (T : Terminal) return Termicap.Capabilities.Terminal_Capabilities;
 
    --  @param T The terminal handle.
    --  @return The snapshot of Aclida.Defaults.Resolved_Terminal_Width
@@ -358,7 +346,7 @@ is
    --  @return The captured String_Type (content interleaved with ANSI
    --          escapes when Color_Enabled was true at Open time).
    function Captured (T : Terminal) return String_Types.String_Type
-     with Pre => Kind_Of (T) = Capture;
+   with Pre => Kind_Of (T) = Capture;
 
    --  ================================================================
    --  5. Emit -- the encoding boundary
@@ -443,9 +431,7 @@ is
    --  @param Caps The terminal capabilities to render against.
    --  @return The rendered String_Type (interleaved content + ANSI).
    function Render_To_String_Type
-     (B    : Terminal_Buffer;
-      Caps : Termicap.Capabilities.Terminal_Capabilities)
-      return String_Types.String_Type;
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type;
 
 private
 
@@ -456,13 +442,13 @@ private
       case Kind is
          when Stdout | Stderr =>
             null;
+
          when Capture =>
             Buffer : String_Types.String_Type;
       end case;
    end record;
 
    Empty_Buffer : constant Terminal_Buffer :=
-     (Text  => String_Types.Empty_String,
-      Spans => Style_Span_Vectors.Empty_Vector);
+     (Text => String_Types.Empty_String, Spans => Style_Span_Vectors.Empty_Vector);
 
 end Aclida.Terminal;

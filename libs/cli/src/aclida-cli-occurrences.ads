@@ -89,8 +89,6 @@ is
    --  @relation(FUNC-PARSE-025)
    function Effective (Declared : Occurrence_Declaration; Root : Occurrence_Policy) return Occurrence_Policy
    is (if Declared = Root_Default then Root else Declared)
-   with
-     Post =>
-       (if Declared /= Root_Default then Effective'Result = Declared else Effective'Result = Root);
+   with Post => (if Declared /= Root_Default then Effective'Result = Declared else Effective'Result = Root);
 
 end Aclida.CLI.Occurrences;

@@ -119,10 +119,7 @@ is
          return False;
    end Environment_Equals;
 
-   function Default_Message
-     (Command_Definition : Cmd.Command; Item : Prerequisite_Definition)
-      return String_Type
-   is
+   function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is
       Command_Name : constant String_Type := Cmd.Get_Name (Command_Definition);
 
       --  I18N-LOCALIZATION (§4.6.O, D4): the requirement templates travel
@@ -140,83 +137,90 @@ is
          when Metadata_Key_Present         =>
             return
               Routed
-                (Msgid      => "'{0}' requires metadata key '{1}'",
+                (Msgid       => "'{0}' requires metadata key '{1}'",
                  Requirement => Item.Metadata_Presence_Key,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires metadata key '")
-                                & Item.Metadata_Presence_Key
-                                & To_String_Type ("'"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires metadata key '")
+                   & Item.Metadata_Presence_Key
+                   & To_String_Type ("'"));
 
          when Metadata_Key_Equals          =>
             return
               Routed
-                (Msgid      => "'{0}' requires metadata '{1}'",
+                (Msgid       => "'{0}' requires metadata '{1}'",
                  Requirement => Item.Metadata_Equals_Key,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires metadata '")
-                                & Item.Metadata_Equals_Key
-                                & To_String_Type ("' = '")
-                                & Item.Metadata_Equals_Value
-                                & To_String_Type ("'"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires metadata '")
+                   & Item.Metadata_Equals_Key
+                   & To_String_Type ("' = '")
+                   & Item.Metadata_Equals_Value
+                   & To_String_Type ("'"));
 
          when File_Exists                  =>
             return
               Routed
-                (Msgid      => "'{0}' requires file '{1}'",
+                (Msgid       => "'{0}' requires file '{1}'",
                  Requirement => Item.Path,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires file '")
-                                & Item.Path
-                                & To_String_Type ("' to exist"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires file '")
+                   & Item.Path
+                   & To_String_Type ("' to exist"));
 
          when Directory_Exists             =>
             return
               Routed
-                (Msgid      => "'{0}' requires directory '{1}'",
+                (Msgid       => "'{0}' requires directory '{1}'",
                  Requirement => Item.Path,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires directory '")
-                                & Item.Path
-                                & To_String_Type ("' to exist"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires directory '")
+                   & Item.Path
+                   & To_String_Type ("' to exist"));
 
          when Environment_Variable_Present =>
             return
               Routed
-                (Msgid      => "'{0}' requires environment variable '{1}'",
+                (Msgid       => "'{0}' requires environment variable '{1}'",
                  Requirement => Item.Environment_Presence_Name,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires environment variable '")
-                                & Item.Environment_Presence_Name
-                                & To_String_Type ("'"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires environment variable '")
+                   & Item.Environment_Presence_Name
+                   & To_String_Type ("'"));
 
          when Environment_Variable_Equals  =>
             return
               Routed
-                (Msgid      => "'{0}' requires environment variable '{1}'",
+                (Msgid       => "'{0}' requires environment variable '{1}'",
                  Requirement => Item.Environment_Equals_Name,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' requires environment variable '")
-                                & Item.Environment_Equals_Name
-                                & To_String_Type ("' = '")
-                                & Item.Environment_Equals_Value
-                                & To_String_Type ("'"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' requires environment variable '")
+                   & Item.Environment_Equals_Name
+                   & To_String_Type ("' = '")
+                   & Item.Environment_Equals_Value
+                   & To_String_Type ("'"));
 
          when Custom_Predicate             =>
             return
               Routed
-                (Msgid      => "'{0}' failed prerequisite '{1}'",
+                (Msgid       => "'{0}' failed prerequisite '{1}'",
                  Requirement => Item.Predicate_Name,
-                 Default     => To_String_Type ("command '")
-                                & Command_Name
-                                & To_String_Type ("' failed prerequisite '")
-                                & Item.Predicate_Name
-                                & To_String_Type ("'"));
+                 Default     =>
+                   To_String_Type ("command '")
+                   & Command_Name
+                   & To_String_Type ("' failed prerequisite '")
+                   & Item.Predicate_Name
+                   & To_String_Type ("'"));
       end case;
    end Default_Message;
 
@@ -238,7 +242,7 @@ is
          when Metadata_Key_Equals          =>
             return
               Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
-               and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value;
+              and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value;
 
          when File_Exists                  =>
             return Path_Matches (Item.Path, Expect_Directory => False);

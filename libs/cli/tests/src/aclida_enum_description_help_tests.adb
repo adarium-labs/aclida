@@ -9,10 +9,10 @@
 --    @relation(FUNC-CE-002)
 
 with Ada.Strings.Fixed;
-with AUnit.Assertions;  use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with String_Types;      use String_Types;
+with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -48,8 +48,7 @@ package body Aclida_Enum_Description_Help_Tests is
    --  registered descriptions (with one value left un-described).
    function Make_Described_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => +"desctool", Description => +"Enum description pipeline fixture");
+        Root.New_Root_Command (Name => +"desctool", Description => +"Enum description pipeline fixture");
    begin
       Described_Enums.Set_Value_Representation (Warn, +"warning");
       Described_Enums.Set_Value_Description (Debug, +Debug_Desc);
@@ -59,8 +58,7 @@ package body Aclida_Enum_Description_Help_Tests is
 
       declare
          Level_Option : constant Args.Argument_Access :=
-           Described_Enums.Create_Option
-             (Long_Name => +"level", Description => +"Log level");
+           Described_Enums.Create_Option (Long_Name => +"level", Description => +"Log level");
       begin
          Root.Add_Option (R, Level_Option);
       end;
@@ -70,13 +68,11 @@ package body Aclida_Enum_Description_Help_Tests is
    --  Build a root command carrying an enum option WITHOUT any descriptions.
    function Make_Plain_Root return Root.Root_Command_Access is
       R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command
-          (Name => +"plaintool", Description => +"Plain enum pipeline fixture");
+        Root.New_Root_Command (Name => +"plaintool", Description => +"Plain enum pipeline fixture");
    begin
       declare
          Mode_Option : constant Args.Argument_Access :=
-           Plain_Enums.Create_Option
-             (Long_Name => +"mode", Description => +"Operating mode");
+           Plain_Enums.Create_Option (Long_Name => +"mode", Description => +"Operating mode");
       begin
          Root.Add_Option (R, Mode_Option);
       end;
@@ -88,20 +84,13 @@ package body Aclida_Enum_Description_Help_Tests is
       R      : constant Root.Root_Command_Access := Make_Described_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
    begin
-      Assert
-        (Contains (Output, Debug_Desc),
-         "Pipeline --help must contain the 'debug' value description");
-      Assert
-        (Contains (Output, Warn_Desc),
-         "Pipeline --help must contain the 'warning' value description");
-      Assert
-        (Contains (Output, Error_Desc),
-         "Pipeline --help must contain the 'error' value description");
+      Assert (Contains (Output, Debug_Desc), "Pipeline --help must contain the 'debug' value description");
+      Assert (Contains (Output, Warn_Desc), "Pipeline --help must contain the 'warning' value description");
+      Assert (Contains (Output, Error_Desc), "Pipeline --help must contain the 'error' value description");
       --  The detailed block emits a bare 'Allowed:' header (no trailing
       --  comma list), not the single-line 'Allowed: a, b' fallback.
       Assert
-        (Contains (Output, "Allowed:"),
-         "Pipeline --help must render the 'Allowed:' header for the detailed block");
+        (Contains (Output, "Allowed:"), "Pipeline --help must render the 'Allowed:' header for the detailed block");
    end Test_Descriptions_Appear_In_Pipeline_Help;
 
    procedure Test_All_Labels_Appear_In_Pipeline_Help (T : in out Enum_Desc_Help_Test) is
@@ -135,14 +124,11 @@ package body Aclida_Enum_Description_Help_Tests is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
       S.Add_Test
-        (Caller.Create
-           ("Test_Descriptions_Appear_In_Pipeline_Help", Test_Descriptions_Appear_In_Pipeline_Help'Access));
+        (Caller.Create ("Test_Descriptions_Appear_In_Pipeline_Help", Test_Descriptions_Appear_In_Pipeline_Help'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_All_Labels_Appear_In_Pipeline_Help", Test_All_Labels_Appear_In_Pipeline_Help'Access));
+        (Caller.Create ("Test_All_Labels_Appear_In_Pipeline_Help", Test_All_Labels_Appear_In_Pipeline_Help'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_No_Descriptions_Single_Line_Fallback", Test_No_Descriptions_Single_Line_Fallback'Access));
+        (Caller.Create ("Test_No_Descriptions_Single_Line_Fallback", Test_No_Descriptions_Single_Line_Fallback'Access));
       return S;
    end Suite;
 

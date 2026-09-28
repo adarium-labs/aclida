@@ -55,7 +55,9 @@
 
 with String_Types; use String_Types;
 
-package Aclida.CLI.I18n.Call_Sites with SPARK_Mode => Off is
+package Aclida.CLI.I18n.Call_Sites
+  with SPARK_Mode => Off
+is
 
    --  Ordered parameters for one translated message (FUNC-I18N-004):
    --  values, counters, names — unformatted, unlocalized, in the fixed
@@ -93,11 +95,8 @@ package Aclida.CLI.I18n.Call_Sites with SPARK_Mode => Off is
    --  @return The text the caller must render verbatim
    --  @pre Params'Length <= Max_Translation_Params
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-   function Tr_Template
-     (Msgid   : String;
-      Ctxt    : String;
-      Params  : Param_Array;
-      Default : String_Type) return String_Type with Pre => Params'Length <= Max_Translation_Params;
+   function Tr_Template (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
+   with Pre => Params'Length <= Max_Translation_Params;
 
    --  String_Type-msgid variant for templates composed at run time from
    --  String_Type fragments (e.g. Aclida.Defaults.Config accessors — §4.4:
@@ -105,9 +104,7 @@ package Aclida.CLI.I18n.Call_Sites with SPARK_Mode => Off is
    --  source text, hence its own msgid).
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    function Tr_Template_ST
-     (Msgid   : String_Type;
-      Ctxt    : String;
-      Params  : Param_Array;
-      Default : String_Type) return String_Type with Pre => Params'Length <= Max_Translation_Params;
+     (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
+   with Pre => Params'Length <= Max_Translation_Params;
 
 end Aclida.CLI.I18n.Call_Sites;

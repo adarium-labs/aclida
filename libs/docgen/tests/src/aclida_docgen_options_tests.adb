@@ -32,13 +32,18 @@ package body Aclida_Docgen_Options_Tests is
 
    --  Builds an Argument_Array from up to 6 tokens ("" skips a slot).
    function Args
-     (T1 : String := ""; T2 : String := ""; T3 : String := ""; T4 : String := "";
-      T5 : String := ""; T6 : String := ""; T7 : String := ""; T8 : String := "")
-     return Argument_Array
+     (T1 : String := "";
+      T2 : String := "";
+      T3 : String := "";
+      T4 : String := "";
+      T5 : String := "";
+      T6 : String := "";
+      T7 : String := "";
+      T8 : String := "") return Argument_Array
    is
       Tokens : constant array (1 .. 8) of Boolean :=
         [T1 /= "", T2 /= "", T3 /= "", T4 /= "", T5 /= "", T6 /= "", T7 /= "", T8 /= ""];
-      Count : Natural := 0;
+      Count  : Natural := 0;
    begin
       for K in Tokens'Range loop
          if Tokens (K) then
@@ -86,15 +91,13 @@ package body Aclida_Docgen_Options_Tests is
 
    --  Parses Arguments and asserts the documented non-help success state:
    --  required output dir present, separator valid, date well-formed.
-   function Must_Parse
-     (Arguments : Argument_Array;
-      Epoch     : String := "") return Tool_Options
-   is
+   function Must_Parse (Arguments : Argument_Array; Epoch : String := "") return Tool_Options is
       R : constant Options_Results.Result := Parse (Arguments, Epoch);
       V : Tool_Options := Options_Results.Get_Value (R);
    begin
-      Assert (Options_Results.Is_Success (R), "valid argv must parse; error was: "
-              & Aclida_Docgen.Errors.Message_Image (Options_Results.Get_Error (R)));
+      Assert
+        (Options_Results.Is_Success (R),
+         "valid argv must parse; error was: " & Aclida_Docgen.Errors.Message_Image (Options_Results.Get_Error (R)));
       Assert (not V.Help_Requested, "no --help in this argv: the help branch must not trigger");
       Assert (Length (V.Output_Directory) > 0, "a successful parse always has an output dir");
       Assert
@@ -108,20 +111,19 @@ package body Aclida_Docgen_Options_Tests is
 
    --  Local substring helper (worded distinctly from anystrings-like
    --  Contains helpers in other suites).
-   function Text_Contains_Full (Text : String; Pattern : String) return Boolean is
-      (Text'Length >= Pattern'Length
+   function Text_Contains_Full (Text : String; Pattern : String) return Boolean
+   is (Text'Length >= Pattern'Length
        and then (for some I in Text'First .. Text'Last - Pattern'Length + 1 =>
-                    Text (I .. I + Pattern'Length - 1) = Pattern));
+                   Text (I .. I + Pattern'Length - 1) = Pattern));
 
    --  Parses Arguments and asserts a usage failure (Kind K_Usage).
-   procedure Assert_Usage (Arguments : Argument_Array; Context : String; Epoch : String := "")
-   is
+   procedure Assert_Usage (Arguments : Argument_Array; Context : String; Epoch : String := "") is
       R : constant Options_Results.Result := Parse (Arguments, Epoch);
    begin
-      Assert (not Options_Results.Is_Success (R),
-              Context & ": expected a usage failure, got success");
-      Assert (Options_Results.Get_Error (R).Kind = Aclida_Docgen.Errors.K_Usage,
-              Context & ": options failures carry Kind K_Usage (exit-code mapping 1)");
+      Assert (not Options_Results.Is_Success (R), Context & ": expected a usage failure, got success");
+      Assert
+        (Options_Results.Get_Error (R).Kind = Aclida_Docgen.Errors.K_Usage,
+         Context & ": options failures carry Kind K_Usage (exit-code mapping 1)");
    end Assert_Usage;
 
    ---------------------------------------------------------------------------
@@ -182,35 +184,36 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Defaults_Test_Case) is
    begin
-      Register_Routine (T, Test_Missing_Output_Directory_Is_Usage'Access,
-                        "Missing --output-dir is a usage error");
-      Register_Routine (T, Test_Parse_Document_Defaults'Access,
-                        "Defaults: section 1, separator '-', stdin input, nothing suppressed");
-      Register_Routine (T, Test_Unknown_Flag_And_Positional_Are_Usage'Access,
-                        "Unknown flags and bare positionals are usage errors");
-      Register_Routine (T, Test_Help_Branch_Always_Wins'Access,
-                        "--help parses to the exit-0 usage path (even with other bad flags)");
-      Register_Routine (T, Test_Usage_Text_Lists_Surface'Access,
-                        "Usage_Text names the documented flags");
-      Register_Routine (T, Test_Input_Path_And_Verbose'Access,
-                        "--input switches source; --verbose requests warnings");
-      Register_Routine (T, Test_Framework_Early_Exit_Is_Not_Help'Access,
-                        "A framework early exit (--version) is exit 0 without a second usage text");
-      Register_Routine (T, Test_Repeated_Single_Option_Is_Usage'Access,
-                        "A repeated single-valued option is a usage error (ADR-0029)");
-      Register_Routine (T, Test_Repeatable_Options_Take_One_Value'Access,
-                        "--see-also / --no-section take one value per occurrence (not greedy)");
-      Register_Routine (T, Test_Long_Argv_Parses'Access,
-                        "An argv longer than the default vector capacity parses");
-      Register_Routine (T, Test_Utf_8_Arguments_Round_Trip'Access,
-                        "UTF-8 argv bytes round-trip verbatim; invalid UTF-8 is a usage error");
+      Register_Routine (T, Test_Missing_Output_Directory_Is_Usage'Access, "Missing --output-dir is a usage error");
+      Register_Routine
+        (T, Test_Parse_Document_Defaults'Access, "Defaults: section 1, separator '-', stdin input, nothing suppressed");
+      Register_Routine
+        (T, Test_Unknown_Flag_And_Positional_Are_Usage'Access, "Unknown flags and bare positionals are usage errors");
+      Register_Routine
+        (T, Test_Help_Branch_Always_Wins'Access, "--help parses to the exit-0 usage path (even with other bad flags)");
+      Register_Routine (T, Test_Usage_Text_Lists_Surface'Access, "Usage_Text names the documented flags");
+      Register_Routine (T, Test_Input_Path_And_Verbose'Access, "--input switches source; --verbose requests warnings");
+      Register_Routine
+        (T,
+         Test_Framework_Early_Exit_Is_Not_Help'Access,
+         "A framework early exit (--version) is exit 0 without a second usage text");
+      Register_Routine
+        (T, Test_Repeated_Single_Option_Is_Usage'Access, "A repeated single-valued option is a usage error (ADR-0029)");
+      Register_Routine
+        (T,
+         Test_Repeatable_Options_Take_One_Value'Access,
+         "--see-also / --no-section take one value per occurrence (not greedy)");
+      Register_Routine (T, Test_Long_Argv_Parses'Access, "An argv longer than the default vector capacity parses");
+      Register_Routine
+        (T,
+         Test_Utf_8_Arguments_Round_Trip'Access,
+         "UTF-8 argv bytes round-trip verbatim; invalid UTF-8 is a usage error");
    end Register_Tests;
 
    procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--verbose", "--section", "3"),
-                    "an argv without --output-dir");
+      Assert_Usage (Args ("--verbose", "--section", "3"), "an argv without --output-dir");
       Assert_Usage (Args (""), "an EMPTY argv");
    end Test_Missing_Output_Directory_Is_Usage;
 
@@ -220,13 +223,14 @@ package body Aclida_Docgen_Options_Tests is
    begin
       Assert (To_String (V.Output_Directory) = "man/", "output dir carried verbatim");
       Assert (Length (V.Input_Path) = 0, "empty input path = standard input (pipe recipe)");
-      Assert (V.Format = Default_Format and then V.Format = Format_Man,
-              "with no --format selector the default is man (opt-in Markdown, REQ-MKDN-006)");
+      Assert
+        (V.Format = Default_Format and then V.Format = Format_Man,
+         "with no --format selector the default is man (opt-in Markdown, REQ-MKDN-006)");
       Assert (V.Section = 1, "section defaults to 1 (user commands)");
       Assert (To_String (V.Separator) = "-", "separator defaults to hyphen");
-      Assert (Length (V.Title_Override) = 0 and then Length (V.Source_Override) = 0
-              and then Length (V.Manual_Override) = 0,
-              "no .TH overrides by default");
+      Assert
+        (Length (V.Title_Override) = 0 and then Length (V.Source_Override) = 0 and then Length (V.Manual_Override) = 0,
+         "no .TH overrides by default");
       Assert (V.See_Also_Extras.Is_Empty, "no caller SEE ALSO extras by default");
       Assert (V.Suppress_Section = Nothing_Suppressed, "nothing suppressed by default");
       Assert (not V.Verbose and then not V.Help_Requested, "quiet, non-help run");
@@ -235,8 +239,8 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_Unknown_Flag_And_Positional_Are_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--future-flag"),
-                    "an unknown flag today must be REJECTED, not accepted");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--future-flag"), "an unknown flag today must be REJECTED, not accepted");
       Assert_Usage (Args ("positional"), "bare positionals are usage errors");
       Assert_Usage (Args ("--output-dir"), "a flag missing its value fails");
    end Test_Unknown_Flag_And_Positional_Are_Usage;
@@ -247,15 +251,15 @@ package body Aclida_Docgen_Options_Tests is
       R2 : constant Options_Results.Result := Parse (Args ("--bogus", "--help"));
       R3 : constant Options_Results.Result := Parse (Args ("--help", "--bogus"));
    begin
-      Assert (Options_Results.Is_Success (R1)
-              and then Options_Results.Get_Value (R1).Help_Requested,
-              "--help alone parses to the usage path");
-      Assert (Options_Results.Is_Success (R2)
-              and then Options_Results.Get_Value (R2).Help_Requested,
-              "help wins even when an unknown flag PRECEDES it");
-      Assert (Options_Results.Is_Success (R3)
-              and then Options_Results.Get_Value (R3).Help_Requested,
-              "help wins even when an unknown flag FOLLOWS it");
+      Assert
+        (Options_Results.Is_Success (R1) and then Options_Results.Get_Value (R1).Help_Requested,
+         "--help alone parses to the usage path");
+      Assert
+        (Options_Results.Is_Success (R2) and then Options_Results.Get_Value (R2).Help_Requested,
+         "help wins even when an unknown flag PRECEDES it");
+      Assert
+        (Options_Results.Is_Success (R3) and then Options_Results.Get_Value (R3).Help_Requested,
+         "help wins even when an unknown flag FOLLOWS it");
    end Test_Help_Branch_Always_Wins;
 
    procedure Test_Usage_Text_Lists_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -274,8 +278,7 @@ package body Aclida_Docgen_Options_Tests is
 
    procedure Test_Input_Path_And_Verbose (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "man/", "--input", "dump.json", "--verbose"));
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "man/", "--input", "dump.json", "--verbose"));
    begin
       Assert (To_String (V.Input_Path) = "dump.json", "--input sets the dump file path");
       Assert (V.Verbose, "--verbose requests tolerated-content warnings");
@@ -288,10 +291,10 @@ package body Aclida_Docgen_Options_Tests is
       --  The framework has already printed the version: main must exit 0
       --  WITHOUT printing Usage_Text on top of it.
       Assert (Options_Results.Is_Success (R), "--version is an exit-0 path");
-      Assert (Options_Results.Get_Value (R).Early_Exit,
-              "--version is reported as a framework early exit");
-      Assert (not Options_Results.Get_Value (R).Help_Requested,
-              "a framework early exit never requests the usage text again");
+      Assert (Options_Results.Get_Value (R).Early_Exit, "--version is reported as a framework early exit");
+      Assert
+        (not Options_Results.Get_Value (R).Help_Requested,
+         "a framework early exit never requests the usage text again");
    end Test_Framework_Early_Exit_Is_Not_Help;
 
    procedure Test_Repeated_Single_Option_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -300,25 +303,27 @@ package body Aclida_Docgen_Options_Tests is
       --  Every option but --see-also / --no-section keeps the framework's
       --  default Single occurrence policy (ADR-0029): a second occurrence is
       --  a usage error, never a silent "last one wins".
-      Assert_Usage (Args ("--output-dir", "first", "--output-dir", "last"),
-                    "a repeated --output-dir is a usage error");
-      Assert_Usage (Args ("--output-dir", "out", "--section", "3", "--section", "5"),
-                    "a repeated --section is a usage error");
-      Assert_Usage (Args ("--output-dir", "out", "--separator", "_", "--separator", "+"),
-                    "a repeated --separator is a usage error");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "man", "--format", "markdown"),
-                    "a repeated --format is a usage error");
-      Assert_Usage (Args ("--output-dir", "out", "--verbose", "--verbose"),
-                    "a repeated --verbose is a usage error");
+      Assert_Usage (Args ("--output-dir", "first", "--output-dir", "last"), "a repeated --output-dir is a usage error");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--section", "3", "--section", "5"), "a repeated --section is a usage error");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--separator", "_", "--separator", "+"),
+         "a repeated --separator is a usage error");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "man", "--format", "markdown"),
+         "a repeated --format is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--verbose", "--verbose"), "a repeated --verbose is a usage error");
    end Test_Repeated_Single_Option_Is_Usage;
 
    procedure Test_Repeatable_Options_Take_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "EXAMPLES", "AUTHORS"),
-                    "--no-section takes ONE value per occurrence (no greedy positional capture)");
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "foo", "bar"),
-                    "--see-also takes ONE value per occurrence (no greedy positional capture)");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "EXAMPLES", "AUTHORS"),
+         "--no-section takes ONE value per occurrence (no greedy positional capture)");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--see-also", "foo", "bar"),
+         "--see-also takes ONE value per occurrence (no greedy positional capture)");
    end Test_Repeatable_Options_Take_One_Value;
 
    procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -336,8 +341,9 @@ package body Aclida_Docgen_Options_Tests is
       declare
          V : constant Tool_Options := Must_Parse (Argv);
       begin
-         Assert (Natural (V.See_Also_Extras.Length) = Extras,
-                 "a 26-token argv parses and keeps every --see-also occurrence");
+         Assert
+           (Natural (V.See_Also_Extras.Length) = Extras,
+            "a 26-token argv parses and keeps every --see-also occurrence");
       end;
    end Test_Long_Argv_Parses;
 
@@ -348,13 +354,14 @@ package body Aclida_Docgen_Options_Tests is
       V       : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "caf" & E_Acute, "--title", E_Acute & "t" & E_Acute));
    begin
-      Assert (To_String (V.Output_Directory) = "caf" & E_Acute,
-              "non-ASCII --output-dir bytes are carried verbatim (no Latin-1 double encoding), got """
-                & To_String (V.Output_Directory) & """");
-      Assert (To_String (V.Title_Override) = E_Acute & "t" & E_Acute,
-              "non-ASCII --title bytes are carried verbatim");
-      Assert_Usage (Args ("--output-dir", "bad" & Character'Val (16#FF#)),
-                    "an argument that is not valid UTF-8 is a usage error");
+      Assert
+        (To_String (V.Output_Directory) = "caf" & E_Acute,
+         "non-ASCII --output-dir bytes are carried verbatim (no Latin-1 double encoding), got """
+         & To_String (V.Output_Directory)
+         & """");
+      Assert (To_String (V.Title_Override) = E_Acute & "t" & E_Acute, "non-ASCII --title bytes are carried verbatim");
+      Assert_Usage
+        (Args ("--output-dir", "bad" & Character'Val (16#FF#)), "an argument that is not valid UTF-8 is a usage error");
    end Test_Utf_8_Arguments_Round_Trip;
 
    ---------------------------------------------------------------------------
@@ -385,10 +392,9 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Section_Test_Case) is
    begin
-      Register_Routine (T, Test_Section_Accepts_1_To_9'Access,
-                        "Sections 2, 3, 8 and 9 parse");
-      Register_Routine (T, Test_Section_Rejects_Out_Of_Range'Access,
-                        "0, 10, negatives, non-integers and missing values rejected");
+      Register_Routine (T, Test_Section_Accepts_1_To_9'Access, "Sections 2, 3, 8 and 9 parse");
+      Register_Routine
+        (T, Test_Section_Rejects_Out_Of_Range'Access, "0, 10, negatives, non-integers and missing values rejected");
    end Register_Tests;
 
    procedure Test_Section_Accepts_1_To_9 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -396,27 +402,23 @@ package body Aclida_Docgen_Options_Tests is
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--section", "8"));
    begin
       Assert (V.Section = 8, "--section 8 accepted (daemons live in section 8)");
-      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "2")).Section = 2,
-              "--section 2 accepted");
-      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "3")).Section = 3,
-              "--section 3 accepted");
-      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "9")).Section = 9,
-              "--section 9 accepted (the domain's top)");
+      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "2")).Section = 2, "--section 2 accepted");
+      Assert (Must_Parse (Args ("--output-dir", "out", "--section", "3")).Section = 3, "--section 3 accepted");
+      Assert
+        (Must_Parse (Args ("--output-dir", "out", "--section", "9")).Section = 9,
+         "--section 9 accepted (the domain's top)");
    end Test_Section_Accepts_1_To_9;
 
    procedure Test_Section_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--section", "0"),
-                    "section 0 is below the 1..9 domain");
-      Assert_Usage (Args ("--output-dir", "out", "--section", "10"),
-                    "section 10 is above the 1..9 domain");
-      Assert_Usage (Args ("--output-dir", "out", "--section", "-1"),
-                    "negative sections are rejected");
-      Assert_Usage (Args ("--output-dir", "out", "--section", "3pm"),
-                    "platform-specific extended sections are intentionally out of scope");
-      Assert_Usage (Args ("--output-dir", "out", "--section"),
-                    "--section without a value is a usage error");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "0"), "section 0 is below the 1..9 domain");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "10"), "section 10 is above the 1..9 domain");
+      Assert_Usage (Args ("--output-dir", "out", "--section", "-1"), "negative sections are rejected");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--section", "3pm"),
+         "platform-specific extended sections are intentionally out of scope");
+      Assert_Usage (Args ("--output-dir", "out", "--section"), "--section without a value is a usage error");
    end Test_Section_Rejects_Out_Of_Range;
 
    ---------------------------------------------------------------------------
@@ -450,12 +452,14 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Separator_Test_Case) is
    begin
-      Register_Routine (T, Test_Separator_Accepts_Method_Values'Access,
-                        "'_', '====' (4 chars), and two-char separators parse");
-      Register_Routine (T, Test_Separator_Rejects_Reserved_Charset'Access,
-                        "'/' '.' '\\' space, control chars, 5+ chars and empty rejected");
-      Register_Routine (T, Test_Separator_Predicate_Direct'Access,
-                        "Is_Well_Formed_Separator pins the charset at the seam");
+      Register_Routine
+        (T, Test_Separator_Accepts_Method_Values'Access, "'_', '====' (4 chars), and two-char separators parse");
+      Register_Routine
+        (T,
+         Test_Separator_Rejects_Reserved_Charset'Access,
+         "'/' '.' '\\' space, control chars, 5+ chars and empty rejected");
+      Register_Routine
+        (T, Test_Separator_Predicate_Direct'Access, "Is_Well_Formed_Separator pins the charset at the seam");
    end Register_Tests;
 
    procedure Test_Separator_Accepts_Method_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -463,27 +467,23 @@ package body Aclida_Docgen_Options_Tests is
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--separator", "_"));
    begin
       Assert (To_String (V.Separator) = "_", "underscore separator accepted");
-      Assert (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "||")).Separator)
-                = "||",
-              "a two-character separator is legal");
-      Assert (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "~~~~")).Separator)
-                = "~~~~",
-              "the four-character maximum is legal");
+      Assert
+        (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "||")).Separator) = "||",
+         "a two-character separator is legal");
+      Assert
+        (To_String (Must_Parse (Args ("--output-dir", "out", "--separator", "~~~~")).Separator) = "~~~~",
+         "the four-character maximum is legal");
    end Test_Separator_Accepts_Method_Values;
 
    procedure Test_Separator_Rejects_Reserved_Charset (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--separator", "/"),
-                    "path separators are reserved");
-      Assert_Usage (Args ("--output-dir", "out", "--separator", "."),
-                    "'.' collides with the section-suffix dot");
-      Assert_Usage (Args ("--output-dir", "out", "--separator", "\"),
-                    "backslash is reserved");
-      Assert_Usage (Args ("--output-dir", "out", "--separator", " "),
-                    "space is reserved");
-      Assert_Usage (Args ("--output-dir", "out", "--separator", "-----"),
-                    "separators longer than four characters are rejected");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "/"), "path separators are reserved");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "."), "'.' collides with the section-suffix dot");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", "\"), "backslash is reserved");
+      Assert_Usage (Args ("--output-dir", "out", "--separator", " "), "space is reserved");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--separator", "-----"), "separators longer than four characters are rejected");
    end Test_Separator_Rejects_Reserved_Charset;
 
    procedure Test_Separator_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -493,8 +493,7 @@ package body Aclida_Docgen_Options_Tests is
       Assert (Is_Well_Formed_Separator ("ab1"), "printable-alphanumeric separators are well-formed");
       Assert (Is_Well_Formed_Separator ("~~~" & "~"), "four printable chars: still well-formed");
       Assert (not Is_Well_Formed_Separator (""), "empty separators are rejected");
-      Assert (not Is_Well_Formed_Separator ([1 => Character'Val (16#01#)]),
-              "control characters are rejected");
+      Assert (not Is_Well_Formed_Separator ([1 => Character'Val (16#01#)]), "control characters are rejected");
       Assert (not Is_Well_Formed_Separator ("a b"), "interior space is rejected");
    end Test_Separator_Predicate_Direct;
 
@@ -532,20 +531,17 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Th_Fields_Test_Case) is
    begin
-      Register_Routine (T, Test_Th_Overrides_Carried'Access,
-                        "--title/--source/--manual are carried as overrides");
+      Register_Routine (T, Test_Th_Overrides_Carried'Access, "--title/--source/--manual are carried as overrides");
       Register_Routine (T, Test_Explicit_Date_Used'Access, "--date pins the .TH date");
-      Register_Routine (T, Test_Bad_Date_Is_Usage'Access,
-                        "malformed --date images are usage errors");
-      Register_Routine (T, Test_Date_Predicate_Direct'Access,
-                        "Is_Well_Formed_Date pins structural YYYY-MM-DD");
+      Register_Routine (T, Test_Bad_Date_Is_Usage'Access, "malformed --date images are usage errors");
+      Register_Routine (T, Test_Date_Predicate_Direct'Access, "Is_Well_Formed_Date pins structural YYYY-MM-DD");
    end Register_Tests;
 
    procedure Test_Th_Overrides_Carried (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--title", "My App", "--source", "Release Build",
-                          "--manual", "My App Manual"));
+        Must_Parse
+          (Args ("--output-dir", "out", "--title", "My App", "--source", "Release Build", "--manual", "My App Manual"));
    begin
       Assert (To_String (V.Title_Override) = "My App", "--title carried");
       Assert (To_String (V.Source_Override) = "Release Build", "--source carried");
@@ -554,8 +550,7 @@ package body Aclida_Docgen_Options_Tests is
 
    procedure Test_Explicit_Date_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
    begin
       Assert (To_String (V.Resolved_Date) = "2026-09-24", "--date is the resolved date");
    end Test_Explicit_Date_Used;
@@ -563,24 +558,22 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_Bad_Date_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-9-24"),
-                    "single-digit month violates the YYYY-MM-DD shape");
-      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-13-01"),
-                    "month 13 violates the structural month band");
-      Assert_Usage (Args ("--output-dir", "out", "--date", "24-09-2026"),
-                    "a non-ISO shape is rejected");
-      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-09-24x"),
-                    "trailing garbage is rejected");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--date", "2026-9-24"), "single-digit month violates the YYYY-MM-DD shape");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--date", "2026-13-01"), "month 13 violates the structural month band");
+      Assert_Usage (Args ("--output-dir", "out", "--date", "24-09-2026"), "a non-ISO shape is rejected");
+      Assert_Usage (Args ("--output-dir", "out", "--date", "2026-09-24x"), "trailing garbage is rejected");
    end Test_Bad_Date_Is_Usage;
 
    procedure Test_Date_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Assert (Is_Well_Formed_Date ("2026-09-24"), "a calendar-fine date is well-formed");
-      Assert (Is_Well_Formed_Date ("2024-02-30"),
-              "calendar-exactness is NOT required at the --date level (structural check only)");
-      Assert (Is_Well_Formed_Date ("2024-02-31"),
-              "structural day band 01..31 only (same structural rule)");
+      Assert
+        (Is_Well_Formed_Date ("2024-02-30"),
+         "calendar-exactness is NOT required at the --date level (structural check only)");
+      Assert (Is_Well_Formed_Date ("2024-02-31"), "structural day band 01..31 only (same structural rule)");
       Assert (not Is_Well_Formed_Date ("2026-00-10"), "month 00 is out of band");
       Assert (not Is_Well_Formed_Date ("2026-09-00"), "day 00 is out of band");
       Assert (not Is_Well_Formed_Date ("2026-09"), "truncated shape rejected");
@@ -618,28 +611,26 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Epoch_Test_Case) is
    begin
-      Register_Routine (T, Test_Epoch_Converted_To_Utc_Date'Access,
-                        "Seconds convert to the exact UTC date (reproducible builds)");
-      Register_Routine (T, Test_Epoch_Invalid_Is_Usage'Access,
-                        "A non-integer epoch is a usage error (no silent fallback)");
-      Register_Routine (T, Test_Explicit_Date_Beats_Epoch'Access,
-                        "--date outranks SOURCE_DATE_EPOCH");
+      Register_Routine
+        (T, Test_Epoch_Converted_To_Utc_Date'Access, "Seconds convert to the exact UTC date (reproducible builds)");
+      Register_Routine
+        (T, Test_Epoch_Invalid_Is_Usage'Access, "A non-integer epoch is a usage error (no silent fallback)");
+      Register_Routine (T, Test_Explicit_Date_Beats_Epoch'Access, "--date outranks SOURCE_DATE_EPOCH");
    end Register_Tests;
 
    procedure Test_Epoch_Converted_To_Utc_Date (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out"), Epoch => "1727136000");
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out"), Epoch => "1727136000");
    begin
-      Assert (To_String (V.Resolved_Date) = "2024-09-24",
-              "1727136000 seconds since the epoch = 2024-09-24 UTC (pinned conversion)");
+      Assert
+        (To_String (V.Resolved_Date) = "2024-09-24",
+         "1727136000 seconds since the epoch = 2024-09-24 UTC (pinned conversion)");
    end Test_Epoch_Converted_To_Utc_Date;
 
    procedure Test_Epoch_Invalid_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out"), "a non-integer SOURCE_DATE_EPOCH",
-                    Epoch => "reproducible?");
+      Assert_Usage (Args ("--output-dir", "out"), "a non-integer SOURCE_DATE_EPOCH", Epoch => "reproducible?");
    end Test_Epoch_Invalid_Is_Usage;
 
    procedure Test_Explicit_Date_Beats_Epoch (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -647,8 +638,8 @@ package body Aclida_Docgen_Options_Tests is
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"), Epoch => "1727136000");
    begin
-      Assert (To_String (V.Resolved_Date) = "2026-09-24",
-              "the explicit --date outranks the epoch (documented precedence)");
+      Assert
+        (To_String (V.Resolved_Date) = "2026-09-24", "the explicit --date outranks the epoch (documented precedence)");
    end Test_Explicit_Date_Beats_Epoch;
 
    ---------------------------------------------------------------------------
@@ -686,14 +677,16 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out See_Also_Test_Case) is
    begin
-      Register_Routine (T, Test_See_Also_Repeats_Kept_In_Order'Access,
-                        "Repeated --see-also entries kept in argument order");
-      Register_Routine (T, Test_See_Also_Dedupe_At_Parse_Time'Access,
-                        "Duplicates collapse by name+section (idempotent invocations)");
-      Register_Routine (T, Test_See_Also_Binds_To_Final_Section'Access,
-                        "A section-less extra binds to the FINAL --section of the run");
-      Register_Routine (T, Test_See_Also_Rejects_Bad_Forms'Access,
-                        "Empty names, empty/dangling/extra sections rejected");
+      Register_Routine
+        (T, Test_See_Also_Repeats_Kept_In_Order'Access, "Repeated --see-also entries kept in argument order");
+      Register_Routine
+        (T, Test_See_Also_Dedupe_At_Parse_Time'Access, "Duplicates collapse by name+section (idempotent invocations)");
+      Register_Routine
+        (T,
+         Test_See_Also_Binds_To_Final_Section'Access,
+         "A section-less extra binds to the FINAL --section of the run");
+      Register_Routine
+        (T, Test_See_Also_Rejects_Bad_Forms'Access, "Empty names, empty/dangling/extra sections rejected");
    end Register_Tests;
 
    procedure Test_See_Also_Repeats_Kept_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -702,12 +695,12 @@ package body Aclida_Docgen_Options_Tests is
         Must_Parse (Args ("--output-dir", "out", "--see-also", "git(1)", "--see-also", "ssh(8)"));
    begin
       Assert (V.See_Also_Extras.Length = 2, "two distinct extras survive");
-      Assert (To_String (V.See_Also_Extras.First_Element.Name) = "git"
-              and then V.See_Also_Extras.First_Element.Section = 1,
-              "the first extra is git(1)");
-      Assert (To_String (V.See_Also_Extras.Last_Element.Name) = "ssh"
-              and then V.See_Also_Extras.Last_Element.Section = 8,
-              "the second extra is ssh(8): argument order preserved");
+      Assert
+        (To_String (V.See_Also_Extras.First_Element.Name) = "git" and then V.See_Also_Extras.First_Element.Section = 1,
+         "the first extra is git(1)");
+      Assert
+        (To_String (V.See_Also_Extras.Last_Element.Name) = "ssh" and then V.See_Also_Extras.Last_Element.Section = 8,
+         "the second extra is ssh(8): argument order preserved");
    end Test_See_Also_Repeats_Kept_In_Order;
 
    procedure Test_See_Also_Dedupe_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -717,12 +710,9 @@ package body Aclida_Docgen_Options_Tests is
       W : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--see-also", "git", "--see-also", "git(1)"));
    begin
-      Assert (V.See_Also_Extras.Length = 1,
-              "identical name(sect) extras dedupe to one entry");
-      Assert (W.See_Also_Extras.Length = 1,
-              "a bare name binds to the default section, so git + git(1) collapse too");
-      Assert (W.See_Also_Extras.First_Element.Section = 1,
-              "the surviving entry keeps the explicit section");
+      Assert (V.See_Also_Extras.Length = 1, "identical name(sect) extras dedupe to one entry");
+      Assert (W.See_Also_Extras.Length = 1, "a bare name binds to the default section, so git + git(1) collapse too");
+      Assert (W.See_Also_Extras.First_Element.Section = 1, "the surviving entry keeps the explicit section");
    end Test_See_Also_Dedupe_At_Parse_Time;
 
    procedure Test_See_Also_Binds_To_Final_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -730,24 +720,18 @@ package body Aclida_Docgen_Options_Tests is
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--see-also", "man-pages", "--section", "7"));
    begin
-      Assert (V.See_Also_Extras.First_Element.Section = 7,
-              "end-of-parse resolution: --section may FOLLOW --see-also");
+      Assert (V.See_Also_Extras.First_Element.Section = 7, "end-of-parse resolution: --section may FOLLOW --see-also");
       Assert (V.Section = 7, "the run's section was set by the later flag");
    end Test_See_Also_Binds_To_Final_Section;
 
    procedure Test_See_Also_Rejects_Bad_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git()"),
-                    "an empty section in the parens is malformed");
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "(1)"),
-                    "an empty name is malformed");
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(1x)"),
-                    "a non-digit section is malformed");
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(10)"),
-                    "a section outside 1..9 is malformed");
-      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git("),
-                    "an unbalanced paren is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git()"), "an empty section in the parens is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "(1)"), "an empty name is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(1x)"), "a non-digit section is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git(10)"), "a section outside 1..9 is malformed");
+      Assert_Usage (Args ("--output-dir", "out", "--see-also", "git("), "an unbalanced paren is malformed");
    end Test_See_Also_Rejects_Bad_Forms;
 
    ---------------------------------------------------------------------------
@@ -784,61 +768,54 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out No_Section_Test_Case) is
    begin
-      Register_Routine (T, Test_No_Section_Suppresses_Optional'Access,
-                        "Every documented optional-section name is suppressible");
-      Register_Routine (T, Test_No_Section_Comma_Repeat'Access,
-                        "Comma-separated and repeated names both accumulate");
-      Register_Routine (T, Test_No_Section_Rejects_Mandatory'Access,
-                        "NAME/SYNOPSIS/DESCRIPTION/OPTIONS are NOT suppressible");
-      Register_Routine (T, Test_No_Section_Rejects_Unknown'Access,
-                        "Unknown section names are usage errors, not silent no-ops");
+      Register_Routine
+        (T, Test_No_Section_Suppresses_Optional'Access, "Every documented optional-section name is suppressible");
+      Register_Routine (T, Test_No_Section_Comma_Repeat'Access, "Comma-separated and repeated names both accumulate");
+      Register_Routine
+        (T, Test_No_Section_Rejects_Mandatory'Access, "NAME/SYNOPSIS/DESCRIPTION/OPTIONS are NOT suppressible");
+      Register_Routine
+        (T, Test_No_Section_Rejects_Unknown'Access, "Unknown section names are usage errors, not silent no-ops");
    end Register_Tests;
 
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT"));
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT"));
    begin
       Assert (V.Suppress_Section (Sec_Environment), "ENVIRONMENT suppressed");
       declare
-         Expected_Suppression : constant Section_Suppressions :=
-           [Sec_Environment => True, others => False];
+         Expected_Suppression : constant Section_Suppressions := [Sec_Environment => True, others => False];
       begin
-         Assert (V.Suppress_Section = Expected_Suppression,
-                 "only the requested section is suppressed");
+         Assert (V.Suppress_Section = Expected_Suppression, "only the requested section is suppressed");
       end;
    end Test_No_Section_Suppresses_Optional;
 
    procedure Test_No_Section_Comma_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT,EXAMPLES",
-                          "--no-section", "SEE_ALSO"));
+        Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT,EXAMPLES", "--no-section", "SEE_ALSO"));
    begin
-      Assert (V.Suppress_Section (Sec_Environment) and then V.Suppress_Section (Sec_Examples)
-              and then V.Suppress_Section (Sec_See_Also),
-              "comma-separated AND repeated names accumulate into the suppression set");
+      Assert
+        (V.Suppress_Section (Sec_Environment)
+         and then V.Suppress_Section (Sec_Examples)
+         and then V.Suppress_Section (Sec_See_Also),
+         "comma-separated AND repeated names accumulate into the suppression set");
       Assert (not V.Suppress_Section (Sec_Authors), "unrequested sections stay present");
    end Test_No_Section_Comma_Repeat;
 
    procedure Test_No_Section_Rejects_Mandatory (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "NAME"),
-                    "NAME can never be suppressed");
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "SYNOPSIS"),
-                    "SYNOPSIS can never be suppressed");
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "DESCRIPTION"),
-                    "DESCRIPTION can never be suppressed");
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "OPTIONS"),
-                    "OPTIONS can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "NAME"), "NAME can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "SYNOPSIS"), "SYNOPSIS can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "DESCRIPTION"), "DESCRIPTION can never be suppressed");
+      Assert_Usage (Args ("--output-dir", "out", "--no-section", "OPTIONS"), "OPTIONS can never be suppressed");
    end Test_No_Section_Rejects_Mandatory;
 
    procedure Test_No_Section_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--no-section", "NOT_A_SECTION"),
-                    "an unknown section name is a usage error");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "NOT_A_SECTION"), "an unknown section name is a usage error");
    end Test_No_Section_Rejects_Unknown;
 
    ---------------------------------------------------------------------------
@@ -863,12 +840,10 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_Unknown_Format_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-MKDN-006)
-   procedure Test_Man_Only_Flags_Rejected_Under_Markdown
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Man_Only_Flags_Rejected_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-MKDN-006)
-   procedure Test_Date_Accepted_No_Op_Under_Markdown
-     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Date_Accepted_No_Op_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-MKDN-006)
    procedure Test_Separator_Shared_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -886,34 +861,29 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
-      Register_Routine (T, Test_Format_Explicit_Man'Access,
-                        "--format man selects the man renderer explicitly");
-      Register_Routine (T, Test_Format_Markdown_Selected'Access,
-                        "--format markdown selects the Markdown renderer");
-      Register_Routine (T, Test_Unknown_Format_Is_Usage'Access,
-                        "An unknown --format value is a usage error (exit 1)");
-      Register_Routine (T, Test_Man_Only_Flags_Rejected_Under_Markdown'Access,
-                        "Man-only flags under --format markdown are usage errors");
-      Register_Routine (T, Test_Date_Accepted_No_Op_Under_Markdown'Access,
-                        "--date is accepted (no output effect) under markdown");
-      Register_Routine (T, Test_Separator_Shared_Under_Markdown'Access,
-                        "--separator stays shared under markdown");
-      Register_Routine (T, Test_Format_Image_Spellings'Access,
-                        "Format_Image pins the man/markdown spellings");
+      Register_Routine (T, Test_Format_Explicit_Man'Access, "--format man selects the man renderer explicitly");
+      Register_Routine (T, Test_Format_Markdown_Selected'Access, "--format markdown selects the Markdown renderer");
+      Register_Routine (T, Test_Unknown_Format_Is_Usage'Access, "An unknown --format value is a usage error (exit 1)");
+      Register_Routine
+        (T,
+         Test_Man_Only_Flags_Rejected_Under_Markdown'Access,
+         "Man-only flags under --format markdown are usage errors");
+      Register_Routine
+        (T, Test_Date_Accepted_No_Op_Under_Markdown'Access, "--date is accepted (no output effect) under markdown");
+      Register_Routine (T, Test_Separator_Shared_Under_Markdown'Access, "--separator stays shared under markdown");
+      Register_Routine (T, Test_Format_Image_Spellings'Access, "Format_Image pins the man/markdown spellings");
    end Register_Tests;
 
    procedure Test_Format_Explicit_Man (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--format", "man"));
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--format", "man"));
    begin
       Assert (V.Format = Format_Man, "--format man selects the man renderer");
    end Test_Format_Explicit_Man;
 
    procedure Test_Format_Markdown_Selected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "out", "--format", "markdown"));
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--format", "markdown"));
    begin
       Assert (V.Format = Format_Markdown, "--format markdown selects the Markdown renderer");
    end Test_Format_Markdown_Selected;
@@ -921,52 +891,51 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_Unknown_Format_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--format", "html"),
-                    "an unknown format value is a usage error, never a silent default");
-      Assert_Usage (Args ("--output-dir", "out", "--format"),
-                    "--format without a value is a usage error");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "html"),
+         "an unknown format value is a usage error, never a silent default");
+      Assert_Usage (Args ("--output-dir", "out", "--format"), "--format without a value is a usage error");
       --  Enum matching is case-insensitive in the framework (ADR-0028): a
       --  differently-cased KNOWN value is accepted, not rejected.
       declare
-         V : constant Tool_Options :=
-           Must_Parse (Args ("--output-dir", "out", "--format", "MAN"));
+         V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--format", "MAN"));
       begin
-         Assert (V.Format = Format_Man,
-                 "enum matching is case-insensitive: MAN selects man");
+         Assert (V.Format = Format_Man, "enum matching is case-insensitive: MAN selects man");
       end;
    end Test_Unknown_Format_Is_Usage;
 
-   procedure Test_Man_Only_Flags_Rejected_Under_Markdown
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Man_Only_Flags_Rejected_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--section", "3"),
-                    "--section is man-only and rejected under markdown");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--title", "T"),
-                    "--title is man-only and rejected under markdown");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--source", "S"),
-                    "--source is man-only and rejected under markdown");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--manual", "M"),
-                    "--manual is man-only and rejected under markdown");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--see-also", "git(1)"),
-                    "--see-also is man-only and rejected under markdown");
-      Assert_Usage (Args ("--output-dir", "out", "--format", "markdown", "--no-section",
-                          "ENVIRONMENT"),
-                    "--no-section is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--section", "3"),
+         "--section is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--title", "T"),
+         "--title is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--source", "S"),
+         "--source is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--manual", "M"),
+         "--manual is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--see-also", "git(1)"),
+         "--see-also is man-only and rejected under markdown");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--format", "markdown", "--no-section", "ENVIRONMENT"),
+         "--no-section is man-only and rejected under markdown");
    end Test_Man_Only_Flags_Rejected_Under_Markdown;
 
-   procedure Test_Date_Accepted_No_Op_Under_Markdown
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Date_Accepted_No_Op_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       V : constant Tool_Options :=
-        Must_Parse (Args ("--output-dir", "docs", "--format", "markdown",
-                          "--date", "2026-09-24"));
+        Must_Parse (Args ("--output-dir", "docs", "--format", "markdown", "--date", "2026-09-24"));
    begin
       Assert (V.Format = Format_Markdown, "the run still selects Markdown");
-      Assert (To_String (V.Resolved_Date) = "2026-09-24",
-              "--date is accepted and resolved under Markdown (no output effect)");
+      Assert
+        (To_String (V.Resolved_Date) = "2026-09-24",
+         "--date is accepted and resolved under Markdown (no output effect)");
    end Test_Date_Accepted_No_Op_Under_Markdown;
 
    procedure Test_Separator_Shared_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -974,8 +943,8 @@ package body Aclida_Docgen_Options_Tests is
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "docs", "--format", "markdown", "--separator", "_"));
    begin
-      Assert (To_String (V.Separator) = "_",
-              "--separator is shared: the Markdown filenames use the configured separator");
+      Assert
+        (To_String (V.Separator) = "_", "--separator is shared: the Markdown filenames use the configured separator");
    end Test_Separator_Shared_Under_Markdown;
 
    procedure Test_Format_Image_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is

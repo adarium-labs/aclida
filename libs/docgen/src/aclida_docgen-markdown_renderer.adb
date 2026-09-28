@@ -26,7 +26,6 @@ package body Aclida_Docgen.Markdown_Renderer
   with SPARK_Mode => Off
 is
 
-
    use Ada.Containers;
 
    ---------------------------------------------------------------------------
@@ -34,18 +33,18 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-MKDN-002)
-   function Heading_Image (Kind : Heading_Kind) return String is
-     (case Kind is
-        when H_Usage             => "Usage",
-        when H_Description       => "Description",
-        when H_Options           => "Options",
-        when H_Options_Inherited => "Options inherited from parent commands",
-        when H_Arguments         => "Arguments",
-        when H_Commands          => "Commands",
-        when H_Environment       => "Environment",
-        when H_Examples          => "Examples",
-        when H_Exit_Status       => "Exit status",
-        when H_See_Also          => "See also");
+   function Heading_Image (Kind : Heading_Kind) return String
+   is (case Kind is
+         when H_Usage             => "Usage",
+         when H_Description       => "Description",
+         when H_Options           => "Options",
+         when H_Options_Inherited => "Options inherited from parent commands",
+         when H_Arguments         => "Arguments",
+         when H_Commands          => "Commands",
+         when H_Environment       => "Environment",
+         when H_Examples          => "Examples",
+         when H_Exit_Status       => "Exit status",
+         when H_See_Also          => "See also");
 
    ---------------------------------------------------------------------------
    --  Tree rendering
@@ -55,8 +54,7 @@ is
    --  @relation(REQ-MKDN-001)
    --  @relation(REQ-MKDN-006)
    function Render_Markdown_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options)
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
       return Aclida_Docgen.Renderer.Render_Results.Result
    is
       use Ada.Strings.Unbounded;
@@ -66,8 +64,7 @@ is
       use Aclida_Docgen.Markdown;
       use Aclida_Docgen.Markdown_Escape;
 
-      Separator_Img : constant String :=
-        Ada.Strings.Unbounded.To_String (Tool_Options.Separator);
+      Separator_Img : constant String := Ada.Strings.Unbounded.To_String (Tool_Options.Separator);
 
       Pages_Report : Aclida_Docgen.Renderer.Page_Vectors.Vector;
 
@@ -77,10 +74,8 @@ is
       procedure Fail_With (Msg : String; Path_Fragment : String) is
       begin
          if not Fail then
-            Fail     := True;
-            Fail_Rec :=
-              Aclida_Docgen.Errors.Make_Error
-                (K_Invalid_Dump, Msg, Path_Fragment);
+            Fail := True;
+            Fail_Rec := Aclida_Docgen.Errors.Make_Error (K_Invalid_Dump, Msg, Path_Fragment);
          end if;
       end Fail_With;
 
@@ -88,9 +83,7 @@ is
       --  Name / filename / link helpers (shared Filename builder).
       ---------------------------------------------------------------------
 
-      function Names_Of
-        (Chain : Command_Ptr_Vectors.Vector) return Filename.Name_List
-      is
+      function Names_Of (Chain : Command_Ptr_Vectors.Vector) return Filename.Name_List is
          Result : Filename.Name_List (1 .. Natural (Chain.Length));
       begin
          for I in Chain.First_Index .. Chain.Last_Index loop
@@ -100,9 +93,7 @@ is
       end Names_Of;
 
       --  Qualified DISPLAY name: command names joined with a space.
-      function Display_Name
-        (Chain : Command_Ptr_Vectors.Vector) return String
-      is
+      function Display_Name (Chain : Command_Ptr_Vectors.Vector) return String is
          Result : Unbounded_String;
       begin
          for I in Chain.First_Index .. Chain.Last_Index loop
@@ -114,29 +105,23 @@ is
          return To_String (Result);
       end Display_Name;
 
-      function File_Name
-        (Chain : Command_Ptr_Vectors.Vector) return String
-      is
-        (Filename.Page_Filename_With_Extension
-           (Names_Of (Chain), Separator_Img, "md"));
+      function File_Name (Chain : Command_Ptr_Vectors.Vector) return String
+      is (Filename.Page_Filename_With_Extension (Names_Of (Chain), Separator_Img, "md"));
 
       --  "[\`display\`](file.md)" — the Commands/See-also link form.
-      function Link_Of
-        (Chain : Command_Ptr_Vectors.Vector) return String
-      is
-        ("[" & Code_Span (Display_Name (Chain)) & "]("
-         & File_Name (Chain) & ")");
+      function Link_Of (Chain : Command_Ptr_Vectors.Vector) return String
+      is ("[" & Code_Span (Display_Name (Chain)) & "](" & File_Name (Chain) & ")");
 
       function Decimal_Image (N : Natural) return String is
          Reversed : String (1 .. 10) := [others => '0'];
-         Tmp      : Natural          := N;
-         Len      : Natural          := 0;
+         Tmp      : Natural := N;
+         Len      : Natural := 0;
          Result   : String (1 .. 10);
       begin
          loop
-            Len            := Len + 1;
+            Len := Len + 1;
             Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
-            Tmp            := Tmp / 10;
+            Tmp := Tmp / 10;
             exit when Tmp = 0;
          end loop;
          for J in 1 .. Len loop
@@ -160,15 +145,11 @@ is
       ---------------------------------------------------------------------
 
       procedure Collect_Ancestor_Options
-        (Chain         : Command_Ptr_Vectors.Vector;
-         Own_Node      : Command_Ptr;
-         Inherited_Set : in out Option_Vectors.Vector)
+        (Chain : Command_Ptr_Vectors.Vector; Own_Node : Command_Ptr; Inherited_Set : in out Option_Vectors.Vector)
       is
          Already : Boolean := False;
       begin
-         for Ancestor_Index in reverse
-               Chain.First_Index .. Chain.Last_Index - 1
-         loop
+         for Ancestor_Index in reverse Chain.First_Index .. Chain.Last_Index - 1 loop
             declare
                Ancestor : constant Command_Ptr := Chain.Element (Ancestor_Index);
             begin
@@ -253,9 +234,7 @@ is
          end if;
 
          declare
-            Full : Unbounded_String :=
-              To_Unbounded_String
-                (Escape_Table_Cell (To_String (O.Description)));
+            Full : Unbounded_String := To_Unbounded_String (Escape_Table_Cell (To_String (O.Description)));
          begin
             if Length (Parts) > 0 then
                if Length (Full) > 0 then
@@ -272,19 +251,13 @@ is
       --  Page sections.
       ---------------------------------------------------------------------
 
-      procedure Emit_Header
-        (B            : in out Buffer;
-         Chain        : Command_Ptr_Vectors.Vector;
-         Is_Root_Page : Boolean)
-      is
+      procedure Emit_Header (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector; Is_Root_Page : Boolean) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
       begin
          if Is_Root_Page then
             declare
                Title_Text : constant String :=
-                 (if Length (Document.Title) > 0
-                  then To_String (Document.Title)
-                  else To_String (Node.all.Name));
+                 (if Length (Document.Title) > 0 then To_String (Document.Title) else To_String (Node.all.Name));
             begin
                Append_Heading (B, 1, Code_Span (Title_Text));
             end;
@@ -310,8 +283,7 @@ is
             end if;
             if Natural (String_Vectors.Length (Document.Authors)) > 0 then
                declare
-                  Authors_Line : Unbounded_String :=
-                    To_Unbounded_String ("Authors: ");
+                  Authors_Line : Unbounded_String := To_Unbounded_String ("Authors: ");
                   First_Author : Boolean := True;
                begin
                   for Author of Document.Authors loop
@@ -328,20 +300,14 @@ is
          end if;
       end Emit_Header;
 
-      procedure Emit_Usage
-        (B     : in out Buffer;
-         Chain : Command_Ptr_Vectors.Vector)
-      is
+      procedure Emit_Usage (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
       begin
          Begin_Section (B, Heading_Image (H_Usage));
          Append_Fence_Begin (B);
          declare
-            Invocation : Unbounded_String :=
-              To_Unbounded_String (Display_Name (Chain));
-            Any_Visible_Option : constant Boolean :=
-              (for some Option_It of Node.all.Options
-                 => not Option_It.Hidden);
+            Invocation         : Unbounded_String := To_Unbounded_String (Display_Name (Chain));
+            Any_Visible_Option : constant Boolean := (for some Option_It of Node.all.Options => not Option_It.Hidden);
          begin
             if Natural (Visible_Subcommands (Node).Length) > 0 then
                Invocation := Invocation & " [COMMAND]";
@@ -352,15 +318,12 @@ is
             for Arg_It of Node.all.Arguments loop
                if not Arg_It.Hidden then
                   declare
-                     Placeholder : constant String :=
-                       To_String (Argument_Placeholder (Arg_It));
+                     Placeholder : constant String := To_String (Argument_Placeholder (Arg_It));
                   begin
                      if Arg_It.Required or else Arg_It.Arity_Min > 0 then
-                        Invocation :=
-                          Invocation & " <" & Placeholder & ">";
+                        Invocation := Invocation & " <" & Placeholder & ">";
                      else
-                        Invocation :=
-                          Invocation & " [" & Placeholder & "]";
+                        Invocation := Invocation & " [" & Placeholder & "]";
                      end if;
                      if Arg_It.Arity_Max > 1 then
                         Invocation := Invocation & "...";
@@ -389,10 +352,7 @@ is
          if Node.all.Deprecated then
             Append_Blank (B);
             if Length (Node.all.Deprecation_Message) > 0 then
-               Append_Raw_Line
-                 (B,
-                  "**Deprecated:** "
-                  & Escape_Text (To_String (Node.all.Deprecation_Message)));
+               Append_Raw_Line (B, "**Deprecated:** " & Escape_Text (To_String (Node.all.Deprecation_Message)));
             else
                Append_Raw_Line (B, "**Deprecated.**");
             end if;
@@ -400,8 +360,7 @@ is
       end Emit_Description;
 
       procedure Emit_Options (B : in out Buffer; Node : Command_Ptr) is
-         Have_Option : constant Boolean :=
-           (for some Option_It of Node.all.Options => not Option_It.Hidden);
+         Have_Option : constant Boolean := (for some Option_It of Node.all.Options => not Option_It.Hidden);
       begin
          if not Have_Option then
             return;
@@ -409,15 +368,13 @@ is
          Begin_Section (B, Heading_Image (H_Options));
 
          --  Uncategorised options first (unheaded), dump order.
-         if (for some Option_It of Node.all.Options
-               => not Option_It.Hidden
-                  and then Length (Option_It.Category_Name) = 0)
+         if (for some Option_It of Node.all.Options =>
+               not Option_It.Hidden and then Length (Option_It.Category_Name) = 0)
          then
             Append_Table_Header (B, "Option", "Description");
             for Opt of Node.all.Options loop
                if not Opt.Hidden and then Length (Opt.Category_Name) = 0 then
-                  Append_Table_Row
-                    (B, Option_Cell (Opt), Option_Description_Cell (Opt));
+                  Append_Table_Row (B, Option_Cell (Opt), Option_Description_Cell (Opt));
                end if;
             end loop;
          end if;
@@ -439,25 +396,15 @@ is
                      if not Already then
                         String_Vectors.Append (Emitted, Opt.Category_Name);
                         Append_Blank (B);
-                        Append_Raw_Line
-                          (B,
-                           "**"
-                           & Escape_Text (To_String (Opt.Category_Name))
-                           & "**");
+                        Append_Raw_Line (B, "**" & Escape_Text (To_String (Opt.Category_Name)) & "**");
                         if Length (Opt.Category_Description) > 0 then
-                           Append_Text_Line
-                             (B, To_String (Opt.Category_Description));
+                           Append_Text_Line (B, To_String (Opt.Category_Description));
                         end if;
                         Append_Blank (B);
                         Append_Table_Header (B, "Option", "Description");
                         for Grouped of Node.all.Options loop
-                           if not Grouped.Hidden
-                             and then Grouped.Category_Name = Opt.Category_Name
-                           then
-                              Append_Table_Row
-                                (B,
-                                 Option_Cell (Grouped),
-                                 Option_Description_Cell (Grouped));
+                           if not Grouped.Hidden and then Grouped.Category_Name = Opt.Category_Name then
+                              Append_Table_Row (B, Option_Cell (Grouped), Option_Description_Cell (Grouped));
                            end if;
                         end loop;
                      end if;
@@ -467,10 +414,7 @@ is
          end;
       end Emit_Options;
 
-      procedure Emit_Inherited
-        (B     : in out Buffer;
-         Chain : Command_Ptr_Vectors.Vector)
-      is
+      procedure Emit_Inherited (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node      : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          Inherited : Option_Vectors.Vector;
       begin
@@ -481,14 +425,12 @@ is
          Begin_Section (B, Heading_Image (H_Options_Inherited));
          Append_Table_Header (B, "Option", "Description");
          for Opt of Inherited loop
-            Append_Table_Row
-              (B, Option_Cell (Opt), Option_Description_Cell (Opt));
+            Append_Table_Row (B, Option_Cell (Opt), Option_Description_Cell (Opt));
          end loop;
       end Emit_Inherited;
 
       procedure Emit_Arguments (B : in out Buffer; Node : Command_Ptr) is
-         Have_Argument : constant Boolean :=
-           (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
+         Have_Argument : constant Boolean := (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
       begin
          if not Have_Argument then
             return;
@@ -522,9 +464,7 @@ is
                   end if;
                   declare
                      Full : Unbounded_String :=
-                       To_Unbounded_String
-                         (Escape_Table_Cell
-                            (To_String (Arg_It.Description)));
+                       To_Unbounded_String (Escape_Table_Cell (To_String (Arg_It.Description)));
                   begin
                      if Length (Parts) > 0 then
                         if Length (Full) > 0 then
@@ -533,23 +473,16 @@ is
                            Full := "(" & Parts & ")";
                         end if;
                      end if;
-                     Append_Table_Row
-                       (B,
-                        Code_Span (To_String (Arg_It.Name)),
-                        To_String (Full));
+                     Append_Table_Row (B, Code_Span (To_String (Arg_It.Name)), To_String (Full));
                   end;
                end;
             end if;
          end loop;
       end Emit_Arguments;
 
-      procedure Emit_Commands
-        (B     : in out Buffer;
-         Chain : Command_Ptr_Vectors.Vector)
-      is
+      procedure Emit_Commands (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node     : constant Command_Ptr := Chain.Element (Chain.Last_Index);
-         Children : constant Command_Ptr_Vectors.Vector :=
-           Visible_Subcommands (Node);
+         Children : constant Command_Ptr_Vectors.Vector := Visible_Subcommands (Node);
 
          procedure Emit_Row (Child : Command_Ptr) is
             Child_Chain : Command_Ptr_Vectors.Vector := Chain;
@@ -574,10 +507,7 @@ is
             if Child.all.Mode_Is_Topic then
                Desc := Desc & " (topic)";
             end if;
-            Append_Table_Row
-              (B,
-               Link_Of (Child_Chain),
-               Escape_Table_Cell (To_String (Desc)));
+            Append_Table_Row (B, Link_Of (Child_Chain), Escape_Table_Cell (To_String (Desc)));
          end Emit_Row;
       begin
          if Natural (Children.Length) = 0 then
@@ -585,9 +515,7 @@ is
          end if;
          Begin_Section (B, Heading_Image (H_Commands));
 
-         if (for some Child of Children
-               => Length (Child.all.Category_Name) = 0)
-         then
+         if (for some Child of Children => Length (Child.all.Category_Name) = 0) then
             Append_Table_Header (B, "Command", "Description");
             for Child of Children loop
                if Length (Child.all.Category_Name) = 0 then
@@ -610,26 +538,16 @@ is
                         end if;
                      end loop;
                      if not Already then
-                        String_Vectors.Append
-                          (Emitted, Child.all.Category_Name);
+                        String_Vectors.Append (Emitted, Child.all.Category_Name);
                         Append_Blank (B);
-                        Append_Raw_Line
-                          (B,
-                           "**"
-                           & Escape_Text
-                               (To_String (Child.all.Category_Name))
-                           & "**");
+                        Append_Raw_Line (B, "**" & Escape_Text (To_String (Child.all.Category_Name)) & "**");
                         if Length (Child.all.Category_Description) > 0 then
-                           Append_Text_Line
-                             (B,
-                              To_String (Child.all.Category_Description));
+                           Append_Text_Line (B, To_String (Child.all.Category_Description));
                         end if;
                         Append_Blank (B);
                         Append_Table_Header (B, "Command", "Description");
                         for Grouped of Children loop
-                           if Grouped.all.Category_Name
-                                = Child.all.Category_Name
-                           then
+                           if Grouped.all.Category_Name = Child.all.Category_Name then
                               Emit_Row (Grouped);
                            end if;
                         end loop;
@@ -640,10 +558,7 @@ is
          end;
       end Emit_Commands;
 
-      procedure Emit_Environment
-        (B     : in out Buffer;
-         Chain : Command_Ptr_Vectors.Vector)
-      is
+      procedure Emit_Environment (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node     : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
 
@@ -651,8 +566,7 @@ is
             Name   : Unbounded_String;
             Effect : Unbounded_String;
          end record;
-         package Env_Vectors is new Ada.Containers.Vectors
-           (Index_Type => Positive, Element_Type => Env_Entry);
+         package Env_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Env_Entry);
 
          Entries : Env_Vectors.Vector;
 
@@ -671,20 +585,13 @@ is
          begin
             if not Already_Present (Name_Image) then
                Entries.Append
-                 (Env_Entry'(Name   => To_Unbounded_String (Name_Image),
-                             Effect => To_Unbounded_String (Effect)));
+                 (Env_Entry'(Name => To_Unbounded_String (Name_Image), Effect => To_Unbounded_String (Effect)));
             end if;
          end Add_Entry;
 
-         procedure Add_Bound_Entry
-           (Name_Image  : String;
-            Option_Name : String;
-            Allow_Empty : Boolean)
-         is
+         procedure Add_Bound_Entry (Name_Image : String; Option_Name : String; Allow_Empty : Boolean) is
             Effect : Unbounded_String :=
-              To_Unbounded_String
-                ("Read as the fallback value for " & Code_Span (Option_Name)
-                 & ".");
+              To_Unbounded_String ("Read as the fallback value for " & Code_Span (Option_Name) & ".");
          begin
             if Allow_Empty then
                Effect := Effect & " Empty values allowed.";
@@ -696,16 +603,13 @@ is
          for Standalone of Root_Cmd.all.Environments loop
             declare
                Effect : Unbounded_String :=
-                 To_Unbounded_String
-                   (Escape_Table_Cell (To_String (Standalone.Description)));
+                 To_Unbounded_String (Escape_Table_Cell (To_String (Standalone.Description)));
             begin
                if Length (Standalone.Default) > 0 then
-                  Effect := Effect & " (default: "
-                    & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
+                  Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
                end if;
                if Length (Standalone.Allowed) > 0 then
-                  Effect := Effect & " (allowed: "
-                    & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";
+                  Effect := Effect & " (allowed: " & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";
                end if;
                Add_Entry (To_String (Standalone.Name), To_String (Effect));
             end;
@@ -714,10 +618,7 @@ is
          --  Option-bound effective entries: own first, then the chain.
          for Opt of Node.all.Options loop
             if not Opt.Hidden and then Opt.Has_Env then
-               Add_Bound_Entry
-                 (To_String (Opt.Env_Name),
-                  To_String (Opt.Name),
-                  Opt.Env_Allow_Empty);
+               Add_Bound_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
             end if;
          end loop;
          declare
@@ -726,10 +627,7 @@ is
             Collect_Ancestor_Options (Chain, Node, Inherited_Env);
             for Opt of Inherited_Env loop
                if Opt.Has_Env then
-                  Add_Bound_Entry
-                    (To_String (Opt.Env_Name),
-                     To_String (Opt.Name),
-                     Opt.Env_Allow_Empty);
+                  Add_Bound_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
                end if;
             end loop;
          end;
@@ -745,8 +643,7 @@ is
          Begin_Section (B, Heading_Image (H_Environment));
          Append_Table_Header (B, "Variable", "Effect");
          for E of Entries loop
-            Append_Table_Row
-              (B, Code_Span (To_String (E.Name)), To_String (E.Effect));
+            Append_Table_Row (B, Code_Span (To_String (E.Name)), To_String (E.Effect));
          end loop;
       end Emit_Environment;
 
@@ -759,24 +656,18 @@ is
          Append_Table_Header (B, "Code", "Meaning");
          for Code_Entry of Node.all.Exit_Codes loop
             Append_Table_Row
-              (B,
-               Decimal_Image (Code_Entry.Code),
-               Escape_Table_Cell (To_String (Code_Entry.Description)));
+              (B, Decimal_Image (Code_Entry.Code), Escape_Table_Cell (To_String (Code_Entry.Description)));
          end loop;
       end Emit_Exit_Status;
 
-      procedure Emit_See_Also
-        (B     : in out Buffer;
-         Chain : Command_Ptr_Vectors.Vector)
-      is
+      procedure Emit_See_Also (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
       begin
          if Natural (Chain.Length) = 1 then
             return;
          end if;
          declare
-            Parent_Node  : constant Command_Ptr :=
-              Chain.Element (Chain.Last_Index - 1);
+            Parent_Node  : constant Command_Ptr := Chain.Element (Chain.Last_Index - 1);
             Parent_Chain : Command_Ptr_Vectors.Vector;
          begin
             for I in Chain.First_Index .. Chain.Last_Index - 1 loop
@@ -788,8 +679,7 @@ is
             for Sibling of Visible_Subcommands (Parent_Node) loop
                if Sibling /= Node then
                   declare
-                     Sibling_Chain : Command_Ptr_Vectors.Vector :=
-                       Parent_Chain;
+                     Sibling_Chain : Command_Ptr_Vectors.Vector := Parent_Chain;
                   begin
                      Sibling_Chain.Append (Sibling);
                      Append_List_Item (B, Link_Of (Sibling_Chain));
@@ -803,10 +693,7 @@ is
       --  One page.
       ---------------------------------------------------------------------
 
-      procedure Render_Page
-        (Chain        : Command_Ptr_Vectors.Vector;
-         Is_Root_Page : Boolean)
-      is
+      procedure Render_Page (Chain : Command_Ptr_Vectors.Vector; Is_Root_Page : Boolean) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          B    : Buffer;
       begin
@@ -824,8 +711,7 @@ is
 
          Pages_Report.Append
            (Aclida_Docgen.Renderer.Page'
-              (Filename  => To_Unbounded_String (File_Name (Chain)),
-               Body_Text => To_Unbounded_String (Image (B))));
+              (Filename => To_Unbounded_String (File_Name (Chain)), Body_Text => To_Unbounded_String (Image (B))));
       end Render_Page;
 
       ---------------------------------------------------------------------
@@ -837,13 +723,11 @@ is
       begin
          for Node of Layer loop
             declare
-               Chain : constant Command_Ptr_Vectors.Vector :=
-                 Chain_Of (Document, Node);
+               Chain : constant Command_Ptr_Vectors.Vector := Chain_Of (Document, Node);
             begin
                if Natural (Chain.Length) = 0 then
                   Fail_With
-                    ("model invariant broken: page node unreachable from"
-                     & " the document root",
+                    ("model invariant broken: page node unreachable from" & " the document root",
                      To_String (Node.all.Name));
                   return;
                end if;
@@ -892,8 +776,7 @@ is
       begin
          for I in Pages_Report.First_Index .. Pages_Report.Last_Index loop
             declare
-               Name : constant String :=
-                 To_String (Pages_Report.Element (I).Filename);
+               Name      : constant String := To_String (Pages_Report.Element (I).Filename);
                Duplicate : Boolean := False;
             begin
                for Existing of Seen loop
@@ -906,8 +789,7 @@ is
                     Aclida_Docgen.Renderer.Render_Results.Failure
                       (Aclida_Docgen.Errors.Make_Error
                          (K_Invalid_Dump,
-                          "output filename collision: two distinct commands"
-                          & " derive the same page file",
+                          "output filename collision: two distinct commands" & " derive the same page file",
                           Name));
                end if;
                Seen.Append (To_Unbounded_String (Name));

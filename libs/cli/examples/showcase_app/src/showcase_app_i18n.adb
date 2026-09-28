@@ -25,25 +25,29 @@ package body Showcase_App_I18n is
    --  the framework's published message inventory (tech-spec i18n.md
    --  4.6.C/G/J) so a real gettext catalog could be grafted here later.
    French_Catalog : constant array (1 .. 3) of Catalog_Entry :=
-     [1 => (Ctxt => Empty_String,
-            Key  => To_String_Type ("Install a package from the registry"),
-            Text => To_String_Type ("Installe un paquet depuis le registre")),  --  simple
+     [1 =>
+        (Ctxt => Empty_String,
+         Key  => To_String_Type ("Install a package from the registry"),
+         Text => To_String_Type ("Installe un paquet depuis le registre")),
+      --  simple
 
-      2 => (Ctxt => To_String_Type ("usage-prefix"),
-            Key  => To_String_Type ("Usage:"),
-            Text => To_String_Type ("Utilisation :")),                          --  contextual
+      2 =>
+        (Ctxt => To_String_Type ("usage-prefix"),
+         Key  => To_String_Type ("Usage:"),
+         Text => To_String_Type ("Utilisation :")),
+      --  contextual
 
-      3 => (Ctxt => Empty_String,
-            Key  => To_String_Type ("Did you mean '{0}'?"),
-            Text => To_String_Type ("Voulez-vous dire '{0}' ?"))];              --  parameterized
+      3 =>
+        (Ctxt => Empty_String,
+         Key  => To_String_Type ("Did you mean '{0}'?"),
+         Text => To_String_Type ("Voulez-vous dire '{0}' ?"))];              --  parameterized
 
    --  Host-side "{0}" expansion (FUNC-I18N-004): the framework passes the
    --  parameters AS-IS, unformatted, in the fixed documented per-msgid
    --  order, and never interpolates — substitution is the host i18n
    --  framework's job, demonstrated here in miniature.  Only the first
    --  parameter is used: this stub's only parameterized msgid has one slot.
-   function Expand_First_Slot
-     (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type
+   function Expand_First_Slot (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type
    is
       At_Slot : constant Natural := Index (Template, String'("{0}"));
    begin
@@ -53,14 +57,10 @@ package body Showcase_App_I18n is
       return
         Slice (Template, 1, At_Slot - 1)
         & Request.Params (1)
-        & (if At_Slot + 3 <= Length (Template)
-           then Slice (Template, At_Slot + 3, Length (Template))
-           else Empty_String);
+        & (if At_Slot + 3 <= Length (Template) then Slice (Template, At_Slot + 3, Length (Template)) else Empty_String);
    end Expand_First_Slot;
 
-   function French_Translate
-     (Request : Aclida.CLI.I18n.Translation_Request) return String_Type
-   is
+   function French_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
    begin
       --  Contextual requests (Message_Contextual) match on
       --  (msgctxt, msgid); plain and plural requests match on the bare
@@ -70,10 +70,7 @@ package body Showcase_App_I18n is
       --  the stub simply falls back to the msgid text.
       for E of French_Catalog loop
          if E.Key = Request.Msgid
-           and then
-             (if Request.Kind = Message_Contextual
-              then E.Ctxt = Request.Msgctxt
-              else E.Ctxt = Empty_String)
+           and then (if Request.Kind = Message_Contextual then E.Ctxt = Request.Msgctxt else E.Ctxt = Empty_String)
          then
             return Expand_First_Slot (E.Text, Request);
          end if;

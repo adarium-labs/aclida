@@ -14,9 +14,7 @@ is
       Append (Container, Item);
    end Append_String;
 
-   function Get_String
-     (Container : Vector; Index : Extended_Index) return String_Type
-   is
+   function Get_String (Container : Vector; Index : Extended_Index) return String_Type is
    begin
       return Element (Container, Index);
    end Get_String;

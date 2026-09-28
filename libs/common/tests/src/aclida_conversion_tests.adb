@@ -7,7 +7,7 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with String_Types;    use String_Types;
+with String_Types;     use String_Types;
 with Aclida.Conversion;
 with Aclida.Errors;
 
@@ -296,7 +296,8 @@ package body Aclida_Conversion_Tests is
 
    procedure Test_Success_Predicates (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R_Ok  : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (To_String_Type ("100"));
+      R_Ok  : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type ("100"));
       R_Err : constant Aclida.Conversion.Integer_Results.Result :=
         Aclida.Conversion.To_Integer (To_String_Type ("not_a_number"));
    begin
@@ -399,9 +400,7 @@ package body Aclida_Conversion_Tests is
         Aclida.Conversion.To_Integer (To_String_Type ("16#FF#E2"));
    begin
       Assert (Aclida.Conversion.Integer_Results.Is_Success (R), "Should parse 16#FF#E2");
-      Assert
-        (Aclida.Conversion.Integer_Results.Get_Value (R) = 65_280,
-         "16#FF#E2 should equal 65280 (255 * 16**2)");
+      Assert (Aclida.Conversion.Integer_Results.Get_Value (R) = 65_280, "16#FF#E2 should equal 65280 (255 * 16**2)");
    end Test_Ada_Based_With_Exponent;
 
    procedure Test_Negative_Hex_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -542,16 +541,15 @@ package body Aclida_Conversion_Tests is
    --  equality with the bound.
    procedure Test_Exact_Value_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      At_Last   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (FLOAT_LAST_IMAGE));
-      Above     : constant Float_Results.Result :=
-        Aclida.Conversion.To_Float (To_String_Type (ABOVE_FLOAT_LAST_IMAGE));
-      Below     : constant Float_Results.Result :=
+      At_Last  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (FLOAT_LAST_IMAGE));
+      Above    : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (ABOVE_FLOAT_LAST_IMAGE));
+      Below    : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("-" & ABOVE_FLOAT_LAST_IMAGE));
-      Wider     : constant Long_Float_Results.Result :=
+      Wider    : constant Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type (ABOVE_FLOAT_LAST_IMAGE));
-      LF_Above  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.5e400"));
-      LF_Below  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-1.5e400"));
-      LLF_Huge  : constant Long_Long_Float_Results.Result :=
+      LF_Above : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.5e400"));
+      LF_Below : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-1.5e400"));
+      LLF_Huge : constant Long_Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1.5e400"));
    begin
       Assert (Float_Results.Is_Success (At_Last), "Float'Last itself must convert");
@@ -596,8 +594,7 @@ package body Aclida_Conversion_Tests is
       Assert (Float_Results.Get_Value (Long_To_F) = 3.0e9, "Long_Integer kind converts to Float");
       Assert (Long_Long_Float_Results.Is_Success (Large), "1.5e300 fits Long_Long_Float");
       Assert
-        (abs (Long_Long_Float_Results.Get_Value (Large) / 1.5e300 - 1.0) < 1.0e-12,
-         "1.5e300 must keep its magnitude");
+        (abs (Long_Long_Float_Results.Get_Value (Large) / 1.5e300 - 1.0) < 1.0e-12, "1.5e300 must keep its magnitude");
    end Test_Widening_Kinds;
 
    procedure Test_Invalid_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is

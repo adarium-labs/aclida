@@ -106,9 +106,9 @@ package Aclida.CLI.Completion.Shells.Detect is
    --  Status is Unrecognized_Shell).  @relation(FUNC-SHELL-016)
    type Shell_Detection is record
       Status     : Detection_Status := Not_Detected;
-      Kind       : Shell_Kind       := Bash;
-      Version    : String_Type      := Empty_String;
-      Shell_Name : String_Type      := Empty_String;
+      Kind       : Shell_Kind := Bash;
+      Version    : String_Type := Empty_String;
+      Shell_Name : String_Type := Empty_String;
    end record;
 
    ---------------------------------------------------------------------------
@@ -124,8 +124,7 @@ package Aclida.CLI.Completion.Shells.Detect is
    --  suffixes yields Unrecognized_Shell with Shell_Name set to that
    --  basename.  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-001)
    function Detect_Shell_From_Env
-     (Env            : Env_Binding_Array;
-      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
+     (Env : Env_Binding_Array; Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
 
    --  Detect the shell of the current process: gather every variable named
    --  by the shell catalog and read it through String_Types.Environment

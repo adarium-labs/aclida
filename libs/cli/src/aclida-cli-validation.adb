@@ -89,8 +89,7 @@ package body Aclida.CLI.Validation is
       end if;
 
       declare
-         LF_S     : constant String_Type :=
-           From_Character (Character_Type'Val (Character'Pos (ASCII.LF)));
+         LF_S     : constant String_Type := From_Character (Character_Type'Val (Character'Pos (ASCII.LF)));
          Combined : String_Type := Empty_String;
       begin
          for I in 1 .. Result.Error_Count loop
@@ -198,9 +197,7 @@ package body Aclida.CLI.Validation is
       end loop;
 
       if not Has_Non_Whitespace then
-         return
-           Validation_Failure
-             (I18n_Calls.Tr (To_String_Type ("Value cannot be blank (all whitespace)"), "error"));
+         return Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value cannot be blank (all whitespace)"), "error"));
       end if;
 
       return Validation_Success;
@@ -265,8 +262,7 @@ package body Aclida.CLI.Validation is
             C : constant Character_Type := Element (Value, I);
          begin
             if not ((C >= 'A' and then C <= 'Z') or else (C >= 'a' and then C <= 'z')) then
-               return
-                 Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only letters"), "error"));
+               return Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only letters"), "error"));
             end if;
          end;
       end loop;
@@ -280,8 +276,7 @@ package body Aclida.CLI.Validation is
             C : constant Character_Type := Element (Value, I);
          begin
             if not (C >= '0' and then C <= '9') then
-               return
-                 Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only digits"), "error"));
+               return Validation_Failure (I18n_Calls.Tr (To_String_Type ("Value must contain only digits"), "error"));
             end if;
          end;
       end loop;

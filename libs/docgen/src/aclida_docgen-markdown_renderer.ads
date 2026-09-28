@@ -162,8 +162,8 @@ is
    --  (FUNC-MKDN-019).
    --
    --  @relation(FUNC-MKDN-019)
-   function Is_Mandatory (Kind : Heading_Kind) return Boolean is
-     (Kind = H_Usage);
+   function Is_Mandatory (Kind : Heading_Kind) return Boolean
+   is (Kind = H_Usage);
 
    --  The English H2 heading image of Kind ("Usage", "Description",
    --  "Options inherited from parent commands", "Exit status", ...).  THE
@@ -209,14 +209,14 @@ is
    --  @relation(REQ-MKDN-005)
    --  @relation(REQ-MKDN-006)
    function Render_Markdown_Tree
-     (Document     : Aclida_Docgen.Model.Document;
-      Tool_Options : Aclida_Docgen.Options.Tool_Options)
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
       return Aclida_Docgen.Renderer.Render_Results.Result
    with
      Pre  => Document.Root /= null,
-     Post => (if Aclida_Docgen.Renderer.Render_Results.Is_Success (Render_Markdown_Tree'Result)
-              then not Aclida_Docgen.Renderer.Page_Vectors.Is_Empty
-                     (Aclida_Docgen.Renderer.Render_Results.Get_Value
-                        (Render_Markdown_Tree'Result)));
+     Post =>
+       (if Aclida_Docgen.Renderer.Render_Results.Is_Success (Render_Markdown_Tree'Result)
+        then
+          not Aclida_Docgen.Renderer.Page_Vectors.Is_Empty
+                (Aclida_Docgen.Renderer.Render_Results.Get_Value (Render_Markdown_Tree'Result)));
 
 end Aclida_Docgen.Markdown_Renderer;

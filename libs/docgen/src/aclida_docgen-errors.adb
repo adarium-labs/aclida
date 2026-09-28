@@ -22,9 +22,7 @@ is
    --  inside a "\[uXXXX]"-shaped fragment (an escape whose "]" was cut).
    --  Always <= Limit.
    function Keep_Length (Source : String; Limit : Natural) return Natural
-   with
-     Pre  => Source'First = 1 and then Limit <= Source'Last,
-     Post => Keep_Length'Result <= Limit;
+   with Pre => Source'First = 1 and then Limit <= Source'Last, Post => Keep_Length'Result <= Limit;
 
    function Keep_Length (Source : String; Limit : Natural) return Natural is
       Kept : Natural;
@@ -50,8 +48,7 @@ is
             --  It is a partial escape head only when the fragment is not
             --  already terminated by "]" inside the kept text.
             if Kept - Partial + 2 + Partial <= Kept
-              and then (for all J in Kept - Partial + 3 .. Kept =>
-                          Source (J) /= ']')
+              and then (for all J in Kept - Partial + 3 .. Kept => Source (J) /= ']')
             then
                return Kept - Partial - 1;
             end if;
@@ -66,31 +63,22 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(REQ-MAN-001)
-   function Make_Error
-     (Kind          : Error_Kind;
-      Message       : String;
-      Document_Path : String := "") return Error_Record
-   is
+   function Make_Error (Kind : Error_Kind; Message : String; Document_Path : String := "") return Error_Record is
       E : Error_Record;
    begin
-      E.Kind        := Kind;
-      E.Length      := 0;
+      E.Kind := Kind;
+      E.Length := 0;
       E.Path_Length := 0;
       Extend_Message (E, Message);
       --  Path goes through its own bounded copy (same never-split rule; the
       --  path derives from protected ASCII names, but the rule costs little).
       if Document_Path'Length > 0 then
          declare
-            Copy_At : constant Natural :=
-              Natural'Min (Document_Path'Length, Max_Path);
+            Copy_At : constant Natural := Natural'Min (Document_Path'Length, Max_Path);
             Kept_At : constant Natural :=
-              (if Copy_At = Document_Path'Length
-               then Copy_At
-               else Keep_Length (Document_Path, Copy_At));
+              (if Copy_At = Document_Path'Length then Copy_At else Keep_Length (Document_Path, Copy_At));
          begin
-            E.Path (1 .. Kept_At) := Document_Path (Document_Path'First
-                                                    .. Document_Path'First
-                                                      + Kept_At - 1);
+            E.Path (1 .. Kept_At) := Document_Path (Document_Path'First .. Document_Path'First + Kept_At - 1);
             E.Path_Length := Kept_At;
          end;
       end if;
@@ -99,18 +87,14 @@ is
 
    --  @relation(REQ-MAN-001)
    procedure Extend_Message (E : in out Error_Record; Fragment : String) is
-      Room      : constant Natural := Max_Message - E.Length;
-      Copy_At   : constant Natural := Natural'Min (Fragment'Length, Room);
-      Kept_At   : constant Natural :=
-        (if Copy_At = Fragment'Length
-         then Copy_At
-         else Keep_Length (Fragment, Copy_At));
+      Room    : constant Natural := Max_Message - E.Length;
+      Copy_At : constant Natural := Natural'Min (Fragment'Length, Room);
+      Kept_At : constant Natural := (if Copy_At = Fragment'Length then Copy_At else Keep_Length (Fragment, Copy_At));
    begin
       if Fragment'Length = 0 then
          return;
       end if;
-      E.Message (E.Length + 1 .. E.Length + Kept_At) :=
-        Fragment (Fragment'First .. Fragment'First + Kept_At - 1);
+      E.Message (E.Length + 1 .. E.Length + Kept_At) := Fragment (Fragment'First .. Fragment'First + Kept_At - 1);
       E.Length := E.Length + Kept_At;
    end Extend_Message;
 

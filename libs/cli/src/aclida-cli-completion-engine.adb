@@ -36,10 +36,9 @@ package body Aclida.CLI.Completion.Engine is
    begin
       for I in Words'Range loop
          declare
-            Word        : constant String_Type := Words (I);
-            Word_Len    : constant Natural := Length (Word);
-            Found_Id    : constant Cmd.Command_Id_Extended :=
-              Cmd.Find_Subcommand (Registry, Current_Id, Word);
+            Word     : constant String_Type := Words (I);
+            Word_Len : constant Natural := Length (Word);
+            Found_Id : constant Cmd.Command_Id_Extended := Cmd.Find_Subcommand (Registry, Current_Id, Word);
          begin
             --  A "--" terminator ends subcommand resolution: everything after
             --  it is a positional argument, never a subcommand name.
@@ -172,10 +171,7 @@ package body Aclida.CLI.Completion.Engine is
                         end if;
                      end;
                   end if;
-               elsif not Options_Terminated
-                 and then Word_Len > 1
-                 and then Element (Word, 1) = '-'
-               then
+               elsif not Options_Terminated and then Word_Len > 1 and then Element (Word, 1) = '-' then
                   declare
                      Last_Char : constant Character_Type := Element (Word, Word_Len);
                   begin
@@ -309,9 +305,7 @@ package body Aclida.CLI.Completion.Engine is
 
       procedure Append_If_New (Value : String_Type; Description : String_Type) is
       begin
-         if not Contains_Result_Value (Value)
-           and then String_Types.Starts_With (Value, Prefix)
-         then
+         if not Contains_Result_Value (Value) and then String_Types.Starts_With (Value, Prefix) then
             Append (Result, Value, Description);
          end if;
       end Append_If_New;
@@ -325,8 +319,7 @@ package body Aclida.CLI.Completion.Engine is
       begin
          for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
             declare
-               Opt           : constant Par.Option_Def :=
-                 Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Opt           : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
                Long          : constant String_Type := Opt.Long_Name;
                Long_Len      : constant Natural := Length (Long);
                Short_Char    : constant Character_Type := Opt.Short_Name;
@@ -334,12 +327,9 @@ package body Aclida.CLI.Completion.Engine is
                Desc          : constant String_Type := Opt.Description;
                Short_String  : constant String_Type :=
                  (if Has_Short then From_Character (Short_Char) else Empty_String);
-               Long_Seen     : constant Boolean :=
-                 Long_Len > 0 and then Contains_String (Seen_Longs, Long);
-               Short_Seen    : constant Boolean :=
-                 Has_Short and then Contains_String (Seen_Shorts, Short_String);
-               Was_Used      : constant Boolean :=
-                 Long_Len > 0 and then Contains_String (Already_Used, Long);
+               Long_Seen     : constant Boolean := Long_Len > 0 and then Contains_String (Seen_Longs, Long);
+               Short_Seen    : constant Boolean := Has_Short and then Contains_String (Seen_Shorts, Short_String);
+               Was_Used      : constant Boolean := Long_Len > 0 and then Contains_String (Already_Used, Long);
                Not_Inherited : Boolean := False;
             begin
                --  FUNC-SHELL-015: an ancestor option is not offered unless it
@@ -389,8 +379,7 @@ package body Aclida.CLI.Completion.Engine is
    begin
       while Current_Id /= Cmd.No_Command loop
          Append_Command_Options
-           (Command_Id => Cmd.Command_Id (Current_Id),
-            Is_Target  => Cmd.Command_Id (Current_Id) = Target_Command_Id);
+           (Command_Id => Cmd.Command_Id (Current_Id), Is_Target => Cmd.Command_Id (Current_Id) = Target_Command_Id);
          Current_Id := Cmd.Get_Parent_Command (Registry, Cmd.Command_Id (Current_Id));
       end loop;
 
@@ -418,16 +407,16 @@ package body Aclida.CLI.Completion.Engine is
       Prefix            : String_Type;
       Argument_Lookup   : Argument_Lookup_Access := null;
       Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
-      return Completion_Result
-   is
+      return Completion_Result is
    begin
-      return Get_Option_Completions
-        (Registry          => Registry,
-         Target_Command_Id => Target_Command_Id,
-         Prefix            => Prefix,
-         Already_Used      => Args.String_Type_Vectors.Empty_Vector,
-         Argument_Lookup   => Argument_Lookup,
-         Default_Policy    => Default_Policy);
+      return
+        Get_Option_Completions
+          (Registry          => Registry,
+           Target_Command_Id => Target_Command_Id,
+           Prefix            => Prefix,
+           Already_Used      => Args.String_Type_Vectors.Empty_Vector,
+           Argument_Lookup   => Argument_Lookup,
+           Default_Policy    => Default_Policy);
    end Get_Option_Completions;
 
    ---------------------------------------------------------------------------
@@ -451,8 +440,7 @@ package body Aclida.CLI.Completion.Engine is
             --  and ordering are untouched — identical treatment flows through
             --  Filter_By_Prefix and every shell backend.
             Desc    : constant String :=
-              As_UTF_8 (Cmd.Get_Description (Sub_Cmd))
-              & (if Cmd.Is_Topic_Mode (Sub_Cmd) then " (topic)" else "");
+              As_UTF_8 (Cmd.Get_Description (Sub_Cmd)) & (if Cmd.Is_Topic_Mode (Sub_Cmd) then " (topic)" else "");
          begin
             --  Skip deprecated and hidden commands @relation(FUNC-SHELL-001)
             if not Cmd.Is_Deprecated (Sub_Cmd)
@@ -518,8 +506,7 @@ package body Aclida.CLI.Completion.Engine is
       subtype Pre_Cursor_Range is Positive range Words'First + 1 .. Positive'Max (Words'First, Cursor - 1);
       Pre_Words : constant Args.String_Type_Array := Words (Pre_Cursor_Range);
 
-      Cursor_Starts_Dash : constant Boolean :=
-        Length (Cursor_Word) >= 1 and then Element (Cursor_Word, 1) = '-';
+      Cursor_Starts_Dash : constant Boolean := Length (Cursor_Word) >= 1 and then Element (Cursor_Word, 1) = '-';
 
       --  Collect the long option/flag names (without the "--" prefix) that
       --  already appear on the command line before the cursor.  These are
@@ -544,15 +531,12 @@ package body Aclida.CLI.Completion.Engine is
       begin
          for I in Pre_Cursor_Range loop
             declare
-               Word     : constant String_Type := Words (I);
-               Word_Len : constant Natural := Length (Word);
+               Word      : constant String_Type := Words (I);
+               Word_Len  : constant Natural := Length (Word);
                Equal_Pos : Natural := 0;
             begin
                --  Only explicit long-form options "--name" or "--name=value".
-               if Word_Len >= 3
-                 and then Element (Word, 1) = '-'
-                 and then Element (Word, 2) = '-'
-               then
+               if Word_Len >= 3 and then Element (Word, 1) = '-' and then Element (Word, 2) = '-' then
                   for J in 3 .. Word_Len loop
                      if Element (Word, J) = '=' then
                         Equal_Pos := J;
@@ -561,8 +545,7 @@ package body Aclida.CLI.Completion.Engine is
                   end loop;
 
                   declare
-                     Name_Len : constant Natural :=
-                       (if Equal_Pos = 0 then Word_Len else Equal_Pos - 1);
+                     Name_Len : constant Natural := (if Equal_Pos = 0 then Word_Len else Equal_Pos - 1);
                      Name     : constant String_Type := Slice (Word, 3, Name_Len);
                   begin
                      if not Already_Present (Name) then
@@ -592,13 +575,14 @@ package body Aclida.CLI.Completion.Engine is
          declare
             Used : constant Args.String_Type_Vectors.Vector := Collect_Already_Used;
          begin
-            Result := Get_Option_Completions
-              (Registry          => Registry,
-               Target_Command_Id => Context.Command_Id,
-               Prefix            => Cursor_Word,
-               Already_Used      => Used,
-               Argument_Lookup   => Argument_Lookup,
-               Default_Policy    => Default_Policy);
+            Result :=
+              Get_Option_Completions
+                (Registry          => Registry,
+                 Target_Command_Id => Context.Command_Id,
+                 Prefix            => Cursor_Word,
+                 Already_Used      => Used,
+                 Argument_Lookup   => Argument_Lookup,
+                 Default_Policy    => Default_Policy);
          end;
       else
          case Context.State is
@@ -612,8 +596,7 @@ package body Aclida.CLI.Completion.Engine is
                begin
                   for I in 1 .. Item_Count (Opt_Result) loop
                      Completion_Item_Vectors.Append
-                       (Result.Items,
-                        Completion_Item_Vectors.Element (Opt_Result.Items, I));
+                       (Result.Items, Completion_Item_Vectors.Element (Opt_Result.Items, I));
                   end loop;
                end;
 

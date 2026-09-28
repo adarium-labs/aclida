@@ -654,8 +654,7 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Build_SGR_Open
-     (Style_Value  : Style_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Type
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
       Has_FG       : constant Boolean := Style_Value.Foreground.Kind /= Channel_None;
@@ -841,16 +840,15 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Prefix_For
-     (Style_Value  : Style_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
-   is
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return String_Type is
    begin
       return Build_SGR_Open (Style_Value, Capabilities);
    end Prefix_For;
 
    function Suffix_For
-     (Style_Value  : Style_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
+      return String_Type
    is
       Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
    begin

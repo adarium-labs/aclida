@@ -11,8 +11,7 @@
 
 package body Aclida.CLI.Completion.Shells.Bash_Backend is
 
-   LF_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (ASCII.LF));
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
    LF_S  : constant String_Type := From_Character (LF_CT);
 
    --  Generate_Script
@@ -101,8 +100,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       --  Lines 2+: one value per line (no descriptions for Bash)
       for I in 1 .. Count loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
             Buf := Buf & Item.Value & LF_S;
          end;
@@ -113,9 +111,7 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
 
    --  Generate_Install_Instructions
 
-   function Generate_Install_Instructions
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Install_Instructions (App_Name : String_Type) return String_Type is
       Buf : String_Type := Empty_String;
    begin
       Buf := Buf & To_String_Type ("# Bash completion for ") & App_Name & LF_S;
@@ -129,17 +125,13 @@ package body Aclida.CLI.Completion.Shells.Bash_Backend is
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("# Option 3: Save to the XDG bash-completion directory") & LF_S;
       Buf := Buf & To_String_Type ("  ") & App_Name;
-      Buf := Buf
-        & To_String_Type
-          (" completion bash > ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions/");
+      Buf :=
+        Buf & To_String_Type (" completion bash > ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions/");
       Buf := Buf & App_Name & LF_S;
       Buf := Buf & LF_S;
-      Buf := Buf
-        & To_String_Type ("# XDG path (default): ~/.local/share/bash-completion/completions")
-        & LF_S;
-      Buf := Buf
-        & To_String_Type ("#   mkdir -p ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions")
-        & LF_S;
+      Buf := Buf & To_String_Type ("# XDG path (default): ~/.local/share/bash-completion/completions") & LF_S;
+      Buf :=
+        Buf & To_String_Type ("#   mkdir -p ""${XDG_DATA_HOME:-~/.local/share}""/bash-completion/completions") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("# Note: bash-completion package is required.") & LF_S;
 

@@ -222,8 +222,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
            Default             => Info);
    begin
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Log_Opt)) = "Logging verbosity",
-         "Description should match");
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Log_Opt)) = "Logging verbosity", "Description should match");
       Assert (Aclida.CLI.Arguments.Is_Deprecated (Log_Opt), "Option should be deprecated");
       Assert
         (As_UTF_8 (Aclida.CLI.Arguments.Get_Deprecation_Message (Log_Opt)) = "Use --verbosity instead",

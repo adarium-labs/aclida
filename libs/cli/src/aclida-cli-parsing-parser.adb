@@ -28,9 +28,7 @@ is
    --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
    --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
    --  consultation is an indirect call through process-wide state.
-   function Missing_Value_Message (Option_Name : String_Type) return String_Type
-     with SPARK_Mode => Off
-   is
+   function Missing_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
    begin
       --  The parameter is the BARE option name (no dashes), matching the
       --  historical composition.
@@ -42,9 +40,7 @@ is
            Default => To_String_Type ("Option '") & Option_Name & To_String_Type ("' requires a value"));
    end Missing_Value_Message;
 
-   function Unknown_Option_Message (Token_Value : String_Type) return String_Type
-     with SPARK_Mode => Off
-   is
+   function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
    begin
       return
         I18n_Calls.Tr_Template
@@ -53,7 +49,6 @@ is
            Params  => [1 => Token_Value],
            Default => To_String_Type ("Unknown option: ") & Token_Value);
    end Unknown_Option_Message;
-
 
    ---------------------------------------------------------------------------
    --  Option Definition Implementation

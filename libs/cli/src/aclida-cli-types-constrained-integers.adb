@@ -28,8 +28,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
 
    --  Generic adapter bridging T'Wide_Wide_Value / T'Wide_Wide_Image with String_Type.
    package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions
-       (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -572,10 +571,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
           (Msgid   => "Invalid integer value: '{0}'. Expected value in range {1}",
            Ctxt    => "error",
            Params  => [Value, Range_Description],
-           Default => To_String_Type ("Invalid integer value: '")
-                      & Value
-                      & To_String_Type ("'. Expected value in range ")
-                      & Range_Description);
+           Default =>
+             To_String_Type ("Invalid integer value: '")
+             & Value
+             & To_String_Type ("'. Expected value in range ")
+             & Range_Description);
    end Invalid_Integer_Message;
 
    --  The inner message is a validator-produced text (application-owned or
@@ -610,8 +610,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
 
       --  Parse the integer
       if not Numeric.Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error
-           with As_UTF_8 (Invalid_Integer_Message (Value));
+         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
       end if;
 
       --  Store typed value
@@ -635,7 +634,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -689,8 +690,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
 
       --  Parse the integer
       if not Numeric.Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error
-           with As_UTF_8 (Invalid_Integer_Message (Value));
+         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
       end if;
 
       --  Store typed value
@@ -714,7 +714,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
@@ -754,7 +756,8 @@ package body Aclida.CLI.Types.Constrained.Integers is
    ---------------------------------------------------------------------------
 
    --  We need to instantiate the generic Typed_Constraints package for our type
-   function Image (Value : T) return String_Type is (Numeric.Image (Value));
+   function Image (Value : T) return String_Type
+   is (Numeric.Image (Value));
 
    package Integer_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1015,8 +1018,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Parsed_Value : T;
    begin
       if not Numeric.Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error
-           with As_UTF_8 (Invalid_Integer_Message (Value));
+         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
@@ -1038,7 +1040,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
          begin
             if Validation_Results.Is_Failure (Result) then
                raise Constraint_Error
-                 with As_UTF_8 (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                 with
+                   As_UTF_8
+                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;

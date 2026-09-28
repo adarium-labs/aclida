@@ -114,8 +114,7 @@ package body Hook_Points_Handlers is
       --  Log the command path that was validated
       if Ctx.Has_Command (Context) then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-         IO.Put_Line
-           ("[On_Validation_Success] Command validated: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
+         IO.Put_Line ("[On_Validation_Success] Command validated: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
       end if;
 
       --  Mark that validation logging has occurred via Hook_Context.

@@ -200,10 +200,8 @@ is
          else To_String_Type ("--"));
 
       --  META is the uppercase variant of Long_Name with '-' → '_'.
-      Dash       : constant Character_Type :=
-        Character_Type'Val (Character'Pos ('-'));
-      Underscore : constant Character_Type :=
-        Character_Type'Val (Character'Pos ('_'));
+      Dash       : constant Character_Type := Character_Type'Val (Character'Pos ('-'));
+      Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
       Upper_Name : constant String_Type := To_Upper (Long_Name);
 
       function Build_Meta return String_Type is
@@ -229,25 +227,25 @@ is
       --  code point across non-Latin-1 backends (e.g. VSS).
       Suffix_ST : constant String_Type :=
         (if not Is_Flg
-           and then (Args.Is_Variadic (Arg)
-                     or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
-         then Variadic_Ellipsis else Empty_String);
+           and then (Args.Is_Variadic (Arg) or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
+         then Variadic_Ellipsis
+         else Empty_String);
 
-      Short_ST : constant String_Type :=
-        (if Has_Short then From_Character (Short_CT) else Empty_String);
+      Short_ST : constant String_Type := (if Has_Short then From_Character (Short_CT) else Empty_String);
    begin
       if Has_Short then
          if Length (Long_Name) = 0 then
             return To_String_Type ("-") & Short_ST;
          elsif Is_Flg then
-            return
-              To_String_Type ("-") & Short_ST
-              & To_String_Type (", ") & Long_Pfx & Long_Name;
+            return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
          else
             return
-              To_String_Type ("-") & Short_ST
-              & To_String_Type (", --") & Long_Name
-              & To_String_Type (" <") & Meta_ST
+              To_String_Type ("-")
+              & Short_ST
+              & To_String_Type (", --")
+              & Long_Name
+              & To_String_Type (" <")
+              & Meta_ST
               & Suffix_ST
               & To_String_Type (">");
          end if;
@@ -256,10 +254,7 @@ is
             return Long_Pfx & Long_Name;
          else
             return
-              To_String_Type ("--") & Long_Name
-              & To_String_Type (" <") & Meta_ST
-              & Suffix_ST
-              & To_String_Type (">");
+              To_String_Type ("--") & Long_Name & To_String_Type (" <") & Meta_ST & Suffix_ST & To_String_Type (">");
          end if;
       end if;
    end Build_Left_Column;
@@ -699,23 +694,26 @@ is
                  Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
                Opts_Tag         : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
-                  then Aclida.Style.Render
-                         (Aclida.Defaults.Help_Styles.Literal,
-                          I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"),
-                          Caps)
-                  else Open_Br
-                       & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
-                       & Close_Br);
+                  then
+                    Aclida.Style.Render
+                      (Aclida.Defaults.Help_Styles.Literal,
+                       I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"),
+                       Caps)
+                  else
+                    Open_Br
+                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
+                    & Close_Br);
                Cmd_Tag          : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
-                  then Aclida.Style.Render
-                         (Aclida.Defaults.Help_Styles.Literal,
-                          I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"),
-                          Caps)
-                  else Open_Br
-                       & Aclida.Style.Render
-                           (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
-                       & Close_Br);
+                  then
+                    Aclida.Style.Render
+                      (Aclida.Defaults.Help_Styles.Literal,
+                       I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"),
+                       Caps)
+                  else
+                    Open_Br
+                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
+                    & Close_Br);
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                Usage_Text       : String_Type := Empty_String;
 
@@ -852,7 +850,9 @@ is
                            Category    : constant String_Type :=
                              (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
                            Description : constant String_Type :=
-                             (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Description, "app-text") else Empty_String);
+                             (if Cat_Ref /= null
+                              then I18n_Calls.Tr (Cat_Ref.Description, "app-text")
+                              else Empty_String);
                            Priority    : constant Integer :=
                              (if Length (Category) > 0
                               then Root.Get_Command_Category_Display_Priority (Root_Cmd, Category)
@@ -944,7 +944,7 @@ is
                if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd) then
                   for I in 1 .. N_Custom loop
                      declare
-                        A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
+                        A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
                         --  Single resolution point: the section lists exactly the
                         --  names the runtime binder reads — explicit mappings
                         --  as-is, derived only when prefix and long name exist.
@@ -1031,7 +1031,7 @@ is
                end;
             end;
 
-         when Section_Exit_Codes =>
+         when Section_Exit_Codes            =>
             --  Declared exit codes  @relation(REQ-EXIT-006) @relation(REQ-EXIT-002)
             --  Per-command surface only: the entries come from THIS command's
             --  Command record — no ancestor inheritance (REQ-EXIT-005).  When
@@ -1056,11 +1056,11 @@ is
                for Source_Idx in 1 .. Count loop
                   declare
                      Entry_In  : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (The_Cmd, Source_Idx);
-                     Insert_At : Positive                     := Source_Idx;
+                     Insert_At : Positive := Source_Idx;
                   begin
                      while Insert_At > 1 and then Sorted (Insert_At - 1).Code > Entry_In.Code loop
                         Sorted (Insert_At) := Sorted (Insert_At - 1);
-                        Insert_At          := Insert_At - 1;
+                        Insert_At := Insert_At - 1;
                      end loop;
                      Sorted (Insert_At) := Entry_In;
                   end;
@@ -1069,18 +1069,17 @@ is
                for Idx in 1 .. Count loop
                   exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
                   declare
-                     E : Definition_Entry;
+                     E        : Definition_Entry;
                      --  Decimal image without the leading space 'Image adds.
                      Code_Str : constant String :=
-                       Ada.Strings.Fixed.Trim
-                         (Integer'Image (Integer (Sorted (Idx).Code)), Ada.Strings.Both);
+                       Ada.Strings.Fixed.Trim (Integer'Image (Integer (Sorted (Idx).Code)), Ada.Strings.Both);
                   begin
-                     E.Left_Column   := To_String_Type (Code_Str);
+                     E.Left_Column := To_String_Type (Code_Str);
                      --  §4.6.J: exit-code descriptions (including the
                      --  framework-owned sysexits strings living in the IR)
                      --  translate like any Right_Column (ctxt "app-text").
-                     E.Right_Column  := I18n_Calls.Tr (Sorted (Idx).Description, "app-text");
-                     E.Is_Hidden     := False;
+                     E.Right_Column := I18n_Calls.Tr (Sorted (Idx).Description, "app-text");
+                     E.Is_Hidden := False;
                      E.Is_Deprecated := False;
                      Definition_Vectors.Append (Entries_Ptr.all, E);
                   end;
@@ -1099,7 +1098,7 @@ is
                end;
             end;
 
-         when Section_Topics =>
+         when Section_Topics                =>
             --  Declared help-only entries  @relation(REQ-TOPIC-005)
             --  Opt-in surface: populated ONLY when at least one non-hidden
             --  Mode_Topic child exists; omitted otherwise (Invisible_Section),
@@ -1116,15 +1115,15 @@ is
                for J in 1 .. Sub_N loop
                   exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
                   declare
-                     Sid : constant Cmd.Command_Id  := Cmd.Get_Subcommand_Id (The_Cmd, J);
+                     Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
                      E   : Definition_Entry;
                   begin
                      if Cmd.Is_Topic_Mode (Sc) and then not Cmd.Is_Hidden (Sc) then
-                        E.Left_Column   := Cmd.Get_Name (Sc);
+                        E.Left_Column := Cmd.Get_Name (Sc);
                         --  §4.6.J: topic descriptions (app-text).
-                        E.Right_Column  := I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text");
-                        E.Is_Hidden     := False;
+                        E.Right_Column := I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text");
+                        E.Is_Hidden := False;
                         E.Is_Deprecated := False;
                         Definition_Vectors.Append (Entries_Ptr.all, E);
                      end if;
@@ -1139,7 +1138,8 @@ is
                   Sec_Ptr : constant Help_Section_PtrT :=
                     new Help_Section'
                       (Kind        => Section_Topics,
-                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Topics.all, "section-title"),  --  @relation(REQ-TOPIC-006)
+                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Topics.all, "section-title"),
+                       --  @relation(REQ-TOPIC-006)
                        Description => Empty_String,
                        Visible     => True,
                        Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));

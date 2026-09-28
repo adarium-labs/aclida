@@ -70,8 +70,7 @@ procedure Doc_Producer_Demo is
 
    Config_Cmd : Cmd.Command :=
      Cmd.Make_Command
-       (Name        => To_String_Type ("config"),
-        Description => To_String_Type ("Read or update the producer configuration"));
+       (Name => To_String_Type ("config"), Description => To_String_Type ("Read or update the producer configuration"));
 
    Config_Get_Cmd : Cmd.Command :=
      Cmd.Make_Command (Name => To_String_Type ("get"), Description => To_String_Type ("Print a configuration value"));
@@ -81,13 +80,11 @@ procedure Doc_Producer_Demo is
 
    Serve_Cmd : Cmd.Command :=
      Cmd.Make_Command
-       (Name        => To_String_Type ("serve"),
-        Description => To_String_Type ("Run the demo document server"));
+       (Name => To_String_Type ("serve"), Description => To_String_Type ("Run the demo document server"));
 
    Collect_Cmd : Cmd.Command :=
      Cmd.Make_Command
-       (Name        => To_String_Type ("collect"),
-        Description => To_String_Type ("Gather document sources for rendering"));
+       (Name => To_String_Type ("collect"), Description => To_String_Type ("Gather document sources for rendering"));
 
    Sync_Cmd : Cmd.Command :=
      Cmd.Make_Command
@@ -104,30 +101,45 @@ procedure Doc_Producer_Demo is
    --  the dump marks it parsingMode "topic".
    Pipeline_Topic : Cmd.Command :=
      Cmd.Make_Topic
-       (Name        => To_String_Type ("pipeline"),
-        Description => To_String_Type ("How this app feeds the doc renderers"),
+       (Name             => To_String_Type ("pipeline"),
+        Description      => To_String_Type ("How this app feeds the doc renderers"),
         Long_Description =>
           To_String_Type
-            ("PIPELINE - how doc_producer_demo feeds the doc renderers" & ASCII.LF & ASCII.LF
-             & "doc_producer_demo is a documentation producer: its registry exists" & ASCII.LF
-             & "to be exported, not read.  Run" & ASCII.LF & ASCII.LF
-             & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/" & ASCII.LF & ASCII.LF
-             & "to render one man(7) page per command.  The ROFF layer must survive" & ASCII.LF
-             & "these producer-string shapes (escaping golden coverage):" & ASCII.LF
-             & "- a line that starts with a hyphen" & ASCII.LF
-             & ".a line that starts with a period" & ASCII.LF
-             & "'a line that starts with a single quote" & ASCII.LF
-             & "backslashes such as \mnt\share and a Windows path C:\Users\demo" & ASCII.LF
-             & "matched quotes: ""aclida-man"" plus one stray 'quote'." & ASCII.LF & ASCII.LF
+            ("PIPELINE - how doc_producer_demo feeds the doc renderers"
+             & ASCII.LF
+             & ASCII.LF
+             & "doc_producer_demo is a documentation producer: its registry exists"
+             & ASCII.LF
+             & "to be exported, not read.  Run"
+             & ASCII.LF
+             & ASCII.LF
+             & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/"
+             & ASCII.LF
+             & ASCII.LF
+             & "to render one man(7) page per command.  The ROFF layer must survive"
+             & ASCII.LF
+             & "these producer-string shapes (escaping golden coverage):"
+             & ASCII.LF
+             & "- a line that starts with a hyphen"
+             & ASCII.LF
+             & ".a line that starts with a period"
+             & ASCII.LF
+             & "'a line that starts with a single quote"
+             & ASCII.LF
+             & "backslashes such as \mnt\share and a Windows path C:\Users\demo"
+             & ASCII.LF
+             & "matched quotes: ""aclida-man"" plus one stray 'quote'."
+             & ASCII.LF
+             & ASCII.LF
              & "Render contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN)."));
 
-   Config_Id      : Cmd.Command_Id;
-   Config_Get_Id  : Cmd.Command_Id;
-   Config_Set_Id  : Cmd.Command_Id;
-   Serve_Id       : Cmd.Command_Id;
-   Collect_Id     : Cmd.Command_Id;
-   Sync_Id        : Cmd.Command_Id;
-   Introspect_Id  : Cmd.Command_Id;
+   Config_Id     : Cmd.Command_Id;
+   Config_Get_Id : Cmd.Command_Id;
+   Config_Set_Id : Cmd.Command_Id;
+   Serve_Id      : Cmd.Command_Id;
+   Collect_Id    : Cmd.Command_Id;
+   Sync_Id       : Cmd.Command_Id;
+   Introspect_Id : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
@@ -141,24 +153,31 @@ begin
 
    --  Two authors, registration order — rendered verbatim by the man AUTHORS
    --  section and used for .TH source attribution (REQ-IRJSON-011/FUNC-MAN-020).
-   Root.Set_Authors
-     (App, [To_String_Type ("Demo Maintainers"), To_String_Type ("Demo Contributors")]);
+   Root.Set_Authors (App, [To_String_Type ("Demo Maintainers"), To_String_Type ("Demo Contributors")]);
 
    Root.Set_Long_Description
      (App,
       To_String_Type
-        ("doc_producer_demo is a documentation producer: its command registry" & ASCII.LF
-         & "exists to be exported, not executed.  Dump it with __dump-registry" & ASCII.LF
-         & "and pipe the document into the external aclida-man renderer to" & ASCII.LF
+        ("doc_producer_demo is a documentation producer: its command registry"
+         & ASCII.LF
+         & "exists to be exported, not executed.  Dump it with __dump-registry"
+         & ASCII.LF
+         & "and pipe the document into the external aclida-man renderer to"
+         & ASCII.LF
          & "obtain one man(7) page per command."));
 
    Root.Set_Epilogue
      (App,
       To_String_Type
-        ("Examples:" & ASCII.LF
-         & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/" & ASCII.LF
-         & "  doc_producer_demo config get render.allow_tokens" & ASCII.LF
-         & "  doc_producer_demo collect ./out ./man --exclude *.tmp" & ASCII.LF & ASCII.LF
+        ("Examples:"
+         & ASCII.LF
+         & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/"
+         & ASCII.LF
+         & "  doc_producer_demo config get render.allow_tokens"
+         & ASCII.LF
+         & "  doc_producer_demo collect ./out ./man --exclude *.tmp"
+         & ASCII.LF
+         & ASCII.LF
          & "Docs: https://aclida.dev/guide/how-to/man-pages"));
 
    --  Application-level env prefix — options without an explicit env name are
@@ -192,8 +211,10 @@ begin
    Cmd.Set_Long_Description
      (Serve_Cmd,
       To_String_Type
-        ("Start a long-lived demo server that hands the rendered documents to" & ASCII.LF
-         & "callers.  The server binds to --bind and exits non-zero when the" & ASCII.LF
+        ("Start a long-lived demo server that hands the rendered documents to"
+         & ASCII.LF
+         & "callers.  The server binds to --bind and exits non-zero when the"
+         & ASCII.LF
          & "document store is unavailable (see EXIT STATUS)."));
 
    --  `sync` prerequisites: declared on the Command VALUE before Add_Subcommand

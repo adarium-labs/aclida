@@ -14,10 +14,8 @@
 
 package body Aclida.CLI.Completion.Shells.Powershell_Backend is
 
-   LF_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (ASCII.LF));
-   HT_CT : constant Character_Type :=
-     Character_Type'Val (Character'Pos (ASCII.HT));
+   LF_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
+   HT_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.HT));
    LF_S  : constant String_Type := From_Character (LF_CT);
    HT_S  : constant String_Type := From_Character (HT_CT);
 
@@ -48,7 +46,8 @@ package body Aclida.CLI.Completion.Shells.Powershell_Backend is
       Buf := Buf & To_String_Type ("    if (-not $out) { return }") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    $directive = [int]$out[0]") & LF_S;
-      Buf := Buf & To_String_Type ("    # Directives 8 and 16 are reserved for future native file/dir handling.") & LF_S;
+      Buf :=
+        Buf & To_String_Type ("    # Directives 8 and 16 are reserved for future native file/dir handling.") & LF_S;
       Buf := Buf & To_String_Type ("    $completions = $out[1..($out.Length - 1)]") & LF_S;
       Buf := Buf & LF_S;
       Buf := Buf & To_String_Type ("    foreach ($line in $completions) {") & LF_S;
@@ -82,8 +81,7 @@ package body Aclida.CLI.Completion.Shells.Powershell_Backend is
       --  Lines 2+: value<TAB>description per line
       for I in 1 .. Count loop
          declare
-            Item : constant Completion_Item :=
-              Completion_Item_Vectors.Element (Result.Items, I);
+            Item : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, I);
          begin
             Buf := Buf & Item.Value;
             if Length (Item.Description) > 0 then
@@ -98,9 +96,7 @@ package body Aclida.CLI.Completion.Shells.Powershell_Backend is
 
    --  Generate_Install_Instructions
 
-   function Generate_Install_Instructions
-     (App_Name : String_Type) return String_Type
-   is
+   function Generate_Install_Instructions (App_Name : String_Type) return String_Type is
       Buf : String_Type := Empty_String;
    begin
       Buf := Buf & To_String_Type ("# PowerShell completion for ") & App_Name & LF_S;

@@ -218,8 +218,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (Arg /= null, "Handle must be non-null");
       Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Arg)) = "config", "Name must be 'config'");
       Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Arg)) = "Configuration file path",
-         "Description must match");
+        (As_UTF_8 (Aclida.CLI.Arguments.Get_Description (Arg)) = "Configuration file path", "Description must match");
    end Test_Create_Argument_With_Metadata;
 
    --  @relation(FUNC-CS-003)

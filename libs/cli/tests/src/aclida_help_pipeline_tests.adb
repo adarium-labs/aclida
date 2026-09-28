@@ -1188,13 +1188,16 @@ package body Aclida_Help_Pipeline_Tests is
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
    begin
       Assert
-        (not Contains (Output, "<input>...") and then not Contains (Output, String'("<input") & Character'Val (16#E2#) & String'(">")),
+        (not Contains (Output, "<input>...")
+         and then not Contains (Output, String'("<input") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <input> must not have an ellipsis suffix");
       Assert
-        (not Contains (Output, "<output>...") and then not Contains (Output, String'("<output") & Character'Val (16#E2#) & String'(">")),
+        (not Contains (Output, "<output>...")
+         and then not Contains (Output, String'("<output") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <output> must not have an ellipsis suffix");
       Assert
-        (not Contains (Output, "<format>...") and then not Contains (Output, String'("<format") & Character'Val (16#E2#) & String'(">")),
+        (not Contains (Output, "<format>...")
+         and then not Contains (Output, String'("<format") & Character'Val (16#E2#) & String'(">")),
          "Non-variadic positional <format> must not have an ellipsis suffix");
    end Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line;
 
@@ -1269,10 +1272,8 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
-      Expected_A : constant String :=
-        "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
-      Expected_B : constant String :=
-        "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
+      Expected_A : constant String := "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65535]  [env: APP_PORT]";
+      Expected_B : constant String := "TCP port to listen on  [default: 8080]  Allowed: [0 .. 65_535]  [env: APP_PORT]";
       Pos_Depr   : constant Natural := Ada.Strings.Fixed.Index (Output, String'("(DEPRECATED: use --verbose)"));
    begin
       Assert

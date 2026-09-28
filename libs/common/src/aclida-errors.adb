@@ -19,11 +19,8 @@ is
       return Error.Message;
    end Get_Message;
 
-   function With_Context
-     (Error : String_Error; Context : String_Type) return String_Error
-   is
-      Prefixed : constant String_Type :=
-        Context & To_String_Type (": ") & Error.Message;
+   function With_Context (Error : String_Error; Context : String_Type) return String_Error is
+      Prefixed : constant String_Type := Context & To_String_Type (": ") & Error.Message;
    begin
       return (Message => Prefixed);
    end With_Context;

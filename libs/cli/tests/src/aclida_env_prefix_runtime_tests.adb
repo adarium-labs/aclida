@@ -31,13 +31,13 @@ with Aclida.Containers.String_Vectors;
 package body Aclida_Env_Prefix_Runtime_Tests is
 
    package Args renames Aclida.CLI.Arguments;
-   package Ar  renames Aclida.CLI.Arity;
+   package Ar renames Aclida.CLI.Arity;
    package Env renames Aclida.CLI.Environment;
-   package VS  renames Aclida.CLI.Value_Source;
+   package VS renames Aclida.CLI.Value_Source;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Errs renames Aclida.CLI.Errors;
    package Ctx renames Aclida.CLI.Context;
-   package VP  renames Aclida.CLI.Value_Providers;
+   package VP renames Aclida.CLI.Value_Providers;
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
    package Str_Vec renames Aclida.Containers.String_Vectors;
@@ -124,10 +124,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  Root fixture with the recording handler attached.
    function Make_Recording_Root (Name_Str : String) return Root.Root_Command_Access is
    begin
-      return Root.New_Root_Command
-        (Name        => +Name_Str,
-         Description => +"Test application",
-         Handler     => Recording_Handler'Access);
+      return
+        Root.New_Root_Command
+          (Name => +Name_Str, Description => +"Test application", Handler => Recording_Handler'Access);
    end Make_Recording_Root;
 
    --  Root fixture without a handler (help / dump / unit fixtures).
@@ -270,9 +269,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Option absent from argv must be bound from the derived env var with Value_Source = Environment");
-      Assert
-        (String_Args.Has_Value (Opt),
-         "Env-bound option must expose a typed value through the captured handle");
+      Assert (String_Args.Has_Value (Opt), "Env-bound option must expose a typed value through the captured handle");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Opt)) = "env-value-wins",
          "Env-bound option must carry the env var value 'env-value-wins'");
@@ -303,9 +300,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.CLI,
          "A CLI-supplied value must record Value_Source = CLI even when the env var is set");
-      Assert
-        (String_Args.Has_Value (Opt),
-         "The CLI-bound option must expose its value through the typed accessors");
+      Assert (String_Args.Has_Value (Opt), "The CLI-bound option must expose its value through the typed accessors");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Opt)) = "cli-wins",
          "The CLI value must win over the environment variable (FUNC-SHELL-002-C point 1)");
@@ -321,9 +316,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"report-origin",
-           Description => +"Origin of the report",
-           Default     => +"default-origin");
+          (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"default-origin");
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -339,9 +332,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Env-present entity must be stamped Environment, not left for the Default slot");
-      Assert
-        (String_Args.Has_Value (Opt),
-         "The env-bound option must expose its value through the typed accessors");
+      Assert (String_Args.Has_Value (Opt), "The env-bound option must expose its value through the typed accessors");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Opt)) = "env-beats-default",
          "Env value must beat the declared default value");
@@ -357,9 +348,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"report-origin",
-           Description => +"Origin of the report",
-           Default     => +"default-origin");
+          (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"default-origin");
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -372,8 +361,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (Code);
 
       Assert
-        (Args.Get_Value_Source (Opt) = VS.Default,
-         "Entity left Unset by CLI and environment must be stamped Default");
+        (Args.Get_Value_Source (Opt) = VS.Default, "Entity left Unset by CLI and environment must be stamped Default");
       Assert
         (String_Args.Has_Value (Opt),
          "The default-stamped entity must expose its declared default through the typed accessors");
@@ -393,9 +381,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"report-origin",
-           Description => +"Origin of the report",
-           Default     => +"fallback-origin");
+          (Long_Name => +"report-origin", Description => +"Origin of the report", Default => +"fallback-origin");
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -443,9 +429,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.Unset,
          "An unset (absent) env variable must leave the entity Unset (FUNC-SHELL-002-F treated as not provided)");
-      Assert
-        (not Args.Is_Set (Opt),
-         "Is_Set must be False when neither CLI nor env supplied the value");
+      Assert (not Args.Is_Set (Opt), "Is_Set must be False when neither CLI nor env supplied the value");
    end Test_Unset_Env_Leaves_Option_Unset;
 
    --  -------------------------------------------------------------------------
@@ -477,8 +461,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Env-filled entity must keep Value_Source = Environment (provider slot skipped)");
       Assert
-        (String_Args.Has_Value (Opt),
-         "The environment-bound option must expose its value through the typed accessors");
+        (String_Args.Has_Value (Opt), "The environment-bound option must expose its value through the typed accessors");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Opt)) = "from-environment",
          "Provider must not overwrite the environment-bound value ('from-environment' is expected)");
@@ -613,9 +596,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Code := Root.Run (App, Argv);
       pragma Unreferenced (Code);
 
-      Assert
-        (Args.Is_Env_Explicit (Opt),
-         "Set_Env_Name must mark the mapping explicit (derivation skipped)");
+      Assert (Args.Is_Env_Explicit (Opt), "Set_Env_Name must mark the mapping explicit (derivation skipped)");
       Assert
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "Runtime must bind through the explicit env var and stamp Value_Source = Environment");
@@ -635,9 +616,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"skip-me",
-           Description => +"Empty-env entity without opt-in",
-           Default     => +"default-kept");
+          (Long_Name => +"skip-me", Description => +"Empty-env entity without opt-in", Default => +"default-kept");
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -687,9 +666,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Assert
         (Args.Get_Value_Source (Opt) = VS.Environment,
          "With Allow_Empty_Env the empty env value must bind and stamp Value_Source = Environment");
-      Assert
-        (String_Args.Has_Value (Opt),
-         "The empty-string value must be stored (a String option accepts it)");
+      Assert (String_Args.Has_Value (Opt), "The empty-string value must be stored (a String option accepts it)");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Opt)) = "",
          "The bound value must be the empty string (FUNC-ENV-004-mirrored behaviour)");
@@ -721,14 +698,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (Code = Root.Exit_Usage_Error,
          "A malformed env value must reach the aggregate exit path and report Exit_Usage_Error");
       Assert
-        (Handler_Invocations = 0,
-         "The aggregated env error must abort Run before the command handler is dispatched");
-      Assert
-        (not Args.Is_Set (Opt),
-         "A malformed env value must never be bound to the entity (no silent acceptance)");
-      Assert
-        (Args.Get_Value_Source (Opt) = VS.Unset,
-         "After a failed env binding the entity must remain Unset");
+        (Handler_Invocations = 0, "The aggregated env error must abort Run before the command handler is dispatched");
+      Assert (not Args.Is_Set (Opt), "A malformed env value must never be bound to the entity (no silent acceptance)");
+      Assert (Args.Get_Value_Source (Opt) = VS.Unset, "After a failed env binding the entity must remain Unset");
 
       Clear_Env_Var (Env_Var);
    end Test_Malformed_Env_Value_Yields_Usage_Error;
@@ -737,21 +709,18 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    procedure Test_Sensitive_Malformed_Env_Redacts_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Env_Var     : constant String := "MYAPP_ACLIDA_SECRET";
-      Raw_Bad     : constant String := "abc";
-      App         : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
-      Opt         : constant Args.Argument_Access :=
+      Env_Var   : constant String := "MYAPP_ACLIDA_SECRET";
+      Raw_Bad   : constant String := "abc";
+      App       : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt       : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"aclida-secret", Description => +"Sensitive numeric secret");
-      Argv        : constant Str_Vec.Vector := Make_Argv;
-      Code        : Root.Exit_Code;
+      Argv      : constant Str_Vec.Vector := Make_Argv;
+      Code      : Root.Exit_Code;
       --  Single-point-of-truth effective name for the message contract check
       --  below (the same name the runtime binder resolves and reports).
-      Effective   : constant String_Type :=
+      Effective : constant String_Type :=
         Env.Resolve_Effective_Name
-          (Long_Name       => +"aclida-secret",
-           Prefix          => +App_Prefix,
-           Env_Name        => Empty_String,
-           Env_Is_Explicit => False);
+          (Long_Name => +"aclida-secret", Prefix => +App_Prefix, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
       Reset_Handler_Counter;
       Ensure_Env_Absent (Env_Var);
@@ -766,11 +735,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Run-level behaviour: the invalid sensitive value must fail the run
       --  before dispatch, exactly like the non-sensitive case.
       Assert
-        (Code = Root.Exit_Usage_Error,
-         "Malformed env value on a SENSITIVE option must still report Exit_Usage_Error");
+        (Code = Root.Exit_Usage_Error, "Malformed env value on a SENSITIVE option must still report Exit_Usage_Error");
       Assert
-        (Handler_Invocations = 0,
-         "The redacted env error must abort Run before the command handler is dispatched");
+        (Handler_Invocations = 0, "The redacted env error must abort Run before the command handler is dispatched");
 
       --  Message contract (FUNC-SHELL-002-G / REQ-ENVPREF-001 "Sensitive
       --  entities follow the redaction rules of FUNC-SHELL-002-G"): the
@@ -808,9 +775,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"post-tags",
-           Description => +"Tags for the post",
-           Arity_In    => Ar.One_Plus);
+          (Long_Name => +"post-tags", Description => +"Tags for the post", Arity_In => Ar.One_Plus);
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -824,8 +789,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (Code);
 
       Assert
-        (Args.Get_Value_Source (Opt) = VS.Environment,
-         "Variadic env binding must stamp Value_Source = Environment");
+        (Args.Get_Value_Source (Opt) = VS.Environment, "Variadic env binding must stamp Value_Source = Environment");
       Assert
         (String_Args.Value_Count (Opt) = 3,
          "Env value 'alpha:beta:gamma' must decode to exactly three logical values (':' delimiter)");
@@ -833,8 +797,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (To_Latin_1 (String_Args.Get_Value_At (Opt, 1)) = "alpha",
          "Decoded value 1 must preserve source order: 'alpha'");
       Assert
-        (To_Latin_1 (String_Args.Get_Value_At (Opt, 2)) = "beta",
-         "Decoded value 2 must preserve source order: 'beta'");
+        (To_Latin_1 (String_Args.Get_Value_At (Opt, 2)) = "beta", "Decoded value 2 must preserve source order: 'beta'");
       Assert
         (To_Latin_1 (String_Args.Get_Value_At (Opt, 3)) = "gamma",
          "Decoded value 3 must preserve source order: 'gamma'");
@@ -846,12 +809,12 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    procedure Test_Env_Presence_Sets_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Env_Var   : constant String := "MYAPP_WEBHOOK";
-      App       : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
-      Flag_Hdl  : constant Args.Flag_Access :=
+      Env_Var  : constant String := "MYAPP_WEBHOOK";
+      App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Flag_Hdl : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"webhook", Description => +"Enable the webhook");
-      Argv      : constant Str_Vec.Vector := Make_Argv;
-      Code      : Root.Exit_Code;
+      Argv     : constant Str_Vec.Vector := Make_Argv;
+      Code     : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "true");
@@ -863,11 +826,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (Code);
 
       Assert
-        (Args.Is_Set (Flag_Hdl),
-         "A present env variable must switch the flag on (presence semantics, value ignored)");
-      Assert
-        (Args.Get_Flag (Flag_Hdl),
-         "The flag value must be True after the env presence binding");
+        (Args.Is_Set (Flag_Hdl), "A present env variable must switch the flag on (presence semantics, value ignored)");
+      Assert (Args.Get_Flag (Flag_Hdl), "The flag value must be True after the env presence binding");
       Assert
         (Args.Get_Value_Source (Args.To_Argument_Access (Flag_Hdl)) = VS.Environment,
          "Env-bound flag must record Value_Source = Environment");
@@ -894,9 +854,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Code := Root.Run (App, Argv);
       pragma Unreferenced (Code);
 
-      Assert
-        (not Args.Is_Set (Flag_Hdl),
-         "With the env variable absent the flag must stay unset");
+      Assert (not Args.Is_Set (Flag_Hdl), "With the env variable absent the flag must stay unset");
       Assert
         (Args.Get_Value_Source (Args.To_Argument_Access (Flag_Hdl)) = VS.Unset,
          "An env-absent flag must remain Value_Source = Unset");
@@ -910,9 +868,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       Pos     : constant Args.Argument_Access :=
         String_Args.Create_Argument
-          (Name        => +"log-dir",
-           Description => +"Directory for logs",
-           Arity_In    => Args.Optional_Single_Arity);
+          (Name => +"log-dir", Description => +"Directory for logs", Arity_In => Args.Optional_Single_Arity);
       Argv    : constant Str_Vec.Vector := Make_Argv;
       Code    : Root.Exit_Code;
    begin
@@ -932,8 +888,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (Args.Get_Value_Source (Pos) = VS.Environment,
          "Named positional arguments must participate in the env binding phase");
       Assert
-        (String_Args.Has_Value (Pos),
-         "Env-bound positional must expose a typed value through the captured handle");
+        (String_Args.Has_Value (Pos), "Env-bound positional must expose a typed value through the captured handle");
       Assert
         (To_Latin_1 (String_Args.Get_Value (Pos)) = "/var/log/aclida",
          "Env-bound positional must carry the derived env var value");
@@ -948,21 +903,21 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       --  Entity-class exclusion (REQ-ENVPREF-001 closure bullet): standalone
       --  Environment_Variable entities keep their explicit-name-only binding;
       --  prefix derivation SHALL NOT apply to them.
-      Env_Var_Standalone  : constant String := "ACLIDA_STANDALONE_VAR";
-      Env_Var_Shared      : constant String := "MYAPP_WEBHOOK_URL";
-      App                 : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Env_Var_Standalone   : constant String := "ACLIDA_STANDALONE_VAR";
+      Env_Var_Shared       : constant String := "MYAPP_WEBHOOK_URL";
+      App                  : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
       --  An option whose prefix-derivation WOULD collide with the standalone
       --  entity registered below.
-      Webhook_Opt         : constant Args.Argument_Access :=
+      Webhook_Opt          : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"webhook-url", Description => +"Webhook endpoint");
       --  Standalone with a name NO derivation from this fixture can produce.
-      Standalone_Simple   : constant Args.Argument_Access :=
+      Standalone_Simple    : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => +Env_Var_Standalone, Arity_In => Args.Optional_Single_Arity);
       --  Standalone whose explicit name EQUALS the option's derived name.
       Standalone_Collision : constant Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => +Env_Var_Shared, Arity_In => Args.Optional_Single_Arity);
-      Argv                : constant Str_Vec.Vector := Make_Argv;
-      Code                : Root.Exit_Code;
+      Argv                 : constant Str_Vec.Vector := Make_Argv;
+      Code                 : Root.Exit_Code;
    begin
       Ensure_Env_Absent (Env_Var_Standalone);
       Ensure_Env_Absent (Env_Var_Shared);
@@ -1112,10 +1067,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    procedure Test_Help_Annotation_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App           : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
-      Derived_Opt   : constant Args.Argument_Access :=
+      App               : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
+      Derived_Opt       : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"output-dir", Description => +"Output directory");
-      Explicit_Opt  : constant Args.Argument_Access :=
+      Explicit_Opt      : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name       => +"aclida-token",
            Description     => +"Authentication token",
@@ -1152,10 +1107,10 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    procedure Test_Env_Section_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      App          : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
-      Derived_Opt  : constant Args.Argument_Access :=
+      App                : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
+      Derived_Opt        : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"output-dir", Description => +"Output directory");
-      Explicit_Opt : constant Args.Argument_Access :=
+      Explicit_Opt       : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name       => +"aclida-token",
            Description     => +"Authentication token",
@@ -1163,7 +1118,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
            Env_Is_Explicit => True);
       --  The names the section pass must display, through the shared
       --  resolution function (REQ-ENVPREF-002 surface (b), FUNC-HELP-010).
-      Effective_Derived : constant String_Type :=
+      Effective_Derived  : constant String_Type :=
         Env.Resolve_Effective_Name
           (Long_Name => +"output-dir", Prefix => +App_Prefix, Env_Name => Empty_String, Env_Is_Explicit => False);
       Effective_Explicit : constant String_Type :=
@@ -1204,23 +1159,23 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
    procedure Test_IR_Dump_Env_Facet_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Reg          : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C       : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
-      Root_Id      : Cmd.Command_Id;
-      Explicit_Opt : constant Args.Argument_Access :=
+      Reg             : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C          : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
+      Root_Id         : Cmd.Command_Id;
+      Explicit_Opt    : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name       => +"aclida-token",
            Description     => +"Authentication token",
            Env_Name        => +"APP_TOKEN",
            Env_Is_Explicit => True);
-      Derived_Opt  : constant Args.Argument_Access :=
+      Derived_Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"database-url", Description => +"Database URL");
       --  Expected facets computed through the shared function (never golden
       --  bytes — the guard is cross-surface agreement, REQ-ENVPREF-002 (c)).
       Expect_Explicit : constant String_Type :=
         Env.Resolve_Effective_Name
           (Long_Name => +"aclida-token", Prefix => +App_Prefix, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
-      Expect_Derived : constant String_Type :=
+      Expect_Derived  : constant String_Type :=
         Env.Resolve_Effective_Name
           (Long_Name => +"database-url", Prefix => +App_Prefix, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
@@ -1259,7 +1214,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       Result_With_Prefix : constant String_Type :=
         Env.Resolve_Effective_Name
           (Long_Name => +"aclida-token", Prefix => +App_Prefix, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
-      Result_No_Prefix : constant String_Type :=
+      Result_No_Prefix   : constant String_Type :=
         Env.Resolve_Effective_Name
           (Long_Name => +"aclida-token", Prefix => Empty_String, Env_Name => +"APP_TOKEN", Env_Is_Explicit => True);
    begin
@@ -1267,8 +1222,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (To_Latin_1 (Result_With_Prefix) = "APP_TOKEN",
          "An explicit env name must win over prefix derivation (FUNC-SHELL-002-B)");
       Assert
-        (To_Latin_1 (Result_No_Prefix) = "APP_TOKEN",
-         "The explicit mapping must win even when the prefix is empty");
+        (To_Latin_1 (Result_No_Prefix) = "APP_TOKEN", "The explicit mapping must win even when the prefix is empty");
    end Test_Resolve_Explicit_Wins_Unit;
 
    --  -------------------------------------------------------------------------
@@ -1280,8 +1234,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
           (Long_Name => +"output-dir", Prefix => Empty_String, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
       Assert
-        (Length (Result) = 0,
-         "With an empty prefix and no explicit mapping the effective name must be Empty_String");
+        (Length (Result) = 0, "With an empty prefix and no explicit mapping the effective name must be Empty_String");
    end Test_Resolve_Empty_Prefix_Disabled_Unit;
 
    --  -------------------------------------------------------------------------
@@ -1293,8 +1246,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
           (Long_Name => Empty_String, Prefix => +App_Prefix, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
       Assert
-        (Length (Result) = 0,
-         "An entity without a long name cannot be derived: effective name must be Empty_String");
+        (Length (Result) = 0, "An entity without a long name cannot be derived: effective name must be Empty_String");
    end Test_Resolve_Empty_Long_Name_Disabled_Unit;
 
    --  -------------------------------------------------------------------------
@@ -1315,9 +1267,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          & String'("'"));
       Assert
         (To_Latin_1 (Mixed_Case) = "MYAPP_OUTPUT_DIR",
-         "Derivation must fold mixed-case long names to upper-case: got '"
-         & To_Latin_1 (Mixed_Case)
-         & String'("'"));
+         "Derivation must fold mixed-case long names to upper-case: got '" & To_Latin_1 (Mixed_Case) & String'("'"));
    end Test_Resolve_Derivation_Rules_Unit;
 
    ---------------------------------------------------------------------------

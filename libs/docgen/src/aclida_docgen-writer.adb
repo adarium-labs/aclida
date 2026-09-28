@@ -18,7 +18,6 @@ package body Aclida_Docgen.Writer
   with SPARK_Mode => Off
 is
 
-
    ---------------------------------------------------------------------------
    --  Local helpers
    ---------------------------------------------------------------------------
@@ -29,10 +28,7 @@ is
    function Read_Whole_File (Path : String) return Read_Results.Result is
    begin
       if Path'Length = 0 then
-         return
-           Read_Results.Failure
-             (Aclida_Docgen.Errors.Make_Error
-                (K_Usage, "empty input file path"));
+         return Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "empty input file path"));
       end if;
       declare
          use Ada.Strings.Unbounded;
@@ -48,17 +44,11 @@ is
       exception
          when Ada.Text_IO.Name_Error =>
             return
-              Read_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error
-                   (K_Usage, "cannot read dump from input", Path));
-         when Ada.Text_IO.End_Error
-            | Ada.Text_IO.Data_Error
-            | Ada.Text_IO.Device_Error
-            | Ada.Text_IO.Status_Error =>
+              Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read dump from input", Path));
+         when Ada.Text_IO.End_Error | Ada.Text_IO.Data_Error | Ada.Text_IO.Device_Error | Ada.Text_IO.Status_Error =>
             return
               Read_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error
-                   (K_Usage, "invalid or unreadable dump input", Path));
+                (Aclida_Docgen.Errors.Make_Error (K_Usage, "invalid or unreadable dump input", Path));
       end;
    end Read_Whole_File;
 
@@ -72,14 +62,9 @@ is
       end loop;
       return Read_Results.Ok (Buffer);
    exception
-      when Ada.Text_IO.End_Error
-         | Ada.Text_IO.Data_Error
-         | Ada.Text_IO.Device_Error
-         | Ada.Text_IO.Status_Error =>
+      when Ada.Text_IO.End_Error | Ada.Text_IO.Data_Error | Ada.Text_IO.Device_Error | Ada.Text_IO.Status_Error =>
          return
-           Read_Results.Failure
-             (Aclida_Docgen.Errors.Make_Error
-                (K_Usage, "invalid or unreadable standard input"));
+           Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "invalid or unreadable standard input"));
    end Read_Standard_Input;
 
    ---------------------------------------------------------------------------
@@ -103,14 +88,12 @@ is
    --  One text line of a page's body -> stream elements (Latin-1 safe:
    --  renderer output is pure ASCII per REQ-MAN-004; any stray byte is
    --  still persisted byte-for-byte).
-   function Byte_Array_Of (Text : String) return Ada.Streams.Stream_Element_Array
-   is
+   function Byte_Array_Of (Text : String) return Ada.Streams.Stream_Element_Array is
       use type Ada.Streams.Stream_Element_Offset;
       Bytes : Ada.Streams.Stream_Element_Array (1 .. Text'Length);
    begin
       for I in Text'Range loop
-         Bytes (Ada.Streams.Stream_Element_Offset (I)) :=
-           Ada.Streams.Stream_Element'Val (Character'Pos (Text (I)));
+         Bytes (Ada.Streams.Stream_Element_Offset (I)) := Ada.Streams.Stream_Element'Val (Character'Pos (Text (I)));
       end loop;
       return Bytes;
    end Byte_Array_Of;
@@ -120,25 +103,19 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-MAN-003)
-   function Write_Page
-     (Directory : String;
-      Page      : Aclida_Docgen.Renderer.Page)
-      return Boolean_Results.Result
-   is
+   function Write_Page (Directory : String; Page : Aclida_Docgen.Renderer.Page) return Boolean_Results.Result is
       use Ada.Strings.Unbounded;
       Clean_Directory : constant String :=
         (if Directory'Length > 0 and then Directory (Directory'Last) = '/'
          then Directory (Directory'First .. Directory'Last - 1)
          else Directory);
       Page_Name       : constant String := To_String (Page.Filename);
-      Full_Path       : constant String :=
-        Clean_Directory & "/" & Page_Name;
+      Full_Path       : constant String := Clean_Directory & "/" & Page_Name;
    begin
       declare
          use Ada.Streams.Stream_IO;
          Page_File : Ada.Streams.Stream_IO.File_Type;
-         Bytes     : constant Ada.Streams.Stream_Element_Array :=
-           Byte_Array_Of (To_String (Page.Body_Text));
+         Bytes     : constant Ada.Streams.Stream_Element_Array := Byte_Array_Of (To_String (Page.Body_Text));
       begin
          Create (Page_File, Out_File, Full_Path);
          if Bytes'Length > 0 then
@@ -147,14 +124,14 @@ is
          Close (Page_File);
          return Boolean_Results.Ok (True);
       exception
-         when Ada.Streams.Stream_IO.Name_Error
-            | Ada.Streams.Stream_IO.Use_Error
-            | Ada.Streams.Stream_IO.Device_Error
-            | Ada.Streams.Stream_IO.Status_Error =>
+         when
+           Ada.Streams.Stream_IO.Name_Error
+           | Ada.Streams.Stream_IO.Use_Error
+           | Ada.Streams.Stream_IO.Device_Error
+           | Ada.Streams.Stream_IO.Status_Error
+         =>
             return
-              Boolean_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error
-                   (K_Io, "cannot write page file", Full_Path));
+              Boolean_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot write page file", Full_Path));
       end;
    end Write_Page;
 
@@ -172,23 +149,19 @@ is
 
    --  @relation(FUNC-MAN-003)
    function Write_Pages
-     (Tool_Options : Aclida_Docgen.Options.Tool_Options;
-      Pages        : Aclida_Docgen.Renderer.Page_Vectors.Vector)
+     (Tool_Options : Aclida_Docgen.Options.Tool_Options; Pages : Aclida_Docgen.Renderer.Page_Vectors.Vector)
       return Write_Results.Result
    is
       use Ada.Strings.Unbounded;
-      Directory : constant String := To_String (Tool_Options.Output_Directory);
+      Directory       : constant String := To_String (Tool_Options.Output_Directory);
       Clean_Directory : constant String :=
         (if Directory'Length > 0 and then Directory (Directory'Last) = '/'
          then Directory (Directory'First .. Directory'Last - 1)
          else Directory);
-      Written   : Natural := 0;
+      Written         : Natural := 0;
    begin
       if Clean_Directory'Length = 0 then
-         return
-           Write_Results.Failure
-             (Aclida_Docgen.Errors.Make_Error
-                (K_Io, "empty output directory"));
+         return Write_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "empty output directory"));
       end if;
 
       --  Create the output directory when missing (tech spec section
@@ -197,36 +170,28 @@ is
          begin
             Ensure_Directory (Clean_Directory);
          exception
-            when Ada.Directories.Name_Error
-               | Ada.Directories.Use_Error =>
+            when Ada.Directories.Name_Error | Ada.Directories.Use_Error =>
                return
                  Write_Results.Failure
-                   (Aclida_Docgen.Errors.Make_Error
-                      (K_Io, "cannot create output directory",
-                       Clean_Directory));
+                   (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create output directory", Clean_Directory));
          end;
          if not Ada.Directories.Exists (Clean_Directory) then
             return
               Write_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error
-                   (K_Io, "cannot create output directory", Clean_Directory));
+                (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create output directory", Clean_Directory));
          end if;
       end if;
 
       for Page_It of Pages loop
          declare
-            Page_Result : constant Boolean_Results.Result :=
-              Write_Page (Clean_Directory, Page_It);
+            Page_Result : constant Boolean_Results.Result := Write_Page (Clean_Directory, Page_It);
          begin
-            if not Boolean_Results.Is_Success (Page_Result)
-              or else not Page_Result.Ok_Value
-            then
+            if not Boolean_Results.Is_Success (Page_Result) or else not Page_Result.Ok_Value then
                declare
                   Failed_Error : constant Aclida_Docgen.Errors.Error_Record :=
                     (if Boolean_Results.Is_Failure (Page_Result)
                      then Boolean_Results.Get_Error (Page_Result)
-                     else Aclida_Docgen.Errors.Make_Error
-                            (K_Io, "page write reported no bytes"));
+                     else Aclida_Docgen.Errors.Make_Error (K_Io, "page write reported no bytes"));
                begin
                   return Write_Results.Failure (Failed_Error);
                end;

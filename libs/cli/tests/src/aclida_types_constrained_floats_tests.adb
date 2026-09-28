@@ -118,8 +118,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       Assert (not Temp_Args.Has_Value (Temp_Opt), "Option without default should have no value");
       Assert (Temp_Args.Value_Count (Temp_Opt) = 0, "Value count should be 0");
-      Assert
-        (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Temp_Opt)) = "temperature", "Name should be 'temperature'");
+      Assert (As_UTF_8 (Aclida.CLI.Arguments.Get_Name (Temp_Opt)) = "temperature", "Name should be 'temperature'");
       Assert (Aclida.CLI.Arguments.Get_Short_Name (Temp_Opt) = 't', "Short name should be 't'");
    end Test_Create_Option_No_Default;
 

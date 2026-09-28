@@ -96,10 +96,8 @@ package body Aclida_Completion_Tests is
 
    --  One environment binding for the pure shell-detection core (both parts
    --  of the binding are ASCII probe names/observations).
-   function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding is
-     (Shell_Detect.Env_Binding'
-        (Name  => To_String_Type (Var_Name),
-         Value => To_String_Type (Env_Value)));
+   function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding
+   is (Shell_Detect.Env_Binding'(Name => To_String_Type (Var_Name), Value => To_String_Type (Env_Value)));
 
    --  Join a catalog name array into one plain String for assertions.
    function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
@@ -1301,7 +1299,8 @@ package body Aclida_Completion_Tests is
       Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
    begin
       Assert
-        (Output = String'(" 0") & ASCII.LF & String'("alpha:Alpha item") & ASCII.LF & String'("beta:Beta item") & ASCII.LF,
+        (Output
+         = String'(" 0") & ASCII.LF & String'("alpha:Alpha item") & ASCII.LF & String'("beta:Beta item") & ASCII.LF,
          "Zsh format should emit directive and colon-delimited descriptions");
    end Test_Zsh_Format_Output_With_Items;
 
@@ -1311,7 +1310,16 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = String'(" 0") & ASCII.LF & String'("alpha") & ASCII.HT & String'("Alpha item") & ASCII.LF & String'("beta") & ASCII.HT & String'("Beta item") & ASCII.LF,
+         = String'(" 0")
+           & ASCII.LF
+           & String'("alpha")
+           & ASCII.HT
+           & String'("Alpha item")
+           & ASCII.LF
+           & String'("beta")
+           & ASCII.HT
+           & String'("Beta item")
+           & ASCII.LF,
          "Fish format should emit directive and tab-delimited descriptions");
    end Test_Fish_Format_Output_With_Items;
 
@@ -1321,7 +1329,16 @@ package body Aclida_Completion_Tests is
    begin
       Assert
         (Output
-         = String'(" 0") & ASCII.LF & String'("alpha") & ASCII.HT & String'("Alpha item") & ASCII.LF & String'("beta") & ASCII.HT & String'("Beta item") & ASCII.LF,
+         = String'(" 0")
+           & ASCII.LF
+           & String'("alpha")
+           & ASCII.HT
+           & String'("Alpha item")
+           & ASCII.LF
+           & String'("beta")
+           & ASCII.HT
+           & String'("Beta item")
+           & ASCII.LF,
          "PowerShell format should emit directive and tab-delimited descriptions");
    end Test_Powershell_Format_Output_With_Items;
 
@@ -1507,7 +1524,10 @@ package body Aclida_Completion_Tests is
             GNAT.OS_Lib.Free (A);
          end loop;
          Assert
-           (Status = 0, String'("Generated bash script failed `bash -n` syntax check (exit ") & Integer'Image (Status) & String'(")"));
+           (Status = 0,
+            String'("Generated bash script failed `bash -n` syntax check (exit ")
+            & Integer'Image (Status)
+            & String'(")"));
       end;
    end Test_Bash_Generated_Script_Passes_Syntax_Check;
 
@@ -1714,7 +1734,11 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, String'("Generated zsh script failed `zsh -n` syntax check (exit ") & Integer'Image (Status) & String'(")"));
+         Assert
+           (Status = 0,
+            String'("Generated zsh script failed `zsh -n` syntax check (exit ")
+            & Integer'Image (Status)
+            & String'(")"));
       end;
    end Test_Zsh_Generated_Script_Passes_Syntax_Check;
 
@@ -1770,7 +1794,9 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, String'("Generated bash script failed shellcheck (exit ") & Integer'Image (Status) & String'(")"));
+         Assert
+           (Status = 0,
+            String'("Generated bash script failed shellcheck (exit ") & Integer'Image (Status) & String'(")"));
       end;
    end Test_Bash_Script_Passes_Shellcheck;
 
@@ -1845,7 +1871,9 @@ package body Aclida_Completion_Tests is
          for A of Args loop
             GNAT.OS_Lib.Free (A);
          end loop;
-         Assert (Status = 0, String'("positional_args_demo validation driver failed (exit ") & Integer'Image (Status) & String'(")"));
+         Assert
+           (Status = 0,
+            String'("positional_args_demo validation driver failed (exit ") & Integer'Image (Status) & String'(")"));
       end;
 
       declare
@@ -1932,13 +1960,18 @@ package body Aclida_Completion_Tests is
    procedure Register_Tests (T : in out Completion_Polish_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Format_Output_Deterministic'Access, AUnit.Format ("Format_Output is byte-deterministic per backend")));
+        (T,
+         (Test_Format_Output_Deterministic'Access, AUnit.Format ("Format_Output is byte-deterministic per backend")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Generate_Script_Deterministic'Access, AUnit.Format ("Generate_Script is byte-deterministic per backend")));
+        (T,
+         (Test_Generate_Script_Deterministic'Access,
+          AUnit.Format ("Generate_Script is byte-deterministic per backend")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Zsh_Script_Registers_Compdef'Access, AUnit.Format ("Zsh script registers compdef")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Bash_Script_Is_Self_Contained'Access, AUnit.Format ("Bash script is self-contained (no bash-completion helpers)")));
+        (T,
+         (Test_Bash_Script_Is_Self_Contained'Access,
+          AUnit.Format ("Bash script is self-contained (no bash-completion helpers)")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Bash_Script_Drops_Program_Name'Access,
@@ -1994,11 +2027,9 @@ package body Aclida_Completion_Tests is
          (Test_Completion_Context_Constructible'Access,
           AUnit.Format ("Completion_Context is constructible from unit tests")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Is_Empty_True_For_No_Candidates'Access, AUnit.Format ("Is_Empty is True with no candidates")));
+        (T, (Test_Is_Empty_True_For_No_Candidates'Access, AUnit.Format ("Is_Empty is True with no candidates")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Is_Empty_False_For_Candidate'Access, AUnit.Format ("Is_Empty is False when a candidate is present")));
+        (T, (Test_Is_Empty_False_For_Candidate'Access, AUnit.Format ("Is_Empty is False when a candidate is present")));
    end Register_Tests;
 
    --  Deterministic reference app output fixture (ASCII-only, backend-stable).
@@ -2074,8 +2105,7 @@ package body Aclida_Completion_Tests is
       Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
    begin
       Assert
-        (Contains (Zsh_Script, "compdef _myapp myapp"),
-         "Zsh Generate_Script must emit a compdef registration line");
+        (Contains (Zsh_Script, "compdef _myapp myapp"), "Zsh Generate_Script must emit a compdef registration line");
    end Test_Zsh_Script_Registers_Compdef;
 
    --  Regression: the Bash script must be self-contained (no dependency on the
@@ -2088,9 +2118,7 @@ package body Aclida_Completion_Tests is
       Assert
         (not Contains (Bash_Script, "_init_completion"),
          "Bash script must not depend on the external _init_completion helper");
-      Assert
-        (Contains (Bash_Script, "}"),
-         "Bash script must close the completion function with '}'");
+      Assert (Contains (Bash_Script, "}"), "Bash script must close the completion function with '}'");
    end Test_Bash_Script_Is_Self_Contained;
 
    --  FUNC-SHELL-015: the generated script must pass the command-line words to
@@ -2174,9 +2202,7 @@ package body Aclida_Completion_Tests is
         String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
       Repeat_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name   => +"tag",
-           Description => +"Repeatable tag",
-           Occurrences => Aclida.CLI.Occurrences.Repeatable);
+          (Long_Name => +"tag", Description => +"Repeatable tag", Occurrences => Aclida.CLI.Occurrences.Repeatable);
    begin
       Assert
         (not Args.Is_Repeatable (Single_Opt, Aclida.CLI.Occurrences.Single),
@@ -2207,7 +2233,8 @@ package body Aclida_Completion_Tests is
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
 
       Assert (Has_Item (Result, "--quiet"), "Unused options must still be suggested");
-      Assert (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded from suggestions");
+      Assert
+        (not Has_Item (Result, "--verbose"), "Already-used non-repeatable option must be excluded from suggestions");
    end Test_Already_Used_Non_Repeatable_Excluded;
 
    --  Library-level lookup for Test_Already_Used_Repeatable_Still_Suggested:
@@ -2371,13 +2398,14 @@ package body Aclida_Completion_Tests is
    begin
       --  Fish XDG config-home path.
       Assert
-        (Contains (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Fish, +"myapp")),
-                   "~/.config/fish/completions"),
+        (Contains
+           (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Fish, +"myapp")), "~/.config/fish/completions"),
          "Fish install guidance must reference the XDG fish completions path");
       --  Bash XDG data-home path.
       Assert
-        (Contains (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Bash, +"myapp")),
-                   "~/.local/share/bash-completion/completions"),
+        (Contains
+           (To_Latin_1 (Shells.Generate_Install_Instructions (Shells.Bash, +"myapp")),
+            "~/.local/share/bash-completion/completions"),
          "Bash install guidance must reference the XDG bash-completion path");
       --  The single positional shell selector is documented, and the redundant
       --  --output-format selector is not reintroduced (FUNC-SHELL-016).
@@ -2403,14 +2431,10 @@ package body Aclida_Completion_Tests is
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
       --  Construct the context directly, independent of Analyze_Context.
-      Context := (State          => Engine.Expecting_Subcommand,
-                  Command_Id     => Root_Id,
-                  Current_Option => null,
-                  Position_Index => 0);
+      Context :=
+        (State => Engine.Expecting_Subcommand, Command_Id => Root_Id, Current_Option => null, Position_Index => 0);
 
-      Assert
-        (Context.State = Engine.Expecting_Subcommand,
-         "Constructed context must preserve its completion state");
+      Assert (Context.State = Engine.Expecting_Subcommand, "Constructed context must preserve its completion state");
       Assert (Context.Command_Id = Root_Id, "Constructed context must preserve its resolved command");
       Assert (Context.Current_Option = null, "Constructed context defaults Current_Option to null");
       Assert (Context.Position_Index = 0, "Constructed context preserves the consumed positional count");
@@ -2616,15 +2640,10 @@ package body Aclida_Completion_Tests is
    procedure Test_Reload_Hint_And_Unsupported_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
+      Assert (Length (Install.Reload_Hint (Shells.Bash)) > 0, "bash must provide a reload hint after install");
       Assert
-        (Length (Install.Reload_Hint (Shells.Bash)) > 0,
-         "bash must provide a reload hint after install");
-      Assert
-        (Contains (To_Latin_1 (Install.Reload_Hint (Shells.Zsh)), "compinit"),
-         "zsh reload hint must mention compinit");
-      Assert
-        (Length (Install.Reload_Hint (Shells.Fish)) > 0,
-         "fish must provide a reload/new-shell hint");
+        (Contains (To_Latin_1 (Install.Reload_Hint (Shells.Zsh)), "compinit"), "zsh reload hint must mention compinit");
+      Assert (Length (Install.Reload_Hint (Shells.Fish)) > 0, "fish must provide a reload/new-shell hint");
       Assert
         (Contains (To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, +"myapp")), "$PROFILE"),
          "powershell unsupported message must point at $PROFILE");
@@ -2711,8 +2730,7 @@ package body Aclida_Completion_Tests is
    overriding
    procedure Register_Tests (T : in out Shell_Detect_Test_Case) is
    begin
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Detect_Via_Zsh_Version'Access, AUnit.Format ("ZSH_VERSION detects zsh")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Detect_Via_Zsh_Version'Access, AUnit.Format ("ZSH_VERSION detects zsh")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Detect_Via_Bash_Version'Access, AUnit.Format ("BASH_VERSION detects bash")));
       AUnit.Test_Cases.Add_Routine
@@ -2726,7 +2744,8 @@ package body Aclida_Completion_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Detect_ComSpec_Fallback'Access, AUnit.Format ("ComSpec acts as a Windows PowerShell hint")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Detect_Unknown_Shell_Var'Access, AUnit.Format ("Unknown SHELL basename is reported as unrecognized")));
+        (T,
+         (Test_Detect_Unknown_Shell_Var'Access, AUnit.Format ("Unknown SHELL basename is reported as unrecognized")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Detect_No_Signal'Access, AUnit.Format ("Empty environment is reported as not detected")));
       AUnit.Test_Cases.Add_Routine
@@ -2740,9 +2759,7 @@ package body Aclida_Completion_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Shell_Catalog_Facts'Access, AUnit.Format ("Per-kind catalog facts (FUNC-SHELL-009)")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Supported_Shell_Listings'Access,
-          AUnit.Format ("Aggregated listings derive from the catalog")));
+        (T, (Test_Supported_Shell_Listings'Access, AUnit.Format ("Aggregated listings derive from the catalog")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Shell_Name_Aliases'Access, AUnit.Format ("Parse_Shell_Name accepts catalog aliases")));
       AUnit.Test_Cases.Add_Routine
@@ -2788,16 +2805,12 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Zsh_Wins : constant Shell_Detect.Shell_Detection :=
+      Zsh_Wins       : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'
-             (1 => E ("ZSH_VERSION", "5.9"),
-              2 => E ("BASH_VERSION", "5.2")));
+          (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("BASH_VERSION", "5.2")));
       Bash_Over_Fish : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'
-             (1 => E ("BASH_VERSION", "5.2"),
-              2 => E ("FISH_VERSION", "3.7.1")));
+          (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2"), 2 => E ("FISH_VERSION", "3.7.1")));
    begin
       Assert (Zsh_Wins.Kind = Shells.Zsh, "ZSH_VERSION must be probed before BASH_VERSION");
       Assert (Bash_Over_Fish.Kind = Shells.Bash, "BASH_VERSION must be probed before FISH_VERSION");
@@ -2806,17 +2819,13 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection is
-        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
+      function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection
+      is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
    begin
       Assert (Detect_Via ("/usr/bin/bash").Kind = Shells.Bash, "SHELL ending in bash must detect Bash");
       Assert (Detect_Via ("/bin/zsh").Kind = Shells.Zsh, "SHELL ending in zsh must detect Zsh");
-      Assert
-        (Detect_Via ("/usr/local/bin/fish").Kind = Shells.Fish,
-         "SHELL ending in fish must detect Fish");
-      Assert
-        (Detect_Via ("/usr/bin/pwsh").Kind = Shells.Powershell,
-         "SHELL ending in pwsh must detect Powershell");
+      Assert (Detect_Via ("/usr/local/bin/fish").Kind = Shells.Fish, "SHELL ending in fish must detect Fish");
+      Assert (Detect_Via ("/usr/bin/pwsh").Kind = Shells.Powershell, "SHELL ending in pwsh must detect Powershell");
       Assert
         (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe").Kind = Shells.Powershell,
          "Windows powershell.exe path (backslashes, .exe) must detect Powershell");
@@ -2827,15 +2836,11 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'
-             (1 => E ("PSEDITION", "Core"),
-              2 => E ("SHELL", "/bin/bash")));
+          (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
       Assert (Detection.Kind = Shells.Powershell, "PSEDITION must detect the Powershell kind");
-      Assert
-        (Detection.Kind /= Shells.Bash,
-         "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
+      Assert (Detection.Kind /= Shells.Bash, "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
    end Test_Detect_Via_PS_Edition;
 
    --  @relation(FUNC-SHELL-016)
@@ -2856,17 +2861,14 @@ package body Aclida_Completion_Tests is
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
    begin
       Assert (Detection.Status = Shell_Detect.Unrecognized_Shell, "Unknown SHELL basename must be unrecognized");
-      Assert
-        (To_Latin_1 (Detection.Shell_Name) = "tcsh",
-         "Unrecognized shell must report the offending basename");
+      Assert (To_Latin_1 (Detection.Shell_Name) = "tcsh", "Unrecognized shell must report the offending basename");
    end Test_Detect_Unknown_Shell_Var;
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
+        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
    begin
       Assert (Detection.Status = Shell_Detect.Not_Detected, "Empty environment must be reported as not detected");
       Assert (To_Latin_1 (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
@@ -2891,12 +2893,10 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-001)
    procedure Test_Minimum_Boundaries_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection is
-        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
+      function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection
+      is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
    begin
-      Assert
-        (Detect_Bash ("4.4").Status = Shell_Detect.Detected,
-         "bash 4.4 is the minimum and must be accepted");
+      Assert (Detect_Bash ("4.4").Status = Shell_Detect.Detected, "bash 4.4 is the minimum and must be accepted");
       Assert
         (Detect_Bash ("4.3.30").Status = Shell_Detect.Unsupported_Version,
          "bash 4.3.30 must stay below the 4.4 minimum");
@@ -2909,11 +2909,9 @@ package body Aclida_Completion_Tests is
          = Shell_Detect.Detected,
          "fish 3.0 is the minimum and must be accepted");
       Assert
-        (Shells.Is_Version_Supported (Shells.Powershell, +"5.1"),
-         "powershell 5.1 is the minimum and must be accepted");
+        (Shells.Is_Version_Supported (Shells.Powershell, +"5.1"), "powershell 5.1 is the minimum and must be accepted");
       Assert
-        (not Shells.Is_Version_Supported (Shells.Powershell, +"5.0"),
-         "powershell 5.0 must stay below the 5.1 minimum");
+        (not Shells.Is_Version_Supported (Shells.Powershell, +"5.0"), "powershell 5.0 must stay below the 5.1 minimum");
    end Test_Minimum_Boundaries_Accepted;
 
    --  @relation(FUNC-SHELL-001)
@@ -2924,17 +2922,14 @@ package body Aclida_Completion_Tests is
         (Shells.Is_Version_Supported (Shells.Bash, +"5.2.15(1)-release"),
          "Decorated bash release string must parse to 5.2 and pass");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +""),
-         "Empty version (no env proof) must be treated as supported");
+        (Shells.Is_Version_Supported (Shells.Bash, +""), "Empty version (no env proof) must be treated as supported");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +"unknown"),
-         "Unparseable version string must not block the user");
+        (Shells.Is_Version_Supported (Shells.Bash, +"unknown"), "Unparseable version string must not block the user");
       Assert
         (not Shells.Is_Version_Supported (Shells.Bash, +"4"),
          "Major-only version 4 (4.0) must remain below the 4.4 minimum");
       Assert
-        (Shells.Is_Version_Supported (Shells.Bash, +"6"),
-         "Major-only version 6 must remain above the 4.4 minimum");
+        (Shells.Is_Version_Supported (Shells.Bash, +"6"), "Major-only version 6 must remain above the 4.4 minimum");
    end Test_Is_Version_Supported_Parsing;
 
    --  @relation(FUNC-SHELL-001)
@@ -2978,9 +2973,7 @@ package body Aclida_Completion_Tests is
       Assert
         (Join_Text (Shells.Version_Env_Vars (Shells.Fish), ",") = "FISH_VERSION,version",
          "fish must probe FISH_VERSION then the legacy variable");
-      Assert
-        (Shells.Version_Env_Vars (Shells.Powershell)'Length = 0,
-         "powershell must not publish version variables");
+      Assert (Shells.Version_Env_Vars (Shells.Powershell)'Length = 0, "powershell must not publish version variables");
       Assert
         (Join_Text (Shells.Edition_Env_Vars (Shells.Powershell), ",") = "PSEDITION",
          "powershell must probe PSEDITION as an edition marker");
@@ -2990,9 +2983,7 @@ package body Aclida_Completion_Tests is
       Assert
         (Join_Text (Shells.Shell_Name_Suffixes (Shells.Powershell), ",") = "powershell,pwsh",
          "powershell must list its $SHELL endings");
-      Assert
-        (Join_Text (Shells.Shell_Name_Suffixes (Shells.Bash), ",") = "bash",
-         "bash must list its $SHELL ending");
+      Assert (Join_Text (Shells.Shell_Name_Suffixes (Shells.Bash), ",") = "bash", "bash must list its $SHELL ending");
    end Test_Shell_Catalog_Facts;
 
    --  @relation(FUNC-SHELL-016)
@@ -3006,8 +2997,7 @@ package body Aclida_Completion_Tests is
         (To_Latin_1 (Shells.Supported_Shell_Selectors) = "bash|zsh|fish|powershell",
          "Supported_Shell_Selectors must list each catalog kind, bar separated");
       Assert
-        (To_Latin_1 (Shells.Supported_Version_Summary)
-         = "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1",
+        (To_Latin_1 (Shells.Supported_Version_Summary) = "bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1",
          "Supported_Version_Summary must combine names and minimum versions");
    end Test_Supported_Shell_Listings;
 
@@ -3048,15 +3038,11 @@ package body Aclida_Completion_Tests is
       Assert
         (Contains (Usage, "powershell  PowerShell completion script"),
          "powershell catalog line must be rendered with catalog-derived padding");
-      Assert
-        (Contains (Usage, "  # PowerShell"),
-         "example headers must come from Kind_Display_Name");
+      Assert (Contains (Usage, "  # PowerShell"), "example headers must come from Kind_Display_Name");
       Assert
         (Contains (Usage, "myapp completion powershell >> $PROFILE"),
          "example lines must come from Kind_Usage_Example");
-      Assert
-        (Contains (Usage, "source <(myapp completion bash)"),
-         "bash example must embed the application name");
+      Assert (Contains (Usage, "source <(myapp completion bash)"), "bash example must embed the application name");
    end Test_Generate_Usage_Lists_Catalog;
 
    ---------------------------------------------------------------------------
@@ -3094,16 +3080,13 @@ package body Aclida_Completion_Tests is
          (Test_Typed_Shell_Argument_Rejects_Unknown'Access,
           AUnit.Format ("Typed shell argument rejects unknown shells with the listing")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Typed_Shell_Catalog_Text'Access,
-          AUnit.Format ("Typed shell argument exposes catalog text")));
+        (T, (Test_Typed_Shell_Catalog_Text'Access, AUnit.Format ("Typed shell argument exposes catalog text")));
    end Register_Tests;
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
-        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
       Shell_Args.Register_Catalog_Aliases (Arg);
       Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A fresh shell argument must be unset");
@@ -3111,15 +3094,13 @@ package body Aclida_Completion_Tests is
       Args.Add_Value_From_String (Arg.all, +"pwsh");
       Assert (Shell_Args.Shell_Enums.Has_Value (Arg), "pwsh must set the typed shell argument");
       Assert
-        (Shell_Args.Shell_Enums.Get_Value (Arg) = Shells.Powershell,
-         "pwsh alias must parse to the Powershell kind");
+        (Shell_Args.Shell_Enums.Get_Value (Arg) = Shells.Powershell, "pwsh alias must parse to the Powershell kind");
    end Test_Typed_Shell_Argument_Parses;
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
-        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
       Shell_Args.Register_Catalog_Aliases (Arg);
 
@@ -3132,9 +3113,7 @@ package body Aclida_Completion_Tests is
             declare
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
-               Assert
-                 (Contains (Message, "Did you mean"),
-                  "Close miss must produce the standard did-you-mean hint");
+               Assert (Contains (Message, "Did you mean"), "Close miss must produce the standard did-you-mean hint");
             end;
       end;
 
@@ -3147,15 +3126,10 @@ package body Aclida_Completion_Tests is
             declare
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
+               Assert (Contains (Message, "Invalid enumeration value"), "Error must identify the invalid shell value");
+               Assert (Contains (Message, "Valid values are"), "Error must list the supported shells");
                Assert
-                 (Contains (Message, "Invalid enumeration value"),
-                  "Error must identify the invalid shell value");
-               Assert
-                 (Contains (Message, "Valid values are"),
-                  "Error must list the supported shells");
-               Assert
-                 (Contains (Message, "powershell/pwsh"),
-                  "Error must show catalog aliases next to canonical names");
+                 (Contains (Message, "powershell/pwsh"), "Error must show catalog aliases next to canonical names");
             end;
       end;
       Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A rejected value must not set a typed result");
@@ -3164,8 +3138,7 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access :=
-        Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
       Assert
         (To_Latin_1 (Shell_Args.Shell_Enums.Representation_Of (Shells.Bash)) = "bash",
