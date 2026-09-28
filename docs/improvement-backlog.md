@@ -1,0 +1,337 @@
+# Improvement Backlog — follow-ups of KI-003
+
+Items found while closing KI-003 (`OPTION-OCCURRENCE-POLICY`, ADR-0029,
+2026-09-28). They continue the numbering of `docs/known-issues.md`.
+Each entry states the problem, the evidence and the decided direction.
+
+**Status of this document:** validated by the maintainer on 2026-09-28;
+scheduled as sessions S1 to S5 below.
+
+| ID     | Area                     | Summary                                                          | Session |
+|--------|--------------------------|------------------------------------------------------------------|---------|
+| KI-005 | Diagnostics / wording    | Inconsistent message wording; no message style guide             | S4      |
+| KI-006 | Diagnostics / rendering  | Errors do not show where the command line is wrong               | S4      |
+| KI-007 | Diagnostics / context    | "Unknown command" where "Unexpected argument" is meant            | S4      |
+| KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      |
+| KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      |
+| KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      |
+| KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      |
+| KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      |
+| KI-013 | Fixtures / examples      | Fixture regeneration and example output hygiene                  | S1      |
+| KI-014 | Types / conversion       | Integer and modular options reject radix literals (`0xCAFEBABE`) | S1      |
+| KI-015 | Parsing                  | No optional-value options; delimiters not declarable             | S5      |
+| KI-016 | API / validation         | Conflicting same-named declarations detected only at run time    | S1      |
+| KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      |
+| KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      |
+
+Session order: S1 → S2 → S3 → S4 → S5. S2 comes before S4 so the new
+diagnostics are tested byte for byte; S3 comes before S4 so the rewritten
+msgids are reviewed in the generated `.pot`.
+
+Accepted as-is for now (no entry): StrictDoc not run locally (structural
+checks only), GNATprove deferred to the SPARK phase, `markdownlint` not
+installed.
+
+---
+
+## KI-005 — Message wording and style guide
+
+**Evidence.** Two framework diagnostics printed by the same run
+(`libs/docgen` options tests):
+
+```text
+Error: Option 'output-dir' requires a value          # name without dashes, no period
+Error: Option '--section' cannot be used more than once.
+```
+
+Spelling of option names, final punctuation, capitalisation and the
+`Error:` / `Validation failed:` prefixes vary between call sites. No written
+rule exists to check a new message against.
+
+**Decisions.**
+
+* An in-repo *diagnostic message style guide*
+  (`docs/guides/diagnostic-messages.md`) defines the structure: what failed,
+  where, how to fix; option names quoted as typed (`'--section'`); fixed
+  terms (option, argument, command, value); one idea per sentence.
+* Format: rustc/clap style. `error: option '--section' cannot be used more
+  than once`: lowercase severity and message, no final period, then
+  `help:` / `note:` lines (Q-005-2).
+* Sentence wording follows the SimpleEnglish skill in **Plain** mode
+  (ASD-STE100 rules without the controlled dictionary; MIT,
+  `github.com/AminBlg/SimpleEnglish`) (Q-005-1).
+* The SimpleEnglish linter runs on the generated `.pot` (KI-011) as a
+  **warning**, not a blocking check (Q-005-3).
+* Every framework msgid is rewritten to the guide (pre-1.0: acceptable).
+
+## KI-006 — Diagnostic rendering: show where the command line is wrong
+
+**Wish (maintainer).** Re-display the invocation, highlight the faulty
+token in red + bold when the terminal supports it (ASCII marker otherwise),
+then the explanation.
+
+**Decisions.**
+
+* rustc/miette layout (Q-006-1), with secondary spans (Q-006-2):
+
+  ```text
+  error: option '--section' cannot be used more than once
+    |
+    | aclida-doc --output-dir out --section 3 --section 5
+    |                             ---------   ^^^^^^^^^ second occurrence
+    |                             |
+    |                             first occurrence
+    = help: remove one of them
+  ```
+
+* A diagnostic value (severity, message, primary span over the argv tokens,
+  secondary spans with labels, `help` / `note` lines) is built by the parser
+  and the validator and rendered by one renderer through `Aclida.Terminal`
+  (`Style` + `Termicap`; `NO_COLOR` honoured; red + bold primary, dimmed
+  secondary; `^` / `-` ASCII markers always present so the output reads
+  without color; Capture sinks never colored).
+* Did-you-mean suggestions (`Aclida.CLI.Suggestions`) and fix hints move
+  into the diagnostic as `help:` lines (Q-006-3).
+* Public API: handlers and validators can raise a diagnostic that points at
+  a captured argument handle (ADR-0015); the framework maps the handle to its
+  token(s) (Q-006-4).
+* To settle in the design: argv re-quoting (tokens with spaces or quotes),
+  long command lines (window around the span with `…` elision), errors
+  without a token (required option missing: point after the command path),
+  aggregated validation errors (one block each), i18n of the labels, stderr
+  only, exit codes unchanged. A new ADR records the design.
+
+## KI-007 — Context-aware "unexpected" diagnostics
+
+**Evidence.** `aclida-doc --output-dir out --no-section EXAMPLES AUTHORS`
+reports `Error: Unknown command 'AUTHORS'.` FUNC-PARSE-023 reports a surplus
+positional before `--` on a command with subcommands as an unknown command.
+That suits a mistyped subcommand, not a token that plainly follows a
+single-value option, nor a command whose only subcommands are the built-ins
+(`help`, `version`, `completion`).
+
+**Decisions.**
+
+* The message depends on the context: after an option that has consumed its
+  values → "unexpected argument 'X'" with a note that the option takes one
+  value per occurrence (secondary span on the option, KI-006); only built-in
+  subcommands → "unexpected argument"; close match of a real subcommand →
+  "unknown command" with its did-you-mean. FUNC-PARSE-023 is amended.
+* `--no-section` (and `--see-also`) keep one value per occurrence plus the
+  comma list (`--no-section EXAMPLES,AUTHORS`); the greedy form stays
+  rejected (Q-007-1).
+
+## KI-008 — Distinct arity type for options
+
+**Evidence.** An option declared with `Arity.Optional` (minimum 0) compiles
+and fails only at elaboration through the factory precondition
+(FUNC-PARSE-024). A migration that misses one site is found at run time.
+
+**Decision.** A separate type for option arity (values per occurrence,
+minimum at least 1 by construction), e.g. `Option_Arity` with its own
+constructors (`Exactly`, `At_Least`, `In_Range`) and no `Optional` /
+`Any_Count`; option factories take it, positional factories keep
+`Arity.Arity`. A wrong constructor becomes a compile error. The optional-value
+declaration of KI-015 is designed together with it.
+
+## KI-009 — Reset the root command state at the start of a run
+
+**Evidence.** `Value_Source` and the bound values of the registered handles
+are never reset by `Run_With_Argv`. A second `Run` on the same root sees the
+first run's state: a `Required` option supplied in run 1 and missing in run
+2 passes (code review of `b135fea`, Step 7.6(c)).
+
+**Decision.** An application runs one root once, but the reset is cheap:
+clear values, `Value_Source`, flag counts and values, and the per-run context
+at the start of `Run_With_Argv`. Test: two runs on one root.
+
+## KI-010 — Test layers: output capture, integration, end-to-end
+
+**Evidence.** `Root_Command` writes through package-level sinks
+(`Stderr_Sink : Term.Terminal := Term.Open (Term.Stderr)`,
+`aclida-cli-commands-root_command.adb:122`), so tests cannot read what a run
+prints. The KI-003 suites check exit codes, handler spies and a translation
+spy; the exact text (`--output: required option is missing`, the
+`Validation failed:` header) is not verified. `completion --install` is not
+run (it writes the user's shell configuration). Only `showcase_app` was
+smoke-run.
+
+**Decisions.**
+
+1. *Unit*: the existing AUnit suites.
+2. *In-process integration*: `Root_Command` accepts injected output sinks
+   (`Aclida.Terminal` `Capture` kind, ADR-0019); tests assert exact stdout,
+   stderr and exit code; helpers for environment variables and a temporary
+   `HOME` / XDG root so `completion --install` writes into a scratch
+   directory. The partially tested KI-003 criteria are completed here.
+3. *Black-box end-to-end*: **bbt** (`github.com/LionelDraghi/bbt`, Alire
+   crate `bbt` 0.3.0, Ada, Apache-2.0; clone in `existing/bbt`): Markdown
+   Given/When/Then scenarios over the real binaries (examples,
+   `aclida-doc`), which double as documentation (Q-010-2).
+   * bbt 0.3.0 limits: stderr is merged into the output
+     (`Err_To_Out => True`, `src/bbt-tests-actions.adb:173`); only error /
+     no error is checked, not an exact exit code; no environment variables;
+     no stdin; no expectation update mode. "Error output contains" is only a
+     proposed feature (`docs/proposed_features/error_output_contains.md`).
+   * Plan: contribute the missing features upstream (separate error output,
+     exact exit code, environment variables); until they land, exact stderr
+     and exit codes are covered by layer 2.
+   * Color: forced through the environment (e.g. `CLICOLOR_FORCE` /
+     `FORCE_COLOR`, added to Termicap if missing); no PTY (Q-010-3).
+   * The Ada runner option (Q-010-1) is satisfied by bbt.
+
+## KI-011 — Generated `.pot` for framework messages
+
+**Evidence.** No `.pot` and no msgid inventory test in `libs/cli`. The
+msgid tables of `docs/tech-specs/i18n.md` §4.6 are the only list, and
+`docs/tech-specs/` is git-ignored (the 7 msgids of KI-003 were added there
+locally only). Call-site survey (2026-09-28): 200 calls to
+`Aclida.CLI.I18n.Call_Sites` (`Tr` 102, `Tr_Template` 95,
+`Tr_Template_ST` 3):
+
+* 67 `Tr` calls pass a literal; 35 pass application text (descriptions,
+  category names, epilogue: the application's catalogue, not the
+  framework's) or configurable titles (`Aclida.Defaults.Config.*`).
+* 3 `Tr_Template_ST` calls build the msgid from a configurable prefix
+  (`aclida-cli-help-renderer.adb:212, 242, 294`).
+* `Tr_Template` through local `Routed (Msgid, …)` wrappers
+  (`aclida-cli-arity.adb:131, 300`, `aclida-cli-prerequisites.adb:136`).
+* Msgids assembled at run time from plural and verb pieces
+  (`aclida-cli-validation-concrete_effects.adb:75-76, 223-224`:
+  `"Required option" & Plural & " {0} " & Verb & " missing"`): an i18n
+  anti-pattern (translators never see the full sentence; no plural forms).
+* The `Validation failed:` header is not routed through the seam.
+
+**Decisions.**
+
+1. Every framework msgid becomes static: new `Tr_Plural` call site
+   (ngettext: msgid, msgid_plural, count, context) for the plural cases
+   (Q-011-2); `Routed` wrappers take the literal at the call site; the
+   `Validation failed:` header is routed; the configurable-prefix and
+   application-text calls are classified (framework catalogue vs application
+   catalogue) and documented.
+2. Extractor: an Ada tool on **Libadalang only** (Q-011-1), in
+   `tools/i18n_extract/` (own Alire crate), after the pattern of
+   `existing/gnat-foundry-intersection/engine/ada_tracer`:
+   `Libadalang.Helpers.App` for `-P` / `-X` / `-U`; `Traverse` on
+   `Call_Expr`; `P_Referenced_Decl` + `P_Fully_Qualified_Name` to recognise
+   the `Call_Sites` subprograms through the `I18n_Calls` renames; actuals by
+   name or position (`P_Zip_With_Params`); unwrap `To_String_Type`,
+   `String'(…)` and `&`; guard properties against `Property_Error`. It fails
+   on a non-static framework msgid. Libadalang 26.0.0 is in the Alire index
+   (macOS arm64 availability unverified, status "?"); if it does not build,
+   stop and consult the maintainer (no fallback).
+3. `libs/cli/po/aclida_cli.pot` is committed (`msgctxt`, `msgid`,
+   `msgid_plural`, `#:` file:line); a script regenerates it and the
+   validation fails on drift (Q-011-3). The `i18n.md` tables point to it.
+
+## KI-012 — `aclida-doc`: constraints hard-coded in option descriptions
+
+**Evidence** (`libs/docgen/src/aclida_docgen-command.adb`):
+
+| Option         | Description text                                         | Comes from (decided)                   |
+|----------------|----------------------------------------------------------|----------------------------------------|
+| `--output-dir` | "(REQUIRED) directory for generated pages …"             | `Required => True`                     |
+| `--format`     | "output format: man \| markdown (default: man)"          | enumeration allowed values + `Default` |
+| `--section`    | "man section N, 1..9 (default: 1)"                       | constrained range + `Default`          |
+| `--separator`  | "… default ""-"" (shared by both formats)"               | `Default` (already declared)           |
+| `--source`     | "override .TH source (default: "`<title> <version>`")"  | new framework default hint             |
+| `--manual`     | "override .TH manual (default: "`<title>`")"            | new framework default hint             |
+| `--no-section` | "(comma-separated list allowed)"                         | stays (value syntax)                   |
+
+**Decisions.**
+
+* `--output-dir` becomes `Required => True`; the manual
+  `missing required --output-dir` check in `Aclida_Docgen.Options.Parse`
+  goes away and the diagnostic becomes the framework's (ADR-0028 point 5
+  amended).
+* New framework **default hint** (Q-012-1): a display-only default text
+  (e.g. `Default_Hint => "<title> <version>"`) rendered like
+  `[default: …]` in help, man, Markdown and the Command IR, with no bound
+  value. Needs a requirement, IR key and renderer support.
+* Descriptions keep only the meaning of the option.
+
+## KI-013 — Fixture regeneration and example output hygiene
+
+* `libs/docgen/scripts/regen_fixtures.sh` writes an invalid
+  `showcase_app.json`: the showcase's i18n demo (commit `c388592`) prints to
+  stdout before `__dump-registry` runs. The KI-003 dump was produced by hand.
+* The showcase dump holds a mojibake em dash (`â\u0080\u0094`, rendered
+  "â"): a UTF-8 literal read as Latin-1 on the producer side.
+* `libs/docgen/README.md`: the man excerpt (`--verbose` example) uses an
+  older annotation spelling.
+* The example READMEs were not audited for the KI-003 behaviour change; only
+  `showcase_app` was smoke-run.
+* Traceability: the docgen renderer bodies carry no `@relation` tags
+  (FUNC-MKDN-008 shows no implementation in the matrix).
+
+**Decisions.** Showcase demos write to **stderr**, so stdout stays clean for
+every machine-readable subcommand; `regen_fixtures.sh` checks that each dump
+is a JSON document and fails otherwise, with no silent clean-up (Q-013-1).
+Fix the literal at its source and regenerate; refresh the README excerpt;
+audit and smoke-run the examples (the bbt scenarios of KI-010 then keep them
+honest); add the missing `@relation` tags.
+
+## KI-014 — Radix literals for integer and modular options
+
+**Evidence.** `showcase_app tag svc-backend --checksum 0xCAFEBABE` (from the
+example's `alire.toml` header) fails with `Invalid modular value`.
+`Aclida.Conversion` already offers the Radix_Literals front end (ADR-0021).
+
+**Decision.** All constrained integer kinds, modular and signed, accept
+radix literals (`0x` / `0o` / `0b` and Ada `16#…#`) through Radix_Literals,
+**by default**, with no declaration; help keeps showing decimal ranges
+(Q-014-1). Same rule for environment and configuration-provider values.
+
+## KI-015 — Optional-value options and declarable delimiters
+
+**Decisions.**
+
+* Optional-value options (`--color` / `--color=always`): a per-occurrence
+  minimum of 0 becomes legal through a dedicated declaration (designed with
+  KI-008); only the attached form (`--opt=value`) carries a value, as in
+  getopt.
+* Delimiters declarable on an option (FUNC-PARSE-015 wired into binding),
+  aligned with the pivot's `x-aclida-delimiter` / `-alternatives`; the
+  per-occurrence arity counts the values after splitting (ADR-0029).
+
+Both need a design pass (new ADR or ADR-0029 amendment).
+
+## KI-016 — Conflicting declarations detected at run time only
+
+**Evidence.** Two same-named declarations of different shape (a flag in
+the root, a valued option in a subcommand) make `Run` print
+`Internal error: conflicting declarations of option '…'` and exit with
+`Exit_Internal` (tech spec of KI-003, Step 4). The developer learns it only
+when the command runs.
+
+**Decision.** Detect the conflict at registration (`Add_Option` /
+`Add_Flag` / `Add_Subcommand`), without exceptions (AoRTE): a precondition
+on the registration call, or a registration status the root reports before
+parsing; keep the run-time check as a guard.
+
+## KI-017 — `Last_Wins`: validate only the surviving occurrence
+
+**Evidence.** Under `Last_Wins`, an earlier occurrence that is fully
+replaced still has its per-occurrence arity validated (tech spec, Step
+7.6): `--x a --x b c` with arity `Exactly (2)` fails on the first
+occurrence even though only `b c` is kept. clap validates what remains.
+
+**Decision.** Validate only the surviving occurrence; amend FUNC-PARSE-025
+(and ADR-0029).
+
+## KI-018 — `Get_Custom_Arg` returns `null` for a not-null subtype
+
+**Evidence.** GNAT warns "null value not allowed here / Constraint_Error
+will be raised at run time" at `aclida-cli-commands-root_command.adb:1951`
+(present since 2026-08-14). The precondition
+(`Index <= Get_Custom_Arg_Count`) makes the line unreachable, but the
+fall-through is a `return null` of `Argument_Access` (not null).
+
+**Decision.** No exception (the project targets absence of run-time errors,
+AoRTE): restructure so that no fall-through returns an invalid value, e.g.
+find the matching registry index with a search whose precondition and loop
+invariant make the result provable, and whose unreachable fallback still
+returns a valid in-range entry; or return a nullable access with a
+postcondition. The chosen shape must remove the warning and be provable by
+GNATprove later.
