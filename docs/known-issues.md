@@ -7,7 +7,7 @@ breaking changes are acceptable when they fix a design flaw.
 
 | ID     | Area               | Summary                                                        | Status |
 |--------|--------------------|----------------------------------------------------------------|--------|
-| KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | open   |
+| KI-001 | Toolchain / `vss`  | GNAT 16.1 (aarch64-darwin) ICE compiling `Constrained.Booleans` | fixed, workaround (`ecdf435`) |
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | open   |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | open   |
@@ -61,6 +61,34 @@ cd libs/cli && bash tests/scripts/run-all-backends.sh vss
    reproducer; report to GCC bugzilla with the bug box if it is a compiler bug.
 4. Workaround if needed: a per-file `Compiler'Switches` entry in
    `aclida_cli.gpr` disabling the triggering optimisation for this unit.
+
+**Resolution (2026-09-28, `ecdf435`) — GCC bug, worked around.**
+
+* *Why only in some builds.* `alr build` in `libs/cli` compiles with `-Og`
+  and passes; the ICE appears when `aclida_cli` is built **as a dependency**
+  (tests, docgen), i.e. with Alire's release profile `-O3 -gnatn`.
+* *Trigger.* The loop vectorizer. On the unit: `-O1` ok, `-O2`/`-O3` ICE,
+  `-O3 -fno-tree-loop-vectorize` ok, `-O1 -ftree-loop-vectorize` ICE
+  (`-fno-tree-slp-vectorize` and `-fno-inline` do not help). The vectorized
+  loop is the default-initialization loop of `Value_Representation_Array`,
+  `array (T) of String_Type` in the private part of
+  `Constrained.Enumerations`, instantiated with `T => Boolean`; under `vss`,
+  `String_Type` is the controlled `Virtual_String`.
+* *Reduction.* 8 lines, no dependency: a library-level object of
+  `array (Boolean) of <controlled record>` ICEs at `-O2`. A 2- or 3-literal
+  user enumeration, `1 .. 2`, or a non-controlled component does not.
+* *Other compilers.* GNAT FSF 13.2, 14.2 and 15.1 **x86_64** (Rosetta)
+  compile the reproducer at `-O2`/`-O3`. No GCC 16 x86_64 nor aarch64 GCC 15
+  was available (the local 15.2.1 toolchain is unusable: exec format error),
+  so version vs. target is not pinned down.
+* *Workaround.* `aclida_cli.gpr` adds `-fno-tree-loop-vectorize` to
+  `aclida-cli-types-constrained-booleans.adb` only. All five backends pass
+  (1556/1556, `vss` included). Applications instantiating
+  `Constrained.Enumerations (Boolean)` themselves under `vss` with GNAT 16.1
+  aarch64 would need the same switch on their unit.
+* *Report.* Draft (not submitted) with the reproducer, flag matrix and
+  `gcc -v`: `docs/toolchain/ki-001-gcc-bug-report.md`. Remove the workaround
+  once a fixed GNAT is in the Alire index.
 
 ---
 
