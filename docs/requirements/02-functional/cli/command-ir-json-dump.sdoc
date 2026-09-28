@@ -24,6 +24,9 @@ ELEMENTS:
   - TITLE: STATEMENT
     TYPE: String
     REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
   - TITLE: COMMENT
     TYPE: String
     REQUIRED: False
@@ -135,6 +138,10 @@ Option value holders / env annotations /  | COVERED — REQ-IRJSON-012
 allowed values (2026-09-24 addendum)      |
 Standalone environment entities           | COVERED — REQ-IRJSON-013
 (info.x-aclida-environments, root-only)   |
+Option/flag occurrence policy             | COVERED — REQ-IRJSON-014 (Draft)
+(x-aclida-occurrences, non-Single only)   |
+<<<
+
 [[/SECTION]]
 
 [REQUIREMENT]
@@ -758,4 +765,53 @@ fourth surface (doc renderers) could silently differ from the runtime.
 COMMENT: >>>
 Coverage audit row added (Authors-pattern); verified in the 2026-09-24
 showcase golden regeneration.
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-014
+STATUS: Draft
+PRIORITY: Must
+TITLE: x-aclida-occurrences Facet — Option and Flag Occurrence Policy
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+- TYPE: Parent
+  VALUE: FUNC-PARSE-025
+STATEMENT: >>>
+Every option object and every flag object of the dump SHALL carry the
+effective occurrence policy (FUNC-PARSE-025) of that option or flag as
+
+    "x-aclida-occurrences": "repeatable" | "last-wins"
+
+  * The member SHALL be emitted only when the effective policy is not
+    ``Single`` (emit-when-non-default, like the other ``x-aclida-*``
+    facets): ``Repeatable`` maps to ``"repeatable"``, ``Last_Wins`` to
+    ``"last-wins"``; ``Single`` SHALL be expressed by omitting the member.
+  * "Effective" means after applying the root default policy (the
+    ``Root_Command`` setter of FUNC-PARSE-025) to options and flags declared
+    without an explicit policy: the consumer SHALL NOT need to know the root
+    default to interpret an option object.
+  * Positional argument objects SHALL NOT carry the member.
+  * The option object SHALL carry ``"required": true`` if and only if the
+    option is declared ``Required`` (FUNC-PARSE-026), never on account of
+    its per-occurrence arity (FUNC-PARSE-024); the member is omitted
+    otherwise. Flag objects never carry it.
+  * DETERMINISM: the addition participates in the byte-stable golden
+    contract (REQ-IRJSON-010).
+<<<
+COMMENT: >>>
+ADR-0029 section 4 ("Command IR dump"), roadmap OPTION-OCCURRENCE-POLICY,
+KI-003. Lets the external renderers (aclida-man, Markdown) document the
+repeat semantics (e.g. the FUNC-HELP-015 ellipsis) without registry access
+(REQ-MAN-002 schema-only rule). The facet must be added to the coverage
+audit of REQ-IRJSON-007 and to the superset schema annex (DOC-PIVOT).
+The ``required`` bullet follows FUNC-PARSE-024/026. ``Emit_Def_Option`` in
+``aclida-cli-command-serialization.adb`` currently derives the member from
+``Args.Is_Required`` (arity minimum > 0), and for options ``Is_Required``
+becomes the ``Required`` declaration. Golden fixtures will drift for option
+objects previously carrying ``"required": true`` (byte drift reviewed at
+regeneration).
 <<<

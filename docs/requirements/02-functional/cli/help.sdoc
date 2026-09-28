@@ -97,7 +97,7 @@ Raw whole-help template strings SHALL NOT be exposed as the customization surfac
 
 [REQUIREMENT]
 UID: FUNC-HELP-005
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Should
 TITLE: Arity Display in Help
 STATEMENT: >>>
@@ -109,6 +109,76 @@ The framework SHALL display argument arity information in help output:
 * ``(at most N values)``: Variadic with maximum
 
 Arity descriptions help users understand argument requirements.
+
+For an option, the arity counts values per occurrence (FUNC-PARSE-024).
+An option SHALL be annotated as required if and only if it is declared
+``Required`` (FUNC-PARSE-026), never on account of its arity. Options SHALL
+carry ONE combined arity annotation, chosen from the ``Required``
+declaration and the per-occurrence arity (option arities always have a
+minimum of at least 1), all routed through the translation seam in context
+``annotation``:
+
+* Required, exactly 1 value (``Exactly (1)``, or range 1 to 1):
+  ``(required)``.
+* Required, exactly N > 1 values: ``(required, exactly {0} values)``.
+* Required, 1 or more values (``One_Or_More``, or at least 1):
+  ``(required, 1 or more values)``.
+* Required, at least N > 1 values: ``(required, at least {0} values)``.
+* Required, range M to N other than 1 to 1:
+  ``(required, {0} to {1} values)``.
+* Not required, exactly 1 value: NO arity annotation (options no longer show
+  ``(optional)``).
+* Not required, exactly N > 1 values: ``(exactly {0} values)``.
+* Not required, 1 or more values: ``(1 or more values)``.
+* Not required, at least N > 1 values: ``(at least {0} values)``.
+* Not required, range M to N other than 1 to 1: ``({0} to {1} values)``.
+
+The ``Required`` variants reuse the existing msgids. The four
+not-required msgids are new framework-owned msgids. Placeholders take the
+same parameters, in the same order, as their ``Required`` counterparts. The
+``(repeatable)`` annotation (FUNC-HELP-015) is a separate annotation placed
+after the arity annotation. The annotations of positional arguments are
+unchanged.
+
+Acceptance criteria (options):
+
+1. A ``Required`` option of arity exactly 1 shows ``(required)``.
+2. A ``Required`` option of arity exactly 2 shows
+   ``(required, exactly 2 values)``.
+3. A ``Required`` option of arity 1 or more shows
+   ``(required, 1 or more values)``; of arity at least 3,
+   ``(required, at least 3 values)``; of range 2 to 4,
+   ``(required, 2 to 4 values)``.
+4. A non-required option of arity exactly 1 shows no arity annotation and
+   no ``(optional)``.
+5. A non-required option of arity exactly 2 shows ``(exactly 2 values)``;
+   of arity 1 or more, ``(1 or more values)``; of arity at least 3,
+   ``(at least 3 values)``; of range 2 to 4, ``(2 to 4 values)``.
+6. A non-required ``Repeatable`` option of arity exactly 1 shows only
+   ``(repeatable)``. A ``Required`` ``Repeatable`` option of arity exactly 2
+   shows ``(required, exactly 2 values)`` followed by ``(repeatable)``.
+7. An installed translation callback receives each new msgid with context
+   ``annotation`` and its numeric parameters unformatted, in order
+   (FUNC-I18N-004).
+8. Positional argument annotations are byte-identical to the current
+   output (existing help goldens for positionals unchanged).
+<<<
+COMMENT: >>>
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): with
+option factories defaulting to exactly 1 value per occurrence, deriving
+``(required)`` from the arity minimum would mark every option as required.
+Maintainer decision: the option annotation follows the ``Required``
+declaration (FUNC-PARSE-026).
+Maintainer decision (2026-09-28): one combined annotation for options, as
+listed in the statement. The list mirrors the kinds handled by
+``Get_Arity_Description`` (``aclida-cli-help.adb``). ``Zero_Or_One``,
+``Zero_Or_More`` and ``At_Most_N`` have a minimum of 0 and cannot occur on
+an option (FUNC-PARSE-024), so no "(up to {0} values)" variant is needed.
+A range of N to N with N > 1 keeps the range wording, as it does today.
+
+Pre-existing and out of scope: the ``Validation failed:`` header printed
+before aggregated validation errors (Step 7.6 of ``Run_With_Argv``) is
+emitted literally and is not routed through the i18n seam.
 <<<
 
 [REQUIREMENT]
@@ -304,5 +374,77 @@ the usage summary still see the variadic indicator.
 Rendering source: ``aclida-cli-help-renderer.adb`` (arguments-table row
 formatting).
 <<<
+
+[[/SECTION]]
+[[SECTION]]
+TITLE: Repeatable Option Visual Indicators
+
+[REQUIREMENT]
+UID: FUNC-HELP-015
+STATUS: Draft
+PRIORITY: Should
+TITLE: Multi-Value and Repeatable Indicators for Options and Flags
+STATEMENT: >>>
+The framework SHALL indicate in generated help output which options can
+receive several values and which options and flags may be repeated.
+
+* **Ellipsis (single form).** Every option whose values can be multiple
+  SHALL show the ellipsis INSIDE its value placeholder in the left-hand
+  column of the options table (``--see-also <SEE_ALSO…>``). An option's
+  values can be multiple when its per-occurrence arity maximum is greater
+  than 1 (FUNC-PARSE-024) or its effective occurrence policy is
+  ``Repeatable`` (FUNC-PARSE-025). This is the convention of
+  FUNC-HELP-013/014: the Unicode ellipsis character (U+2026), or the ASCII
+  sequence ``...`` when the output target does not support Unicode. No
+  other ellipsis form (e.g. after the placeholder) SHALL be used.
+* **Repeatable note.** Every option and every flag whose effective policy
+  is ``Repeatable`` SHALL carry the annotation ``(repeatable)`` in its
+  description column, among the other annotations of FUNC-HELP-005/006/007.
+  The annotation SHALL be routed through the translation seam
+  (FUNC-I18N-003) as a new framework-owned msgid ``(repeatable)`` in
+  context ``annotation``, like ``(required)`` and ``(optional)``.
+* Flags have no value placeholder and SHALL NOT show an ellipsis; a
+  ``Repeatable`` flag shows only the ``(repeatable)`` annotation.
+* Options and flags whose effective policy is ``Last_Wins`` SHALL NOT carry
+  any repeat indicator (an option with arity maximum > 1 still shows the
+  ellipsis). Options and flags whose effective policy is ``Single`` SHALL
+  NOT carry the ``(repeatable)`` annotation.
+* The usage line is not affected: options are summarised there by the
+  ``[OPTIONS]`` tag (FUNC-HELP-001) and are not listed individually.
+
+Example::
+
+  Options:
+    -v, --verbose              Increase verbosity (repeatable)
+        --see-also <SEE_ALSO…> Add a SEE ALSO entry (repeatable)
+        --files <FILES…>       Input files (1 or more values)
+    -o, --output-dir <OUTPUT_DIR>
+                               Output directory
+
+<<<
+COMMENT: >>>
+ADR-0029 section 4 ("Help"), roadmap OPTION-OCCURRENCE-POLICY, KI-003.
+Maintainer decision (2026-09-28): one ellipsis form only, the existing
+inside-placeholder suffix (``Variadic_Ellipsis`` in ``Build_Left_Column``,
+``aclida-cli-help-builder.adb``), extended from "variadic" to "variadic or
+Repeatable". The repeatable semantics are carried by the textual
+annotation. This supersedes the ADR-0029 example ``--see-also <PAGE>…``.
+The ADR text should be aligned.
+
+Annotation routing follows ``Get_Arity_Description``
+(``aclida-cli-help.adb``: ``I18n_Calls.Tr (To_String_Type ("(required)"),
+"annotation")``). The exact position of ``(repeatable)`` in the canonical
+annotation order (help-builder section 4.2.1: Arity, Default, Allowed, Env,
+Deprecated) is a technical-specification detail. The external renderers
+(man, Markdown) learn the policy from ``x-aclida-occurrences``
+(REQ-IRJSON-014).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-013
+- TYPE: Parent
+  VALUE: FUNC-HELP-014
+- TYPE: Parent
+  VALUE: FUNC-PARSE-025
 
 [[/SECTION]]

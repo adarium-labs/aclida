@@ -431,17 +431,31 @@ as a valid credential or path.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-002-H
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Must
 TITLE: Multi-Value and Variadic Values from Environment Variables
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-SHELL-002
+- TYPE: Parent
+  VALUE: FUNC-PARSE-025
 STATEMENT: >>>
 When an option or argument associated with an environment variable accepts
 multiple values, the framework SHALL treat the environment variable as a
 single raw string source that is decoded into one or more logical values
 before normal parsing and validation.
+
+An option accepts multiple values for the purpose of this requirement when
+its occurrence policy is ``Repeatable`` (FUNC-PARSE-025) or its
+per-occurrence arity maximum is greater than 1 (FUNC-PARSE-024). A
+positional argument accepts multiple values when its arity maximum is
+greater than 1. An option whose policy is ``Single`` or ``Last_Wins`` and
+whose arity maximum is 1 SHALL take the environment value as one single
+value, without delimiter decoding. For a ``Repeatable`` option whose arity
+maximum is 1, each decoded value SHALL be validated as the value of one
+occurrence (the environment value behaves like one occurrence per decoded
+value for arity purposes, while still not counting as a command-line
+occurrence).
 
 Decoding SHALL use the same delimiter-separated value mechanism defined by
 FUNC-PARSE-015. The resulting logical values SHALL preserve source order
@@ -461,6 +475,16 @@ silently truncate, pad, merge, or discard values.
 When a value for the same option or argument is supplied explicitly on the
 command line, the environment variable MUST be ignored in accordance with
 FUNC-SHELL-002-C.
+<<<
+COMMENT: >>>
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): the
+``:``/delimiter multi-value decoding was triggered by ``Is_Variadic`` (arity
+maximum > 1) alone; it now also applies to ``Repeatable`` options (ADR-0029
+section 3, "Environment"). An environment value is never an occurrence and
+any command-line occurrence replaces it entirely (FUNC-PARSE-025).
+The per-decoded-value arity rule for ``Repeatable`` options of arity 1 was
+accepted by the maintainer on 2026-09-28. Relevant code: ``Bind_Option_Env_Bindings``
+(libs/cli/src/aclida-cli-commands-root_command.adb, Step 7.4.5).
 <<<
 
 [REQUIREMENT]
@@ -1194,7 +1218,7 @@ than a failing test. This makes the format a first-class, verified contract.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-014
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Should
 TITLE: Already-Used Options Excluded From Candidate Suggestions
 STATEMENT: >>>
@@ -1208,6 +1232,12 @@ words on the command line for the command being completed, the engine SHALL NOT
 suggest ``--verbose`` again unless that option is marked Repeatable. A
 Repeatable option SHALL continue to be suggested regardless of prior
 occurrences.
+
+"Repeatable" in this requirement SHALL be derived from the effective
+occurrence policy (FUNC-PARSE-025), not from the arity: an option or flag is
+suggested again iff a further occurrence is legal, i.e. its effective policy
+is ``Repeatable`` or ``Last_Wins``. An option or flag whose effective policy
+is ``Single`` SHALL NOT be suggested again once used, whatever its arity.
 <<<
 COMMENT: >>>
 Closes a UX gap in the existing engine: without this filter the completion
@@ -1219,7 +1249,20 @@ This is a new engine capability — the current ``Get_Option_Completions``
 filters only by prefix, hidden/deprecated status, and argument metadata.
 
 Behaviour for positional arguments and value hints is unchanged.
+
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003):
+``Is_Repeatable`` (``aclida-cli-arguments.ads``) previously returned True for
+an unbounded arity maximum; it is re-derived from the occurrence policy.
+Note: ADR-0029 section 4 and the task brief cite this filter as
+"FUNC-SHELL-015"; the already-used filter is FUNC-SHELL-014 (which
+``Is_Repeatable`` already traces to). FUNC-SHELL-015 (inherited-option
+context along a nested chain) needs no change: an inherited option used at a
+parent level counts as an occurrence of the same option (FUNC-PARSE-025), so
+the chain-wide already-used filtering it requires stays consistent.
 <<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-025
 
 [REQUIREMENT]
 UID: FUNC-SHELL-015

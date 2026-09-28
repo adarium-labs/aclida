@@ -132,6 +132,19 @@ error.
 * The per-occurrence arity is validated for options too: Step 7.6 of
   `Run_With_Argv` is no longer filtered on `Args.Is_Argument`. Positional
   arguments are unchanged (their arity still counts their total values).
+* Delimiter-split values (FUNC-PARSE-015) count **after** splitting: a value
+  `a,b,c` split on `,` is three values of its occurrence. No option can
+  declare a delimiter at run time yet (the split helpers of
+  `Aclida.CLI.Arity` are not wired into binding), so the rule applies when
+  one can.
+* **Required options.** Since the arity minimum no longer says whether an
+  option must appear, options get an explicit `Required : Boolean := False`
+  factory parameter (clap `required(true)`, picocli `required = true`).
+  `Is_Required`, the help `(required)` annotation and the IR `"required"`
+  field follow it. It is checked at Step 7.6: the command line, the
+  option's environment variable or a `Configuration_Provider` satisfy it;
+  the declared default does not (clap: env is explicit, defaults are not).
+  Flags have no `Required`.
 
 ### 2. Occurrence policy
 
@@ -184,15 +197,26 @@ type Occurrence_Policy is (Single, Repeatable, Last_Wins);
   `-vvv` is three occurrences. `--x` and `--no-x` are occurrences of the
   same flag: under `Single`, `--x --no-x` is a usage error; the POSIX
   alias-override idiom (`alias ls='ls --color'; ls --no-color`) is what
-  `Last_Wins` is for (the last spelling decides the value).
+  `Last_Wins` is for (the last spelling decides the value, and
+  `Get_Flag_Count` is 1: only `Repeatable` really counts).
+* **Positional arguments** take no occurrence policy (out of scope).
 
 ### 4. Derived behaviour
 
-* **Completion.** `Is_Repeatable` (the already-used filter, FUNC-SHELL-015)
+* **Completion.** `Is_Repeatable` (the already-used filter, FUNC-SHELL-014)
   derives from the policy: an option is suggested again iff a further
   occurrence is legal (`Repeatable` or `Last_Wins`).
-* **Help.** A `Repeatable` option or flag gets a `...` suffix after its
-  value placeholder (`--see-also <PAGE>...`).
+* **Help.** One placeholder form for every option whose values can be
+  multiple, variadic or `Repeatable`: the inside-bracket ellipsis of
+  FUNC-HELP-013/014 (`<PAGE…>`, ASCII `...` fallback). A `Repeatable`
+  option or flag also gets a translatable "(repeatable)" note in its
+  description column, which tells `--x a --x b` from `--x a b`; the IR
+  carries both axes (`arity` per occurrence, `x-aclida-occurrences`).
+  `Last_Wins` has no indicator. The option arity annotation combines
+  presence and per-occurrence count: nothing for a non-required
+  single-value option (no more "(optional)"), "(required)" /
+  "(required, …values)" for a `Required` one, "(exactly {0} values)"-style
+  texts for a non-required multi-value one (FUNC-HELP-005).
 * **Command IR dump.** Each option/flag object carries
   `"x-aclida-occurrences": "repeatable" | "last-wins"`, emitted only for a
   non-`Single` effective policy (same emit-when-non-default convention as

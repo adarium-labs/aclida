@@ -111,7 +111,7 @@ enabling the same option to be invoked with different names
 
 [REQUIREMENT]
 UID: FUNC-PARSE-010
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Should
 TITLE: Negatable Flags
 STATEMENT: >>>
@@ -121,21 +121,38 @@ generation of ``--no-<flag>`` counterparts
 
 * Flags can be marked as negatable or non-negatable
 * Negatable flags automatically support ``--no-`` prefix form
-* Flag occurrence counting is supported (e.g., ``-vvv`` = verbosity 3)
+* Flag occurrence counting is supported (e.g., ``-vvv`` = verbosity 3) for
+  flags whose occurrence policy is ``Repeatable`` (FUNC-PARSE-025)
+* ``--<flag>`` and ``--no-<flag>`` are occurrences of the same flag and are
+  governed by its occurrence policy (FUNC-PARSE-025)
+<<<
+COMMENT: >>>
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): flag
+counting now requires an explicit ``Repeatable`` occurrence policy; under the
+default ``Single`` policy ``-vv`` and ``--x --no-x`` are usage errors.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-011
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Should
 TITLE: Multiple Values for Options
 STATEMENT: >>>
 The framework SHALL support options that accept multiple values through:
 
-* Repeated specification (``--file a.txt --file b.txt``)
+* Repeated specification (``--file a.txt --file b.txt``) for options whose
+  occurrence policy is ``Repeatable`` (FUNC-PARSE-025)
+* Several values in one occurrence for options whose per-occurrence arity
+  maximum is greater than 1 (FUNC-PARSE-024)
 * Delimiter-separated values (see FUNC-PARSE-015)
 
 All values are accumulated and accessible to the handler.
+<<<
+COMMENT: >>>
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003):
+repeated specification is no longer implied by the arity; it requires the
+``Repeatable`` occurrence policy (``Last_Wins`` keeps only the last
+occurrence's values, ``Single`` rejects the repeat).
 <<<
 
 [REQUIREMENT]
@@ -172,7 +189,7 @@ Built-in ``--help`` and ``--version`` flags are global by default.
 
 [REQUIREMENT]
 UID: FUNC-PARSE-014
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Could
 TITLE: Value Arity Specifications
 STATEMENT: >>>
@@ -181,18 +198,29 @@ for options and arguments:
 
 * Fixed arity: exactly N values required
 * Range arity: between M and N values
-* Optional arity: 0 or 1 value
+* Optional arity: 0 or 1 value (positional arguments only; an option arity
+  SHALL have a minimum of at least 1, see FUNC-PARSE-024)
 * Unbounded arity: 1 or more values
 
-Arity is validated before handler invocation and displayed in help output.
+For a positional argument the arity counts its total values. For an option
+the arity counts the values of ONE occurrence (FUNC-PARSE-024); the number
+of occurrences is governed by the occurrence policy (FUNC-PARSE-025).
+
+Arity is validated before handler invocation, for positional arguments and
+options alike, and displayed in help output.
 <<<
 COMMENT: >>>
 Generalizes FUNC-PARSE-003 (variadic arguments) to all argument/option types.
+
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): option
+arity is per occurrence, minimum 0 is rejected for options, and arity is now
+validated for options as well (previously Step 7.6 of ``Run_With_Argv``
+validated positional arguments only).
 <<<
 
 [REQUIREMENT]
 UID: FUNC-PARSE-015
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Could
 TITLE: Delimiter-Separated Values
 STATEMENT: >>>
@@ -203,7 +231,18 @@ source (``--ports 80:443:8080``).
 
 * Pre-defined delimiters: comma, colon, semicolon, pipe
 * Custom delimiter characters are supported
-* Values are split and validated according to arity rules
+* Values are split and validated according to arity rules; for an option,
+  the values obtained after splitting count toward the per-occurrence arity
+  of the occurrence that carried them (FUNC-PARSE-024)
+<<<
+COMMENT: >>>
+Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): the
+per-occurrence arity counts split values (maintainer decision). Today no
+option can declare a delimiter: the split helpers of ``Aclida.CLI.Arity``
+are not wired into the command-line runtime (they serve environment
+decoding, FUNC-SHELL-002-H, and standalone environment entities). The rule applies
+when/if an option declares one; this lot adds no runtime delimiter
+declaration.
 <<<
 
 [REQUIREMENT]
@@ -553,5 +592,355 @@ The framework SHALL support resolution of nested subcommands to arbitrary depth:
 
 This enables Git-style deeply nested command hierarchies.
 <<<
+
+[REQUIREMENT]
+UID: FUNC-PARSE-024
+STATUS: Draft
+PRIORITY: Must
+TITLE: Option Arity Counts Values per Occurrence
+STATEMENT: >>>
+For an option, the arity SHALL specify the number of values carried by ONE
+occurrence of the option on the command line; the number of occurrences is
+governed separately by the occurrence policy (FUNC-PARSE-025).
+
+* The default arity of every option factory SHALL be exactly 1 value per
+  occurrence.
+* An option arity whose minimum is 0 SHALL be rejected at declaration time
+  (factory precondition). Options with an optional value (``--color`` vs
+  ``--color=always``) are out of scope of this requirement.
+* Absence of an option (zero occurrences) SHALL NOT be constrained by the
+  option's arity. The arity of an option SHALL NOT make the option
+  mandatory and SHALL NOT cause it to be reported as required in help
+  output or in the Command IR dump; whether an option must be present is
+  governed solely by its ``Required`` declaration (FUNC-PARSE-026).
+* When an option value is split on a delimiter (FUNC-PARSE-015), the
+  per-occurrence arity SHALL count the values obtained AFTER splitting.
+* Only an option arity whose maximum is greater than 1 is variadic: one
+  occurrence of such an option SHALL consume the following bare tokens as
+  its values, stopping at the next option token, at ``--``, at ``++``
+  (FUNC-PARSE-020), at end of input, or when the arity maximum is reached.
+  An option whose arity maximum is 1 SHALL consume exactly one value per
+  occurrence and SHALL NOT consume further bare tokens.
+* The per-occurrence arity SHALL be validated for every occurrence of every
+  option before the command handler runs. A violation SHALL be reported
+  like a positional-argument arity violation: an error line under the
+  ``Validation failed:`` header carrying the existing arity-mismatch
+  fragments, and the usage-error exit code (``Exit_Usage_Error``).
+* Positional arguments are unchanged: their arity continues to count their
+  total number of values (FUNC-PARSE-002, FUNC-PARSE-003).
+
+Acceptance criteria:
+
+1. An option declared through a factory without an explicit arity accepts
+   ``--name v`` and binds exactly one value.
+2. Declaring an option with an arity of minimum 0 (e.g. ``Optional``,
+   ``Zero_Or_More``) fails the factory precondition.
+3. A command whose only option has arity exactly 1 and is not declared
+   ``Required`` runs its handler when the option is absent; help and the
+   Command IR dump do not mark that option as required.
+4. ``--pair a b`` on an option with arity exactly 2 binds ``a`` and ``b``;
+   ``--pair a`` followed by end of input is a usage error (arity violation)
+   and no handler runs.
+5. ``--files a b c --out x`` on an option ``--files`` with arity 1 or more:
+   ``--files`` receives ``a b c`` (variadic, greedy up to the next option).
+6. ``--files a b c`` on an option with arity at most 2 binds ``a`` and
+   ``b``; ``c`` is handed to positional binding.
+7. ``--name a b`` on an option with arity exactly 1 binds ``a`` only; ``b``
+   is handed to positional binding (and is a surplus positional under
+   FUNC-PARSE-023 when no positional argument accepts it).
+8. The arity of a positional argument keeps counting its total values
+   (existing FUNC-PARSE-003 / FUNC-PARSE-023 behaviour unchanged).
+<<<
+COMMENT: >>>
+Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 section 1.
+Breaking change (accepted: the framework is unpublished).
+
+Implementation hints (non-normative): Step 7.6 of
+``Root_Command.Run_With_Argv`` (libs/cli/src/aclida-cli-commands-root_command.adb)
+is currently filtered on ``Args.Is_Argument``; the filter is lifted for
+options, but the check must be made per occurrence, which requires the
+parse tree to record occurrence boundaries: the variadic loop of
+``Aclida.CLI.Parsing.Parser`` (libs/cli/src/aclida-cli-parsing-parser.adb,
+"consume additional consecutive Argument tokens") currently yields one
+``Node_Option`` per value, indistinguishable from several occurrences.
+``Is_Variadic`` keeps meaning "arity maximum > 1".
+
+Derived surfaces: today the help annotation ``(required)`` (FUNC-HELP-005,
+``Get_Arity_Description``) and the Command IR ``"required": true`` member
+of option objects (``Emit_Def_Option``, ``Args.Is_Required``) are derived
+from the arity minimum, which is now always >= 1 for options. For options,
+``Is_Required`` becomes the ``Required`` declaration of FUNC-PARSE-026
+(maintainer decision, 2026-09-28).
+
+Delimiter splitting (maintainer decision, 2026-09-28): the per-occurrence
+arity counts the values after splitting, so an option that splits on a
+delimiter needs an arity maximum > 1. Today no option can declare a
+delimiter: the split helpers of ``Aclida.CLI.Arity`` (``Delimiter_Spec``)
+are not wired into the command-line runtime. The rule applies when an option
+can declare one; no runtime delimiter declaration is added by this lot.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-004
+- TYPE: Parent
+  VALUE: FUNC-PARSE-011
+- TYPE: Parent
+  VALUE: FUNC-PARSE-014
+
+[REQUIREMENT]
+UID: FUNC-PARSE-025
+STATUS: Draft
+PRIORITY: Must
+TITLE: Option and Flag Occurrence Policy
+STATEMENT: >>>
+The framework SHALL let every option and every flag declare an occurrence
+policy governing how many times it may appear on the command line, with the
+values ``Single``, ``Repeatable`` and ``Last_Wins``.
+
+* **Declaration.** The policy SHALL be settable per option and per flag at
+  declaration. An option or flag declared without an explicit policy SHALL
+  take the root default policy.
+* **Root default.** The root default policy SHALL be ``Single`` unless
+  changed through a ``Root_Command`` setter; the setter SHALL apply to
+  every option and flag of the command tree that has no explicit policy.
+* **Single.** A second occurrence of an option or flag whose effective
+  policy is ``Single`` SHALL be a usage error:
+
+  * the message SHALL be ``Error: Option '{0}' cannot be used more than
+    once.`` where ``{0}`` is the spelling of the SECOND occurrence as typed
+    on the command line (e.g. ``--output-dir``, ``--out`` or ``-o``, without
+    any attached value);
+  * the message SHALL be routed through the translation seam
+    (FUNC-I18N-003) as a new framework-owned msgid ``Error: Option '{0}'
+    cannot be used more than once.`` in context ``error``, with the single
+    parameter (spelling), following the msgid conventions of FUNC-I18N-004;
+  * the process SHALL terminate with the usage-error exit code
+    (``Exit_Usage_Error``); no hook, validation callback or handler SHALL
+    run;
+  * the check SHALL be reported after the surplus-positional check of
+    FUNC-PARSE-023, so the built-in help and version flags still take
+    precedence and a surplus positional token is reported first.
+* **Repeatable.** Each occurrence SHALL append exactly its own values
+  (bounded by its per-occurrence arity, FUNC-PARSE-024) in command-line
+  order; an occurrence SHALL NOT capture bare tokens beyond its
+  per-occurrence arity. The value count seen by the handler is the total
+  over all occurrences.
+* **Last_Wins.** A later occurrence SHALL replace ALL values of the earlier
+  occurrences, whatever the arity; the value count seen by the handler is
+  that of the last occurrence.
+
+Occurrence counting rules:
+
+* **Inherited options.** An inherited option (FUNC-PARSE-013) given at a
+  parent level and again after a sub-command (``app --x a sub --x b``)
+  SHALL count as two occurrences of the same option. This rule does not
+  change the conflict strategy of FUNC-PARSE-005, which arbitrates between
+  DISTINCT options sharing a name at several levels.
+* **Environment.** A value obtained from an environment variable
+  (FUNC-SHELL-002) SHALL NOT count as an occurrence. Any command-line
+  occurrence SHALL replace the environment-supplied value(s) entirely.
+* **Flags.** A counting flag (``-vvv``, flag occurrence count) SHALL be
+  declared ``Repeatable``; ``-vvv`` SHALL count as three occurrences.
+  ``--<flag>`` and ``--no-<flag>`` (FUNC-PARSE-010) SHALL be occurrences
+  of the same flag: under ``Single``, ``--x --no-x`` is a usage error;
+  under ``Last_Wins``, the last spelling decides the flag's value.
+  ``Repeatable`` is the only policy under which occurrences are counted: the
+  occurrence count (``Get_Flag_Count``) of a ``Last_Wins`` flag given
+  several times SHALL be 1 (only the last occurrence counts).
+* The occurrence policy applies to options and flags only; positional
+  arguments are out of scope (their arity counts their total values).
+* Every spelling of an option (long name, short name, aliases, FUNC-PARSE-009)
+  SHALL count as an occurrence of the same option.
+
+Acceptance criteria (``--name``/``-n`` spell one option with arity exactly
+1 unless stated; default root policy unless stated):
+
+1. ``app --name a --name b``: ``Error: Option '--name' cannot be used more
+   than once.``, usage-error exit code, no handler runs.
+2. ``app -n a -n b``: same error with ``{0}`` = ``-n``.
+3. ``app --name a -n b``: same error with ``{0}`` = ``-n``;
+   ``app -n a --name b``: ``{0}`` = ``--name``.
+4. ``app --verbose --verbose`` on a ``Single`` flag: same error with
+   ``{0}`` = ``--verbose``; ``app -vv`` on a ``Single`` flag ``-v``: same
+   error with ``{0}`` = ``-v``.
+5. ``app --color --no-color`` on a negatable ``Single`` flag: same error
+   with ``{0}`` = ``--no-color``. On a ``Last_Wins`` flag, the flag is
+   negated (last spelling decides); on ``--no-color --color`` it is set.
+6. ``app --name a sub --name b`` where ``--name`` is declared on ``app``
+   and inherited by ``sub``: under ``Single``, the error with ``{0}`` =
+   ``--name``; under ``Repeatable``, the handler sees ``a, b``; under
+   ``Last_Wins``, the handler sees ``b``.
+7. ``app --no-section A B`` where ``--no-section`` is ``Repeatable`` with
+   arity exactly 1 and ``app`` declares one positional argument: the option
+   receives ``A`` only and ``B`` is bound to the positional argument.
+   ``app --no-section A --no-section B``: the option receives ``A, B``.
+8. ``app --pair a b --pair c d`` on a ``Last_Wins`` option with arity
+   exactly 2: the handler sees ``c, d`` (value count 2).
+9. With ``APP_NAME=e`` bound to ``--name`` (``Single``): ``app --name a``
+   binds ``a`` only, without error; ``app`` alone binds ``e``. On a
+   ``Repeatable`` option, ``app --name a`` binds ``a`` only (the
+   environment value is not merged).
+10. After the root default is set to ``Last_Wins``, ``app --name a --name
+    b`` on an option declared without an explicit policy binds ``b``; an
+    option declared explicitly ``Single`` still reports the error.
+11. ``app --name a --name b --help`` prints the help and exits
+    successfully (help flag wins); the occurrence error is not reported.
+12. ``app --files a b --files c`` on a ``Repeatable`` option with arity 1 or
+    more: the option receives ``a, b, c`` (each occurrence stays greedy up
+    to the next option, FUNC-PARSE-024).
+13. ``app -vvv`` on a ``Repeatable`` flag ``-v``: occurrence count 3. On a
+    ``Last_Wins`` flag ``-v``: occurrence count 1, flag set.
+14. An installed translation callback that rewrites the new msgid changes
+    the printed diagnostic, and receives the spelling as its single
+    parameter.
+15. ``app extra --name a --name b`` in Strict mode where ``app`` declares no
+    positional argument and no sub-command: ``Error: Unexpected argument
+    'extra'.`` is reported (surplus check first).
+<<<
+COMMENT: >>>
+Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 sections 2-3
+(authoritative design, accepted 2026-09-28). Prior art: clap
+(``ArgAction::Set`` error by default, ``Append``, ``args_override_self``),
+picocli (``overwrittenOptionsAllowed``). The inherited-option rule departs
+from clap/picocli on purpose (one handle per declared option).
+
+Implementation hints (non-normative): new Step 7.5.2 of
+``Root_Command.Run_With_Argv`` (libs/cli/src/aclida-cli-commands-root_command.adb),
+right after Step 7.5.1 (surplus positional check) and before Step 7.6
+(typed validation). Occurrence boundaries must be recorded in the parse
+tree: the variadic loop of ``Aclida.CLI.Parsing.Parser``
+(libs/cli/src/aclida-cli-parsing-parser.adb) currently yields one
+``Node_Option`` per value, so several values of one occurrence cannot be
+told apart from several occurrences. ``Sync_AST_To_Handles`` (Step 7.4)
+must apply the Repeatable/Last_Wins accumulation/replacement; the
+option-bound environment binding (``Bind_Option_Env_Bindings``, Step 7.4.5)
+already runs only for ``Value_Source = Unset``, which realises "the CLI
+replaces env". ``Is_Repeatable`` in ``aclida-cli-arguments.ads`` is
+re-derived from the policy (FUNC-SHELL-014). The option spelling as typed
+(``--name`` vs ``-n`` vs alias) must be kept on the parse-tree node to fill
+``{0}``. The built-in ``-h``/``--help`` and ``--version`` are dispatched at
+Step 7.5, before the occurrence check, so repeating them is harmless.
+
+Maintainer decisions (2026-09-28): ``Get_Flag_Count`` of a ``Last_Wins``
+flag is 1 (value from the last spelling); positional arguments take no
+occurrence policy.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-004
+- TYPE: Parent
+  VALUE: FUNC-PARSE-010
+- TYPE: Parent
+  VALUE: FUNC-PARSE-011
+- TYPE: Parent
+  VALUE: FUNC-PARSE-013
+- TYPE: Parent
+  VALUE: FUNC-PARSE-023
+- TYPE: Parent
+  VALUE: FUNC-I18N-003
+- TYPE: Parent
+  VALUE: FUNC-I18N-004
+
+[REQUIREMENT]
+UID: FUNC-PARSE-026
+STATUS: Draft
+PRIORITY: Must
+TITLE: Required Options
+STATEMENT: >>>
+The framework SHALL let an option be declared required through a
+declaration-time ``Required`` parameter of the option factories, defaulting
+to not required. Flags SHALL NOT offer this parameter.
+
+* Whether an option is required SHALL be determined by this declaration
+  only, never by its arity (FUNC-PARSE-024).
+* A required option is satisfied when it receives a value from the command
+  line, from its environment variable (FUNC-SHELL-002) or from a
+  configuration value provider (FUNC-SHELL-003). The option's declared
+  default value SHALL NOT satisfy it.
+* A required option that is not satisfied SHALL be reported as a
+  validation error, in the same channel and with the same pattern as the
+  per-occurrence arity check and the positional-argument arity errors:
+
+  * the error is collected with the other typed-validation errors of the
+    command and reported under the ``Validation failed:`` header;
+  * the error line is the option spelling, ``: ``, then the message
+    fragment ``required option is missing``. The spelling is ``--<long>``,
+    or ``-<short>`` when the option has no long name;
+  * the fragment SHALL be routed through the translation seam
+    (FUNC-I18N-003) as a new framework-owned msgid
+    ``required option is missing`` in context ``error``, without
+    parameters (FUNC-I18N-004), like the existing arity-mismatch fragments;
+  * the process SHALL terminate with the usage-error exit code
+    (``Exit_Usage_Error``) and SHALL NOT invoke the command handler.
+* The built-in help and version flags SHALL take precedence: they complete
+  successfully without this error.
+* Help output SHALL annotate a required option with ``(required)``
+  (FUNC-HELP-005). The Command IR dump SHALL emit ``"required": true`` on
+  that option's object (REQ-IRJSON-003) and SHALL omit the member for
+  every option that is not required.
+
+Acceptance criteria (``--output``/``-o`` is declared ``Required``, has arity
+exactly 1, is bound to environment variable ``APP_OUTPUT``, and has a
+declared default value unless stated):
+
+1. ``app --output x``: the handler runs with ``x``.
+2. ``APP_OUTPUT=y app``: the handler runs with ``y``.
+3. ``app`` with a registered configuration value provider supplying ``z``
+   for the option: the handler runs with ``z``.
+4. ``app`` with no command-line value, no environment value and no
+   provider value: ``Validation failed:`` followed by
+   ``--output: required option is missing``. The declared default does not
+   satisfy the requirement. The exit code is the usage-error exit code and
+   no handler runs.
+5. Same as 4 for an option declared with short name ``-o`` only: the line
+   reads ``-o: required option is missing``.
+6. Same as 4 without a declared default: same error.
+7. ``app --help``: the help is printed and the process exits successfully.
+8. The help options table shows ``(required)`` for ``--output`` and does
+   not show it for an option declared without ``Required``, whatever its
+   arity.
+9. The Command IR dump carries ``"required": true`` on the ``--output``
+   object and no ``required`` member on non-required options.
+10. An installed translation callback that rewrites the new msgid changes
+    the printed fragment.
+<<<
+COMMENT: >>>
+Maintainer decision (2026-09-28, OPTION-OCCURRENCE-POLICY lot, ADR-0029
+follow-up): required options come into scope because FUNC-PARSE-024 stops
+deriving "required" from the arity. Precedent: clap ``Arg::required`` (an
+env value counts as explicit, ``default_value`` does not satisfy it).
+
+Wording pattern source: Step 7.6 of ``Root_Command.Run_With_Argv``
+(libs/cli/src/aclida-cli-commands-root_command.adb) collects positional
+arity failures into ``Validation_Errors`` as ``<name>: <fragment>``, where
+the fragment comes from ``Aclida.CLI.Arity.Validate_Arity``
+(libs/cli/src/aclida-cli-arity.adb, e.g. msgid
+``expected exactly {0} value, got {1}``, ctxt ``error``, via
+``I18n_Calls.Tr_Template``). Option validation errors in the same loop are
+labelled ``--<name>: ``. The aggregate is printed after the literal
+``Validation failed:`` header and exits with ``Exit_Usage_Error``. A
+missing required positional argument therefore reads
+``<name>: expected exactly 1 value, got 0``. No requirement currently pins
+that wording. The new fragment keeps the name out of the msgid, as the
+arity fragments do.
+
+Implementation hints (non-normative): ``Args.Is_Required`` for options
+returns the declared flag instead of ``Minimum_Required (Arity) > 0``. The
+check runs in Step 7.6 together with the per-occurrence arity check, after
+env binding (Step 7.4.5), value providers (Step 7.4.7) and defaults
+(Step 7.4.8). It must therefore inspect the value source (not
+``Has_Value``), so that a value from Step 7.4.8 alone does not satisfy it.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-004
+- TYPE: Parent
+  VALUE: FUNC-PARSE-024
+- TYPE: Parent
+  VALUE: FUNC-SHELL-003
+- TYPE: Parent
+  VALUE: FUNC-I18N-003
+- TYPE: Parent
+  VALUE: FUNC-I18N-004
 
 [[/SECTION]]
