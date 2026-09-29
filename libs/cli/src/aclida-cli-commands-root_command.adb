@@ -25,7 +25,7 @@ with Ada.Assertions;
 with Ada.Containers;
 with Ada.Directories;
 with Ada.Exceptions;
-with Ada.Text_IO;
+with Ada.Streams.Stream_IO;
 with Aclida.Terminal;
 with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
@@ -4385,7 +4385,7 @@ package body Aclida.CLI.Commands.Root_Command is
          use Ada.Directories;
          Script : constant String := To_UTF_8 (Generate_Script (Shell, App_Name));
       begin
-         --  Convert to Standard.String for Ada.Directories / Ada.Text_IO.
+         --  Convert to Standard.String for Ada.Directories / Stream_IO.
          declare
             Path_Str : constant String := To_UTF_8 (Path);
          begin
@@ -4395,12 +4395,15 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
 
+         --  Raw bytes: the file holds exactly the script that
+         --  `completion <shell>` prints (Text_IO would re-encode non-ASCII
+         --  bytes under -gnatW8 and add a line terminator on Close).
          declare
-            File : Ada.Text_IO.File_Type;
+            File : Ada.Streams.Stream_IO.File_Type;
          begin
-            Ada.Text_IO.Create (File, Ada.Text_IO.Out_File, To_UTF_8 (Path));
-            Ada.Text_IO.Put (File, Script);
-            Ada.Text_IO.Close (File);
+            Ada.Streams.Stream_IO.Create (File, Ada.Streams.Stream_IO.Out_File, To_UTF_8 (Path));
+            String'Write (Ada.Streams.Stream_IO.Stream (File), Script);
+            Ada.Streams.Stream_IO.Close (File);
          end;
          Term.Emit_Line
            (Stdout_Sink,
