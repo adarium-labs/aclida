@@ -202,6 +202,13 @@ is
       Description : Unbounded_String;
    end record;
 
+   --  One usage example (dump examples[]; REQ-IRJSON-016; declaration
+   --  order preserved): the command line verbatim and its caption.
+   type Example_Node is record
+      Command     : Unbounded_String;
+      Description : Unbounded_String;
+   end record;
+
    ---------------------------------------------------------------------------
    --  Node vectors + tree root
    ---------------------------------------------------------------------------
@@ -211,6 +218,8 @@ is
    package Argument_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Argument_Node);
 
    package Exit_Code_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Exit_Code_Node);
+
+   package Example_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Example_Node);
 
    package Environment_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Environment_Node);
 
@@ -256,6 +265,7 @@ is
       Arguments            : Argument_Vectors.Vector; --  own, registration order
       Subcommands          : Command_Ptr_Vectors.Vector;  --  registration order
       Exit_Codes           : Exit_Code_Vectors.Vector;    --  declaration order
+      Examples             : Example_Vectors.Vector;      --  declaration order (REQ-IRJSON-016)
       --  x-aclida-envNames roll-up, dump order (REQ-IRJSON-006,
       --  §4.6 row 38): ENVIRONMENT fallback entries.
       Env_Names            : String_Vectors.Vector;

@@ -10,12 +10,6 @@ hello_world help [COMMAND]...
 ## Description
 
 Display help information for any command.
-Usage: \<app\> help \[COMMAND...\]
-
-Examples:
-  \<app\> help          Show root help
-  \<app\> help remote   Show help for 'remote' command
-  \<app\> help remote add   Show help for 'remote add' command
 
 ## Options
 
@@ -36,6 +30,14 @@ Examples:
 | Argument | Description |
 | --- | --- |
 | `command` | Command path to show help for (variadic) |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `hello_world help` | Show the help of the program |
+| `hello_world help COMMAND` | Show the help of a command |
+| `hello_world help COMMAND SUBCOMMAND` | Show the help of a nested command |
 
 ## See also
 

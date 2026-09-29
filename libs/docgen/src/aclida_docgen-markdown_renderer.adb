@@ -656,6 +656,36 @@ is
          end loop;
       end Emit_Environment;
 
+      --  Usage examples: the command line as a code span (a "|" escaped for
+      --  the GFM table), then its caption (REQ-IRJSON-016).
+      --  @relation(FUNC-HELP-019)
+      procedure Emit_Examples (B : in out Buffer; Node : Command_Ptr) is
+         function Table_Safe (Text : String) return String is
+            Result : Unbounded_String;
+         begin
+            for C of Text loop
+               if C = '|' then
+                  Append (Result, "\|");
+               else
+                  Append (Result, C);
+               end if;
+            end loop;
+            return To_String (Result);
+         end Table_Safe;
+      begin
+         if Natural (Example_Vectors.Length (Node.all.Examples)) = 0 then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_Examples));
+         Append_Table_Header (B, "Example", "Description");
+         for Example of Node.all.Examples loop
+            Append_Table_Row
+              (B,
+               Table_Safe (Code_Span (To_String (Example.Command))),
+               Escape_Table_Cell (To_String (Example.Description)));
+         end loop;
+      end Emit_Examples;
+
       --  @relation(FUNC-MKDN-011)
       procedure Emit_Exit_Status (B : in out Buffer; Node : Command_Ptr) is
       begin
@@ -717,6 +747,7 @@ is
          Emit_Arguments (B, Node);
          Emit_Commands (B, Chain);
          Emit_Environment (B, Chain);
+         Emit_Examples (B, Node);
          Emit_Exit_Status (B, Node);
          Emit_See_Also (B, Chain);
 

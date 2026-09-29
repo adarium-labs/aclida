@@ -938,6 +938,10 @@ private
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type;
 
+   --  The Allow_Values list (FUNC-SHELL-019).
+   overriding
+   function Get_Completion_Values (Arg : String_Argument) return String_Type_Vectors.Vector;
+
    overriding
    function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type;
 
@@ -973,6 +977,10 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return String_Type;
+
+   --  The Allow_Values list (FUNC-SHELL-019).
+   overriding
+   function Get_Completion_Values (Arg : String_Option) return String_Type_Vectors.Vector;
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Option) return String_Type;

@@ -6,12 +6,6 @@ hello_world\-help \- Display help for a command
 hello_world\-help [\fICOMMAND\fR]...
 .SH DESCRIPTION
 Display help information for any command.
-Usage: <app> help [COMMAND...]
-.PP
-Examples:
-  <app> help          Show root help
-  <app> help remote   Show help for 'remote' command
-  <app> help remote add   Show help for 'remote add' command
 .SH OPTIONS
 .TP
 .B \fB\-h, \-\-help\fR
@@ -30,5 +24,15 @@ Add exclamation mark to the greeting [default: false]
 .TP
 \fICOMMAND\fR
 Command path to show help for
+.SH EXAMPLES
+.TP
+\fBhello_world help\fR
+Show the help of the program
+.TP
+\fBhello_world help COMMAND\fR
+Show the help of a command
+.TP
+\fBhello_world help COMMAND SUBCOMMAND\fR
+Show the help of a nested command
 .SH SEE ALSO
 .BR hello_world (1), hello_world\-completion (1), hello_world\-version (1)

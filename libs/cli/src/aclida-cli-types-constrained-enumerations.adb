@@ -798,6 +798,17 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return Details;
    end Build_Allowed_Value_Details;
 
+   --  Every canonical value, in declaration order, as completion
+   --  candidates (FUNC-SHELL-019).
+   function Build_Completion_Values return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      Values : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   begin
+      for E in T'First .. T'Last loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Values, Representation_Of (E));
+      end loop;
+      return Values;
+   end Build_Completion_Values;
+
    ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
@@ -987,6 +998,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Get_Allowed_Values_Detailed;
 
    overriding
+   function Get_Completion_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Completion_Values;
+   end Get_Completion_Values;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
@@ -1071,6 +1089,13 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       return Build_Allowed_Value_Details;
    end Get_Allowed_Values_Detailed;
+
+   overriding
+   function Get_Completion_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Completion_Values;
+   end Get_Completion_Values;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type is

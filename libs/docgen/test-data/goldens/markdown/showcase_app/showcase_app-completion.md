@@ -10,13 +10,6 @@ showcase_app completion [SHELL]
 ## Description
 
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.
-Usage: \<app\> completion \[SHELL\]
-
-Examples:
-  \<app\> completion              Emit the script for the current shell (auto-detected)
-  \<app\> completion bash          Output Bash completion script
-  \<app\> completion zsh           Output Zsh completion script
-  eval "$(\<app\> completion bash)"  Enable completions
 
 ## Options
 
@@ -54,6 +47,16 @@ Examples:
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |
 | `SHOWCASE_USE_CACHE` | Read as the fallback value for `--use-cache`. |
 | `SHOWCASE_CONFIG` | Read as the fallback value for `--config-file`. |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `showcase_app completion` | Emit the script for the current shell |
+| `showcase_app completion bash` | Output the Bash completion script |
+| `showcase_app completion zsh` | Output the Zsh completion script |
+| `showcase_app completion --install` | Install the script for the current shell |
+| `eval "$(showcase_app completion bash)"` | Enable completions in the current Bash session |
 
 ## See also
 

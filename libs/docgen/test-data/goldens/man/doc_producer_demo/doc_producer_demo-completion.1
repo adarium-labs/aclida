@@ -6,13 +6,6 @@ doc_producer_demo\-completion \- Generate shell completion scripts
 doc_producer_demo\-completion [\fISHELL\fR]
 .SH DESCRIPTION
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto\-detected from the environment.
-Usage: <app> completion [SHELL]
-.PP
-Examples:
-  <app> completion              Emit the script for the current shell (auto\-detected)
-  <app> completion bash          Output Bash completion script
-  <app> completion zsh           Output Zsh completion script
-  eval "$(<app> completion bash)"  Enable completions
 .SH OPTIONS
 .TP
 .B \fB\-\-install\fR
@@ -59,5 +52,21 @@ Read as the fallback value for \fB\-\-profile\fR.
 .TP
 \fBDOCGEN_USE_LEGACY_CACHE\fR
 Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
+.SH EXAMPLES
+.TP
+\fBdoc_producer_demo completion\fR
+Emit the script for the current shell
+.TP
+\fBdoc_producer_demo completion bash\fR
+Output the Bash completion script
+.TP
+\fBdoc_producer_demo completion zsh\fR
+Output the Zsh completion script
+.TP
+\fBdoc_producer_demo completion \-\-install\fR
+Install the script for the current shell
+.TP
+\fBeval "$(doc_producer_demo completion bash)"\fR
+Enable completions in the current Bash session
 .SH SEE ALSO
 .BR doc_producer_demo (1), doc_producer_demo\-collect (1), doc_producer_demo\-config (1), doc_producer_demo\-help (1), doc_producer_demo\-pipeline (1), doc_producer_demo\-serve (1), doc_producer_demo\-sync (1), doc_producer_demo\-version (1)

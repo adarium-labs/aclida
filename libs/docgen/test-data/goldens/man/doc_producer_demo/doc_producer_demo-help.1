@@ -6,12 +6,6 @@ doc_producer_demo\-help \- Display help for a command
 doc_producer_demo\-help [\fICOMMAND\fR]...
 .SH DESCRIPTION
 Display help information for any command.
-Usage: <app> help [COMMAND...]
-.PP
-Examples:
-  <app> help          Show root help
-  <app> help remote   Show help for 'remote' command
-  <app> help remote add   Show help for 'remote add' command
 .SH OPTIONS
 .TP
 .B \fB\-h, \-\-help\fR
@@ -52,5 +46,15 @@ Read as the fallback value for \fB\-\-profile\fR.
 .TP
 \fBDOCGEN_USE_LEGACY_CACHE\fR
 Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
+.SH EXAMPLES
+.TP
+\fBdoc_producer_demo help\fR
+Show the help of the program
+.TP
+\fBdoc_producer_demo help COMMAND\fR
+Show the help of a command
+.TP
+\fBdoc_producer_demo help COMMAND SUBCOMMAND\fR
+Show the help of a nested command
 .SH SEE ALSO
 .BR doc_producer_demo (1), doc_producer_demo\-collect (1), doc_producer_demo\-completion (1), doc_producer_demo\-config (1), doc_producer_demo\-pipeline (1), doc_producer_demo\-serve (1), doc_producer_demo\-sync (1), doc_producer_demo\-version (1)

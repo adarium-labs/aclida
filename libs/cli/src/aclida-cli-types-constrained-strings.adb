@@ -570,6 +570,19 @@ is
    --  Internal: Build constraint description string
    ---------------------------------------------------------------------------
 
+   --  The declared Allow_Values list, as completion candidates
+   --  (FUNC-SHELL-019).
+   function Completion_Values_Of (C : String_Constraint_Set) return String_Type_Vectors.Vector is
+      Result : String_Type_Vectors.Vector;
+   begin
+      if C.Has_Allowed_Values then
+         for I in 1 .. Natural (Value_Vectors.Length (C.Allowed_Values)) loop
+            String_Type_Vectors.Append (Result, Value_Vectors.Element (C.Allowed_Values, I));
+         end loop;
+      end if;
+      return Result;
+   end Completion_Values_Of;
+
    function Build_Constraint_Description (C : String_Constraint_Set) return String_Type is
       Desc : String_Type := Empty_String;
 
@@ -1302,6 +1315,12 @@ is
    end Get_Allowed_Values_Description;
 
    overriding
+   function Get_Completion_Values (Arg : String_Argument) return String_Type_Vectors.Vector is
+   begin
+      return Completion_Values_Of (Arg.Constraints);
+   end Get_Completion_Values;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access String_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
@@ -1391,6 +1410,12 @@ is
          return Empty_String;
       end if;
    end Get_Allowed_Values_Description;
+
+   overriding
+   function Get_Completion_Values (Arg : String_Option) return String_Type_Vectors.Vector is
+   begin
+      return Completion_Values_Of (Arg.Constraints);
+   end Get_Completion_Values;
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Option) return String_Type is

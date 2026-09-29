@@ -254,6 +254,14 @@ package body Aclida.CLI.Arguments is
       return Allowed_Value_Detail_Vectors.Empty_Vector;
    end Get_Allowed_Values_Detailed;
 
+   function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      --  Constrained strings override this with their Allow_Values list.
+      --  @relation(FUNC-SHELL-019)
+      return String_Type_Vectors.Empty_Vector;
+   end Get_Completion_Values;
+
    ---------------------------------------------------------------------------
    --  Argument Type Implementation
    ---------------------------------------------------------------------------

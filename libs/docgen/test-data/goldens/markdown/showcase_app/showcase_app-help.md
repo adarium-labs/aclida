@@ -10,12 +10,6 @@ showcase_app help [COMMAND]...
 ## Description
 
 Display help information for any command.
-Usage: \<app\> help \[COMMAND...\]
-
-Examples:
-  \<app\> help          Show root help
-  \<app\> help remote   Show help for 'remote' command
-  \<app\> help remote add   Show help for 'remote add' command
 
 ## Options
 
@@ -51,6 +45,14 @@ Examples:
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |
 | `SHOWCASE_USE_CACHE` | Read as the fallback value for `--use-cache`. |
 | `SHOWCASE_CONFIG` | Read as the fallback value for `--config-file`. |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `showcase_app help` | Show the help of the program |
+| `showcase_app help COMMAND` | Show the help of a command |
+| `showcase_app help COMMAND SUBCOMMAND` | Show the help of a nested command |
 
 ## See also
 

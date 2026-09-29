@@ -1170,6 +1170,35 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(REQ-EXIT-002)
    function Get_Exit_Codes
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Entry_Array;
+
+   ---------------------------------------------------------------------------
+   --  Usage Examples  @relation(FUNC-HELP-003) @relation(FUNC-HELP-019)
+   ---------------------------------------------------------------------------
+
+   --  Get the usage examples declared on command Id, in declaration order.
+   --  @relation(FUNC-HELP-019)
+   function Get_Examples
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
+   with Pre => Root /= null;
+
+   --  Declare a usage example on the ROOT command, e.g.
+   --  Add_Example (App, Help.Make_Example ("Start the server", "myapp serve")).
+   --  The command line is shown verbatim; the description is translatable
+   --  application text.  @relation(FUNC-HELP-019)
+   procedure Add_Example (Root : Root_Command_Access; Example : Aclida.CLI.Help.Example_Entry)
+   with
+     Pre =>
+       Root /= null
+       and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Get_Command_Id (Root)))
+                < Aclida.CLI.Help.Max_Examples;
+
+   --  Declare a usage example on command Id.  @relation(FUNC-HELP-019)
+   procedure Add_Example
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry)
+   with
+     Pre =>
+       Root /= null and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Id)) < Aclida.CLI.Help.Max_Examples;
+
    ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
@@ -1592,6 +1621,19 @@ private
    package Value_Provider_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Value_Provider_Handle);
 
+   ---------------------------------------------------------------------------
+   --  Usage Example Vector  @relation(FUNC-HELP-019)
+   ---------------------------------------------------------------------------
+
+   --  One usage example and the command it documents.
+   type Command_Example is record
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+      Example    : Aclida.CLI.Help.Example_Entry;
+   end record;
+
+   package Command_Example_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Command_Example);
+
    --  Standalone Shortcut Provider Vector  @relation(FUNC-SHELL-011)
 
    --  Wrapper record required: access-to-class-wide types lack a visible "="
@@ -1696,6 +1738,10 @@ private
 
       --  Whether to display ancestor options in subcommand help (default: True)
       Show_Inherited_Options : Boolean := True;
+
+      --  Usage examples of every command, in declaration order
+      --  @relation(FUNC-HELP-019)
+      Examples : Command_Example_Vectors.Vector;
 
       --  Category display priorities (FUNC-HELP-009) @relation(FUNC-HELP-009)
       Command_Category_Priorities : Category_Priority_Vectors.Vector;

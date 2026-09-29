@@ -319,6 +319,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-IRJSON-011)
    procedure Test_Read_Nominal_Authors_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-016)
+   procedure Test_Read_Examples_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Nominal_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -337,6 +340,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Register_Routine
         (T, Test_Read_Nominal_Facets_Env_Exit_Codes'Access, "Option/argument/exit-code/env facets decoded");
       Register_Routine (T, Test_Read_Nominal_Authors_Facet'Access, "x-aclida-authors root facet in registration order");
+      Register_Routine (T, Test_Read_Examples_Facet'Access, "examples[] objects and strings in declaration order");
    end Register_Tests;
 
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -486,6 +490,45 @@ package body Aclida_Docgen_Json_Reader_Tests is
         (Aclida_Docgen.Model.String_Vectors.Element (D.Authors, 2) = "Grace Hopper",
          "authors keep registration order (second)");
    end Test_Read_Nominal_Authors_Facet;
+
+   --  examples[]: {command, description} objects and plain OpenCLI 0.1
+   --  strings, declaration order (REQ-IRJSON-016).
+   procedure Test_Read_Examples_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use type Ada.Containers.Count_Type;
+      Doc : constant String :=
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""examples"": ["
+        & " { ""command"": ""x run"", ""description"": ""Run it"" },"
+        & " ""x stop"" ] }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "examples member accepted");
+      declare
+         D : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         E : Aclida_Docgen.Model.Example_Node;
+      begin
+         Assert (Aclida_Docgen.Model.Example_Vectors.Length (D.Root.all.Examples) = 2, "two examples decoded");
+         E := Aclida_Docgen.Model.Example_Vectors.Element (D.Root.all.Examples, 1);
+         Assert
+           (To_String (E.Command) = "x run" and then To_String (E.Description) = "Run it",
+            "object form: command and description");
+         E := Aclida_Docgen.Model.Example_Vectors.Element (D.Root.all.Examples, 2);
+         Assert
+           (To_String (E.Command) = "x stop" and then To_String (E.Description) = "",
+            "string form: command only, second in order");
+      end;
+   end Test_Read_Examples_Facet;
 
    ---------------------------------------------------------------------------
    --  Test case group: Tolerance policy (tech spec §3.5)

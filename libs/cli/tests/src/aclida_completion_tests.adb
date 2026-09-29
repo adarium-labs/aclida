@@ -639,7 +639,9 @@ package body Aclida_Completion_Tests is
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
 
       Assert (Has_Item (Result, "serve"), "After a flag, subcommands should still be offered");
-      Assert (Has_Item (Result, "--verbose"), "After a flag, options should still be offered");
+      --  FUNC-SHELL-019: the used Single flag is not offered again, even for
+      --  an empty cursor word (FUNC-SHELL-014).
+      Assert (not Has_Item (Result, "--verbose"), "After a flag, the used Single flag is not offered again");
       Assert (Has_Item (Result, "--help"), "After a flag, built-in --help should still be offered");
    end Test_Context_Flag_Then_Next_Word;
 
@@ -660,7 +662,10 @@ package body Aclida_Completion_Tests is
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
 
       Assert (Has_Item (Result, "serve"), "After consuming an option value, subcommands should be offered");
-      Assert (Has_Item (Result, "--output"), "After consuming an option value, options should be offered");
+      --  FUNC-SHELL-019: the used Single option is not offered again
+      --  (FUNC-SHELL-014); the value "file.txt" is not taken as a word.
+      Assert
+        (not Has_Item (Result, "--output"), "After consuming an option value, the used Single option is not offered");
       Assert (Has_Item (Result, "--help"), "After consuming an option value, built-in --help should be offered");
    end Test_Context_Consumed_Option_Value;
 

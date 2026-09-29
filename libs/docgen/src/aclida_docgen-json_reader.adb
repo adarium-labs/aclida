@@ -1386,6 +1386,64 @@ is
       end Parse_Exit_Code_Value;
 
       ---------------------------------------------------------------------
+      --  Example entry: {command, description} object (superset annex) or
+      --  a plain command string (OpenCLI 0.1)
+      ---------------------------------------------------------------------
+
+      --  @relation(REQ-IRJSON-016)
+      procedure Parse_Example_Value (Entry_Node : out Model.Example_Node) is
+         Seen_Keys  : Key_Vectors.Vector;
+         Key_Img    : Unbounded_String;
+         Entry_Read : Model.Example_Node;
+      begin
+         Entry_Node := Entry_Read;
+         Skip_Whitespace;
+         if Peek = '"' then
+            Parse_String_Value (Entry_Node.Command);
+            return;
+         elsif Peek /= '{' then
+            Fail_Now ("expected a JSON object or string for an example entry");
+            return;
+         end if;
+         Scan := Scan + 1;
+         Skip_Whitespace;
+         if Peek = '}' then
+            Fail_Now ("example entry must carry its command");
+            return;
+         end if;
+         loop
+            Parse_Member_Head (Seen_Keys, Key_Img);
+            if Fail then
+               return;
+            end if;
+            declare
+               Key_Text : constant String := To_String (Key_Img);
+            begin
+               if Key_Text = "command" then
+                  Parse_String_Value (Entry_Read.Command);
+               elsif Key_Text = "description" then
+                  Parse_String_Value (Entry_Read.Description);
+               else
+                  Skip_Value;
+               end if;
+            end;
+            exit when Fail;
+            Close_Member;
+            declare
+               End_State : constant Member_Status := Next_Member_State;
+            begin
+               exit when End_State = Status_Object_End;
+               if End_State = Status_Error then
+                  return;
+               end if;
+            end;
+         end loop;
+         if not Fail then
+            Entry_Node := Entry_Read;
+         end if;
+      end Parse_Example_Value;
+
+      ---------------------------------------------------------------------
       --  Command node (recursive)
       ---------------------------------------------------------------------
 
@@ -1581,6 +1639,41 @@ is
                            Pop_Segment;
                            exit when Fail;
                            Code_Index := Code_Index + 1;
+                           Advance_Array_Element;
+                           exit when Fail or else Peek = ']';
+                        end loop;
+                     end;
+                  end loop;
+                  if Fail then
+                     return;
+                  end if;
+                  Scan := Scan + 1;    --  ']'
+               elsif Key_Text = "examples" then
+                  --  Usage examples, declaration order (REQ-IRJSON-016).
+                  Skip_Whitespace;
+                  if Peek /= '[' then
+                     Fail_Now ("expected a JSON array for examples");
+                     return;
+                  end if;
+                  Scan := Scan + 1;
+                  Skip_Whitespace;
+                  while Peek /= ']' and then not Fail loop
+                     declare
+                        Example_Index : Natural := 0;
+                     begin
+                        loop
+                           Push_Segment ("[" & Decimal_Image (Example_Index) & "]");
+                           declare
+                              New_Entry : Model.Example_Node;
+                           begin
+                              Parse_Example_Value (New_Entry);
+                              if not Fail then
+                                 Model.Example_Vectors.Append (Node.all.Examples, New_Entry);
+                              end if;
+                           end;
+                           Pop_Segment;
+                           exit when Fail;
+                           Example_Index := Example_Index + 1;
                            Advance_Array_Element;
                            exit when Fail or else Peek = ']';
                         end loop;

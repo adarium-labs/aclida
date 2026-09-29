@@ -437,7 +437,7 @@
       {
         "name": "help",
         "description": "Display help for a command",
-        "longDescription": "Display help information for any command.\nUsage: <app> help [COMMAND...]\n\nExamples:\n  <app> help          Show root help\n  <app> help remote   Show help for 'remote' command\n  <app> help remote add   Show help for 'remote add' command",
+        "longDescription": "Display help information for any command.",
         "parsingMode": "direct",
         "options": [
           {
@@ -459,6 +459,20 @@
             },
             "x-aclida-env": "DOCGEN_COMMAND"
           }
+        ],
+        "examples": [
+          {
+            "command": "doc_producer_demo help",
+            "description": "Show the help of the program"
+          },
+          {
+            "command": "doc_producer_demo help COMMAND",
+            "description": "Show the help of a command"
+          },
+          {
+            "command": "doc_producer_demo help COMMAND SUBCOMMAND",
+            "description": "Show the help of a nested command"
+          }
         ]
       },
       {
@@ -479,7 +493,7 @@
       {
         "name": "completion",
         "description": "Generate shell completion scripts",
-        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.\nUsage: <app> completion [SHELL]\n\nExamples:\n  <app> completion              Emit the script for the current shell (auto-detected)\n  <app> completion bash          Output Bash completion script\n  <app> completion zsh           Output Zsh completion script\n  eval \"$(<app> completion bash)\"  Enable completions",
+        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
         "parsingMode": "direct",
         "options": [
           {
@@ -507,6 +521,28 @@
               "maximum": 1
             },
             "x-aclida-env": "DOCGEN_SHELL"
+          }
+        ],
+        "examples": [
+          {
+            "command": "doc_producer_demo completion",
+            "description": "Emit the script for the current shell"
+          },
+          {
+            "command": "doc_producer_demo completion bash",
+            "description": "Output the Bash completion script"
+          },
+          {
+            "command": "doc_producer_demo completion zsh",
+            "description": "Output the Zsh completion script"
+          },
+          {
+            "command": "doc_producer_demo completion --install",
+            "description": "Install the script for the current shell"
+          },
+          {
+            "command": "eval \"$(doc_producer_demo completion bash)\"",
+            "description": "Enable completions in the current Bash session"
           }
         ],
         "x-aclida-envNames": [

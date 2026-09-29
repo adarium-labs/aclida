@@ -636,6 +636,14 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-CE-002)
    function Get_Allowed_Values_Detailed (Argument_Instance : Abstract_Argument) return Allowed_Value_Details;
 
+   --  The values the completion engine offers for this argument when it has
+   --  neither a completion provider nor a value hint: its declared list of
+   --  allowed values, in declaration order.  The BASE implementation returns
+   --  an EMPTY vector; constrained strings override it with their
+   --  Allow_Values list.
+   --  @relation(FUNC-SHELL-019)
+   function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
+
    --  Returns the default value as a string for help display.
    function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
    is (Empty_String);

@@ -845,3 +845,34 @@ KI-020 (session S2b, 2026-09-29). The man renderer showed the built-in
 help as ``-h, --[no-]help`` and the counter ``--debug`` with
 ``[default: false]`` because the dump did not carry these facts.
 <<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-016
+STATUS: Draft
+PRIORITY: Should
+TITLE: Command Examples Facet
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: FUNC-HELP-019
+STATEMENT: >>>
+A command node SHALL carry the usage examples declared on that command
+(FUNC-HELP-019) as
+
+    "examples": [ { "command": "<command line>",
+                    "description": "<text>"? }, ... ]
+
+  * the object form of the OpenCLI ``examples`` items proposed by the
+    superset annex (``schema-delta.md``, ``examples[].description``);
+  * declaration order; ``description`` omitted when empty; the member is
+    omitted when the command has no example;
+  * the dump input is fed by the caller (``Add_Dump_Example``), like the
+    argument feed, so Serialization stays independent of Root_Command;
+  * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
+<<<
+COMMENT: >>>
+KI-027 (session S2b, 2026-09-29): consumed by aclida-doc for the man
+EXAMPLES section (FUNC-MAN-017) and the Markdown Examples section.
+<<<

@@ -65,6 +65,15 @@ package Aclida.CLI.Completion.Engine is
    type Argument_Lookup_Access is
      access function (Long_Name : String_Type) return Aclida.CLI.Arguments.Nullable_Argument_Access;
 
+   --  Callback type for resolving the positional argument that receives the
+   --  Index-th positional word (1-based) of a command: the Index-th declared
+   --  positional, or the last one when it is variadic; null when none.
+   --  @relation(FUNC-SHELL-019)
+   type Positional_Lookup_Access is
+     access function
+       (Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
+        return Aclida.CLI.Arguments.Nullable_Argument_Access;
+
    ---------------------------------------------------------------------------
    --  Main Completion Function
    ---------------------------------------------------------------------------
@@ -93,16 +102,18 @@ package Aclida.CLI.Completion.Engine is
    --    (Root_Command.Get_Default_Occurrence_Policy); decides whether an
    --    already-used option/flag without an explicit policy is still offered
    --    (FUNC-SHELL-014).  Defaults to the framework default Single.
+   --  @param Positional_Lookup Optional callback resolving the positional
+   --    expected at the cursor; when null, no positional candidates.
    --  @return Completion candidates with shell directives
-   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014)
+   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019)
    function Generate_Completions
-     (Registry        : Aclida.CLI.Command.Command_Registry;
-      Root_Id         : Aclida.CLI.Command.Command_Id;
-      Words           : Aclida.CLI.Arguments.String_Type_Array;
-      Cursor          : Positive;
-      Argument_Lookup : Argument_Lookup_Access := null;
-      Default_Policy  : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
-      return Completion_Result
+     (Registry          : Aclida.CLI.Command.Command_Registry;
+      Root_Id           : Aclida.CLI.Command.Command_Id;
+      Words             : Aclida.CLI.Arguments.String_Type_Array;
+      Cursor            : Positive;
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+      Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result
    with Pre => Cursor <= Words'Length;
 
    ---------------------------------------------------------------------------

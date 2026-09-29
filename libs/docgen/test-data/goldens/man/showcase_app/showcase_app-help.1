@@ -6,12 +6,6 @@ showcase_app\-help \- Display help for a command
 showcase_app\-help [\fICOMMAND\fR]...
 .SH DESCRIPTION
 Display help information for any command.
-Usage: <app> help [COMMAND...]
-.PP
-Examples:
-  <app> help          Show root help
-  <app> help remote   Show help for 'remote' command
-  <app> help remote add   Show help for 'remote add' command
 .SH OPTIONS
 .TP
 .B \fB\-h, \-\-help\fR
@@ -61,5 +55,15 @@ Optional mirror used when the primary registry is unreachable [default: https://
 .TP
 \fBSHOWCASE_NO_COLOR\fR
 If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.SH EXAMPLES
+.TP
+\fBshowcase_app help\fR
+Show the help of the program
+.TP
+\fBshowcase_app help COMMAND\fR
+Show the help of a command
+.TP
+\fBshowcase_app help COMMAND SUBCOMMAND\fR
+Show the help of a nested command
 .SH SEE ALSO
 .BR showcase_app (1), showcase_app\-completion (1), showcase_app\-concepts (1), showcase_app\-config (1), showcase_app\-install (1), showcase_app\-recipes (1), showcase_app\-remove (1), showcase_app\-shortcut (1), showcase_app\-stats (1), showcase_app\-tag (1), showcase_app\-version (1)

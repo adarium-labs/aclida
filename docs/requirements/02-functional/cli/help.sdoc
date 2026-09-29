@@ -572,4 +572,42 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-PARSE-027
 
+[REQUIREMENT]
+UID: FUNC-HELP-019
+STATUS: Draft
+PRIORITY: Should
+TITLE: Per-Command Usage Examples
+STATEMENT: >>>
+The usage examples of FUNC-HELP-003 SHALL be declared per command with the
+examples API of ``Aclida.CLI.Help`` and rendered by the help pipeline:
+
+* ``Root_Command.Add_Example`` records an ``Example_Entry``
+  (``Help.Make_Example (Description, Command)``) on the root or on a given
+  command, in declaration order, at most ``Max_Examples`` per command;
+  ``Get_Examples`` returns them.
+* The help of a command with examples SHALL show an ``Examples:`` section
+  (``Title_Examples``): one row per example, the command line in the left
+  column verbatim, its description in the right column (translatable
+  application text), laid out like the other two-column sections
+  (FUNC-HELP-016).
+* The built-in ``help`` and ``completion`` commands SHALL declare their
+  examples with this API, the command lines spelled with the program's own
+  name; their long descriptions carry prose only (no ``Usage:`` line, no
+  ``<app>`` placeholder).
+* The examples are part of the Command IR (REQ-IRJSON-016) so the external
+  renderers document them (FUNC-MAN-017, Markdown).
+<<<
+COMMENT: >>>
+KI-027 (session S2b, 2026-09-29). ``completion --help`` printed literal
+``<app>`` placeholders, an unaligned example block inside the long
+description and two ``Usage:`` lines; FUNC-HELP-003 was never wired to the
+current help pipeline (``Section_Examples`` was always invisible).
+Maintainer decision: use the dedicated examples API
+(``aclida-cli-help.ads``, ``Example_Entry`` / ``Make_Example``) with the
+program's name, in the help, the IR, the man page and the Markdown page.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-003
+
 [[/SECTION]]

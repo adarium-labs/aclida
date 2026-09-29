@@ -465,6 +465,35 @@ package body Aclida.CLI.Commands.Root_Command is
       return null;
    end Lookup_Argument_By_Long_Name;
 
+   --  Completion callback (FUNC-SHELL-019): the positional of Command_Id
+   --  that receives its Index-th positional word, from the current root's
+   --  Custom_Args (the last one when it is variadic).
+   function Lookup_Positional (Command_Id : Cmd.Command_Id; Index : Positive) return Args.Nullable_Argument_Access is
+      Seen : Natural := 0;
+      Last : Args.Nullable_Argument_Access := null;
+   begin
+      if Current_Root = null then
+         return null;
+      end if;
+
+      for I in 1 .. Current_Root.Custom_Args.Count loop
+         declare
+            Entry_Rec : constant Custom_Arg_Entry := Current_Root.Custom_Args.Args (I);
+         begin
+            if Entry_Rec.Command_Id = Cmd.Command_Id_Extended (Command_Id) and then Args.Is_Argument (Entry_Rec.Arg)
+            then
+               Seen := Seen + 1;
+               Last := Entry_Rec.Arg;
+               if Seen = Index then
+                  return Entry_Rec.Arg;
+               end if;
+            end if;
+         end;
+      end loop;
+
+      return (if Last /= null and then Args.Is_Variadic (Last) then Last else null);
+   end Lookup_Positional;
+
    ---------------------------------------------------------------------------
    --  Should_Early_Exit — Pure helper for Run early-exit detection
    ---------------------------------------------------------------------------
@@ -1279,6 +1308,38 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Exit_Codes;
 
    ---------------------------------------------------------------------------
+   --  Usage Examples  @relation(FUNC-HELP-019)
+   ---------------------------------------------------------------------------
+
+   function Get_Examples
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
+   is
+      Result : Aclida.CLI.Help.Example_Vector (Aclida.CLI.Help.Max_Examples);
+   begin
+      for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
+         declare
+            E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
+         begin
+            if E.Command_Id = Cmd.Command_Id_Extended (Id) then
+               Aclida.CLI.Help.Example_Vectors.Append (Result, E.Example);
+            end if;
+         end;
+      end loop;
+      return Result;
+   end Get_Examples;
+
+   procedure Add_Example
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry) is
+   begin
+      Command_Example_Vectors.Append (Root.Examples, (Command_Id => Cmd.Command_Id_Extended (Id), Example => Example));
+   end Add_Example;
+
+   procedure Add_Example (Root : Root_Command_Access; Example : Aclida.CLI.Help.Example_Entry) is
+   begin
+      Add_Example (Root, Root.Root_Id, Example);
+   end Add_Example;
+
+   ---------------------------------------------------------------------------
    --  Recursive Help Flag Addition
    ---------------------------------------------------------------------------
 
@@ -1650,24 +1711,27 @@ package body Aclida.CLI.Commands.Root_Command is
       Child_Id : Cmd.Command_Id;
    begin
       --  Set long description for the help command
-      Cmd.Set_Long_Description
-        (Help_Cmd,
-         To_String_Type
-           ("Display help information for any command."
-            & ASCII.LF
-            & "Usage: <app> help [COMMAND...]"
-            & ASCII.LF
-            & ASCII.LF
-            & "Examples:"
-            & ASCII.LF
-            & "  <app> help          Show root help"
-            & ASCII.LF
-            & "  <app> help remote   Show help for 'remote' command"
-            & ASCII.LF
-            & "  <app> help remote add   Show help for 'remote add' command"));
+      Cmd.Set_Long_Description (Help_Cmd, To_String_Type ("Display help information for any command."));
 
       --  Add the help subcommand to root
       Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Help_Cmd, Child_Id => Child_Id);
+
+      --  Usage examples, spelled with the program's name (FUNC-HELP-019).
+      declare
+         App : constant String_Type := Get_Name (Root);
+
+         procedure Example (Description : String; Arguments : String) is
+         begin
+            Add_Example
+              (Root,
+               Child_Id,
+               Aclida.CLI.Help.Make_Example (To_String_Type (Description), App & To_String_Type (Arguments)));
+         end Example;
+      begin
+         Example ("Show the help of the program", " help");
+         Example ("Show the help of a command", " help COMMAND");
+         Example ("Show the help of a nested command", " help COMMAND SUBCOMMAND");
+      end;
 
       --  Register handler
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Help'Access);
@@ -4303,25 +4367,30 @@ package body Aclida.CLI.Commands.Root_Command is
          To_String_Type
            ("Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell."
             & " When SHELL is omitted, the current shell is auto-detected from"
-            & " the environment."
-            & ASCII.LF
-            & "Usage: <app> completion [SHELL]"
-            & ASCII.LF
-            & ASCII.LF
-            & "Examples:"
-            & ASCII.LF
-            & "  <app> completion              Emit the script for the current shell (auto-detected)"
-            & ASCII.LF
-            & "  <app> completion bash          Output Bash completion script"
-            & ASCII.LF
-            & "  <app> completion zsh           Output Zsh completion script"
-            & ASCII.LF
-            & "  eval ""$(<app> completion bash)""  Enable completions"));
+            & " the environment."));
 
       --  Add the visible completion subcommand
       Cmd.Add_Subcommand
         (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Completion_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
+
+      --  Usage examples, spelled with the program's name (FUNC-HELP-019).
+      declare
+         App : constant String_Type := Get_Name (Root);
+
+         procedure Example (Description : String; Command : String_Type) is
+         begin
+            Add_Example (Root, Child_Id, Aclida.CLI.Help.Make_Example (To_String_Type (Description), Command));
+         end Example;
+      begin
+         Example ("Emit the script for the current shell", App & To_String_Type (" completion"));
+         Example ("Output the Bash completion script", App & To_String_Type (" completion bash"));
+         Example ("Output the Zsh completion script", App & To_String_Type (" completion zsh"));
+         Example ("Install the script for the current shell", App & To_String_Type (" completion --install"));
+         Example
+           ("Enable completions in the current Bash session",
+            To_String_Type ("eval ""$(") & App & To_String_Type (" completion bash)"""));
+      end;
 
       --  FUNC-SHELL-009: the shell selector is a typed enumeration argument
       --  derived from the shell catalog — invalid shells are rejected by the
@@ -4646,12 +4715,13 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Generate completions
          Result :=
            Generate_Completions
-             (Registry        => Current_Root.Registry,
-              Root_Id         => Current_Root.Root_Id,
-              Words           => Words,
-              Cursor          => Cursor,
-              Argument_Lookup => Lookup_Argument_By_Long_Name'Access,
-              Default_Policy  => Current_Root.Default_Occurrences);
+             (Registry          => Current_Root.Registry,
+              Root_Id           => Current_Root.Root_Id,
+              Words             => Words,
+              Cursor            => Cursor,
+              Argument_Lookup   => Lookup_Argument_By_Long_Name'Access,
+              Default_Policy    => Current_Root.Default_Occurrences,
+              Positional_Lookup => Lookup_Positional'Access);
 
          --  Detect shell from environment variable, default to Bash
          declare
@@ -4756,6 +4826,18 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
 
       end;
+
+      --  Usage examples of every command (REQ-IRJSON-016)
+      for I in 1 .. Natural (Command_Example_Vectors.Length (Current_Root.Examples)) loop
+         declare
+            E : constant Command_Example := Command_Example_Vectors.Element (Current_Root.Examples, I);
+         begin
+            if E.Command_Id /= Cmd.No_Command then
+               Ser.Add_Dump_Example (Input, E.Command_Id, E.Example.Command, E.Example.Description);
+            end if;
+         end;
+      end loop;
+
       Doc := Ser.Serialize_To_JSON (Input);
       Term.Emit (Active_Stdout.all, Term.Plain (Doc));
       Ctx.Set_Exit_Code (Context, 0);

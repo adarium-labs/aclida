@@ -10,12 +10,6 @@ doc_producer_demo help [COMMAND]...
 ## Description
 
 Display help information for any command.
-Usage: \<app\> help \[COMMAND...\]
-
-Examples:
-  \<app\> help          Show root help
-  \<app\> help remote   Show help for 'remote' command
-  \<app\> help remote add   Show help for 'remote add' command
 
 ## Options
 
@@ -48,6 +42,14 @@ Examples:
 | `DOCGEN_TOKEN` | Read as the fallback value for `--token`. |
 | `DOCGEN_PROFILE` | Read as the fallback value for `--profile`. |
 | `DOCGEN_USE_LEGACY_CACHE` | Read as the fallback value for `--use-legacy-cache`. |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `doc_producer_demo help` | Show the help of the program |
+| `doc_producer_demo help COMMAND` | Show the help of a command |
+| `doc_producer_demo help COMMAND SUBCOMMAND` | Show the help of a nested command |
 
 ## See also
 

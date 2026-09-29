@@ -6,13 +6,6 @@ showcase_app\-completion \- Generate shell completion scripts
 showcase_app\-completion [\fISHELL\fR]
 .SH DESCRIPTION
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto\-detected from the environment.
-Usage: <app> completion [SHELL]
-.PP
-Examples:
-  <app> completion              Emit the script for the current shell (auto\-detected)
-  <app> completion bash          Output Bash completion script
-  <app> completion zsh           Output Zsh completion script
-  eval "$(<app> completion bash)"  Enable completions
 .SH OPTIONS
 .TP
 .B \fB\-\-install\fR
@@ -68,5 +61,21 @@ Optional mirror used when the primary registry is unreachable [default: https://
 .TP
 \fBSHOWCASE_NO_COLOR\fR
 If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.SH EXAMPLES
+.TP
+\fBshowcase_app completion\fR
+Emit the script for the current shell
+.TP
+\fBshowcase_app completion bash\fR
+Output the Bash completion script
+.TP
+\fBshowcase_app completion zsh\fR
+Output the Zsh completion script
+.TP
+\fBshowcase_app completion \-\-install\fR
+Install the script for the current shell
+.TP
+\fBeval "$(showcase_app completion bash)"\fR
+Enable completions in the current Bash session
 .SH SEE ALSO
 .BR showcase_app (1), showcase_app\-concepts (1), showcase_app\-config (1), showcase_app\-help (1), showcase_app\-install (1), showcase_app\-recipes (1), showcase_app\-remove (1), showcase_app\-shortcut (1), showcase_app\-stats (1), showcase_app\-tag (1), showcase_app\-version (1)

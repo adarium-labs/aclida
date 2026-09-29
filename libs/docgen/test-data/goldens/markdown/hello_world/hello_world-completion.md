@@ -10,13 +10,6 @@ hello_world completion [SHELL]
 ## Description
 
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.
-Usage: \<app\> completion \[SHELL\]
-
-Examples:
-  \<app\> completion              Emit the script for the current shell (auto-detected)
-  \<app\> completion bash          Output Bash completion script
-  \<app\> completion zsh           Output Zsh completion script
-  eval "$(\<app\> completion bash)"  Enable completions
 
 ## Options
 
@@ -38,6 +31,16 @@ Examples:
 | Argument | Description |
 | --- | --- |
 | `shell` | Shell to generate completions for (auto-detected when omitted) |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `hello_world completion` | Emit the script for the current shell |
+| `hello_world completion bash` | Output the Bash completion script |
+| `hello_world completion zsh` | Output the Zsh completion script |
+| `hello_world completion --install` | Install the script for the current shell |
+| `eval "$(hello_world completion bash)"` | Enable completions in the current Bash session |
 
 ## See also
 

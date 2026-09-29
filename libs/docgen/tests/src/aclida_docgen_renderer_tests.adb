@@ -733,6 +733,9 @@ package body Aclida_Docgen_Renderer_Tests is
    --  @relation(REQ-MAN-009)
    procedure Test_Repeatable_Flag_Entry (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MAN-017) @relation(REQ-IRJSON-016)
+   procedure Test_Examples_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(REQ-MAN-009)
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -765,6 +768,7 @@ package body Aclida_Docgen_Renderer_Tests is
          "A required repeatable option renders (repeatable) without optional");
       Register_Routine
         (T, Test_Repeatable_Flag_Entry'Access, "A repeatable flag renders the note only (no placeholder)");
+      Register_Routine (T, Test_Examples_Section'Access, "EXAMPLES: bold command line, then its caption");
       Register_Routine
         (T,
          Test_Last_Wins_And_Variadic_Occurrence_Rendering'Access,
@@ -968,6 +972,42 @@ package body Aclida_Docgen_Renderer_Tests is
             "a repeatable flag carries the repeatable note and no optional token (AC-3)");
       end;
    end Test_Repeatable_Flag_Entry;
+
+   procedure Test_Examples_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
+   begin
+      Model.Example_Vectors.Append
+        (Root.all.Examples,
+         Model.Example_Node'
+           (Command     => To_Unbounded_String ("eval ""$(app completion bash)"""),
+            Description => To_Unbounded_String ("Enable completions")));
+      Model.Example_Vectors.Append
+        (Root.all.Examples,
+         Model.Example_Node'
+           (Command => To_Unbounded_String ("app run --fast"), Description => To_Unbounded_String ("")));
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has
+              (Page_Text,
+               ".SH EXAMPLES"
+               & NL
+               & ".TP"
+               & NL
+               & "\fBeval ""$(app completion bash)""\fR"
+               & NL
+               & "Enable completions"
+               & NL
+               & ".TP"
+               & NL
+               & "\fBapp run \-\-fast\fR"
+               & NL),
+            "EXAMPLES section, got" & NL & Page_Text);
+      end;
+   end Test_Examples_Section;
 
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

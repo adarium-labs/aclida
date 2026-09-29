@@ -962,6 +962,44 @@ is
                return Sec_Ptr.all;
             end;
 
+         when Section_Examples              =>
+            --  Usage examples: command line verbatim, description as
+            --  application text (§4.6.J).  @relation(FUNC-HELP-019)
+            declare
+               type Def_List_Ptr is access Definition_List;
+               Examples    : constant Example_Vector := Root.Get_Examples (Root_Cmd, Cmd_Id);
+               Entries_Ptr : constant Def_List_Ptr := new Definition_List (Max_Entries_Per_Section);
+            begin
+               if Example_Count (Examples) = 0 then
+                  return Invisible_Section;
+               end if;
+               for I in 1 .. Example_Count (Examples) loop
+                  declare
+                     Ex : constant Example_Entry := Example_Vectors.Element (Examples, I);
+                     E  : Definition_Entry;
+                  begin
+                     E.Left_Column := Ex.Command;
+                     E.Right_Column := I18n_Calls.Tr (Ex.Description, "app-text");
+                     E.Is_Hidden := False;
+                     E.Is_Deprecated := False;
+                     if Natural (Definition_Vectors.Length (Entries_Ptr.all)) < Max_Entries_Per_Section then
+                        Definition_Vectors.Append (Entries_Ptr.all, E);
+                     end if;
+                  end;
+               end loop;
+               declare
+                  Sec_Ptr : constant Help_Section_Ptr :=
+                    new Help_Section'
+                      (Kind        => Section_Examples,
+                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Examples.all, "section-title"),
+                       Description => Empty_String,
+                       Visible     => True,
+                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
+               begin
+                  return Sec_Ptr.all;
+               end;
+            end;
+
          when Section_Subcommands           =>
             if not Cmd.Has_Subcommands (The_Cmd) then
                return Invisible_Section;

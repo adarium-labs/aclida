@@ -988,6 +988,29 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (Level, "]");
       end if;
 
+      --  examples[] in declaration order, omitted when none (REQ-IRJSON-016)
+      declare
+         Opened : Boolean := False;
+      begin
+         for Ex of Walk_Input.Examples loop
+            if Ex.Command_Id = Id then
+               if not Opened then
+                  Emit_Open (Level, "examples", "[");
+                  Opened := True;
+               end if;
+               Open_Node_Line (Level + 1);
+               Emit_Str (Level + 2, "command", Ex.Command);
+               if not String_Types.Is_Empty (Ex.Description) then
+                  Emit_Str (Level + 2, "description", Ex.Description);
+               end if;
+               Emit_Close (Level + 1, "}");
+            end if;
+         end loop;
+         if Opened then
+            Emit_Close (Level, "]");
+         end if;
+      end;
+
       --  x-aclida-categories[] — all-or-none (REQ-IRJSON-005)
       if Cat_Count > 0 then
          Emit_Open (Level, "x-aclida-categories", "[");
@@ -1129,6 +1152,14 @@ package body Aclida.CLI.Command.Serialization is
       Input.Count := Input.Count + 1;
       Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg);
    end Add_Dump_Arg;
+
+   --  @relation(REQ-IRJSON-016)
+   procedure Add_Dump_Example
+     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id; Command : String_Type; Description : String_Type) is
+   begin
+      Example_Feed_Vectors.Append
+        (Input.Examples, Example_Feed_Entry'(Command_Id => Command_Id, Command => Command, Description => Description));
+   end Add_Dump_Example;
 
    --  @relation(REQ-IRJSON-008)
    procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type) is

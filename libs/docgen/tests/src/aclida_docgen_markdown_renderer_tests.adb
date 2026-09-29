@@ -1156,6 +1156,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(FUNC-MKDN-019)
    procedure Test_Exit_Status_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-HELP-019) @relation(REQ-IRJSON-016)
+   procedure Test_Examples_Table (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Exit_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1170,7 +1173,32 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
         (T, Test_Exit_Status_Declaration_Order'Access, "Declared (code, meaning) pairs render in declaration order");
       Register_Routine
         (T, Test_Exit_Status_Omitted_When_None'Access, "No exitCodes facet -> no Exit status heading (facts only)");
+      Register_Routine (T, Test_Examples_Table'Access, "Examples table: code-spanned command, caption, before Exit");
    end Register_Tests;
+
+   procedure Test_Examples_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+   begin
+      Model.Example_Vectors.Append
+        (Root.all.Examples,
+         Model.Example_Node'
+           (Command => To_Unbounded_String ("myapp list | wc -l"), Description => To_Unbounded_String ("Count")));
+      Add_Exit (Root, 0, "Success");
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert (Has_Heading (Page, "Examples"), "declared examples -> Examples, got" & NL & Page);
+         Assert
+           (Has
+              (Page,
+               "| Example | Description |" & NL & "| --- | --- |" & NL & "| `myapp list \| wc -l` | Count |" & NL),
+            "one row, the pipe escaped for the table, got" & NL & Page);
+         Assert
+           (Contains_Position (Page, "Examples") < Contains_Position (Page, "Exit status"),
+            "Examples comes before Exit status");
+      end;
+   end Test_Examples_Table;
 
    procedure Test_Exit_Status_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

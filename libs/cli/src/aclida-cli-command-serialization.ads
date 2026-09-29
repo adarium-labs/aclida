@@ -117,6 +117,7 @@
 pragma SPARK_Mode (Off);
 
 with Ada.Containers.Indefinite_Holders;
+with Ada.Containers.Vectors;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
@@ -233,6 +234,16 @@ package Aclida.CLI.Command.Serialization is
 
    type Environment_Array is array (Natural range <>) of Environment_Entry;
 
+   --  One usage example of a command (REQ-IRJSON-016), declaration order
+   --  preserved; strings pre-resolved by the caller.
+   type Example_Feed_Entry is record
+      Command_Id  : Cmd.Command_Id;
+      Command     : String_Type := Empty_String;
+      Description : String_Type := Empty_String;
+   end record;
+
+   package Example_Feed_Vectors is new Ada.Containers.Vectors (Positive, Example_Feed_Entry);
+
    ---------------------------------------------------------------------------
    --  Dump_Input — everything the emitter needs, built by the caller
    ---------------------------------------------------------------------------
@@ -306,6 +317,10 @@ package Aclida.CLI.Command.Serialization is
       --  only when the effective policy is not Single.
       --  @relation(REQ-IRJSON-014)
       Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+
+      --  Usage examples of every command, declaration order; each command
+      --  node carries its own as "examples" (REQ-IRJSON-016).
+      Examples : Example_Feed_Vectors.Vector;
    end record;
 
    ---------------------------------------------------------------------------
@@ -367,6 +382,11 @@ package Aclida.CLI.Command.Serialization is
    procedure Add_Dump_Arg
      (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Aclida.CLI.Arguments.Argument_Access)
    with Pre => Input.Count < Max_Registry_Args;
+
+   --  Add one usage example of command Command_Id (declaration order is the
+   --  order of the calls).  @relation(REQ-IRJSON-016)
+   procedure Add_Dump_Example
+     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id; Command : String_Type; Description : String_Type);
 
    --  Register a command the walker must skip entirely (REQ-IRJSON-008: the
    --  emitted document MUST NOT contain "__dump-registry" itself).  The

@@ -10,13 +10,6 @@ doc_producer_demo completion [SHELL]
 ## Description
 
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.
-Usage: \<app\> completion \[SHELL\]
-
-Examples:
-  \<app\> completion              Emit the script for the current shell (auto-detected)
-  \<app\> completion bash          Output Bash completion script
-  \<app\> completion zsh           Output Zsh completion script
-  eval "$(\<app\> completion bash)"  Enable completions
 
 ## Options
 
@@ -51,6 +44,16 @@ Examples:
 | `DOCGEN_TOKEN` | Read as the fallback value for `--token`. |
 | `DOCGEN_PROFILE` | Read as the fallback value for `--profile`. |
 | `DOCGEN_USE_LEGACY_CACHE` | Read as the fallback value for `--use-legacy-cache`. |
+
+## Examples
+
+| Example | Description |
+| --- | --- |
+| `doc_producer_demo completion` | Emit the script for the current shell |
+| `doc_producer_demo completion bash` | Output the Bash completion script |
+| `doc_producer_demo completion zsh` | Output the Zsh completion script |
+| `doc_producer_demo completion --install` | Install the script for the current shell |
+| `eval "$(doc_producer_demo completion bash)"` | Enable completions in the current Bash session |
 
 ## See also
 

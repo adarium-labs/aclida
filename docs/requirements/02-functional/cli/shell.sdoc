@@ -1411,4 +1411,48 @@ golden-output (FUNC-SHELL-012) and already-used-filtering (FUNC-SHELL-014)
 assertions.
 <<<
 
+[REQUIREMENT]
+UID: FUNC-SHELL-019
+STATUS: Draft
+PRIORITY: Should
+TITLE: Runtime Completion Context and Value Candidates
+STATEMENT: >>>
+The runtime completion callback (FUNC-SHELL-005) SHALL read the words
+before the cursor as the parser does and offer the candidates the parser
+would accept at the cursor:
+
+* **Option values are skipped.** The word that follows a value-taking
+  option (``--opt value`` or ``-o value``, the option declared on the
+  command or inherited from an ancestor, FUNC-PARSE-027) is that option's
+  value: it is never read as a sub-command name or a positional, and the
+  resolution of sub-commands continues after it
+  (``app project --project-dir /x build <TAB>`` completes for ``build``).
+* **Already-used options.** The FUNC-SHELL-014 exclusion applies to every
+  list of option candidates, including the one offered for an empty cursor
+  word, and to options used in their short form (``-p /x``).
+* **Allowed values.** After a value-taking option, or for an expected
+  positional, that has neither a completion provider (FUNC-SHELL-006) nor
+  a value hint (FUNC-SHELL-007), the values declared with ``Allow_Values``
+  are the candidates, filtered by the prefix typed at the cursor.
+* **Positionals.** When the cursor expects a positional, the candidates of
+  that positional (provider, hint or allowed values) are offered; when
+  options are not terminated by ``--``, the option candidates of the
+  command are offered too (``app completion <TAB>`` offers the shell names
+  and ``--install``).
+<<<
+COMMENT: >>>
+KI-027 (session S2b, 2026-09-29), found with ``completion_demo``:
+``project --project-dir /x build ''`` missed the leaf's ``--tag`` and
+offered ``--project-dir`` again; ``project build --tag ''`` offered nothing
+although ``Allow_Values`` (quick, slow, debug) is declared;
+``completion ''`` offered no shell name.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-005
+- TYPE: Parent
+  VALUE: FUNC-SHELL-014
+- TYPE: Parent
+  VALUE: FUNC-SHELL-015
+
 [[/SECTION]]

@@ -810,6 +810,24 @@ is
          end if;
 
          -------------------------------------------------------------------
+         --  EXAMPLES (FUNC-MAN-017 + REQ-IRJSON-016): each command line in
+         --  bold on its own text line (never a macro argument, so quotes
+         --  stay literal), then its caption.
+         --  @relation(FUNC-MAN-017)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Examples) and then Example_Vectors.Length (Node.all.Examples) > 0
+         then
+            Append_Sh (B, Heading_Image (H_Examples));
+            for Example of Node.all.Examples loop
+               Append_Tp (B);
+               Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (Example.Command)) & "\fR");
+               if Length (Example.Description) > 0 then
+                  Append_Paragraphs (B, Protect_Output_Line (To_String (Example.Description)));
+               end if;
+            end loop;
+         end if;
+
+         -------------------------------------------------------------------
          --  EXIT STATUS (FUNC-MAN-018 + REQ-MAN-008).
          --  @relation(FUNC-MAN-025) (consumes the IR exit-code metadata)
          -------------------------------------------------------------------

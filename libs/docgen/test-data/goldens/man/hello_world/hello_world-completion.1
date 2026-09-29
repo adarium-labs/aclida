@@ -6,13 +6,6 @@ hello_world\-completion \- Generate shell completion scripts
 hello_world\-completion [\fISHELL\fR]
 .SH DESCRIPTION
 Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto\-detected from the environment.
-Usage: <app> completion [SHELL]
-.PP
-Examples:
-  <app> completion              Emit the script for the current shell (auto\-detected)
-  <app> completion bash          Output Bash completion script
-  <app> completion zsh           Output Zsh completion script
-  eval "$(<app> completion bash)"  Enable completions
 .SH OPTIONS
 .TP
 .B \fB\-\-install\fR
@@ -34,5 +27,21 @@ Add exclamation mark to the greeting [default: false]
 .TP
 \fISHELL\fR
 Shell to generate completions for (auto\-detected when omitted)
+.SH EXAMPLES
+.TP
+\fBhello_world completion\fR
+Emit the script for the current shell
+.TP
+\fBhello_world completion bash\fR
+Output the Bash completion script
+.TP
+\fBhello_world completion zsh\fR
+Output the Zsh completion script
+.TP
+\fBhello_world completion \-\-install\fR
+Install the script for the current shell
+.TP
+\fBeval "$(hello_world completion bash)"\fR
+Enable completions in the current Bash session
 .SH SEE ALSO
 .BR hello_world (1), hello_world\-help (1), hello_world\-version (1)

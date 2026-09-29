@@ -165,6 +165,53 @@ json
 - When I run `./bin/completion_demo __complete -- project build --tag quick --`
 - Then the output contains `--tag`
 
+## Scenario: __complete reaches the leaf after a parent option value
+
+- When I run `sh -c "./bin/completion_demo __complete -- project --project-dir /x build ''"`
+- Then I get no error
+- And the output is
+```
+0
+--tag
+-t
+--help
+-h
+```
+
+## Scenario: __complete offers the declared allowed values
+
+- When I run `sh -c "./bin/completion_demo __complete -- project build --tag ''"`
+- Then the output is
+```
+6
+quick
+slow
+debug
+```
+- When I run `./bin/completion_demo __complete -- project build --tag q`
+- Then the output is
+```
+6
+quick
+```
+
+## Scenario: __complete offers the shell names of the completion command
+
+- When I run `sh -c "./bin/completion_demo __complete -- completion ''"`
+- Then the output contains `bash`
+- And the output contains `zsh`
+- And the output contains `fish`
+- And the output contains `powershell`
+- And the output contains `--install`
+
+## Scenario: the completion help shows its examples with the program name
+
+- When I run `./bin/completion_demo completion --help`
+- Then I get no error
+- And the output contains `Examples:`
+- And the output contains `  completion_demo completion bash   Output the Bash completion script`
+- And the output does not contain `<app>`
+
 ## Scenario: __complete drops an already-used non-repeatable option
 
 - When I run `./bin/completion_demo __complete -- generate --format json --`
