@@ -659,6 +659,118 @@ package body Aclida_Conversion_Tests is
    end Test_Underflow;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Generic Signed / Modular Conversions (FUNC-VAL-016)
+   --  @relation(FUNC-VAL-016)
+   ---------------------------------------------------------------------------
+   type Checksum is mod 2**32;
+   type Port is range 1 .. 65_535;
+   type Word_64 is mod 2**64;
+
+   package Checksum_Conv is new Aclida.Conversion.Modular_Conversion (Checksum);
+   package Port_Conv is new Aclida.Conversion.Signed_Conversion (Port);
+   package Word_64_Conv is new Aclida.Conversion.Modular_Conversion (Word_64);
+
+   type Generic_Integer_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Generic_Integer_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Generic_Integer_Test_Case);
+
+   procedure Test_Modular_Radix_Forms (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Modular_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Signed_Radix_And_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_Integer_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   function Name (T : Generic_Integer_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Generic Signed/Modular Conversions (FUNC-VAL-016)");
+   end Name;
+
+   procedure Register_Tests (T : in out Generic_Integer_Test_Case) is
+   begin
+      Register_Routine (T, Test_Modular_Radix_Forms'Access, "Modular: 0x/0X/0o/0b/16#F#/16#F#E1/decimal");
+      Register_Routine (T, Test_Modular_Range'Access, "Modular: 'Last, 'Last + 1, negatives, mod 2**64");
+      Register_Routine (T, Test_Signed_Radix_And_Range'Access, "Signed: 0x50, -0x1 and 0x1_0000 out of range");
+      Register_Routine (T, Test_Non_Integer_Rejected'Access, "Non-integer and malformed literals rejected");
+      Register_Routine (T, Test_Surrounding_Spaces'Access, "Leading/trailing spaces ignored");
+   end Register_Tests;
+
+   function Checksum_Of (Image : String) return Checksum_Conv.Modular_Results.Result
+   is (Checksum_Conv.To_Modular (To_String_Type (Image)));
+
+   function Port_Of (Image : String) return Port_Conv.Signed_Results.Result
+   is (Port_Conv.To_Signed (To_String_Type (Image)));
+
+   procedure Assert_Checksum (Image : String; Expected : Checksum) is
+      R : constant Checksum_Conv.Modular_Results.Result := Checksum_Of (Image);
+   begin
+      Assert (Checksum_Conv.Modular_Results.Is_Success (R), Image & " must convert");
+      Assert (Checksum_Conv.Modular_Results.Get_Value (R) = Expected, Image & " must equal" & Expected'Image);
+   end Assert_Checksum;
+
+   procedure Test_Modular_Radix_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Checksum ("0xCAFEBABE", 3_405_691_582);
+      Assert_Checksum ("0XcafeBABE", 3_405_691_582);
+      Assert_Checksum ("0o17", 15);
+      Assert_Checksum ("0b1111", 15);
+      Assert_Checksum ("16#F#", 15);
+      Assert_Checksum ("15", 15);
+      Assert_Checksum ("16#F#E1", 240);
+      Assert_Checksum ("1_000", 1_000);
+   end Test_Modular_Radix_Forms;
+
+   procedure Test_Modular_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Max_64 : constant Word_64_Conv.Modular_Results.Result :=
+        Word_64_Conv.To_Modular (To_String_Type ("0xFFFF_FFFF_FFFF_FFFF"));
+   begin
+      Assert_Checksum ("0xFFFF_FFFF", Checksum'Last);
+      Assert
+        (Checksum_Conv.Modular_Results.Is_Failure (Checksum_Of ("0x1_0000_0000")), "0x1_0000_0000 is out of range");
+      Assert (Checksum_Conv.Modular_Results.Is_Failure (Checksum_Of ("-1")), "-1 is out of range for a modular");
+      Assert (Checksum_Conv.Modular_Results.Is_Failure (Checksum_Of ("-0x1")), "-0x1 is out of range for a modular");
+      Assert (Word_64_Conv.Modular_Results.Is_Success (Max_64), "0xFFFF_FFFF_FFFF_FFFF must convert (mod 2**64)");
+      Assert (Word_64_Conv.Modular_Results.Get_Value (Max_64) = Word_64'Last, "0xFFFF_FFFF_FFFF_FFFF = 'Last");
+   end Test_Modular_Range;
+
+   procedure Test_Signed_Radix_And_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R : constant Port_Conv.Signed_Results.Result := Port_Of ("0x50");
+   begin
+      Assert (Port_Conv.Signed_Results.Is_Success (R), "0x50 must convert");
+      Assert (Port_Conv.Signed_Results.Get_Value (R) = 80, "0x50 must equal 80");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("-0x1")), "-0x1 is out of Port range");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("0x1_0000")), "0x1_0000 is out of Port range");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("0")), "0 is out of Port range");
+   end Test_Signed_Radix_And_Range;
+
+   procedure Test_Non_Integer_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("1e3")), "1e3 is not an integer literal");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("8.0")), "8.0 is not an integer");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("0x")), "0x has no digits");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("16#G#")), "G is not a base-16 digit");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("")), "empty input");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("80x")), "trailing garbage");
+   end Test_Non_Integer_Rejected;
+
+   procedure Test_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R : constant Port_Conv.Signed_Results.Result := Port_Of (" 80 ");
+   begin
+      Assert (Port_Conv.Signed_Results.Is_Success (R), "' 80 ' must convert");
+      Assert (Port_Conv.Signed_Results.Get_Value (R) = 80, "' 80 ' must equal 80");
+      Assert (Port_Conv.Signed_Results.Is_Failure (Port_Of ("8 0")), "an inner space is not ignored");
+   end Test_Surrounding_Spaces;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -671,6 +783,7 @@ package body Aclida_Conversion_Tests is
       Result.Add_Test (new Results_Integration_Test_Case);
       Result.Add_Test (new Radix_Formats_Test_Case);
       Result.Add_Test (new Real_Range_Test_Case);
+      Result.Add_Test (new Generic_Integer_Test_Case);
       return Result;
    end Suite;
 

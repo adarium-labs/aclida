@@ -5,7 +5,9 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Numerics.Big_Numbers.Big_Reals;
+with Ada.Strings.Fixed;
 with String_Types; use String_Types;
 with Vaton;
 with Radix_Literals;
@@ -14,6 +16,7 @@ package body Aclida.Conversion
   with SPARK_Mode
 is
 
+   package Big_Integers renames Ada.Numerics.Big_Numbers.Big_Integers;
    package Big_Reals renames Ada.Numerics.Big_Numbers.Big_Reals;
 
    use type Vaton.Number_Kind;
@@ -282,6 +285,115 @@ is
                    (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
       end case;
    end To_Long_Long_Float;
+
+   ---------------------------------------------------------------------------
+   --  Internal Helper: Integer Literal to Big_Integer
+   ---------------------------------------------------------------------------
+
+   --  Outcome of Parse_Integer_Literal.
+   type Integer_Parse_Status is (Parsed, Invalid_Format, Not_An_Integer);
+
+   --  Parses Source (leading and trailing spaces ignored, as T'Value does)
+   --  and returns its exact value when it denotes an integer of any size.
+   --  @relation(FUNC-VAL-016)
+   procedure Parse_Integer_Literal
+     (Source : String_Type; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
+   is
+      package Long_Conversions is new Big_Integers.Signed_Conversions (Long_Integer);
+      package Long_Long_Conversions is new Big_Integers.Signed_Conversions (Long_Long_Integer);
+
+      Trimmed : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
+      Literal : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Trimmed);
+   begin
+      Value := Big_Integers.To_Big_Integer (0);
+      Status := Parsed;
+
+      if Literal.Status /= Radix_Literals.Ok then
+         Status := Invalid_Format;
+         return;
+      end if;
+
+      case Literal.Value.Kind is
+         when Vaton.Integer           =>
+            Value := Big_Integers.To_Big_Integer (Literal.Value.Integer);
+
+         when Vaton.Long_Integer      =>
+            Value := Long_Conversions.To_Big_Integer (Literal.Value.Long_Integer);
+
+         when Vaton.Long_Long_Integer =>
+            Value := Long_Long_Conversions.To_Big_Integer (Literal.Value.Long_Long_Integer);
+
+         when Vaton.Big_Integer       =>
+            Value := Literal.Value.Big_Integer;
+
+         when Vaton.NaN               =>
+            Status := Invalid_Format;
+
+         when others                  =>
+            Status := Not_An_Integer;
+      end case;
+   end Parse_Integer_Literal;
+
+   --  Failure message shared by the generic integer conversions.
+   function Integer_Failure_Message (Source : String_Type; Status : Integer_Parse_Status) return String_Type
+   is (case Status is
+         when Invalid_Format => To_String_Type ("Invalid integer format: '") & Source & To_String_Type ("'"),
+         when others         =>
+           To_String_Type ("Value out of range or not an integer: '") & Source & To_String_Type ("'"));
+
+   ---------------------------------------------------------------------------
+   --  Generic Integer Conversions
+   ---------------------------------------------------------------------------
+
+   package body Signed_Conversion is
+
+      package Conversions is new Big_Integers.Signed_Conversions (Integer_Type);
+
+      function To_Signed (Source : String_Type) return Signed_Results.Result is
+         Value  : Big_Integers.Big_Integer;
+         Status : Integer_Parse_Status;
+      begin
+         Parse_Integer_Literal (Source, Value, Status);
+         if Status = Parsed
+           and then Big_Integers.In_Range
+                      (Value,
+                       Low  => Conversions.To_Big_Integer (Integer_Type'First),
+                       High => Conversions.To_Big_Integer (Integer_Type'Last))
+         then
+            return Signed_Results.Success (Conversions.From_Big_Integer (Value));
+         end if;
+         return
+           Signed_Results.Failure
+             (Aclida.Errors.Make_Error
+                (Integer_Failure_Message (Source, (if Status = Parsed then Not_An_Integer else Status))));
+      end To_Signed;
+
+   end Signed_Conversion;
+
+   package body Modular_Conversion is
+
+      package Conversions is new Big_Integers.Unsigned_Conversions (Modular_Type);
+
+      function To_Modular (Source : String_Type) return Modular_Results.Result is
+         Value  : Big_Integers.Big_Integer;
+         Status : Integer_Parse_Status;
+      begin
+         Parse_Integer_Literal (Source, Value, Status);
+         if Status = Parsed
+           and then Big_Integers.In_Range
+                      (Value,
+                       Low  => Conversions.To_Big_Integer (Modular_Type'First),
+                       High => Conversions.To_Big_Integer (Modular_Type'Last))
+         then
+            return Modular_Results.Success (Conversions.From_Big_Integer (Value));
+         end if;
+         return
+           Modular_Results.Failure
+             (Aclida.Errors.Make_Error
+                (Integer_Failure_Message (Source, (if Status = Parsed then Not_An_Integer else Status))));
+      end To_Modular;
+
+   end Modular_Conversion;
 
    ---------------------------------------------------------------------------
    --  Generic Fixed-Point Conversion

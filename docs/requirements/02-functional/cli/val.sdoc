@@ -250,4 +250,79 @@ The framework SHALL execute constraint validation:
 * Short-circuiting on first error (no cascading failures)
 <<<
 
+[REQUIREMENT]
+UID: FUNC-VAL-016
+STATUS: Draft
+PRIORITY: Should
+TITLE: Radix Literals for Integer and Modular Values
+STATEMENT: >>>
+Every value converted to a constrained integer type
+(``Aclida.CLI.Types.Constrained.Integers``, signed) or to a constrained
+modular type (``Aclida.CLI.Types.Constrained.Modular``) SHALL accept the
+numeric literal syntax of the Radix_Literals front end (ADR-0021), by
+default and without any declaration:
+
+* decimal literals, with ``_`` separators inside digit runs;
+* C-style prefixed literals ``0x`` / ``0X`` (hexadecimal), ``0o`` / ``0O``
+  (octal) and ``0b`` / ``0B`` (binary), digits case-insensitive;
+* Ada based literals ``base#digits#`` with a base from 2 to 16, and their
+  exponent form ``base#digits#Eexp``;
+* an optional leading ``+`` or ``-`` sign on every form;
+* leading and trailing spaces, ignored.
+
+The rule SHALL apply to every source that supplies such a value: the
+command line (options and positional arguments), environment variables
+bound to an option or declared standalone (FUNC-SHELL-002, FUNC-ENV-002)
+and configuration value providers (FUNC-SHELL-003).
+
+* The value SHALL be converted exactly: a literal whose value lies outside
+  the range of the target type (``T'First .. T'Last``), a negative value for
+  a modular type included, SHALL be rejected with the existing
+  invalid-value diagnostic of that type, as a malformed literal is.
+* A literal that denotes a non-integer value (a decimal point, or a decimal
+  exponent such as ``1e3``) SHALL be rejected for these types.
+* Help output, the Command IR and every other rendered surface SHALL keep
+  showing ranges and default values in decimal.
+
+Acceptance criteria (``Checksum`` is ``mod 2**32``, ``Port`` is
+``range 1 .. 65_535``):
+
+1. ``--checksum 0xCAFEBABE`` binds 3_405_691_582; ``--checksum 0XcafeBABE``
+   binds the same value.
+2. ``--checksum 0o17``, ``--checksum 0b1111``, ``--checksum 16#F#`` and
+   ``--checksum 15`` each bind 15; ``--checksum 16#F#E1`` binds 240.
+3. ``--checksum 0xFFFF_FFFF`` binds ``Checksum'Last``;
+   ``--checksum 0x1_0000_0000`` is rejected (out of range).
+4. ``--checksum -1`` and ``--checksum -0x1`` are rejected.
+5. ``--port 0x50`` binds 80; ``--port -0x1`` and ``--port 0x1_0000`` are
+   rejected (out of range).
+6. ``--port 1e3``, ``--port 8.0``, ``--port 0x`` and ``--port 16#G#`` are
+   rejected.
+7. The value ``" 80 "`` (surrounding spaces) converts to 80 for ``Port``.
+8. An environment variable bound to ``--checksum`` holding ``0xCAFEBABE``,
+   and a configuration provider supplying ``0xCAFEBABE``, both bind
+   3_405_691_582.
+9. A ``mod 2**64`` option accepts ``0xFFFF_FFFF_FFFF_FFFF`` (its ``'Last``,
+   beyond ``Long_Long_Integer'Last``).
+10. The help of an option declared with default ``16#FF#`` shows
+    ``[default: 255]`` and its range in decimal.
+<<<
+COMMENT: >>>
+Known issue KI-014 (improvement backlog, session S1): the showcase example's
+``tag svc-backend --checksum 0xCAFEBABE`` failed with ``Invalid modular
+value``. Before this requirement, integer and modular values were parsed
+with ``T'Wide_Wide_Value``, which accepts Ada based literals but not the
+C-style prefixes, while floating-point and fixed-point values already went
+through ``Aclida.Conversion`` (Radix_Literals). Maintainer decisions
+(2026-09-29): radix literals are accepted by default for every constrained
+integer kind (Q-014-1); the conversion goes through generics of
+``Aclida.Conversion`` (exact, exception-free, full modular range through
+big integers); leading and trailing spaces stay tolerated, as with
+``T'Value``; an integer decimal exponent (``1E3``, accepted by ``T'Value``)
+is no longer accepted.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-001
+
 [[/SECTION]]

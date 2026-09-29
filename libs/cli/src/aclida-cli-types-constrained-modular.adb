@@ -12,6 +12,7 @@
 --    @relation(FUNC-VAL-011)
 
 with Ada.Containers;
+with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -28,6 +29,18 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  Generic adapter bridging T'Wide_Wide_Value / T'Wide_Wide_Image with String_Type.
    package Numeric is new
      Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+
+   --  Modular values go through the Radix_Literals front end: decimal,
+   --  0x/0o/0b, Ada based literals, exact range check (FUNC-VAL-016).
+   package Radix is new Aclida.Conversion.Modular_Conversion (T);
+
+   --  @relation(FUNC-VAL-016)
+   function Try_Value (S : String_Type; Result : out T) return Boolean is
+      R : constant Radix.Modular_Results.Result := Radix.To_Modular (S);
+   begin
+      Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
+      return Radix.Modular_Results.Is_Success (R);
+   end Try_Value;
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -568,7 +581,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
 
       --  Parse the modular value
-      if not Numeric.Try_Value (Value, Parsed_Value) then
+      if not Try_Value (Value, Parsed_Value) then
          raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
       end if;
 
@@ -648,7 +661,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       --  Parse the modular value
-      if not Numeric.Try_Value (Value, Parsed_Value) then
+      if not Try_Value (Value, Parsed_Value) then
          raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
       end if;
 
@@ -975,7 +988,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    procedure Add_Value_From_String (Arg : in out Modular_Environment_Variable; Value : String_Type) is
       Parsed_Value : T;
    begin
-      if not Numeric.Try_Value (Value, Parsed_Value) then
+      if not Try_Value (Value, Parsed_Value) then
          raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);

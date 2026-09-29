@@ -128,6 +128,43 @@ is
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
 
    ---------------------------------------------------------------------------
+   --  Generic Integer Conversions (any signed or modular type)
+   ---------------------------------------------------------------------------
+
+   --  Converts a String_Type to any signed integer type.  Accepts every
+   --  Radix_Literals integer form (decimal, 0x/0o/0b, Ada based literals
+   --  with an optional exponent, a leading sign, underscores) and ignores
+   --  leading and trailing spaces, as T'Value does.  The value is converted
+   --  exactly, through a big integer, so every Integer_Type range is
+   --  covered; a value outside Integer_Type'First .. Integer_Type'Last, or
+   --  a non-integer numeral, is a Failure.  @relation(FUNC-VAL-016)
+   generic
+      type Integer_Type is range <>;
+   package Signed_Conversion is
+
+      package Signed_Results is new
+        Aclida.Results (Success_Type => Integer_Type, Error_Type => Aclida.Errors.String_Error);
+
+      function To_Signed (Source : String_Type) return Signed_Results.Result;
+
+   end Signed_Conversion;
+
+   --  Converts a String_Type to any modular type, with the literal forms of
+   --  Signed_Conversion.  The whole range 0 .. Modular_Type'Last is covered,
+   --  including values beyond Long_Long_Integer'Last (mod 2**64); a negative
+   --  value is out of range (Failure), never wrapped.  @relation(FUNC-VAL-016)
+   generic
+      type Modular_Type is mod <>;
+   package Modular_Conversion is
+
+      package Modular_Results is new
+        Aclida.Results (Success_Type => Modular_Type, Error_Type => Aclida.Errors.String_Error);
+
+      function To_Modular (Source : String_Type) return Modular_Results.Result;
+
+   end Modular_Conversion;
+
+   ---------------------------------------------------------------------------
    --  Generic Fixed-Point Conversion
    ---------------------------------------------------------------------------
 
