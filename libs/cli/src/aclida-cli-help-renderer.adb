@@ -849,14 +849,16 @@ is
       return Result;
    end Style_Left_Column;
 
+   --  Min_Left: a left-column width shared with other option groups (the
+   --  Options and Inherited Options sections align, FUNC-HELP-018).
    function Render_Canonical_Entries
-     (Entries : Definition_List; Width : Positive; Indent : Natural := 2) return String_Type
+     (Entries : Definition_List; Width : Positive; Indent : Natural := 2; Min_Left : Natural := 0) return String_Type
    is
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result      : String_Type := Empty_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
       Gap         : constant Natural := 2;
-      Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
+      Left_Width  : constant Natural := Natural'Max (Lay.Measure_Definition_Width (Entries, Width), Min_Left);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
    begin
       for I in 1 .. Count loop
@@ -1045,10 +1047,11 @@ is
    ---------------------------------------------------------------------------
 
    procedure Render_Section
-     (Acc   : in out String_Type;
-      Sec   : Help_Section;
-      Width : Positive;
-      Root  : Aclida.CLI.Commands.Root_Command.Root_Command_Access := null)
+     (Acc          : in out String_Type;
+      Sec          : Help_Section;
+      Width        : Positive;
+      Root         : Aclida.CLI.Commands.Root_Command.Root_Command_Access := null;
+      Options_Left : Natural := 0)
    is
       Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
@@ -1129,7 +1132,7 @@ is
                                 Root_RC.Default_Options_Format_Config;
                            begin
                               if Config = Default_Config then
-                                 Acc := Acc & Render_Canonical_Entries (Grp.Entries, Width, Entry_Indent);
+                                 Acc := Acc & Render_Canonical_Entries (Grp.Entries, Width, Entry_Indent, Options_Left);
                               else
                                  Acc := Acc & Render_Configured_Entries (Grp.Entries, Config, Width, Entry_Indent);
                               end if;
@@ -1159,12 +1162,46 @@ is
    --  @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
+   --  Left-column width shared by the Options and Inherited Options groups
+   --  when the document has a visible Inherited Options section, else 0
+   --  (each group keeps its own width).
+   --  @relation(FUNC-HELP-018)
+   function Shared_Options_Left_Width (Doc : Aclida.CLI.Help.Help_Document) return Natural is
+      Count       : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Has_Section : Boolean := False;
+      Result      : Natural := 0;
+   begin
+      for I in 1 .. Count loop
+         declare
+            Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+         begin
+            if Sec.Visible and then Sec.Kind = Section_Inherited_Options then
+               Has_Section := True;
+            end if;
+            if Sec.Visible
+              and then (Sec.Kind = Section_Options or else Sec.Kind = Section_Inherited_Options)
+              and then Sec.Content.Kind = Content_Group_List
+            then
+               for GI in 1 .. Natural (Group_Vectors.Length (Sec.Content.Groups)) loop
+                  Result :=
+                    Natural'Max
+                      (Result,
+                       Lay.Measure_Definition_Width
+                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.Width));
+               end loop;
+            end if;
+         end;
+      end loop;
+      return (if Has_Section then Result else 0);
+   end Shared_Options_Left_Width;
+
    function Render
      (Doc : Aclida.CLI.Help.Help_Document; Root : Aclida.CLI.Commands.Root_Command.Root_Command_Access)
       return String_Type
    is
-      Acc   : String_Type := Empty_String;
-      Count : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Acc          : String_Type := Empty_String;
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
@@ -1175,7 +1212,7 @@ is
                if Override /= null then
                   Acc := Acc & Override (Sec, Doc.Width);
                else
-                  Render_Section (Acc, Sec, Doc.Width, Root);
+                  Render_Section (Acc, Sec, Doc.Width, Root, Options_Left);
                end if;
             end if;
          end;
@@ -1189,14 +1226,15 @@ is
    ---------------------------------------------------------------------------
 
    function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type is
-      Acc   : String_Type := Empty_String;
-      Count : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Acc          : String_Type := Empty_String;
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
             Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
          begin
-            Render_Section (Acc, Sec, Doc.Width, null);
+            Render_Section (Acc, Sec, Doc.Width, null, Options_Left);
          end;
       end loop;
       return Acc;

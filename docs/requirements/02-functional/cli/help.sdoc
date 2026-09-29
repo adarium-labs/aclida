@@ -533,4 +533,43 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-HELP-015
 
+[REQUIREMENT]
+UID: FUNC-HELP-018
+STATUS: Draft
+PRIORITY: Should
+TITLE: Inherited Options Section in Sub-command Help
+STATEMENT: >>>
+When ``Show_Inherited_Options`` is True (the default), the help of a
+sub-command SHALL list, in a section titled ``Inherited Options:``
+(``Title_Inherited_Options``, FUNC-CONF-010) placed right after its
+``Options:`` section, the options and flags it accepts from its ancestors
+(FUNC-PARSE-027):
+
+* every non-hidden option and flag declared ``Inheritable`` on an
+  ancestor of the sub-command, nearest ancestor first, in registration
+  order within one ancestor;
+* an entry whose long name the sub-command itself declares, or that a
+  nearer ancestor already contributed, is left out (the nearer
+  declaration wins, as in parsing);
+* positional arguments, non-inheritable options and the built-in help and
+  version flags are never listed;
+* entries render like the ``Options:`` rows (left column, annotations,
+  FUNC-HELP-016 wrapping), and the left columns of both sections share one
+  width so the descriptions of both sections start at the same column;
+* the section is omitted for the root command, when the list is empty, and
+  when ``Show_Inherited_Options`` is False.
+<<<
+COMMENT: >>>
+KI-022 (session S2b, 2026-09-29). Maintainer decision: a separate
+section after ``Options:``, same split as the man page subsection
+FUNC-MAN-026 (``OPTIONS INHERITED FROM PARENT COMMANDS``) and cobra's
+"Global Flags". The selection mirrors the parse binding of FUNC-PARSE-027
+(``Bind_Target``: ancestors' arguments bind when ``Is_Inheritable``).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-001
+- TYPE: Parent
+  VALUE: FUNC-PARSE-027
+
 [[/SECTION]]

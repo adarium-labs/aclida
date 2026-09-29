@@ -192,3 +192,9 @@ json
 - Then the output contains `Usage: completion_demo project build [OPTIONS]`
 - And the output contains `                    (repeatable) Allowed: ['quick', 'slow', 'debug']`
 - And the output does not contain `allowed values:`
+- And the output contains
+```
+Inherited Options:
+  --project-dir <PROJECT_DIR>  Root project directory (inherited by nested
+                               subcommands)
+```

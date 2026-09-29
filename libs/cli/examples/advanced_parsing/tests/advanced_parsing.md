@@ -138,3 +138,8 @@ The quoted spelling is not checked (KI-029).
 - And the output contains `-f, --[no-]force`
 - When I run `./bin/advanced_parsing build --help`
 - Then the output contains `Usage: deploy build [OPTIONS] [target]`
+- And the output contains
+```
+Inherited Options:
+  -v, --[no-]verbose  Enable verbose output  [default: false]
+```

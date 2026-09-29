@@ -513,6 +513,131 @@ is
       end;
    end Build_Options_Section;
 
+   --  Build the Section_Inherited_Options content: the inheritable options
+   --  and flags of the ancestors of Target_Cmd_Id, nearest ancestor first,
+   --  those the command or a nearer ancestor declares left out (the parse
+   --  binding of FUNC-PARSE-027).  Invisible for the root, when disabled or
+   --  when empty.
+   --  @relation(FUNC-HELP-018)
+   function Build_Inherited_Options_Section
+     (Root_Cmd : Root.Root_Command_Access; Registry : Cmd.Command_Registry; Target_Cmd_Id : Cmd.Command_Id)
+      return Help_Section
+   is
+      type Group_List_Ptr is access Group_List;
+      type Section_Ptr is access Help_Section;
+
+      Grps_Ptr : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
+      Found    : Boolean := False;
+
+      function Invisible_Section return Help_Section is
+         Ptr : constant Section_Ptr :=
+           new Help_Section'
+             (Kind        => Section_Inherited_Options,
+              Title       => Empty_String,
+              Description => Empty_String,
+              Visible     => False,
+              Content     => (Kind => Content_Free_Text, Text => Empty_String, Wrap_On_Render => False));
+      begin
+         return Ptr.all;
+      end Invisible_Section;
+
+      --  An option or flag the help lists (positionals and hidden ones are
+      --  not).
+      function Is_Listed (A : Args.Argument_Access) return Boolean
+      is (not Args.Is_Hidden (A) and then not Args.Is_Argument (A));
+
+      function Same_Name (A, B : Args.Argument_Access) return Boolean
+      is (if Length (Args.Get_Long_Name (A)) > 0
+          then Args.Get_Long_Name (A) = Args.Get_Long_Name (B)
+          else Args.Get_Short_Name (A) = Args.Get_Short_Name (B));
+
+      --  True when command Id declares an option named like A; with
+      --  Inheritable_Only, only its inheritable ones count.
+      function Declares (Id : Cmd.Command_Id; A : Args.Argument_Access; Inheritable_Only : Boolean) return Boolean is
+      begin
+         for I in 1 .. Root.Get_Custom_Arg_Count (Root_Cmd, Id) loop
+            declare
+               B : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Id, I);
+            begin
+               if Is_Listed (B)
+                 and then (not Inheritable_Only or else Args.Is_Inheritable (B))
+                 and then Same_Name (A, B)
+               then
+                  return True;
+               end if;
+            end;
+         end loop;
+         return False;
+      end Declares;
+
+      --  True when an ancestor strictly between Target_Cmd_Id and Ancestor
+      --  already contributes an option named like A.
+      function Nearer_Contributes (Ancestor : Cmd.Command_Id; A : Args.Argument_Access) return Boolean is
+         Id : Cmd.Command_Id_Extended := Cmd.Get_Parent_Command (Registry, Target_Cmd_Id);
+      begin
+         while Id /= Cmd.No_Command and then Id /= Ancestor loop
+            if Declares (Id, A, Inheritable_Only => True) then
+               return True;
+            end if;
+            Id := Cmd.Get_Parent_Command (Registry, Id);
+         end loop;
+         return False;
+      end Nearer_Contributes;
+
+      Ancestor : Cmd.Command_Id_Extended := Cmd.Get_Parent_Command (Registry, Target_Cmd_Id);
+   begin
+      if Ancestor = Cmd.No_Command or else not Root.Has_Show_Inherited_Options (Root_Cmd) then
+         return Invisible_Section;
+      end if;
+
+      while Ancestor /= Cmd.No_Command loop
+         for I in 1 .. Root.Get_Custom_Arg_Count (Root_Cmd, Ancestor) loop
+            declare
+               A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Ancestor, I);
+            begin
+               if Is_Listed (A)
+                 and then Args.Is_Inheritable (A)
+                 and then not Declares (Target_Cmd_Id, A, Inheritable_Only => False)
+                 and then not Nearer_Contributes (Ancestor, A)
+               then
+                  declare
+                     E : Definition_Entry;
+                  begin
+                     E.Left_Column := Build_Left_Column (A, Root.Get_Default_Occurrence_Policy (Root_Cmd));
+                     E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                     E.Is_Hidden := False;
+                     E.Is_Deprecated := Args.Is_Deprecated (A);
+                     Build_Annotations
+                       (A,
+                        E,
+                        Root.Get_Env_Prefix (Root_Cmd),
+                        Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
+                     Append_Group_Entry (Grps_Ptr.all, Empty_String, Empty_String, 0, E);
+                     Found := True;
+                  end;
+               end if;
+            end;
+         end loop;
+         Ancestor := Cmd.Get_Parent_Command (Registry, Ancestor);
+      end loop;
+
+      if not Found then
+         return Invisible_Section;
+      end if;
+
+      declare
+         Sec_Ptr : constant Section_Ptr :=
+           new Help_Section'
+             (Kind        => Section_Inherited_Options,
+              Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Inherited_Options.all, "section-title"),
+              Description => Empty_String,
+              Visible     => True,
+              Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
+      begin
+         return Sec_Ptr.all;
+      end;
+   end Build_Inherited_Options_Section;
+
    function Build_Positional_Arguments_Section
      (Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id) return Help_Section
    is
@@ -825,6 +950,14 @@ is
                type Help_Section_Ptr is access Help_Section;
                Sid     : constant Cmd.Command_Id := Cmd_Id;
                Sec_Ptr : constant Help_Section_Ptr := new Help_Section'(Build_Options_Section (Root_Cmd, Sid));
+            begin
+               return Sec_Ptr.all;
+            end;
+
+         when Section_Inherited_Options     =>
+            declare
+               Sec_Ptr : constant Help_Section_Ptr :=
+                 new Help_Section'(Build_Inherited_Options_Section (Root_Cmd, Registry, Cmd_Id));
             begin
                return Sec_Ptr.all;
             end;
@@ -1169,9 +1302,9 @@ is
       Section_Usage,
       Section_Positional_Arguments,
       Section_Options,
+      Section_Inherited_Options,
       Section_Subcommands,
       Section_Topics,
-      Section_Inherited_Options,
       Section_Environment_Variables,
       Section_Exit_Codes,
       Section_Examples,

@@ -116,6 +116,13 @@ provided, so a prerequisite fails with exit code 1.
 - When I run `./bin/doc_producer_demo config --help`
 - Then the output contains `-s, --store <STORE>`
 - And the output contains `get  Print a configuration value`
+- When I run `./bin/doc_producer_demo config get --help`
+- Then the output contains
+```
+Inherited Options:
+  -s, --store <STORE>          Configuration store used by get/set
+```
+- And the output does not contain `--version`
 
 ## Scenario: an unknown command is a usage error
 
