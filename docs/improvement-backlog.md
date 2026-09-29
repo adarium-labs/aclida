@@ -27,16 +27,16 @@ them).
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      | fixed (d433a61)            |
 | KI-019 | Output / integration     | No structured (JSON) form of terminal messages                   | future  | open (not scheduled)       |
 | KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | S2b     | open                       |
-| KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | S1b     | open                       |
+| KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | S1b     | fixed (7c93fbd; anystring 57dc941) |
 | KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | S2b     | open                       |
 | KI-023 | Validation               | Spurious arity error after a positional conversion error         | S4      | open                       |
-| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b     | open                       |
+| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b, S4 | partial (95e6285), rest S4 |
 | KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | S4      | open                       |
 | KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | S4      | open                       |
 | KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | S2b     | open                       |
-| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | open                       |
+| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | partial (ea4ede9), rest S4 |
 | KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
-| KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | open                       |
+| KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | fixed (fecdca4)            |
 | KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | open                       |
 
 Session order: S1 → S1b → S2 → S2b → S3 → S4 → S5. S2 comes before S4 so
@@ -58,7 +58,9 @@ Placement of the audit findings (KI-020 to KI-031, maintainer decision
 * S4: KI-023, KI-025, KI-026, KI-028 points 2–3, KI-029 — they belong to
   the error flow and the token classification S4 rewrites (KI-026 changes
   the same resolution code as KI-007; `On_Parse_Error` and
-  `On_Command_Not_Found` sit on the new diagnostic path).
+  `On_Command_Not_Found` sit on the new diagnostic path). KI-024 for the
+  built-in `--help` / `--version` joined them during S1b (it needs the
+  per-level classification).
 
 Accepted as-is for now (no entry): StrictDoc not run locally (structural
 checks only), GNATprove deferred to the SPARK phase, `markdownlint` not
@@ -594,6 +596,34 @@ itself is decoded correctly (`Variadic_Ellipsis`,
 `aclida-cli-help-builder.adb:51`); the second encoding happens later on
 that path. A clean rebuild does not change it.
 
+**Resolution (2026-09-29, `7c93fbd`; anystring `57dc941`) — fixed.**
+
+* *Root cause* (not the help path): GNAT's narrow `Ada.Text_IO.Put` encodes
+  every character at or above 16#80# with the wide-character method of the
+  main program. Alire's default switches add `-gnatW8`, so the UTF-8 bytes
+  the anystrings `String_Types.Text_IO` bridges write were encoded a second
+  time, on every backend (the wide bridges encode UTF-8 themselves since
+  KI-004). `ls_like` gets `-gnatW8` from its Alire config;
+  `positional_args_demo` redefines its switches without it, hence the
+  difference. Probe: the same bytes printed `e2 80 a6` without `-gnatW8`
+  and `c3 a2 c2 80 c2 a6` with it. `Get_Line` is not affected (it returns
+  the raw bytes). The anystrings test runner is bound with `-Wb`, which hid
+  it.
+* *Fix, in anystrings* (maintainer decision): new `Anystrings_Byte_Output`
+  writes non-ASCII bytes through `Ada.Text_IO.Text_Streams` (never
+  encoded); pure 7-bit text still goes through `Ada.Text_IO.Put`. The five
+  bridges use it for `Put` / `Put_Line`. Regression test: `Put_Line` into
+  files opened with `WCEM=8` and `WCEM=b` writes the same bytes (red before
+  the fix; 95/95 on the five backends). Local commit, not pushed.
+* *Aclida.* Picks the fix up through its path pin; suite
+  `Aclida_Help_Encoding_Tests` (ellipsis in `Generate_Help` for a
+  direct-mode root, with a sub-command, and a sub-command positional; bytes
+  kept when written into a `WCEM=8` file). `ls_like --help` now prints
+  `e2 80 a6`; `aclida-doc` output unchanged (goldens byte-identical, also
+  under `wide_wide_string`).
+* *Impact.* Every Aclida program built with Alire's default switches
+  printed non-ASCII text double-encoded; now fixed for all of them.
+
 ## KI-022 — Inherited options missing from sub-command help
 
 `Show_Inherited_Options` defaults to True and options are `Inheritable` by
@@ -630,6 +660,23 @@ KI-016 checks the entries of the registry only; the built-in `--help` /
   without any error.
 * Not a defect: a user flag `-V` makes the built-in version flag long-only
   (conflict resolution by design, `validation_app`).
+
+**Resolution, partial (2026-09-29, `95e6285`) — duplicate positionals;
+built-ins moved to S4.**
+
+* Both `Add_Argument` overloads require `not Has_Duplicate_Argument (Root,
+  [Command_Id,] Arg)` (new public predicate): a second positional of the
+  same name on one command fails the precondition; the same name on two
+  commands is accepted. FUNC-PARSE-028 amended (AC5, Draft). Test
+  `Test_AC5_Duplicate_Positional_Rejected`.
+* *Built-ins, deferred to S4 with KI-026* (maintainer decision). "`--version`
+  root-only" (clap) does not fit the flat parse: one option table serves the
+  whole tree before the sub-command is resolved, so a sub-command's
+  value-taking `--version` and the built-in flag cannot have two token shapes
+  (`pkg --version install` would read `install` as a value). It needs the
+  per-level classification that S4 reworks for KI-007 / KI-026.
+* `git_like_app` registers its positionals through `Add_Option`, which this
+  check does not cover; the example is fixed with KI-031 in S2.
 
 ## KI-025 — Hook points never dispatched
 
@@ -680,6 +727,17 @@ resolve sub-command words before binding positionals.
 * `env_vars` with `FORCE_COLOR` unset or empty reports `source=ENVIRONMENT
   value=FALSE` instead of `UNSET` / `DEFAULT`.
 
+**Resolution, partial (2026-09-29, `ea4ede9`) — point 1; points 2–3 in
+S4.**
+
+* `Apply_Defaults` now applies the declared default of the standalone
+  environment entities too (it walked `Custom_Args` only): an unset
+  variable with a default records `Value_Source.Default` and reads as set,
+  as FUNC-ENV-004 (Approved) already required. The KI-009 regression test
+  checks it across two runs.
+* Points 2 (errors not naming the variable) and 3 (`FORCE_COLOR` source)
+  belong to the diagnostic rework of S4.
+
 ## KI-029 — Diagnostic details (for S4, with KI-005 / KI-007)
 
 * The unknown-option message drops the dashes (`Error: Unknown option
@@ -699,6 +757,16 @@ initialized / Constraint_Error will be raised at run time" (`Must_Have` and
 its siblings declare `Effect : Must_Have_Effect;` without initialising the
 component). Same class as KI-018: restructure so that no object with a
 not-null component is default-initialised.
+
+**Resolution (2026-09-29, `fecdca4`) — fixed.**
+
+* The three effect types (private) are discriminated by their argument
+  count (`Arguments : Argument_Access_Array (1 .. Count)`) and each factory
+  builds its effect in one aggregate, so no object with a not-null component
+  is default-initialised; the three GNAT warnings are gone.
+* Side effect: the fixed 16-slot array is gone, so an effect of 17 or more
+  arguments no longer fails with an index error. Test
+  `Test_Effects_Of_Any_Size` (0 and 17 arguments, a sliced array).
 
 ## KI-031 — Example code defects
 
