@@ -70,6 +70,7 @@ with Aclida_Run_Reset_Tests;
 with Aclida_Declaration_Checks_Tests;
 with Aclida_Radix_Literal_Tests;
 with Aclida_Help_Encoding_Tests;
+with Aclida_Captured_Run_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -140,6 +141,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Declaration_Checks_Tests.Suite);
       Result.Add_Test (Aclida_Radix_Literal_Tests.Suite);
       Result.Add_Test (Aclida_Help_Encoding_Tests.Suite);
+      Result.Add_Test (Aclida_Captured_Run_Tests.Suite);
       return Result;
    end All_Tests;
 

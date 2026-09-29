@@ -1,0 +1,383 @@
+-------------------------------------------------------------------------------
+--  Aclida_Captured_Run_Tests - In-process runs with captured output (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
+--    @relation(FUNC-SHELL-016)
+
+with Ada.Directories;
+with Ada.Strings.Fixed;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.Terminal;
+
+with Aclida_Integration_Support; use Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support;
+
+package body Aclida_Captured_Run_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida.CLI.Command;
+   package Occ renames Aclida_Occurrence_Test_Support;
+   package Term renames Aclida.Terminal;
+
+   use type Root.Exit_Code;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   function Starts_With (S : String; Prefix : String) return Boolean
+   is (S'Length >= Prefix'Length and then S (S'First .. S'First + Prefix'Length - 1) = Prefix);
+
+   function Has (S : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
+
+   --  Byte-exact comparison with both texts in the failure message.
+   procedure Assert_Text (Actual : String; Expected : String; Label : String) is
+   begin
+      Assert
+        (Actual = Expected, Label & ": expected" & LF & "[" & Expected & "]" & LF & "got" & LF & "[" & Actual & "]");
+   end Assert_Text;
+
+   --  The occurrence fixture root ("app", Root_Handler) without the
+   --  translation spy: the spy returns msgids unsubstituted, and these tests
+   --  check the text a user sees.
+   function New_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := Occ.New_App;
+   begin
+      Root.Clear_Translation_Function (App);
+      return App;
+   end New_App;
+
+   --  --output / -o, Required, arity exactly 1. With_Long => False declares
+   --  -o only. The factory rejects Required with a default (FUNC-PARSE-026
+   --  AC12), so the default-carrying variant is made required afterwards.
+   function New_Output (With_Long : Boolean := True; With_Default : Boolean := True) return Args.Argument_Access is
+      Opt : constant Args.Argument_Access :=
+        (if With_Long and With_Default
+         then
+           Occ.String_Args.Create_Option
+             (Long_Name => +"output", Short_Name => 'o', Description => +"Output", Default => +"dflt")
+         elsif With_Long
+         then Occ.String_Args.Create_Option (Long_Name => +"output", Short_Name => 'o', Description => +"Output")
+         else Occ.String_Args.Create_Option (Short_Name => 'o', Description => +"Output"));
+   begin
+      Args.Set_Required (Args.Option'Class (Opt.all), True);
+      return Opt;
+   end New_Output;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Integration_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Integration_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Integration_Test);
+   overriding
+   procedure Set_Up (T : in out Integration_Test);
+   overriding
+   procedure Tear_Down (T : in out Integration_Test);
+
+   overriding
+   function Name (T : Integration_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Integration: Run with captured sinks (FUNC-CMD-022)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Integration_Test) is
+      pragma Unreferenced (T);
+   begin
+      Occ.Reset_Spies;
+      Use_No_Color;
+      Clear_Env ("APP_OUTPUT");
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Integration_Test) is
+      pragma Unreferenced (T);
+   begin
+      Restore_Env;
+   end Tear_Down;
+
+   ---------------------------------------------------------------------------
+   --  Required options: exact text (FUNC-CMD-022 AC1, FUNC-PARSE-026 AC4-6, 11)
+   ---------------------------------------------------------------------------
+
+   REQUIRED_OUTPUT : constant String := "Validation failed:" & LF & "--output: required option is missing" & LF;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
+   procedure Test_Required_Missing_Exact_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
+         Assert_Text (R.Stderr, REQUIRED_OUTPUT, "stderr (declared default does not satisfy it)");
+         Assert_Text (R.Stdout, "", "stdout");
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_Required_Missing_Exact_Text;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
+   procedure Test_Required_Missing_Without_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output (With_Default => False));
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
+         Assert_Text (R.Stderr, REQUIRED_OUTPUT, "stderr");
+      end;
+   end Test_Required_Missing_Without_Default;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
+   procedure Test_Required_Missing_Short_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output (With_Long => False, With_Default => False));
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
+         Assert_Text (R.Stderr, "Validation failed:" & LF & "-o: required option is missing" & LF, "stderr");
+      end;
+   end Test_Required_Missing_Short_Only;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
+   procedure Test_Required_On_Parent_Of_Sub (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Sub_Id : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Option (App, New_Output);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
+         Assert_Text (R.Stderr, REQUIRED_OUTPUT, "stderr");
+         Assert (Occ.No_Handler_Ran, "neither handler may run");
+      end;
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub --output x");
+      begin
+         Assert (R.Code = Root.Exit_Success, "app sub --output x must succeed; stderr: " & R.Stderr);
+         Assert_Text (R.Stderr, "", "stderr of app sub --output x");
+         Assert (Occ.Sub_Ran, "the sub handler must run");
+      end;
+   end Test_Required_On_Parent_Of_Sub;
+
+   ---------------------------------------------------------------------------
+   --  Channels (FUNC-CMD-022 AC2, AC3)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-CMD-022)
+   procedure Test_Help_Goes_To_Stdout (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      R   : constant Captured_Run := Run_Captured (App, "--help");
+   begin
+      Assert (R.Code = Root.Exit_Success, "exit code must be Exit_Success");
+      Assert_Text (R.Stdout, To_UTF_8 (Root.Generate_Help (App)), "stdout is the root help");
+      Assert_Text (R.Stderr, "", "stderr");
+   end Test_Help_Goes_To_Stdout;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027)
+   procedure Test_Unknown_Option_Goes_To_Stderr (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      R   : constant Captured_Run := Run_Captured (App, "--bogus");
+   begin
+      Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
+      Assert_Text (R.Stderr, "Error: Unknown option 'bogus'." & LF, "stderr");
+      Assert_Text (R.Stdout, "", "stdout");
+      Assert (Occ.No_Handler_Ran, "no handler may run");
+   end Test_Unknown_Option_Goes_To_Stderr;
+
+   ---------------------------------------------------------------------------
+   --  Scope of the injection (FUNC-CMD-022 AC4)
+   ---------------------------------------------------------------------------
+
+   --  After the injected run, the Argv overload writes to the process
+   --  streams again: the previous capture sinks stay unchanged. The second
+   --  run prints one line on the test's stderr:
+   --  "Error: Unknown option 'sink-scope-probe'."
+   --  @relation(FUNC-CMD-022)
+   procedure Test_Injection_Scoped_To_One_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Code := Root.Run (App, Occ.Argv ("--bogus"), Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Usage_Error, "injected run: Exit_Usage_Error");
+      declare
+         Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert_Text (Err_Before, "Error: Unknown option 'bogus'." & LF, "injected stderr");
+         Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
+         Assert (Code = Root.Exit_Usage_Error, "plain run: Exit_Usage_Error");
+         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the plain run");
+         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the plain run");
+      end;
+   end Test_Injection_Scoped_To_One_Run;
+
+   ---------------------------------------------------------------------------
+   --  completion --install into a scratch HOME (FUNC-CMD-022 AC5,
+   --  FUNC-PARSE-027 AC14, FUNC-SHELL-016)
+   ---------------------------------------------------------------------------
+
+   --  Install for Shell with HOME (and optionally XDG_CONFIG_HOME) inside a
+   --  scratch directory; check the file, its content (the script that
+   --  `completion <shell>` prints) and the report on stdout.
+   procedure Check_Install (Shell : String; Relative_Path : String; Use_XDG_Config : Boolean := False) is
+      Dir  : constant String := Make_Scratch_Dir;
+      App  : constant Root.Root_Command_Access := New_App;
+      Path : constant String := Dir & "/" & Relative_Path;
+   begin
+      Use_Scratch_Home (Dir);
+      if Use_XDG_Config then
+         Set_Env ("XDG_CONFIG_HOME", Dir & "/cfg");
+      end if;
+      declare
+         Script  : constant Captured_Run := Run_Captured (App, "completion " & Shell);
+         Install : constant Captured_Run := Run_Captured (App, "completion --install " & Shell);
+      begin
+         Assert (Script.Code = Root.Exit_Success, Shell & ": completion <shell> must succeed");
+         Assert (Script.Stdout'Length > 0, Shell & ": completion <shell> prints a script");
+         Assert (Install.Code = Root.Exit_Success, Shell & ": --install must succeed; stderr: " & Install.Stderr);
+         Assert_Text (Install.Stderr, "", Shell & ": --install stderr");
+         Assert (Ada.Directories.Exists (Path), Shell & ": script must be written to " & Path);
+         Assert_Text (Read_File (Path), Script.Stdout, Shell & ": installed script (byte for byte)");
+         Assert
+           (Starts_With (Install.Stdout, "Installed app completions for " & Shell & ": " & Path & LF),
+            Shell & ": report line; stdout was:" & LF & Install.Stdout);
+      end;
+      Remove_Scratch_Dir (Dir);
+   exception
+      when others =>
+         Remove_Scratch_Dir (Dir);
+         raise;
+   end Check_Install;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027) @relation(FUNC-SHELL-016)
+   procedure Test_Install_Bash_Into_Scratch_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Install ("bash", ".local/share/bash-completion/completions/app");
+   end Test_Install_Bash_Into_Scratch_Home;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-SHELL-016)
+   procedure Test_Install_Zsh_Into_Scratch_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Install ("zsh", ".zfunc/_app");
+   end Test_Install_Zsh_Into_Scratch_Home;
+
+   --  @relation(FUNC-CMD-022) @relation(FUNC-SHELL-016)
+   procedure Test_Install_Fish_Into_Scratch_XDG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Check_Install ("fish", "cfg/fish/completions/app.fish", Use_XDG_Config => True);
+   end Test_Install_Fish_Into_Scratch_XDG;
+
+   --  `completion --install` without a shell: --install is in scope at the
+   --  completion level (not an unknown option); FUNC-SHELL-016 asks for the
+   --  shell. Nothing is written below the scratch HOME.
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027) @relation(FUNC-SHELL-016)
+   procedure Test_Install_Without_Shell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Dir : constant String := Make_Scratch_Dir;
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Use_Scratch_Home (Dir);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "completion --install");
+      begin
+         Assert (R.Code = Root.Exit_Failure, "exit code must be Exit_Failure (not a usage error)");
+         Assert_Text
+           (R.Stderr,
+            "Error: --install requires a shell argument (e.g. `app completion --install bash`)" & LF,
+            "stderr");
+         Assert (not Has (R.Stderr, "Unknown option"), "--install is not an unknown option");
+         Assert_Text (R.Stdout, "", "stdout");
+         Assert
+           (not Ada.Directories.Exists (Dir & "/.local") and then not Ada.Directories.Exists (Dir & "/.zfunc"),
+            "nothing may be written below HOME");
+      end;
+      Remove_Scratch_Dir (Dir);
+   exception
+      when others =>
+         Remove_Scratch_Dir (Dir);
+         raise;
+   end Test_Install_Without_Shell;
+
+   overriding
+   procedure Register_Tests (T : in out Integration_Test) is
+      use AUnit.Test_Cases;
+   begin
+      Add_Routine
+        (T,
+         (Test_Required_Missing_Exact_Text'Access,
+          AUnit.Format ("AC1: required --output missing, exact stderr, empty stdout")));
+      Add_Routine
+        (T,
+         (Test_Required_Missing_Without_Default'Access,
+          AUnit.Format ("Required --output without default: same exact stderr")));
+      Add_Routine
+        (T, (Test_Required_Missing_Short_Only'Access, AUnit.Format ("Required -o only: '-o: required option...'")));
+      Add_Routine
+        (T,
+         (Test_Required_On_Parent_Of_Sub'Access,
+          AUnit.Format ("Required on app, app sub: exact stderr; app sub --output x runs")));
+      Add_Routine (T, (Test_Help_Goes_To_Stdout'Access, AUnit.Format ("AC2: --help on stdout sink only")));
+      Add_Routine
+        (T, (Test_Unknown_Option_Goes_To_Stderr'Access, AUnit.Format ("AC3: --bogus on stderr sink, exact text")));
+      Add_Routine
+        (T,
+         (Test_Injection_Scoped_To_One_Run'Access,
+          AUnit.Format ("AC4: injection lasts one run (prints one probe line on stderr)")));
+      Add_Routine
+        (T,
+         (Test_Install_Bash_Into_Scratch_Home'Access, AUnit.Format ("AC5: completion --install bash, scratch HOME")));
+      Add_Routine
+        (T, (Test_Install_Zsh_Into_Scratch_Home'Access, AUnit.Format ("AC5: completion --install zsh, scratch HOME")));
+      Add_Routine
+        (T,
+         (Test_Install_Fish_Into_Scratch_XDG'Access,
+          AUnit.Format ("AC5: completion --install fish, scratch XDG_CONFIG_HOME")));
+      Add_Routine
+        (T,
+         (Test_Install_Without_Shell'Access,
+          AUnit.Format ("AC5 / FUNC-PARSE-027 AC14: completion --install without shell")));
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Integration_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Captured_Run_Tests;
