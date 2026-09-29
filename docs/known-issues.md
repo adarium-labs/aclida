@@ -12,7 +12,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 
-KI-005 to KI-018 (follow-ups of KI-003: diagnostics, test layers, i18n
+KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
 [improvement-backlog.md](improvement-backlog.md).
 
