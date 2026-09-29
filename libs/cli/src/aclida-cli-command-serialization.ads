@@ -116,6 +116,7 @@
 
 pragma SPARK_Mode (Off);
 
+with Ada.Containers.Indefinite_Holders;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
@@ -241,9 +242,14 @@ package Aclida.CLI.Command.Serialization is
    --  "command" member is emitted from, identity strings taken from the at-
    --  dump-time application metadata, the captured-handle feed, and the
    --  exclusion table.  Construct via Make_Dump_Input + the Add_* builders.
+   --  The registry snapshot is held on the heap: a Command_Registry is a
+   --  large bounded record (about 6.7 MB under the vss backend), and copies
+   --  of it on the stack overflowed the main task (KI-037).
+   package Registry_Holders is new Ada.Containers.Indefinite_Holders (Cmd.Command_Registry);
+
    type Dump_Input is record
       --  Registry walked by the emitter (tree reached from Root_Id).
-      Registry : Cmd.Command_Registry;
+      Registry : Registry_Holders.Holder;
 
       --  Id of the root command; the "command" envelope member (position
       --  encodes Is_Root, REQ-IRJSON-002).  A bad Id (no such command) is a
@@ -452,7 +458,7 @@ package Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
    --  @relation(REQ-IRJSON-010)
    function Serialize_To_JSON (Input : Dump_Input) return String_Type
-   with Pre => Natural (Input.Root_Id) <= Cmd.Command_Count (Input.Registry);
+   with Pre => Natural (Input.Root_Id) <= Cmd.Command_Count (Input.Registry.Constant_Reference);
 
    --  Registry-only convenience overload.
    --

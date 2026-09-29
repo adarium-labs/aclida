@@ -498,7 +498,7 @@ package body Aclida.CLI.Command.Serialization is
    --  the members in the fixed order and the closing brace line.  Level
    --  is the member-line level (2 for the root); Depth is 1 at the root.
    procedure Emit_Command (Id : Cmd.Command_Id; Level : Natural; Depth : Natural) is
-      C : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry, Id);
+      C : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Id);
 
       --  Feed-merge bookkeeping (D3): one consumed flag per feed slot.
       Used : array (1 .. Max_Registry_Args) of Boolean := [others => False];
@@ -1093,7 +1093,7 @@ package body Aclida.CLI.Command.Serialization is
    is
    begin
       return
-        (Registry            => Registry,
+        (Registry            => Registry_Holders.To_Holder (Registry),
          Root_Id             => Root_Id,
          App_Version         => App_Version,
          Env_Prefix          => Env_Prefix,
@@ -1172,7 +1172,7 @@ package body Aclida.CLI.Command.Serialization is
 
       --  info identity block taken from the root at dump time; nothing
       --  fabricated (REQ-IRJSON-002).
-      Root_C := Cmd.Get_Command (Walk_Input.Registry, Walk_Input.Root_Id);
+      Root_C := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Walk_Input.Root_Id);
       Emit_Open (1, "info", "{");
       Emit_Str (2, "title", Cmd.Get_Name (Root_C));
       if not String_Types.Is_Empty (Cmd.Get_Description (Root_C)) then
