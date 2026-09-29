@@ -2106,6 +2106,35 @@ package body Aclida.CLI.Commands.Root_Command is
       return False;
    end Has_Conflicting_Declaration;
 
+   --  @relation(FUNC-PARSE-028)
+   function Has_Duplicate_Argument
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) return Boolean
+   is
+      use type Cmd.Command_Id_Extended;
+      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+   begin
+      if not Args.Is_Argument (Arg) then
+         return False;
+      end if;
+      for I in 1 .. Root.Custom_Args.Count loop
+         declare
+            Entry_Arg : constant Args.Argument_Access := Root.Custom_Args.Args (I).Arg;
+         begin
+            if Root.Custom_Args.Args (I).Command_Id = Target
+              and then Args.Is_Argument (Entry_Arg)
+              and then Same_Long_Name (Arg, Entry_Arg)
+            then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Has_Duplicate_Argument;
+
+   --  @relation(FUNC-PARSE-028)
+   function Has_Duplicate_Argument (Root : Root_Command_Access; Arg : Args.Argument_Access) return Boolean
+   is (Has_Duplicate_Argument (Root, Root.Root_Id, Arg));
+
    --  Build the lexer and parser option tables from the registered options
    --  and flags of the whole command tree (flat parse).  Because one table
    --  serves every command level, declarations sharing a spelling (same long

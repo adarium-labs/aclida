@@ -455,6 +455,20 @@ package Aclida.CLI.Commands.Root_Command is
    function Has_Conflicting_Declaration
      (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
 
+   --  True when a positional argument named like Arg is already registered on
+   --  the command Command_Id (the name identifies a positional in help, the
+   --  Command IR and diagnostics).  False when Arg is not a positional.
+   --  @relation(FUNC-PARSE-028)
+   function Has_Duplicate_Argument
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Arg        : Aclida.CLI.Arguments.Argument_Access) return Boolean;
+
+   --  Same check on the root command.
+   --  @relation(FUNC-PARSE-028)
+   function Has_Duplicate_Argument
+     (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
    ---------------------------------------------------------------------------
@@ -467,7 +481,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Arg The positional argument to add (from a package-specific
    --    Create_Argument constructor)
    procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root);  --  @relation(FUNC-PARSE-028)
+   with Pre => Has_Declaration_Capacity (Root) and then not Has_Duplicate_Argument (Root, Arg);
+   --  @relation(FUNC-PARSE-028)
 
    --  Add a custom flag to the root command.
    --  The flag will appear in help output and be accessible via Get_Flag.
@@ -509,7 +524,8 @@ package Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Arg        : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root);  --  @relation(FUNC-PARSE-028)
+   with Pre => Has_Declaration_Capacity (Root) and then not Has_Duplicate_Argument (Root, Command_Id, Arg);
+   --  @relation(FUNC-PARSE-028)
 
    --  Add a flag to a specific command in the hierarchy.
    --  @relation(FUNC-PARSE-005)

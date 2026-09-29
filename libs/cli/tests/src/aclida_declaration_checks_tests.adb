@@ -108,6 +108,18 @@ package body Aclida_Declaration_Checks_Tests is
       Root.Add_Argument (App, Sub_Id, New_Pos ("extra-pos"));
    end One_More_Argument;
 
+   procedure Sub_Positional_Name is
+   begin
+      Root.Add_Argument (App, Sub_Id, New_Pos ("name"));
+   end Sub_Positional_Name;
+
+   procedure Root_Positional_Name is
+   begin
+      Root.Add_Argument (App, New_Pos ("name"));
+   end Root_Positional_Name;
+
+   function Sub_Positional_Name_Fails is new Fails_Precondition (Sub_Positional_Name);
+   function Root_Positional_Name_Fails is new Fails_Precondition (Root_Positional_Name);
    function Sub_Option_X_Fails is new Fails_Precondition (Sub_Option_X);
    function Root_Flag_X_Fails is new Fails_Precondition (Root_Flag_X);
    function Sub_Option_Short_Y_Fails is new Fails_Precondition (Sub_Option_Short_Y);
@@ -231,6 +243,24 @@ package body Aclida_Declaration_Checks_Tests is
       Assert (One_More_Argument_Fails, "028-AC3: one more Add_Argument must fail the precondition");
    end Test_AC3_Capacity;
 
+   --  AC5: two positionals of the same name on one command fail the
+   --  Add_Argument precondition; the same name on two commands is accepted.
+   --  @relation(FUNC-PARSE-028)
+   procedure Test_AC5_Duplicate_Positional_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      New_Fixture;
+      Root.Add_Argument (App, Sub_Id, New_Pos ("name"));
+      Assert (Root.Has_Duplicate_Argument (App, Sub_Id, New_Pos ("name")), "028-AC5: 'name' is already on sub");
+      Assert (Sub_Positional_Name_Fails, "028-AC5: a second 'name' on sub must fail the precondition");
+      Assert (not Root.Has_Duplicate_Argument (App, New_Pos ("name")), "028-AC5: 'name' on sub is not on the root");
+      Assert (not Root_Positional_Name_Fails, "028-AC5: 'name' on the root is accepted");
+      Assert (Root_Positional_Name_Fails, "028-AC5: a second 'name' on the root must fail the precondition");
+      Assert
+        (not Root.Has_Duplicate_Argument (App, Sub_Id, New_Option ("name")),
+         "028-AC5: an option is not a positional (False)");
+   end Test_AC5_Duplicate_Positional_Rejected;
+
    --  AC4: a full root still gets its built-in declarations at Run.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC4_Builtins_Fit_A_Full_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -267,6 +297,10 @@ package body Aclida_Declaration_Checks_Tests is
         (T, (Test_AC3_Capacity'Access, AUnit.Format ("028-AC3: MAX_DECLARATIONS registrations, one more fails")));
       Add_Routine
         (T, (Test_AC4_Builtins_Fit_A_Full_Root'Access, AUnit.Format ("028-AC4: built-ins still fit a full root")));
+      Add_Routine
+        (T,
+         (Test_AC5_Duplicate_Positional_Rejected'Access,
+          AUnit.Format ("028-AC5: duplicate positional name on one command fails the precondition")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -1279,6 +1279,12 @@ precondition is a programming error, provable absent with GNATprove.
   whole tree, stated by the public predicate
   ``Has_Declaration_Capacity (Root)``. A declaration is never dropped
   silently.
+* **Duplicate positionals.** ``Add_Argument`` (root-level and per-command
+  overloads) SHALL require that no positional argument of the same name is
+  already registered on the same command, stated by the public predicate
+  ``Has_Duplicate_Argument (Root, Command_Id, Arg)``: the name identifies a
+  positional in help, in the Command IR and in diagnostics. Positionals of
+  the same name on different commands are accepted.
 * **Built-ins.** The declarations that the framework adds itself (the
   captured arguments of the built-in ``help``, ``completion``,
   ``__complete`` and shortcut sub-commands) SHALL NOT consume
@@ -1299,6 +1305,9 @@ Acceptance criteria:
    ``Add_Flag`` or ``Add_Argument`` fails its precondition.
 4. A root holding ``MAX_DECLARATIONS`` declarations still gets the captured
    argument of its built-in ``help`` sub-command at ``Run``.
+5. Registering a second positional named ``name`` on ``remote`` fails the
+   ``Add_Argument`` precondition; a positional named ``name`` on ``add``
+   and another on ``remove`` are accepted.
 <<<
 COMMENT: >>>
 Known issue KI-016 (improvement backlog, session S1). Before, the conflict
@@ -1308,6 +1317,13 @@ the 64-entry table was silently ignored. Maintainer decisions (2026-09-29):
 precondition rather than a registration status; two public predicates; the
 capacity is checked by the same mechanism; the table keeps a reserve for
 the framework's own declarations.
+
+Amendment (KI-024, 2026-09-29): duplicate positional names on one command
+are rejected (found by the S1 examples audit: ``git_like_app`` registered
+two ``name`` positionals). A user option clashing with the built-in
+``--help`` / ``--version`` (e.g. a sub-command's ``--version <VERSION>``)
+is NOT covered yet: the flat parse gives one token shape per spelling, so
+the maintainer deferred it to S4 with KI-026.
 <<<
 RELATIONS:
 - TYPE: Parent
