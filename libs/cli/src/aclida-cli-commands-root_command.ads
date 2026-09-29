@@ -99,6 +99,7 @@ with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
+with Aclida.Terminal;
 with String_Types.Command_Line;
 
 package Aclida.CLI.Commands.Root_Command is
@@ -1190,6 +1191,32 @@ package Aclida.CLI.Commands.Root_Command is
    --  @return Exit code (0 for success, non-zero for errors)
    --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
    function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+
+   --  Run against an explicit argument vector, writing to injected sinks.
+   --
+   --  Identical to Run (Root_Cmd, Argv), except that everything the
+   --  framework writes during this call (help, version, completion output,
+   --  diagnostics, validation and internal errors) goes to Stdout and
+   --  Stderr instead of the process streams. Open them with
+   --  Aclida.Terminal.Capture to read each channel back with Captured.
+   --  The injection lasts for this call only: the previous sinks are in
+   --  effect again when it returns or propagates an exception. Output that
+   --  application handlers write themselves is not redirected.
+   --
+   --  The sinks are aliased because the framework refers to them for the
+   --  duration of the call.
+   --
+   --  @param Root_Cmd The root command for the application
+   --  @param Argv User tokens to dispatch (no program-name slot)
+   --  @param Stdout Sink receiving the standard-output channel
+   --  @param Stderr Sink receiving the standard-error channel
+   --  @return Exit code (0 for success, non-zero for errors)
+   --  @relation(FUNC-CMD-022)
+   function Run
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 
    ---------------------------------------------------------------------------
    --  Command Path Utilities

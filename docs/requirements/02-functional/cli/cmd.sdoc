@@ -220,5 +220,59 @@ between built-in flags and user-defined flags:
 * User-defined flags take precedence over built-in short forms
 <<<
 
+[REQUIREMENT]
+UID: FUNC-CMD-022
+STATUS: Draft
+PRIORITY: Should
+TITLE: Run with Injected Output Sinks
+STATEMENT: >>>
+The framework SHALL provide a ``Run`` overload that takes, besides the root
+command and an explicit argument vector, two ``Aclida.Terminal`` sinks: one
+for standard output and one for standard error.
+
+* For the duration of that call, everything the framework itself writes
+  (help, version, completion scripts and messages, diagnostics, validation
+  errors, internal errors) SHALL go to the sink of the matching channel, and
+  nothing SHALL go to the process's standard output or standard error. The
+  text written is the text the parameterless ``Run`` writes for the same
+  arguments, byte for byte.
+* The injection SHALL be scoped to that one call. When the call returns,
+  normally or by propagating an exception, the previous sinks are in effect
+  again. Other ``Run`` overloads keep writing to the process streams.
+* A sink of kind ``Capture`` SHALL allow a test to read the exact output of
+  each channel with ``Aclida.Terminal.Captured`` and to compare it with the
+  returned exit code.
+* Output that application handlers write themselves is not redirected.
+
+Acceptance criteria:
+
+1. A required option ``--output`` missing from the command line, with two
+   ``Capture`` sinks: the returned code is ``Exit_Usage_Error``; the stderr
+   sink holds ``Validation failed:`` then ``--output: required option is
+   missing`` (FUNC-PARSE-026 AC4); the stdout sink is empty.
+2. ``app --help`` with two ``Capture`` sinks: the stdout sink holds the help
+   text that ``Generate_Help`` returns for the root; the stderr sink is
+   empty; the code is ``Exit_Success``.
+3. ``app --bogus`` in Strict mode: the stderr sink holds
+   ``Error: Unknown option 'bogus'.``; the code is ``Exit_Usage_Error``.
+4. After a call with injected sinks, a run through the ``Run (Root, Argv)``
+   overload does not write into the previous capture sinks.
+5. ``app completion --install bash`` with ``HOME`` (and ``XDG_*``) pointing
+   to a scratch directory: the script is written below that directory, the
+   confirmation goes to the stdout sink, and the code is ``Exit_Success``.
+   ``app completion --install`` without a shell is not an unknown option
+   (FUNC-PARSE-027 AC14): the stderr sink holds the "requires a shell
+   argument" error of FUNC-SHELL-016.
+<<<
+COMMENT: >>>
+Maintainer decision (2026-09-29, KI-010 / session S2): in-process
+integration tests need the exact text of each channel. The injection shape is
+a ``Run`` overload scoped to one call (not a setter on the root, not an
+output context record): no state on ``Root_Command``, no dangling sink.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-CMD-011
+
 [[/SECTION]]
 

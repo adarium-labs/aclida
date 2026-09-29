@@ -118,8 +118,15 @@ package body Aclida.CLI.Commands.Root_Command is
    --  text-output calls. Open is called once at elaboration so the
    --  Termicap snapshot and NO_COLOR resolution happen once per
    --  process, not per write.
-   Stdout_Sink : Term.Terminal := Term.Open (Term.Stdout);
-   Stderr_Sink : Term.Terminal := Term.Open (Term.Stderr);
+   Default_Stdout_Sink : aliased Term.Terminal := Term.Open (Term.Stdout);
+   Default_Stderr_Sink : aliased Term.Terminal := Term.Open (Term.Stderr);
+
+   --  FUNC-CMD-022: every write goes through the active sinks. They denote
+   --  the defaults above, except during a Run with injected sinks, which
+   --  points them at its actuals for the duration of the call.
+   type Terminal_Ptr is access all Term.Terminal;
+   Active_Stdout : Terminal_Ptr := Default_Stdout_Sink'Access;
+   Active_Stderr : Terminal_Ptr := Default_Stderr_Sink'Access;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -1310,7 +1317,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Topic_Description (Root : Root_Command_Access; Topic_Id : Cmd.Command_Id) is
       Topic_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Topic_Id);
    begin
-      Term.Emit (Stdout_Sink, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
+      Term.Emit (Active_Stdout.all, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
    end Emit_Topic_Description;
 
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
@@ -1324,14 +1331,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
 
       if Arg_Count = 0 then
          --  No arguments: show root help
-         Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Current_Root)));
+         Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
       else
          --  Resolve command path from positional arguments
          declare
@@ -1370,7 +1377,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                   To_String_Type ("Error: Unknown command '") & Arg_Value & To_String_Type ("'."));
                            Tail        : constant String_Type := Format_Suggestions (Suggestions);
                         begin
-                           Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Tail));
+                           Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Tail));
                         end;
                         Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
@@ -1395,7 +1402,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             if Found then
                --  Generate help for the resolved command with full path
-               Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Current_Root, Current_Id, Path)));
+               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root, Current_Id, Path)));
             end if;
          end;
       end if;
@@ -1406,7 +1413,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          return;
       end if;
 
@@ -1415,11 +1422,11 @@ package body Aclida.CLI.Commands.Root_Command is
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
-            Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+            Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
          else
             --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
             Term.Emit_Line
-              (Stdout_Sink,
+              (Active_Stdout.all,
                Term.Plain
                  (I18n_Calls.Tr_Template
                     (Msgid   => "{0} (no version set)",
@@ -1443,13 +1450,14 @@ package body Aclida.CLI.Commands.Root_Command is
       --  through the seam; identity keeps today's bytes.
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
+           (Active_Stderr.all,
+            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count < 2 then
          Term.Emit_Line
-           (Stderr_Sink,
+           (Active_Stderr.all,
             Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut add <token> <expansion...>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
@@ -1468,7 +1476,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  The provider's (already seam-translated) message travels
             --  AS-IS as the parameter (single consultation per layer).
             Term.Emit_Line
-              (Stderr_Sink,
+              (Active_Stderr.all,
                Term.Plain
                  (I18n_Calls.Tr_Template
                     (Msgid   => "shortcut add failed: {0}",
@@ -1479,7 +1487,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
-              (Stdout_Sink,
+              (Active_Stdout.all,
                Term.Plain
                  (I18n_Calls.Tr_Template
                     (Msgid   => "Shortcut '{0}' registered.",
@@ -1500,14 +1508,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Shortcut_Provider = null then
          Term.Emit_Line
-           (Stderr_Sink,
+           (Active_Stderr.all,
             Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut remove: no provider registered"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
       if Count = 0 then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -1519,7 +1527,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Current_Shortcut_Provider.all.Remove (Tok, R);
          if Shr.Is_Failure (R) then
             Term.Emit_Line
-              (Stderr_Sink,
+              (Active_Stderr.all,
                Term.Plain
                  (I18n_Calls.Tr_Template
                     (Msgid   => "shortcut remove failed: {0}",
@@ -1530,7 +1538,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Set_Exit_Code (Context, 1);
          else
             Term.Emit_Line
-              (Stdout_Sink,
+              (Active_Stdout.all,
                Term.Plain
                  (I18n_Calls.Tr_Template
                     (Msgid   => "Shortcut '{0}' removed.",
@@ -1547,7 +1555,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
          return;
       end if;
 
@@ -1620,7 +1628,7 @@ package body Aclida.CLI.Commands.Root_Command is
                          Params  => [1 => Rows (I).Row_Provider_Name],
                          Default => To_String_Type ("(from ") & Rows (I).Row_Provider_Name & To_String_Type (")"));
                end if;
-               Term.Emit_Line (Stdout_Sink, Term.Plain (Line));
+               Term.Emit_Line (Active_Stdout.all, Term.Plain (Line));
             end;
          end loop;
       end;
@@ -2276,11 +2284,11 @@ package body Aclida.CLI.Commands.Root_Command is
                      App_Name : constant String_Type := Get_Name (Root_Cmd);
                   begin
                      if String_Types.Length (Ver) > 0 then
-                        Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+                        Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                      else
                         --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                         Term.Emit_Line
-                          (Stdout_Sink,
+                          (Active_Stdout.all,
                            Term.Plain
                              (I18n_Calls.Tr_Template
                                 (Msgid   => "{0} (no version set)",
@@ -2293,7 +2301,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Exit_Code_Out := Exit_Success;
 
                when Show_Help    =>
-                  Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd)));
+                  Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Root_Cmd)));
                   Should_Return := True;
                   Exit_Code_Out := Exit_Success;
 
@@ -3294,7 +3302,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Params  => [1 => Unknown_Opt],
               Default => To_String_Type ("Error: Unknown option '") & Unknown_Opt & To_String_Type ("'."));
       begin
-         Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
+         Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
       end Emit_Unknown_Option;
    begin
       --  Set current root for built-in handlers
@@ -3389,7 +3397,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-SHELL-011-G)
       for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
          Term.Emit_Line
-           (Stderr_Sink,
+           (Active_Stderr.all,
             Term.Plain (To_String_Type ("Error: ") & Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
       end loop;
 
@@ -3417,7 +3425,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  configuration error, reported before tokenizing (not a msgid).
          if Length (Shape_Conflict) > 0 then
             Term.Emit_Line
-              (Stderr_Sink,
+              (Active_Stderr.all,
                Term.Plain
                  (To_String_Type ("Internal error: conflicting declarations of option '")
                   & Shape_Conflict
@@ -3432,7 +3440,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Lex.Is_Success (Lex_Result) then
                Term.Emit_Line
-                 (Stderr_Sink,
+                 (Active_Stderr.all,
                   Term.Plain
                     (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Lex_Result.Error_Message & Shortcut_Suffix));
                return Exit_Usage_Error;
@@ -3500,7 +3508,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      else
                         --  Other parse errors - show as-is
                         Term.Emit_Line
-                          (Stderr_Sink,
+                          (Active_Stderr.all,
                            Term.Plain
                              (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Error_Msg & Shortcut_Suffix));
                      end if;
@@ -3544,18 +3552,18 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & Unknown_Name
                                      & To_String_Type ("'."));
                            begin
-                              Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
+                              Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions)));
                            end;
 
                         when Cmd.Resolution_No_Root     =>
                            Term.Emit_Line
-                             (Stderr_Sink,
+                             (Active_Stderr.all,
                               Term.Plain
                                 (I18n_Calls.Tr (To_String_Type ("Error: No root command configured"), "error")));
 
                         when Cmd.Resolution_Empty_Input =>
                            --  No subcommand specified, show help
-                           Term.Emit (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd)));
+                           Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Root_Cmd)));
                            return Exit_Success;
 
                         when Cmd.Resolution_Success     =>
@@ -3692,7 +3700,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                            & First_Arg
                                            & To_String_Type ("'."));
                                  begin
-                                    Term.Emit_Line (Stderr_Sink, Term.Plain (Head & Format_Suggestions (Suggestions)));
+                                    Term.Emit_Line
+                                      (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions)));
                                  end;
                                  return Exit_Usage_Error;
                               end;
@@ -3840,7 +3849,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         if Help_Wanted then
                            Term.Emit
-                             (Stdout_Sink, Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
+                             (Active_Stdout.all,
+                              Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return Exit_Success;
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
@@ -3848,11 +3858,11 @@ package body Aclida.CLI.Commands.Root_Command is
                               App_Name : constant String_Type := Get_Name (Root_Cmd);
                            begin
                               if String_Types.Length (Ver) > 0 then
-                                 Term.Emit_Line (Stdout_Sink, Term.Plain (App_Name & To_String_Type (" ") & Ver));
+                                 Term.Emit_Line (Active_Stdout.all, Term.Plain (App_Name & To_String_Type (" ") & Ver));
                               else
                                  --  §4.6.I: "{0} (no version set)" (ctxt info), D4 identity.
                                  Term.Emit_Line
-                                   (Stdout_Sink,
+                                   (Active_Stdout.all,
                                     Term.Plain
                                       (I18n_Calls.Tr_Template
                                          (Msgid   => "{0} (no version set)",
@@ -3875,7 +3885,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         begin
                            --  §4.6.I: parameterized run-path message (D4).
                            Term.Emit_Line
-                             (Stderr_Sink,
+                             (Active_Stderr.all,
                               Term.Plain
                                 (I18n_Calls.Tr_Template
                                    (Msgid   => "Error: Unexpected argument '{0}'.",
@@ -3898,7 +3908,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  @relation(FUNC-PARSE-025)
                      if Length (First_Repeat_Spelling) > 0 then
                         Term.Emit_Line
-                          (Stderr_Sink,
+                          (Active_Stderr.all,
                            Term.Plain
                              (I18n_Calls.Tr_Template
                                 (Msgid   => "Error: Option '{0}' cannot be used more than once.",
@@ -4046,8 +4056,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                         end;
 
-                        Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Validation failed:")));
-                        Term.Emit_Line (Stderr_Sink, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
+                        Term.Emit_Line (Active_Stderr.all, Term.Plain (To_String_Type ("Validation failed:")));
+                        Term.Emit_Line (Active_Stderr.all, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
                         return Exit_Usage_Error;
                      end if;
 
@@ -4112,7 +4122,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  show this command's help and Exit_Success.
                               if Cmd.Subcommand_Count (Resolved_Cmd) > 0 then
                                  Term.Emit
-                                   (Stdout_Sink,
+                                   (Active_Stdout.all,
                                     Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                                  return Exit_Success;
                               end if;
@@ -4131,7 +4141,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
                               begin
                                  Term.Emit_Line
-                                   (Stderr_Sink,
+                                   (Active_Stderr.all,
                                     Term.Plain
                                       (I18n_Calls.Tr_Template
                                          (Msgid   =>
@@ -4154,7 +4164,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                            when others               =>
                               Term.Emit_Line
-                                (Stderr_Sink,
+                                (Active_Stderr.all,
                                  Term.Plain
                                    (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
@@ -4168,7 +4178,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    exception
       when others =>
-         Term.Emit_Line (Stderr_Sink, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
+         Term.Emit_Line
+           (Active_Stderr.all, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
          return Exit_Internal;
    end Run_With_Argv;
 
@@ -4198,6 +4209,32 @@ package body Aclida.CLI.Commands.Root_Command is
    function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
    begin
       return Run_With_Argv (Root_Cmd, Argv);
+   end Run;
+
+   --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
+   --  actuals for this call only. The previous sinks (not the defaults) are
+   --  put back, so a run nested in a handler restores its caller's sinks.
+   --  The unchecked accesses never outlive the call.
+   function Run
+     (Root_Cmd : Root_Command_Access;
+      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Stdout   : aliased in out Aclida.Terminal.Terminal;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
+   is
+      Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
+      Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
+   begin
+      Active_Stdout := Stdout'Unchecked_Access;
+      Active_Stderr := Stderr'Unchecked_Access;
+      return Code : constant Exit_Code := Run_With_Argv (Root_Cmd, Argv) do
+         Active_Stdout := Saved_Stdout;
+         Active_Stderr := Saved_Stderr;
+      end return;
+   exception
+      when others =>
+         Active_Stdout := Saved_Stdout;
+         Active_Stderr := Saved_Stderr;
+         raise;
    end Run;
 
    ---------------------------------------------------------------------------
@@ -4406,7 +4443,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Ada.Streams.Stream_IO.Close (File);
          end;
          Term.Emit_Line
-           (Stdout_Sink,
+           (Active_Stdout.all,
             Term.Plain
               (To_String_Type ("Installed ")
                & App_Name
@@ -4414,12 +4451,12 @@ package body Aclida.CLI.Commands.Root_Command is
                & Kind_Name (Shell)
                & To_String_Type (": ")
                & Path));
-         Term.Emit_Line (Stdout_Sink, Term.Plain (Inst.Reload_Hint (Shell)));
+         Term.Emit_Line (Active_Stdout.all, Term.Plain (Inst.Reload_Hint (Shell)));
       end Write_And_Report;
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4427,7 +4464,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Install_Requested and then not Shell_Set then
          --  --install requires a shell selector (FUNC-SHELL-016).
          Term.Emit_Line
-           (Stderr_Sink,
+           (Active_Stderr.all,
             Term.Plain
               (To_String_Type ("Error: --install requires a shell argument (e.g. `")
                & App_Name
@@ -4445,7 +4482,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if Detection.Status = Shell_Detect.Not_Detected then
                Term.Emit_Line
-                 (Stderr_Sink,
+                 (Active_Stderr.all,
                   Term.Plain
                     (To_String_Type ("Error: cannot determine the current shell. Invoke '")
                      & App_Name
@@ -4456,7 +4493,7 @@ package body Aclida.CLI.Commands.Root_Command is
                return;
             elsif Detection.Status = Shell_Detect.Unrecognized_Shell then
                Term.Emit_Line
-                 (Stderr_Sink,
+                 (Active_Stderr.all,
                   Term.Plain
                     (To_String_Type ("Error: current shell '")
                      & Detection.Shell_Name
@@ -4467,7 +4504,7 @@ package body Aclida.CLI.Commands.Root_Command is
                return;
             elsif Detection.Status = Shell_Detect.Unsupported_Version then
                Term.Emit_Line
-                 (Stderr_Sink,
+                 (Active_Stderr.all,
                   Term.Plain
                     (To_String_Type ("Error: detected ")
                      & Kind_Name (Detection.Kind)
@@ -4483,7 +4520,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
 
             --  Detection succeeded: emit the script for the detected shell.
-            Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Detection.Kind, App_Name)));
+            Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Detection.Kind, App_Name)));
             return;
          end;
       else
@@ -4495,13 +4532,13 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Install_Requested then
                --  Default mode: emit the script to stdout.
-               Term.Emit (Stdout_Sink, Term.Plain (Generate_Script (Shell, App_Name)));
+               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Shell, App_Name)));
                return;
             end if;
 
             --  FUNC-SHELL-016: --install auto-install mode.
             if not Inst.Is_Install_Supported (Shell) then
-               Term.Emit_Line (Stderr_Sink, Term.Plain (Inst.Unsupported_Message (Shell, App_Name)));
+               Term.Emit_Line (Active_Stderr.all, Term.Plain (Inst.Unsupported_Message (Shell, App_Name)));
                Ctx.Set_Exit_Code (Context, 1);
                return;
             end if;
@@ -4512,7 +4549,7 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if Resolved.Status = Inst.Undeterminable or else Is_Empty (Resolved.Path) then
                   Term.Emit_Line
-                    (Stderr_Sink,
+                    (Active_Stderr.all,
                      Term.Plain
                        (To_String_Type ("Error: could not determine the install path for ")
                         & Shell_Kind'Image (Shell)
@@ -4539,7 +4576,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4627,7 +4664,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
 
          --  Output formatted result for the shell to parse
-         Term.Emit (Stdout_Sink, Term.Plain (Format_Output (Shell, Result)));
+         Term.Emit (Active_Stdout.all, Term.Plain (Format_Output (Shell, Result)));
       end;
    exception
       when others =>
@@ -4653,7 +4690,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Current_Root = null then
          Term.Emit_Line
-           (Stderr_Sink, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;
@@ -4714,7 +4751,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       end;
       Doc := Ser.Serialize_To_JSON (Input);
-      Term.Emit (Stdout_Sink, Term.Plain (Doc));
+      Term.Emit (Active_Stdout.all, Term.Plain (Doc));
       Ctx.Set_Exit_Code (Context, 0);
    end Handle_Dump_Registry;
 
