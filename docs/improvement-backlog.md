@@ -23,6 +23,7 @@ scheduled as sessions S1 to S5 below.
 | KI-016 | API / validation         | Conflicting same-named declarations detected only at run time    | S1      |
 | KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      |
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      |
+| KI-019 | Output / integration     | No structured (JSON) form of terminal messages                   | future  |
 
 Session order: S1 → S2 → S3 → S4 → S5. S2 comes before S4 so the new
 diagnostics are tested byte for byte; S3 comes before S4 so the rewritten
@@ -95,6 +96,13 @@ then the explanation.
 * Public API: handlers and validators can raise a diagnostic that points at
   a captured argument handle (ADR-0015); the framework maps the handle to its
   token(s) (Q-006-4).
+* The diagnostic value stores every displayed piece as data, separate from
+  its rendering (2026-09-29), so a structured renderer (KI-019) can be added
+  later without touching the producers: severity, a stable diagnostic code,
+  msgid + context + parameters (untranslated) and the translated text, the
+  argv tokens, each span (token index, character range, primary or
+  secondary, label), the `help` / `note` lines, the command path and the
+  exit code. The terminal renderer is one consumer of this value.
 * Constraint errors use the same rendering (2026-09-29): mutual exclusion,
   requires, conflicts and typed conditional rules (e.g. `--vip` requires
   `--age` >= 18) get one span per option involved (primary on the faulty
@@ -363,3 +371,25 @@ invariant make the result provable, and whose unreachable fallback still
 returns a valid in-range entry; or return a nullable access with a
 postcondition. The chosen shape must remove the warning and be provable by
 GNATprove later.
+
+## KI-019 — Structured output of terminal messages (future)
+
+**Wish (maintainer, 2026-09-29).** Let a program or an AI agent read what
+the CLI prints without parsing text: a mode that emits every terminal
+message (errors, warnings, and eventually help, version and handler
+output) as JSON, or another structured format.
+
+**Direction (not scheduled; do not implement yet).**
+
+* Switch: a built-in option (e.g. `--output-json`) and/or a normalised
+  environment variable in the spirit of `NO_COLOR` / `FORCE_COLOR`
+  (e.g. `OUTPUT_STRUCTURED=json`); name, precedence and format list to be
+  decided in a dedicated ADR.
+* Prerequisite, done in S4: the diagnostic value of KI-006 keeps every
+  displayed piece as data, so a JSON renderer is a second consumer of the
+  same value. Other message kinds follow the same rule when they are
+  reworked.
+* To decide later: the JSON schema (versioned, aligned with the Command IR
+  JSON of ADR-0023 and its `x-aclida-*` conventions), one JSON document per
+  message versus one per run (JSON Lines), the stream used (stderr for
+  diagnostics), and how application output from handlers is wrapped.
