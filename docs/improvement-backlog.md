@@ -95,11 +95,21 @@ then the explanation.
 * Public API: handlers and validators can raise a diagnostic that points at
   a captured argument handle (ADR-0015); the framework maps the handle to its
   token(s) (Q-006-4).
+* Constraint errors use the same rendering (2026-09-29): mutual exclusion,
+  requires, conflicts and typed conditional rules (e.g. `--vip` requires
+  `--age` >= 18) get one span per option involved (primary on the faulty
+  option, labelled secondary spans on the others) and, for a condition on a
+  value, a span on that value (`--age 17`); the rule's own message
+  (`With_Message`) is kept.
+* Long command lines (2026-09-29): show a slice of the command line centred
+  on the primary span, fitted to the detected terminal width
+  (`Aclida.Defaults.Resolved_Terminal_Width`, ADR-0016), with `…` at the
+  cuts; a default width for Capture sinks.
 * To settle in the design: argv re-quoting (tokens with spaces or quotes),
-  long command lines (window around the span with `…` elision), errors
-  without a token (required option missing: point after the command path),
-  aggregated validation errors (one block each), i18n of the labels, stderr
-  only, exit codes unchanged. A new ADR records the design.
+  slicing when spans are far apart, errors without a token (required option
+  missing: point after the command path), aggregated validation errors (one
+  block each), i18n of the labels, stderr only, exit codes unchanged. A new
+  ADR records the design.
 
 ## KI-007 — Context-aware "unexpected" diagnostics
 
@@ -127,12 +137,30 @@ single-value option, nor a command whose only subcommands are the built-ins
 and fails only at elaboration through the factory precondition
 (FUNC-PARSE-024). A migration that misses one site is found at run time.
 
-**Decision.** A separate type for option arity (values per occurrence,
-minimum at least 1 by construction), e.g. `Option_Arity` with its own
-constructors (`Exactly`, `At_Least`, `In_Range`) and no `Optional` /
-`Any_Count`; option factories take it, positional factories keep
-`Arity.Arity`. A wrong constructor becomes a compile error. The optional-value
-declaration of KI-015 is designed together with it.
+**Decision (2026-09-29).** A derived type, not a new record nor a second
+discriminant (Ada cannot make a component subtype depend on a discriminant
+value; nested variants would need renamed components and the check would
+stay a run-time `Constraint_Error`):
+
+```ada
+type Option_Arity is new Arity
+  with Dynamic_Predicate => Minimum_Required (Arity (Option_Arity)) >= 1;
+overriding function Optional  return Option_Arity is abstract;
+overriding function Any_Count return Option_Arity is abstract;
+overriding function At_Most (N : Natural) return Option_Arity is abstract;
+```
+
+* Every operation is inherited (constructors, `Validate_Arity`,
+  `Describe_Arity`, `Minimum_Required`…): no duplication; bodies work on
+  `Arity` through view conversion.
+* Calling `Optional` / `Any_Count` / `At_Most` where an `Option_Arity` is
+  expected is a compile error (prototype checked with GNAT 16.1; the message
+  reads "expected type Option_Arity / found type Option_Arity").
+* Hand-written aggregates and `In_Range (0, n)` are caught by the predicate
+  (run time, provable by GNATprove later).
+* Option factories take `Option_Arity`; positional factories keep
+  `Arity.Arity`. The optional-value options of KI-015 use a dedicated
+  declaration, not a minimum of 0 in `Option_Arity`.
 
 ## KI-009 — Reset the root command state at the start of a run
 
