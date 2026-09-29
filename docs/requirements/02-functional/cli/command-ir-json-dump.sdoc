@@ -820,7 +820,7 @@ regeneration).
 
 [REQUIREMENT]
 UID: REQ-IRJSON-015
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Flag Facets Match the Runtime — Negation and Counter Defaults
 RELATIONS:
@@ -849,7 +849,7 @@ help as ``-h, --[no-]help`` and the counter ``--debug`` with
 
 [REQUIREMENT]
 UID: REQ-IRJSON-016
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Command Examples Facet
 RELATIONS:

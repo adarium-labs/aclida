@@ -449,7 +449,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: FUNC-HELP-016
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Must
 TITLE: Help Text Layout — Wrapping and Display Width
 STATEMENT: >>>
@@ -496,7 +496,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: FUNC-HELP-017
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Annotation Spelling of Constraints, Counters and Built-in Flags
 STATEMENT: >>>
@@ -535,7 +535,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: FUNC-HELP-018
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Inherited Options Section in Sub-command Help
 STATEMENT: >>>
@@ -574,7 +574,7 @@ RELATIONS:
 
 [REQUIREMENT]
 UID: FUNC-HELP-019
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Per-Command Usage Examples
 STATEMENT: >>>

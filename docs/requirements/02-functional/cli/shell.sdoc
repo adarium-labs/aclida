@@ -1413,7 +1413,7 @@ assertions.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-019
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Runtime Completion Context and Value Candidates
 STATEMENT: >>>
