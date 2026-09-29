@@ -429,6 +429,33 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
    ---------------------------------------------------------------------------
+   --  Declaration Checks (FUNC-PARSE-028)
+   ---------------------------------------------------------------------------
+
+   use type Aclida.CLI.Arguments.Flag_Access;
+
+   --  Maximum number of options, flags and positional arguments an
+   --  application registers on one root, over the whole command tree.  The
+   --  framework's own built-in declarations are kept apart and never count
+   --  against it.
+   --  @relation(FUNC-PARSE-028)
+   MAX_DECLARATIONS : constant := 64;
+
+   --  True when one more Add_Argument / Add_Flag / Add_Option call fits
+   --  (fewer than MAX_DECLARATIONS application declarations so far).
+   --  @relation(FUNC-PARSE-028)
+   function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean;
+
+   --  True when Arg, an option or a flag, shares a long name or a short name
+   --  with an option or flag registered anywhere in the tree whose token
+   --  shape differs: flag versus value-taking option, or another
+   --  per-occurrence arity maximum (FUNC-PARSE-027 "Consistent spellings").
+   --  False for a positional argument.
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   function Has_Conflicting_Declaration
+     (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
+
+   ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
    ---------------------------------------------------------------------------
 
@@ -439,14 +466,21 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Arg The positional argument to add (from a package-specific
    --    Create_Argument constructor)
-   procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access);
+   procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access)
+   with Pre => Has_Declaration_Capacity (Root);  --  @relation(FUNC-PARSE-028)
 
    --  Add a custom flag to the root command.
    --  The flag will appear in help output and be accessible via Get_Flag.
    --
    --  @param Root The root command
    --  @param Flag The flag to add (from Arguments.New_Flag)
-   procedure Add_Flag (Root : Root_Command_Access; Flag : Aclida.CLI.Arguments.Flag_Access);
+   procedure Add_Flag (Root : Root_Command_Access; Flag : Aclida.CLI.Arguments.Flag_Access)
+   with
+     Pre =>
+       Flag /= null
+       and then Has_Declaration_Capacity (Root)
+       and then not Has_Conflicting_Declaration (Root, Aclida.CLI.Arguments.To_Argument_Access (Flag));
+   --  @relation(FUNC-PARSE-028)
 
    --  Add a custom option to the root command.
    --  The option will appear in help output and be accessible via Get_Option.
@@ -454,7 +488,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Opt The option to add (from a package-specific Create_Option
    --    constructor)
-   procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access);
+   procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access)
+   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Opt);
+   --  @relation(FUNC-PARSE-028)
 
    ---------------------------------------------------------------------------
    --  Per-Command Argument, Flag, and Option Registration (FUNC-PARSE-005)
@@ -472,7 +508,8 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Argument
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Arg        : Aclida.CLI.Arguments.Argument_Access);
+      Arg        : Aclida.CLI.Arguments.Argument_Access)
+   with Pre => Has_Declaration_Capacity (Root);  --  @relation(FUNC-PARSE-028)
 
    --  Add a flag to a specific command in the hierarchy.
    --  @relation(FUNC-PARSE-005)
@@ -481,7 +518,13 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Command_Id The command to register the flag on
    --  @param Flag The flag to add
    procedure Add_Flag
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Flag : Aclida.CLI.Arguments.Flag_Access);
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Flag : Aclida.CLI.Arguments.Flag_Access)
+   with
+     Pre =>
+       Flag /= null
+       and then Has_Declaration_Capacity (Root)
+       and then not Has_Conflicting_Declaration (Root, Aclida.CLI.Arguments.To_Argument_Access (Flag));
+   --  @relation(FUNC-PARSE-028)
 
    --  Add an option to a specific command in the hierarchy.
    --  Accepts any Argument_Access, including typed constrained options
@@ -494,7 +537,9 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Add_Option
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
-      Opt        : Aclida.CLI.Arguments.Argument_Access);
+      Opt        : Aclida.CLI.Arguments.Argument_Access)
+   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Opt);
+   --  @relation(FUNC-PARSE-028)
 
    ---------------------------------------------------------------------------
    --  Standalone Environment Variable Registration  @relation(FUNC-ENV-002)
@@ -1434,7 +1479,13 @@ private
    --  Custom Argument Storage
    ---------------------------------------------------------------------------
 
-   Max_Custom_Args : constant := 64;
+   --  Slots kept for the framework's own declarations: the captured
+   --  arguments of the built-in help, completion (shell + --install) and
+   --  __complete sub-commands added by Run (4), and of the shortcut add /
+   --  remove sub-commands (2).  @relation(FUNC-PARSE-028)
+   BUILTIN_DECLARATIONS : constant := 6;
+
+   Max_Custom_Args : constant := MAX_DECLARATIONS + BUILTIN_DECLARATIONS;
 
    --  Entry pairing an argument with its owning command.
    --  Nullable because the fixed-size array is default-initialized; only
@@ -1450,6 +1501,10 @@ private
    type Custom_Args_Record is record
       Args  : Custom_Arg_Array (1 .. Max_Custom_Args);
       Count : Natural := 0;
+
+      --  Entries registered by the application (Add_Argument / Add_Flag /
+      --  Add_Option), bounded by MAX_DECLARATIONS.  @relation(FUNC-PARSE-028)
+      User_Count : Natural := 0;
    end record;
 
    ---------------------------------------------------------------------------

@@ -759,6 +759,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
       end if;
@@ -768,6 +769,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
          Sync_Option_To_Command (Root.Registry, Root.Root_Id, Args.Argument_Access (Flag));
@@ -778,6 +780,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
          Sync_Option_To_Command (Root.Registry, Root.Root_Id, Opt);
@@ -818,6 +821,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Command_Id));
       end if;
@@ -828,6 +832,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Command_Id));
          Sync_Option_To_Command (Root.Registry, Command_Id, Args.Argument_Access (Flag));
@@ -839,6 +844,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
            (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Command_Id));
          Sync_Option_To_Command (Root.Registry, Command_Id, Opt);
@@ -1264,7 +1270,6 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Add_Builtin_Help_Arg_Recursive (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) is
-      use type Args.Flag_Access;
 
       The_Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
 
@@ -2064,6 +2069,43 @@ package body Aclida.CLI.Commands.Root_Command is
       return Positive'Max (1, Max);
    end Option_Max_Values;
 
+   --  True when A shares its long name with B.
+   function Same_Long_Name (A, B : Args.Argument_Access) return Boolean
+   is (Length (Args.Get_Name (A)) > 0 and then String_Types."=" (Args.Get_Name (A), Args.Get_Name (B)));
+
+   --  True when A and B, two options or flags, share a spelling (long name
+   --  or short char) with different token shapes: flag vs value-taking
+   --  option, or another per-occurrence value maximum.  A positional
+   --  argument never conflicts.
+   --  @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028)
+   function Spellings_Conflict (A, B : Args.Argument_Access) return Boolean is
+      NUL : constant Character_Type := Character_Type'Val (0);
+   begin
+      if Args.Is_Argument (A) or else Args.Is_Argument (B) then
+         return False;
+      end if;
+      return
+        (Same_Long_Name (A, B)
+         or else (Args.Get_Short_Name (A) /= NUL and then Args.Get_Short_Name (A) = Args.Get_Short_Name (B)))
+        and then (Args.Is_Flag (A) /= Args.Is_Flag (B)
+                  or else (not Args.Is_Flag (A) and then Option_Max_Values (A) /= Option_Max_Values (B)));
+   end Spellings_Conflict;
+
+   --  @relation(FUNC-PARSE-028)
+   function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean
+   is (Root.Custom_Args.User_Count < MAX_DECLARATIONS);
+
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   function Has_Conflicting_Declaration (Root : Root_Command_Access; Arg : Args.Argument_Access) return Boolean is
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         if Spellings_Conflict (Arg, Root.Custom_Args.Args (I).Arg) then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Conflicting_Declaration;
+
    --  Build the lexer and parser option tables from the registered options
    --  and flags of the whole command tree (flat parse).  Because one table
    --  serves every command level, declarations sharing a spelling (same long
@@ -2082,45 +2124,28 @@ package body Aclida.CLI.Commands.Root_Command is
       Conflict        : out String_Type)
    is
       use type Cmd.Command_Id_Extended;
-      NUL : constant Character_Type := Character_Type'Val (0);
    begin
       Conflict := Empty_String;
 
-      --  Spelling-shape check (FUNC-PARSE-027 AC8)
+      --  Spelling-shape check (FUNC-PARSE-027 AC8).  Registration already
+      --  rejects a conflict (FUNC-PARSE-028); this guard covers builds
+      --  without assertion checks and the built-ins declared by Run.
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
          exit when Length (Conflict) > 0;
-         declare
-            A : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-         begin
-            if not Args.Is_Argument (A) then
-               for K in 1 .. J - 1 loop
-                  declare
-                     B          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (K).Arg;
-                     Same_Long  : Boolean;
-                     Same_Short : Boolean;
-                  begin
-                     if not Args.Is_Argument (B) then
-                        Same_Long :=
-                          Length (Args.Get_Name (A)) > 0
-                          and then String_Types."=" (Args.Get_Name (A), Args.Get_Name (B));
-                        Same_Short :=
-                          Args.Get_Short_Name (A) /= NUL and then Args.Get_Short_Name (A) = Args.Get_Short_Name (B);
-                        if (Same_Long or else Same_Short)
-                          and then (Args.Is_Flag (A) /= Args.Is_Flag (B)
-                                    or else (not Args.Is_Flag (A)
-                                             and then Option_Max_Values (A) /= Option_Max_Values (B)))
-                        then
-                           Conflict :=
-                             (if Same_Long
-                              then String_Types."&" (String'("--"), Args.Get_Name (A))
-                              else String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (A))));
-                           exit;
-                        end if;
-                     end if;
-                  end;
-               end loop;
-            end if;
-         end;
+         for K in 1 .. J - 1 loop
+            declare
+               A : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+               B : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (K).Arg;
+            begin
+               if Spellings_Conflict (A, B) then
+                  Conflict :=
+                    (if Same_Long_Name (A, B)
+                     then String_Types."&" (String'("--"), Args.Get_Name (A))
+                     else String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (A))));
+                  exit;
+               end if;
+            end;
+         end loop;
       end loop;
 
       --  Add built-in help flag to parser/lexer definitions
@@ -3175,7 +3200,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       use type Cmd.Command_Id_Extended;
-      use type Args.Flag_Access;
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;

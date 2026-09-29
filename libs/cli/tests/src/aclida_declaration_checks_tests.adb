@@ -1,0 +1,280 @@
+-------------------------------------------------------------------------------
+--  Aclida_Declaration_Checks_Tests - Declaration checks at registration (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+
+with Ada.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.I18n;
+
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Declaration_Checks_Tests is
+
+   package Ari renames Aclida.CLI.Arity;
+
+   use type Root.Exit_Code;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Fixture shared with the registration procedures below
+   ---------------------------------------------------------------------------
+
+   App    : Root.Root_Command_Access;
+   Sub_Id : Cmd.Command_Id;
+
+   procedure New_Fixture is
+   begin
+      App := New_App;
+      Sub_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+   end New_Fixture;
+
+   function New_Option (Long : String; Short : Character := ASCII.NUL; Max : Positive := 1) return Args.Argument_Access
+   is (String_Args.Create_Option
+         (Long_Name   => +Long,
+          Short_Name  => Character_Type'Val (Character'Pos (Short)),
+          Description => +"option",
+          Arity_In    => Ari.Exactly (Max)));
+
+   function New_Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
+   is (Args.New_Flag
+         (Long_Name => +Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
+
+   --  "o1", "o2", ... (distinct long names)
+   function Nth_Name (N : Positive) return String is
+      Img : constant String := N'Image;
+   begin
+      return "o" & Img (Img'First + 1 .. Img'Last);
+   end Nth_Name;
+
+   --  Run Register and report whether it failed its precondition.
+   generic
+      with procedure Register;
+   function Fails_Precondition return Boolean;
+
+   function Fails_Precondition return Boolean is
+   begin
+      Register;
+      return False;
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         return True;
+   end Fails_Precondition;
+
+   --  Registrations exercised against the precondition
+   procedure Sub_Option_X is
+   begin
+      Root.Add_Option (App, Sub_Id, New_Option ("x"));
+   end Sub_Option_X;
+
+   procedure Root_Flag_X is
+   begin
+      Root.Add_Flag (App, New_Switch ("x"));
+   end Root_Flag_X;
+
+   procedure Sub_Option_Short_Y is
+   begin
+      Root.Add_Option (App, Sub_Id, New_Option ("beta", Short => 'y'));
+   end Sub_Option_Short_Y;
+
+   procedure Sub_Option_X_Max_2 is
+   begin
+      Root.Add_Option (App, Sub_Id, New_Option ("x", Max => 2));
+   end Sub_Option_X_Max_2;
+
+   procedure One_More_Option is
+   begin
+      Root.Add_Option (App, New_Option ("extra"));
+   end One_More_Option;
+
+   procedure One_More_Flag is
+   begin
+      Root.Add_Flag (App, Sub_Id, New_Switch ("extra-flag"));
+   end One_More_Flag;
+
+   procedure One_More_Argument is
+   begin
+      Root.Add_Argument (App, Sub_Id, New_Pos ("extra-pos"));
+   end One_More_Argument;
+
+   function Sub_Option_X_Fails is new Fails_Precondition (Sub_Option_X);
+   function Root_Flag_X_Fails is new Fails_Precondition (Root_Flag_X);
+   function Sub_Option_Short_Y_Fails is new Fails_Precondition (Sub_Option_Short_Y);
+   function Sub_Option_X_Max_2_Fails is new Fails_Precondition (Sub_Option_X_Max_2);
+   function One_More_Option_Fails is new Fails_Precondition (One_More_Option);
+   function One_More_Flag_Fails is new Fails_Precondition (One_More_Flag);
+   function One_More_Argument_Fails is new Fails_Precondition (One_More_Argument);
+
+   --  Register MAX_DECLARATIONS options with distinct names on the root.
+   procedure Fill_To_Capacity is
+   begin
+      for I in 1 .. Root.MAX_DECLARATIONS loop
+         Root.Add_Option (App, New_Option (Nth_Name (I)));
+      end loop;
+   end Fill_To_Capacity;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Declaration_Checks_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Declaration_Checks_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Declaration_Checks_Test);
+   overriding
+   procedure Set_Up (T : in out Declaration_Checks_Test);
+   overriding
+   procedure Tear_Down (T : in out Declaration_Checks_Test);
+
+   overriding
+   function Name (T : Declaration_Checks_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Declaration checks at registration (FUNC-PARSE-028, KI-016)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Declaration_Checks_Test) is
+      pragma Unreferenced (T);
+   begin
+      Reset_Spies;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Declaration_Checks_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Reset_Spies;
+   end Tear_Down;
+
+   ---------------------------------------------------------------------------
+   --  Tests
+   ---------------------------------------------------------------------------
+
+   --  AC1: a same-named declaration with another token shape fails the
+   --  registration precondition, in both orders, for long and short names
+   --  and for another arity maximum (FUNC-PARSE-027 AC8).
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   procedure Test_AC1_Conflicting_Declaration_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Flag on the root, then a value-taking option on sub
+      New_Fixture;
+      Root.Add_Flag (App, New_Switch ("x"));
+      Assert
+        (Root.Has_Conflicting_Declaration (App, New_Option ("x")),
+         "028-AC1: an option --x conflicts with a registered flag --x");
+      Assert (Sub_Option_X_Fails, "028-AC1: flag --x then option --x must fail the precondition");
+
+      --  Reverse order
+      New_Fixture;
+      Root.Add_Option (App, Sub_Id, New_Option ("x"));
+      Assert (Root_Flag_X_Fails, "028-AC1: option --x then flag --x must fail the precondition");
+
+      --  Short names
+      New_Fixture;
+      Root.Add_Flag (App, New_Switch ("alpha", Short => 'y'));
+      Assert (Sub_Option_Short_Y_Fails, "028-AC1: flag -y then option -y must fail the precondition");
+
+      --  Another per-occurrence arity maximum
+      New_Fixture;
+      Root.Add_Option (App, New_Option ("x"));
+      Assert (Sub_Option_X_Max_2_Fails, "028-AC1: option --x (max 1) then --x (max 2) must fail the precondition");
+   end Test_AC1_Conflicting_Declaration_Rejected;
+
+   --  AC2: same-named declarations with the same shape are accepted.
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   procedure Test_AC2_Same_Shape_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      New_Fixture;
+      Root.Add_Option (App, New_Option ("x"));
+      Assert
+        (not Root.Has_Conflicting_Declaration (App, New_Option ("x")),
+         "028-AC2: two options --x with the same arity maximum do not conflict");
+      Assert (not Sub_Option_X_Fails, "028-AC2: option --x on sub after option --x on the root is accepted");
+
+      New_Fixture;
+      Root.Add_Flag (App, New_Switch ("x"));
+      Assert
+        (not Root.Has_Conflicting_Declaration (App, Args.To_Argument_Access (New_Switch ("x"))),
+         "028-AC2: two flags --x do not conflict");
+      Assert
+        (not Root.Has_Conflicting_Declaration (App, New_Pos ("x")), "028-AC2: a positional argument never conflicts");
+   end Test_AC2_Same_Shape_Accepted;
+
+   --  AC3: MAX_DECLARATIONS registrations succeed; one more fails.
+   --  @relation(FUNC-PARSE-028)
+   procedure Test_AC3_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      New_Fixture;
+      Assert (Root.Has_Declaration_Capacity (App), "028-AC3: an empty root has capacity");
+      Fill_To_Capacity;
+      Assert (not Root.Has_Declaration_Capacity (App), "028-AC3: no capacity after MAX_DECLARATIONS registrations");
+      Assert (One_More_Option_Fails, "028-AC3: one more Add_Option must fail the precondition");
+      Assert (One_More_Flag_Fails, "028-AC3: one more Add_Flag must fail the precondition");
+      Assert (One_More_Argument_Fails, "028-AC3: one more Add_Argument must fail the precondition");
+   end Test_AC3_Capacity;
+
+   --  AC4: a full root still gets its built-in declarations at Run.
+   --  @relation(FUNC-PARSE-028)
+   procedure Test_AC4_Builtins_Fit_A_Full_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      New_Fixture;
+      Fill_To_Capacity;
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "028-AC4: a full root runs");
+      declare
+         Help_Id : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, +"help");
+      begin
+         Assert (Help_Id /= Cmd.No_Command, "028-AC4: the built-in help sub-command exists");
+         Assert
+           (Root.Get_Custom_Arg_Count (App, Cmd.Command_Id (Help_Id)) = 1,
+            "028-AC4: the help command-path argument is registered");
+      end;
+   end Test_AC4_Builtins_Fit_A_Full_Root;
+
+   ---------------------------------------------------------------------------
+   --  Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Register_Tests (T : in out Declaration_Checks_Test) is
+      use AUnit.Test_Cases;
+   begin
+      Add_Routine
+        (T,
+         (Test_AC1_Conflicting_Declaration_Rejected'Access,
+          AUnit.Format ("028-AC1/027-AC8: conflicting same-named declaration fails the precondition")));
+      Add_Routine
+        (T, (Test_AC2_Same_Shape_Accepted'Access, AUnit.Format ("028-AC2: same-shape declarations accepted")));
+      Add_Routine
+        (T, (Test_AC3_Capacity'Access, AUnit.Format ("028-AC3: MAX_DECLARATIONS registrations, one more fails")));
+      Add_Routine
+        (T, (Test_AC4_Builtins_Fit_A_Full_Root'Access, AUnit.Format ("028-AC4: built-ins still fit a full root")));
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Declaration_Checks_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Declaration_Checks_Tests;

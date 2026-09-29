@@ -1164,9 +1164,11 @@ occurrence appears (lexical scoping).
 * **Consistent spellings.** Declarations that share a spelling at different
   levels SHALL have the same token shape: all flags, or all value-taking
   options with the same per-occurrence arity maximum (FUNC-PARSE-024).
-  Otherwise, the command tree is invalid: the run SHALL fail before parsing
-  with a developer-facing configuration error. It is not a usage error, and
-  no handler runs.
+  A declaration that breaks this rule SHALL be rejected at registration
+  (FUNC-PARSE-028). As a guard (a tree built with assertion checks disabled,
+  or a clash with a built-in declared by ``Run``), the run SHALL still fail
+  before parsing with a developer-facing configuration error. It is not a
+  usage error, and no handler runs.
 * The conflict strategy of FUNC-PARSE-005 is unchanged. It governs how the
   execution-context view resolves a name when several levels supplied an
   option of that name. Each context entry SHALL record, as its origin
@@ -1192,9 +1194,9 @@ Acceptance criteria:
    a spelling declared nowhere produces), and no handler runs.
    ``app --x a sub`` binds ``a`` to the ``app`` handle (own level).
 7. ``app -- --x`` : ``--x`` is an operand, never bound to an option.
-8. A command tree where ``app`` declares a flag ``--x`` and ``sub``
-   declares a value-taking option ``--x`` fails the run with a configuration
-   error before parsing; no handler runs.
+8. Registering a value-taking option ``--x`` on ``sub`` after a flag
+   ``--x`` on ``app`` (or the reverse order) fails the registration
+   precondition (FUNC-PARSE-028 AC1).
 9. With the ``Local_Priority`` conflict strategy, the context view of
    ``--x`` in case 1 resolves to the ``sub`` entry, whose origin command is
    ``sub``.
@@ -1250,5 +1252,67 @@ RELATIONS:
   VALUE: FUNC-PARSE-022
 - TYPE: Parent
   VALUE: FUNC-PARSE-013
+
+[REQUIREMENT]
+UID: FUNC-PARSE-028
+STATUS: Draft
+PRIORITY: Must
+TITLE: Declaration Checks at Registration
+STATEMENT: >>>
+The registration calls of ``Root_Command`` SHALL reject, through their
+preconditions, a declaration that would make the command tree invalid, so
+that the developer learns it when the declaration is made, not when the
+command runs. No exception is raised by the registration itself: a failed
+precondition is a programming error, provable absent with GNATprove.
+
+* **Conflicting spellings.** ``Add_Option`` and ``Add_Flag`` (root-level
+  and per-command overloads) SHALL require that the new option or flag does
+  not share a long name or a short name with an option or flag already
+  registered anywhere in the tree with a different token shape (flag versus
+  value-taking option, or a different per-occurrence arity maximum,
+  FUNC-PARSE-024 and FUNC-PARSE-027 "Consistent spellings"). The public
+  predicate ``Has_Conflicting_Declaration (Root, Arg)`` SHALL state this
+  condition; it is False for a positional argument.
+* **Capacity.** ``Add_Argument``, ``Add_Option`` and ``Add_Flag`` SHALL
+  require that the root has room for one more declaration: at most
+  ``MAX_DECLARATIONS`` (64) options, flags and positional arguments over the
+  whole tree, stated by the public predicate
+  ``Has_Declaration_Capacity (Root)``. A declaration is never dropped
+  silently.
+* **Built-ins.** The declarations that the framework adds itself (the
+  captured arguments of the built-in ``help``, ``completion``,
+  ``__complete`` and shortcut sub-commands) SHALL NOT consume
+  ``MAX_DECLARATIONS``: they always fit.
+* The run-time check of FUNC-PARSE-027 stays as a guard.
+
+Acceptance criteria:
+
+1. A flag ``--x`` registered on ``app``, then a value-taking option
+   ``--x`` registered on ``sub``: the second registration fails its
+   precondition. The same holds in the reverse order, for short names
+   (``-x``), and for two value-taking options ``--x`` whose arity maximum
+   differs (1 and 2).
+2. Two value-taking options ``--x`` with the same arity maximum on ``app``
+   and ``sub``, or two flags ``--x``, are accepted
+   (``Has_Conflicting_Declaration`` is False).
+3. ``MAX_DECLARATIONS`` registrations succeed; one more ``Add_Option``,
+   ``Add_Flag`` or ``Add_Argument`` fails its precondition.
+4. A root holding ``MAX_DECLARATIONS`` declarations still gets the captured
+   argument of its built-in ``help`` sub-command at ``Run``.
+<<<
+COMMENT: >>>
+Known issue KI-016 (improvement backlog, session S1). Before, the conflict
+surfaced only when ``Run`` printed ``Internal error: conflicting
+declarations of option '...'`` (``Exit_Internal``), and a registration past
+the 64-entry table was silently ignored. Maintainer decisions (2026-09-29):
+precondition rather than a registration status; two public predicates; the
+capacity is checked by the same mechanism; the table keeps a reserve for
+the framework's own declarations.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-027
+- TYPE: Parent
+  VALUE: FUNC-PARSE-024
 
 [[/SECTION]]

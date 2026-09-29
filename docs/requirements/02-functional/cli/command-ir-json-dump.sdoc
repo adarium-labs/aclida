@@ -202,8 +202,9 @@ parser-level option definitions (Option_Def); the supplemental feed
 bridges the Custom_Args gap so the emitted document is lossless while
 Serialization never depends on Root_Command. The supplemental record is
 constructed on the caller side: the ``__dump-registry`` handler builds it
-from ``Root_Command.Custom_Args`` (Max 64 entries,
-each an ``Arg : Argument_Access`` + ``Command_Id_Extended``).
+from ``Root_Command.Custom_Args`` (Max 70 entries: 64 application
+declarations + 6 built-ins, FUNC-PARSE-028; each an ``Arg :
+Argument_Access`` + ``Command_Id_Extended``).
 <<<
 
 [REQUIREMENT]

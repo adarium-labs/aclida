@@ -69,7 +69,8 @@
 --      strings per ADR-0023, and node-level TranslatableText {msgid,
 --      default} remains a DOC-PIVOT decision (documented gap
 --      REQ-IRJSON-007).
---    * Max_Registry_Args mirrors Root_Command.Max_Custom_Args (64).  It is
+--    * Max_Registry_Args mirrors Root_Command.Max_Custom_Args (70 = 64
+--      application declarations + 6 built-ins, FUNC-PARSE-028).  It is
 --      local to this spec because Root_Command must not appear in the with
 --      clause of this package (circularity), and Aclida_Cli_Config is owned
 --      by the Alire build (do not edit).
@@ -133,12 +134,13 @@ package Aclida.CLI.Command.Serialization is
    ---------------------------------------------------------------------------
 
    --  Maximum number of supplemental feed entries.  Mirrors
-   --  Root_Command.Max_Custom_Args (64) — kept local because this package
-   --  must not with Aclida.CLI.Commands.Root_Command (dependency direction
-   --  is strictly downward; REQ-IRJSON-001).  If Max_Custom_Args changes,
+   --  Root_Command.Max_Custom_Args (70: 64 application declarations + 6
+   --  built-ins, FUNC-PARSE-028) — kept local because this package must not
+   --  with Aclida.CLI.Commands.Root_Command (dependency direction is
+   --  strictly downward; REQ-IRJSON-001).  If Max_Custom_Args changes,
    --  update this constant in lockstep.  Referenced by the intro-table
-   --  comment of REQ-IRJSON-001 ("Max 64 entries").
-   Max_Registry_Args : constant := 64;
+   --  comment of REQ-IRJSON-001 ("Max 70 entries").
+   Max_Registry_Args : constant := 70;
 
    --  Maximum number of excluded (self- and other-skipped) command Ids.
    --  Every dump needs at most one slot (__dump-registry's own captured Id,

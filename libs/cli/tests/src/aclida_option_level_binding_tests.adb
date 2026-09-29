@@ -270,38 +270,8 @@ package body Aclida_Option_Level_Binding_Tests is
       Assert (Values_Image (Pos) = "--x", "027-AC7: --x is an operand");
    end Test_AC7_Delimiter_Operand_Never_Bound;
 
-   --  AC8: inconsistent spelling shapes are a configuration error.
-   --  @relation(FUNC-PARSE-027)
-   procedure Test_AC8_Inconsistent_Shapes_Fail_Before_Parsing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      Code : Root.Exit_Code;
-   begin
-      --  Flag vs value-taking option.
-      declare
-         App    : constant Root.Root_Command_Access := New_App;
-         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
-      begin
-         Root.Add_Flag (App, Args.New_Flag (Long_Name => +"x", Description => +"x flag"));
-         Root.Add_Option (App, Sub_Id, New_X);
-         Code := Root.Run (App, Argv ("sub --x b"));
-         Assert (Code /= Root.Exit_Success, "027-AC8 flag/option: the run must fail");
-         Assert (Code /= Root.Exit_Usage_Error, "027-AC8 flag/option: a configuration error, not a usage error");
-         Assert (No_Handler_Ran, "027-AC8 flag/option: no handler runs");
-      end;
-      --  Different per-occurrence arity maximum.
-      Reset_Spies;
-      declare
-         App    : constant Root.Root_Command_Access := New_App;
-         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
-      begin
-         Root.Add_Option (App, New_X);
-         Root.Add_Option (App, Sub_Id, String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Exactly (2)));
-         Code := Root.Run (App, Argv ("--x a"));
-         Assert (Code /= Root.Exit_Success, "027-AC8 max 1/max 2: the run must fail");
-         Assert (Code /= Root.Exit_Usage_Error, "027-AC8 max 1/max 2: a configuration error, not a usage error");
-         Assert (No_Handler_Ran, "027-AC8 max 1/max 2: no handler runs");
-      end;
-   end Test_AC8_Inconsistent_Shapes_Fail_Before_Parsing;
+   --  AC8 (inconsistent spelling shapes) is rejected at registration since
+   --  KI-016: see Aclida_Declaration_Checks_Tests (FUNC-PARSE-028 AC1).
 
    ---------------------------------------------------------------------------
    --  Out-of-scope occurrences
@@ -488,10 +458,6 @@ package body Aclida_Option_Level_Binding_Tests is
           AUnit.Format ("027-AC6: Inheritable => False not visible below")));
       Add_Routine
         (T, (Test_AC7_Delimiter_Operand_Never_Bound'Access, AUnit.Format ("027-AC7: app -- --x is an operand")));
-      Add_Routine
-        (T,
-         (Test_AC8_Inconsistent_Shapes_Fail_Before_Parsing'Access,
-          AUnit.Format ("027-AC8: inconsistent spelling shapes -> configuration error")));
       Add_Routine
         (T,
          (Test_AC10_Option_Before_Its_Subcommand'Access,
