@@ -38,16 +38,28 @@ maintainer approves them).
 | KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
 | KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | fixed (fecdca4)            |
 | KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | fixed (c1b2a1f)            |
-| KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | —       | open (not triaged)         |
-| KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | —       | open (not triaged)         |
-| KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | —       | open (not triaged)         |
-| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | —       | open (not triaged)         |
-| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | —       | open (not triaged)         |
+| KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | S4      | open                       |
+| KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | S4      | open                       |
+| KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | S4      | open                       |
+| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | open                       |
+| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | open                       |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
 
-Session order: S1 → S1b → S2 → S2b → S3 → S4 → S5. S2 comes before S4 so
-the new diagnostics are tested byte for byte; S3 comes before S4 so the
-rewritten msgids are reviewed in the generated `.pot`.
+Session order: S1 → S1b → S2 → S2b → S2c → S3 → S4 → S5. S2 comes before
+S4 so the new diagnostics are tested byte for byte; S3 comes before S4 so
+the rewritten msgids are reviewed in the generated `.pot`.
+
+Placement of the S2 findings (KI-032 to KI-036, maintainer decision
+2026-09-29):
+
+* S2c (short, between S2b and S3): clean-up of the examples and of
+  aclida-doc — KI-036 (all but the empty-value point) and KI-035 points 1–2
+  (`--output-dir` creates the whole tree; no colon in category names).
+* S4: KI-032 (a declared default does not make an option present), KI-033
+  (under the BSD style, usage errors exit 64), KI-034 (deprecation notice
+  on standard error), KI-035 point 3 (suggestion algorithm, with KI-029).
+* S5: the empty explicit value of KI-036 (`-m ""` counts as a value), with
+  the option-value parsing of KI-015.
 
 Placement of the audit findings (KI-020 to KI-031, maintainer decision
 2026-09-29):
@@ -951,8 +963,11 @@ treats an option that only has its declared default as present:
 is not allowed` while `--output` was not given (it had a default; the
 default was removed in KI-031), and `showcase_app install ada --port 80`
 is rejected without `--use-cache` (its default is true). Clap and picocli
-count explicit occurrences (and environment values) only. Needs a decision
-on what "present" means for defaults, environment and provider values.
+count explicit occurrences (and environment values) only.
+
+**Decision (maintainer, 2026-09-29) — S4.** A value from the command
+line, the environment or a configuration provider makes an option present;
+its declared default does not.
 
 ## KI-033 — BSD exit-code style declares 64 for usage errors
 
@@ -963,12 +978,19 @@ dump) documents a code the program never returns. Options: map usage
 errors to 64 under that style, or declare 2. The examples declared 64 too
 (fixed in KI-031).
 
+**Decision (maintainer, 2026-09-29) — S4.** Under the BSD style, usage
+errors exit with 64 (EX_USAGE), so the declared table is true.
+
 ## KI-034 — No deprecation notice at run time
 
 Deprecated commands and options are marked in the help only: `git_like_app
 checkout` / `co`, `validation_app --old-verbose`, `showcase_app -u /
 --use-cache` run without any notice on standard error, and `checkout
 --help` does not mention the deprecation either.
+
+**Decision (maintainer, 2026-09-29) — S4.** Using a deprecated command or
+option prints a notice on standard error (framework msgid, as clap and
+picocli do); the command still runs.
 
 ## KI-035 — aclida-doc and dump details
 
@@ -979,6 +1001,10 @@ checkout` / `co`, `validation_app --old-verbose`, `showcase_app -u /
 * The dump keeps the heading colon in category names (`"name": "Output
   options:"` in `x-aclida-categories`, doc_producer_demo).
 * `--format pdf` suggests `man` (see also KI-029, suggestions).
+
+**Decision (maintainer, 2026-09-29).** S2c: `--output-dir` creates the whole
+directory tree; category names carry no trailing colon. S4: adjust the
+suggestion algorithm (no suggestion that far from the input), with KI-029.
 
 ## KI-036 — Example defects found while writing the S2 scenarios
 
@@ -995,7 +1021,11 @@ Not in the KI-031 list; the scenarios do not pin them.
   `deployments this session:  1`, `help_demo` `priority:  0`.
 * `help_demo`: no blank line after the scenario-4 box.
 * `git_like_app commit -m ""` is rejected as a missing value (framework:
-  an explicit empty value counts as none) — to decide.
+  an explicit empty value counts as none).
+
+**Decision (maintainer, 2026-09-29).** S2c: clean-up of the example points
+above. S5, with KI-015: an explicit empty value (`-m ""`, `--name=`) counts
+as a value.
 
 Fixed in S2 while reviewing the scenarios (`aa41763`): `prerequisites` reads
 the session file from `ACLIDA_SESSION_FILE` (default
